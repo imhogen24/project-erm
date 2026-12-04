@@ -168,6 +168,7 @@ import {
   firstFree,
   liveColumnOptionsOf,
   liveOptionsOf,
+  pickPreviewSources,
 } from "@/server/records/options-from"
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { milestoneValueOptions } from "@/server/payments/billing-trigger"
@@ -1227,12 +1228,15 @@ export default async function Page({
       ? tool.signInTurn.approves
       : undefined
 
+  // A review decided by a select, such as CATK1.6's Overall Decision, is
+  // answered by whoever may approve it.
   const reviewing =
     reviewed.length > 0 &&
     view.state === "submitted" &&
     view.can.approve &&
-    approving !== undefined &&
-    view.can.sign.includes(approving)
+    (approving === undefined
+      ? tool.reviewDecides !== undefined
+      : view.can.sign.includes(approving))
 
   const heldBack = reviewing
     ? tool.fields
@@ -1260,12 +1264,15 @@ export default async function Page({
   // What each PDF preview field shows this person: the PDF, or why not.
   // A tool run once per milestone shows its own cycle's records, such as
   // D3.4's D3.3.
+  // A picked ID of another tool's rows opens that tool, such as CATK1.6's
+  // SR-005 opening CATK1.4.
   const previews = await previewStates(
     getDatabase(),
     session.user.id,
     projectId,
     sheetTool,
-    view.cycle
+    view.cycle,
+    await pickPreviewSources(getDatabase(), projectId, toolId)
   )
 
   // An email IMHOGEN sent the client reads as the email itself, once sent:

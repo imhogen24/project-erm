@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
 import { fileIdOf } from "@/lib/file-reference"
+import { picksOf } from "@/lib/multi-pick"
 import {
   numericTypes,
   type Column,
@@ -139,6 +140,16 @@ function selectSchema(cell: Extract<Field | Column, { type: "select" }>) {
 
   const choosable = cell.options.filter((option) => !system.includes(option))
 
+  // A cell of several picks holds them as one text, each one of the options.
+  if ("multiple" in cell && cell.multiple) {
+    return z
+      .string({ error: "Must be text" })
+      .refine(
+        (value) => picksOf(value).every((pick) => choosable.includes(pick)),
+        { error: `Must be some of: ${choosable.join(", ")}` }
+      )
+  }
+
   return z
     .enum(cell.options, { error: `Must be one of: ${choosable.join(", ")}` })
     .refine((value) => !system.includes(value), { error: systemSets })
@@ -192,7 +203,10 @@ function tableSchema(table: TableField) {
           .map((column) => column.key)
       )
 
-      if (table.pickOne && rows.length !== fixed.length) {
+      if (
+        (table.pickOne || table.onlyFixedRows) &&
+        rows.length !== fixed.length
+      ) {
         context.addIssue({
           code: "custom",
           message: `Must hold only its ${fixed.length} fixed rows`,

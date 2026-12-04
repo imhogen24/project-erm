@@ -1,0 +1,137 @@
+"use client"
+
+import { CaretDownIcon } from "@phosphor-icons/react"
+
+import { EmptyState } from "@/components/empty-state"
+import { PdfPreviewField } from "@/components/pdf-preview-field"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
+  idOfOption,
+  joinPicks,
+  pickPreviewKey,
+  picksOf,
+} from "@/lib/multi-pick"
+import type { Column } from "@/lib/tool-definition"
+
+type Props = {
+  table: string
+  column: Extract<Column, { type: "select" }>
+  id: string
+  value: string
+  onChange: (value: string) => void
+  disabled: boolean
+  invalid: boolean
+  describedBy?: string
+}
+
+// A table cell that holds several picks (`multiple`), such as CATK1.6's
+// Source Requirement. Choose opens the options as checkbox tiles. The picks
+// show as their IDs; an ID of another tool's rows opens that tool as a PDF,
+// on a locked record too.
+export function MultiPickCell({
+  table,
+  column,
+  id,
+  value,
+  onChange,
+  disabled,
+  invalid,
+  describedBy,
+}: Props) {
+  const described = Array.isArray(column.optionsFrom)
+  const picks = picksOf(value)
+
+  const valueOf = (option: string) => (described ? idOfOption(option) : option)
+
+  function toggle(option: string, on: boolean) {
+    const picked = valueOf(option)
+
+    // Kept in the order of the options, so the cell reads the same way
+    // whichever was picked first.
+    const next = column.options
+      .map(valueOf)
+      .filter((each) => (each === picked ? on : picks.includes(each)))
+
+    onChange(joinPicks(next))
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {picks.length > 0 && (
+        <ul
+          className="flex flex-wrap gap-2"
+          aria-label={`${column.label} picked`}
+        >
+          {picks.map((pick) => (
+            <li key={pick}>
+              {described ? (
+                <PdfPreviewField
+                  id={`${id}-${pick}`}
+                  text={pick}
+                  field={{
+                    key: pickPreviewKey(table, column.key, pick),
+                    label: pick,
+                  }}
+                />
+              ) : (
+                <span className="text-base">{pick}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!disabled && (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              id={id}
+              type="button"
+              variant="outline"
+              className="h-12 justify-between gap-2 text-base"
+              aria-invalid={invalid}
+              aria-describedby={describedBy}
+            >
+              {picks.length > 0 ? "Change" : "Choose"}
+              <CaretDownIcon aria-hidden className="size-4" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="start"
+            className="max-h-96 w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-2"
+          >
+            {column.options.length === 0 ? (
+              <EmptyState size="inline" title="None" />
+            ) : (
+              <div
+                role="group"
+                aria-label={column.label}
+                className="flex flex-col gap-2"
+              >
+                {column.options.map((option) => (
+                  <label key={option} className="tile-choice items-start p-3">
+                    <Checkbox
+                      checked={picks.includes(valueOf(option))}
+                      onCheckedChange={(on) => toggle(option, on === true)}
+                      aria-label={option}
+                      className="mt-0.5"
+                    />
+                    <span className="text-sm">{option}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+      )}
+      {disabled && picks.length === 0 && (
+        <span className="text-base text-muted-foreground">-</span>
+      )}
+    </div>
+  )
+}

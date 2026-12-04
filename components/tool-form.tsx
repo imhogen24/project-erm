@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, type ReactNode } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
@@ -166,6 +166,33 @@ function sectionsOf(fields: ToolField[]): Section[] {
   }
 
   return sections
+}
+
+// A tool in parts (`parts`, such as CATK1.6's a and b) draws each part's
+// sections under its title, in the order the fields come; sections of no
+// part, such as the reference documents, are drawn as they are.
+function partsOf(
+  tool: ToolDefinition,
+  sections: Section[]
+): { part?: { key: string; title: string }; sections: Section[] }[] {
+  const blocks: {
+    part?: { key: string; title: string }
+    sections: Section[]
+  }[] = []
+
+  for (const section of sections) {
+    const first = section.kind === "group" ? section.field : section.fields[0]
+    const part = tool.parts?.find((each) => each.key === first.part)
+    const last = blocks.at(-1)
+
+    if (last && last.part?.key === part?.key) {
+      last.sections.push(section)
+    } else {
+      blocks.push({ part, sections: [section] })
+    }
+  }
+
+  return blocks
 }
 
 const liveText = z.string().optional().catch(undefined)
@@ -822,7 +849,9 @@ export function ToolForm({
       // A PDF preview in a row opens on a locked record too, so such a table
       // disables its own inputs instead.
       const previews = field.columns.some(
-        (column) => column.type === "pdfPreview"
+        (column) =>
+          column.type === "pdfPreview" ||
+          (column.type === "select" && Array.isArray(column.optionsFrom))
       )
 
       return (
@@ -1029,6 +1058,30 @@ export function ToolForm({
 
   const sections = sectionsOf(tool.fields)
 
+  function drawn(section: Section) {
+    const index = sections.indexOf(section)
+
+    return section.kind === "group" ? (
+      group(section.field)
+    ) : section.kind === "pair" ? (
+      <div
+        key={section.fields[0].key}
+        className="grid items-start gap-8 @4xl:grid-cols-2"
+      >
+        {group(section.fields[0])}
+        {group(section.fields[1])}
+      </div>
+    ) : (
+      <div key={section.fields[0].key}>
+        {rows(
+          section.fields,
+          sections.findIndex((each) => each.kind === "rows") === index,
+          section.title
+        )}
+      </div>
+    )
+  }
+
   return (
     <form
       noValidate
@@ -1038,25 +1091,25 @@ export function ToolForm({
         onSubmit(held())
       }}
     >
-      {sections.map((section, index) =>
-        section.kind === "group" ? (
-          group(section.field)
-        ) : section.kind === "pair" ? (
-          <div
-            key={section.fields[0].key}
-            className="grid items-start gap-8 @4xl:grid-cols-2"
+      {partsOf(tool, sections).map((block, blockIndex) =>
+        block.part ? (
+          <section
+            key={block.part.key}
+            aria-labelledby={`part-${block.part.key}`}
+            className="flex flex-col gap-8"
           >
-            {group(section.fields[0])}
-            {group(section.fields[1])}
-          </div>
+            <h2
+              id={`part-${block.part.key}`}
+              className="border-b border-foreground/20 pb-2 text-lg font-medium"
+            >
+              {block.part.title}
+            </h2>
+            {block.sections.map(drawn)}
+          </section>
         ) : (
-          <div key={section.fields[0].key}>
-            {rows(
-              section.fields,
-              sections.findIndex((each) => each.kind === "rows") === index,
-              section.title
-            )}
-          </div>
+          <Fragment key={`unparted-${blockIndex}`}>
+            {block.sections.map(drawn)}
+          </Fragment>
         )
       )}
       {((!readOnly && submits) || extraActions || said) && (

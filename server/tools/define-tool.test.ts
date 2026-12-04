@@ -1330,3 +1330,89 @@ describe("defineTool, signing from a field and answers that decide", () => {
     ).toHaveLength(3)
   })
 })
+
+describe("a tool in parts, decided by a select", () => {
+  const decision = {
+    key: "decision",
+    label: "Decision",
+    type: "select" as const,
+    options: ["Approved", "Revise"],
+  }
+
+  const comments = {
+    key: "comments",
+    label: "Comments",
+    type: "text" as const,
+  }
+
+  function tool(extra: Partial<ToolInput>) {
+    return () =>
+      defineTool({
+        id: "CATK9.9",
+        name: "Parts",
+        workbook: "wb05",
+        fields: [client, decision, comments],
+        ...extra,
+      })
+  }
+
+  it("takes parts its fields name, and refuses a part it lacks", () => {
+    expect(
+      tool({
+        parts: [
+          { key: "a", title: "A" },
+          { key: "b", title: "B" },
+        ],
+        fields: [
+          { ...client, part: "a" },
+          { ...decision, part: "b" },
+        ],
+      })
+    ).not.toThrow()
+    expect(
+      tool({
+        parts: [
+          { key: "a", title: "A" },
+          { key: "b", title: "B" },
+        ],
+        fields: [{ ...client, part: "c" }],
+      })
+    ).toThrow()
+  })
+
+  it("takes a review decided by one of the approver's selects, with its reason", () => {
+    const decides = {
+      field: "decision",
+      approve: "Approved",
+      reason: "comments",
+    }
+
+    expect(
+      tool({ reviewFields: ["decision", "comments"], reviewDecides: decides })
+    ).not.toThrow()
+    expect(
+      tool({ reviewFields: ["decision"], reviewDecides: decides })
+    ).toThrow()
+    expect(
+      tool({
+        reviewFields: ["decision", "comments"],
+        reviewDecides: { ...decides, approve: "Yes" },
+      })
+    ).toThrow()
+  })
+
+  it("keeps a table of only its fixed rows to tables that have them", () => {
+    const steps = {
+      key: "steps",
+      label: "Steps",
+      type: "table" as const,
+      onlyFixedRows: true,
+      columns: [{ key: "step", label: "Step", type: "text" as const }],
+    }
+
+    expect(
+      tool({ fields: [{ ...steps, fixedRows: [{ step: "P2.1" }] }] })
+    ).not.toThrow()
+    expect(tool({ fields: [steps] })).toThrow()
+  })
+})

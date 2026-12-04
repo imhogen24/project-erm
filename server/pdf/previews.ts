@@ -160,15 +160,17 @@ async function uploadOf(
 // cannot read is "noAccess", and its PDF is never offered to them. A table
 // row the project does not need (`notNeeded`) is "notNeeded". In `cycle` of
 // a tool run once per milestone, a tool that also runs once per milestone
-// shows that cycle's record.
+// shows that cycle's record. `extra` adds previews the project's records
+// name, such as the tool each of CATK1.6's picked requirements came from.
 export async function previewStates(
   database: Database,
   actor: string,
   projectId: string,
   tool: ToolDefinition,
-  cycle?: number
+  cycle?: number,
+  extra: [string, PreviewSource][] = []
 ): Promise<PreviewStates> {
-  const sources = previewSourcesOf(tool)
+  const sources = [...previewSourcesOf(tool), ...extra]
 
   if (sources.length === 0) {
     return {}

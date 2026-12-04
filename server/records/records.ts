@@ -41,6 +41,7 @@ import {
 } from "@/server/notifications/raise"
 import { assertProjectActive } from "@/server/projects/projects"
 import { systemActor } from "@/server/system/system"
+import type { ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 import {
   ToolNotAvailableError,
@@ -1034,15 +1035,20 @@ async function saveReview(
 ): Promise<ToolRecord> {
   await assertMay(database, actor, record.projectId, record.toolId, "approve")
 
-  // Only whoever gives the approving signature answers, such as the HE.
-  const approving = signatureField(record.toolId, approvingTurn(record.toolId)!)
-  const signers = approving?.signedBy ?? []
-  const held = await rolesOn(database, actor, record.projectId)
+  // Only whoever gives the approving signature answers, such as the HE. A
+  // review decided by a select, such as CATK1.6's, is answered by whoever may
+  // approve it.
+  const turn = approvingTurn(record.toolId)
 
-  if (!signers.some((role) => held.includes(role))) {
-    throw new PermissionDeniedError(
-      `Only ${signers.join(", ")} may answer this review`
-    )
+  if (turn) {
+    const signers = signatureField(record.toolId, turn)?.signedBy ?? []
+    const held = await rolesOn(database, actor, record.projectId)
+
+    if (!signers.some((role) => held.includes(role))) {
+      throw new PermissionDeniedError(
+        `Only ${signers.join(", ")} may answer this review`
+      )
+    }
   }
 
   if (record.submittedBy === actor) {
@@ -1411,6 +1417,11 @@ export async function approveRecord(
       )
     }
 
+    // A review decided by a select approves only on its approving answer.
+    if (tool?.reviewDecides) {
+      assertDecided(tool, current.payload, "approve")
+    }
+
     const approved = await move(transaction, actor, current, "approved", outbox)
 
     return move(transaction, actor, approved, "locked", outbox)
@@ -1422,6 +1433,56 @@ export async function approveRecord(
 }
 
 export class SendBackReasonError extends Error {}
+
+// A select's answer or a text, or nothing when the record holds neither.
+const answer = z.string().catch("")
+
+// What a review decided by a select (`reviewDecides`), such as CATK1.6's
+// Overall Decision, needs before the approver acts: every review answer, and
+// the decision that matches the step, Approve on the approving option and
+// Send back on any other, with the reason. Returns the reason.
+function assertDecided(
+  tool: ToolDefinition,
+  payload: JsonObject,
+  step: "approve" | "sendBack"
+): string {
+  const decides = tool.reviewDecides!
+  const unanswered = unmetReview(tool.id, payload)
+
+  if (unanswered.length > 0) {
+    throw new ValidationError(unanswered)
+  }
+
+  const decision = answer.parse(payload[decides.field])
+  const label = tool.fields.find((field) => field.key === decides.field)?.label
+
+  if (step === "approve" && decision !== decides.approve) {
+    throw new InvalidTransitionError(
+      `${label} is ${decision}: send it back, or choose ${decides.approve}`
+    )
+  }
+
+  if (step === "sendBack" && decision === decides.approve) {
+    throw new InvalidTransitionError(
+      `${label} is ${decides.approve}: approve it, or choose another decision`
+    )
+  }
+
+  const said = answer.parse(payload[decides.reason]).trim()
+
+  if (step === "sendBack" && said === "") {
+    const named = tool.fields.find((field) => field.key === decides.reason)
+
+    throw new ValidationError([
+      {
+        field: decides.reason,
+        message: `${named?.label ?? "A reason"} is needed to send it back`,
+      },
+    ])
+  }
+
+  return said
+}
 
 // The approver returns a submitted record to its writer as a draft, saying
 // why. The reason is kept on the audit line, and whoever submitted it is told
@@ -1436,13 +1497,16 @@ export async function sendBackRecord(
   reason: string,
   transport?: Transport
 ): Promise<ToolRecord> {
-  const said = reason.trim()
+  const record = await loadRecord(database, recordId)
 
-  if (said === "") {
+  // A review decided by a select, such as CATK1.6's, sends back with the
+  // approver's own reason field, read once the record is locked below.
+  const decided = tools.getTool(record.toolId)?.reviewDecides !== undefined
+  let said = reason.trim()
+
+  if (said === "" && !decided) {
     throw new SendBackReasonError("Say what needs changing")
   }
-
-  const record = await loadRecord(database, recordId)
 
   await assertMay(database, actor, record.projectId, record.toolId, "approve")
 
@@ -1460,6 +1524,16 @@ export async function sendBackRecord(
     }
 
     const tool = tools.getTool(current.toolId)
+
+    if (tool?.reviewDecides) {
+      if (current.submittedBy === actor) {
+        throw new SelfApprovalError(
+          "The person who submitted this record cannot review it"
+        )
+      }
+
+      said = assertDecided(tool, current.payload, "sendBack")
+    }
 
     if (tool && answersSendBack(tool, current.payload)) {
       const approved = await move(

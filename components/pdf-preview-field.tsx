@@ -41,6 +41,9 @@ export function PdfPreviews({
 type Props = {
   field: Pick<Extract<Field, { type: "pdfPreview" }>, "key" | "label">
   id: string
+  // What the button says in place of View, such as a picked requirement's
+  // ID, SR-005, which opens the tool it came from.
+  text?: string
 }
 
 // One size for every View button, a table cell's or a field's: a small
@@ -50,7 +53,7 @@ const viewButton = "h-9 gap-2 px-3 text-sm"
 // View opens the PDF in a panel from the right, like the client request: half
 // the screen on a wide one, all of it on a phone. A phone's browser may show
 // only the first page of a PDF in a page, so Open shows it whole in a new tab.
-export function PdfPreviewField({ field, id }: Props) {
+export function PdfPreviewField({ field, id, text = "View" }: Props) {
   const state = useContext(Previews)[field.key]
 
   // Nothing to show: View stays where it always is, disabled, and says why
@@ -70,7 +73,7 @@ export function PdfPreviewField({ field, id }: Props) {
           disabled
         >
           <FileTextIcon aria-hidden className="size-4" />
-          View
+          {text}
         </Button>
         <span id={`${id}-note`} className="sr-only">
           {note}
@@ -92,7 +95,7 @@ export function PdfPreviewField({ field, id }: Props) {
             aria-label={`View ${field.label}`}
           >
             <FileTextIcon aria-hidden className="size-4" />
-            View
+            {text}
           </Button>
         </SheetTrigger>
         <SheetContent

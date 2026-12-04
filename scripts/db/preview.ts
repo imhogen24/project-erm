@@ -403,6 +403,20 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "CATK1.5")}, once the LE submitted CATK1.5, the HE reads it without editing and sees Approve. Approve: CATK1.5 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.5 without editing; anyone else does not see it.`,
   },
   {
+    screen:
+      "CATK1.6 design specifications with the P2 design plan strategy, as the LE (RDP-220)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.6`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.6")}, where CATK1.3, CATK1.4 and CATK1.5 are locked, Workbook 5 shows CATK1.6, open for the LE; a Tier 3 project has no CATK1.6. The sheet is in two parts, each under its own title. (a) Design Specifications: DESIGN SPECIFICATION TABLE starts on 26 rows, DS-001 to DS-026, with Specification Category locked: Purpose, Function Properties, Function-Determined Properties, Operational Properties, Manufacturing and Distribution four rows each, End-of-Life two. Source Requirement (CATK1.3/1.4/1.5) opens a list of the project's LP-, SR- and ER- requirements, each with its statement; tick several and the cell shows their IDs, such as SR-005, ER-006, and pressing an ID opens CATK1.3, CATK1.4 or CATK1.5 as a PDF. System Element offers Input, Process, Operator and Output, Class of Properties Functional to Information, Priority F, S and W. Add row adds DS-027 with Specification Category a select. SPECIFICATION CATEGORY GUIDE and SYSTEM FACTOR INTEGRATION sit side by side on a wide screen, one under the other on a phone, then CONTROL CHECKPOINTS, all read only. (b) P2 Design Plan Strategy: P2 — DESIGN WORK PLANNING & STRATEGY holds the eight steps P2.1 to P2.8, their text locked, Status on Pending, Remarks open, and no Add row. P2 — REVIEW SUMMARY (six review areas), OVERALL DECISION and Reviewer Comments are greyed out for the LE. Reference documents shows D1.8, D1.13 and D1.15 as PDF previews, after both parts. Submit with a cell empty, a row with no Source Requirement, or a step still Pending: it is refused and says what is missing. Fill every row, mark every step Complete and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen:
+      "CATK1.6 design specifications with the P2 design plan strategy, as the HE (RDP-220)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.6`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.6")}, once the LE submitted CATK1.6, the HE reads part (a) and the P2 steps without editing, and the picked requirement IDs still open as PDFs. P2 — REVIEW SUMMARY starts on Technical Strategy, Feasibility, Time Plan, Cost Estimate, Resource Allocation and Risk Exposure; the HE types Key Findings and Action Required, picks a Decision and a Responsible person from the project's people, and can add review areas of their own. Pick OVERALL DECISION Approved: Approve shows, and approving locks CATK1.6 (refused while a review row lacks Key Findings or Decision). Pick Revise or Reject: Send back shows instead; it needs Reviewer Comments, and sends CATK1.6 back to the LE as a draft with those comments as the reason. The client, PM, AE, QA and CR read CATK1.6 without editing; anyone else does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

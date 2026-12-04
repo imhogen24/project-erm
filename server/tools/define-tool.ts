@@ -73,6 +73,11 @@ const cellBase = {
   inRow: z
     .strictObject({ row: z.string().min(1), column: z.string().min(1) })
     .optional(),
+  // The part of a tool in parts (the tool's `parts`) the field is drawn
+  // under, such as CATK1.6's "a" Design Specifications. A field with none
+  // is drawn after every part, such as CATK1.6's reference documents. Only
+  // shown; a table cell ignores it.
+  part: fieldKey.optional(),
 }
 
 const distinctTexts = z
@@ -353,6 +358,20 @@ const columnRequired = {
   placeholders: z.array(z.string()).min(1).optional(),
 }
 
+// One table a select column's options are read from, among several: each
+// row is named by its ID `column`, which may be the table's numbered column,
+// such as CATK1.4's SR-005, and its `describedBy` text, such as its
+// statement, as "SR-005: The system shall…". The cell stores the ID alone.
+// A row whose description is empty or "N/A" is left out.
+const describedSource = z.strictObject({
+  tool: z.string().min(1),
+  field: fieldKey,
+  column: fieldKey,
+  describedBy: fieldKey,
+})
+
+export type DescribedSource = z.output<typeof describedSource>
+
 const column = z.discriminatedUnion("type", [
   plain.extend(columnRequired),
   signature.extend(columnRequired),
@@ -361,15 +380,24 @@ const column = z.discriminatedUnion("type", [
     // The options are the rows of another tool's table, each named by its
     // `column` alone, read from the project's locked record of `tool` each
     // time the record is shown, instead of `options`, which stays empty,
-    // such as CATK1.3's Source from CATK1.2's life phases. Submitting checks
-    // each pick against the project's rows (server/records/options-from.ts).
+    // such as CATK1.3's Source from CATK1.2's life phases. Or the rows of
+    // several tools' tables, each named by its ID and description, such as
+    // CATK1.6's Source Requirement from CATK1.3, CATK1.4 and CATK1.5; a
+    // picked ID then opens its tool as a PDF. Submitting checks each pick
+    // against the project's rows (server/records/options-from.ts).
     optionsFrom: z
-      .strictObject({
-        tool: z.string().min(1),
-        field: fieldKey,
-        column: fieldKey,
-      })
+      .union([
+        z.strictObject({
+          tool: z.string().min(1),
+          field: fieldKey,
+          column: fieldKey,
+        }),
+        z.array(describedSource).min(1),
+      ])
       .optional(),
+    // The cell holds several picks, stored as one text, such as
+    // "SR-005, ER-006" (lib/multi-pick.ts).
+    multiple: z.boolean().optional(),
   }),
   checklist.extend(columnRequired),
   instruction.extend(columnRequired),
@@ -416,6 +444,9 @@ const table = z
       .min(1)
       .optional(),
     optionalRows: distinctTexts.optional(),
+    // The table holds its fixed rows and no others: no Add row, such as
+    // CATK1.6's eight P2 steps.
+    onlyFixedRows: z.boolean().optional(),
     // A short note shown under a fixed or locked row's label, such as
     // "Material" under "M". Only shown; never stored.
     rowNotes: z.record(z.string().min(1), z.string().min(1)).optional(),
@@ -549,6 +580,29 @@ const table = z
   })
   .superRefine((value, context) => {
     const keys = value.columns.map((entry) => entry.key)
+
+    if (value.onlyFixedRows && !value.fixedRows) {
+      context.addIssue({
+        code: "custom",
+        path: ["onlyFixedRows"],
+        message: "A table of only its fixed rows has fixed rows",
+      })
+    }
+
+    for (const [index, entry] of value.columns.entries()) {
+      if (
+        entry.type === "select" &&
+        Array.isArray(entry.optionsFrom) &&
+        entry.options.length > 0
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "options"],
+          message:
+            "A select has its own options, or takes them from other tools' tables, not both",
+        })
+      }
+    }
 
     if (value.pickOne) {
       const picked = value.columns.find(
@@ -1428,6 +1482,26 @@ const toolDefinition = z
     // the approving signature needs their required answers, and every rule
     // of `reviewWhen`, written as `submitWhen`'s.
     reviewFields: z.array(fieldKey).min(1).optional(),
+    // The approver's select `field`, one of `reviewFields`, decides the
+    // outcome in place of a signature, such as CATK1.6's Overall Decision:
+    // Approve needs it at `approve` and every review answer; Send back needs
+    // it at any other option, every review answer and the `reason` field,
+    // also one of `reviewFields`, which is the reason the writer reads, such
+    // as CATK1.6's Reviewer Comments.
+    reviewDecides: z
+      .strictObject({
+        field: fieldKey,
+        approve: z.string().min(1),
+        reason: fieldKey,
+      })
+      .optional(),
+    // A tool in parts, such as CATK1.6's (a) Design Specifications and (b)
+    // P2 Design Plan Strategy: one record and one Submit, each part drawn
+    // under its own title, holding the fields that name it (`part`).
+    parts: z
+      .array(z.strictObject({ key: fieldKey, title: z.string().min(1) }))
+      .min(2)
+      .optional(),
     reviewWhen: z
       .array(
         z.strictObject({
@@ -1443,11 +1517,46 @@ const toolDefinition = z
   .refine(
     (value) =>
       !value.reviewFields ||
+      value.reviewDecides !== undefined ||
       (value.signInTurn !== undefined && "approves" in value.signInTurn),
     {
       message:
-        "Fields the approver fills need a signature that approves the record",
+        "Fields the approver fills need a signature that approves the record, or a decision",
     }
+  )
+  .refine(
+    (value) => {
+      const decides = value.reviewDecides
+
+      if (!decides) {
+        return true
+      }
+
+      const decision = value.fields.find((entry) => entry.key === decides.field)
+
+      return (
+        !value.signInTurn &&
+        (value.reviewFields ?? []).includes(decides.field) &&
+        (value.reviewFields ?? []).includes(decides.reason) &&
+        decision?.type === "select" &&
+        decision.options.includes(decides.approve)
+      )
+    },
+    {
+      message:
+        "A review decided by a select names one of the approver's selects, the option that approves and the approver's reason, with no signature",
+    }
+  )
+  .refine(
+    (value) => {
+      const keys = new Set((value.parts ?? []).map((part) => part.key))
+
+      return (
+        keys.size === (value.parts?.length ?? 0) &&
+        value.fields.every((entry) => !entry.part || keys.has(entry.part))
+      )
+    },
+    { message: "A field's part is one of the tool's parts, each named once" }
   )
   .refine(
     (value) =>

@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
+import { textOf } from "@/components/field-control"
 import { RecordUploads } from "@/components/file-cell"
 import { LeaveGuard } from "@/components/leave-guard"
 import {
@@ -146,6 +147,17 @@ export function RecordForm({
   const [pending, startTransition] = useTransition()
   const [sendingBack, setSendingBack] = useState(false)
 
+  // A review decided by a select, such as CATK1.6's Overall Decision, offers
+  // Approve on its approving answer and Send back on any other, as it is
+  // picked; Send back gives the approver's own reason field.
+  const decides = tool.reviewDecides
+
+  const [decision, setDecision] = useState(
+    decides ? values[decides.field] : undefined
+  )
+
+  const decided = decides !== undefined && textOf(decision) !== undefined
+
   // Every change is saved a moment after typing stops; a dropped connection
   // is tried again, and leaving asks first while anything typed is not saved.
   const sheet = useAutosave({
@@ -274,7 +286,21 @@ export function RecordForm({
               </div>
             ) : canApprove && recordId ? (
               <>
-                {sendBack && (
+                {sendBack && decided && decision !== decides.approve && (
+                  <ActionButton
+                    variant="secondary"
+                    disabled={pending}
+                    onClick={() =>
+                      run(
+                        () => sendBack({ recordId, reason: "" }),
+                        "Sent back to the writer."
+                      )
+                    }
+                  >
+                    Send back
+                  </ActionButton>
+                )}
+                {sendBack && !decides && (
                   <SendBackButton
                     open={sendingBack}
                     disabled={pending}
@@ -284,22 +310,28 @@ export function RecordForm({
                 {/* A tool signed in turn is approved by a signature, and
                     a review answered so that it sends the work back, such
                     as D3.8 with the funds short, is only sent back. */}
-                {!tool.signInTurn && !answersSendBack(tool, values) && (
-                  <ActionButton
-                    disabled={pending}
-                    onClick={() =>
-                      run(() => approve({ recordId }), "Approved.")
-                    }
-                  >
-                    Approve
-                  </ActionButton>
-                )}
+                {!tool.signInTurn &&
+                  !answersSendBack(tool, values) &&
+                  (!decides || decision === decides.approve) && (
+                    <ActionButton
+                      disabled={pending}
+                      onClick={() =>
+                        run(() => approve({ recordId }), "Approved.")
+                      }
+                    >
+                      Approve
+                    </ActionButton>
+                  )}
               </>
             ) : (
               writerAction
             )
           }
           onSave={(held) => {
+            if (decides) {
+              setDecision(held[decides.field])
+            }
+
             typed.current = sendable(tool, held)
             sheet.changed(typed.current)
           }}

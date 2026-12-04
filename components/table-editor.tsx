@@ -13,6 +13,7 @@ import {
 } from "@/components/field-control"
 import { EmptyState } from "@/components/empty-state"
 import { FileCell } from "@/components/file-cell"
+import { MultiPickCell } from "@/components/multi-pick-cell"
 import { PdfPreviewField, usePreviews } from "@/components/pdf-preview-field"
 import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -144,6 +145,7 @@ export function TableEditor({
 
   const canRemove = (rowIndex: number) =>
     !fixed &&
+    !field.onlyFixedRows &&
     !isSourcedRow(rowIndex) &&
     !shownOnly &&
     !disabled &&
@@ -152,7 +154,10 @@ export function TableEditor({
   // Some row can be removed: wide, the Remove buttons get a narrow column of
   // their own at the right, so every row's fields line up. A table whose rows
   // all stay has no such column.
-  const growable = !field.pickOne && rows.some((_, index) => canRemove(index))
+  const growable =
+    !field.pickOne &&
+    !field.onlyFixedRows &&
+    rows.some((_, index) => canRemove(index))
 
   // A total of working days, such as D4.8's TOTAL PROJECT DURATION, reads
   // in days; any other total is money.
@@ -487,6 +492,44 @@ export function TableEditor({
                 )
               }
 
+              // Several picks, such as CATK1.6's Source Requirement: their
+              // IDs open their tools even while the inputs are shut.
+              if (column.type === "select" && column.multiple) {
+                return (
+                  <div
+                    key={column.key}
+                    role="cell"
+                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                  >
+                    <label
+                      htmlFor={id}
+                      className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0"
+                    >
+                      {column.label}
+                      <span className="sr-only">, row {rowIndex + 1}</span>
+                    </label>
+                    <MultiPickCell
+                      table={field.key}
+                      column={column}
+                      id={id}
+                      value={textOf(row[column.key]) ?? ""}
+                      onChange={(value) => setCell(rowIndex, column.key, value)}
+                      disabled={disabled}
+                      invalid={message !== undefined}
+                      describedBy={message ? `${id}-error` : undefined}
+                    />
+                    {message && (
+                      <p
+                        id={`${id}-error`}
+                        className="px-0 pb-1 text-sm text-destructive"
+                      >
+                        {message}
+                      </p>
+                    )}
+                  </div>
+                )
+              }
+
               return (
                 <div
                   key={column.key}
@@ -608,7 +651,8 @@ export function TableEditor({
           (!sourced || addable) &&
           !shownOnly &&
           !disabled &&
-          !field.pickOne && (
+          !field.pickOne &&
+          !field.onlyFixedRows && (
             <div role="row">
               <div role="cell" className="p-4 @xl:p-3">
                 <Button

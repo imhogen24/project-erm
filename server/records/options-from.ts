@@ -4,8 +4,18 @@ import { z } from "zod"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import type { Transaction } from "@/server/audit/audit"
 import { serialOf } from "@/lib/fixed-rows"
+import {
+  describedOption,
+  idOfOption,
+  picksOf,
+  pickPreviewKey,
+} from "@/lib/multi-pick"
 import { lockedPayload } from "@/server/handoff/handoff"
-import type { Field } from "@/server/tools/define-tool"
+import type {
+  DescribedSource,
+  Field,
+  PreviewSource,
+} from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 
 import type { FieldError } from "./validate"
@@ -150,6 +160,50 @@ export async function namedRows(
   return [...new Set(named)]
 }
 
+// Each row of several tools' tables, in their order, as an option named by
+// its ID and description, such as "SR-005: The system shall…", with the tool
+// it came from. The ID is the row's `column`, or its number when that column
+// is numbered, such as CATK1.4's SR-005. A row described as nothing or "N/A"
+// is left out.
+export async function describedRows(
+  database: Reader,
+  projectId: string,
+  sources: DescribedSource[]
+): Promise<{ id: string; option: string; tool: string }[]> {
+  const found: { id: string; option: string; tool: string }[] = []
+
+  for (const source of sources) {
+    const table = tools
+      .getTool(source.tool)
+      ?.fields.find((field) => field.key === source.field)
+
+    const numbered =
+      table?.type === "table"
+        ? table.columns.find((column) => column.key === source.column)?.numbered
+        : undefined
+
+    const payload = await lockedPayload(database, projectId, source.tool)
+
+    rows.parse(payload[source.field]).forEach((row, index) => {
+      const id = numbered
+        ? serialOf(numbered, index)
+        : text.parse(row[source.column]).trim()
+
+      const described = text.parse(row[source.describedBy]).trim()
+
+      if (id !== "" && described !== "" && described.toUpperCase() !== "N/A") {
+        found.push({
+          id,
+          option: describedOption(id, described),
+          tool: source.tool,
+        })
+      }
+    })
+  }
+
+  return found
+}
+
 function tablesOf(toolId: string): TableField[] {
   return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
     field.type === "table" ? [field] : []
@@ -168,7 +222,12 @@ export async function liveColumnOptionsOf(
   for (const table of tablesOf(toolId)) {
     for (const column of table.columns) {
       if (column.type === "select" && column.optionsFrom) {
-        const options = await namedRows(database, projectId, column.optionsFrom)
+        const options = Array.isArray(column.optionsFrom)
+          ? (await describedRows(database, projectId, column.optionsFrom)).map(
+              (row) => row.option
+            )
+          : await namedRows(database, projectId, column.optionsFrom)
+
         const columns = result.get(table.key) ?? new Map<string, string[]>()
 
         columns.set(column.key, options)
@@ -199,16 +258,29 @@ async function unmetInTables(
     const written = rows.parse(record.payload[table.key])
 
     for (const [column, options] of live.get(table.key) ?? []) {
-      written.forEach((row, index) => {
-        const picked = text.parse(row[column]).trim()
+      const cell = table.columns.find((each) => each.key === column)
 
-        if (picked !== "" && !options.includes(picked)) {
-          errors.push({
-            field: table.key,
-            row: index,
-            column,
-            message: `${picked} is not one of the options`,
-          })
+      const described =
+        cell?.type === "select" && Array.isArray(cell.optionsFrom)
+
+      const several = cell?.type === "select" && cell.multiple === true
+
+      // Rows of several tools are picked by their ID alone.
+      const allowed = new Set(described ? options.map(idOfOption) : options)
+
+      written.forEach((row, index) => {
+        const held = text.parse(row[column]).trim()
+        const picks = several ? picksOf(held) : [held]
+
+        for (const picked of picks) {
+          if (picked !== "" && !allowed.has(picked)) {
+            errors.push({
+              field: table.key,
+              row: index,
+              column,
+              message: `${picked} is not one of the options`,
+            })
+          }
         }
       })
     }
@@ -269,4 +341,34 @@ export async function unmetOptionsFrom(
   })
 
   return [...fields, ...(await unmetInTables(database, record))]
+}
+
+// The PDF preview of each option a table column reads from several tools'
+// rows, by `pickPreviewKey`: the tool the row came from, such as CATK1.4 for
+// CATK1.6's SR-005, so a picked ID opens it.
+export async function pickPreviewSources(
+  database: Reader,
+  projectId: string,
+  toolId: string
+): Promise<[string, PreviewSource][]> {
+  const sources: [string, PreviewSource][] = []
+
+  for (const table of tablesOf(toolId)) {
+    for (const column of table.columns) {
+      if (column.type === "select" && Array.isArray(column.optionsFrom)) {
+        for (const row of await describedRows(
+          database,
+          projectId,
+          column.optionsFrom
+        )) {
+          sources.push([
+            pickPreviewKey(table.key, column.key, row.id),
+            { tool: row.tool },
+          ])
+        }
+      }
+    }
+  }
+
+  return sources
 }

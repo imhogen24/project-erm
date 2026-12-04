@@ -52,11 +52,26 @@ async function rosterOf(
   return [...new Set([...rostered, ...holders.map((row) => row.name)])]
 }
 
+// Everyone holding any role on the project, in name order, each once.
+async function projectPeople(
+  database: Reader,
+  projectId: string
+): Promise<string[]> {
+  const rows = await database
+    .select({ name: people.name })
+    .from(personProjectRoles)
+    .innerJoin(people, eq(people.id, personProjectRoles.personId))
+    .where(eq(personProjectRoles.projectId, projectId))
+    .orderBy(asc(people.name))
+
+  return [...new Set(rows.map((row) => row.name))]
+}
+
 // The names a people source lists now, each once: for "staff", everyone
 // holding one of its roles as a company role, in name order; for "roster",
-// the project's locked roster and role holders, which need the project. A
-// "column" source lists what the form holds as it is typed
-// (lib/people-columns), so nothing here.
+// the project's locked roster and role holders, and for "project", everyone
+// on the project, which need the project. A "column" source lists what the
+// form holds as it is typed (lib/people-columns), so nothing here.
 export async function peopleOf(
   database: Reader,
   source: PeopleSource,
@@ -64,6 +79,10 @@ export async function peopleOf(
 ): Promise<string[]> {
   if (source.from === "roster") {
     return projectId ? await rosterOf(database, source, projectId) : []
+  }
+
+  if (source.from === "project") {
+    return projectId ? await projectPeople(database, projectId) : []
   }
 
   if (source.from !== "staff") {

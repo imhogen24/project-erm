@@ -664,6 +664,30 @@ describe("defineTool, fixed rows of several columns", () => {
     expect(defineTool(clauses()).fields).toHaveLength(2)
   })
 
+  it("accepts a column numbered by the row alone, and refuses a bad start", () => {
+    const counted = (numbered: true | string): ToolInput => ({
+      id: "D2.1",
+      name: "Template",
+      workbook: "wb02",
+      fields: [
+        {
+          key: "assumptions",
+          label: "Assumptions",
+          type: "table",
+          columns: [
+            { key: "sn", label: "SN", type: "text", numbered },
+            { key: "assumption", label: "Assumption", type: "text" },
+          ],
+        },
+      ],
+    })
+
+    expect(defineTool(counted(true)).fields).toHaveLength(1)
+    expect(() => defineTool(counted("two"))).toThrow(
+      "A numbered column counts from a number"
+    )
+  })
+
   it("refuses a fixed value for a column that is not there", () => {
     expect(() =>
       defineTool(clauses({ fixedRows: [{ clause: "Parties" }] }))

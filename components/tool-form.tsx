@@ -29,7 +29,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { fileIdOf } from "@/lib/file-reference"
 import {
   amountFollowersOf,
@@ -120,6 +120,20 @@ function isGroup(field: ToolField) {
     field.type === "checklist" ||
     (readOnlyTypes.includes(field.type) && field.type !== "pdfPreview")
   )
+}
+
+// How wide a column of a row grid is, from the fields under it: a choice,
+// a signature with its Sign button, or a date to pick.
+function gridKind(fields: ToolField[], column: string): ColumnKind {
+  const types = fields.flatMap((field) =>
+    field.inRow?.column === column ? [field.type] : []
+  )
+
+  if (types.includes("signature")) {
+    return "document"
+  }
+
+  return types.includes("date") ? "date" : "standard"
 }
 
 // Fields that act on a locked record: a PDF opens and a signature is given.
@@ -855,9 +869,91 @@ export function ToolForm({
     )
   }
 
+  // A section whose fields each name their `inRow`: one row per `row`, the
+  // row's label first, then each field under its `column` heading, such as
+  // CATK1.1's approvals. Narrow, each row stacks with its own labels.
+  function rowGrid(fields: ToolField[], heading: string) {
+    const columns = [
+      ...new Set(fields.map((field) => field.inRow?.column ?? "")),
+    ]
+
+    const labels = [...new Set(fields.map((field) => field.inRow?.row ?? ""))]
+
+    const widths = widthsOf([
+      "standard",
+      ...columns.map((column) => gridKind(fields, column)),
+    ])
+
+    const required = (column: string) =>
+      fields.some((field) => field.inRow?.column === column && field.required)
+
+    return (
+      <TableBox title={heading}>
+        <DataTable
+          label={heading}
+          columns={[
+            "Role",
+            ...columns.map((column) =>
+              required(column) ? `${column} *` : column
+            ),
+          ]}
+          widths={widths}
+        >
+          {labels.map((label) => (
+            <DataRow key={label} widths={widths}>
+              <DataCell label="Role">
+                <span className="text-sm">{label}</span>
+              </DataCell>
+              {columns.map((column) => {
+                const field = fields.find(
+                  (each) =>
+                    each.inRow?.row === label && each.inRow.column === column
+                )
+
+                return (
+                  <DataCell
+                    key={column}
+                    label={field?.required ? `${column} *` : column}
+                  >
+                    {field && (
+                      <fieldset
+                        disabled={
+                          shut(field.key) &&
+                          !actsWhenLocked.includes(field.type)
+                        }
+                        data-final={shut(field.key)}
+                        className="min-w-0 border-0 p-0"
+                      >
+                        <FieldLabel htmlFor={field.key} className="sr-only">
+                          {field.label}
+                        </FieldLabel>
+                        {field.type === "signature" ? (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            {input(field)}
+                            {signButton(field)}
+                          </div>
+                        ) : (
+                          input(field)
+                        )}
+                      </fieldset>
+                    )}
+                  </DataCell>
+                )
+              })}
+            </DataRow>
+          ))}
+        </DataTable>
+      </TableBox>
+    )
+  }
+
   function rows(fields: ToolField[], first: boolean, title?: string) {
     const heading = title ?? (first ? "Details" : "More details")
     const only = fields.length === 1 ? fields[0] : undefined
+
+    if (fields.every((field) => field.inRow)) {
+      return rowGrid(fields, heading)
+    }
 
     // A box that holds one long text, such as an email, is the text alone,
     // across the whole box.

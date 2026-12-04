@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
+import { serialOf } from "@/lib/fixed-rows"
 import { tools } from "@/server/tools/registry"
 
 import { unmetSubmitRules } from "./filled-on-lock"
@@ -43,7 +44,7 @@ export function ownRows(toolId: string, payload: JsonObject): JsonObject {
       )
 
       const aligned = rows.parse(payload[source]).map((_, index) => {
-        const key = numbered ? `${numbered}.${index + 1}` : String(index + 1)
+        const key = serialOf(numbered, index)
 
         return { ...held.get(key), [keyedBy]: key }
       })

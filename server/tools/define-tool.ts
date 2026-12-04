@@ -66,6 +66,13 @@ const cellBase = {
       z.strictObject({ field: fieldKey, is: z.string().min(1) }),
     ])
     .optional(),
+  // Lays a section's fields out as a table: the fields with the same `row`
+  // sit side by side in that row, which `row` labels, each under the
+  // `column` heading, such as CATK1.1's approvals: Prepared By's Name,
+  // Signature/Approval and Date. Only shown; a table cell ignores it.
+  inRow: z
+    .strictObject({ row: z.string().min(1), column: z.string().min(1) })
+    .optional(),
 }
 
 const distinctTexts = z
@@ -114,7 +121,10 @@ const signature = z.object({
 // its 2.0 roster. "roster", the names in `column` of the project's locked
 // `tool`'s `field` table, in its order, then the project's holders of
 // `roles`, such as D4.7's people: D4.3's rostered engineers and the PM.
+// "project", everyone holding any role on the project, such as CATK1.1's
+// approvers.
 const peopleSource = z.discriminatedUnion("from", [
+  z.strictObject({ from: z.literal("project") }),
   z.strictObject({
     from: z.literal("staff"),
     roles: z.array(z.enum(roles)).min(1),
@@ -256,13 +266,21 @@ const previewColumn = z.object({
 
 // A required column must be answered in every row, but only at submit.
 // `numbered` makes a column the app numbers itself, "<numbered>.<row>", such
-// as 2.1, 2.2 for an SN column: never typed and never stored. `startsAs` is
+// as 2.1, 2.2 for an SN column, or, as `true`, by the row alone, 1, 2, 3,
+// such as CATK1.1's assumptions: never typed and never stored. `startsAs` is
 // the option a select column starts on in each new row, such as "Active".
 const columnRequired = {
   required: z.boolean().optional(),
   numbered: z
-    .string()
-    .regex(/^\d+(\.\d+)*$/, "A numbered column counts from a number, such as 2")
+    .union([
+      z.literal(true),
+      z
+        .string()
+        .regex(
+          /^\d+(\.\d+)*$/,
+          "A numbered column counts from a number, such as 2"
+        ),
+    ])
     .optional(),
   startsAs: z.string().min(1).optional(),
   // Needed at submit only in a row whose select `column` holds `is`, such as

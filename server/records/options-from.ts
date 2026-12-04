@@ -3,6 +3,7 @@ import { z } from "zod"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
 import type { Transaction } from "@/server/audit/audit"
+import { serialOf } from "@/lib/fixed-rows"
 import { lockedPayload } from "@/server/handoff/handoff"
 import type { Field } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
@@ -60,7 +61,7 @@ async function rowOptions(
   const payload = await lockedPayload(database, projectId, from.tool)
 
   return rows.parse(payload[from.field]).map((row, index) => {
-    const sn = numbered ? `${numbered}.${index + 1}` : String(index + 1)
+    const sn = serialOf(numbered, index)
     const named = text.parse(row[from.column]).trim()
 
     return named === "" ? sn : `${sn} ${named}`

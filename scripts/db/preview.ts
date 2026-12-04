@@ -335,6 +335,24 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_3", "T3.D4.8a")}, once the AE submitted T3.D4.8a, the PM reads it without editing and sees Sign on Project Manager Signature. Sign: both Dates show the day each signed, T3.D4.8a reads Locked, and each engineer in 1.0 not yet on the project now holds AE on it and is told. Or Send back with a reason: it goes back to the AE as a draft. The OM, LE, LD, HE and CR read it without editing; anyone else, the client too, cannot open it.`,
   },
   {
+    screen: "CATK1.1 design brief, as the LE (RDP-215)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.1`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.1")}, where D4.8 is locked, Workbook 5 shows CATK1.1, open for the LE; a Tier 3 project has no CATK1.1. PROBLEM DEFINITION, OBJECTIVES, SYSTEM BOUNDARY and INPUT / OUTPUT DEFINITION show their boxes with the sheet's hints (Clear description of the problem being solved, and so on). STAKEHOLDER ANALYSIS starts on User, Client, Manufacturer, Maintenance, Designer and Regulator, which can be renamed and removed, and Add row adds more. CONSTRAINTS shows its seven constraint types and INITIAL SUCCESS METRICS Performance, Efficiency, Safety and Cost, with no Add row. ASSUMPTIONS starts on one row numbered 1; Add row numbers the next 2, then 3, and removing one renumbers the rest. APPROVAL SECTION is a table of Prepared By, Reviewed By and Approved By, each with a Name listing the project's people, a Signature/Approval and a Date. Submit with Problem Statement, Primary Objective, System Description or a Name missing: it is refused and says why. Fill them and Submit, then Sign on Prepared By: the PM is told in the app and by email.`,
+  },
+  {
+    screen: "CATK1.1 design brief, as the PM (RDP-215)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/CATK1.1`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.1")}, once the LE submitted CATK1.1 and signed Prepared By, the PM reads it without editing and sees Sign on Reviewed By. Sign: the HE is told in the app and by email. Or Send back with a reason: it goes back to the LE as a draft.`,
+  },
+  {
+    screen: "CATK1.1 design brief, as the HE (RDP-215)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.1`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.1")}, once the PM signed Reviewed By, the HE reads CATK1.1 without editing and sees Sign on Approved By. Sign: CATK1.1 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, AE, QA and CR read CATK1.1 without editing; anyone else does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

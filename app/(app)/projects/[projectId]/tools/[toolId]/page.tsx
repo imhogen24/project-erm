@@ -146,6 +146,7 @@ import {
 } from "@/server/team/kickoff-invite"
 import { KICKOFF_NOTES } from "@/lib/kickoff-notes"
 import { kickoffMinutesStart } from "@/server/team/kickoff-notes"
+import { DESIGN_BRIEF, designBriefStart } from "@/lib/design-brief"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { draftingAssignmentStart } from "@/server/team/drafting-assignment"
@@ -399,6 +400,10 @@ async function startOf(
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
+    }
+
+    case DESIGN_BRIEF: {
+      return designBriefStart()
     }
 
     case LOCKED_BASELINE: {

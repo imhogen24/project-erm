@@ -1,9 +1,22 @@
 import type { Column, TableField } from "@/lib/tool-definition"
 
+// The number of the row at `rowIndex` in a column `numbered` from a number,
+// such as "2.3" for the third row from 2, or by the row alone, "3", for
+// `true` or none.
+export function serialOf(
+  numbered: Column["numbered"],
+  rowIndex: number
+): string {
+  return numbered === true || numbered === undefined
+    ? String(rowIndex + 1)
+    : `${numbered}.${rowIndex + 1}`
+}
+
 // What a numbered column shows in a row, such as "2.3" for the third row of
-// an SN column numbered from 2. It is never typed or stored.
+// an SN column numbered from 2, or "3" for one numbered by the row alone.
+// It is never typed or stored.
 export function rowNumber(column: Column, rowIndex: number) {
-  return column.numbered ? `${column.numbered}.${rowIndex + 1}` : undefined
+  return column.numbered ? serialOf(column.numbered, rowIndex) : undefined
 }
 
 // The value a fixed row fixes in a column, or undefined where the person

@@ -1,0 +1,552 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { z } from "zod"
+
+import type { JsonObject, Role } from "@/db/schema"
+import {
+  createTestDatabase,
+  resetTestData,
+  restoreSystemPerson,
+} from "@/db/testing"
+import { computedCells } from "@/lib/computed-columns"
+import { serialOf } from "@/lib/fixed-rows"
+import { cellFollowerOf, followRows, rowFollowersOf } from "@/lib/follow-dates"
+import { rowPickOptions, withoutRow } from "@/lib/row-options"
+import { createFakeTransport, type FakeTransport } from "@/server/email/email"
+import { listNotifications } from "@/server/notifications/notifications"
+import { can } from "@/server/permissions/permissions"
+import {
+  approveRecord,
+  saveDraft,
+  sendBackRecord,
+  submitRecord,
+} from "@/server/records/records"
+import { ValidationError } from "@/server/records/validate"
+import { tools } from "@/server/tools/registry"
+import { registerTestTools } from "@/server/tools/testing"
+import { loadUnorderedWorkflow } from "@/server/workflow/testing"
+import { availableTools } from "@/server/workflow/workflow"
+
+import { catk16 } from "./catk1-6"
+import {
+  catk17,
+  controlPoints,
+  designPhases,
+  meetingTypes,
+  metrics,
+  milestones,
+  resourceTypes,
+} from "./catk1-7"
+
+const database = createTestDatabase()
+
+for (const tool of [catk16, catk17]) {
+  if (!tools.getTool(tool.id)) {
+    tools.registerTool(tool)
+  }
+}
+
+const before = {
+  wb01: ["D1.8", "D1.13", "D1.14", "D1.15", "T3.D1.15a", "D1.16"],
+  wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
+  wb03: ["D3.10"],
+  wb04: ["D4.8"],
+  wb05: ["CATK1.1", "CATK1.2", "CATK1.3", "CATK1.4", "CATK1.5"],
+}
+
+registerTestTools(before)
+
+// Workbook 5 keeps its real order, so CATK1.7 waits for CATK1.6.
+loadUnorderedWorkflow({
+  wb01: before.wb01,
+  wb02: before.wb02,
+  wb03: before.wb03,
+  wb04: before.wb04,
+})
+
+let projectId: string
+
+let le: string
+
+let he: string
+
+let transport: FakeTransport
+
+async function addProject(track = "Tier_1") {
+  const requestId = `${track}-${Math.round(Math.random() * 1e12)}`
+
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO projects (name, request_id, service_track) VALUES ($1, $2, $3) RETURNING id",
+    ["Meat Slicer", requestId, track]
+  )
+
+  return rows[0]!.id
+}
+
+// A person holding `held` on the project and, but for Client, as company
+// roles.
+async function addPerson(name: string, held: Role[]) {
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO people (name, email) VALUES ($1, $2) RETURNING id",
+    [name, `${name.toLowerCase().replace(" ", ".")}@imhogen.test`]
+  )
+
+  for (const role of held) {
+    await database.pool.query(
+      "INSERT INTO person_project_roles (person_id, project_id, role) VALUES ($1, $2, $3)",
+      [rows[0]!.id, projectId, role]
+    )
+
+    if (role === "Client") {
+      continue
+    }
+
+    await database.pool.query(
+      "INSERT INTO person_company_roles (person_id, role) VALUES ($1, $2)",
+      [rows[0]!.id, role]
+    )
+  }
+
+  return rows[0]!.id
+}
+
+async function addRecord(toolId: string, payload: JsonObject = {}) {
+  await database.pool.query(
+    "INSERT INTO tool_records (project_id, tool_id, cycle, state, payload, submitted_at, locked_at) VALUES ($1, $2, 1, 'locked', $3, $4, $4)",
+    [projectId, toolId, payload, "2027-01-06T09:00:00Z"]
+  )
+}
+
+// Everything before CATK1.7, with CATK1.6 locked unless `withSpecifications`
+// is false.
+async function unblocked(withSpecifications = true) {
+  for (const toolId of [
+    "D1.14",
+    "D1.15",
+    "D1.16",
+    "D2.1",
+    "D2.2",
+    "D2.6",
+    "D2.12",
+    "D2.14",
+    "D4.8",
+    "CATK1.1",
+    "CATK1.2",
+    "CATK1.3",
+    "CATK1.4",
+    "CATK1.5",
+  ]) {
+    await addRecord(toolId)
+  }
+
+  await addRecord("D3.10", { authorized: "Yes" })
+
+  if (withSpecifications) {
+    await addRecord("CATK1.6")
+  }
+}
+
+async function openPlan() {
+  return (await availableTools(database, projectId)).filter(
+    (each) => each.toolId === "CATK1.7"
+  )
+}
+
+function table(key: string) {
+  const field = catk17.fields.find((each) => each.key === key)
+
+  if (field?.type !== "table") {
+    throw new Error(`${key} is not a table`)
+  }
+
+  return field
+}
+
+const owner = "Kwame Boateng"
+
+// A table's rows, each a row of JSON cells.
+function rows(list: JsonObject[]) {
+  return list
+}
+
+// The cells of one column of a table the sheet works out.
+function shownColumn(shown: JsonObject, key: string, column: string) {
+  return z
+    .array(z.record(z.string(), z.json()))
+    .parse(shown[key])
+    .map((row) => row[column])
+}
+
+// The plan as the LE submits it: every phase dated and owned, two tasks,
+// and someone responsible for every checkpoint.
+function ready() {
+  return {
+    projectObjective: "Build a bench-top meat slicer",
+    scopeDefinition: "Design to validated prototype",
+    keyDeliverables: "CAD, drawings, prototype",
+    successCriteria: "Slices 2–20 mm evenly",
+    phasePlan: rows(
+      designPhases.map((phase, index) => ({
+        phase,
+        startDate: `2027-0${index + 1}-01`,
+        endDate: `2027-0${index + 1}-20`,
+        owner,
+        status: "Not Started",
+      }))
+    ),
+    tasks: rows([
+      {
+        taskName: "Write the brief",
+        linkedTool: "CATK1",
+        startDate: "2027-01-01",
+        endDate: "2027-01-10",
+        owner,
+        dependency: "None",
+      },
+      {
+        taskName: "Sketch concepts",
+        linkedTool: "CATK2",
+        startDate: "2027-02-01",
+        endDate: "2027-02-20",
+        owner,
+        dependency: "Task 1",
+      },
+    ]),
+    milestones: rows(
+      milestones.map(([milestone, linkedGate]) => ({
+        milestone,
+        linkedGate,
+      }))
+    ),
+    resources: rows(resourceTypes.map((resourceType) => ({ resourceType }))),
+    performance: rows(metrics.map((metric) => ({ metric }))),
+    communication: rows(meetingTypes.map((meetingType) => ({ meetingType }))),
+    controlCheckpoints: rows(
+      controlPoints.map(([controlPoint, requirement]) => ({
+        controlPoint,
+        requirement,
+        responsible: owner,
+      }))
+    ),
+  }
+}
+
+async function draft(values: JsonObject = ready()) {
+  return saveDraft(database, le, {
+    projectId,
+    toolId: "CATK1.7",
+    cycle: 1,
+    values,
+  })
+}
+
+async function refusal(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return error.errors
+    }
+
+    throw error
+  }
+
+  throw new Error("Expected a refusal")
+}
+
+beforeEach(async () => {
+  await resetTestData(database)
+  await restoreSystemPerson(database)
+
+  transport = createFakeTransport()
+  projectId = await addProject()
+  le = await addPerson(owner, ["LE"])
+  he = await addPerson("Yaw Asante", ["HE"])
+  await unblocked()
+})
+
+afterAll(async () => {
+  await database.pool.end()
+})
+
+describe("CATK1.7 design execution plan", () => {
+  it("opens on Tier 1 once CATK1.6 locks, and never on Tier 3", async () => {
+    projectId = await addProject()
+    await unblocked(false)
+
+    expect(await openPlan()).toEqual([])
+
+    await addRecord("CATK1.6")
+
+    expect(await openPlan()).toHaveLength(1)
+
+    projectId = await addProject("Tier_3")
+    await unblocked()
+
+    expect(await openPlan()).toEqual([])
+  })
+
+  it("lets the LE write it, the HE approve it, the PM and CR read it, and no one else", async () => {
+    expect(await can(database, le, projectId, "CATK1.7", "write")).toBe(true)
+    expect(await can(database, he, projectId, "CATK1.7", "approve")).toBe(true)
+
+    for (const [name, role] of [
+      ["Ama Owusu", "PM"],
+      ["Abena Darko", "CR"],
+    ] as const) {
+      const reader = await addPerson(name, [role])
+
+      expect(await can(database, reader, projectId, "CATK1.7", "read")).toBe(
+        true
+      )
+      expect(await can(database, reader, projectId, "CATK1.7", "write")).toBe(
+        false
+      )
+    }
+
+    for (const [name, role] of [
+      ["Akosua Client", "Client"],
+      ["Kojo Antwi", "AE"],
+      ["Esi Quaye", "QA"],
+      ["Kofi Mensah", "FO"],
+    ] as const) {
+      const outsider = await addPerson(name, [role])
+
+      expect(await can(database, outsider, projectId, "CATK1.7", "read")).toBe(
+        false
+      )
+    }
+  })
+
+  it("starts each table as the sheet does", () => {
+    expect(table("phasePlan").prefilledRows).toEqual(designPhases)
+    expect(table("tasks").startsWithRow).toBe(5)
+    expect(serialOf(table("tasks").columns[0]!.numbered, 4)).toBe("5")
+    expect(table("milestones").fixedRows).toEqual(
+      milestones.map(([milestone, linkedGate]) => ({ milestone, linkedGate }))
+    )
+    expect(table("resources").fixedRows).toHaveLength(4)
+    expect(table("risks").startsWithRow).toBe(true)
+    expect(table("performance").fixedRows).toHaveLength(4)
+    expect(table("communication").fixedRows).toHaveLength(3)
+    expect(table("changes").fixedRows).toBeUndefined()
+    expect(table("changes").startsWithRow).toBeUndefined()
+    expect(table("controlCheckpoints").onlyFixedRows).toBe(true)
+  })
+
+  it("works out each phase's duration and each metric's variance", () => {
+    const shown = computedCells(catk17.fields, {
+      phasePlan: [
+        { startDate: "2027-01-01", endDate: "2027-01-10" },
+        { startDate: "2027-01-10", endDate: "2027-01-01" },
+        { startDate: "2027-01-01" },
+      ],
+      performance: [
+        { target: "100%", actual: "10 %" },
+        { target: "30", actual: "32.5" },
+        { target: "High", actual: "4" },
+        { target: "5" },
+      ],
+    })
+
+    expect(shownColumn(shown, "phasePlan", "durationDays")).toEqual([
+      "9",
+      "",
+      "",
+    ])
+    expect(shownColumn(shown, "performance", "variance")).toEqual([
+      "90 %",
+      "-2.5",
+      "",
+      "",
+    ])
+  })
+
+  it("starts a task's dates on its linked phase, and a milestone's due date on its gate's phase end, until picked by hand", () => {
+    const { phasePlan } = ready()
+    const values: JsonObject = { phasePlan }
+    const followers = rowFollowersOf(catk17.fields)
+
+    const follow = (key: string, rows: JsonObject[], applied = []) =>
+      followRows(
+        rows,
+        followers
+          .filter((each) => each.table === key)
+          .map((each) =>
+            cellFollowerOf(
+              each,
+              () => "",
+              (field) => values[field]
+            )
+          ),
+        applied
+      )
+
+    const tasks = follow("tasks", [
+      { linkedTool: "CATK2" },
+      { linkedTool: "CATK3", startDate: "2027-03-05", endDate: "" },
+      {},
+    ])
+
+    expect(tasks.rows).toEqual([
+      { linkedTool: "CATK2", startDate: "2027-02-01", endDate: "2027-02-20" },
+      { linkedTool: "CATK3", startDate: "2027-03-05", endDate: "2027-03-20" },
+      {},
+    ])
+
+    // Moving to another phase follows it, but a date typed by hand stays.
+    const moved = followRows(
+      [
+        { ...tasks.rows[0]!, linkedTool: "CATK4" },
+        { ...tasks.rows[1]!, linkedTool: "CATK1" },
+      ],
+      followers
+        .filter((each) => each.table === "tasks")
+        .map((each) =>
+          cellFollowerOf(
+            each,
+            () => "",
+            (field) => values[field]
+          )
+        ),
+      tasks.applied
+    )
+
+    expect(moved.rows).toEqual([
+      { linkedTool: "CATK4", startDate: "2027-04-01", endDate: "2027-04-20" },
+      { linkedTool: "CATK1", startDate: "2027-03-05", endDate: "2027-01-20" },
+    ])
+
+    const due = follow(
+      "milestones",
+      milestones.map(([milestone, linkedGate]) => ({ milestone, linkedGate }))
+    )
+
+    expect(due.rows.map((row) => row.dueDate)).toEqual([
+      "2027-01-20",
+      "2027-01-20",
+      "2027-02-20",
+      "2027-03-20",
+      "2027-04-20",
+      "2027-05-20",
+    ])
+  })
+
+  it("lists None and the other tasks as a task's dependency", () => {
+    const dependency = table("tasks").columns.find(
+      (column) => column.key === "dependency"
+    )!
+
+    expect(rowPickOptions(dependency, 1, 3)).toEqual([
+      "None",
+      "Task 1",
+      "Task 3",
+    ])
+  })
+
+  it("keeps each dependency on the same task when a task is removed", () => {
+    const tasks = [
+      { taskName: "A", dependency: "Task 3" },
+      { taskName: "B", dependency: "None" },
+      { taskName: "C", dependency: "Task 2" },
+      { taskName: "D", dependency: "Task 1" },
+    ]
+
+    expect(withoutRow(table("tasks").columns, tasks, 1)).toEqual([
+      { taskName: "A", dependency: "Task 2" },
+      { taskName: "C", dependency: "" },
+      { taskName: "D", dependency: "Task 1" },
+    ])
+  })
+
+  it("refuses an empty overview, an unowned or misdated phase, an incomplete task and an unassigned checkpoint", async () => {
+    const values = ready()
+
+    values.scopeDefinition = ""
+    delete values.phasePlan[1]!.owner
+    values.phasePlan[2]!.endDate = "2027-02-01"
+    delete values.tasks[0]!.linkedTool
+    delete values.controlCheckpoints[4]!.responsible
+
+    const said = await refusal(
+      submitRecord(database, le, (await draft(values)).id, transport)
+    )
+
+    expect(
+      said.map(({ field, row, column }) => [field, row ?? null, column ?? null])
+    ).toEqual(
+      expect.arrayContaining([
+        ["scopeDefinition", null, null],
+        ["phasePlan", 1, "owner"],
+        ["phasePlan", 2, "endDate"],
+        ["tasks", 0, "linkedTool"],
+        ["controlCheckpoints", 4, "responsible"],
+      ])
+    )
+    expect(said).toHaveLength(5)
+    expect(said.find((each) => each.column === "endDate")?.message).toBe(
+      "Must be on or after the Start Date"
+    )
+  })
+
+  it("refuses a task depending on itself or on a task that is not there", async () => {
+    const values = ready()
+
+    values.tasks[1]!.dependency = "Task 2"
+
+    expect(await refusal(draft(values))).not.toEqual([])
+
+    values.tasks[1]!.dependency = "Task 3"
+
+    expect(await refusal(draft(values))).not.toEqual([])
+  })
+
+  it("takes milestones, resources, metrics and meetings the LE adds", async () => {
+    const values = ready()
+
+    values.milestones.push({ milestone: "Pilot Run", linkedGate: "G5" })
+    values.resources.push({ resourceType: "Lab Time" })
+    values.performance.push({ metric: "Cost Variance" })
+    values.communication.push({ meetingType: "Client Update" })
+
+    expect(
+      (await submitRecord(database, le, (await draft(values)).id, transport))
+        .state
+    ).toBe("submitted")
+  })
+
+  it("tells the HE on submit, who approves it to lock it", async () => {
+    const submitted = await submitRecord(
+      database,
+      le,
+      (await draft()).id,
+      transport
+    )
+
+    expect(await listNotifications(database, he)).not.toEqual([])
+    expect(
+      transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
+    ).toBe(true)
+    expect(
+      (await approveRecord(database, he, submitted.id, transport)).state
+    ).toBe("locked")
+  })
+
+  it("lets the HE send it back instead", async () => {
+    const submitted = await submitRecord(
+      database,
+      le,
+      (await draft()).id,
+      transport
+    )
+
+    const back = await sendBackRecord(
+      database,
+      he,
+      submitted.id,
+      "Give CATK3 more time",
+      transport
+    )
+
+    expect(back.state).toBe("draft")
+  })
+})

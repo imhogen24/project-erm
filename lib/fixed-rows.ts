@@ -1,15 +1,21 @@
 import type { Column, TableField } from "@/lib/tool-definition"
 
 // The number of the row at `rowIndex` in a column `numbered` from a number,
-// such as "2.3" for the third row from 2, or by the row alone, "3", for
-// `true` or none.
+// such as "2.3" for the third row from 2, by the row alone, "3", for `true`
+// or none, or after a prefix and padded, such as "LP-003".
 export function serialOf(
   numbered: Column["numbered"],
   rowIndex: number
 ): string {
-  return numbered === true || numbered === undefined
-    ? String(rowIndex + 1)
-    : `${numbered}.${rowIndex + 1}`
+  if (numbered === true || numbered === undefined) {
+    return String(rowIndex + 1)
+  }
+
+  if (numbered instanceof Object) {
+    return `${numbered.prefix}${String(rowIndex + 1).padStart(numbered.digits, "0")}`
+  }
+
+  return `${numbered}.${rowIndex + 1}`
 }
 
 // What a numbered column shows in a row, such as "2.3" for the third row of

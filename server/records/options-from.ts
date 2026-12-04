@@ -128,8 +128,117 @@ export function firstFree(live: Map<string, LiveOptions>): JsonObject {
   )
 }
 
+type TableField = Extract<Field, { type: "table" }>
+
+// Where a table column's options, or a table's `covers` rule, read rows from.
+type RowSource = { tool: string; field: string; column: string }
+
+// Each non-empty value of `column` in the project's locked `field` of
+// `tool`, in its order, once each, such as CATK1.2's life phases.
+export async function namedRows(
+  database: Reader,
+  projectId: string,
+  from: RowSource
+): Promise<string[]> {
+  const payload = await lockedPayload(database, projectId, from.tool)
+
+  const named = rows
+    .parse(payload[from.field])
+    .map((row) => text.parse(row[from.column]).trim())
+    .filter((name) => name !== "")
+
+  return [...new Set(named)]
+}
+
+function tablesOf(toolId: string): TableField[] {
+  return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
+    field.type === "table" ? [field] : []
+  )
+}
+
+// The options of each table column of the tool that takes them from another
+// tool's table, read live, by table and then column key.
+export async function liveColumnOptionsOf(
+  database: Reader,
+  projectId: string,
+  toolId: string
+): Promise<Map<string, Map<string, string[]>>> {
+  const result = new Map<string, Map<string, string[]>>()
+
+  for (const table of tablesOf(toolId)) {
+    for (const column of table.columns) {
+      if (column.type === "select" && column.optionsFrom) {
+        const options = await namedRows(database, projectId, column.optionsFrom)
+        const columns = result.get(table.key) ?? new Map<string, string[]>()
+
+        columns.set(column.key, options)
+        result.set(table.key, columns)
+      }
+    }
+  }
+
+  return result
+}
+
+// What stops a submit in the tool's tables: a cell picked from another
+// tool's rows that is not one of them, and, for a table that `covers`
+// another tool's rows, each of those rows no row picks.
+async function unmetInTables(
+  database: Reader,
+  record: { projectId: string; toolId: string; payload: JsonObject }
+): Promise<FieldError[]> {
+  const live = await liveColumnOptionsOf(
+    database,
+    record.projectId,
+    record.toolId
+  )
+
+  const errors: FieldError[] = []
+
+  for (const table of tablesOf(record.toolId)) {
+    const written = rows.parse(record.payload[table.key])
+
+    for (const [column, options] of live.get(table.key) ?? []) {
+      written.forEach((row, index) => {
+        const picked = text.parse(row[column]).trim()
+
+        if (picked !== "" && !options.includes(picked)) {
+          errors.push({
+            field: table.key,
+            row: index,
+            column,
+            message: `${picked} is not one of the options`,
+          })
+        }
+      })
+    }
+
+    if (table.covers) {
+      const { column, allOf, message } = table.covers
+
+      const picked = new Set(
+        written.map((row) => text.parse(row[column]).trim())
+      )
+
+      const missing = (
+        await namedRows(database, record.projectId, allOf)
+      ).filter((name) => !picked.has(name))
+
+      if (missing.length > 0) {
+        errors.push({
+          field: table.key,
+          message: `${message}: ${missing.join(", ")}`,
+        })
+      }
+    }
+  }
+
+  return errors
+}
+
 // What stops a submit: a pick that is not one of the project's rows, or one
-// another record already holds.
+// another record already holds, and any table row of another tool a table
+// must cover.
 export async function unmetOptionsFrom(
   database: Reader,
   record: { id: string; projectId: string; toolId: string; payload: JsonObject }
@@ -141,7 +250,7 @@ export async function unmetOptionsFrom(
     record.id
   )
 
-  return [...live].flatMap(([key, { options, taken }]) => {
+  const fields = [...live].flatMap(([key, { options, taken }]) => {
     const picked = text.parse(record.payload[key])
 
     if (picked === "") {
@@ -158,4 +267,6 @@ export async function unmetOptionsFrom(
       ? [{ field: key, message: `${option} has already been taken` }]
       : []
   })
+
+  return [...fields, ...(await unmetInTables(database, record))]
 }

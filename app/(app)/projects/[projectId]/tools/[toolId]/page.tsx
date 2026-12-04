@@ -147,6 +147,10 @@ import {
 import { KICKOFF_NOTES } from "@/lib/kickoff-notes"
 import { kickoffMinutesStart } from "@/server/team/kickoff-notes"
 import { DESIGN_BRIEF, designBriefStart } from "@/lib/design-brief"
+import {
+  LIFE_PHASE_REQUIREMENTS,
+  lifePhaseRequirementsStart,
+} from "@/server/design/life-phase-requirements"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { draftingAssignmentStart } from "@/server/team/drafting-assignment"
@@ -160,7 +164,11 @@ import { fieldsOff, withoutFieldsOff } from "@/server/records/only-when"
 import { systemFillsOf } from "@/server/records/fills"
 import { previewStates } from "@/server/pdf/previews"
 import { getRecordScreen } from "@/server/records/screen"
-import { firstFree, liveOptionsOf } from "@/server/records/options-from"
+import {
+  firstFree,
+  liveColumnOptionsOf,
+  liveOptionsOf,
+} from "@/server/records/options-from"
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { milestoneValueOptions } from "@/server/payments/billing-trigger"
 import { CycleList } from "@/components/cycle-list"
@@ -404,6 +412,13 @@ async function startOf(
 
     case DESIGN_BRIEF: {
       return designBriefStart()
+    }
+
+    case LIFE_PHASE_REQUIREMENTS: {
+      const start = await lifePhaseRequirementsStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
     }
 
     case LOCKED_BASELINE: {
@@ -1012,6 +1027,34 @@ export default async function Page({
     }
   }
 
+  // A table column whose options are another tool's rows, such as
+  // CATK1.3's Source from CATK1.2's life phases, offers the project's rows.
+  const liveColumns = await liveColumnOptionsOf(
+    getDatabase(),
+    projectId,
+    toolId
+  )
+
+  if (liveColumns.size > 0) {
+    sheetTool = {
+      ...sheetTool,
+      fields: sheetTool.fields.map((field) => {
+        const columns = liveColumns.get(field.key)
+
+        return field.type === "table" && columns
+          ? {
+              ...field,
+              columns: field.columns.map((column) =>
+                column.type === "select" && columns.has(column.key)
+                  ? { ...column, options: columns.get(column.key)! }
+                  : column
+              ),
+            }
+          : field
+      }),
+    }
+  }
+
   // A select of people, such as D4.2's engineers, lists them as they are now.
   sheetTool = await withPeopleOptions(getDatabase(), sheetTool, projectId)
 
@@ -1028,7 +1071,7 @@ export default async function Page({
   // advance due. D3.1: the sheet's milestones and terms, with D2.1's
   // advance % and currency. D3.4: the cycle's milestone line from D3.1, the
   // billing address and the VAT at D3.1's tax rate. D4.7: D4.6's meeting
-  // date.
+  // date. CATK1.3: one requirement per CATK1.2 life phase.
   if (!view.record && view.can.write) {
     formValues = {
       ...(await startOf(toolId, projectId, session.user, view.cycle)),

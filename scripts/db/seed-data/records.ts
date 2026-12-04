@@ -53,6 +53,7 @@ import {
   t3PricingLines,
 } from "@/lib/project-brief"
 import { qualityGateQuestions } from "@/workbooks/wb01/tools/t3-d1-3a"
+import { lifePhases } from "@/workbooks/wb05/tools/catk1-2"
 
 import {
   ACCEPTED_AS_IS,
@@ -1350,8 +1351,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's and CATK1.2's, where it is done, and the project whose team is
-// locked.
+// CATK1.1's, CATK1.2's and CATK1.3's, where it is done, and the project
+// whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1364,6 +1365,7 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "D4.8") ||
     name === testProjectName("Tier_1", "CATK1.1") ||
     name === testProjectName("Tier_1", "CATK1.2") ||
+    name === testProjectName("Tier_1", "CATK1.3") ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1618,13 +1620,40 @@ function stageCATK11() {
   })
 }
 
+// CATK1.2 as the HE approved it: the rice mill's ten life phases and the
+// Recycling phase the LE added, each filled in.
+function stageCATK12() {
+  const phases = [...lifePhases, "Recycling"]
+
+  return payloadOf({
+    lifePhaseAnalysis: phases.map((lifePhase) => ({
+      lifePhase,
+      activityDescription: "What happens to the mill",
+      systemInteraction: "How the mill is handled",
+      conditions: "Dusty, 35 °C",
+      inputs: "Paddy",
+      outputs: "Rice",
+      risks: "Stones in the rice",
+    })),
+    interactionAnalysis: phases.map((lifePhase) => ({
+      lifePhase,
+      humanInteraction: "The operator feeds it",
+      technicalInteraction: "The huller drives the polisher",
+      environmentalInteraction: "Husk dust",
+      informationFlow: "Daily tonnage log",
+      managementInteraction: "Weekly check",
+    })),
+  })
+}
+
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
 // on D4.3's test project; D4.1, D4.2 and D4.3 on D4.4's test project and
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
 // project; D4.1 to D4.5 on D4.6's test project; D4.1 to D4.6 on D4.7's
 // test project; D4.1 to D4.7 on D4.8's test project; and all of Workbook 4
 // on CATK1.1's test project, where D4.8's lock opens Workbook 5; and all of
-// Workbook 4 with CATK1.1 locked on CATK1.2's test project.
+// Workbook 4 with CATK1.1 locked on CATK1.2's test project, and with
+// CATK1.1 and CATK1.2 locked on CATK1.3's.
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1701,10 +1730,13 @@ function teamRecords(name: string): SeedRecord[] {
 
   if (
     name === testProjectName("Tier_1", "CATK1.1") ||
-    name === testProjectName("Tier_1", "CATK1.2")
+    name === testProjectName("Tier_1", "CATK1.2") ||
+    name === testProjectName("Tier_1", "CATK1.3")
   ) {
+    const analysed = name === testProjectName("Tier_1", "CATK1.3")
+
     const brief: SeedRecord[] =
-      name === testProjectName("Tier_1", "CATK1.2")
+      name === testProjectName("Tier_1", "CATK1.2") || analysed
         ? [
             {
               toolId: "CATK1.1",
@@ -1714,6 +1746,17 @@ function teamRecords(name: string): SeedRecord[] {
             },
           ]
         : []
+
+    const analysis: SeedRecord[] = analysed
+      ? [
+          {
+            toolId: "CATK1.2",
+            state: "locked",
+            day: 92,
+            payload: stageCATK12(),
+          },
+        ]
+      : []
 
     return [
       notes,
@@ -1725,6 +1768,7 @@ function teamRecords(name: string): SeedRecord[] {
       { toolId: "D4.7", state: "locked", day: 87, payload: stageD47() },
       { toolId: "D4.8", state: "locked", day: 88, payload: stageD48() },
       ...brief,
+      ...analysis,
     ]
   }
 

@@ -103,6 +103,7 @@ type Props = {
 type Section =
   | { kind: "rows"; fields: ToolField[]; title?: string }
   | { kind: "group"; field: ToolField }
+  | { kind: "pair"; fields: [ToolField, ToolField] }
 
 // A question and its answer: the answer gets the room.
 const rowWidths = widthsOf(["text", "long"])
@@ -145,7 +146,17 @@ function sectionsOf(fields: ToolField[]): Section[] {
   for (const field of fields) {
     const last = sections.at(-1)
 
-    if (isGroup(field)) {
+    if (
+      field.type === "table" &&
+      field.beside &&
+      last?.kind === "group" &&
+      last.field.type === "table"
+    ) {
+      sections[sections.length - 1] = {
+        kind: "pair",
+        fields: [last.field, field],
+      }
+    } else if (isGroup(field)) {
       sections.push({ kind: "group", field })
     } else if (last?.kind === "rows" && last.title === field.section) {
       last.fields.push(field)
@@ -1030,6 +1041,14 @@ export function ToolForm({
       {sections.map((section, index) =>
         section.kind === "group" ? (
           group(section.field)
+        ) : section.kind === "pair" ? (
+          <div
+            key={section.fields[0].key}
+            className="grid items-start gap-8 @4xl:grid-cols-2"
+          >
+            {group(section.fields[0])}
+            {group(section.fields[1])}
+          </div>
         ) : (
           <div key={section.fields[0].key}>
             {rows(

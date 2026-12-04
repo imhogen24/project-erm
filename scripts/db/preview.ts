@@ -353,6 +353,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "CATK1.1")}, once the PM signed Reviewed By, the HE reads CATK1.1 without editing and sees Sign on Approved By. Sign: CATK1.1 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, AE, QA and CR read CATK1.1 without editing; anyone else does not see it.`,
   },
   {
+    screen: "CATK1.2 life phase analysis, as the LE (RDP-216)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.2`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.2")}, where CATK1.1 is locked, Workbook 5 shows CATK1.2, open for the LE; a Tier 3 project has no CATK1.2. Reference documents shows D1.8 Needs Assessment Notes and D1.13 Draft Scope of Work as PDF previews of the project's records. LIFE PHASE ANALYSIS TABLE and INTERACTION ANALYSIS each start on the ten life phases, Planning & Design to Disposal/End-of-Life, which cannot be renamed or removed; Add row adds a phase whose name the LE types, and Remove takes it away again. CONTROL CHECKPOINTS shows Completeness, Clarity, Depth and Approval with their requirements and who is responsible, read only, with no Add row. Submit with any cell but Notes empty: it is refused and says which rows miss what. Fill them and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen: "CATK1.2 life phase analysis, as the HE (RDP-216)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.2`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.2")}, once the LE submitted CATK1.2, the HE reads it without editing and sees Approve. Approve: CATK1.2 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.2 without editing; anyone else does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

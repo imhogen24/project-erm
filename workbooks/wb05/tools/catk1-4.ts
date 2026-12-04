@@ -1,5 +1,7 @@
 import { defineTool } from "@/server/tools/define-tool"
 
+import { sheetTable } from "./sheet-table"
+
 const references = "Reference documents"
 
 // A requirement written as "N/A", for a category that does not apply, such
@@ -34,33 +36,6 @@ export const systemCategories: [string, string[]][] = [
     ],
   ],
 ]
-
-// A read-only table shown exactly as the sheet writes it.
-function sheetTable(
-  key: string,
-  label: string,
-  columns: [string, string][],
-  rows: string[][],
-  beside = false
-) {
-  return {
-    key,
-    label,
-    type: "table",
-    readOnly: true,
-    ...(beside && { beside }),
-    fixedRows: rows.map((row) =>
-      Object.fromEntries(
-        columns.map(([column], index) => [column, row[index]!])
-      )
-    ),
-    columns: columns.map(([column, columnLabel]) => ({
-      key: column,
-      label: columnLabel,
-      type: "text" as const,
-    })),
-  } as const
-}
 
 // The technical and system requirements, the fourth tool of Workbook 5, on
 // Tier 1 only, opened once CATK1.3 locks. The table starts on one row per

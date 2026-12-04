@@ -1,5 +1,7 @@
 import { defineTool } from "@/server/tools/define-tool"
 
+import { sheetTable } from "./sheet-table"
+
 const references = "Reference documents"
 
 // CATK1.2's life phase table, which CATK1.3's rows start from, its Source
@@ -13,33 +15,6 @@ const lifePhases = {
 // A column the LE writes, filled before CATK1.3 can be submitted.
 function typed(key: string, label: string) {
   return { key, label, type: "text", required: true } as const
-}
-
-// A read-only table shown exactly as the sheet writes it.
-function sheetTable(
-  key: string,
-  label: string,
-  columns: [string, string][],
-  rows: string[][],
-  beside = false
-) {
-  return {
-    key,
-    label,
-    type: "table",
-    readOnly: true,
-    ...(beside && { beside }),
-    fixedRows: rows.map((row) =>
-      Object.fromEntries(
-        columns.map(([column], index) => [column, row[index]!])
-      )
-    ),
-    columns: columns.map(([column, columnLabel]) => ({
-      key: column,
-      label: columnLabel,
-      type: "text" as const,
-    })),
-  } as const
 }
 
 // The requirements by life phase, the third tool of Workbook 5, on Tier 1

@@ -389,6 +389,20 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "CATK1.4")}, once the LE submitted CATK1.4, the HE reads it without editing and sees Approve. Approve: CATK1.4 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.4 without editing; anyone else does not see it.`,
   },
   {
+    screen:
+      "CATK1.5 environmental and regulatory requirements, as the LE (RDP-219)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.5`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.5")}, where CATK1.4 is locked and CATK1.3 has a requirement for each of the eleven life phases and a second for Assembly, Workbook 5 shows CATK1.5, open for the LE; a Tier 3 project has no CATK1.5. Reference documents shows D1.8 Needs Assessment Notes and D1.13 Draft Scope of Work as PDF previews. ENVIRONMENT & REGULATORY REQUIREMENTS TABLE starts on eleven rows, ER-001 to ER-011, with Category and Sub-Context locked: Environmental Physical Environment to Cultural Acceptance; Regulatory Safety Compliance and Industry Standards; Legal Local Laws & Policies; Social Cultural Acceptance; Economic Market Constraints; Supply Chain Material Availability. Ref. Life Phase lists the eleven phases, Assembly once; Class of Properties offers Environmental to Reliability, Priority F, S and W. Add row adds ER-012, with Category a select and Sub-Context typed; removing it renumbers the rest. CATEGORY GUIDE and CLASS OF PROPERTIES GUIDE show the sheet's rows side by side on a wide screen, one under the other on a phone, and CONTROL CHECKPOINTS shows Completeness, Accuracy, Traceability, Compliance and Approval, all read only. Write N/A as ER-003's statement and tolerance and leave its source and selects empty: Submit lets it through. Leave any cell of another row empty and Submit: it is refused and marks the row and cell. Fill every row and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen:
+      "CATK1.5 environmental and regulatory requirements, as the HE (RDP-219)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.5`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.5")}, once the LE submitted CATK1.5, the HE reads it without editing and sees Approve. Approve: CATK1.5 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.5 without editing; anyone else does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

@@ -1351,8 +1351,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's, CATK1.2's and CATK1.3's, where it is done, and the project
-// whose team is locked.
+// CATK1.1's to CATK1.4's, where it is done, and the project whose team is
+// locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1366,6 +1366,7 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "CATK1.1") ||
     name === testProjectName("Tier_1", "CATK1.2") ||
     name === testProjectName("Tier_1", "CATK1.3") ||
+    name === testProjectName("Tier_1", "CATK1.4") ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1646,14 +1647,33 @@ function stageCATK12() {
   })
 }
 
+// CATK1.3 as the HE approved it: one requirement for each of CATK1.2's
+// phases, and a second for Assembly.
+function stageCATK13() {
+  const phases = [...lifePhases, "Recycling", "Assembly"]
+
+  return payloadOf({
+    requirements: phases.map((phase) => ({
+      lifePhase: phase,
+      statement: "System shall be assembled within 10 minutes",
+      requirementType: "Functional",
+      priority: "F",
+      source: phase,
+      rationale: "Two people set it up on site",
+      acceptanceCriteria: "Timed assembly under 10 minutes",
+    })),
+  })
+}
+
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
 // on D4.3's test project; D4.1, D4.2 and D4.3 on D4.4's test project and
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
 // project; D4.1 to D4.5 on D4.6's test project; D4.1 to D4.6 on D4.7's
 // test project; D4.1 to D4.7 on D4.8's test project; and all of Workbook 4
 // on CATK1.1's test project, where D4.8's lock opens Workbook 5; and all of
-// Workbook 4 with CATK1.1 locked on CATK1.2's test project, and with
-// CATK1.1 and CATK1.2 locked on CATK1.3's.
+// Workbook 4 with CATK1.1 locked on CATK1.2's test project, with CATK1.1
+// and CATK1.2 locked on CATK1.3's, and with CATK1.1 to CATK1.3 locked on
+// CATK1.4's.
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1731,9 +1751,11 @@ function teamRecords(name: string): SeedRecord[] {
   if (
     name === testProjectName("Tier_1", "CATK1.1") ||
     name === testProjectName("Tier_1", "CATK1.2") ||
-    name === testProjectName("Tier_1", "CATK1.3")
+    name === testProjectName("Tier_1", "CATK1.3") ||
+    name === testProjectName("Tier_1", "CATK1.4")
   ) {
-    const analysed = name === testProjectName("Tier_1", "CATK1.3")
+    const required = name === testProjectName("Tier_1", "CATK1.4")
+    const analysed = name === testProjectName("Tier_1", "CATK1.3") || required
 
     const brief: SeedRecord[] =
       name === testProjectName("Tier_1", "CATK1.2") || analysed
@@ -1758,6 +1780,17 @@ function teamRecords(name: string): SeedRecord[] {
         ]
       : []
 
+    const requirements: SeedRecord[] = required
+      ? [
+          {
+            toolId: "CATK1.3",
+            state: "locked",
+            day: 93,
+            payload: stageCATK13(),
+          },
+        ]
+      : []
+
     return [
       notes,
       request,
@@ -1769,6 +1802,7 @@ function teamRecords(name: string): SeedRecord[] {
       { toolId: "D4.8", state: "locked", day: 88, payload: stageD48() },
       ...brief,
       ...analysis,
+      ...requirements,
     ]
   }
 

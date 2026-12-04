@@ -358,6 +358,19 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   // check marked Fail.
   const answered = table.columns.filter((column) => column.requiredWhen)
 
+  // A column needed in every row but one holding a value, such as a type
+  // for every requirement not written as "N/A".
+  const unless = table.columns.filter((column) => column.requiredUnless)
+
+  // A cell's text, read trimmed and in any case; anything else reads as "".
+  const textOf = z
+    .string()
+    .catch("")
+    .transform((cell) => cell.trim().toLowerCase())
+
+  const holds = (cell: string, value: string) =>
+    cell === value.trim().toLowerCase()
+
   return countedRows(table, value).flatMap(({ row, index }) => [
     ...required
       .filter(() => !optional.includes(String(row[first])))
@@ -380,6 +393,20 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         row: index,
         column: column.key,
         message: column.requiredWhen!.message,
+      })),
+    ...unless
+      .filter(
+        (column) =>
+          !holds(
+            textOf.parse(row[column.requiredUnless!.column]),
+            column.requiredUnless!.is
+          ) && blank.safeParse(row[column.key]).success
+      )
+      .map((column): FieldError => ({
+        field: table.key,
+        row: index,
+        column: column.key,
+        message: "Required",
       })),
   ])
 }

@@ -1416,3 +1416,137 @@ describe("a tool in parts, decided by a select", () => {
     expect(tool({ fields: [steps] })).toThrow()
   })
 })
+
+describe("defineTool, a plan's following dates, picks of other rows and worked-out cells", () => {
+  const plan: ToolInput["fields"][number] = {
+    key: "plan",
+    label: "Plan",
+    type: "table",
+    prefilledRows: ["A", "B"],
+    columns: [
+      { key: "phase", label: "Phase", type: "text" },
+      { key: "start", label: "Start", type: "date" },
+    ],
+  }
+
+  it("takes a date following another table, a pick of other rows, days, a difference and a date not before another", () => {
+    expect(() =>
+      withFields([
+        plan,
+        {
+          key: "tasks",
+          label: "Tasks",
+          type: "table",
+          startsWithRow: 5,
+          columns: [
+            { key: "link", label: "Link", type: "select", options: ["A"] },
+            {
+              key: "start",
+              label: "Start",
+              type: "date",
+              followsRowOf: {
+                table: "plan",
+                by: "link",
+                match: "phase",
+                column: "start",
+              },
+            },
+            {
+              key: "end",
+              label: "End",
+              type: "date",
+              notBefore: "start",
+            },
+            {
+              key: "days",
+              label: "Days",
+              type: "number",
+              systemFilled: true,
+              computed: { daysFrom: "start", to: "end" },
+            },
+            { key: "target", label: "Target", type: "text" },
+            { key: "actual", label: "Actual", type: "text" },
+            {
+              key: "variance",
+              label: "Variance",
+              type: "text",
+              systemFilled: true,
+              computed: { difference: "target", less: "actual" },
+            },
+            {
+              key: "dependency",
+              label: "Dependency",
+              type: "select",
+              options: ["None"],
+              optionsFromRows: { prefix: "Task " },
+            },
+            {
+              key: "follows",
+              label: "Follows",
+              type: "select",
+              options: [],
+              optionsFromRows: { prefix: "Task " },
+            },
+          ],
+        },
+      ])
+    ).not.toThrow()
+  })
+
+  it("refuses a date following a table or column that is not there, or days the person types", () => {
+    for (const columns of [
+      [
+        { key: "link", label: "Link", type: "text" },
+        {
+          key: "start",
+          label: "Start",
+          type: "date",
+          followsRowOf: {
+            table: "plan",
+            by: "link",
+            match: "phase",
+            column: "end",
+          },
+        },
+      ],
+      [
+        {
+          key: "start",
+          label: "Start",
+          type: "date",
+          followsRowOf: {
+            table: "plan",
+            by: "link",
+            match: "phase",
+            column: "start",
+          },
+        },
+      ],
+      [
+        { key: "start", label: "Start", type: "date" },
+        { key: "end", label: "End", type: "date" },
+        {
+          key: "days",
+          label: "Days",
+          type: "number",
+          computed: { daysFrom: "start", to: "end" },
+        },
+      ],
+      [
+        { key: "note", label: "Note", type: "text" },
+        { key: "end", label: "End", type: "date", notBefore: "note" },
+      ],
+    ]) {
+      expect(() =>
+        withFields(
+          // SAFETY: each list holds column shapes defineTool parses; it is
+          // their rules, not their shape, the test checks.
+          [
+            plan,
+            { key: "tasks", label: "Tasks", type: "table", columns },
+          ] as ToolInput["fields"]
+        )
+      ).toThrow()
+    }
+  })
+})

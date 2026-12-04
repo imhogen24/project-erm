@@ -39,10 +39,12 @@ import {
   reviewAreas,
   specificationCategories,
 } from "./catk1-6"
+import { catk17 } from "./catk1-7"
 
 const database = createTestDatabase()
 
-for (const tool of [catk13, catk14, catk15, catk16]) {
+// CATK1.7, which Workbook 5's map names after CATK1.6.
+for (const tool of [catk13, catk14, catk15, catk16, catk17]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }

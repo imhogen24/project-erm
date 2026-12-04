@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { JsonObject } from "@/db/schema"
 import { fileIdOf } from "@/lib/file-reference"
 import { picksOf } from "@/lib/multi-pick"
+import { rowPickOptions } from "@/lib/row-options"
 import {
   numericTypes,
   type Column,
@@ -131,6 +132,24 @@ function selectSchema(cell: Extract<Field | Column, { type: "select" }>) {
   // its own options.
   const system = cell.systemOptions ?? []
 
+  // A select of the table's other rows takes one of its own options or a
+  // row by its place; the table checks the place (tableSchema).
+  if ("optionsFromRows" in cell && cell.optionsFromRows) {
+    const { prefix } = cell.optionsFromRows
+
+    return z
+      .string({ error: "Must be text" })
+      .refine(
+        (value) =>
+          cell.options.includes(value) ||
+          (value.startsWith(prefix) &&
+            /^[1-9]\d*$/.test(value.slice(prefix.length))),
+        {
+          error: `Must be one of: ${[...cell.options, `${prefix}1`].join(", ")}, …`,
+        }
+      )
+  }
+
   if (cell.optionsFromPeople) {
     return z
       .string({ error: "Must be text" })
@@ -235,6 +254,22 @@ function tableSchema(table: TableField) {
           }
         }
       })
+
+      // A pick of another row names one the table holds, never its own.
+      for (const column of table.columns) {
+        rows.forEach((row, index) => {
+          const options = rowPickOptions(column, index, rows.length)
+          const value = z.string().catch("").parse(row[column.key])
+
+          if (options && value !== "" && !options.includes(value)) {
+            context.addIssue({
+              code: "custom",
+              path: [index, column.key],
+              message: `Must be one of: ${options.join(", ")}`,
+            })
+          }
+        })
+      }
 
       const labels = table.prefilledRows ?? table.lockedRows
 
@@ -385,7 +420,29 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   const holds = (cell: string, value: string) =>
     cell === value.trim().toLowerCase()
 
+  // A date that must not come before another of its row, such as a
+  // phase's end before its start.
+  const ordered = table.columns.filter((column) => column.notBefore)
+
+  const dayOf = z.iso.date().catch("")
+
+  const labelOf = (key: string) =>
+    table.columns.find((column) => column.key === key)?.label ?? key
+
   return countedRows(table, value).flatMap(({ row, index }) => [
+    ...ordered
+      .filter((column) => {
+        const day = dayOf.parse(row[column.key])
+        const from = dayOf.parse(row[column.notBefore!])
+
+        return day !== "" && from !== "" && day < from
+      })
+      .map((column): FieldError => ({
+        field: table.key,
+        row: index,
+        column: column.key,
+        message: `Must be on or after the ${labelOf(column.notBefore!)}`,
+      })),
     ...required
       .filter(() => !optional.includes(String(row[first])))
       .filter((column) => blank.safeParse(row[column.key]).success)

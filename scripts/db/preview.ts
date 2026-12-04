@@ -417,6 +417,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "CATK1.6")}, once the LE submitted CATK1.6, the HE reads part (a) and the P2 steps without editing, and the picked requirement IDs still open as PDFs. P2 — REVIEW SUMMARY starts on Technical Strategy, Feasibility, Time Plan, Cost Estimate, Resource Allocation and Risk Exposure; the HE types Key Findings and Action Required, picks a Decision and a Responsible person from the project's people, and can add review areas of their own. Pick OVERALL DECISION Approved: Approve shows, and approving locks CATK1.6 (refused while a review row lacks Key Findings or Decision). Pick Revise or Reject: Send back shows instead; it needs Reviewer Comments, and sends CATK1.6 back to the LE as a draft with those comments as the reason. The client, PM, AE, QA and CR read CATK1.6 without editing; anyone else does not see it.`,
   },
   {
+    screen: "CATK1.7 design execution plan, as the LE (RDP-221)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.7`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.7")}, where CATK1.6 is locked, Workbook 5 shows CATK1.7, open for the LE; a Tier 3 project has no CATK1.7. PROJECT OVERVIEW asks for the objective, scope, key deliverables and success criteria. PROJECT PHASE PLAN holds CATK1 (Problem Definition) to CATK5 (Validation & Output) and no Add row: pick a phase's Start and End Date and its Duration (Days) fills in. TASK BREAKDOWN STRUCTURE opens on five empty tasks, TID 1 to 5: pick a Linked Tool and the task's dates fill from that phase, and a date picked by hand stays; Dependency offers None and the other tasks (Task 1, Task 2…), and Owner the project's people. MILESTONES & GATES starts on the six milestones with their gates G1 to G5, each Due Date following the end of its gate's phase; add a row to type a milestone and pick its gate. RESOURCE PLAN starts on Human Resources, Tools & Software, Materials and Budget; RISK MANAGEMENT on one row; PERFORMANCE TRACKING on Time (Days), Task Completion Rate (%), Rework Count and Quality Score, where a numeric Target and Actual fill the Variance (100% and 10% give 90 %); COMMUNICATION PLAN on Project Review, Technical Review and Gate Review; CHANGE MANAGEMENT empty. CONTROL CHECKPOINTS lists the five control points, each needing a Responsible person. Reference documents shows D1.8, D1.13 and D1.15 as PDF previews. Submit with the overview empty, a phase undated or unowned or ending before it starts, a task incomplete or a checkpoint unassigned: it is refused and says what is missing. Fill them and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen: "CATK1.7 design execution plan, as the HE (RDP-221)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.7`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.7")}, once the LE submitted CATK1.7, the HE reads it without editing and sees Approve. Approve: CATK1.7 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The PM and CR read CATK1.7 without editing; anyone else, the client included, does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

@@ -273,7 +273,9 @@ function startingRows(
   const held =
     labels ??
     (saved.length === 0 && field.startsWithRow
-      ? [undefined]
+      ? Array.from<undefined>({
+          length: z.number().catch(1).parse(field.startsWithRow),
+        })
       : [...locked, ...saved.slice(locked.length).map(() => undefined)])
 
   const rows = held.map((label, index) => {
@@ -574,9 +576,19 @@ export function ToolForm({
     ),
   ]
 
+  // The other tables a row's date follows, such as CATK1.7's phase plan
+  // for its tasks, are watched with them.
+  const lookedUpTables = [
+    ...new Set(
+      rowFollowers.flatMap((each) =>
+        "lookup" in each ? [each.lookup.table] : []
+      )
+    ),
+  ]
+
   const followedRows = useWatch({
     control: form.control,
-    name: [...followingTables, ...rowDurations],
+    name: [...followingTables, ...rowDurations, ...lookedUpTables],
     disabled: followingTables.length === 0,
   })
 
@@ -613,7 +625,7 @@ export function ToolForm({
         held,
         rowFollowers
           .filter((each) => each.table === table)
-          .map((each) => cellFollowerOf(each, read)),
+          .map((each) => cellFollowerOf(each, read, (key) => values[key])),
         last ? alignApplied(last.rows, held, last.applied) : []
       )
 

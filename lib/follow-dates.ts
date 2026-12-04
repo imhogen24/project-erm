@@ -1,5 +1,8 @@
 import { z } from "zod"
 
+import type { JsonValue } from "@/db/schema"
+import type { FieldValue } from "@/lib/tool-definition"
+
 // A date field that follows another as it is typed (`follows`), such as
 // D2.14's start date following the day the payment cleared.
 export type Follower = { key: string; field: string; plusDurationOf?: string }
@@ -140,12 +143,26 @@ export function followedAmount(
 // some days (`followsRowAbove`), such as D4.8's phase starting the day after
 // the phase before ends; or a date column of its own row, plus the days of a
 // duration field of the tool (`followsInRow`), such as T3.D4.8a's target
-// delivery date following the start date plus T3.D1.15a's timeline.
+// delivery date following the start date plus T3.D1.15a's timeline; or a
+// date column of a row of another table of the record (`followsRowOf`),
+// found by a column of its own row, such as CATK1.7's task dates following
+// the phase plan by the task's Linked Tool.
+export type RowLookup = {
+  table: string
+  by: string
+  match: string
+  map?: Record<string, string>
+}
+
 export type RowFollower = {
   table: string
   key: string
   column: string
-} & ({ plusDays: number } | { sameRow: true; plusDurationOf: string })
+} & (
+  | { plusDays: number }
+  | { sameRow: true; plusDurationOf: string }
+  | { lookup: RowLookup }
+)
 
 export function rowFollowersOf(
   fields: readonly {
@@ -156,6 +173,7 @@ export function rowFollowersOf(
       type: string
       followsRowAbove?: { column: string; plusDays: number }
       followsInRow?: { column: string; plusDurationOf: string }
+      followsRowOf?: RowLookup & { column: string }
     }[]
   }[]
 ): RowFollower[] {
@@ -169,6 +187,14 @@ export function rowFollowersOf(
           if (column.followsRowAbove) {
             return [
               { table: field.key, key: column.key, ...column.followsRowAbove },
+            ]
+          }
+
+          if (column.followsRowOf) {
+            const { column: followed, ...lookup } = column.followsRowOf
+
+            return [
+              { table: field.key, key: column.key, column: followed, lookup },
             ]
           }
 
@@ -195,14 +221,38 @@ export type CellFollower = {
   column: string
   plusDays: number | undefined
   sameRow?: boolean
+  // The other table's rows, read now, and how a row finds its own there.
+  lookup?: RowLookup & { rows: readonly TextRow[] }
 }
 
+// A row as text by column: a cell that is not text is empty.
+type TextRow = Record<string, string>
+
+// A table's rows as text: anything that is not a row is an empty one.
+const textRows = z
+  .array(z.record(z.string(), z.string().catch("")).catch({}))
+  .catch([])
+
 // A row follower as followRows reads it, the days of a duration read from
-// `textOf`, such as the form's values by key.
+// `textOf`, such as the form's values by key, and another table's rows from
+// `valueOf`.
 export function cellFollowerOf(
   follower: RowFollower,
-  textOf: (key: string) => string
+  textOf: (key: string) => string,
+  valueOf: (key: string) => FieldValue | JsonValue | undefined = () => undefined
 ): CellFollower {
+  if ("lookup" in follower) {
+    return {
+      key: follower.key,
+      column: follower.column,
+      plusDays: 0,
+      lookup: {
+        ...follower.lookup,
+        rows: textRows.parse(valueOf(follower.lookup.table)),
+      },
+    }
+  }
+
   return "sameRow" in follower
     ? {
         key: follower.key,
@@ -246,9 +296,11 @@ export function followRows<Row extends Record<string, unknown>>(
     const above = next[index - 1]
 
     for (const follower of followers) {
-      const source = follower.sameRow
-        ? { ...row, ...Object.fromEntries(changes) }
-        : above
+      const source = follower.lookup
+        ? lookedUp(follower.lookup, dateText.parse(row[follower.lookup.by]))
+        : follower.sameRow
+          ? { ...row, ...Object.fromEntries(changes) }
+          : above
 
       if (!source) {
         held.set(follower.key, undefined)
@@ -279,6 +331,18 @@ export function followRows<Row extends Record<string, unknown>>(
   })
 
   return { rows: next, applied: nextApplied, moved }
+}
+
+// The other table's row a row follows: the one whose `match` column holds
+// what the row's `by` column holds, or what `map` maps it to.
+function lookedUp(lookup: NonNullable<CellFollower["lookup"]>, key: string) {
+  if (key === "") {
+    return undefined
+  }
+
+  const wanted = lookup.map?.[key] ?? key
+
+  return lookup.rows.find((each) => each[lookup.match] === wanted)
 }
 
 // What each row last followed to, kept with the same row as rows are

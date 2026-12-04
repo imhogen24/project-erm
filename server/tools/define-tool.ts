@@ -165,17 +165,19 @@ const select = z.object({
 const noOptions = "A select has options, or takes them from people"
 
 // A select needs options of its own unless it lists people, or, as a table
-// column, takes them from another tool's table.
+// column, takes them from another tool's table or from its own table's rows.
 function hasOptions(cell: {
   type: string
   options?: string[]
   optionsFromPeople?: unknown
   optionsFrom?: unknown
+  optionsFromRows?: unknown
 }) {
   return (
     cell.type !== "select" ||
     cell.optionsFromPeople !== undefined ||
     cell.optionsFrom !== undefined ||
+    cell.optionsFromRows !== undefined ||
     (cell.options?.length ?? 0) > 0
   )
 }
@@ -319,11 +321,18 @@ const columnRequired = {
   // `times` column, a number, times its `by` column, such as D3.4's Total
   // Amount as the quantity times the unit price. Or the weekdays, Monday to
   // Friday, from the row's `weekdaysFrom` date column to its `to` date
-  // column, both counted, such as D4.8's Allocated Working Days.
+  // column, both counted, such as D4.8's Allocated Working Days. Or the
+  // calendar days from the row's `daysFrom` date column to its `to` date
+  // column, the end minus the start, such as CATK1.7's Duration (Days). Or
+  // the row's `difference` column less its `less` column, a system text
+  // column empty unless both read as numbers, a trailing % allowed, such as
+  // CATK1.7's Variance (lib/computed-columns.ts).
   computed: z
     .union([
       z.strictObject({ times: fieldKey, by: fieldKey }),
       z.strictObject({ weekdaysFrom: fieldKey, to: fieldKey }),
+      z.strictObject({ daysFrom: fieldKey, to: fieldKey }),
+      z.strictObject({ difference: fieldKey, less: fieldKey }),
     ])
     .optional(),
   // A date cell that follows the `column` date of the row above, plus
@@ -339,6 +348,24 @@ const columnRequired = {
   followsInRow: z
     .strictObject({ column: fieldKey, plusDurationOf: fieldKey })
     .optional(),
+  // A date cell that follows the `column` date of a row of another table
+  // of the same record, `table`, until the person picks a date of their
+  // own: the row whose `match` column holds what this row's `by` column
+  // holds, or what `map` maps it to, such as CATK1.7's task dates following
+  // the phase plan by the task's Linked Tool, or a milestone's Due Date
+  // following the end of its gate's phase (G1 to CATK1).
+  followsRowOf: z
+    .strictObject({
+      table: fieldKey,
+      by: fieldKey,
+      match: fieldKey,
+      column: fieldKey,
+      map: z.record(z.string().min(1), z.string().min(1)).optional(),
+    })
+    .optional(),
+  // At submit, a date cell must be on or after the row's `notBefore` date,
+  // such as CATK1.7's phase ending on or after it starts.
+  notBefore: fieldKey.optional(),
   // The options a select column offers in each fixed row, in order, each
   // some of the column's `options`, such as T3.D4.8a's Ready or Missing for
   // the client's data and Created or Pending for the CAD folder. A row with
@@ -398,6 +425,10 @@ const column = z.discriminatedUnion("type", [
     // The cell holds several picks, stored as one text, such as
     // "SR-005, ER-006" (lib/multi-pick.ts).
     multiple: z.boolean().optional(),
+    // The options are the select's own, then every other row of the same
+    // table named by `prefix` and its place, such as CATK1.7's Dependency:
+    // "None", "Task 1", "Task 2" (lib/row-options.ts).
+    optionsFromRows: z.strictObject({ prefix: z.string().min(1) }).optional(),
   }),
   checklist.extend(columnRequired),
   instruction.extend(columnRequired),
@@ -450,7 +481,9 @@ const table = z
     // A short note shown under a fixed or locked row's label, such as
     // "Material" under "M". Only shown; never stored.
     rowNotes: z.record(z.string().min(1), z.string().min(1)).optional(),
-    startsWithRow: z.boolean().optional(),
+    // With a number, the table opens on that many empty rows, such as
+    // CATK1.7's five tasks.
+    startsWithRow: z.union([z.boolean(), z.number().int().min(1)]).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
@@ -926,6 +959,63 @@ const table = z
           path: ["columns", index, "followsRowAbove"],
           message: "A date column follows a date column of the row above it",
         })
+      }
+
+      const lookup = entry.followsRowOf
+
+      if (
+        lookup &&
+        (entry.type !== "date" || typeOf(lookup.by) === undefined)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "followsRowOf"],
+          message:
+            "A date column follows another table by a column of its own row",
+        })
+      }
+
+      if (
+        entry.notBefore &&
+        (entry.type !== "date" || typeOf(entry.notBefore) !== "date")
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "notBefore"],
+          message: "A date column is not before a date column of its row",
+        })
+      }
+
+      if (entry.computed && "daysFrom" in entry.computed) {
+        if (
+          entry.type !== "number" ||
+          !entry.systemFilled ||
+          typeOf(entry.computed.daysFrom) !== "date" ||
+          typeOf(entry.computed.to) !== "date"
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "computed"],
+            message:
+              "Days are a system number column counted between two date columns of the table",
+          })
+        }
+      }
+
+      if (entry.computed && "difference" in entry.computed) {
+        if (
+          entry.type !== "text" ||
+          !entry.systemFilled ||
+          typeOf(entry.computed.difference) === undefined ||
+          typeOf(entry.computed.less) === undefined
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "computed"],
+            message:
+              "A difference is a system text column worked out from two columns of the table",
+          })
+        }
       }
 
       if (entry.computed && "weekdaysFrom" in entry.computed) {
@@ -1824,6 +1914,26 @@ const toolDefinition = z
             code: "custom",
             path: ["fields", index, "columns", at, "followsInRow"],
             message: `${duration} is not a field of this tool`,
+          })
+        }
+
+        const lookup = column.followsRowOf
+        const other = value.fields.find((each) => each.key === lookup?.table)
+
+        const typeIn = (key: string | undefined) =>
+          other?.type === "table"
+            ? other.columns.find((each) => each.key === key)?.type
+            : undefined
+
+        if (
+          lookup &&
+          (typeIn(lookup.column) !== "date" ||
+            typeIn(lookup.match) === undefined)
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["fields", index, "columns", at, "followsRowOf"],
+            message: `${lookup.table} is not a table of this tool with a ${lookup.match} column and a ${lookup.column} date column`,
           })
         }
       })

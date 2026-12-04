@@ -99,6 +99,59 @@ export function weekdaysBetween(
   return days
 }
 
+// The calendar days from one YYYY-MM-DD day to another, the end minus the
+// start, such as 9 from the 1st to the 10th. Undefined while either day is
+// missing, or the end is before the start.
+export function daysBetween(
+  from: JsonValue | undefined,
+  to: JsonValue | undefined
+): number | undefined {
+  const start = day.parse(from)
+  const end = day.parse(to)
+
+  if (!start || !end || end < start) {
+    return undefined
+  }
+
+  const dayMs = 24 * 60 * 60 * 1000
+
+  return Math.round(
+    (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / dayMs
+  )
+}
+
+// A number as typed, with a % after it allowed, such as "100 %" or "12.5".
+const typedNumber = z
+  .union([z.number().refine(Number.isFinite), z.string()])
+  .transform((value) => {
+    const text = String(value).trim()
+    const match = /^(-?\d+(?:\.\d+)?)\s*(%?)$/.exec(text)
+
+    return match
+      ? { number: Number(match[1]), percent: match[2] === "%" }
+      : null
+  })
+  .catch(null)
+
+// One typed number less another, such as "90 %" for "100%" less "10%", to
+// two places, with a % when either has one. Empty unless both read as
+// numbers.
+export function differenceText(
+  of: JsonValue | undefined,
+  less: JsonValue | undefined
+): string {
+  const left = typedNumber.parse(of)
+  const right = typedNumber.parse(less)
+
+  if (!left || !right) {
+    return ""
+  }
+
+  const difference = Math.round((left.number - right.number) * 100) / 100
+
+  return left.percent || right.percent ? `${difference} %` : String(difference)
+}
+
 // A number of days as the sheet writes it, such as "15 Days" or "1 Day".
 export function daysText(days: number): string {
   return `${days} ${days === 1 ? "Day" : "Days"}`
@@ -114,6 +167,8 @@ export function countsDays(column: Column | undefined): boolean {
 // or an amount from two others.
 type Rule =
   | { key: string; kind: "weekdays"; weekdaysFrom: string; to: string }
+  | { key: string; kind: "days"; daysFrom: string; to: string }
+  | { key: string; kind: "difference"; difference: string; less: string }
   | {
       key: string
       kind: "amount"
@@ -147,6 +202,14 @@ export function computedCells(
 
       if ("weekdaysFrom" in rule) {
         return [{ key: column.key, kind: "weekdays", ...rule }]
+      }
+
+      if ("daysFrom" in rule) {
+        return [{ key: column.key, kind: "days", ...rule }]
+      }
+
+      if ("difference" in rule) {
+        return [{ key: column.key, kind: "difference", ...rule }]
       }
 
       // A percentage column is a share of `by`; any other is multiplied by
@@ -186,6 +249,27 @@ export function computedCells(
               : days === undefined
                 ? ""
                 : daysText(days)
+
+          continue
+        }
+
+        if (column.kind === "days") {
+          const days = daysBetween(row[column.daysFrom], row[column.to])
+
+          next[column.key] =
+            as === "stored"
+              ? (days ?? null)
+              : days === undefined
+                ? ""
+                : String(days)
+
+          continue
+        }
+
+        if (column.kind === "difference") {
+          const text = differenceText(row[column.difference], row[column.less])
+
+          next[column.key] = as === "stored" && text === "" ? null : text
 
           continue
         }

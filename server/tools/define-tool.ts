@@ -301,6 +301,12 @@ const columnRequired = {
       message: z.string().min(1),
     })
     .optional(),
+  // Needed at submit in every row but one whose `column` holds `is`, read
+  // trimmed and in any case, such as CATK1.4's Type, which a requirement
+  // written as "N/A" does without.
+  requiredUnless: z
+    .strictObject({ column: fieldKey, is: z.string().min(1) })
+    .optional(),
   // A system cell the app works out in every row, the form as it is typed
   // and the server as it is submitted: the row's `times` column, a
   // percentage, of the tool's `by` field, an amount, such as D3.1's Amount
@@ -713,6 +719,33 @@ const table = z
           code: "custom",
           path: ["columns", index, "requiredWhen"],
           message: `${rule.column} is not a select column with the option "${rule.is}"`,
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      const rule = entry.requiredUnless
+
+      if (!rule) {
+        return
+      }
+
+      const watched = value.columns.find((each) => each.key === rule.column)
+
+      if (!watched || !isWritten(watched) || watched.key === entry.key) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "requiredUnless", "column"],
+          message: `${rule.column} is not another column the form writes`,
+        })
+      }
+
+      if (entry.required || !isWritten(entry)) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "requiredUnless"],
+          message:
+            "A column needed unless another holds a value is one the form writes, and not always required",
         })
       }
     })

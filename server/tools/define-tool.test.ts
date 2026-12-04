@@ -224,6 +224,40 @@ describe("defineTool, the wider field types", () => {
     ).toThrow()
   })
 
+  it("takes a column needed unless another holds a value, and refuses one that names no column or is always required", () => {
+    type Unless = {
+      required?: boolean
+      requiredUnless: { column: string; is: string }
+    }
+
+    const table = (unless: Unless): ToolInput["fields"] => [
+      {
+        key: "log",
+        label: "Log",
+        type: "table",
+        columns: [
+          { key: "note", label: "Note", type: "text", required: true },
+          { key: "kind", label: "Kind", type: "text", ...unless },
+        ],
+      },
+    ]
+
+    expect(() =>
+      withFields(table({ requiredUnless: { column: "note", is: "N/A" } }))
+    ).not.toThrow()
+    expect(() =>
+      withFields(table({ requiredUnless: { column: "other", is: "N/A" } }))
+    ).toThrow()
+    expect(() =>
+      withFields(
+        table({
+          required: true,
+          requiredUnless: { column: "note", is: "N/A" },
+        })
+      )
+    ).toThrow()
+  })
+
   it("refuses a table with no columns", () => {
     expect(() =>
       withFields([{ key: "log", label: "Log", type: "table", columns: [] }])

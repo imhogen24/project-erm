@@ -377,6 +377,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "CATK1.3")}, once the LE submitted CATK1.3, the HE reads it without editing and sees Approve. Approve: CATK1.3 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.3 without editing; anyone else does not see it.`,
   },
   {
+    screen: "CATK1.4 technical and system requirements, as the LE (RDP-218)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.4`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.4")}, where CATK1.3 is locked with a requirement for each of the eleven life phases and a second for Assembly, Workbook 5 shows CATK1.4, open for the LE; a Tier 3 project has no CATK1.4. Reference documents shows D1.8 Needs Assessment Notes and D1.13 Draft Scope of Work as PDF previews. SYSTEM-BASED REQUIREMENTS TABLE starts on seventeen rows, SR-001 to SR-017, with System Element and Category locked: Input and Output each Material, Energy, Information and Living Thing; Operator Human System to Environment (Active/Reactive); Process/System Technical Process to External Context. Ref. Life Phase (CATK1.3) lists the eleven phases, Assembly once; Type offers Actors to External Context, Class of Properties Functional to Information, Priority F, S and W. Add row adds SR-018, with System Element a select and Category typed; removing it renumbers the rest. CLASS OF PROPERTIES GUIDE and TYPE GUIDE show the sheet's rows side by side on a wide screen, one under the other on a phone, and CONTROL CHECKPOINTS shows Completeness, Clarity, Traceability, Balance and Approval, all read only. Write N/A as SR-004's statement and tolerance and leave its selects empty: Submit lets it through. Leave any cell of another row empty and Submit: it is refused and marks the row and cell. Fill every row and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen: "CATK1.4 technical and system requirements, as the HE (RDP-218)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.4`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.4")}, once the LE submitted CATK1.4, the HE reads it without editing and sees Approve. Approve: CATK1.4 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.4 without editing; anyone else does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

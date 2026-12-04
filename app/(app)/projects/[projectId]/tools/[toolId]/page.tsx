@@ -18,6 +18,7 @@ import { RecordForm } from "@/components/record-form"
 import { RequestChange } from "@/components/request-change"
 import { SheetActions } from "@/components/sheet-actions"
 import { WithdrawRecord } from "@/components/withdraw-record"
+import { ClientEmailView } from "@/components/client-email"
 import { ClientRequestForm } from "@/components/client-request-form"
 import {
   ClientRequestTables,
@@ -183,6 +184,11 @@ import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { assignmentStart } from "@/server/team/team-assignment"
 import { withPeopleOptions } from "@/server/records/people-options"
 import { unblockStart } from "@/server/payments/unblock-notice"
+import {
+  clientEmailOf,
+  isClientEmail,
+  keptFields,
+} from "@/server/records/client-email"
 import { systemValuesOf } from "@/server/records/system-values"
 import { listComments, type Comment } from "@/server/comments/comments"
 import { UnknownToolError } from "@/server/records/validate"
@@ -245,6 +251,12 @@ function duration(seconds: number | null) {
   }
 
   return rest === 0 ? ` (${hours} h)` : ` (${hours} h ${rest} min)`
+}
+
+// A sheet's section title without its number, such as "3.0 Signature status
+// tracker" read as "Signature status tracker".
+function unnumbered(title: string) {
+  return title.replace(/^\d+(\.\d+)*\s+/, "")
 }
 
 // A person in the document control: the name, with the role as a badge.
@@ -1186,6 +1198,71 @@ export default async function Page({
       : []
   )
 
+  // D3.9, once sent: the receipt the client received, to view or save.
+  const receipt =
+    toolId === PAYMENT_RECEIPT && view.state === "locked"
+      ? await shownReceipt(
+          getDatabase(),
+          session.user.id,
+          projectId,
+          view.cycle
+        )
+      : null
+
+  // What each PDF preview field shows this person: the PDF, or why not.
+  // A tool run once per milestone shows its own cycle's records, such as
+  // D3.4's D3.3.
+  const previews = await previewStates(
+    getDatabase(),
+    session.user.id,
+    projectId,
+    sheetTool,
+    view.cycle
+  )
+
+  // An email IMHOGEN sent the client reads as the email itself, once sent:
+  // the client gets the message, not the sheet the staff fill in to send it.
+  const clientEmail =
+    asClient && isClientEmail(toolId)
+      ? await clientEmailOf(getDatabase(), {
+          tool: sheetTool,
+          values: formValues,
+          projectName: view.project.name,
+          preparedBy: view.control?.preparedBy?.name ?? null,
+          previews,
+          recordId: view.record?.id,
+          extra: receipt
+            ? [
+                {
+                  label: "Payment receipt",
+                  name: receipt.fileName,
+                  href: receiptPath(projectId, view.cycle),
+                  downloadHref: receiptPath(projectId, view.cycle, true),
+                },
+              ]
+            : [],
+        })
+      : null
+
+  // What the client still answers under the email, such as D2.11's
+  // signatures.
+  const kept = keptFields(toolId)
+
+  const emailForm =
+    clientEmail && kept.length > 0
+      ? {
+          ...sheetTool,
+          // The client reads section titles without the sheet's numbers.
+          fields: sheetTool.fields
+            .filter((field) => kept.includes(field.key))
+            .map((field) => ({
+              ...field,
+              label: unnumbered(field.label),
+              ...(field.section && { section: unnumbered(field.section) }),
+            })),
+        }
+      : null
+
   const body = agenda ? (
     <CalendarAgendaScreen
       projectId={projectId}
@@ -1317,6 +1394,34 @@ export default async function Page({
       title="Not shared yet"
       description="IMHOGEN shares this with you once it is approved."
     />
+  ) : asClient && isClientEmail(toolId) ? (
+    clientEmail ? (
+      <div className="flex flex-col gap-10">
+        <ClientEmailView email={clientEmail} />
+        {emailForm && (
+          <RecordForm
+            tool={emailForm}
+            projectId={projectId}
+            cycle={view.cycle}
+            values={formValues}
+            fills={fills}
+            recordId={view.record?.id}
+            updatedAt={view.record?.updatedAt.toISOString()}
+            canWrite={view.can.write}
+            canApprove={view.can.approve}
+            signable={view.can.sign}
+            save={saveDraftAction}
+            submit={submitRecordAction}
+            sign={signFieldAction}
+            approve={approveRecordAction}
+            sendBack={sendBackRecordAction}
+            writerAction={writerAction}
+          />
+        )}
+      </div>
+    ) : (
+      <EmptyState drawing="gear" title="Not sent yet" />
+    )
   ) : !hasRecord && !view.can.write && !send && !tool.living ? (
     <EmptyState
       drawing="gear"
@@ -1381,28 +1486,6 @@ export default async function Page({
         )
       : null
 
-  // D3.9, once sent: the receipt the client received, to view or save.
-  const receipt =
-    toolId === PAYMENT_RECEIPT && view.state === "locked"
-      ? await shownReceipt(
-          getDatabase(),
-          session.user.id,
-          projectId,
-          view.cycle
-        )
-      : null
-
-  // What each PDF preview field shows this person: the PDF, or why not.
-  // A tool run once per milestone shows its own cycle's records, such as
-  // D3.4's D3.3.
-  const previews = await previewStates(
-    getDatabase(),
-    session.user.id,
-    projectId,
-    sheetTool,
-    view.cycle
-  )
-
   return (
     <>
       <MobileBar className="xl:hidden" canInvite={canInvite} />
@@ -1420,7 +1503,7 @@ export default async function Page({
               state: view.state,
               badges: (
                 <>
-                  {deliveryChip}
+                  {!clientEmail && deliveryChip}
                   {view.changeRequested && (
                     <span data-open="true" className="status-chip">
                       Change requested
@@ -1443,42 +1526,47 @@ export default async function Page({
                 view.control?.requestId ??
                 clientRequest?.requestId ??
                 undefined,
-              control: view.control
-                ? [
-                    {
-                      label: "Prepared by",
-                      ...person(view.control.preparedBy),
-                    },
-                    { label: "Checked by", ...person(view.control.checkedBy) },
-                    {
-                      label: "Date checked",
-                      value: time(view.control.checkedAt),
-                    },
-                    {
-                      label: "Date approved",
-                      value: time(view.control.approvedAt),
-                    },
-                    {
-                      label: "Started",
-                      value: time(view.control.startedAt),
-                    },
-                    {
-                      label: "Completed",
-                      value: time(view.control.completedAt),
-                      badge:
-                        duration(view.control.durationSeconds)
-                          .trim()
-                          .slice(1, -1) || undefined,
-                    },
-                  ]
-                : [
-                    "Prepared by",
-                    "Checked by",
-                    "Date checked",
-                    "Date approved",
-                    "Started",
-                    "Completed",
-                  ].map((label) => ({ label, value: "-" })),
+              control: clientEmail
+                ? []
+                : view.control
+                  ? [
+                      {
+                        label: "Prepared by",
+                        ...person(view.control.preparedBy),
+                      },
+                      {
+                        label: "Checked by",
+                        ...person(view.control.checkedBy),
+                      },
+                      {
+                        label: "Date checked",
+                        value: time(view.control.checkedAt),
+                      },
+                      {
+                        label: "Date approved",
+                        value: time(view.control.approvedAt),
+                      },
+                      {
+                        label: "Started",
+                        value: time(view.control.startedAt),
+                      },
+                      {
+                        label: "Completed",
+                        value: time(view.control.completedAt),
+                        badge:
+                          duration(view.control.durationSeconds)
+                            .trim()
+                            .slice(1, -1) || undefined,
+                      },
+                    ]
+                  : [
+                      "Prepared by",
+                      "Checked by",
+                      "Date checked",
+                      "Date approved",
+                      "Started",
+                      "Completed",
+                    ].map((label) => ({ label, value: "-" })),
             }}
           >
             <CycleList
@@ -1495,7 +1583,7 @@ export default async function Page({
                 downloadHref={invoicePath(projectId, view.cycle, true)}
               />
             )}
-            {receipt && (
+            {receipt && !clientEmail && (
               <InvoiceFile
                 label="Payment receipt"
                 fileName={receipt.fileName}

@@ -132,38 +132,44 @@ export function RecordTopBar({
         </div>
       </div>
       {/* Wide: every fact in one row, each as wide as its text, wrapping only
-          when the row is full. The cells stay clear so the paper shows. */}
-      <dl className="relative hidden flex-wrap overflow-hidden border-t xl:flex">
-        {control.map((fact) => (
-          <div
-            key={fact.label}
-            className="-mt-px -ml-px flex grow flex-col justify-center gap-1.5 border-t border-l border-[var(--border)] px-4 py-3"
-          >
-            <dt className="text-xs whitespace-nowrap text-muted-foreground">
-              {fact.label}
-            </dt>
-            <FactValue fact={fact} />
-          </div>
-        ))}
-      </dl>
-      {/* Narrow: the facts behind a row to tap. */}
-      <details className="group/control relative xl:hidden">
-        <summary className="flex h-12 cursor-pointer list-none items-center justify-between border-t px-4 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10 [&::-webkit-details-marker]:hidden">
-          Document control
-          <CaretDownIcon className="size-4 transition-transform group-open/control:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <dl className="flex flex-wrap overflow-hidden border-t">
+          when the row is full. The cells stay clear so the paper shows. None
+          for a reader who gets no document control, such as the client on an
+          email. */}
+      {control.length > 0 && (
+        <dl className="relative hidden flex-wrap overflow-hidden border-t xl:flex">
           {control.map((fact) => (
             <div
               key={fact.label}
-              className="-mt-px -ml-px flex min-w-[50%] grow flex-col gap-1.5 border-t border-l border-[var(--border)] px-4 py-2.5 sm:min-w-[25%]"
+              className="-mt-px -ml-px flex grow flex-col justify-center gap-1.5 border-t border-l border-[var(--border)] px-4 py-3"
             >
-              <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+              <dt className="text-xs whitespace-nowrap text-muted-foreground">
+                {fact.label}
+              </dt>
               <FactValue fact={fact} />
             </div>
           ))}
         </dl>
-      </details>
+      )}
+      {/* Narrow: the facts behind a row to tap. */}
+      {control.length > 0 && (
+        <details className="group/control relative xl:hidden">
+          <summary className="flex h-12 cursor-pointer list-none items-center justify-between border-t px-4 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10 [&::-webkit-details-marker]:hidden">
+            Document control
+            <CaretDownIcon className="size-4 transition-transform group-open/control:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <dl className="flex flex-wrap overflow-hidden border-t">
+            {control.map((fact) => (
+              <div
+                key={fact.label}
+                className="-mt-px -ml-px flex min-w-[50%] grow flex-col gap-1.5 border-t border-l border-[var(--border)] px-4 py-2.5 sm:min-w-[25%]"
+              >
+                <dt className="text-xs text-muted-foreground">{fact.label}</dt>
+                <FactValue fact={fact} />
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
     </header>
   )
 }

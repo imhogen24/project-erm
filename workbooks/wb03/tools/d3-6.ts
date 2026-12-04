@@ -47,6 +47,7 @@ export const d36 = defineTool({
       label: "CC / BCC (Project Manager)",
       type: "text",
       systemFilled: true,
+      internalOnly: true,
       section: dispatch,
     },
     {

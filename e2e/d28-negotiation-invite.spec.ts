@@ -201,23 +201,58 @@ test("the CA sends the invite once the concern is filled in, then submits with e
   await page.close()
 })
 
-test("the client reads D2.8 without 2.0", async ({ browser }) => {
+test("the client reads D2.8 as the email, without 2.0", async ({ browser }) => {
+  const { project, client } = await setUp()
+
+  await addRecord(project.id, "D2.8", "locked", {
+    payload: {
+      proposedDate: "2027-06-01",
+      meetingTime: "10:00",
+      platform: "Google Meet",
+      meetingLink: "https://meet.google.com/abc-defg-hij",
+      hardLimits: LIMIT,
+      clientConcerns: "Wants the timeline cut to 6 weeks.",
+      script: `Dear Asante Mills\n\nPlease let us know if [Proposed Date & Time] works for your team.\n\nBest regards`,
+      inviteSentAt: "2027-05-20T09:00:00.000Z",
+      inviteWhen: "Tue, 1 Jun 2027, 10:00 GMT",
+      clientConfirmed: "Yes",
+      preMeetHeld: "Yes",
+      readyForMeeting: "Yes",
+    },
+  })
+
+  const page = await open(browser, client.email, project.id)
+
+  await expect(
+    page.getByRole("heading", {
+      name: `Contract Alignment Meeting: ${project.name} [${project.requestId}]`,
+    })
+  ).toBeVisible()
+  await expect(page.getByText("20 May 2027, 09:00")).toBeVisible()
+  await expect(page.getByText("Google Meet")).toBeVisible()
+  await expect(
+    page.getByText("Please let us know if Tue, 1 Jun 2027, 10:00 GMT works")
+  ).toBeVisible()
+  await expect(page.getByText("Pre-meeting strategy alignment")).toHaveCount(0)
+  await expect(page.getByText("IMHOGEN Hard Limits")).toHaveCount(0)
+  await expect(page.getByText("Absolute minimum 35%")).toHaveCount(0)
+  await expect(page.getByText("Wants the timeline cut")).toHaveCount(0)
+  await expect(page.getByText("Calendar Invite Sent to Client?")).toHaveCount(0)
+  await expect(page.getByText("Prepared by")).toHaveCount(0)
+  await page.close()
+})
+
+test("the client sees Not sent yet before the invite goes", async ({
+  browser,
+}) => {
   const { project, client } = await setUp()
 
   await planned(project.id, project.name)
 
   const page = await open(browser, client.email, project.id)
 
-  await expect(page.getByLabel("Platform / Location")).toHaveValue(
-    "Google Meet"
-  )
-  await expect(
-    page.getByText("2.0 Pre-meeting strategy alignment")
-  ).toHaveCount(0)
-  await expect(page.getByText("IMHOGEN Hard Limits")).toHaveCount(0)
-  await expect(page.getByText("Absolute minimum 35%")).toHaveCount(0)
-  await expect(page.getByText("Wants the timeline cut")).toHaveCount(0)
-  await expect(page.getByRole("button", { name: sendInvite })).toHaveCount(0)
+  await expect(page.getByText("Not sent yet")).toBeVisible()
+  await expect(page.getByText("Google Meet")).toHaveCount(0)
   await page.close()
 })
 

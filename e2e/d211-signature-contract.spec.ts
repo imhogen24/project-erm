@@ -170,21 +170,26 @@ test("the client signs first, then the HE, whose signature locks D2.11", async (
 
   const clientPage = await open(browser, client.email, project.id)
 
+  // The client reads the email, with the contract attached, and only the
+  // signatures under it.
   const tracker = clientPage.getByRole("table", {
-    name: "3.0 Signature status tracker",
+    name: "Signature status tracker",
   })
 
-  await expect(tracker.getByText("Kwaku Ampofo")).toBeVisible()
   await expect(
-    clientPage.getByRole("link", { name: /^Open/ }).first()
+    clientPage.getByRole("heading", { name: /for signature$/ })
   ).toBeVisible()
-  await expect(clientPage.getByLabel("Action Taken")).toBeDisabled()
+  await expect(clientPage.getByText("Dear Asante Mills")).toBeVisible()
+  await expect(clientPage.getByText(FILE_NAME)).toBeVisible()
+  await expect(tracker.getByText("Kwaku Ampofo")).toBeVisible()
+  await expect(clientPage.getByText("Action Taken")).toHaveCount(0)
+  await expect(clientPage.getByText("Routing Method")).toHaveCount(0)
   await clientPage.getByRole("button", { name: signClient }).click()
   await expect(clientPage.getByText(`Signed by ${client.name}`)).toBeVisible()
   await clientPage.reload({ waitUntil: "networkidle" })
   await expect(
     clientPage
-      .getByRole("table", { name: "3.0 Signature status tracker" })
+      .getByRole("table", { name: "Signature status tracker" })
       .getByText("Signed", { exact: true })
   ).toHaveCount(1)
   await clientPage.close()

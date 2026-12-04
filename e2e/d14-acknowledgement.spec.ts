@@ -121,7 +121,45 @@ test("Send is off and says what is missing", async ({ page }) => {
   await expect(page.getByText(/add the email text/)).toBeVisible()
 })
 
-test("the client reads D1.4 with no buttons", async ({ page }) => {
+test("the client reads D1.4 as the email once it is sent", async ({ page }) => {
+  const { project, om, client } = await setUp()
+
+  await addRecord(project.id, "D1.4", "locked", {
+    payload: {
+      subject: "Acknowledgement",
+      body: "Dear Kwaku,",
+      sentTo: "kwaku@example.com",
+      ccBcc: "hidden@imhogen.test",
+      sentBy: om.email,
+      dateSent: "2026-11-06",
+      timeSent: "10:00",
+      deliveryStatus: "Delivered",
+    },
+  })
+  await open(page, client.email, project.id)
+
+  await expect(
+    page.getByRole("heading", { name: "Acknowledgement", exact: true })
+  ).toBeVisible()
+  await expect(page.getByText(`${om.name}, IMHOGEN`)).toBeVisible()
+  await expect(page.getByText("6 Nov 2026, 10:00")).toBeVisible()
+  await expect(page.getByText("Dear Kwaku,")).toBeVisible()
+
+  for (const hidden of [
+    "Dispatch metadata",
+    "hidden@imhogen.test",
+    "Delivery Status",
+    "Prepared by",
+  ]) {
+    await expect(page.getByText(hidden)).toHaveCount(0)
+  }
+
+  for (const name of ["Save draft", "Submit for approval", "Send"]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0)
+  }
+})
+
+test("the client sees Not sent yet while D1.4 is a draft", async ({ page }) => {
   const { project, client } = await setUp()
 
   await addRecord(project.id, "D1.4", "draft", {
@@ -129,11 +167,8 @@ test("the client reads D1.4 with no buttons", async ({ page }) => {
   })
   await open(page, client.email, project.id)
 
-  await expect(body(page)).toBeDisabled()
-
-  for (const name of ["Save draft", "Submit for approval", "Send"]) {
-    await expect(page.getByRole("button", { name })).toHaveCount(0)
-  }
+  await expect(page.getByText("Not sent yet")).toBeVisible()
+  await expect(page.getByText("Dear Kwaku,")).toHaveCount(0)
 })
 
 test("at 375px nothing scrolls sideways and the email can be edited", async ({

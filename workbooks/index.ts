@@ -57,6 +57,7 @@ import { d47 } from "./wb04/tools/d4-7"
 import { d48 } from "./wb04/tools/d4-8"
 import { t3d48a } from "./wb04/tools/t3-d4-8a"
 import { catk11 } from "./wb05/tools/catk1-1"
+import { catk12 } from "./wb05/tools/catk1-2"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -115,6 +116,7 @@ export const allTools = [
   d48,
   t3d48a,
   catk11,
+  catk12,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

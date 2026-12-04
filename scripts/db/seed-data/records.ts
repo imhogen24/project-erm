@@ -1350,7 +1350,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's, where it is done, and the project whose team is locked.
+// CATK1.1's and CATK1.2's, where it is done, and the project whose team is
+// locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1362,6 +1363,7 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "D4.7") ||
     name === testProjectName("Tier_1", "D4.8") ||
     name === testProjectName("Tier_1", "CATK1.1") ||
+    name === testProjectName("Tier_1", "CATK1.2") ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1577,12 +1579,52 @@ function stageD48() {
   })
 }
 
+// CATK1.1 as the HE approved it: the brief of the rice mill, signed by the
+// LE, the PM and the HE in turn.
+function stageCATK11() {
+  const signed = (role: string, signedAt: string) => ({
+    signedBy: `role:${role}`,
+    signedAt,
+  })
+
+  return payloadOf({
+    problemStatement: "Paddy is hulled by hand, slowly and with stones left in",
+    primaryObjective: "Mill 1 tonne of paddy an hour, free of stones",
+    systemDescription: "A huller, a destoner and a polisher on one frame",
+    stakeholders: [
+      {
+        stakeholder: "User",
+        roleInterest: "Runs the mill",
+        needs: "Easy to feed",
+      },
+      {
+        stakeholder: "Client",
+        roleInterest: "Owns the mill",
+        needs: "Clean rice",
+      },
+    ],
+    assumptions: [
+      { assumption: "Mains power is steady", impactIfWrong: "A generator" },
+    ],
+    preparedName: "Kojo Antwi",
+    preparedSignature: signed("LE", "2027-01-11T10:00:00.000Z"),
+    preparedDate: "2027-01-11",
+    reviewedName: "Ama Owusu",
+    reviewedSignature: signed("PM", "2027-01-12T10:00:00.000Z"),
+    reviewedDate: "2027-01-12",
+    approvedName: "Kwesi Appiah",
+    approvedSignature: signed("HE", "2027-01-13T10:00:00.000Z"),
+    approvedDate: "2027-01-13",
+  })
+}
+
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
 // on D4.3's test project; D4.1, D4.2 and D4.3 on D4.4's test project and
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
 // project; D4.1 to D4.5 on D4.6's test project; D4.1 to D4.6 on D4.7's
 // test project; D4.1 to D4.7 on D4.8's test project; and all of Workbook 4
-// on CATK1.1's test project, where D4.8's lock opens Workbook 5.
+// on CATK1.1's test project, where D4.8's lock opens Workbook 5; and all of
+// Workbook 4 with CATK1.1 locked on CATK1.2's test project.
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1657,7 +1699,22 @@ function teamRecords(name: string): SeedRecord[] {
     ]
   }
 
-  if (name === testProjectName("Tier_1", "CATK1.1")) {
+  if (
+    name === testProjectName("Tier_1", "CATK1.1") ||
+    name === testProjectName("Tier_1", "CATK1.2")
+  ) {
+    const brief: SeedRecord[] =
+      name === testProjectName("Tier_1", "CATK1.2")
+        ? [
+            {
+              toolId: "CATK1.1",
+              state: "locked",
+              day: 91,
+              payload: stageCATK11(),
+            },
+          ]
+        : []
+
     return [
       notes,
       request,
@@ -1667,6 +1724,7 @@ function teamRecords(name: string): SeedRecord[] {
       { toolId: "D4.6", state: "locked", day: 86, payload: stageD46(name) },
       { toolId: "D4.7", state: "locked", day: 87, payload: stageD47() },
       { toolId: "D4.8", state: "locked", day: 88, payload: stageD48() },
+      ...brief,
     ]
   }
 

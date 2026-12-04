@@ -46,7 +46,14 @@ export const d27 = defineTool({
       systemFilled: true,
       section: dispatch,
     },
-    { key: "ccBcc", label: "CC / BCC", type: "text", section: dispatch },
+    // The client never sees who else got the email, on screen or in the PDF.
+    {
+      key: "ccBcc",
+      label: "CC / BCC",
+      type: "text",
+      internalOnly: true,
+      section: dispatch,
+    },
     {
       key: "sentBy",
       label: "Sent By",

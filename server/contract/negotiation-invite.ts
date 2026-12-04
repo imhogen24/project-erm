@@ -9,6 +9,7 @@ import {
   MEETING_MINUTES,
   MEETING_ZONE,
   NEGOTIATION_INVITE,
+  inviteSubjectFor,
   NO,
   PROPOSED_WHEN,
   YES,
@@ -334,7 +335,7 @@ export async function sendNegotiationInvite(
     location: meeting.link || meeting.platform,
     link: meeting.link || undefined,
     attendees: [...client, ...admins],
-    subject: `Contract Alignment Meeting: ${project!.name} [${project!.requestId}]`,
+    subject: inviteSubjectFor(project!.name, project!.requestId),
     body: [
       prepared.script,
       [

@@ -20,6 +20,11 @@ export const MEETING_ZONE = "Africa/Accra"
 // The script promises a 30-minute meeting.
 export const MEETING_MINUTES = 30
 
+// The subject of the invite email.
+export function inviteSubjectFor(projectName: string, requestId: string) {
+  return `Contract Alignment Meeting: ${projectName} [${requestId}]`
+}
+
 // The sheet's script, as written, with `[Client Name]` and `[Project Name]`
 // filled in. The concern and `[Proposed Date & Time]` stay in brackets.
 export function inviteScriptFor(clientName: string, projectName: string) {

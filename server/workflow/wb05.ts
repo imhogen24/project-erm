@@ -1,13 +1,15 @@
 import type { WorkbookMap } from "./map"
 
 // Engineering design opens once D4.8 is locked. Tier 3 projects skip it.
-// CATK1.1, the design brief, opens with it, and CATK1.2, the life phase
-// analysis, once CATK1.1 locks.
+// CATK1.1, the design brief, opens with it, CATK1.2, the life phase
+// analysis, once CATK1.1 locks, and CATK1.3, the requirements by life phase,
+// once CATK1.2 locks.
 export const wb05: WorkbookMap = {
   workbook: "wb05",
   opens: { after: { all: ["D4.8"] }, tracks: ["Tier_1"] },
   tools: [
     { tool: "CATK1.1" },
     { tool: "CATK1.2", after: { all: ["CATK1.1"] } },
+    { tool: "CATK1.3", after: { all: ["CATK1.2"] } },
   ],
 }

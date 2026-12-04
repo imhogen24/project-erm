@@ -23,10 +23,14 @@ import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
 import { catk12, lifePhases } from "./catk1-2"
+import { catk13 } from "./catk1-3"
 
 const database = createTestDatabase()
 
 tools.registerTool(catk12)
+
+// CATK1.3, which Workbook 5's map names after it.
+tools.registerTool(catk13)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],

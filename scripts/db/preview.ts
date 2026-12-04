@@ -365,6 +365,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "CATK1.2")}, once the LE submitted CATK1.2, the HE reads it without editing and sees Approve. Approve: CATK1.2 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.2 without editing; anyone else does not see it.`,
   },
   {
+    screen: "CATK1.3 requirements by life phase, as the LE (RDP-217)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK1.3`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.3")}, where CATK1.2 is locked with the ten life phases and Recycling added, Workbook 5 shows CATK1.3, open for the LE; a Tier 3 project has no CATK1.3. Reference documents shows D1.8 Needs Assessment Notes and D1.13 Draft Scope of Work as PDF previews. LIFE PHASE REQUIREMENTS TABLE starts on eleven rows, LP-001 to LP-011, Planning & Design to Recycling, each with Life Phase and Source (CATK1.2 Ref) on its phase; Source lists the eleven phases, and Requirement Type offers Functional, Non-Functional, Constraint and Safety, Priority F, S and W. Add row adds LP-012; removing a row renumbers the rest. REQUIREMENT WRITING GUIDE and REQUIREMENT TYPE GUIDE show the sheet's rows side by side on a wide screen, one under the other on a phone, and CONTROL CHECKPOINTS shows Completeness, Clarity, Traceability and Approval, all read only. Submit with a cell empty: it is refused and says which row misses what. Point Recycling's row at another Source and Submit: it is refused with Every life phase on CATK1.2 needs a requirement: Recycling. Fill every row and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen: "CATK1.3 requirements by life phase, as the HE (RDP-217)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK1.3`,
+    expect: `On ${testProjectName("Tier_1", "CATK1.3")}, once the LE submitted CATK1.3, the HE reads it without editing and sees Approve. Approve: CATK1.3 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE, QA and CR read CATK1.3 without editing; anyone else does not see it.`,
+  },
+  {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",
     loginAs: "FO",
     path: (id) => `/projects/${id}/tools/D3.10`,

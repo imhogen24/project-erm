@@ -159,15 +159,18 @@ const select = z.object({
 
 const noOptions = "A select has options, or takes them from people"
 
-// A select needs options of its own unless it lists people.
+// A select needs options of its own unless it lists people, or, as a table
+// column, takes them from another tool's table.
 function hasOptions(cell: {
   type: string
   options?: string[]
   optionsFromPeople?: unknown
+  optionsFrom?: unknown
 }) {
   return (
     cell.type !== "select" ||
     cell.optionsFromPeople !== undefined ||
+    cell.optionsFrom !== undefined ||
     (cell.options?.length ?? 0) > 0
   )
 }
@@ -267,7 +270,9 @@ const previewColumn = z.object({
 // A required column must be answered in every row, but only at submit.
 // `numbered` makes a column the app numbers itself, "<numbered>.<row>", such
 // as 2.1, 2.2 for an SN column, or, as `true`, by the row alone, 1, 2, 3,
-// such as CATK1.1's assumptions: never typed and never stored. `startsAs` is
+// such as CATK1.1's assumptions, or by the row alone after a prefix and
+// padded to `digits`, such as CATK1.3's LP-001, LP-002: never typed and
+// never stored. `startsAs` is
 // the option a select column starts on in each new row, such as "Active".
 const columnRequired = {
   required: z.boolean().optional(),
@@ -280,6 +285,10 @@ const columnRequired = {
           /^\d+(\.\d+)*$/,
           "A numbered column counts from a number, such as 2"
         ),
+      z.strictObject({
+        prefix: z.string().min(1),
+        digits: z.number().int().min(1).max(6),
+      }),
     ])
     .optional(),
   startsAs: z.string().min(1).optional(),
@@ -341,7 +350,21 @@ const columnRequired = {
 const column = z.discriminatedUnion("type", [
   plain.extend(columnRequired),
   signature.extend(columnRequired),
-  select.extend(columnRequired),
+  select.extend({
+    ...columnRequired,
+    // The options are the rows of another tool's table, each named by its
+    // `column` alone, read from the project's locked record of `tool` each
+    // time the record is shown, instead of `options`, which stays empty,
+    // such as CATK1.3's Source from CATK1.2's life phases. Submitting checks
+    // each pick against the project's rows (server/records/options-from.ts).
+    optionsFrom: z
+      .strictObject({
+        tool: z.string().min(1),
+        field: fieldKey,
+        column: fieldKey,
+      })
+      .optional(),
+  }),
   checklist.extend(columnRequired),
   instruction.extend(columnRequired),
   staticList.extend(columnRequired),
@@ -395,10 +418,30 @@ const table = z
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
     readOnly: z.boolean().optional(),
+    // Sits beside the table just before it on a wide screen, and under it on
+    // a narrow one, such as CATK1.3's two requirement guides.
+    beside: z.boolean().optional(),
     // A row with nothing written in it is passed by at submit, so only the
     // rows with a value need their required columns; a required table then
     // needs at least one such row, such as D3.4's invoice lines.
     blankRowsIgnored: z.boolean().optional(),
+    // Every row of another tool's table must be picked in this table's
+    // select `column` by at least one row before the record can be
+    // submitted, such as each of CATK1.2's life phases being the source of
+    // a CATK1.3 requirement: `allOf` names the rows by the `column` of the
+    // project's locked `field` of `tool`. The refusal names each row not
+    // picked, after `message`.
+    covers: z
+      .strictObject({
+        column: fieldKey,
+        allOf: z.strictObject({
+          tool: z.string().min(1),
+          field: fieldKey,
+          column: fieldKey,
+        }),
+        message: z.string().min(1),
+      })
+      .optional(),
     // A number column whose rows must add up to `value` before the record
     // can be submitted, such as D3.1's percentages to 100, with what to say
     // until they do.
@@ -603,6 +646,18 @@ const table = z
             "A subtotal adds up a currency column of the table, or its working days",
         })
       }
+    }
+
+    if (
+      value.covers &&
+      value.columns.find((entry) => entry.key === value.covers!.column)
+        ?.type !== "select"
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["covers", "column"],
+        message: "A table covers another tool's rows with a select of its own",
+      })
     }
 
     if (value.prefilledRows && value.lockedRows) {

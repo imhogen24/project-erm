@@ -96,6 +96,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | CATK1.2 | Life Phase Analysis | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | CATK1.3 | Requirements by Life Phase | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | CATK1.4 | Technical & System Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| CATK1.5 | Environmental & Regulatory Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P1.0 | Master Requirements Register | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P2.0 | Master Capacity & Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | Pr2.1 | ERM Gantt Chart (Auto) | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RO | - | |

@@ -28,13 +28,16 @@ import { serialOf } from "@/lib/fixed-rows"
 import { lifePhases } from "./catk1-2"
 import { catk13 } from "./catk1-3"
 import { catk14 } from "./catk1-4"
+import { catk15 } from "./catk1-5"
 
 const database = createTestDatabase()
 
 tools.registerTool(catk13)
 
-// CATK1.4, which Workbook 5's map names after it.
+// CATK1.4 and CATK1.5, which Workbook 5's map names after it.
 tools.registerTool(catk14)
+
+tools.registerTool(catk15)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],

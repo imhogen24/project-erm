@@ -54,6 +54,7 @@ import {
 } from "@/lib/project-brief"
 import { qualityGateQuestions } from "@/workbooks/wb01/tools/t3-d1-3a"
 import { lifePhases } from "@/workbooks/wb05/tools/catk1-2"
+import { systemCategories } from "@/workbooks/wb05/tools/catk1-4"
 
 import {
   ACCEPTED_AS_IS,
@@ -1351,7 +1352,7 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's to CATK1.4's, where it is done, and the project whose team is
+// CATK1.1's to CATK1.5's, where it is done, and the project whose team is
 // locked.
 function inWorkbookFour(name: string) {
   return (
@@ -1367,6 +1368,7 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "CATK1.2") ||
     name === testProjectName("Tier_1", "CATK1.3") ||
     name === testProjectName("Tier_1", "CATK1.4") ||
+    name === testProjectName("Tier_1", "CATK1.5") ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1665,6 +1667,25 @@ function stageCATK13() {
   })
 }
 
+// CATK1.4 as the HE approved it: every system element and category row,
+// traced to Assembly.
+function stageCATK14() {
+  return payloadOf({
+    requirements: systemCategories.flatMap(([systemElement, categories]) =>
+      categories.map((category) => ({
+        systemElement,
+        category,
+        statement: "The huller shall take 500 kg of paddy an hour",
+        tolerance: "≥95% within ±2 mm",
+        requirementType: "Functional & Performance",
+        propertyClass: "Performance",
+        lifePhase: "Assembly",
+        priority: "F",
+      }))
+    ),
+  })
+}
+
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
 // on D4.3's test project; D4.1, D4.2 and D4.3 on D4.4's test project and
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
@@ -1672,8 +1693,8 @@ function stageCATK13() {
 // test project; D4.1 to D4.7 on D4.8's test project; and all of Workbook 4
 // on CATK1.1's test project, where D4.8's lock opens Workbook 5; and all of
 // Workbook 4 with CATK1.1 locked on CATK1.2's test project, with CATK1.1
-// and CATK1.2 locked on CATK1.3's, and with CATK1.1 to CATK1.3 locked on
-// CATK1.4's.
+// and CATK1.2 locked on CATK1.3's, with CATK1.1 to CATK1.3 locked on
+// CATK1.4's, and with CATK1.1 to CATK1.4 locked on CATK1.5's.
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1752,9 +1773,11 @@ function teamRecords(name: string): SeedRecord[] {
     name === testProjectName("Tier_1", "CATK1.1") ||
     name === testProjectName("Tier_1", "CATK1.2") ||
     name === testProjectName("Tier_1", "CATK1.3") ||
-    name === testProjectName("Tier_1", "CATK1.4")
+    name === testProjectName("Tier_1", "CATK1.4") ||
+    name === testProjectName("Tier_1", "CATK1.5")
   ) {
-    const required = name === testProjectName("Tier_1", "CATK1.4")
+    const specified = name === testProjectName("Tier_1", "CATK1.5")
+    const required = name === testProjectName("Tier_1", "CATK1.4") || specified
     const analysed = name === testProjectName("Tier_1", "CATK1.3") || required
 
     const brief: SeedRecord[] =
@@ -1791,6 +1814,17 @@ function teamRecords(name: string): SeedRecord[] {
         ]
       : []
 
+    const systemRequirements: SeedRecord[] = specified
+      ? [
+          {
+            toolId: "CATK1.4",
+            state: "locked",
+            day: 94,
+            payload: stageCATK14(),
+          },
+        ]
+      : []
+
     return [
       notes,
       request,
@@ -1803,6 +1837,7 @@ function teamRecords(name: string): SeedRecord[] {
       ...brief,
       ...analysis,
       ...requirements,
+      ...systemRequirements,
     ]
   }
 

@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
+import { drawingOf, type Drawing } from "@/lib/diagrams"
 import { fileIdOf } from "@/lib/file-reference"
 import { fixedValue, rowNumber, startingFixedRows } from "@/lib/fixed-rows"
 import { fillText, type Fills } from "@/lib/placeholders"
@@ -30,6 +31,8 @@ export type Section =
     }
   | { kind: "text"; title: string; text: string }
   | { kind: "list"; title: string; items: string[] }
+  // A diagram the app draws from the record, such as CATK2.1's.
+  | { kind: "diagram"; title: string; drawing: Drawing }
 
 // A saved answer is JSON; a missing one reads as undefined.
 type Answer = JsonValue | undefined
@@ -297,6 +300,7 @@ const groupTypes = new Set([
   "signature",
   "instruction",
   "staticList",
+  "diagram",
 ])
 
 type Run = { title?: string; fields: Field[] }
@@ -366,6 +370,14 @@ export function sectionsOf(
   const firstRun = parts.findIndex((part) => "fields" in part)
 
   return parts.map((part, index): Section => {
+    if (!("fields" in part) && part.type === "diagram") {
+      return {
+        kind: "diagram",
+        title: part.label,
+        drawing: drawingOf(tool.fields, part, values),
+      }
+    }
+
     if (!("fields" in part)) {
       return groupSection(part, values[part.key], names, fills, track)
     }

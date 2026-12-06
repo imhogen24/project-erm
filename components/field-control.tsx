@@ -186,6 +186,9 @@ export function FieldControl({
       return <p className={readOnlyBlock}>{signatureText(value)}</p>
     case "pdfPreview":
       return <PdfPreviewField field={cell} id={id} />
+    // Drawn from the whole record by the form (DiagramField).
+    case "diagram":
+      return null
     case "longText":
       return (
         <Textarea

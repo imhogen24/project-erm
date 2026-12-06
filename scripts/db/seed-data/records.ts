@@ -60,6 +60,14 @@ import {
   planSteps,
   specificationCategories,
 } from "@/workbooks/wb05/tools/catk1-6"
+import {
+  controlPoints,
+  designPhases,
+  meetingTypes,
+  metrics,
+  milestones,
+  resourceTypes,
+} from "@/workbooks/wb05/tools/catk1-7"
 
 import {
   ACCEPTED_AS_IS,
@@ -138,6 +146,7 @@ import {
   UNBLOCK_SUBMITTED_PROJECT,
   UNBLOCK_APPROVED_PROJECT,
   ENGINEER_BOOKED_PROJECT,
+  DIAGRAM_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1357,8 +1366,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's to CATK1.7's, where it is done, and the project whose team is
-// locked.
+// CATK1.1's to CATK2.1's, where it is done, the project whose CATK2.1 is
+// submitted, and the project whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1376,6 +1385,8 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "CATK1.5") ||
     name === testProjectName("Tier_1", "CATK1.6") ||
     name === testProjectName("Tier_1", "CATK1.7") ||
+    name === testProjectName("Tier_1", "CATK2.1") ||
+    name === DIAGRAM_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1741,6 +1752,123 @@ function stageCATK16() {
   })
 }
 
+// CATK1.7 as the HE locked it: every phase dated and owned, two tasks, and
+// someone responsible for every checkpoint.
+function stageCATK17() {
+  const owner = staffWith("LE").name
+
+  return payloadOf({
+    projectObjective: "Design a rice huller for a small rice mill",
+    scopeDefinition: "From the design brief to a validated prototype",
+    keyDeliverables: "Concept, CAD model, drawings and a tested prototype",
+    successCriteria: "Hulls 500 kg of paddy an hour with under 5% broken grain",
+    phasePlan: designPhases.map((phase, index) => ({
+      phase,
+      startDate: `2027-0${index + 1}-04`,
+      endDate: `2027-0${index + 1}-22`,
+      owner,
+      status: index === 0 ? "Completed" : "Not Started",
+    })),
+    tasks: [
+      {
+        taskName: "Write the design brief",
+        linkedTool: "CATK1",
+        startDate: "2027-01-04",
+        endDate: "2027-01-22",
+        owner,
+        dependency: "None",
+        status: "Completed",
+      },
+      {
+        taskName: "Draw the transformation process",
+        linkedTool: "CATK2",
+        startDate: "2027-02-04",
+        endDate: "2027-02-22",
+        owner,
+        dependency: "Task 1",
+        status: "Pending",
+      },
+    ],
+    milestones: milestones.map(([milestone, linkedGate]) => ({
+      milestone,
+      linkedGate,
+    })),
+    resources: resourceTypes.map((resourceType) => ({ resourceType })),
+    performance: metrics.map((metric) => ({ metric })),
+    communication: meetingTypes.map((meetingType) => ({ meetingType })),
+    controlCheckpoints: controlPoints.map(([controlPoint, requirement]) => ({
+      controlPoint,
+      requirement,
+      responsible: owner,
+    })),
+  })
+}
+
+// CATK2.1 as the LE submitted it, from the executed project sample: fresh
+// meat and electricity sliced into meat, with its operators.
+function stageCATK21() {
+  return payloadOf({
+    operators: [
+      {
+        humanSystem: "Butcher",
+        technicalSystem: "Worktable",
+        environment: "Butchery",
+        informationSystem: "Slice thickness",
+        managementSystem: "Shop manager",
+      },
+      {
+        humanSystem: "Cleaner",
+        technicalSystem: "Freezer",
+        environment: "Room temperature",
+        informationSystem: "Food safety rules",
+      },
+      { technicalSystem: "Knife sharpener" },
+      {},
+    ],
+    transformationProcess: "Transform Fresh Meat into slices of Meat",
+    inputOperands: [
+      { type: "M", operand: "Fresh Meat" },
+      { type: "E", operand: "Electricity" },
+    ],
+    outputOperands: [{ operand: "Sliced Meat", type: "M" }],
+    notes: [
+      {
+        noteTitle: "Hygiene",
+        noteDescription:
+          "Every surface the meat touches comes apart for washing.",
+      },
+    ],
+  })
+}
+
+// Workbook 5's tools in the order they lock, each with its sample.
+const designStages: [string, () => JsonObject][] = [
+  ["CATK1.1", stageCATK11],
+  ["CATK1.2", stageCATK12],
+  ["CATK1.3", stageCATK13],
+  ["CATK1.4", stageCATK14],
+  ["CATK1.5", stageCATK15],
+  ["CATK1.6", stageCATK16],
+  ["CATK1.7", stageCATK17],
+]
+
+// How many of Workbook 5's tools are locked on a project where Workbook 4
+// is done: every tool before a test project's own, and all of CATK1 on the
+// project whose CATK2.1 is submitted. Undefined anywhere else.
+function designLocked(name: string) {
+  if (name === DIAGRAM_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
+  const tested = [...designStages.map(([toolId]) => toolId), "CATK2.1"]
+
+  const at = tested.findIndex(
+    (toolId) => name === testProjectName("Tier_1", toolId)
+  )
+
+  return at === -1 ? undefined : at
+}
+
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
 // on D4.3's test project; D4.1, D4.2 and D4.3 on D4.4's test project and
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
@@ -1750,8 +1878,9 @@ function stageCATK16() {
 // Workbook 4 with CATK1.1 locked on CATK1.2's test project, with CATK1.1
 // and CATK1.2 locked on CATK1.3's, with CATK1.1 to CATK1.3 locked on
 // CATK1.4's, with CATK1.1 to CATK1.4 locked on CATK1.5's, and with CATK1.1
-// to CATK1.5 locked on CATK1.6's, and with CATK1.1 to CATK1.6 locked on
-// CATK1.7's.
+// to CATK1.5 locked on CATK1.6's, with CATK1.1 to CATK1.6 locked on
+// CATK1.7's, and with CATK1.1 to CATK1.7 locked on CATK2.1's and on the
+// project whose CATK2.1 is submitted (`designLocked`).
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1826,93 +1955,9 @@ function teamRecords(name: string): SeedRecord[] {
     ]
   }
 
-  if (
-    name === testProjectName("Tier_1", "CATK1.1") ||
-    name === testProjectName("Tier_1", "CATK1.2") ||
-    name === testProjectName("Tier_1", "CATK1.3") ||
-    name === testProjectName("Tier_1", "CATK1.4") ||
-    name === testProjectName("Tier_1", "CATK1.5") ||
-    name === testProjectName("Tier_1", "CATK1.6") ||
-    name === testProjectName("Tier_1", "CATK1.7")
-  ) {
-    const specifiedDesign = name === testProjectName("Tier_1", "CATK1.7")
+  const designed = designLocked(name)
 
-    const constrained =
-      name === testProjectName("Tier_1", "CATK1.6") || specifiedDesign
-
-    const specified =
-      name === testProjectName("Tier_1", "CATK1.5") || constrained
-
-    const required = name === testProjectName("Tier_1", "CATK1.4") || specified
-    const analysed = name === testProjectName("Tier_1", "CATK1.3") || required
-
-    const brief: SeedRecord[] =
-      name === testProjectName("Tier_1", "CATK1.2") || analysed
-        ? [
-            {
-              toolId: "CATK1.1",
-              state: "locked",
-              day: 91,
-              payload: stageCATK11(),
-            },
-          ]
-        : []
-
-    const analysis: SeedRecord[] = analysed
-      ? [
-          {
-            toolId: "CATK1.2",
-            state: "locked",
-            day: 92,
-            payload: stageCATK12(),
-          },
-        ]
-      : []
-
-    const requirements: SeedRecord[] = required
-      ? [
-          {
-            toolId: "CATK1.3",
-            state: "locked",
-            day: 93,
-            payload: stageCATK13(),
-          },
-        ]
-      : []
-
-    const systemRequirements: SeedRecord[] = specified
-      ? [
-          {
-            toolId: "CATK1.4",
-            state: "locked",
-            day: 94,
-            payload: stageCATK14(),
-          },
-        ]
-      : []
-
-    const environmental: SeedRecord[] = constrained
-      ? [
-          {
-            toolId: "CATK1.5",
-            state: "locked",
-            day: 95,
-            payload: stageCATK15(),
-          },
-        ]
-      : []
-
-    const designSpecifications: SeedRecord[] = specifiedDesign
-      ? [
-          {
-            toolId: "CATK1.6",
-            state: "locked",
-            day: 96,
-            payload: stageCATK16(),
-          },
-        ]
-      : []
-
+  if (designed !== undefined) {
     return [
       notes,
       request,
@@ -1922,12 +1967,24 @@ function teamRecords(name: string): SeedRecord[] {
       { toolId: "D4.6", state: "locked", day: 86, payload: stageD46(name) },
       { toolId: "D4.7", state: "locked", day: 87, payload: stageD47() },
       { toolId: "D4.8", state: "locked", day: 88, payload: stageD48() },
-      ...brief,
-      ...analysis,
-      ...requirements,
-      ...systemRequirements,
-      ...environmental,
-      ...designSpecifications,
+      ...designStages
+        .slice(0, designed)
+        .map(([toolId, payload], index): SeedRecord => ({
+          toolId,
+          state: "locked",
+          day: 91 + index,
+          payload: payload(),
+        })),
+      ...(name === DIAGRAM_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "CATK2.1",
+              state: "submitted",
+              day: 98,
+              payload: stageCATK21(),
+            } satisfies SeedRecord,
+          ]
+        : []),
     ]
   }
 
@@ -2898,6 +2955,7 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [UNBLOCK_SUBMITTED_PROJECT, tier1Records(UNBLOCK_SUBMITTED_PROJECT)],
   [UNBLOCK_APPROVED_PROJECT, tier1Records(UNBLOCK_APPROVED_PROJECT)],
   [ENGINEER_BOOKED_PROJECT, tier1Records(ENGINEER_BOOKED_PROJECT)],
+  [DIAGRAM_SUBMITTED_PROJECT, tier1Records(DIAGRAM_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

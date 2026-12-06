@@ -2,7 +2,9 @@ import {
   Document,
   Font,
   Page,
+  Polygon,
   StyleSheet,
+  Svg,
   Text,
   View,
   renderToBuffer,
@@ -12,6 +14,7 @@ import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/db"
 import { files, projects, type RecordState } from "@/db/schema"
 import { computedCells } from "@/lib/computed-columns"
+import type { TransformationDrawing } from "@/lib/diagrams"
 import { liveValues } from "@/lib/live-values"
 import {
   getDocumentControl,
@@ -166,6 +169,23 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", paddingVertical: 2 },
   bullet: { width: 12, color: muted },
   itemText: { flex: 1, lineHeight },
+  diagramOperators: { flexDirection: "row", marginLeft: "25%", width: "50%" },
+  diagramOperator: { flex: 1, paddingHorizontal: 2 },
+  diagramArrowDown: { alignItems: "center", paddingVertical: 3 },
+  diagramMiddle: { flexDirection: "row", alignItems: "center" },
+  diagramSide: { width: "22%" },
+  diagramList: { backgroundColor: band, padding: 5, flexGrow: 1 },
+  diagramListTitle: { ...spaced(7), color: muted },
+  diagramEntry: { ...spaced(8) },
+  diagramProcess: {
+    flex: 1,
+    minHeight: 56,
+    marginHorizontal: 4,
+    padding: 8,
+    justifyContent: "center",
+    backgroundColor: ink,
+  },
+  diagramProcessText: { ...spaced(10), color: "#ffffff", textAlign: "center" },
   footer: {
     position: "absolute",
     bottom: 24,
@@ -242,6 +262,67 @@ function TableBlock({
   )
 }
 
+// An arrow drawn as a closed shape, pointing right or down.
+function PdfArrow({ down = false }: { down?: boolean }) {
+  return down ? (
+    <Svg width={10} height={12} viewBox="0 0 10 12">
+      <Polygon points="4,0 6,0 6,7 10,7 5,12 0,7 4,7" fill={muted} />
+    </Svg>
+  ) : (
+    <Svg width={12} height={10} viewBox="0 0 12 10">
+      <Polygon points="0,4 7,4 7,0 12,5 7,10 7,6 0,6" fill={muted} />
+    </Svg>
+  )
+}
+
+function PdfEntries({ title, entries }: { title: string; entries: string[] }) {
+  return (
+    <View style={styles.diagramList}>
+      <Text style={styles.diagramListTitle}>{title}</Text>
+      {(entries.length === 0 ? [EMPTY] : entries).map((entry, index) => (
+        <Text key={index} style={styles.diagramEntry}>
+          {entry}
+        </Text>
+      ))}
+    </View>
+  )
+}
+
+// A transformation diagram as the tool page draws it on a wide screen: the
+// operator groups above the process box, each with an arrow down into it,
+// the inputs on its left and the outputs on its right.
+function TransformationBlock({ drawing }: { drawing: TransformationDrawing }) {
+  return (
+    <View wrap={false}>
+      <View style={styles.diagramOperators}>
+        {drawing.operators.map((operator) => (
+          <View key={operator.group} style={styles.diagramOperator}>
+            <PdfEntries title={operator.group} entries={operator.entries} />
+            <View style={styles.diagramArrowDown}>
+              <PdfArrow down />
+            </View>
+          </View>
+        ))}
+      </View>
+      <View style={styles.diagramMiddle}>
+        <View style={styles.diagramSide}>
+          <PdfEntries title="Input operands" entries={drawing.inputs} />
+        </View>
+        <PdfArrow />
+        <View style={styles.diagramProcess}>
+          <Text style={styles.diagramProcessText}>
+            {drawing.process === "" ? EMPTY : drawing.process}
+          </Text>
+        </View>
+        <PdfArrow />
+        <View style={styles.diagramSide}>
+          <PdfEntries title="Output operands" entries={drawing.outputs} />
+        </View>
+      </View>
+    </View>
+  )
+}
+
 function SectionBlock({ section }: { section: Section }) {
   return (
     <View style={styles.section}>
@@ -254,6 +335,10 @@ function SectionBlock({ section }: { section: Section }) {
           </View>
         ))}
       {section.kind === "table" && <TableBlock section={section} />}
+      {section.kind === "diagram" &&
+        section.drawing.kind === "transformation" && (
+          <TransformationBlock drawing={section.drawing} />
+        )}
       {section.kind === "text" && (
         <Text style={styles.text}>{section.text}</Text>
       )}

@@ -1228,15 +1228,14 @@ export default async function Page({
       ? tool.signInTurn.approves
       : undefined
 
-  // A review decided by a select, such as CATK1.6's Overall Decision, is
-  // answered by whoever may approve it.
+  // A review with no approving signature, decided by a select, such as
+  // CATK1.6's Overall Decision, or by Approve, such as CATK2.1's Review
+  // Comments, is answered by whoever may approve it.
   const reviewing =
     reviewed.length > 0 &&
     view.state === "submitted" &&
     view.can.approve &&
-    (approving === undefined
-      ? tool.reviewDecides !== undefined
-      : view.can.sign.includes(approving))
+    (approving === undefined || view.can.sign.includes(approving))
 
   const heldBack = reviewing
     ? tool.fields

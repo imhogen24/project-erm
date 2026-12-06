@@ -28,6 +28,7 @@ import { lifePhases } from "./catk1-2"
 import { catk14, systemCategories } from "./catk1-4"
 import { catk15 } from "./catk1-5"
 import { catk16 } from "./catk1-6"
+import { catk17 } from "./catk1-7"
 
 const database = createTestDatabase()
 
@@ -37,6 +38,9 @@ tools.registerTool(catk14)
 tools.registerTool(catk15)
 
 tools.registerTool(catk16)
+
+// CATK1.7, which Workbook 5's map names after it.
+tools.registerTool(catk17)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],

@@ -56,6 +56,10 @@ import { qualityGateQuestions } from "@/workbooks/wb01/tools/t3-d1-3a"
 import { lifePhases } from "@/workbooks/wb05/tools/catk1-2"
 import { systemCategories } from "@/workbooks/wb05/tools/catk1-4"
 import { constraintContexts } from "@/workbooks/wb05/tools/catk1-5"
+import {
+  planSteps,
+  specificationCategories,
+} from "@/workbooks/wb05/tools/catk1-6"
 
 import {
   ACCEPTED_AS_IS,
@@ -1353,7 +1357,7 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's to CATK1.6's, where it is done, and the project whose team is
+// CATK1.1's to CATK1.7's, where it is done, and the project whose team is
 // locked.
 function inWorkbookFour(name: string) {
   return (
@@ -1371,6 +1375,7 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "CATK1.4") ||
     name === testProjectName("Tier_1", "CATK1.5") ||
     name === testProjectName("Tier_1", "CATK1.6") ||
+    name === testProjectName("Tier_1", "CATK1.7") ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1707,6 +1712,35 @@ function stageCATK15() {
   })
 }
 
+// CATK1.6 as the LE submitted it: every specification row filled and every
+// P2 step Complete.
+function stageCATK16() {
+  return payloadOf({
+    specifications: specificationCategories.flatMap(([category, count]) =>
+      Array.from({ length: count }, () => ({
+        category,
+        statement: "Hulls 500 kg of paddy an hour",
+        target: "450–550",
+        unit: "kg/h",
+        measurementMethod: "Timed batch weighing",
+        sourceRequirement: "ER-001",
+        systemElement: "Process",
+        propertyClass: "Performance",
+        priority: "F",
+      }))
+    ),
+    planSteps: planSteps.map((step) => ({
+      processCode: step[0]!,
+      processStep: step[1]!,
+      description: step[2]!,
+      keyOutput: step[3]!,
+      responsible: step[4]!,
+      approval: step[5]!,
+      status: "Complete",
+    })),
+  })
+}
+
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
 // on D4.3's test project; D4.1, D4.2 and D4.3 on D4.4's test project and
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
@@ -1716,7 +1750,8 @@ function stageCATK15() {
 // Workbook 4 with CATK1.1 locked on CATK1.2's test project, with CATK1.1
 // and CATK1.2 locked on CATK1.3's, with CATK1.1 to CATK1.3 locked on
 // CATK1.4's, with CATK1.1 to CATK1.4 locked on CATK1.5's, and with CATK1.1
-// to CATK1.5 locked on CATK1.6's.
+// to CATK1.5 locked on CATK1.6's, and with CATK1.1 to CATK1.6 locked on
+// CATK1.7's.
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1797,9 +1832,13 @@ function teamRecords(name: string): SeedRecord[] {
     name === testProjectName("Tier_1", "CATK1.3") ||
     name === testProjectName("Tier_1", "CATK1.4") ||
     name === testProjectName("Tier_1", "CATK1.5") ||
-    name === testProjectName("Tier_1", "CATK1.6")
+    name === testProjectName("Tier_1", "CATK1.6") ||
+    name === testProjectName("Tier_1", "CATK1.7")
   ) {
-    const constrained = name === testProjectName("Tier_1", "CATK1.6")
+    const specifiedDesign = name === testProjectName("Tier_1", "CATK1.7")
+
+    const constrained =
+      name === testProjectName("Tier_1", "CATK1.6") || specifiedDesign
 
     const specified =
       name === testProjectName("Tier_1", "CATK1.5") || constrained
@@ -1863,6 +1902,17 @@ function teamRecords(name: string): SeedRecord[] {
         ]
       : []
 
+    const designSpecifications: SeedRecord[] = specifiedDesign
+      ? [
+          {
+            toolId: "CATK1.6",
+            state: "locked",
+            day: 96,
+            payload: stageCATK16(),
+          },
+        ]
+      : []
+
     return [
       notes,
       request,
@@ -1877,6 +1927,7 @@ function teamRecords(name: string): SeedRecord[] {
       ...requirements,
       ...systemRequirements,
       ...environmental,
+      ...designSpecifications,
     ]
   }
 

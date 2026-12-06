@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { columnWidths } from "@/lib/column-widths"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
+import { rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
 import { previewCellKey } from "@/lib/pdf-preview"
 import { fillText, placeholdersIn, type Fills } from "@/lib/placeholders"
@@ -225,7 +226,7 @@ export function TableEditor({
         title="Remove this row"
         disabled={disabled}
         className="tile-action size-12 shrink-0"
-        onClick={() => onChange(typed.filter((_, index) => index !== rowIndex))}
+        onClick={() => onChange(withoutRow(columns, typed, rowIndex))}
       >
         <TrashIcon aria-hidden className="size-5" />
       </Button>
@@ -569,7 +570,7 @@ export function TableEditor({
                         </RadioGroup>
                       ) : readOnly ? (
                         <FieldControl
-                          cell={rowCell(column, rowIndex)}
+                          cell={rowCell(column, rowIndex, rows.length)}
                           id={id}
                           value={row[column.key]}
                           onChange={() => undefined}
@@ -587,7 +588,7 @@ export function TableEditor({
                         />
                       ) : (
                         <FieldControl
-                          cell={rowCell(column, rowIndex)}
+                          cell={rowCell(column, rowIndex, rows.length)}
                           id={id}
                           value={row[column.key]}
                           onChange={(value) =>
@@ -674,10 +675,14 @@ export function TableEditor({
 }
 
 // A column as one row's cell offers it: a select with the options of its
-// fixed row (rowOptions), such as T3.D4.8a's Created or Pending.
-function rowCell(column: Column, rowIndex: number): Column {
+// fixed row (rowOptions), such as T3.D4.8a's Created or Pending, or with
+// the table's other rows (optionsFromRows), such as CATK1.7's Dependency.
+function rowCell(column: Column, rowIndex: number, rowCount: number): Column {
   const options =
-    column.type === "select" ? column.rowOptions?.[rowIndex] : undefined
+    column.type === "select"
+      ? (column.rowOptions?.[rowIndex] ??
+        rowPickOptions(column, rowIndex, rowCount))
+      : undefined
 
   return options && column.type === "select" ? { ...column, options } : column
 }

@@ -28,10 +28,11 @@ import { availableTools } from "@/server/workflow/workflow"
 
 import { catk17 } from "./catk1-7"
 import { catk21, operandTypes, operatorGroups } from "./catk2-1"
+import { catk22 } from "./catk2-2"
 
 const database = createTestDatabase()
 
-for (const tool of [catk17, catk21]) {
+for (const tool of [catk17, catk21, catk22]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }
@@ -323,6 +324,10 @@ describe("CATK2.1 transformation process diagram", () => {
   it("draws an empty record with every operator heading and no operands", () => {
     const drawing = drawingOf(catk21.fields, diagram(), {})
 
+    if (drawing.kind !== "transformation") {
+      throw new Error("not a transformation diagram")
+    }
+
     expect(drawing.process).toBe("")
     expect(drawing.inputs).toEqual([])
     expect(drawing.outputs).toEqual([])
@@ -463,7 +468,10 @@ describe("a diagram field", () => {
     },
   ]
 
-  const picture: Omit<DiagramField, "required"> = {
+  const picture: Omit<
+    Extract<DiagramField, { kind: "transformation" }>,
+    "required"
+  > = {
     key: "picture",
     label: "Picture",
     type: "diagram",

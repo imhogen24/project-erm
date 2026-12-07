@@ -14,7 +14,11 @@ import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/db"
 import { files, projects, type RecordState } from "@/db/schema"
 import { computedCells } from "@/lib/computed-columns"
-import type { TransformationDrawing } from "@/lib/diagrams"
+import {
+  stageNotes,
+  type OperationsFlowDrawing,
+  type TransformationDrawing,
+} from "@/lib/diagrams"
 import { liveValues } from "@/lib/live-values"
 import {
   getDocumentControl,
@@ -186,6 +190,12 @@ const styles = StyleSheet.create({
     backgroundColor: ink,
   },
   diagramProcessText: { ...spaced(10), color: "#ffffff", textAlign: "center" },
+  flow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
+  flowStep: { flexDirection: "row", alignItems: "center", marginBottom: 4 },
+  flowStage: { width: 96, backgroundColor: band, padding: 5, marginRight: 3 },
+  flowName: { ...spaced(8) },
+  flowNote: { ...spaced(7), color: muted },
+  flowArrow: { marginRight: 3 },
   footer: {
     position: "absolute",
     bottom: 24,
@@ -323,6 +333,43 @@ function TransformationBlock({ drawing }: { drawing: TransformationDrawing }) {
   )
 }
 
+// An operations flow as the tool page draws it on a wide screen: the stages
+// left to right, wrapping, each box "SID Stage" over its operators, with an
+// arrow to the next box when the stage leads to it.
+function OperationsFlowBlock({ drawing }: { drawing: OperationsFlowDrawing }) {
+  return (
+    <View style={styles.flow}>
+      {drawing.stages.map((stage, index) => {
+        const next = drawing.stages[index + 1]
+        const notes = stageNotes(stage, next)
+
+        return (
+          <View key={stage.sid} style={styles.flowStep} wrap={false}>
+            <View style={styles.flowStage}>
+              <Text style={styles.flowName}>
+                {stage.sid} {stage.stage === "" ? EMPTY : stage.stage}
+              </Text>
+              <Text style={styles.flowNote}>
+                {stage.operators.length === 0
+                  ? EMPTY
+                  : stage.operators.join(" | ")}
+              </Text>
+              {notes.length > 0 && (
+                <Text style={styles.flowNote}>{notes.join(" · ")}</Text>
+              )}
+            </View>
+            {next !== undefined && stage.downstream === next.sid && (
+              <View style={styles.flowArrow}>
+                <PdfArrow />
+              </View>
+            )}
+          </View>
+        )
+      })}
+    </View>
+  )
+}
+
 function SectionBlock({ section }: { section: Section }) {
   return (
     <View style={styles.section}>
@@ -338,6 +385,10 @@ function SectionBlock({ section }: { section: Section }) {
       {section.kind === "diagram" &&
         section.drawing.kind === "transformation" && (
           <TransformationBlock drawing={section.drawing} />
+        )}
+      {section.kind === "diagram" &&
+        section.drawing.kind === "operationsFlow" && (
+          <OperationsFlowBlock drawing={section.drawing} />
         )}
       {section.kind === "text" && (
         <Text style={styles.text}>{section.text}</Text>

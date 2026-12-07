@@ -416,7 +416,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the CATK2.1 waiting for them, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the CATK2.1 and CATK2.2 waiting for them, with an unread note for it", async () => {
     await seed(url)
 
     const { rows } = await database.pool.query<{
@@ -433,6 +433,8 @@ describe("what the PMs see", () => {
     expect(rows).toEqual([
       { email: loginFor("FO"), kind: "approval_needed" },
       // CATK2.1, submitted with the sample's diagram and waiting for the HE.
+      { email: loginFor("HE"), kind: "approval_needed" },
+      // CATK2.2, submitted with the sample's seven stages, waiting for the HE.
       { email: loginFor("HE"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },

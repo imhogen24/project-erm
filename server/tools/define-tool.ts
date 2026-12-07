@@ -231,14 +231,16 @@ const staticList = z.object({
 
 // A picture the app draws from other fields of the same record, read only
 // and never stored, on the tool page and in its PDF. Each `kind` names its
-// own drawing (lib/diagrams.ts). A "transformation" diagram, such as
-// CATK2.1's, puts the `process` text in a box, each row of the `inputs`
-// table on its left and of the `outputs` table on its right, as "Operand
-// (Type)" from their `operand` and `type` columns, and each column of the
-// `operators` table above it, headed by the column's label.
-const diagram = z.object({
-  ...cellBase,
-  type: z.literal("diagram"),
+// own drawing (lib/diagrams.ts).
+const diagramBase = { ...cellBase, type: z.literal("diagram") }
+
+// A "transformation" diagram, such as CATK2.1's, puts the `process` text in
+// a box, each row of the `inputs` table on its left and of the `outputs`
+// table on its right, as "Operand (Type)" from their `operand` and `type`
+// columns, and each column of the `operators` table above it, headed by the
+// column's label.
+const transformationDiagram = z.object({
+  ...diagramBase,
   kind: z.literal("transformation"),
   from: z.strictObject({
     process: fieldKey,
@@ -248,17 +250,55 @@ const diagram = z.object({
   }),
 })
 
-// Whether a diagram's `from` names fields of the record that can be drawn:
-// the process is text, and the inputs, outputs and operators are tables,
-// the inputs and outputs each with an `operand` and a `type` column.
+// An "operationsFlow" diagram, such as CATK2.2's, draws one box per row of
+// the `stages` table, "SID Stage" with its operators, and an arrow from each
+// row to the row its `downstream` column picks. The table has a numbered
+// column, a `stage` text, an `operators` select and `upstream` and
+// `downstream` selects of its own rows (optionsFromRows).
+const operationsFlowDiagram = z.object({
+  ...diagramBase,
+  kind: z.literal("operationsFlow"),
+  from: z.strictObject({ stages: fieldKey }),
+})
+
+type DrawnFrom = { key: string; type: string; columns?: unknown[] }
+
+const flowColumn = z.object({ key: z.string(), type: z.string() }).loose()
+
+// Whether a diagram's `from` names fields of the record that can be drawn.
+// A transformation's process is text, and its inputs, outputs and operators
+// are tables, the inputs and outputs each with an `operand` and a `type`
+// column. An operations flow's stages are a table with the columns it reads.
 function drawsFrom(
-  fields: { key: string; type: string; columns?: { key: string }[] }[],
-  entry: { from: z.output<typeof diagram>["from"] }
+  fields: DrawnFrom[],
+  entry:
+    | Pick<z.output<typeof transformationDiagram>, "kind" | "from">
+    | Pick<z.output<typeof operationsFlowDiagram>, "kind" | "from">
 ) {
   const named = (key: string) => fields.find((each) => each.key === key)
 
+  const columnsOf = (key: string) =>
+    z.array(flowColumn).catch([]).parse(named(key)?.columns)
+
+  if (entry.kind === "operationsFlow") {
+    const columns = columnsOf(entry.from.stages)
+    const column = (key: string) => columns.find((each) => each.key === key)
+
+    const picksRows = (key: string) =>
+      column(key)?.type === "select" && column(key)?.optionsFromRows
+
+    return (
+      named(entry.from.stages)?.type === "table" &&
+      columns.some((each) => each.numbered) &&
+      column("stage") !== undefined &&
+      column("operators")?.type === "select" &&
+      Boolean(picksRows("upstream")) &&
+      Boolean(picksRows("downstream"))
+    )
+  }
+
   const operands = (key: string) => {
-    const keys = named(key)?.columns?.map((column) => column.key) ?? []
+    const keys = columnsOf(key).map((column) => column.key)
 
     return (
       named(key)?.type === "table" &&
@@ -474,7 +514,9 @@ const column = z.discriminatedUnion("type", [
     // The options are the select's own, then every other row of the same
     // table named by `prefix` and its place, such as CATK1.7's Dependency:
     // "None", "Task 1", "Task 2" (lib/row-options.ts).
-    optionsFromRows: z.strictObject({ prefix: z.string().min(1) }).optional(),
+    // The prefix may be empty, so a row is named by its place alone, such as
+    // CATK2.2's Upstream and Downstream: "-", "1", "2".
+    optionsFromRows: z.strictObject({ prefix: z.string() }).optional(),
   }),
   checklist.extend(columnRequired),
   instruction.extend(columnRequired),
@@ -1311,7 +1353,10 @@ const field = z
     instruction.extend(required),
     staticList.extend(required),
     pdfPreview.extend(required),
-    diagram.extend(required),
+    z.discriminatedUnion("kind", [
+      transformationDiagram.extend(required),
+      operationsFlowDiagram.extend(required),
+    ]),
     table,
   ])
   .refine(holdsSystemOptions, { message: strangerSystemOption })
@@ -1682,7 +1727,7 @@ const toolDefinition = z
       ),
     {
       message:
-        "A transformation diagram is drawn from a text of the record and three of its tables: inputs and outputs with operand and type columns, and operators",
+        "A diagram is drawn from fields of the record it can read: a transformation from a text and three tables (inputs and outputs with operand and type columns, and operators); an operations flow from a table with a numbered column, stage, operators, and upstream and downstream picks of its rows",
     }
   )
   .refine(

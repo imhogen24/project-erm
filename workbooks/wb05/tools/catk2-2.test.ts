@@ -1,0 +1,577 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import type { JsonObject, Role } from "@/db/schema"
+import {
+  createTestDatabase,
+  resetTestData,
+  restoreSystemPerson,
+} from "@/db/testing"
+import { drawingOf } from "@/lib/diagrams"
+import { rowPickOptions, withoutRow } from "@/lib/row-options"
+import { createFakeTransport, type FakeTransport } from "@/server/email/email"
+import { listNotifications } from "@/server/notifications/notifications"
+import { sectionsOf } from "@/server/pdf/record-document"
+import { can } from "@/server/permissions/permissions"
+import {
+  approveRecord,
+  getRecord,
+  saveDraft,
+  sendBackRecord,
+  submitRecord,
+} from "@/server/records/records"
+import { ValidationError } from "@/server/records/validate"
+import { defineTool } from "@/server/tools/define-tool"
+import { tools } from "@/server/tools/registry"
+import { registerTestTools } from "@/server/tools/testing"
+import { loadUnorderedWorkflow } from "@/server/workflow/testing"
+import { availableTools } from "@/server/workflow/workflow"
+
+import { catk17 } from "./catk1-7"
+import { catk21, operatorGroups } from "./catk2-1"
+import { catk22, operatorCodes } from "./catk2-2"
+
+const database = createTestDatabase()
+
+for (const tool of [catk17, catk21, catk22]) {
+  if (!tools.getTool(tool.id)) {
+    tools.registerTool(tool)
+  }
+}
+
+const before = {
+  wb01: ["D1.8", "D1.13", "D1.14", "D1.15", "T3.D1.15a", "D1.16"],
+  wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
+  wb03: ["D3.10"],
+  wb04: ["D4.8"],
+  wb05: [
+    "CATK1.1",
+    "CATK1.2",
+    "CATK1.3",
+    "CATK1.4",
+    "CATK1.5",
+    "CATK1.6",
+    "CATK1.7",
+  ],
+}
+
+registerTestTools(before)
+
+// Workbook 5 keeps its real order, so CATK2.2 waits for CATK2.1.
+loadUnorderedWorkflow({
+  wb01: before.wb01,
+  wb02: before.wb02,
+  wb03: before.wb03,
+  wb04: before.wb04,
+})
+
+let projectId: string
+
+let le: string
+
+let he: string
+
+let transport: FakeTransport
+
+async function addProject(track = "Tier_1") {
+  const requestId = `${track}-${Math.round(Math.random() * 1e12)}`
+
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO projects (name, request_id, service_track) VALUES ($1, $2, $3) RETURNING id",
+    ["Meat Slicer", requestId, track]
+  )
+
+  return rows[0]!.id
+}
+
+// A person holding `held` on the project and, but for Client, as company
+// roles.
+async function addPerson(name: string, held: Role[]) {
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO people (name, email) VALUES ($1, $2) RETURNING id",
+    [name, `${name.toLowerCase().replace(" ", ".")}@imhogen.test`]
+  )
+
+  for (const role of held) {
+    await database.pool.query(
+      "INSERT INTO person_project_roles (person_id, project_id, role) VALUES ($1, $2, $3)",
+      [rows[0]!.id, projectId, role]
+    )
+
+    if (role === "Client") {
+      continue
+    }
+
+    await database.pool.query(
+      "INSERT INTO person_company_roles (person_id, role) VALUES ($1, $2)",
+      [rows[0]!.id, role]
+    )
+  }
+
+  return rows[0]!.id
+}
+
+async function addRecord(toolId: string, payload: JsonObject = {}) {
+  await database.pool.query(
+    "INSERT INTO tool_records (project_id, tool_id, cycle, state, payload, submitted_at, locked_at) VALUES ($1, $2, 1, 'locked', $3, $4, $4)",
+    [projectId, toolId, payload, "2027-01-06T09:00:00Z"]
+  )
+}
+
+// Everything before CATK2.2, with CATK2.1 locked unless `withDiagram` is
+// false.
+async function unblocked(withDiagram = true) {
+  for (const toolId of [
+    "D1.14",
+    "D1.15",
+    "D1.16",
+    "D2.1",
+    "D2.2",
+    "D2.6",
+    "D2.12",
+    "D2.14",
+    "D4.8",
+    ...before.wb05,
+  ]) {
+    await addRecord(toolId)
+  }
+
+  await addRecord("D3.10", { authorized: "Yes" })
+
+  if (withDiagram) {
+    await addRecord("CATK2.1")
+  }
+}
+
+async function openProcess() {
+  return (await availableTools(database, projectId)).filter(
+    (each) => each.toolId === "CATK2.2"
+  )
+}
+
+function field(key: string) {
+  const found = catk22.fields.find((each) => each.key === key)
+
+  if (!found) {
+    throw new Error(`${key} is not a field`)
+  }
+
+  return found
+}
+
+function flow() {
+  const found = field("flow")
+
+  if (found.type !== "diagram") {
+    throw new Error("flow is not a diagram")
+  }
+
+  return found
+}
+
+function operations() {
+  const found = field("operations")
+
+  if (found.type !== "table") {
+    throw new Error("operations is not a table")
+  }
+
+  return found
+}
+
+// The sample's meat slicer, as the LE fills it in: seven stages in order.
+function stages(): JsonObject[] {
+  return [
+    ["Load Meat", "HuS"],
+    ["Set Slice Thickness", "HuS, IS"],
+    ["Start Machine", "HuS, TS"],
+    ["Feed Meat", "TS"],
+    ["Slice Meat", "TS"],
+    ["Collect Slices", "HuS, Env"],
+    ["Stop Machine", "HuS, TS"],
+  ].map(([stage, operators], index, all) => ({
+    stage: stage!,
+    upstream: index === 0 ? "-" : String(index),
+    downstream: index === all.length - 1 ? "-" : String(index + 2),
+    operators: operators!,
+    action: `The operator does: ${stage}`,
+    principles: "Shearing, rotary cutting",
+    effects: "The meat moves on to the next stage",
+  }))
+}
+
+function ready(): JsonObject {
+  return { operations: stages() }
+}
+
+async function draft(values: JsonObject = ready()) {
+  return saveDraft(database, le, {
+    projectId,
+    toolId: "CATK2.2",
+    cycle: 1,
+    values,
+  })
+}
+
+async function submitted() {
+  return submitRecord(database, le, (await draft()).id, transport)
+}
+
+async function refusal(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return error.errors
+    }
+
+    throw error
+  }
+
+  throw new Error("Expected a refusal")
+}
+
+beforeEach(async () => {
+  await resetTestData(database)
+  await restoreSystemPerson(database)
+
+  transport = createFakeTransport()
+  projectId = await addProject()
+  le = await addPerson("Kwame Boateng", ["LE"])
+  he = await addPerson("Yaw Asante", ["HE"])
+  await unblocked()
+})
+
+afterAll(async () => {
+  await database.pool.end()
+})
+
+describe("CATK2.2 technical operations process", () => {
+  it("opens on Tier 1 once CATK2.1 locks, and never on Tier 3", async () => {
+    projectId = await addProject()
+    await unblocked(false)
+
+    expect(await openProcess()).toEqual([])
+
+    await addRecord("CATK2.1")
+
+    expect(await openProcess()).toHaveLength(1)
+
+    projectId = await addProject("Tier_3")
+    await unblocked()
+
+    expect(await openProcess()).toEqual([])
+  })
+
+  it("lets the LE write it, the HE approve it, the AE and CR read it, and no one else", async () => {
+    expect(await can(database, le, projectId, "CATK2.2", "write")).toBe(true)
+    expect(await can(database, he, projectId, "CATK2.2", "approve")).toBe(true)
+
+    for (const [name, role] of [
+      ["Kojo Antwi", "AE"],
+      ["Abena Darko", "CR"],
+    ] as const) {
+      const reader = await addPerson(name, [role])
+
+      expect(await can(database, reader, projectId, "CATK2.2", "read")).toBe(
+        true
+      )
+      expect(await can(database, reader, projectId, "CATK2.2", "write")).toBe(
+        false
+      )
+    }
+
+    for (const [name, role] of [
+      ["Akosua Client", "Client"],
+      ["Ama Owusu", "PM"],
+      ["Esi Quaye", "QA"],
+      ["Kofi Mensah", "FO"],
+    ] as const) {
+      const outsider = await addPerson(name, [role])
+
+      expect(await can(database, outsider, projectId, "CATK2.2", "read")).toBe(
+        false
+      )
+    }
+  })
+
+  it("lays out the sheet's operations table, opening on one stage", () => {
+    const table = operations()
+
+    expect(table.startsWithRow).toBe(true)
+    expect(table.columns.map((each) => each.label)).toEqual([
+      "SID",
+      "Process Stage",
+      "Upstream (SID)",
+      "Downstream (SID)",
+      "Operator(s)",
+      "Operator Action Description",
+      "Technological Principles",
+      "Effects On operands",
+    ])
+    expect(table.columns[0]!.numbered).toBe(true)
+
+    const operators = table.columns.find((each) => each.key === "operators")
+
+    expect(operators?.type === "select" && operators.multiple).toBe(true)
+    expect(operators?.type === "select" && operators.options).toEqual(
+      operatorCodes.map(([code]) => code)
+    )
+    expect(operatorCodes.map(([, name]) => name)).toEqual(
+      operatorGroups.map(([, label]) => label)
+    )
+  })
+
+  it("offers each stage none or another stage by its SID", () => {
+    const upstream = operations().columns.find(
+      (each) => each.key === "upstream"
+    )!
+
+    expect(rowPickOptions(upstream, 1, 3)).toEqual(["-", "1", "3"])
+  })
+
+  it("draws the sample's flow 1 to 7 with each stage's operators", () => {
+    const drawing = drawingOf(catk22.fields, flow(), ready())
+
+    expect(drawing.kind).toBe("operationsFlow")
+
+    if (drawing.kind !== "operationsFlow") {
+      return
+    }
+
+    expect(
+      drawing.stages.map(({ sid, stage, operators, downstream }) => [
+        sid,
+        stage,
+        operators,
+        downstream ?? null,
+      ])
+    ).toEqual([
+      ["1", "Load Meat", ["HuS"], "2"],
+      ["2", "Set Slice Thickness", ["HuS", "IS"], "3"],
+      ["3", "Start Machine", ["HuS", "TS"], "4"],
+      ["4", "Feed Meat", ["TS"], "5"],
+      ["5", "Slice Meat", ["TS"], "6"],
+      ["6", "Collect Slices", ["HuS", "Env"], "7"],
+      ["7", "Stop Machine", ["HuS", "TS"], null],
+    ])
+    expect(drawing.stages.map((each) => each.starts)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ])
+    expect(drawing.stages.at(-1)?.ends).toBe(true)
+  })
+
+  it("draws an empty record as one empty stage that starts and ends the flow", () => {
+    expect(drawingOf(catk22.fields, flow(), { operations: [{}] })).toEqual({
+      kind: "operationsFlow",
+      stages: [
+        { sid: "1", stage: "", operators: [], starts: true, ends: true },
+      ],
+    })
+  })
+
+  it("renumbers the stages when one is removed and keeps the links right", () => {
+    // Removing stage 3, Start Machine.
+    const left = withoutRow(operations().columns, stages(), 2)
+
+    expect(left.map((each) => [each.upstream, each.downstream])).toEqual([
+      ["-", "2"],
+      ["1", ""],
+      ["", "4"],
+      ["3", "5"],
+      ["4", "6"],
+      ["5", "-"],
+    ])
+  })
+
+  it("puts the flow in the tool's PDF", () => {
+    expect(sectionsOf(catk22, ready())).toContainEqual({
+      kind: "diagram",
+      title: "Operations flow",
+      drawing: drawingOf(catk22.fields, flow(), ready()),
+    })
+  })
+
+  it("refuses a stage missing a cell, and says which stage", async () => {
+    const [first, second] = stages()
+
+    const said = await refusal(
+      submitRecord(
+        database,
+        le,
+        (
+          await draft({
+            operations: [
+              { ...first!, operators: "", effects: "" },
+              { ...second!, stage: "", downstream: "-" },
+            ],
+          })
+        ).id,
+        transport
+      )
+    )
+
+    expect(
+      said.map(({ field: key, row, column }) => [key, row, column])
+    ).toEqual(
+      expect.arrayContaining([
+        ["operations", 0, "operators"],
+        ["operations", 0, "effects"],
+        ["operations", 1, "stage"],
+      ])
+    )
+    expect(said).toHaveLength(3)
+  })
+
+  it("refuses a stage naming itself as its upstream or downstream", async () => {
+    const [first, second] = stages()
+
+    for (const named of [
+      { ...second!, downstream: "2" },
+      { ...second!, upstream: "2", downstream: "-" },
+    ]) {
+      const said = await refusal(draft({ operations: [first!, named] }))
+
+      expect(said.map(({ row }) => row)).toEqual([1])
+    }
+  })
+
+  it("refuses an operator that is not one of the five codes", async () => {
+    const [first] = stages()
+
+    expect(
+      await refusal(draft({ operations: [{ ...first!, operators: "Robot" }] }))
+    ).not.toEqual([])
+  })
+
+  it("refuses a flow it was given to store", async () => {
+    expect(
+      await refusal(draft({ ...ready(), flow: "drawn by hand" }))
+    ).not.toEqual([])
+  })
+
+  it("tells the HE on submit, who writes the Review Comments and approves it to lock it", async () => {
+    const record = await submitted()
+
+    expect(await listNotifications(database, he)).not.toEqual([])
+    expect(
+      transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
+    ).toBe(true)
+
+    const shown = await getRecord(database, he, record.id)
+
+    const reviewed = await saveDraft(database, he, {
+      projectId,
+      toolId: "CATK2.2",
+      cycle: 1,
+      values: { ...ready(), reviewComments: "Add a cleaning stage" },
+      expectedUpdatedAt: shown.updatedAt,
+    })
+
+    expect(reviewed.payload.reviewComments).toBe("Add a cleaning stage")
+
+    const locked = await approveRecord(database, he, record.id, transport)
+
+    expect(locked.state).toBe("locked")
+  })
+
+  it("keeps the LE out of the Review Comments", async () => {
+    const saved = await draft({ ...ready(), reviewComments: "Looks fine" })
+
+    expect(saved.payload.reviewComments).toBeUndefined()
+  })
+
+  it("lets the HE send it back instead", async () => {
+    const record = await submitted()
+
+    const back = await sendBackRecord(
+      database,
+      he,
+      record.id,
+      "Name the operators of the feeding stage",
+      transport
+    )
+
+    expect(back.state).toBe("draft")
+  })
+})
+
+describe("an operations flow diagram", () => {
+  const base = {
+    id: "X9.8",
+    name: "Test",
+    workbook: "wb05",
+    tier: 1,
+  } as const
+
+  const pick = (key: string) => ({
+    key,
+    label: key,
+    type: "select" as const,
+    options: ["-"],
+    optionsFromRows: { prefix: "" },
+  })
+
+  type FieldInput = Parameters<typeof defineTool>[0]["fields"][number]
+
+  const stagesTable = {
+    key: "stages",
+    label: "Stages",
+    type: "table" as const,
+    columns: [
+      { key: "sid", label: "SID", type: "text" as const, numbered: true },
+      { key: "stage", label: "Stage", type: "text" as const },
+      pick("upstream"),
+      pick("downstream"),
+      {
+        key: "operators",
+        label: "Operators",
+        type: "select" as const,
+        multiple: true,
+        options: ["HuS"],
+      },
+    ],
+  } satisfies FieldInput
+
+  const picture = {
+    key: "picture",
+    label: "Picture",
+    type: "diagram" as const,
+    kind: "operationsFlow" as const,
+    from: { stages: "stages" },
+  }
+
+  it("is drawn from a table with the columns it reads", () => {
+    expect(() =>
+      defineTool({ ...base, fields: [stagesTable, picture] })
+    ).not.toThrow()
+  })
+
+  it("refuses a table without them", () => {
+    expect(() =>
+      defineTool({
+        ...base,
+        fields: [
+          {
+            ...stagesTable,
+            columns: stagesTable.columns.filter(
+              (each) => each.key !== "downstream"
+            ),
+          },
+          picture,
+        ],
+      })
+    ).toThrow()
+    expect(() =>
+      defineTool({
+        ...base,
+        fields: [stagesTable, { ...picture, from: { stages: "nothing" } }],
+      })
+    ).toThrow()
+  })
+})

@@ -37,11 +37,13 @@ import {
   resourceTypes,
 } from "./catk1-7"
 import { catk21 } from "./catk2-1"
+import { catk22 } from "./catk2-2"
 
 const database = createTestDatabase()
 
-// CATK2.1, which Workbook 5's map names after CATK1.7.
-for (const tool of [catk16, catk17, catk21]) {
+// CATK2.1 and CATK2.2, which Workbook 5's map names after CATK1.7 and
+// CATK2.1.
+for (const tool of [catk16, catk17, catk21, catk22]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }

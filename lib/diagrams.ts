@@ -1,6 +1,8 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
+import { serialOf } from "@/lib/fixed-rows"
+import { picksOf } from "@/lib/multi-pick"
 import type { DiagramField, Field, FormValues } from "@/lib/tool-definition"
 
 // What a transformation diagram shows, such as CATK2.1's: the process in the
@@ -15,8 +17,27 @@ export type TransformationDrawing = {
   operators: { group: string; entries: string[] }[]
 }
 
+// One stage of an operations flow: its SID and name, its operators, and the
+// SID of the stage it leads to, if any. A stage with no upstream starts the
+// flow, and one with no downstream ends it.
+export type FlowStage = {
+  sid: string
+  stage: string
+  operators: string[]
+  downstream: string | undefined
+  starts: boolean
+  ends: boolean
+}
+
+// What an operations flow shows, such as CATK2.2's: one box per stage, in
+// the table's order, each with an arrow to its downstream stage.
+export type OperationsFlowDrawing = {
+  kind: "operationsFlow"
+  stages: FlowStage[]
+}
+
 // One drawing per diagram kind; a new kind adds its own.
-export type Drawing = TransformationDrawing
+export type Drawing = TransformationDrawing | OperationsFlowDrawing
 
 // A typed answer as trimmed text; anything else reads as empty.
 const text = z
@@ -43,6 +64,73 @@ function operandsOf(list: Row[]) {
   })
 }
 
+// What a stage's box says under its operators, on the tool page and in the
+// PDF: where it starts or ends the flow, and the stage it leads to when that
+// is not the box that follows it.
+export function stageNotes(stage: FlowStage, next: FlowStage | undefined) {
+  return [
+    stage.starts ? "Start" : undefined,
+    stage.downstream !== undefined && stage.downstream !== next?.sid
+      ? `Then ${stage.downstream}`
+      : undefined,
+    stage.ends ? "End" : undefined,
+  ].filter((note) => note !== undefined)
+}
+
+// The place (counted from 0) of the row a pick of another row names, such
+// as "3" or "Task 3", or undefined for "-", "None", nothing, or a row that
+// is not there.
+function pickedRow(value: string, prefix: string, rowCount: number) {
+  const place = Number(value.slice(prefix.length))
+
+  return value.startsWith(prefix) &&
+    /^[1-9]\d*$/.test(value.slice(prefix.length)) &&
+    place <= rowCount
+    ? place - 1
+    : undefined
+}
+
+// The flow an operations flow diagram draws from its stages table.
+function operationsFlowOf(
+  fields: readonly Field[],
+  stagesKey: string,
+  values: Readonly<FormValues | JsonObject>
+): OperationsFlowDrawing {
+  const table = fields.find((field) => field.key === stagesKey)
+  const columns = table?.type === "table" ? table.columns : []
+  const numbered = columns.find((column) => column.numbered)?.numbered
+
+  const prefixOf = (key: string) => {
+    const column = columns.find((each) => each.key === key)
+
+    return column?.type === "select"
+      ? (column.optionsFromRows?.prefix ?? "")
+      : ""
+  }
+
+  const stageRows = rows.parse(values[stagesKey])
+
+  const link = (row: Row, key: string) =>
+    pickedRow(text.parse(row[key]), prefixOf(key), stageRows.length)
+
+  return {
+    kind: "operationsFlow",
+    stages: stageRows.map((row, index) => {
+      const downstream = link(row, "downstream")
+
+      return {
+        sid: serialOf(numbered, index),
+        stage: text.parse(row.stage),
+        operators: picksOf(text.parse(row.operators)),
+        downstream:
+          downstream === undefined ? undefined : serialOf(numbered, downstream),
+        starts: link(row, "upstream") === undefined,
+        ends: downstream === undefined,
+      }
+    }),
+  }
+}
+
 // The picture a diagram field draws from the record's `values`, as they are
 // typed or as they were saved.
 export function drawingOf(
@@ -50,6 +138,10 @@ export function drawingOf(
   diagram: DiagramField,
   values: Readonly<FormValues | JsonObject>
 ): Drawing {
+  if (diagram.kind === "operationsFlow") {
+    return operationsFlowOf(fields, diagram.from.stages, values)
+  }
+
   const { from } = diagram
   const operators = fields.find((field) => field.key === from.operators)
   const groups = operators?.type === "table" ? operators.columns : []

@@ -18,6 +18,7 @@ import {
   UNBLOCK_APPROVED_PROJECT,
   ENGINEER_BOOKED_PROJECT,
   DIAGRAM_SUBMITTED_PROJECT,
+  OPERATIONS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -440,6 +441,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/CATK2.1`,
     expect: `On ${DIAGRAM_SUBMITTED_PROJECT}, the LE submitted CATK2.1 with the sample's meat slicer: the diagram shows Fresh Meat (M) and Electricity (E) going into "Transform Fresh Meat into slices of Meat", Sliced Meat (M) coming out, and Butcher, Worktable and the rest above it. The HE reads everything without editing but Review Comments, which saves as it is typed, and sees Approve and Send back. Approve: CATK2.1 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE and CR read CATK2.1 and its diagram without editing; anyone else does not see it.`,
+  },
+  {
+    screen: "CATK2.2 technical operations process, as the LE (RDP-223)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK2.2`,
+    expect: `On ${testProjectName("Tier_1", "CATK2.2")}, where CATK2.1 is locked, Workbook 5 shows CATK2.2, open for the LE; a Tier 3 project has no CATK2.2. Operators reads 1. Human System - HuS, 2. Technical System - TS, 3. Environment - Env, 4. Information System - IS, 5. Management System - MS. Under P3.1.1 — Assumed Operations Process, Operation stages opens on one empty stage numbered 1, and Add row numbers 2, 3. Upstream (SID) and Downstream (SID) offer "-" and every other stage by its SID, never the stage itself; Operator(s) takes several of HuS, TS, Env, IS and MS. The Operations flow draws as you type: one box per stage reading "1 Load Meat" over its operators "HuS | TS", an arrow to the next box when the stage's Downstream is that box, Start on a stage with no upstream and End on one with no downstream; at 375px wide the boxes stack top to bottom. Remove a stage: the rest renumber and their Upstream and Downstream still name the same stages, a link to the removed one cleared. Review Comments cannot be typed. Reference documents shows D1.8, D1.13 and D1.15 as PDF previews. Submit with a stage missing its Process Stage, Operator(s), Operator Action Description, Technological Principles or Effects On operands: it is refused and marks each cell. Fill them and Submit: the HE is told in the app and by email. Download the PDF: it holds the flow.`,
+  },
+  {
+    screen: "CATK2.2 technical operations process, as the HE (RDP-223)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK2.2`,
+    expect: `On ${OPERATIONS_SUBMITTED_PROJECT}, the LE submitted CATK2.2 with the sample's meat slicer: the flow draws 1 Load Meat → 2 Set Slice Thickness → … → 7 Stop Machine, each box with its operators, such as "5 Slice Meat" over "TS". The HE reads everything without editing but Review Comments, which saves as it is typed, and sees Approve and Send back. Approve: CATK2.2 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR read CATK2.2 and its flow without editing; anyone else, the client and PM included, does not see it.`,
   },
   {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",

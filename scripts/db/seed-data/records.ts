@@ -147,6 +147,7 @@ import {
   UNBLOCK_APPROVED_PROJECT,
   ENGINEER_BOOKED_PROJECT,
   DIAGRAM_SUBMITTED_PROJECT,
+  OPERATIONS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1366,8 +1367,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's to CATK2.1's, where it is done, the project whose CATK2.1 is
-// submitted, and the project whose team is locked.
+// CATK1.1's to CATK2.2's, where it is done, the projects whose CATK2.1 and
+// CATK2.2 are submitted, and the project whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1386,7 +1387,9 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "CATK1.6") ||
     name === testProjectName("Tier_1", "CATK1.7") ||
     name === testProjectName("Tier_1", "CATK2.1") ||
+    name === testProjectName("Tier_1", "CATK2.2") ||
     name === DIAGRAM_SUBMITTED_PROJECT ||
+    name === OPERATIONS_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1841,6 +1844,55 @@ function stageCATK21() {
   })
 }
 
+// CATK2.2 as the LE submitted it, from the executed project sample: the meat
+// slicer's seven operation stages, each leading to the next.
+function stageCATK22() {
+  const stages: [string, string, string, string][] = [
+    ["Load Meat", "HuS", "Place the meat on the carriage", "Gravity feed"],
+    [
+      "Set Slice Thickness",
+      "HuS, IS",
+      "Turn the thickness knob to the slice wanted",
+      "Graduated gauge plate",
+    ],
+    [
+      "Start Machine",
+      "HuS, TS",
+      "Press the start button",
+      "Electric motor drive",
+    ],
+    ["Feed Meat", "TS", "Push the carriage towards the blade", "Linear slide"],
+    ["Slice Meat", "TS", "The blade cuts the meat", "Shearing, rotary cutting"],
+    [
+      "Collect Slices",
+      "HuS, Env",
+      "Take the slices off the tray",
+      "Gravity discharge",
+    ],
+    [
+      "Stop Machine",
+      "HuS, TS",
+      "Press the stop button and unplug",
+      "Circuit breaking",
+    ],
+  ]
+
+  return payloadOf({
+    operations: stages.map(([stage, operators, action, principles], index) => ({
+      stage,
+      upstream: index === 0 ? "-" : String(index),
+      downstream: index === stages.length - 1 ? "-" : String(index + 2),
+      operators,
+      action,
+      principles,
+      effects:
+        index === 4
+          ? "The fresh meat becomes slices of the set thickness"
+          : "The meat is readied for the next stage",
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, () => JsonObject][] = [
   ["CATK1.1", stageCATK11],
@@ -1850,17 +1902,23 @@ const designStages: [string, () => JsonObject][] = [
   ["CATK1.5", stageCATK15],
   ["CATK1.6", stageCATK16],
   ["CATK1.7", stageCATK17],
+  ["CATK2.1", stageCATK21],
 ]
 
 // How many of Workbook 5's tools are locked on a project where Workbook 4
-// is done: every tool before a test project's own, and all of CATK1 on the
-// project whose CATK2.1 is submitted. Undefined anywhere else.
+// is done: every tool before a test project's own, all of CATK1 on the
+// project whose CATK2.1 is submitted, and CATK1 with CATK2.1 on the project
+// whose CATK2.2 is submitted. Undefined anywhere else.
 function designLocked(name: string) {
   if (name === DIAGRAM_SUBMITTED_PROJECT) {
+    return designStages.findIndex(([toolId]) => toolId === "CATK2.1")
+  }
+
+  if (name === OPERATIONS_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "CATK2.1"]
+  const tested = [...designStages.map(([toolId]) => toolId), "CATK2.2"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -1879,8 +1937,9 @@ function designLocked(name: string) {
 // and CATK1.2 locked on CATK1.3's, with CATK1.1 to CATK1.3 locked on
 // CATK1.4's, with CATK1.1 to CATK1.4 locked on CATK1.5's, and with CATK1.1
 // to CATK1.5 locked on CATK1.6's, with CATK1.1 to CATK1.6 locked on
-// CATK1.7's, and with CATK1.1 to CATK1.7 locked on CATK2.1's and on the
-// project whose CATK2.1 is submitted (`designLocked`).
+// CATK1.7's, with CATK1.1 to CATK1.7 locked on CATK2.1's and on the
+// project whose CATK2.1 is submitted, and with CATK1.1 to CATK2.1 locked on
+// CATK2.2's and on the project whose CATK2.2 is submitted (`designLocked`).
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -1982,6 +2041,16 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 98,
               payload: stageCATK21(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === OPERATIONS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "CATK2.2",
+              state: "submitted",
+              day: 100,
+              payload: stageCATK22(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -2956,6 +3025,7 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [UNBLOCK_APPROVED_PROJECT, tier1Records(UNBLOCK_APPROVED_PROJECT)],
   [ENGINEER_BOOKED_PROJECT, tier1Records(ENGINEER_BOOKED_PROJECT)],
   [DIAGRAM_SUBMITTED_PROJECT, tier1Records(DIAGRAM_SUBMITTED_PROJECT)],
+  [OPERATIONS_SUBMITTED_PROJECT, tier1Records(OPERATIONS_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

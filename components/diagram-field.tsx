@@ -1,6 +1,11 @@
 import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react"
 
-import type { Drawing, TransformationDrawing } from "@/lib/diagrams"
+import {
+  stageNotes,
+  type Drawing,
+  type OperationsFlowDrawing,
+  type TransformationDrawing,
+} from "@/lib/diagrams"
 import { cn } from "@/lib/utils"
 
 const EMPTY = "-"
@@ -112,6 +117,56 @@ function TransformationDiagram({
   )
 }
 
+// An operations flow, such as CATK2.2's: one box per stage in the table's
+// order, "SID Stage" over its operators, with an arrow to the next box when
+// the stage leads to it. On a phone the boxes stack top to bottom; wider,
+// they run left to right and wrap.
+function OperationsFlowDiagram({
+  drawing,
+  label,
+}: {
+  drawing: OperationsFlowDrawing
+  label: string
+}) {
+  return (
+    <figure aria-label={label} className="@container m-0 w-full">
+      <ol className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:flex-wrap @3xl:items-center">
+        {drawing.stages.map((stage, index) => {
+          const next = drawing.stages[index + 1]
+          const notes = stageNotes(stage, next)
+
+          return (
+            <li
+              key={stage.sid}
+              className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:items-center"
+            >
+              <div className="tile flex min-w-0 flex-col gap-1 @3xl:w-44">
+                <p className="text-sm break-words">
+                  {stage.sid} {stage.stage === "" ? EMPTY : stage.stage}
+                </p>
+                <p className="text-xs break-words text-muted-foreground">
+                  <span className="sr-only">Operators: </span>
+                  {stage.operators.length === 0
+                    ? EMPTY
+                    : stage.operators.join(" | ")}
+                </p>
+                {notes.length > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {notes.join(" · ")}
+                  </p>
+                )}
+              </div>
+              {next !== undefined && stage.downstream === next.sid && (
+                <Arrow wide="right" />
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </figure>
+  )
+}
+
 // A diagram the app draws from the record, by its kind.
 export function DiagramField({
   drawing,
@@ -123,5 +178,7 @@ export function DiagramField({
   switch (drawing.kind) {
     case "transformation":
       return <TransformationDiagram drawing={drawing} label={label} />
+    case "operationsFlow":
+      return <OperationsFlowDiagram drawing={drawing} label={label} />
   }
 }

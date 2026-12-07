@@ -64,6 +64,7 @@ import { catk15 } from "./wb05/tools/catk1-5"
 import { catk16 } from "./wb05/tools/catk1-6"
 import { catk17 } from "./wb05/tools/catk1-7"
 import { catk21 } from "./wb05/tools/catk2-1"
+import { catk22 } from "./wb05/tools/catk2-2"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -129,6 +130,7 @@ export const allTools = [
   catk16,
   catk17,
   catk21,
+  catk22,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

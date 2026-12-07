@@ -13,6 +13,7 @@ import {
   type RawRow,
   type RawValue,
 } from "@/components/field-control"
+import { DiagramField } from "@/components/diagram-field"
 import { FileCell } from "@/components/file-cell"
 import { ActionButton, SheetActions } from "@/components/sheet-actions"
 import {
@@ -30,6 +31,7 @@ import {
   FieldSet,
 } from "@/components/ui/field"
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
+import { drawingOf } from "@/lib/diagrams"
 import { fileIdOf } from "@/lib/file-reference"
 import {
   amountFollowersOf,
@@ -200,7 +202,13 @@ const liveText = z.string().optional().catch(undefined)
 const liveRow = z.array(z.record(z.string(), z.unknown())).catch([])
 
 // Shown in the form but never written, so they never leave it.
-const readOnlyTypes = ["instruction", "staticList", "signature", "pdfPreview"]
+const readOnlyTypes = [
+  "instruction",
+  "staticList",
+  "signature",
+  "pdfPreview",
+  "diagram",
+]
 
 const numeric = ["number", "currency", "percentage"]
 
@@ -460,6 +468,18 @@ export function ToolForm({
     control: form.control,
     name: peopleSources,
     disabled: peopleSources.length === 0,
+  })
+
+  // The fields a diagram is drawn from, such as CATK2.1's operands, so it
+  // is drawn again as they are typed.
+  const drawnFrom = tool.fields.flatMap((field) =>
+    field.type === "diagram" ? Object.values(field.from) : []
+  )
+
+  useWatch({
+    control: form.control,
+    name: drawnFrom,
+    disabled: drawnFrom.length === 0,
   })
 
   const typed = toValues(tool, form.getValues())
@@ -856,6 +876,20 @@ export function ToolForm({
   function group(field: ToolField) {
     const title = field.required ? `${field.label} *` : field.label
     const message = messages.get(field.key)
+
+    // A diagram is drawn from what is typed, as it is typed.
+    if (field.type === "diagram") {
+      return (
+        <TableBox key={field.key} title={title}>
+          <div className="p-4">
+            <DiagramField
+              label={field.label}
+              drawing={drawingOf(tool.fields, field, { ...values, ...typed })}
+            />
+          </div>
+        </TableBox>
+      )
+    }
 
     if (field.type === "table") {
       // A PDF preview in a row opens on a locked record too, so such a table

@@ -17,6 +17,7 @@ import {
   UNBLOCK_SUBMITTED_PROJECT,
   UNBLOCK_APPROVED_PROJECT,
   ENGINEER_BOOKED_PROJECT,
+  DIAGRAM_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -427,6 +428,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/CATK1.7`,
     expect: `On ${testProjectName("Tier_1", "CATK1.7")}, once the LE submitted CATK1.7, the HE reads it without editing and sees Approve. Approve: CATK1.7 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The PM and CR read CATK1.7 without editing; anyone else, the client included, does not see it.`,
+  },
+  {
+    screen: "CATK2.1 transformation process diagram, as the LE (RDP-222)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/CATK2.1`,
+    expect: `On ${testProjectName("Tier_1", "CATK2.1")}, where CATK1.7 is locked, Workbook 5 shows CATK2.1, open for the LE; a Tier 3 project has no CATK2.1. Types of operands reads 1. Material - M, 2. Energy - E, 3. Information - I, 4. Living Thing - L. Operators opens on four empty rows under Human System, Technical System, Environment, Information System and Management System. Under P3.1 — Establish the Transformation Process, type the Transformation Process; Input Operands (Type, then Operand) and Output Operands (Operand, then Type) each open on one row, Type offering M, E, I and L. The P3a diagram draws as you type: the process in a dark box, the inputs on its left as "Fresh Meat (M)" with an arrow in, the outputs on its right with an arrow out, and the five operator groups above it, each with an arrow down, an empty group still showing its heading; at 375px wide it stacks operators, inputs, process, outputs. Notes opens on row 1, and Add row numbers 2, 3. Review Comments cannot be typed. Reference documents shows D1.8, D1.13 and D1.15 as PDF previews. Submit with no process, no input, an output with no Type or no operator: it is refused and marks each. Fill them and Submit: the HE is told in the app and by email. Download the PDF: it holds the diagram.`,
+  },
+  {
+    screen: "CATK2.1 transformation process diagram, as the HE (RDP-222)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/CATK2.1`,
+    expect: `On ${DIAGRAM_SUBMITTED_PROJECT}, the LE submitted CATK2.1 with the sample's meat slicer: the diagram shows Fresh Meat (M) and Electricity (E) going into "Transform Fresh Meat into slices of Meat", Sliced Meat (M) coming out, and Butcher, Worktable and the rest above it. The HE reads everything without editing but Review Comments, which saves as it is typed, and sees Approve and Send back. Approve: CATK2.1 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft. The client, PM, AE and CR read CATK2.1 and its diagram without editing; anyone else does not see it.`,
   },
   {
     screen: "D3.10 phase unblock notice, as the FO (RDP-204)",

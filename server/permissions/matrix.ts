@@ -202,6 +202,14 @@ export const permissionMatrix = {
     HE: "RA",
     CR: "RO",
   },
+  "CATK2.1": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RW",
+    AE: "RO",
+    HE: "RA",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

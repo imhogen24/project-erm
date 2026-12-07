@@ -112,6 +112,7 @@ function cellSchema(cell: Field | Column): z.ZodType {
     case "instruction":
     case "staticList":
     case "pdfPreview":
+    case "diagram":
       return z.never({ error: readOnly })
     case "table":
       return tableSchema(cell)

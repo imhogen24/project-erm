@@ -229,6 +229,52 @@ const staticList = z.object({
   items: distinctTexts,
 })
 
+// A picture the app draws from other fields of the same record, read only
+// and never stored, on the tool page and in its PDF. Each `kind` names its
+// own drawing (lib/diagrams.ts). A "transformation" diagram, such as
+// CATK2.1's, puts the `process` text in a box, each row of the `inputs`
+// table on its left and of the `outputs` table on its right, as "Operand
+// (Type)" from their `operand` and `type` columns, and each column of the
+// `operators` table above it, headed by the column's label.
+const diagram = z.object({
+  ...cellBase,
+  type: z.literal("diagram"),
+  kind: z.literal("transformation"),
+  from: z.strictObject({
+    process: fieldKey,
+    inputs: fieldKey,
+    outputs: fieldKey,
+    operators: fieldKey,
+  }),
+})
+
+// Whether a diagram's `from` names fields of the record that can be drawn:
+// the process is text, and the inputs, outputs and operators are tables,
+// the inputs and outputs each with an `operand` and a `type` column.
+function drawsFrom(
+  fields: { key: string; type: string; columns?: { key: string }[] }[],
+  entry: { from: z.output<typeof diagram>["from"] }
+) {
+  const named = (key: string) => fields.find((each) => each.key === key)
+
+  const operands = (key: string) => {
+    const keys = named(key)?.columns?.map((column) => column.key) ?? []
+
+    return (
+      named(key)?.type === "table" &&
+      keys.includes("operand") &&
+      keys.includes("type")
+    )
+  }
+
+  return (
+    ["text", "longText"].includes(named(entry.from.process)?.type ?? "") &&
+    operands(entry.from.inputs) &&
+    operands(entry.from.outputs) &&
+    named(entry.from.operators)?.type === "table"
+  )
+}
+
 // A file kept with the app in `documents/`, such as "company-sla.pdf".
 export const storedPdfName = z
   .string()
@@ -439,7 +485,13 @@ const column = z.discriminatedUnion("type", [
 type Column = z.output<typeof column>
 
 // The form never writes these, so they can never be required of it.
-const unwritten = ["signature", "instruction", "staticList", "pdfPreview"]
+const unwritten = [
+  "signature",
+  "instruction",
+  "staticList",
+  "pdfPreview",
+  "diagram",
+]
 
 function isWritten(cell: Column) {
   return !(
@@ -1259,6 +1311,7 @@ const field = z
     instruction.extend(required),
     staticList.extend(required),
     pdfPreview.extend(required),
+    diagram.extend(required),
     table,
   ])
   .refine(holdsSystemOptions, { message: strangerSystemOption })
@@ -1279,7 +1332,7 @@ const field = z
   })
   .refine((value) => !(value.required && unwritten.includes(value.type)), {
     message:
-      "A signature, instruction, static list or PDF preview is never written in the form, so it is never required",
+      "A signature, instruction, static list, PDF preview or diagram is never written in the form, so it is never required",
   })
   .refine((value) => !(value.onlyWhen && value.required), {
     message:
@@ -1295,8 +1348,14 @@ const field = z
   })
   .refine(
     (value) =>
-      !(value.type === "pdfPreview" && (value.inherited || value.systemFilled)),
-    { message: "A PDF preview shows a document, so it holds no value to fill" }
+      !(
+        (value.type === "pdfPreview" || value.type === "diagram") &&
+        (value.inherited || value.systemFilled)
+      ),
+    {
+      message:
+        "A PDF preview or a diagram shows something, so it holds no value to fill",
+    }
   )
   .refine(
     (value) =>
@@ -1604,14 +1663,26 @@ const toolDefinition = z
       .optional(),
     fields: z.array(field).min(1),
   })
+  // With no signature and no decision, the approver answers their fields and
+  // presses Approve or Send back, such as CATK2.1's Review Comments.
   .refine(
     (value) =>
       !value.reviewFields ||
-      value.reviewDecides !== undefined ||
-      (value.signInTurn !== undefined && "approves" in value.signInTurn),
+      value.signInTurn === undefined ||
+      "approves" in value.signInTurn,
     {
       message:
-        "Fields the approver fills need a signature that approves the record, or a decision",
+        "Fields the approver fills on a record signed in turn need the signature that approves it",
+    }
+  )
+  .refine(
+    (value) =>
+      value.fields.every(
+        (entry) => entry.type !== "diagram" || drawsFrom(value.fields, entry)
+      ),
+    {
+      message:
+        "A transformation diagram is drawn from a text of the record and three of its tables: inputs and outputs with operand and type columns, and operators",
     }
   )
   .refine(
@@ -2325,6 +2396,8 @@ export type TableField = Extract<Field, { type: "table" }>
 export type SignatureField = Extract<Field, { type: "signature" }>
 
 export type PdfPreviewField = Extract<Field, { type: "pdfPreview" }>
+
+export type DiagramField = Extract<Field, { type: "diagram" }>
 
 export type { Column }
 

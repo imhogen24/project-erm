@@ -1,6 +1,7 @@
 // What a component may know about a tool definition and a server check.
 export type {
   Column,
+  DiagramField,
   Field,
   FieldType,
   TableField,

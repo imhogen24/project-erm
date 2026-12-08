@@ -185,9 +185,11 @@ export async function describedRows(
     const payload = await lockedPayload(database, projectId, source.tool)
 
     rows.parse(payload[source.field]).forEach((row, index) => {
-      const id = numbered
+      const written = numbered
         ? serialOf(numbered, index)
         : text.parse(row[source.column]).trim()
+
+      const id = written === "" ? "" : `${source.prefix ?? ""}${written}`
 
       const described = text.parse(row[source.describedBy]).trim()
 

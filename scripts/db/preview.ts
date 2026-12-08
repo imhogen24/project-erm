@@ -20,6 +20,7 @@ import {
   DIAGRAM_SUBMITTED_PROJECT,
   OPERATIONS_SUBMITTED_PROJECT,
   DRAWING_SUBMITTED_PROJECT,
+  FUNCTIONS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -476,6 +477,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P3a.3`,
     expect: `On ${DRAWING_SUBMITTED_PROJECT}, the LE submitted P3a.3 with a drawing of the sample's meat slicer: five boxes from "1 Load meat" to "5 Collect slices" joined by arrows, "4 Slice meat" shaded, with Operator (HuS) above the first and Motor drive (TS) under the fourth. View opens it full screen to zoom and pan, without changing it, and Close shuts it. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3a.3 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft, and the LE can edit the canvas again. The AE and CR see the picture and View; anyone else, the client and PM included, does not see P3a.3. Download the PDF: it holds the picture.`,
+  },
+  {
+    screen: "P3b.1 complete function structure, as the LE (RDP-226)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P3b.1`,
+    expect: `On ${testProjectName("Tier_1", "P3b.1")}, where P3a.3 is locked, Workbook 5's side tree shows a new P3b folder holding P3b.1, open for the LE; a Tier 3 project has no P3b.1. Under "P3.2 — Work out the complete function structure of the TS(s)" the Functions table starts on one empty row, FID 1, with Function Name, Parameters, Units, Quantities, Linked SID, Operators, Operators Description, Evoked Functions and Evoked Function Description. Type "Position Meat" in Function Name and leave the cell: "Position" reads in bold; click back in and it is plain text again. Linked SID lists P3a.2's seven stages, "S1: Load Meat" to "S7: Stop Machine", and takes several, such as S3 and S4, shown as "S3, S4". Add rows: FID counts 2, 3; remove one and the rest renumber. Leave a needed cell empty, or write an Evoked Function without its description, and Submit: it is refused, with the message under that row's cell ("Required", or "Required with the Evoked Functions"). Review Comments cannot be typed. Fill every row and Submit: the HE is told in the app and by email. Download the PDF: the table shows each Function Name's first word in bold.`,
+  },
+  {
+    screen: "P3b.1 complete function structure, as the HE (RDP-226)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P3b.1`,
+    expect: `On ${FUNCTIONS_SUBMITTED_PROJECT}, the LE submitted P3b.1 with the sample meat slicer's fourteen functions, from "Position Meat" to "Isolate Power", each name's first word in bold, "Feed Meat" linked to S3, S4, and "Position Meat" evoking "Hold Meat". The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.1 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR can read it; anyone else, the client and PM included, does not see P3b.1. Download the PDF: the table shows the bold action words.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

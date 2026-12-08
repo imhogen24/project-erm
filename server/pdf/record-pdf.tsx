@@ -15,6 +15,7 @@ import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/db"
 import { files, projects, type RecordState } from "@/db/schema"
 import { computedCells } from "@/lib/computed-columns"
+import { firstWordOf } from "@/lib/emphasis"
 import {
   stageNotes,
   type OperationsFlowDrawing,
@@ -233,6 +234,19 @@ function Heading({ title }: { title: string }) {
   )
 }
 
+// A cell's first word in bold, such as the action word of P3b.1's function
+// names (lib/emphasis.ts).
+function BoldFirstWord({ text }: { text: string }) {
+  const { first, rest } = firstWordOf(text)
+
+  return (
+    <>
+      <Text style={styles.headCell}>{first}</Text>
+      {rest}
+    </>
+  )
+}
+
 function TableBlock({
   section,
 }: {
@@ -258,7 +272,11 @@ function TableBlock({
           <View key={rowIndex} style={styles.row} wrap={false}>
             {row.map((cell, index) => (
               <Text key={index} style={[styles.cell, size]}>
-                {cell}
+                {section.boldFirstWord?.[index] && cell !== EMPTY ? (
+                  <BoldFirstWord text={cell} />
+                ) : (
+                  cell
+                )}
               </Text>
             ))}
           </View>

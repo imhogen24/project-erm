@@ -408,6 +408,15 @@ const columnRequired = {
   requiredUnless: z
     .strictObject({ column: fieldKey, is: z.string().min(1) })
     .optional(),
+  // Needed at submit in a row whose `requiredWith` column is answered, such
+  // as P3b.1's Evoked Function Description once its Evoked Function is
+  // written, and the other way round.
+  requiredWith: fieldKey.optional(),
+  // How a text column is shown, never how it is stored: "firstWord" sets
+  // the first word of each cell in bold, the action word of a function name
+  // such as "Position Meat" on P3b.1, in the table, its View and the PDF
+  // (lib/emphasis.ts).
+  emphasis: z.literal("firstWord").optional(),
   // A system cell the app works out in every row, the form as it is typed
   // and the server as it is submitted: the row's `times` column, a
   // percentage, of the tool's `by` field, an amount, such as D3.1's Amount
@@ -483,12 +492,15 @@ const columnRequired = {
 // row is named by its ID `column`, which may be the table's numbered column,
 // such as P1.4's SR-005, and its `describedBy` text, such as its
 // statement, as "SR-005: The system shall…". The cell stores the ID alone.
-// A row whose description is empty or "N/A" is left out.
+// A row whose description is empty or "N/A" is left out. `prefix` goes
+// before each ID, such as "S" for P3a.2's stages, numbered 1, 2, 3, so
+// P3b.1's Linked SID reads "S3: Start Machine" and stores "S3".
 const describedSource = z.strictObject({
   tool: z.string().min(1),
   field: fieldKey,
   column: fieldKey,
   describedBy: fieldKey,
+  prefix: z.string().min(1).optional(),
 })
 
 export type DescribedSource = z.output<typeof describedSource>
@@ -935,6 +947,43 @@ const table = z
           path: ["columns", index, "requiredUnless"],
           message:
             "A column needed unless another holds a value is one the form writes, and not always required",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      const key = entry.requiredWith
+
+      if (key === undefined) {
+        return
+      }
+
+      const watched = value.columns.find((each) => each.key === key)
+
+      if (!watched || !isWritten(watched) || watched.key === entry.key) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "requiredWith"],
+          message: `${key} is not another column the form writes`,
+        })
+      }
+
+      if (entry.required || !isWritten(entry)) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "requiredWith"],
+          message:
+            "A column needed with another is one the form writes, and not always required",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      if (entry.emphasis && entry.type !== "text") {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "emphasis"],
+          message: "Only a text column sets its first word in bold",
         })
       }
     })

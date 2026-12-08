@@ -29,10 +29,11 @@ import { availableTools } from "@/server/workflow/workflow"
 import { p22 } from "./p2-2"
 import { p3a1, operatorGroups } from "./p3a-1"
 import { p3a2, operatorCodes } from "./p3a-2"
+import { p3a3 } from "./p3a-3"
 
 const database = createTestDatabase()
 
-for (const tool of [p22, p3a1, p3a2]) {
+for (const tool of [p22, p3a1, p3a2, p3a3]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }

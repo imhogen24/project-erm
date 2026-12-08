@@ -19,6 +19,7 @@ import {
   ENGINEER_BOOKED_PROJECT,
   DIAGRAM_SUBMITTED_PROJECT,
   OPERATIONS_SUBMITTED_PROJECT,
+  DRAWING_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -463,6 +464,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P3a.2`,
     expect: `On ${OPERATIONS_SUBMITTED_PROJECT}, the LE submitted P3a.2 with the sample's meat slicer: the flow draws 1 Load Meat → 2 Set Slice Thickness → … → 7 Stop Machine, each box with its operators, such as "5 Slice Meat" over "TS". The HE reads everything without editing but Review Comments, which saves as it is typed, and sees Approve and Send back. Approve: P3a.2 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR read P3a.2 and its flow without editing; anyone else, the client and PM included, does not see it.`,
+  },
+  {
+    screen: "P3a.3 technical process diagram, as the LE (RDP-225)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P3a.3`,
+    expect: `On ${testProjectName("Tier_1", "P3a.3")}, where P3a.2 is locked, Workbook 5's P3a folder shows P3a.3 after P3a.2, open for the LE; a Tier 3 project has no P3a.3. Technical Process Diagram shows "Nothing drawn yet" with Open canvas. Open canvas: a full-screen window titled Technical Process Diagram opens on a blank canvas, with Excalidraw's own toolbar (shapes, arrows, text, pen, image, undo and redo, zoom) and Cancel and Save and close at the top. Insert an image with the image tool (from a file, the phone camera or a paste), draw arrows and text over it, and Save and close: the picture shows on the page, as wide as the box, with Edit under it. An image over 10 MB is refused with "This image is over 10 MB. Use a smaller photo or scan." Edit reopens the canvas with everything on it; change it and save, and the picture follows; reload the page and it stays. Change something and press Cancel: it asks "Throw away your changes?" first. The canvas follows the app's light or dark theme. There is no second canvas and no separate upload button. Review Comments cannot be typed. Submit with nothing drawn: it is refused with "Draw or add an image on the canvas". Draw and Submit: the HE is told in the app and by email, and Edit becomes View, which opens the canvas to zoom and pan only. Download the PDF: it holds the picture, fitted to the page.`,
+  },
+  {
+    screen: "P3a.3 technical process diagram, as the HE (RDP-225)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P3a.3`,
+    expect: `On ${DRAWING_SUBMITTED_PROJECT}, the LE submitted P3a.3 with a drawing of the sample's meat slicer: five boxes from "1 Load meat" to "5 Collect slices" joined by arrows, "4 Slice meat" shaded, with Operator (HuS) above the first and Motor drive (TS) under the fourth. View opens it full screen to zoom and pan, without changing it, and Close shuts it. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3a.3 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft, and the LE can edit the canvas again. The AE and CR see the picture and View; anyone else, the client and PM included, does not see P3a.3. Download the PDF: it holds the picture.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

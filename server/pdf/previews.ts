@@ -9,7 +9,7 @@ import type { Database } from "@/db"
 import { files, projects, toolRecords } from "@/db/schema"
 import { invoicePath } from "@/lib/approved-invoice"
 import { fileIdOf } from "@/lib/file-reference"
-import { storages, type Storages } from "@/server/files/storage"
+import { storages, storeOf, type Storages } from "@/server/files/storage"
 import {
   InvoiceNotFoundError,
   approvedInvoice,
@@ -361,7 +361,7 @@ export async function uploadPdf(
 
   return {
     fileName: file.name,
-    content: await storage[file.storage].read(file.key),
+    content: await storeOf(storage, file.storage).read(file.key),
   }
 }
 

@@ -33,7 +33,12 @@ import type { Transaction } from "@/server/audit/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import { requireEnv } from "@/server/database"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
-import { storages, type Storages } from "@/server/files/storage"
+import {
+  storages,
+  storeOf,
+  type StorageName,
+  type Storages,
+} from "@/server/files/storage"
 import { holderOf } from "@/server/handoff/handoff"
 import { notify } from "@/server/notifications/notifications"
 import { assertCan } from "@/server/permissions/permissions"
@@ -228,7 +233,7 @@ type FinalFile = {
   key: string
   name: string
   contentType: string
-  storage: "uploadthing"
+  storage: StorageName
 }
 
 // The uploaded final contract, if Final Contract PDF holds one on the project.
@@ -391,9 +396,10 @@ export async function sendSignatureRequest(
 
   const sent = await (async () => {
     try {
-      const content = await (options.storage ?? storages)[
+      const content = await storeOf(
+        options.storage ?? storages,
         prepared.file.storage
-      ].read(prepared.file.key)
+      ).read(prepared.file.key)
 
       const body = prepared.digital
         ? `${prepared.script}\n\nReview and sign it here: ${linkOf(path)}`

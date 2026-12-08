@@ -1,6 +1,7 @@
 import {
   Document,
   Font,
+  Image,
   Page,
   Polygon,
   StyleSheet,
@@ -20,6 +21,8 @@ import {
   type TransformationDrawing,
 } from "@/lib/diagrams"
 import { liveValues } from "@/lib/live-values"
+import { uploadedFileContent } from "@/server/files/files"
+import { storages, type Storages } from "@/server/files/storage"
 import {
   getDocumentControl,
   type DocumentControl,
@@ -170,6 +173,8 @@ const styles = StyleSheet.create({
   totalCell: { fontFamily: "Helvetica-Bold", backgroundColor: band },
   text: { lineHeight },
   note: { marginTop: 18, color: muted, lineHeight },
+  // A drawing fitted to the page's width, never taller than most of a page.
+  drawing: { width: "100%", maxHeight: 600, objectFit: "contain" },
   item: { flexDirection: "row", paddingVertical: 2 },
   bullet: { width: 12, color: muted },
   itemText: { flex: 1, lineHeight },
@@ -390,6 +395,16 @@ function SectionBlock({ section }: { section: Section }) {
         section.drawing.kind === "operationsFlow" && (
           <OperationsFlowBlock drawing={section.drawing} />
         )}
+      {section.kind === "drawing" &&
+        (section.png ? (
+          // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image takes no alt text
+          <Image
+            style={styles.drawing}
+            src={{ data: section.png, format: "png" }}
+          />
+        ) : (
+          <Text style={styles.text}>{EMPTY}</Text>
+        ))}
       {section.kind === "text" && (
         <Text style={styles.text}>{section.text}</Text>
       )}
@@ -467,7 +482,8 @@ export type RecordPdf = { fileName: string; content: Buffer }
 export async function recordContent(
   database: Database,
   personId: string,
-  recordId: string
+  recordId: string,
+  storage: Storages = storages
 ): Promise<{ fileName: string; content: Content }> {
   const record = await getRecord(database, personId, recordId)
   const tool = tools.getTool(record.toolId)
@@ -544,21 +560,56 @@ export async function recordContent(
   // none of IMHOGEN's own fields, such as D2.8's hard limits.
   const client = await readsAsClient(database, personId, record.projectId)
 
+  const sections = sectionsOf(
+    withoutFieldsOff(
+      toolAsShown(tool, { client }),
+      await fieldsOff(database, record.projectId, tool.id, values)
+    ),
+    values,
+    names,
+    project!.track,
+    await fillsOf(database, record.projectId, tool.id, values, record.cycle)
+  )
+
   return {
     fileName,
     content: {
       ...base,
-      sections: sectionsOf(
-        withoutFieldsOff(
-          toolAsShown(tool, { client }),
-          await fieldsOff(database, record.projectId, tool.id, values)
-        ),
-        values,
-        names,
-        project!.track,
-        await fillsOf(database, record.projectId, tool.id, values, record.cycle)
+      sections: await Promise.all(
+        sections.map((section) =>
+          withDrawing(database, record.projectId, section, storage)
+        )
       ),
     },
+  }
+}
+
+// A drawing's section with its picture read in, so the PDF draws it. A
+// picture that cannot be read leaves the section empty rather than the PDF
+// failing.
+async function withDrawing(
+  database: Database,
+  projectId: string,
+  section: Section,
+  storage: Storages
+): Promise<Section> {
+  if (section.kind !== "drawing" || !section.image) {
+    return section
+  }
+
+  try {
+    const { bytes } = await uploadedFileContent(
+      database,
+      projectId,
+      section.image,
+      storage
+    )
+
+    return { ...section, png: bytes }
+  } catch (error) {
+    console.error("A drawing could not be read for the PDF", error)
+
+    return section
   }
 }
 
@@ -566,12 +617,14 @@ export async function recordContent(
 export async function recordPdf(
   database: Database,
   personId: string,
-  recordId: string
+  recordId: string,
+  storage: Storages = storages
 ): Promise<RecordPdf> {
   const { fileName, content } = await recordContent(
     database,
     personId,
-    recordId
+    recordId,
+    storage
   )
 
   return {

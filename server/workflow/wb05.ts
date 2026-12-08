@@ -6,8 +6,9 @@ import type { WorkbookMap } from "./map"
 // requirements, P1.4, the system-based requirements, P1.5, the
 // environmental and regulatory requirements, P1.6, the master design
 // specification, P2.1, the design work planning and strategy, P2.2, the
-// design execution plan, P3a.1, the transformation process diagram, and
-// P3a.2, the technical operations process. The sheet's tabs were numbered
+// design execution plan, P3a.1, the transformation process diagram,
+// P3a.2, the technical operations process, and P3a.3, the technical process
+// diagram the LE draws by hand. The sheet's tabs were numbered
 // CATK1.1 to CATK2.2 before; P1.6 and P2.1 were one tool, CATK1.6.
 //
 // The tools whose number has a letter before the dot sit in that letter's
@@ -33,5 +34,6 @@ export const wb05: WorkbookMap = {
     { tool: "P2.2", after: { all: ["P2.1"] } },
     { tool: "P3a.1", folder: "P3a", after: { all: ["P2.2"] } },
     { tool: "P3a.2", folder: "P3a", after: { all: ["P3a.1"] } },
+    { tool: "P3a.3", folder: "P3a", after: { all: ["P3a.2"] } },
   ],
 }

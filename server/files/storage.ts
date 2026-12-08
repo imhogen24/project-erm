@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises"
+import path from "node:path"
+
 import { UTApi } from "uploadthing/server"
 
 import type { fileStorages } from "@/db/schema"
@@ -16,7 +19,11 @@ export type FileStorage = {
   remove(key: string): Promise<void>
 }
 
-export type Storages = Record<(typeof fileStorages)[number], FileStorage>
+export type StorageName = (typeof fileStorages)[number]
+
+// The sample data's storage may be left out, such as by a test standing in
+// for UploadThing: its files are then read from the app (`storeOf`).
+export type Storages = { uploadthing: FileStorage; seed?: FileStorage }
 
 let utapi: UTApi | undefined
 
@@ -58,4 +65,42 @@ const uploadThing: FileStorage = {
   },
 }
 
-export const storages: Storages = { uploadthing: uploadThing }
+// The sample data's files, such as the seeded P3a.3 drawing, shipped with
+// the app in public/seed-files. They are sample pictures, not anyone's
+// upload, so they open at their public address. Nothing is ever written here.
+const seedKey = /^[a-z0-9-]+\.(png|json)$/
+
+function seedPath(key: string) {
+  if (!seedKey.test(key)) {
+    throw new Error("Not a seed file")
+  }
+
+  return key
+}
+
+const seed: FileStorage = {
+  async signedLink(key) {
+    return `/seed-files/${seedPath(key)}`
+  },
+  async read(key) {
+    return readFile(
+      path.join(process.cwd(), "public", "seed-files", seedPath(key))
+    )
+  },
+  async write() {
+    throw new Error("The seed files are only read")
+  },
+  async remove() {
+    throw new Error("The seed files are only read")
+  },
+}
+
+const appStorages = { uploadthing: uploadThing, seed }
+
+export const storages: Storages = appStorages
+
+// The storage a file is kept in, from `storage` or, for the sample data's
+// files when it leaves them out, the app's own.
+export function storeOf(storage: Storages, name: StorageName): FileStorage {
+  return storage[name] ?? appStorages[name]
+}

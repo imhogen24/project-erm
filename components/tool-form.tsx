@@ -14,6 +14,7 @@ import {
   type RawValue,
 } from "@/components/field-control"
 import { DiagramField } from "@/components/diagram-field"
+import { DrawingField } from "@/components/drawing-field"
 import { FileCell } from "@/components/file-cell"
 import { ActionButton, SheetActions } from "@/components/sheet-actions"
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/field"
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
+import { drawingOfValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import {
   amountFollowersOf,
@@ -121,6 +123,7 @@ function isGroup(field: ToolField) {
   return (
     field.type === "table" ||
     field.type === "checklist" ||
+    field.type === "drawing" ||
     (readOnlyTypes.includes(field.type) && field.type !== "pdfPreview")
   )
 }
@@ -235,6 +238,14 @@ function rawCell(
 
   if (cell.type === "checklist") {
     return checklistFlags(value)
+  }
+
+  // A drawing's two files are held as one text while the form is open
+  // (drawingOfRaw).
+  if (cell.type === "drawing") {
+    const drawing = drawingOfValue(value)
+
+    return drawing ? JSON.stringify(drawing) : ""
   }
 
   return value === null || value === undefined ? "" : String(value)
@@ -367,6 +378,21 @@ function toRows(field: TableField, rows: RawRow[]) {
   })
 }
 
+// The drawing a drawing field's text holds, or nothing while it is empty.
+function drawingOfRaw(raw: RawValue | undefined) {
+  const text = textOf(raw)
+
+  if (!text) {
+    return undefined
+  }
+
+  try {
+    return drawingOfValue(JSON.parse(text))
+  } catch {
+    return undefined
+  }
+}
+
 // The inputs hold text, so a number is turned back into a number here. An empty
 // number is null, not zero. The newer types leave out what is empty.
 function toValues(
@@ -380,6 +406,12 @@ function toValues(
 
     if (field.type === "table") {
       values[field.key] = toRows(field, Array.isArray(raw) ? raw : [])
+    } else if (field.type === "drawing") {
+      const drawing = drawingOfRaw(raw)
+
+      if (drawing) {
+        values[field.key] = drawing
+      }
     } else if (Array.isArray(raw)) {
       continue
     } else if (field.inherited || field.systemFilled) {
@@ -887,6 +919,42 @@ export function ToolForm({
               drawing={drawingOf(tool.fields, field, { ...values, ...typed })}
             />
           </div>
+        </TableBox>
+      )
+    }
+
+    // A drawing is one canvas, shown as its picture, opened full screen to
+    // draw on, or only to view once it cannot be changed here.
+    if (field.type === "drawing") {
+      const errorId = `${field.key}-error`
+
+      return (
+        <TableBox key={field.key} title={title}>
+          <div className="p-4">
+            <Controller
+              name={field.key}
+              control={form.control}
+              render={({ field: control }) => (
+                <DrawingField
+                  id={field.key}
+                  label={field.label}
+                  value={drawingOfRaw(control.value)}
+                  recordId={recordId}
+                  readOnly={shut(field.key)}
+                  invalid={Boolean(message)}
+                  describedBy={message ? errorId : undefined}
+                  onChange={(drawing) =>
+                    control.onChange(drawing ? JSON.stringify(drawing) : "")
+                  }
+                />
+              )}
+            />
+          </div>
+          {message && (
+            <p id={errorId} className="px-4 pb-3 text-sm text-destructive">
+              {message}
+            </p>
+          )}
         </TableBox>
       )
     }

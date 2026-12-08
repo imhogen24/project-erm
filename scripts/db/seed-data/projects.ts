@@ -642,6 +642,21 @@ const operationsSubmitted = tier1Stage(
   "Mill 1 tonne of paddy an hour with a destoner and polisher."
 )
 
+// A Tier 1 project whose P3a.3 the LE submitted with a drawing of the
+// executed project sample's meat slicer process, so the HE can review it.
+export const DRAWING_SUBMITTED_PROJECT = `${DEV_PROJECT}P3a.3 Submitted (Tier 1)`
+
+const drawingSubmitted = tier1Stage(
+  DRAWING_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-13T09:00:00Z",
+  "Accra",
+  client,
+  "everyone",
+  "Small rice mill with destoner",
+  "Mill 1 tonne of paddy an hour with a destoner and polisher."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -679,6 +694,7 @@ export const projects: readonly SeedProject[] = [
   engineerBooked,
   diagramSubmitted,
   operationsSubmitted,
+  drawingSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

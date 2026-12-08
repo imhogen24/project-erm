@@ -34,6 +34,7 @@ import { p21 } from "./p2-1"
 import { p22 } from "./p2-2"
 import { p3a1 } from "./p3a-1"
 import { p3a2 } from "./p3a-2"
+import { p3a3 } from "./p3a-3"
 
 const database = createTestDatabase()
 
@@ -51,11 +52,13 @@ tools.registerTool(p21)
 // P2.2, which Workbook 5's map names after it.
 tools.registerTool(p22)
 
-// P3a.1 and P3a.2, which Workbook 5's map names after P2.2 and
-// P3a.1.
+// P3a.1, P3a.2 and P3a.3, which Workbook 5's map names after P2.2,
+// P3a.1 and P3a.2.
 tools.registerTool(p3a1)
 
 tools.registerTool(p3a2)
+
+tools.registerTool(p3a3)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],

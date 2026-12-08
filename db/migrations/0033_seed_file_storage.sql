@@ -1,0 +1,1 @@
+ALTER TYPE "public"."file_storage" ADD VALUE 'seed';

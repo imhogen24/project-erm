@@ -31,6 +31,48 @@ const video = { ...evidence, maxFileSize: "64MB" } as const
 
 const onRecord = z.object({ projectId: z.uuid(), toolId: z.string().min(1) })
 
+// Only someone who may write the tool, on an active project, attaches files
+// to its record.
+async function recordWriter(req: Request, input: z.output<typeof onRecord>) {
+  const session = await getAuth().api.getSession({ headers: req.headers })
+
+  if (
+    !session ||
+    !(await can(
+      getDatabase(),
+      session.user.id,
+      input.projectId,
+      input.toolId,
+      "write"
+    ))
+  ) {
+    throw new UploadThingError("You cannot attach files to this tool")
+  }
+
+  try {
+    await getDatabase().transaction((transaction) =>
+      assertProjectActive(transaction, input.projectId)
+    )
+  } catch {
+    throw new UploadThingError("This project is not active")
+  }
+
+  return { personId: session.user.id, projectId: input.projectId }
+}
+
+// A file attached to a record belongs to its project from the start.
+function onRecordUpload(
+  metadata: { personId: string; projectId: string },
+  file: { key: string; name: string; size: number; type: string }
+) {
+  return recordUpload(
+    getDatabase(),
+    metadata.personId,
+    { key: file.key, name: file.name, size: file.size, contentType: file.type },
+    metadata.projectId
+  )
+}
+
 export const uploadRouter = {
   // The files a client sends with their web form.
   clientFiles: upload({ image: kind, pdf: kind })
@@ -62,45 +104,18 @@ export const uploadRouter = {
   // Files staff attach to a record, on a project and tool they may write.
   recordFiles: upload({ image: evidence, video, pdf: evidence })
     .input(onRecord)
-    .middleware(async ({ req, input }) => {
-      const session = await getAuth().api.getSession({ headers: req.headers })
-
-      if (
-        !session ||
-        !(await can(
-          getDatabase(),
-          session.user.id,
-          input.projectId,
-          input.toolId,
-          "write"
-        ))
-      ) {
-        throw new UploadThingError("You cannot attach files to this tool")
-      }
-
-      try {
-        await getDatabase().transaction((transaction) =>
-          assertProjectActive(transaction, input.projectId)
-        )
-      } catch {
-        throw new UploadThingError("This project is not active")
-      }
-
-      return { personId: session.user.id, projectId: input.projectId }
-    })
-    .onUploadComplete(async ({ metadata, file }) =>
-      recordUpload(
-        getDatabase(),
-        metadata.personId,
-        {
-          key: file.key,
-          name: file.name,
-          size: file.size,
-          contentType: file.type,
-        },
-        metadata.projectId
-      )
-    ),
+    .middleware(({ req, input }) => recordWriter(req, input))
+    .onUploadComplete(({ metadata, file }) => onRecordUpload(metadata, file)),
+  // A drawing field's canvas and its picture (lib/drawing-value.ts), saved
+  // together each time the canvas is saved. The canvas holds the images
+  // uploaded into it, each up to 10 MB, so it may be larger.
+  drawingFiles: upload({
+    "application/json": { maxFileSize: "64MB", maxFileCount: 1 },
+    "image/png": { maxFileSize: "16MB", maxFileCount: 1 },
+  })
+    .input(onRecord)
+    .middleware(({ req, input }) => recordWriter(req, input))
+    .onUploadComplete(({ metadata, file }) => onRecordUpload(metadata, file)),
 } satisfies FileRouter
 
 export type UploadRouter = typeof uploadRouter

@@ -1348,7 +1348,7 @@ describe("a tool in parts, decided by a select", () => {
   function tool(extra: Partial<ToolInput>) {
     return () =>
       defineTool({
-        id: "CATK9.9",
+        id: "P9.9",
         name: "Parts",
         workbook: "wb05",
         fields: [client, decision, comments],

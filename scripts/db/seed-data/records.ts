@@ -53,13 +53,11 @@ import {
   t3PricingLines,
 } from "@/lib/project-brief"
 import { qualityGateQuestions } from "@/workbooks/wb01/tools/t3-d1-3a"
-import { lifePhases } from "@/workbooks/wb05/tools/catk1-2"
-import { systemCategories } from "@/workbooks/wb05/tools/catk1-4"
-import { constraintContexts } from "@/workbooks/wb05/tools/catk1-5"
-import {
-  planSteps,
-  specificationCategories,
-} from "@/workbooks/wb05/tools/catk1-6"
+import { lifePhases } from "@/workbooks/wb05/tools/p1-2"
+import { systemCategories } from "@/workbooks/wb05/tools/p1-4"
+import { constraintContexts } from "@/workbooks/wb05/tools/p1-5"
+import { specificationCategories } from "@/workbooks/wb05/tools/p1-6"
+import { planSteps, reviewAreas } from "@/workbooks/wb05/tools/p2-1"
 import {
   controlPoints,
   designPhases,
@@ -67,7 +65,7 @@ import {
   metrics,
   milestones,
   resourceTypes,
-} from "@/workbooks/wb05/tools/catk1-7"
+} from "@/workbooks/wb05/tools/p2-2"
 
 import {
   ACCEPTED_AS_IS,
@@ -1367,8 +1365,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// CATK1.1's to CATK2.2's, where it is done, the projects whose CATK2.1 and
-// CATK2.2 are submitted, and the project whose team is locked.
+// P1.1's to P3a.2's, where it is done, the projects whose P3a.1 and
+// P3a.2 are submitted, and the project whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1379,15 +1377,15 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "D4.6") ||
     name === testProjectName("Tier_1", "D4.7") ||
     name === testProjectName("Tier_1", "D4.8") ||
-    name === testProjectName("Tier_1", "CATK1.1") ||
-    name === testProjectName("Tier_1", "CATK1.2") ||
-    name === testProjectName("Tier_1", "CATK1.3") ||
-    name === testProjectName("Tier_1", "CATK1.4") ||
-    name === testProjectName("Tier_1", "CATK1.5") ||
-    name === testProjectName("Tier_1", "CATK1.6") ||
-    name === testProjectName("Tier_1", "CATK1.7") ||
-    name === testProjectName("Tier_1", "CATK2.1") ||
-    name === testProjectName("Tier_1", "CATK2.2") ||
+    name === testProjectName("Tier_1", "P1.1") ||
+    name === testProjectName("Tier_1", "P1.2") ||
+    name === testProjectName("Tier_1", "P1.3") ||
+    name === testProjectName("Tier_1", "P1.4") ||
+    name === testProjectName("Tier_1", "P1.5") ||
+    name === testProjectName("Tier_1", "P1.6") ||
+    name === testProjectName("Tier_1", "P2.2") ||
+    name === testProjectName("Tier_1", "P3a.1") ||
+    name === testProjectName("Tier_1", "P3a.2") ||
     name === DIAGRAM_SUBMITTED_PROJECT ||
     name === OPERATIONS_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
@@ -1605,9 +1603,9 @@ function stageD48() {
   })
 }
 
-// CATK1.1 as the HE approved it: the brief of the rice mill, signed by the
+// P1.1 as the HE approved it: the brief of the rice mill, signed by the
 // LE, the PM and the HE in turn.
-function stageCATK11() {
+function stageP11() {
   const signed = (role: string, signedAt: string) => ({
     signedBy: `role:${role}`,
     signedAt,
@@ -1644,9 +1642,9 @@ function stageCATK11() {
   })
 }
 
-// CATK1.2 as the HE approved it: the rice mill's ten life phases and the
+// P1.2 as the HE approved it: the rice mill's ten life phases and the
 // Recycling phase the LE added, each filled in.
-function stageCATK12() {
+function stageP12() {
   const phases = [...lifePhases, "Recycling"]
 
   return payloadOf({
@@ -1670,9 +1668,9 @@ function stageCATK12() {
   })
 }
 
-// CATK1.3 as the HE approved it: one requirement for each of CATK1.2's
+// P1.3 as the HE approved it: one requirement for each of P1.2's
 // phases, and a second for Assembly.
-function stageCATK13() {
+function stageP13() {
   const phases = [...lifePhases, "Recycling", "Assembly"]
 
   return payloadOf({
@@ -1688,9 +1686,9 @@ function stageCATK13() {
   })
 }
 
-// CATK1.4 as the HE approved it: every system element and category row,
+// P1.4 as the HE approved it: every system element and category row,
 // traced to Assembly.
-function stageCATK14() {
+function stageP14() {
   return payloadOf({
     requirements: systemCategories.flatMap(([systemElement, categories]) =>
       categories.map((category) => ({
@@ -1707,9 +1705,9 @@ function stageCATK14() {
   })
 }
 
-// CATK1.5 as the HE approved it: every category and sub-context row, traced
+// P1.5 as the HE approved it: every category and sub-context row, traced
 // to Assembly.
-function stageCATK15() {
+function stageP15() {
   return payloadOf({
     requirements: constraintContexts.flatMap(([category, subContexts]) =>
       subContexts.map((subContext) => ({
@@ -1726,9 +1724,8 @@ function stageCATK15() {
   })
 }
 
-// CATK1.6 as the LE submitted it: every specification row filled and every
-// P2 step Complete.
-function stageCATK16() {
+// P1.6 as the LE submitted it: every specification row filled.
+function stageP16() {
   return payloadOf({
     specifications: specificationCategories.flatMap(([category, count]) =>
       Array.from({ length: count }, () => ({
@@ -1743,6 +1740,13 @@ function stageCATK16() {
         priority: "F",
       }))
     ),
+  })
+}
+
+// P2.1 as the HE locked it: every P2 step Complete and every review area
+// approved.
+function stageP21() {
+  return payloadOf({
     planSteps: planSteps.map((step) => ({
       processCode: step[0]!,
       processStep: step[1]!,
@@ -1752,12 +1756,18 @@ function stageCATK16() {
       approval: step[5]!,
       status: "Complete",
     })),
+    reviewSummary: reviewAreas.map((reviewArea) => ({
+      reviewArea,
+      keyFindings: "Sound and complete",
+      decision: "Approved",
+    })),
+    overallDecision: "Approved",
   })
 }
 
-// CATK1.7 as the HE locked it: every phase dated and owned, two tasks, and
+// P2.2 as the HE locked it: every phase dated and owned, two tasks, and
 // someone responsible for every checkpoint.
-function stageCATK17() {
+function stageP22() {
   const owner = staffWith("LE").name
 
   return payloadOf({
@@ -1807,9 +1817,9 @@ function stageCATK17() {
   })
 }
 
-// CATK2.1 as the LE submitted it, from the executed project sample: fresh
+// P3a.1 as the LE submitted it, from the executed project sample: fresh
 // meat and electricity sliced into meat, with its operators.
-function stageCATK21() {
+function stageP3a1() {
   return payloadOf({
     operators: [
       {
@@ -1844,9 +1854,9 @@ function stageCATK21() {
   })
 }
 
-// CATK2.2 as the LE submitted it, from the executed project sample: the meat
+// P3a.2 as the LE submitted it, from the executed project sample: the meat
 // slicer's seven operation stages, each leading to the next.
-function stageCATK22() {
+function stageP3a2() {
   const stages: [string, string, string, string][] = [
     ["Load Meat", "HuS", "Place the meat on the carriage", "Gravity feed"],
     [
@@ -1895,30 +1905,31 @@ function stageCATK22() {
 
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, () => JsonObject][] = [
-  ["CATK1.1", stageCATK11],
-  ["CATK1.2", stageCATK12],
-  ["CATK1.3", stageCATK13],
-  ["CATK1.4", stageCATK14],
-  ["CATK1.5", stageCATK15],
-  ["CATK1.6", stageCATK16],
-  ["CATK1.7", stageCATK17],
-  ["CATK2.1", stageCATK21],
+  ["P1.1", stageP11],
+  ["P1.2", stageP12],
+  ["P1.3", stageP13],
+  ["P1.4", stageP14],
+  ["P1.5", stageP15],
+  ["P1.6", stageP16],
+  ["P2.1", stageP21],
+  ["P2.2", stageP22],
+  ["P3a.1", stageP3a1],
 ]
 
 // How many of Workbook 5's tools are locked on a project where Workbook 4
-// is done: every tool before a test project's own, all of CATK1 on the
-// project whose CATK2.1 is submitted, and CATK1 with CATK2.1 on the project
-// whose CATK2.2 is submitted. Undefined anywhere else.
+// is done: every tool before a test project's own, P1.1 to P2.2 on the
+// project whose P3a.1 is submitted, and P1.1 to P3a.1 on the project
+// whose P3a.2 is submitted. Undefined anywhere else.
 function designLocked(name: string) {
   if (name === DIAGRAM_SUBMITTED_PROJECT) {
-    return designStages.findIndex(([toolId]) => toolId === "CATK2.1")
+    return designStages.findIndex(([toolId]) => toolId === "P3a.1")
   }
 
   if (name === OPERATIONS_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "CATK2.2"]
+  const tested = [...designStages.map(([toolId]) => toolId), "P3a.2"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -1932,14 +1943,15 @@ function designLocked(name: string) {
 // on the project whose team is locked; and D4.1 to D4.4 on D4.5's test
 // project; D4.1 to D4.5 on D4.6's test project; D4.1 to D4.6 on D4.7's
 // test project; D4.1 to D4.7 on D4.8's test project; and all of Workbook 4
-// on CATK1.1's test project, where D4.8's lock opens Workbook 5; and all of
-// Workbook 4 with CATK1.1 locked on CATK1.2's test project, with CATK1.1
-// and CATK1.2 locked on CATK1.3's, with CATK1.1 to CATK1.3 locked on
-// CATK1.4's, with CATK1.1 to CATK1.4 locked on CATK1.5's, and with CATK1.1
-// to CATK1.5 locked on CATK1.6's, with CATK1.1 to CATK1.6 locked on
-// CATK1.7's, with CATK1.1 to CATK1.7 locked on CATK2.1's and on the
-// project whose CATK2.1 is submitted, and with CATK1.1 to CATK2.1 locked on
-// CATK2.2's and on the project whose CATK2.2 is submitted (`designLocked`).
+// on P1.1's test project, where D4.8's lock opens Workbook 5; and all of
+// Workbook 4 with P1.1 locked on P1.2's test project, with P1.1
+// and P1.2 locked on P1.3's, with P1.1 to P1.3 locked on
+// P1.4's, with P1.1 to P1.4 locked on P1.5's, and with P1.1
+// to P1.5 locked on P1.6's, with P1.1 to P1.6 locked on
+// P2.1's, with P1.1 to P2.1 locked on P2.2's, with P1.1 to P2.2 locked
+// on P3a.1's and on the project whose P3a.1 is submitted, and with P1.1
+// to P3a.1 locked on P3a.2's and on the project whose P3a.2 is submitted
+// (`designLocked`).
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
     toolId: "D4.1",
@@ -2037,20 +2049,20 @@ function teamRecords(name: string): SeedRecord[] {
       ...(name === DIAGRAM_SUBMITTED_PROJECT
         ? [
             {
-              toolId: "CATK2.1",
+              toolId: "P3a.1",
               state: "submitted",
-              day: 98,
-              payload: stageCATK21(),
+              day: 99,
+              payload: stageP3a1(),
             } satisfies SeedRecord,
           ]
         : []),
       ...(name === OPERATIONS_SUBMITTED_PROJECT
         ? [
             {
-              toolId: "CATK2.2",
+              toolId: "P3a.2",
               state: "submitted",
               day: 100,
-              payload: stageCATK22(),
+              payload: stageP3a2(),
             } satisfies SeedRecord,
           ]
         : []),

@@ -30,7 +30,7 @@ type Props = {
   describedBy?: string
 }
 
-// A table cell that holds several picks (`multiple`), such as CATK1.6's
+// A table cell that holds several picks (`multiple`), such as P1.6's
 // Source Requirement. Choose opens the options as checkbox tiles. The picks
 // show as their IDs; an ID of another tool's rows opens that tool as a PDF,
 // on a locked record too.

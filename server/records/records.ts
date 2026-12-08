@@ -1036,7 +1036,7 @@ async function saveReview(
   await assertMay(database, actor, record.projectId, record.toolId, "approve")
 
   // Only whoever gives the approving signature answers, such as the HE. A
-  // review decided by a select, such as CATK1.6's, is answered by whoever may
+  // review decided by a select, such as P2.1's, is answered by whoever may
   // approve it.
   const turn = approvingTurn(record.toolId)
 
@@ -1437,7 +1437,7 @@ export class SendBackReasonError extends Error {}
 // A select's answer or a text, or nothing when the record holds neither.
 const answer = z.string().catch("")
 
-// What a review decided by a select (`reviewDecides`), such as CATK1.6's
+// What a review decided by a select (`reviewDecides`), such as P2.1's
 // Overall Decision, needs before the approver acts: every review answer, and
 // the decision that matches the step, Approve on the approving option and
 // Send back on any other, with the reason. Returns the reason.
@@ -1499,7 +1499,7 @@ export async function sendBackRecord(
 ): Promise<ToolRecord> {
   const record = await loadRecord(database, recordId)
 
-  // A review decided by a select, such as CATK1.6's, sends back with the
+  // A review decided by a select, such as P2.1's, sends back with the
   // approver's own reason field, read once the record is locked below.
   const decided = tools.getTool(record.toolId)?.reviewDecides !== undefined
   let said = reason.trim()

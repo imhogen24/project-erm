@@ -225,6 +225,13 @@
       "when": 1795717178383,
       "tag": "0031_lock_announced",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796731601286,
+      "tag": "0032_wb05_p_names",
+      "breakpoints": true
     }
   ]
 }

@@ -22,6 +22,7 @@ import {
   type HardStop,
   type Opening,
   type Requirement,
+  type ToolFolder,
   type ToolRule,
   type WorkbookMap,
 } from "./map"
@@ -56,6 +57,22 @@ export function loadWorkflow(
 ): void {
   assertWorkflowMaps(maps, registry.listTools())
   active = maps
+}
+
+// The folders a workbook groups its tools in, in the side tree, and the
+// folder of each tool in one, from the maps in force.
+export function toolFoldersOf(workbook: string) {
+  const map = active.find((each) => each.workbook === workbook)
+  const none: readonly ToolFolder[] = []
+
+  return {
+    folders: map?.folders ?? none,
+    folderOf: new Map(
+      (map?.tools ?? []).flatMap((rule) =>
+        rule.folder ? [[rule.tool, rule.folder] as const] : []
+      )
+    ),
+  }
 }
 
 // Whether the tool runs once per payment milestone in the maps in force.

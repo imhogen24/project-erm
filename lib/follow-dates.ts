@@ -145,7 +145,7 @@ export function followedAmount(
 // duration field of the tool (`followsInRow`), such as T3.D4.8a's target
 // delivery date following the start date plus T3.D1.15a's timeline; or a
 // date column of a row of another table of the record (`followsRowOf`),
-// found by a column of its own row, such as CATK1.7's task dates following
+// found by a column of its own row, such as P2.2's task dates following
 // the phase plan by the task's Linked Tool.
 export type RowLookup = {
   table: string

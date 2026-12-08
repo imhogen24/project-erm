@@ -31,15 +31,15 @@ export const constraintContexts: [string, string[]][] = [
 ]
 
 // The environmental and regulatory requirements, the fifth tool of Workbook
-// 5, on Tier 1 only, opened once CATK1.4 locks. The table starts on one row
+// 5, on Tier 1 only, opened once P1.4 locks. The table starts on one row
 // per category and sub-context, numbered ER-001 to ER-011, whose category
 // and sub-context never change; the LE adds rows after them, picking the
 // category and typing the sub-context. The LE submits once every row has a
 // statement and a tolerance, and every row not written as "N/A" its source,
 // class, life phase and priority. The HE approves it, which locks it, or
 // sends it back.
-export const catk15 = defineTool({
-  id: "CATK1.5",
+export const p15 = defineTool({
+  id: "P1.5",
   name: "Environmental & Regulatory Requirements",
   workbook: "wb05",
   tier: 1,
@@ -126,7 +126,7 @@ export const catk15 = defineTool({
           ...unlessNotApplicable,
           options: [],
           optionsFrom: {
-            tool: "CATK1.3",
+            tool: "P1.3",
             field: "requirements",
             column: "lifePhase",
           },
@@ -189,13 +189,13 @@ export const catk15 = defineTool({
           "Engineer",
         ],
         ["Accuracy", "Must reference real standards/laws", "Reviewer"],
-        ["Traceability", "Must link to CATK1.3 and CATK1.4", "Design Lead"],
+        ["Traceability", "Must link to P1.3 and P1.4", "Design Lead"],
         [
           "Compliance",
           "Must be validated before design proceeds",
           "Technical Lead",
         ],
-        ["Approval", "Must be approved before CATK1.6", "Program Lead"],
+        ["Approval", "Must be approved before P1.6", "Program Lead"],
       ]
     ),
   ],

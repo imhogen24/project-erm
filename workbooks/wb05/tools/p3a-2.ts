@@ -2,7 +2,7 @@ import { defineTool } from "@/server/tools/define-tool"
 
 const references = "Reference documents"
 
-// The operator codes, CATK2.1's five operator groups, as the sheet writes
+// The operator codes, P3a.1's five operator groups, as the sheet writes
 // them: Human System, Technical System, Environment, Information System and
 // Management System.
 export const operatorCodes: [string, string][] = [
@@ -23,14 +23,14 @@ const stagePick = (key: string, label: string) => ({
 })
 
 // The technical operations process, the second concept tool of Workbook 5,
-// on Tier 1 only, opened once CATK2.1 locks. The LE breaks the
+// on Tier 1 only, opened once P3a.1 locks. The LE breaks the
 // transformation into operation stages in order, each with its upstream and
 // downstream stages, its operators, what is done, the principle behind it
 // and its effect on the operands, and the app draws the flow from them as
 // they are typed. The HE writes the Review Comments and approves it, which
 // locks it, or sends it back.
-export const catk22 = defineTool({
-  id: "CATK2.2",
+export const p3a2 = defineTool({
+  id: "P3a.2",
   name: "Technical Operations Process",
   workbook: "wb05",
   tier: 1,

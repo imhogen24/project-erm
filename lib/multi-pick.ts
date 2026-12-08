@@ -1,5 +1,5 @@
 // A table cell that holds several picks (a select column with `multiple`),
-// such as CATK1.6's Source Requirement, stores them as one text,
+// such as P1.6's Source Requirement, stores them as one text,
 // "SR-005, ER-006", so every screen and the PDF read it as it is.
 
 const separator = ", "

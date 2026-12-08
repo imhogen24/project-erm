@@ -26,24 +26,25 @@ import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
-import { catk16 } from "./catk1-6"
+import { p16 } from "./p1-6"
+import { p21 } from "./p2-1"
 import {
-  catk17,
+  p22,
   controlPoints,
   designPhases,
   meetingTypes,
   metrics,
   milestones,
   resourceTypes,
-} from "./catk1-7"
-import { catk21 } from "./catk2-1"
-import { catk22 } from "./catk2-2"
+} from "./p2-2"
+import { p3a1 } from "./p3a-1"
+import { p3a2 } from "./p3a-2"
 
 const database = createTestDatabase()
 
-// CATK2.1 and CATK2.2, which Workbook 5's map names after CATK1.7 and
-// CATK2.1.
-for (const tool of [catk16, catk17, catk21, catk22]) {
+// P3a.1 and P3a.2, which Workbook 5's map names after P2.2 and
+// P3a.1.
+for (const tool of [p16, p21, p22, p3a1, p3a2]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }
@@ -54,12 +55,12 @@ const before = {
   wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
   wb03: ["D3.10"],
   wb04: ["D4.8"],
-  wb05: ["CATK1.1", "CATK1.2", "CATK1.3", "CATK1.4", "CATK1.5"],
+  wb05: ["P1.1", "P1.2", "P1.3", "P1.4", "P1.5"],
 }
 
 registerTestTools(before)
 
-// Workbook 5 keeps its real order, so CATK1.7 waits for CATK1.6.
+// Workbook 5 keeps its real order, so P2.2 waits for P2.1.
 loadUnorderedWorkflow({
   wb01: before.wb01,
   wb02: before.wb02,
@@ -120,9 +121,8 @@ async function addRecord(toolId: string, payload: JsonObject = {}) {
   )
 }
 
-// Everything before CATK1.7, with CATK1.6 locked unless `withSpecifications`
-// is false.
-async function unblocked(withSpecifications = true) {
+// Everything before P2.2, with P2.1 locked unless `withPlanning` is false.
+async function unblocked(withPlanning = true) {
   for (const toolId of [
     "D1.14",
     "D1.15",
@@ -133,30 +133,31 @@ async function unblocked(withSpecifications = true) {
     "D2.12",
     "D2.14",
     "D4.8",
-    "CATK1.1",
-    "CATK1.2",
-    "CATK1.3",
-    "CATK1.4",
-    "CATK1.5",
+    "P1.1",
+    "P1.2",
+    "P1.3",
+    "P1.4",
+    "P1.5",
+    "P1.6",
   ]) {
     await addRecord(toolId)
   }
 
   await addRecord("D3.10", { authorized: "Yes" })
 
-  if (withSpecifications) {
-    await addRecord("CATK1.6")
+  if (withPlanning) {
+    await addRecord("P2.1")
   }
 }
 
 async function openPlan() {
   return (await availableTools(database, projectId)).filter(
-    (each) => each.toolId === "CATK1.7"
+    (each) => each.toolId === "P2.2"
   )
 }
 
 function table(key: string) {
-  const field = catk17.fields.find((each) => each.key === key)
+  const field = p22.fields.find((each) => each.key === key)
 
   if (field?.type !== "table") {
     throw new Error(`${key} is not a table`)
@@ -237,7 +238,7 @@ function ready() {
 async function draft(values: JsonObject = ready()) {
   return saveDraft(database, le, {
     projectId,
-    toolId: "CATK1.7",
+    toolId: "P2.2",
     cycle: 1,
     values,
   })
@@ -272,14 +273,14 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-describe("CATK1.7 design execution plan", () => {
-  it("opens on Tier 1 once CATK1.6 locks, and never on Tier 3", async () => {
+describe("P2.2 design execution plan", () => {
+  it("opens on Tier 1 once P2.1 locks, and never on Tier 3", async () => {
     projectId = await addProject()
     await unblocked(false)
 
     expect(await openPlan()).toEqual([])
 
-    await addRecord("CATK1.6")
+    await addRecord("P2.1")
 
     expect(await openPlan()).toHaveLength(1)
 
@@ -290,8 +291,8 @@ describe("CATK1.7 design execution plan", () => {
   })
 
   it("lets the LE write it, the HE approve it, the PM and CR read it, and no one else", async () => {
-    expect(await can(database, le, projectId, "CATK1.7", "write")).toBe(true)
-    expect(await can(database, he, projectId, "CATK1.7", "approve")).toBe(true)
+    expect(await can(database, le, projectId, "P2.2", "write")).toBe(true)
+    expect(await can(database, he, projectId, "P2.2", "approve")).toBe(true)
 
     for (const [name, role] of [
       ["Ama Owusu", "PM"],
@@ -299,10 +300,8 @@ describe("CATK1.7 design execution plan", () => {
     ] as const) {
       const reader = await addPerson(name, [role])
 
-      expect(await can(database, reader, projectId, "CATK1.7", "read")).toBe(
-        true
-      )
-      expect(await can(database, reader, projectId, "CATK1.7", "write")).toBe(
+      expect(await can(database, reader, projectId, "P2.2", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P2.2", "write")).toBe(
         false
       )
     }
@@ -315,7 +314,7 @@ describe("CATK1.7 design execution plan", () => {
     ] as const) {
       const outsider = await addPerson(name, [role])
 
-      expect(await can(database, outsider, projectId, "CATK1.7", "read")).toBe(
+      expect(await can(database, outsider, projectId, "P2.2", "read")).toBe(
         false
       )
     }
@@ -338,7 +337,7 @@ describe("CATK1.7 design execution plan", () => {
   })
 
   it("works out each phase's duration and each metric's variance", () => {
-    const shown = computedCells(catk17.fields, {
+    const shown = computedCells(p22.fields, {
       phasePlan: [
         { startDate: "2027-01-01", endDate: "2027-01-10" },
         { startDate: "2027-01-10", endDate: "2027-01-01" },
@@ -368,7 +367,7 @@ describe("CATK1.7 design execution plan", () => {
   it("starts a task's dates on its linked phase, and a milestone's due date on its gate's phase end, until picked by hand", () => {
     const { phasePlan } = ready()
     const values: JsonObject = { phasePlan }
-    const followers = rowFollowersOf(catk17.fields)
+    const followers = rowFollowersOf(p22.fields)
 
     const follow = (key: string, rows: JsonObject[], applied = []) =>
       followRows(

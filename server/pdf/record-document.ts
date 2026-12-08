@@ -31,7 +31,7 @@ export type Section =
     }
   | { kind: "text"; title: string; text: string }
   | { kind: "list"; title: string; items: string[] }
-  // A diagram the app draws from the record, such as CATK2.1's.
+  // A diagram the app draws from the record, such as P3a.1's.
   | { kind: "diagram"; title: string; drawing: Drawing }
 
 // A saved answer is JSON; a missing one reads as undefined.

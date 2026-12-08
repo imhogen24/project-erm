@@ -161,7 +161,7 @@ async function uploadOf(
 // row the project does not need (`notNeeded`) is "notNeeded". In `cycle` of
 // a tool run once per milestone, a tool that also runs once per milestone
 // shows that cycle's record. `extra` adds previews the project's records
-// name, such as the tool each of CATK1.6's picked requirements came from.
+// name, such as the tool each of P1.6's picked requirements came from.
 export async function previewStates(
   database: Database,
   actor: string,

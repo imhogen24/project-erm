@@ -40,6 +40,9 @@ export type ToolRule = Opening & {
   // tool is closed. Nothing waits for such a tool, so a cycle can finish
   // without one.
   byJob?: string
+  // The folder of the map's `folders` the tool sits in, in the side tree,
+  // such as P3a.1 in "P3a". It changes nothing about when the tool opens.
+  folder?: string
 }
 
 // The ways a rule opens its tool: its openings, or its own `after` and
@@ -75,7 +78,13 @@ export type WorkbookMap = {
   tools: readonly ToolRule[]
   stops?: readonly HardStop[]
   cycles?: Cycles
+  // Groups of tools shown as a folder inside the workbook's folder in the
+  // side tree, such as WB05's "P3a — Establish the transformation process".
+  // A folder shows only once one of its tools exists.
+  folders?: readonly ToolFolder[]
 }
+
+export type ToolFolder = { id: string; label: string }
 
 export function requiredTools(requirement: Requirement): readonly string[] {
   return "all" in requirement ? requirement.all : requirement.any

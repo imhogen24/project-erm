@@ -56,15 +56,16 @@ import { d46 } from "./wb04/tools/d4-6"
 import { d47 } from "./wb04/tools/d4-7"
 import { d48 } from "./wb04/tools/d4-8"
 import { t3d48a } from "./wb04/tools/t3-d4-8a"
-import { catk11 } from "./wb05/tools/catk1-1"
-import { catk12 } from "./wb05/tools/catk1-2"
-import { catk13 } from "./wb05/tools/catk1-3"
-import { catk14 } from "./wb05/tools/catk1-4"
-import { catk15 } from "./wb05/tools/catk1-5"
-import { catk16 } from "./wb05/tools/catk1-6"
-import { catk17 } from "./wb05/tools/catk1-7"
-import { catk21 } from "./wb05/tools/catk2-1"
-import { catk22 } from "./wb05/tools/catk2-2"
+import { p11 } from "./wb05/tools/p1-1"
+import { p12 } from "./wb05/tools/p1-2"
+import { p13 } from "./wb05/tools/p1-3"
+import { p14 } from "./wb05/tools/p1-4"
+import { p15 } from "./wb05/tools/p1-5"
+import { p16 } from "./wb05/tools/p1-6"
+import { p21 } from "./wb05/tools/p2-1"
+import { p22 } from "./wb05/tools/p2-2"
+import { p3a1 } from "./wb05/tools/p3a-1"
+import { p3a2 } from "./wb05/tools/p3a-2"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -122,15 +123,16 @@ export const allTools = [
   d47,
   d48,
   t3d48a,
-  catk11,
-  catk12,
-  catk13,
-  catk14,
-  catk15,
-  catk16,
-  catk17,
-  catk21,
-  catk22,
+  p11,
+  p12,
+  p13,
+  p14,
+  p15,
+  p16,
+  p21,
+  p22,
+  p3a1,
+  p3a2,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

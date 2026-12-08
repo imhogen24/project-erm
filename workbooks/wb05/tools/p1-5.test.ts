@@ -24,43 +24,43 @@ import { availableTools } from "@/server/workflow/workflow"
 import { liveColumnOptionsOf } from "@/server/records/options-from"
 import { serialOf } from "@/lib/fixed-rows"
 
-import { lifePhases } from "./catk1-2"
-import { catk14, systemCategories } from "./catk1-4"
-import { catk15 } from "./catk1-5"
-import { catk16 } from "./catk1-6"
-import { catk17 } from "./catk1-7"
-import { catk21 } from "./catk2-1"
-import { catk22 } from "./catk2-2"
+import { lifePhases } from "./p1-2"
+import { p15, constraintContexts } from "./p1-5"
+import { p16 } from "./p1-6"
+import { p21 } from "./p2-1"
+import { p22 } from "./p2-2"
+import { p3a1 } from "./p3a-1"
+import { p3a2 } from "./p3a-2"
 
 const database = createTestDatabase()
 
-tools.registerTool(catk14)
+tools.registerTool(p15)
 
-// CATK1.5 and CATK1.6, which Workbook 5's map names after it.
-tools.registerTool(catk15)
+// P1.6, which Workbook 5's map names after it.
+tools.registerTool(p16)
 
-tools.registerTool(catk16)
+tools.registerTool(p21)
 
-// CATK1.7, which Workbook 5's map names after it.
-tools.registerTool(catk17)
+// P2.2, which Workbook 5's map names after it.
+tools.registerTool(p22)
 
-// CATK2.1 and CATK2.2, which Workbook 5's map names after CATK1.7 and
-// CATK2.1.
-tools.registerTool(catk21)
+// P3a.1 and P3a.2, which Workbook 5's map names after P2.2 and
+// P3a.1.
+tools.registerTool(p3a1)
 
-tools.registerTool(catk22)
+tools.registerTool(p3a2)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],
   wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
   wb03: ["D3.10"],
   wb04: ["D4.8"],
-  wb05: ["CATK1.1", "CATK1.2", "CATK1.3"],
+  wb05: ["P1.1", "P1.2", "P1.3", "P1.4"],
 }
 
 registerTestTools(before)
 
-// Workbook 5 keeps its real order, so CATK1.4 waits for CATK1.3.
+// Workbook 5 keeps its real order, so P1.5 waits for P1.4.
 loadUnorderedWorkflow({
   wb01: before.wb01,
   wb02: before.wb02,
@@ -121,10 +121,10 @@ async function addRecord(toolId: string, payload: JsonObject = {}) {
   )
 }
 
-// Everything before CATK1.4, with CATK1.3 locked on requirements for the
-// ten phases, Recycling and Assembly a second time, unless `withRequirements`
-// is false.
-async function unblocked(withRequirements = true) {
+// Everything before P1.5, with P1.3 locked on requirements for the ten
+// phases, Recycling and Assembly a second time, and P1.4 locked unless
+// `withSystemRequirements` is false.
+async function unblocked(withSystemRequirements = true) {
   for (const toolId of [
     "D1.14",
     "D1.15",
@@ -141,34 +141,31 @@ async function unblocked(withRequirements = true) {
   await addRecord("D3.10", { authorized: "Yes" })
   await addRecord("D4.8")
 
-  await addRecord("CATK1.1")
-  await addRecord("CATK1.2", {
+  await addRecord("P1.1")
+  await addRecord("P1.2", {
     lifePhaseAnalysis: [...lifePhases, "Recycling"].map((lifePhase) => ({
       lifePhase,
     })),
   })
-
-  if (withRequirements) {
-    await addRequirements()
-  }
-}
-
-async function addRequirements() {
-  await addRecord("CATK1.3", {
+  await addRecord("P1.3", {
     requirements: [...lifePhases, "Recycling", "Assembly"].map((lifePhase) => ({
       lifePhase,
     })),
   })
+
+  if (withSystemRequirements) {
+    await addRecord("P1.4")
+  }
 }
 
 async function openRequirements() {
   return (await availableTools(database, projectId)).filter(
-    (each) => each.toolId === "CATK1.4"
+    (each) => each.toolId === "P1.5"
   )
 }
 
 function table(key: string) {
-  const field = catk14.fields.find((each) => each.key === key)
+  const field = p15.fields.find((each) => each.key === key)
 
   if (field?.type !== "table") {
     throw new Error(`${key} is not a table`)
@@ -177,17 +174,17 @@ function table(key: string) {
   return field
 }
 
-const fixed = systemCategories.flatMap(([systemElement, categories]) =>
-  categories.map((category) => ({ systemElement, category }))
+const fixed = constraintContexts.flatMap(([category, subContexts]) =>
+  subContexts.map((subContext) => ({ category, subContext }))
 )
 
 // A row of the requirements table as the LE writes it.
 type Requirement = {
-  systemElement: string
   category: string
+  subContext: string
   statement: string
   tolerance: string
-  requirementType?: string
+  source?: string
   propertyClass?: string
   lifePhase?: string
   priority?: string
@@ -198,10 +195,10 @@ function ready() {
   return {
     requirements: fixed.map((row): Requirement => ({
       ...row,
-      statement: "The huller shall take 500 kg of paddy an hour",
-      tolerance: "≥95% within ±2 mm",
-      requirementType: "Functional & Performance",
-      propertyClass: "Performance",
+      statement: "The mill shall run on the local grid",
+      tolerance: "220–240 V AC, 50 Hz",
+      source: "Ghana regulatory framework",
+      propertyClass: "Environmental",
       lifePhase: "Assembly",
       priority: "F",
     })),
@@ -211,7 +208,7 @@ function ready() {
 async function draft(values: JsonObject = ready()) {
   return saveDraft(database, le, {
     projectId,
-    toolId: "CATK1.4",
+    toolId: "P1.5",
     cycle: 1,
     values,
   })
@@ -245,13 +242,13 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-describe("CATK1.4 technical and system requirements", () => {
-  it("opens on Tier 1 once CATK1.3 locks, and never on Tier 3", async () => {
+describe("P1.5 environmental and regulatory requirements", () => {
+  it("opens on Tier 1 once P1.4 locks, and never on Tier 3", async () => {
     await unblocked(false)
 
     expect(await openRequirements()).toEqual([])
 
-    await addRequirements()
+    await addRecord("P1.4")
 
     expect(await openRequirements()).toHaveLength(1)
 
@@ -262,8 +259,8 @@ describe("CATK1.4 technical and system requirements", () => {
   })
 
   it("lets the LE write it, the HE approve it, and the client, PM, AE, QA and CR read it", async () => {
-    expect(await can(database, le, projectId, "CATK1.4", "write")).toBe(true)
-    expect(await can(database, he, projectId, "CATK1.4", "approve")).toBe(true)
+    expect(await can(database, le, projectId, "P1.5", "write")).toBe(true)
+    expect(await can(database, he, projectId, "P1.5", "approve")).toBe(true)
 
     for (const [name, role] of [
       ["Akosua Client", "Client"],
@@ -274,41 +271,43 @@ describe("CATK1.4 technical and system requirements", () => {
     ] as const) {
       const reader = await addPerson(name, [role])
 
-      expect(await can(database, reader, projectId, "CATK1.4", "read")).toBe(
-        true
-      )
-      expect(await can(database, reader, projectId, "CATK1.4", "write")).toBe(
+      expect(await can(database, reader, projectId, "P1.5", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P1.5", "write")).toBe(
         false
       )
     }
 
     const fo = await addPerson("Kofi Mensah", ["FO"])
 
-    expect(await can(database, fo, projectId, "CATK1.4", "read")).toBe(false)
+    expect(await can(database, fo, projectId, "P1.5", "read")).toBe(false)
   })
 
-  it("starts on the 17 system element and category rows, numbered SR-001 to SR-017", () => {
+  it("starts on the 11 category and sub-context rows, numbered ER-001 to ER-011", () => {
     const requirements = table("requirements")
     const id = requirements.columns[0]!
 
-    expect(requirements.fixedRows).toHaveLength(17)
+    expect(requirements.fixedRows).toHaveLength(11)
     expect(requirements.fixedRows?.[0]).toEqual({
-      systemElement: "Input",
-      category: "Material",
+      category: "Environmental",
+      subContext: "Physical Environment",
     })
-    expect(requirements.fixedRows?.[16]).toEqual({
-      systemElement: "Process/System",
-      category: "External Context",
+    expect(requirements.fixedRows?.[8]).toEqual({
+      category: "Social",
+      subContext: "Cultural Acceptance",
     })
-    expect(serialOf(id.numbered, 0)).toBe("SR-001")
-    expect(serialOf(id.numbered, 16)).toBe("SR-017")
-    expect(serialOf(id.numbered, 17)).toBe("SR-018")
+    expect(requirements.fixedRows?.[10]).toEqual({
+      category: "Supply Chain",
+      subContext: "Material Availability",
+    })
+    expect(serialOf(id.numbered, 0)).toBe("ER-001")
+    expect(serialOf(id.numbered, 10)).toBe("ER-011")
+    expect(serialOf(id.numbered, 11)).toBe("ER-012")
   })
 
-  it("offers CATK1.3's life phases once each", async () => {
+  it("offers P1.3's life phases once each", async () => {
     await unblocked()
 
-    const live = await liveColumnOptionsOf(database, projectId, "CATK1.4")
+    const live = await liveColumnOptionsOf(database, projectId, "P1.5")
 
     expect(live.get("requirements")?.get("lifePhase")).toEqual([
       ...lifePhases,
@@ -316,18 +315,28 @@ describe("CATK1.4 technical and system requirements", () => {
     ])
   })
 
-  it("shows the sheet's guides and control checkpoints, read only, the type guide beside the class guide", () => {
+  it("shows the sheet's guides and control checkpoints, read only, the class guide beside the category guide", () => {
+    expect(
+      table("categoryGuide").fixedRows?.map((row) => row.category)
+    ).toEqual([
+      "Environmental",
+      "Regulatory",
+      "Legal",
+      "Social",
+      "Economic",
+      "Supply Chain",
+    ])
+    expect(table("classGuide").beside).toBe(true)
     expect(
       table("classGuide").fixedRows?.map((row) => row.propertyClass)
-    ).toHaveLength(15)
-    expect(table("typeGuide").beside).toBe(true)
-    expect(table("typeGuide").fixedRows?.map((row) => row.type)).toEqual([
-      "Actors",
-      "Functional&Performance",
-      "Physical&Engineering",
-      "Human&Safety",
-      "Production & Business",
-      "External Context",
+    ).toEqual([
+      "Environmental",
+      "Safety",
+      "Political",
+      "Cultural",
+      "Economic",
+      "Manufacturability",
+      "Reliability",
     ])
 
     const checkpoints = table("controlCheckpoints")
@@ -335,16 +344,16 @@ describe("CATK1.4 technical and system requirements", () => {
     expect(checkpoints.readOnly).toBe(true)
     expect(checkpoints.fixedRows?.map((row) => row.controlPoint)).toEqual([
       "Completeness",
-      "Clarity",
+      "Accuracy",
       "Traceability",
-      "Balance",
+      "Compliance",
       "Approval",
     ])
   })
 
   it("previews the project's D1.8 and D1.13", () => {
     expect(
-      catk14.fields.flatMap((each) =>
+      p15.fields.flatMap((each) =>
         each.type === "pdfPreview" ? [each.source] : []
       )
     ).toEqual([{ tool: "D1.8" }, { tool: "D1.13" }])
@@ -356,19 +365,19 @@ describe("submitting and approving", () => {
     await unblocked()
   })
 
-  it("refuses to change a fixed row's system element or category", async () => {
+  it("refuses to change a fixed row's category or sub-context", async () => {
     const values = ready()
 
-    values.requirements[0]!.category = "Water"
+    values.requirements[0]!.subContext = "Rainfall"
 
     expect((await refusal(draft(values))).map((each) => each.row)).toContain(0)
   })
 
-  it("passes a row written as N/A without its dropdowns", async () => {
+  it("passes a row written as N/A without its source and dropdowns", async () => {
     const values = ready()
 
-    values.requirements[3] = {
-      ...fixed[3]!,
+    values.requirements[2] = {
+      ...fixed[2]!,
       statement: " n/a ",
       tolerance: "N/A",
     }
@@ -386,26 +395,26 @@ describe("submitting and approving", () => {
   it("refuses any other row with an empty cell, naming the row and column", async () => {
     const values = ready()
 
-    delete values.requirements[2]!.priority
-    values.requirements[5]!.tolerance = ""
+    values.requirements[1]!.source = ""
+    delete values.requirements[6]!.priority
 
     const said = await refusal(
       submitRecord(database, le, (await draft(values)).id, transport)
     )
 
     expect(said.map(({ row, column }) => [row, column])).toEqual([
-      [2, "priority"],
-      [5, "tolerance"],
+      [1, "source"],
+      [6, "priority"],
     ])
   })
 
-  it("takes a row the LE adds, with its element picked and category typed", async () => {
+  it("takes a row the LE adds, with its category picked and sub-context typed", async () => {
     const values = ready()
 
     values.requirements.push({
       ...values.requirements[4]!,
-      systemElement: "Output",
-      category: "Husk",
+      category: "Regulatory",
+      subContext: "Food Safety",
     })
 
     const submitted = await submitRecord(
@@ -418,7 +427,7 @@ describe("submitting and approving", () => {
     expect(submitted.state).toBe("submitted")
   })
 
-  it("refuses a life phase that is not on CATK1.3", async () => {
+  it("refuses a life phase that is not on P1.3", async () => {
     const values = ready()
 
     values.requirements[0]!.lifePhase = "Resale"
@@ -463,7 +472,7 @@ describe("submitting and approving", () => {
       database,
       he,
       submitted.id,
-      "Make SR-014 measurable",
+      "Name the standard behind ER-006",
       transport
     )
 

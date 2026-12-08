@@ -4,28 +4,28 @@ import { sheetTable } from "./sheet-table"
 
 const references = "Reference documents"
 
-// CATK1.2's life phase table, which CATK1.3's rows start from, its Source
+// P1.2's life phase table, which P1.3's rows start from, its Source
 // lists and every row of which a requirement must come from.
 const lifePhases = {
-  tool: "CATK1.2",
+  tool: "P1.2",
   field: "lifePhaseAnalysis",
   column: "lifePhase",
 }
 
-// A column the LE writes, filled before CATK1.3 can be submitted.
+// A column the LE writes, filled before P1.3 can be submitted.
 function typed(key: string, label: string) {
   return { key, label, type: "text", required: true } as const
 }
 
-// The requirements by life phase, the third tool of Workbook 5, on Tier 1
-// only, opened once CATK1.2 locks. The table starts on one row per life
-// phase on CATK1.2, numbered LP-001 onwards; the LE writes at least one
+// The life phase requirements, the third tool of Workbook 5, on Tier 1
+// only, opened once P1.2 locks. The table starts on one row per life
+// phase on P1.2, numbered LP-001 onwards; the LE writes at least one
 // requirement for each phase, adding rows as needed, and submits once every
-// cell is filled and every CATK1.2 phase is the source of a row. The HE
+// cell is filled and every P1.2 phase is the source of a row. The HE
 // approves it, which locks it, or sends it back.
-export const catk13 = defineTool({
-  id: "CATK1.3",
-  name: "Requirements by Life Phase",
+export const p13 = defineTool({
+  id: "P1.3",
+  name: "Life Phase Requirements",
   workbook: "wb05",
   tier: 1,
   fields: [
@@ -51,7 +51,7 @@ export const catk13 = defineTool({
       covers: {
         column: "source",
         allOf: lifePhases,
-        message: "Every life phase on CATK1.2 needs a requirement",
+        message: "Every life phase on P1.2 needs a requirement",
       },
       columns: [
         {
@@ -83,7 +83,7 @@ export const catk13 = defineTool({
         },
         {
           key: "source",
-          label: "Source (CATK1.2 Ref)",
+          label: "Source (P1.2 Ref)",
           type: "select",
           required: true,
           options: [],
@@ -137,12 +137,8 @@ export const catk13 = defineTool({
       [
         ["Completeness", "All life phases must have requirements", "Engineer"],
         ["Clarity", "Requirements must be well written", "Reviewer"],
-        [
-          "Traceability",
-          "Must link to CATK1.2 observations",
-          "Data/Design Lead",
-        ],
-        ["Approval", "Must be approved before CATK1.4", "Program Lead"],
+        ["Traceability", "Must link to P1.2 observations", "Data/Design Lead"],
+        ["Approval", "Must be approved before P1.4", "Program Lead"],
       ]
     ),
   ],

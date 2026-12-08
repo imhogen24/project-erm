@@ -37,16 +37,16 @@ export const systemCategories: [string, string[]][] = [
   ],
 ]
 
-// The technical and system requirements, the fourth tool of Workbook 5, on
-// Tier 1 only, opened once CATK1.3 locks. The table starts on one row per
+// The system-based requirements, the fourth tool of Workbook 5, on
+// Tier 1 only, opened once P1.3 locks. The table starts on one row per
 // system element and category, numbered SR-001 to SR-017, whose element and
 // category never change; the LE adds rows after them, picking the element
 // and typing the category. The LE submits once every row has a statement
 // and a tolerance, and every row not written as "N/A" its type, class, life
 // phase and priority. The HE approves it, which locks it, or sends it back.
-export const catk14 = defineTool({
-  id: "CATK1.4",
-  name: "Technical & System Requirements",
+export const p14 = defineTool({
+  id: "P1.4",
+  name: "System-Based Requirements",
   workbook: "wb05",
   tier: 1,
   fields: [
@@ -138,12 +138,12 @@ export const catk14 = defineTool({
         },
         {
           key: "lifePhase",
-          label: "Ref. Life Phase (CATK1.3)",
+          label: "Ref. Life Phase (P1.3)",
           type: "select",
           ...unlessNotApplicable,
           options: [],
           optionsFrom: {
-            tool: "CATK1.3",
+            tool: "P1.3",
             field: "requirements",
             column: "lifePhase",
           },
@@ -220,13 +220,13 @@ export const catk14 = defineTool({
           "Engineer",
         ],
         ["Clarity", "All requirements must be measurable", "Reviewer"],
-        ["Traceability", "All must link to CATK1.3", "Design Lead"],
+        ["Traceability", "All must link to P1.3", "Design Lead"],
         [
           "Balance",
           "System must not over-focus on one element",
           "Technical Lead",
         ],
-        ["Approval", "Must be approved before CATK1.5", "Program Lead"],
+        ["Approval", "Must be approved before P1.5", "Program Lead"],
       ]
     ),
   ],

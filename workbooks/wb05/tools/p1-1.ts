@@ -19,8 +19,8 @@ const projectPeople = { from: "project" } as const
 // the system and the three approvers are named. Then the LE signs Prepared
 // By, the PM Reviewed By and the HE Approved By, in turn; the HE's signature
 // approves and locks it. The PM or the HE can send it back instead.
-export const catk11 = defineTool({
-  id: "CATK1.1",
+export const p11 = defineTool({
+  id: "P1.1",
   name: "Design Brief",
   workbook: "wb05",
   tier: 1,

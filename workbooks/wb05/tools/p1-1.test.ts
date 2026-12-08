@@ -25,11 +25,11 @@ import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
-import { catk11 } from "./catk1-1"
+import { p11 } from "./p1-1"
 
 const database = createTestDatabase()
 
-tools.registerTool(catk11)
+tools.registerTool(p11)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],
@@ -40,7 +40,7 @@ const before = {
 
 registerTestTools(before)
 
-loadUnorderedWorkflow({ ...before, wb05: ["CATK1.1"] })
+loadUnorderedWorkflow({ ...before, wb05: ["P1.1"] })
 
 let projectId: string
 
@@ -97,7 +97,7 @@ async function addRecord(toolId: string, payload: JsonObject = {}) {
   )
 }
 
-// Everything before CATK1.1, with D4.8 locked unless `withBaseline` is
+// Everything before P1.1, with D4.8 locked unless `withBaseline` is
 // false.
 async function unblocked(withBaseline = true) {
   for (const toolId of [
@@ -122,7 +122,7 @@ async function unblocked(withBaseline = true) {
 
 async function openBrief() {
   return (await availableTools(database, projectId)).filter(
-    (each) => each.toolId === "CATK1.1"
+    (each) => each.toolId === "P1.1"
   )
 }
 
@@ -145,7 +145,7 @@ function ready(values: JsonObject = {}): JsonObject {
 async function draft(values = ready(), earlier?: ToolRecord) {
   return saveDraft(database, le, {
     projectId,
-    toolId: "CATK1.1",
+    toolId: "P1.1",
     cycle: 1,
     values,
     ...(earlier && { expectedUpdatedAt: earlier.updatedAt }),
@@ -181,7 +181,7 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-describe("CATK1.1 design brief", () => {
+describe("P1.1 design brief", () => {
   it("opens on Tier 1 once D4.8 locks, and never on Tier 3", async () => {
     await unblocked(false)
 
@@ -198,10 +198,10 @@ describe("CATK1.1 design brief", () => {
   })
 
   it("lets the LE write it, the PM and HE approve it, and the client, AE, QA and CR read it", async () => {
-    expect(await can(database, le, projectId, "CATK1.1", "write")).toBe(true)
-    expect(await can(database, pm, projectId, "CATK1.1", "write")).toBe(false)
-    expect(await can(database, pm, projectId, "CATK1.1", "approve")).toBe(true)
-    expect(await can(database, he, projectId, "CATK1.1", "approve")).toBe(true)
+    expect(await can(database, le, projectId, "P1.1", "write")).toBe(true)
+    expect(await can(database, pm, projectId, "P1.1", "write")).toBe(false)
+    expect(await can(database, pm, projectId, "P1.1", "approve")).toBe(true)
+    expect(await can(database, he, projectId, "P1.1", "approve")).toBe(true)
 
     for (const [name, role] of [
       ["Akosua Client", "Client"],
@@ -211,17 +211,15 @@ describe("CATK1.1 design brief", () => {
     ] as const) {
       const reader = await addPerson(name, [role])
 
-      expect(await can(database, reader, projectId, "CATK1.1", "read")).toBe(
-        true
-      )
-      expect(await can(database, reader, projectId, "CATK1.1", "write")).toBe(
+      expect(await can(database, reader, projectId, "P1.1", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P1.1", "write")).toBe(
         false
       )
     }
 
     const fo = await addPerson("Kofi Mensah", ["FO"])
 
-    expect(await can(database, fo, projectId, "CATK1.1", "read")).toBe(false)
+    expect(await can(database, fo, projectId, "P1.1", "read")).toBe(false)
   })
 
   it("starts on six stakeholders, the fixed constraints and metrics, and one assumption", () => {
@@ -237,7 +235,7 @@ describe("CATK1.1 design brief", () => {
     })
 
     const table = (key: string) => {
-      const field = catk11.fields.find((each) => each.key === key)
+      const field = p11.fields.find((each) => each.key === key)
 
       if (field?.type !== "table") {
         throw new Error(`${key} is not a table`)
@@ -257,7 +255,7 @@ describe("CATK1.1 design brief", () => {
   })
 
   it("numbers the assumptions 1, 2, 3 with no prefix", () => {
-    const assumptions = catk11.fields.find((each) => each.key === "assumptions")
+    const assumptions = p11.fields.find((each) => each.key === "assumptions")
 
     if (assumptions?.type !== "table") {
       throw new Error("assumptions is not a table")
@@ -276,7 +274,7 @@ describe("CATK1.1 design brief", () => {
   it("lists everyone on the project in each approval Name", async () => {
     await addPerson("Efua Mensah", ["AE"])
 
-    const shown = await withPeopleOptions(database, catk11, projectId)
+    const shown = await withPeopleOptions(database, p11, projectId)
     const name = shown.fields.find((each) => each.key === "preparedName")
 
     expect(name?.type === "select" && name.options).toEqual([

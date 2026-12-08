@@ -610,10 +610,10 @@ const engineerBooked = tier1Stage(
   "Mill 1 tonne of paddy an hour with a destoner and polisher."
 )
 
-// A Tier 1 project whose CATK2.1 the LE submitted with the executed
+// A Tier 1 project whose P3a.1 the LE submitted with the executed
 // project sample's meat slicer, so its diagram can be seen and the HE can
 // review it.
-export const DIAGRAM_SUBMITTED_PROJECT = `${DEV_PROJECT}CATK2.1 Submitted (Tier 1)`
+export const DIAGRAM_SUBMITTED_PROJECT = `${DEV_PROJECT}P3a.1 Submitted (Tier 1)`
 
 const diagramSubmitted = tier1Stage(
   DIAGRAM_SUBMITTED_PROJECT,
@@ -626,10 +626,10 @@ const diagramSubmitted = tier1Stage(
   "Mill 1 tonne of paddy an hour with a destoner and polisher."
 )
 
-// A Tier 1 project whose CATK2.2 the LE submitted with the executed
+// A Tier 1 project whose P3a.2 the LE submitted with the executed
 // project sample's seven operation stages, so its flow can be seen and the
 // HE can review it.
-export const OPERATIONS_SUBMITTED_PROJECT = `${DEV_PROJECT}CATK2.2 Submitted (Tier 1)`
+export const OPERATIONS_SUBMITTED_PROJECT = `${DEV_PROJECT}P3a.2 Submitted (Tier 1)`
 
 const operationsSubmitted = tier1Stage(
   OPERATIONS_SUBMITTED_PROJECT,

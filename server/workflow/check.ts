@@ -135,6 +135,15 @@ function checkMap(
 
     ruled.add(rule.tool)
 
+    if (
+      rule.folder !== undefined &&
+      !map.folders?.some((folder) => folder.id === rule.folder)
+    ) {
+      broken.push(
+        `${rule.tool} sits in folder ${rule.folder}, which ${map.workbook} does not have`
+      )
+    }
+
     if (rule.repeats && !map.cycles) {
       broken.push(
         `${rule.tool} repeats, but ${map.workbook} does not say how many cycles there are`

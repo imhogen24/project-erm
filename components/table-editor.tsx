@@ -493,7 +493,7 @@ export function TableEditor({
                 )
               }
 
-              // Several picks, such as CATK1.6's Source Requirement: their
+              // Several picks, such as P1.6's Source Requirement: their
               // IDs open their tools even while the inputs are shut.
               if (column.type === "select" && column.multiple) {
                 return (
@@ -676,7 +676,7 @@ export function TableEditor({
 
 // A column as one row's cell offers it: a select with the options of its
 // fixed row (rowOptions), such as T3.D4.8a's Created or Pending, or with
-// the table's other rows (optionsFromRows), such as CATK1.7's Dependency.
+// the table's other rows (optionsFromRows), such as P2.2's Dependency.
 function rowCell(column: Column, rowIndex: number, rowCount: number): Column {
   const options =
     column.type === "select"

@@ -28,6 +28,7 @@ import { RetryEmail } from "@/components/retry-email"
 import { ToolSheet } from "@/components/tool-sheet"
 import { TriageScreen } from "@/components/triage-screen"
 import { clientFilesPayload } from "@/lib/client-files"
+import { renamedTool } from "@/lib/renamed-tools"
 import { triagePayload } from "@/lib/triage"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
@@ -566,6 +567,16 @@ export default async function Page({
     notFound()
   }
 
+  // A link to a tool under its old ID, such as CATK1.1, opens it under its
+  // new one.
+  const renamed = renamedTool(decodeURIComponent(toolId))
+
+  if (renamed) {
+    redirect(
+      `/projects/${projectId}/tools/${renamed}${cycle ? `?cycle=${cycle}` : ""}`
+    )
+  }
+
   let view
 
   try {
@@ -1029,7 +1040,7 @@ export default async function Page({
   }
 
   // A table column whose options are another tool's rows, such as
-  // CATK1.3's Source from CATK1.2's life phases, offers the project's rows.
+  // P1.3's Source from P1.2's life phases, offers the project's rows.
   const liveColumns = await liveColumnOptionsOf(
     getDatabase(),
     projectId,
@@ -1072,7 +1083,7 @@ export default async function Page({
   // advance due. D3.1: the sheet's milestones and terms, with D2.1's
   // advance % and currency. D3.4: the cycle's milestone line from D3.1, the
   // billing address and the VAT at D3.1's tax rate. D4.7: D4.6's meeting
-  // date. CATK1.3: one requirement per CATK1.2 life phase.
+  // date. P1.3: one requirement per P1.2 life phase.
   if (!view.record && view.can.write) {
     formValues = {
       ...(await startOf(toolId, projectId, session.user, view.cycle)),
@@ -1229,7 +1240,7 @@ export default async function Page({
       : undefined
 
   // A review with no approving signature, decided by a select, such as
-  // CATK1.6's Overall Decision, or by Approve, such as CATK2.1's Review
+  // P2.1's Overall Decision, or by Approve, such as P3a.1's Review
   // Comments, is answered by whoever may approve it.
   const reviewing =
     reviewed.length > 0 &&
@@ -1263,8 +1274,8 @@ export default async function Page({
   // What each PDF preview field shows this person: the PDF, or why not.
   // A tool run once per milestone shows its own cycle's records, such as
   // D3.4's D3.3.
-  // A picked ID of another tool's rows opens that tool, such as CATK1.6's
-  // SR-005 opening CATK1.4.
+  // A picked ID of another tool's rows opens that tool, such as P1.6's
+  // SR-005 opening P1.4.
   const previews = await previewStates(
     getDatabase(),
     session.user.id,

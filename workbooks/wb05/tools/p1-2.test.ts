@@ -22,48 +22,51 @@ import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
-import { catk12, lifePhases } from "./catk1-2"
-import { catk13 } from "./catk1-3"
-import { catk14 } from "./catk1-4"
-import { catk15 } from "./catk1-5"
-import { catk16 } from "./catk1-6"
-import { catk17 } from "./catk1-7"
-import { catk21 } from "./catk2-1"
-import { catk22 } from "./catk2-2"
+import { p12, lifePhases } from "./p1-2"
+import { p13 } from "./p1-3"
+import { p14 } from "./p1-4"
+import { p15 } from "./p1-5"
+import { p16 } from "./p1-6"
+import { p21 } from "./p2-1"
+import { p22 } from "./p2-2"
+import { p3a1 } from "./p3a-1"
+import { p3a2 } from "./p3a-2"
 
 const database = createTestDatabase()
 
-tools.registerTool(catk12)
+tools.registerTool(p12)
 
-// CATK1.3 to CATK1.6, which Workbook 5's map names after it.
-tools.registerTool(catk13)
+// P1.3 to P1.6, which Workbook 5's map names after it.
+tools.registerTool(p13)
 
-tools.registerTool(catk14)
+tools.registerTool(p14)
 
-tools.registerTool(catk15)
+tools.registerTool(p15)
 
-tools.registerTool(catk16)
+tools.registerTool(p16)
 
-// CATK1.7, which Workbook 5's map names after it.
-tools.registerTool(catk17)
+tools.registerTool(p21)
 
-// CATK2.1 and CATK2.2, which Workbook 5's map names after CATK1.7 and
-// CATK2.1.
-tools.registerTool(catk21)
+// P2.2, which Workbook 5's map names after it.
+tools.registerTool(p22)
 
-tools.registerTool(catk22)
+// P3a.1 and P3a.2, which Workbook 5's map names after P2.2 and
+// P3a.1.
+tools.registerTool(p3a1)
+
+tools.registerTool(p3a2)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],
   wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
   wb03: ["D3.10"],
   wb04: ["D4.8"],
-  wb05: ["CATK1.1"],
+  wb05: ["P1.1"],
 }
 
 registerTestTools(before)
 
-// Workbook 5 keeps its real order, so CATK1.2 waits for CATK1.1.
+// Workbook 5 keeps its real order, so P1.2 waits for P1.1.
 loadUnorderedWorkflow({
   wb01: before.wb01,
   wb02: before.wb02,
@@ -124,7 +127,7 @@ async function addRecord(toolId: string, payload: JsonObject = {}) {
   )
 }
 
-// Everything before CATK1.2, with CATK1.1 locked unless `withBrief` is
+// Everything before P1.2, with P1.1 locked unless `withBrief` is
 // false.
 async function unblocked(withBrief = true) {
   for (const toolId of [
@@ -144,18 +147,18 @@ async function unblocked(withBrief = true) {
   await addRecord("D4.8")
 
   if (withBrief) {
-    await addRecord("CATK1.1")
+    await addRecord("P1.1")
   }
 }
 
 async function openAnalysis() {
   return (await availableTools(database, projectId)).filter(
-    (each) => each.toolId === "CATK1.2"
+    (each) => each.toolId === "P1.2"
   )
 }
 
 function table(key: string) {
-  const field = catk12.fields.find((each) => each.key === key)
+  const field = p12.fields.find((each) => each.key === key)
 
   if (field?.type !== "table") {
     throw new Error(`${key} is not a table`)
@@ -192,7 +195,7 @@ function ready(added: string[] = []) {
 async function draft(values = ready(), earlier?: ToolRecord) {
   return saveDraft(database, le, {
     projectId,
-    toolId: "CATK1.2",
+    toolId: "P1.2",
     cycle: 1,
     values,
     ...(earlier && { expectedUpdatedAt: earlier.updatedAt }),
@@ -227,13 +230,13 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-describe("CATK1.2 life phase analysis", () => {
-  it("opens on Tier 1 once CATK1.1 locks, and never on Tier 3", async () => {
+describe("P1.2 life phase analysis", () => {
+  it("opens on Tier 1 once P1.1 locks, and never on Tier 3", async () => {
     await unblocked(false)
 
     expect(await openAnalysis()).toEqual([])
 
-    await addRecord("CATK1.1")
+    await addRecord("P1.1")
 
     expect(await openAnalysis()).toHaveLength(1)
 
@@ -244,8 +247,8 @@ describe("CATK1.2 life phase analysis", () => {
   })
 
   it("lets the LE write it, the HE approve it, and the client, PM, AE, QA and CR read it", async () => {
-    expect(await can(database, le, projectId, "CATK1.2", "write")).toBe(true)
-    expect(await can(database, he, projectId, "CATK1.2", "approve")).toBe(true)
+    expect(await can(database, le, projectId, "P1.2", "write")).toBe(true)
+    expect(await can(database, he, projectId, "P1.2", "approve")).toBe(true)
 
     for (const [name, role] of [
       ["Akosua Client", "Client"],
@@ -256,20 +259,18 @@ describe("CATK1.2 life phase analysis", () => {
     ] as const) {
       const reader = await addPerson(name, [role])
 
-      expect(await can(database, reader, projectId, "CATK1.2", "read")).toBe(
-        true
-      )
-      expect(await can(database, reader, projectId, "CATK1.2", "write")).toBe(
+      expect(await can(database, reader, projectId, "P1.2", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P1.2", "write")).toBe(
         false
       )
-      expect(await can(database, reader, projectId, "CATK1.2", "approve")).toBe(
+      expect(await can(database, reader, projectId, "P1.2", "approve")).toBe(
         false
       )
     }
 
     const fo = await addPerson("Kofi Mensah", ["FO"])
 
-    expect(await can(database, fo, projectId, "CATK1.2", "read")).toBe(false)
+    expect(await can(database, fo, projectId, "P1.2", "read")).toBe(false)
   })
 
   it("starts both tables on the same ten life phases, with every cell but Notes required", () => {
@@ -299,14 +300,14 @@ describe("CATK1.2 life phase analysis", () => {
     ])
     expect(checkpoints.fixedRows?.[3]).toEqual({
       controlPoint: "Approval",
-      requirement: "Must be reviewed before CATK1.3",
+      requirement: "Must be reviewed before P1.3",
       responsible: "Program Lead",
     })
   })
 
   it("previews the project's D1.8 and D1.13", () => {
     expect(
-      catk12.fields.flatMap((each) =>
+      p12.fields.flatMap((each) =>
         each.type === "pdfPreview" ? [each.source] : []
       )
     ).toEqual([{ tool: "D1.8" }, { tool: "D1.13" }])

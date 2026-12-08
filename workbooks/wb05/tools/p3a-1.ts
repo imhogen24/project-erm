@@ -31,12 +31,12 @@ const operand = {
 } as const
 
 // The transformation process diagram, the first concept tool of Workbook 5,
-// on Tier 1 only, opened once CATK1.7 locks. The LE names the operators,
+// on Tier 1 only, opened once P2.2 locks. The LE names the operators,
 // the transformation process and the operands going in and coming out, and
 // the app draws the diagram from them as they are typed. The HE writes the
 // Review Comments and approves it, which locks it, or sends it back.
-export const catk21 = defineTool({
-  id: "CATK2.1",
+export const p3a1 = defineTool({
+  id: "P3a.1",
   name: "Transformation Process Diagram",
   workbook: "wb05",
   tier: 1,

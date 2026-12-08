@@ -25,46 +25,49 @@ import { lifePhaseRequirementsStart } from "@/server/design/life-phase-requireme
 import { liveColumnOptionsOf } from "@/server/records/options-from"
 import { serialOf } from "@/lib/fixed-rows"
 
-import { lifePhases } from "./catk1-2"
-import { catk13 } from "./catk1-3"
-import { catk14 } from "./catk1-4"
-import { catk15 } from "./catk1-5"
-import { catk16 } from "./catk1-6"
-import { catk17 } from "./catk1-7"
-import { catk21 } from "./catk2-1"
-import { catk22 } from "./catk2-2"
+import { lifePhases } from "./p1-2"
+import { p13 } from "./p1-3"
+import { p14 } from "./p1-4"
+import { p15 } from "./p1-5"
+import { p16 } from "./p1-6"
+import { p21 } from "./p2-1"
+import { p22 } from "./p2-2"
+import { p3a1 } from "./p3a-1"
+import { p3a2 } from "./p3a-2"
 
 const database = createTestDatabase()
 
-tools.registerTool(catk13)
+tools.registerTool(p13)
 
-// CATK1.4, CATK1.5 and CATK1.6, which Workbook 5's map names after it.
-tools.registerTool(catk14)
+// P1.4, P1.5 and P1.6, which Workbook 5's map names after it.
+tools.registerTool(p14)
 
-tools.registerTool(catk15)
+tools.registerTool(p15)
 
-tools.registerTool(catk16)
+tools.registerTool(p16)
 
-// CATK1.7, which Workbook 5's map names after it.
-tools.registerTool(catk17)
+tools.registerTool(p21)
 
-// CATK2.1 and CATK2.2, which Workbook 5's map names after CATK1.7 and
-// CATK2.1.
-tools.registerTool(catk21)
+// P2.2, which Workbook 5's map names after it.
+tools.registerTool(p22)
 
-tools.registerTool(catk22)
+// P3a.1 and P3a.2, which Workbook 5's map names after P2.2 and
+// P3a.1.
+tools.registerTool(p3a1)
+
+tools.registerTool(p3a2)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],
   wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
   wb03: ["D3.10"],
   wb04: ["D4.8"],
-  wb05: ["CATK1.1", "CATK1.2"],
+  wb05: ["P1.1", "P1.2"],
 }
 
 registerTestTools(before)
 
-// Workbook 5 keeps its real order, so CATK1.3 waits for CATK1.2.
+// Workbook 5 keeps its real order, so P1.3 waits for P1.2.
 loadUnorderedWorkflow({
   wb01: before.wb01,
   wb02: before.wb02,
@@ -125,7 +128,7 @@ async function addRecord(toolId: string, payload: JsonObject = {}) {
   )
 }
 
-// Everything before CATK1.3, with CATK1.2 locked on the ten phases and
+// Everything before P1.3, with P1.2 locked on the ten phases and
 // `added`, unless `withAnalysis` is false.
 async function unblocked(withAnalysis = true, added: string[] = ["Recycling"]) {
   for (const toolId of [
@@ -144,7 +147,7 @@ async function unblocked(withAnalysis = true, added: string[] = ["Recycling"]) {
   await addRecord("D3.10", { authorized: "Yes" })
   await addRecord("D4.8")
 
-  await addRecord("CATK1.1")
+  await addRecord("P1.1")
 
   if (withAnalysis) {
     await addAnalysis(added)
@@ -152,7 +155,7 @@ async function unblocked(withAnalysis = true, added: string[] = ["Recycling"]) {
 }
 
 async function addAnalysis(added: string[] = ["Recycling"]) {
-  await addRecord("CATK1.2", {
+  await addRecord("P1.2", {
     lifePhaseAnalysis: [...lifePhases, ...added].map((lifePhase) => ({
       lifePhase,
     })),
@@ -161,12 +164,12 @@ async function addAnalysis(added: string[] = ["Recycling"]) {
 
 async function openRequirements() {
   return (await availableTools(database, projectId)).filter(
-    (each) => each.toolId === "CATK1.3"
+    (each) => each.toolId === "P1.3"
   )
 }
 
 function table(key: string) {
-  const field = catk13.fields.find((each) => each.key === key)
+  const field = p13.fields.find((each) => each.key === key)
 
   if (field?.type !== "table") {
     throw new Error(`${key} is not a table`)
@@ -193,7 +196,7 @@ function ready(phases: string[] = [...lifePhases, "Recycling"]) {
 async function draft(values: JsonObject = ready()) {
   return saveDraft(database, le, {
     projectId,
-    toolId: "CATK1.3",
+    toolId: "P1.3",
     cycle: 1,
     values,
   })
@@ -227,8 +230,8 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-describe("CATK1.3 requirements by life phase", () => {
-  it("opens on Tier 1 once CATK1.2 locks, and never on Tier 3", async () => {
+describe("P1.3 life phase requirements", () => {
+  it("opens on Tier 1 once P1.2 locks, and never on Tier 3", async () => {
     await unblocked(false)
 
     expect(await openRequirements()).toEqual([])
@@ -244,8 +247,8 @@ describe("CATK1.3 requirements by life phase", () => {
   })
 
   it("lets the LE write it, the HE approve it, and the client, PM, AE, QA and CR read it", async () => {
-    expect(await can(database, le, projectId, "CATK1.3", "write")).toBe(true)
-    expect(await can(database, he, projectId, "CATK1.3", "approve")).toBe(true)
+    expect(await can(database, le, projectId, "P1.3", "write")).toBe(true)
+    expect(await can(database, he, projectId, "P1.3", "approve")).toBe(true)
 
     for (const [name, role] of [
       ["Akosua Client", "Client"],
@@ -256,20 +259,18 @@ describe("CATK1.3 requirements by life phase", () => {
     ] as const) {
       const reader = await addPerson(name, [role])
 
-      expect(await can(database, reader, projectId, "CATK1.3", "read")).toBe(
-        true
-      )
-      expect(await can(database, reader, projectId, "CATK1.3", "write")).toBe(
+      expect(await can(database, reader, projectId, "P1.3", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P1.3", "write")).toBe(
         false
       )
     }
 
     const fo = await addPerson("Kofi Mensah", ["FO"])
 
-    expect(await can(database, fo, projectId, "CATK1.3", "read")).toBe(false)
+    expect(await can(database, fo, projectId, "P1.3", "read")).toBe(false)
   })
 
-  it("starts on one row per CATK1.2 phase, the added one too, each its own source", async () => {
+  it("starts on one row per P1.2 phase, the added one too, each its own source", async () => {
     await unblocked()
 
     const start = await lifePhaseRequirementsStart(database, projectId)
@@ -290,10 +291,10 @@ describe("CATK1.3 requirements by life phase", () => {
     expect(serialOf(id.numbered, 10)).toBe("LP-011")
   })
 
-  it("offers CATK1.2's phases as the Source", async () => {
+  it("offers P1.2's phases as the Source", async () => {
     await unblocked()
 
-    const live = await liveColumnOptionsOf(database, projectId, "CATK1.3")
+    const live = await liveColumnOptionsOf(database, projectId, "P1.3")
 
     expect(live.get("requirements")?.get("source")).toEqual([
       ...lifePhases,
@@ -317,14 +318,14 @@ describe("CATK1.3 requirements by life phase", () => {
     expect(checkpoints.readOnly).toBe(true)
     expect(checkpoints.fixedRows?.[3]).toEqual({
       controlPoint: "Approval",
-      requirement: "Must be approved before CATK1.4",
+      requirement: "Must be approved before P1.4",
       responsible: "Program Lead",
     })
   })
 
   it("previews the project's D1.8 and D1.13", () => {
     expect(
-      catk13.fields.flatMap((each) =>
+      p13.fields.flatMap((each) =>
         each.type === "pdfPreview" ? [each.source] : []
       )
     ).toEqual([{ tool: "D1.8" }, { tool: "D1.13" }])
@@ -348,7 +349,7 @@ describe("submitting and approving", () => {
     expect(said.length).toBeGreaterThanOrEqual(1)
   })
 
-  it("refuses a submit that leaves a CATK1.2 phase without a requirement, naming it", async () => {
+  it("refuses a submit that leaves a P1.2 phase without a requirement, naming it", async () => {
     const values = ready()
 
     values.requirements[10]!.source = "Assembly"
@@ -358,11 +359,11 @@ describe("submitting and approving", () => {
     )
 
     expect(said).toEqual([
-      "Every life phase on CATK1.2 needs a requirement: Recycling",
+      "Every life phase on P1.2 needs a requirement: Recycling",
     ])
   })
 
-  it("refuses a source that is not one of CATK1.2's phases", async () => {
+  it("refuses a source that is not one of P1.2's phases", async () => {
     const values = ready([...lifePhases, "Recycling", "Resale"])
 
     values.requirements[11]!.source = "Resale"

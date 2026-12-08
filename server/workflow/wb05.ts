@@ -1,27 +1,37 @@
 import type { WorkbookMap } from "./map"
 
 // Engineering design opens once D4.8 is locked. Tier 3 projects skip it.
-// CATK1.1, the design brief, opens with it, CATK1.2, the life phase
-// analysis, once CATK1.1 locks, CATK1.3, the requirements by life phase,
-// once CATK1.2 locks, CATK1.4, the technical and system requirements, once
-// CATK1.3 locks, CATK1.5, the environmental and regulatory
-// requirements, once CATK1.4 locks, CATK1.6, the design specifications
-// with the P2 design plan strategy, once CATK1.5 locks, CATK1.7, the
-// design execution plan, once CATK1.6 locks, CATK2.1, the transformation
-// process diagram, once CATK1.7 locks, and CATK2.2, the technical operations
-// process, once CATK2.1 locks.
+// P1.1, the design brief, opens with it, and each tool after it once the
+// one before it locks: P1.2, the life phase analysis, P1.3, the life phase
+// requirements, P1.4, the system-based requirements, P1.5, the
+// environmental and regulatory requirements, P1.6, the master design
+// specification, P2.1, the design work planning and strategy, P2.2, the
+// design execution plan, P3a.1, the transformation process diagram, and
+// P3a.2, the technical operations process. The sheet's tabs were numbered
+// CATK1.1 to CATK2.2 before; P1.6 and P2.1 were one tool, CATK1.6.
+//
+// The tools whose number has a letter before the dot sit in that letter's
+// folder in the side tree, such as P3a.1 in P3a. A letter after the number,
+// as in P4.1a, is part of the tool's name only.
 export const wb05: WorkbookMap = {
   workbook: "wb05",
   opens: { after: { all: ["D4.8"] }, tracks: ["Tier_1"] },
+  folders: [
+    { id: "P3a", label: "P3a — Establish the transformation process" },
+    { id: "P3b", label: "P3b — Establish the TS-function structure" },
+    { id: "P5a", label: "P5a — Establish the constructional structure (1)" },
+    { id: "P5b", label: "P5b — Establish the constructional structure (2)" },
+  ],
   tools: [
-    { tool: "CATK1.1" },
-    { tool: "CATK1.2", after: { all: ["CATK1.1"] } },
-    { tool: "CATK1.3", after: { all: ["CATK1.2"] } },
-    { tool: "CATK1.4", after: { all: ["CATK1.3"] } },
-    { tool: "CATK1.5", after: { all: ["CATK1.4"] } },
-    { tool: "CATK1.6", after: { all: ["CATK1.5"] } },
-    { tool: "CATK1.7", after: { all: ["CATK1.6"] } },
-    { tool: "CATK2.1", after: { all: ["CATK1.7"] } },
-    { tool: "CATK2.2", after: { all: ["CATK2.1"] } },
+    { tool: "P1.1" },
+    { tool: "P1.2", after: { all: ["P1.1"] } },
+    { tool: "P1.3", after: { all: ["P1.2"] } },
+    { tool: "P1.4", after: { all: ["P1.3"] } },
+    { tool: "P1.5", after: { all: ["P1.4"] } },
+    { tool: "P1.6", after: { all: ["P1.5"] } },
+    { tool: "P2.1", after: { all: ["P1.6"] } },
+    { tool: "P2.2", after: { all: ["P2.1"] } },
+    { tool: "P3a.1", folder: "P3a", after: { all: ["P2.2"] } },
+    { tool: "P3a.2", folder: "P3a", after: { all: ["P3a.1"] } },
   ],
 }

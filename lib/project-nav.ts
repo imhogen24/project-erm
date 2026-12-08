@@ -11,12 +11,16 @@ export type ProjectNav = {
   workbooks: {
     id: string
     label: string
+    // Folders inside the workbook's folder, such as WB05's P3a, each shown
+    // where its first tool would be. A tool's `folder` names its own.
+    folders?: { id: string; label: string }[]
     // Whether the tool can be opened: false until the tool before it is locked.
     // A tool run once per payment milestone, such as D3.3, lists each
     // milestone's record under it.
     tools: {
       toolId: string
       name: string
+      folder?: string
       state: ToolState
       open: boolean
       cycles?: { cycle: number; label: string; state: ToolState }[]

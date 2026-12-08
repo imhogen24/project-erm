@@ -92,15 +92,16 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 
 | Tool ID | Tool Name | Client | OM | PM | LE | AE | LD | FO | CA | HE | PO | IO | WS | T | QA | LFE | LO | CR | IT/Admin | MKT |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| CATK1.1 | Design Brief | RO | - | RA | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
-| CATK1.2 | Life Phase Analysis | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
-| CATK1.3 | Requirements by Life Phase | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
-| CATK1.4 | Technical & System Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
-| CATK1.5 | Environmental & Regulatory Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
-| CATK1.6 | Design Specifications (with P2 Design Plan Strategy) | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
-| CATK1.7 | Design Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
-| CATK2.1 | Transformation Process Diagram | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
-| CATK2.2 | Technical Operations Process | - | - | - | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P1.1 | Design Brief | RO | - | RA | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P1.2 | Life Phase Analysis | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P1.3 | Life Phase Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P1.4 | System-Based Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P1.5 | Environmental & Regulatory Requirements | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P1.6 | Master Design Specification | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P2.1 | Design Work Planning & Strategy | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P2.2 | Design Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P3a.1 | Transformation Process Diagram | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P3a.2 | Technical Operations Process | - | - | - | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P1.0 | Master Requirements Register | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P2.0 | Master Capacity & Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | Pr2.1 | ERM Gantt Chart (Auto) | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RO | - | |

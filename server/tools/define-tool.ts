@@ -68,14 +68,14 @@ const cellBase = {
     .optional(),
   // Lays a section's fields out as a table: the fields with the same `row`
   // sit side by side in that row, which `row` labels, each under the
-  // `column` heading, such as CATK1.1's approvals: Prepared By's Name,
+  // `column` heading, such as P1.1's approvals: Prepared By's Name,
   // Signature/Approval and Date. Only shown; a table cell ignores it.
   inRow: z
     .strictObject({ row: z.string().min(1), column: z.string().min(1) })
     .optional(),
   // The part of a tool in parts (the tool's `parts`) the field is drawn
-  // under, such as CATK1.6's "a" Design Specifications. A field with none
-  // is drawn after every part, such as CATK1.6's reference documents. Only
+  // under, such as "a" Design Specifications when P1.6 and P2.1 were one
+  // tool, CATK1.6. A field with none is drawn after every part. Only
   // shown; a table cell ignores it.
   part: fieldKey.optional(),
 }
@@ -126,7 +126,7 @@ const signature = z.object({
 // its 2.0 roster. "roster", the names in `column` of the project's locked
 // `tool`'s `field` table, in its order, then the project's holders of
 // `roles`, such as D4.7's people: D4.3's rostered engineers and the PM.
-// "project", everyone holding any role on the project, such as CATK1.1's
+// "project", everyone holding any role on the project, such as P1.1's
 // approvers.
 const peopleSource = z.discriminatedUnion("from", [
   z.strictObject({ from: z.literal("project") }),
@@ -234,7 +234,7 @@ const staticList = z.object({
 // own drawing (lib/diagrams.ts).
 const diagramBase = { ...cellBase, type: z.literal("diagram") }
 
-// A "transformation" diagram, such as CATK2.1's, puts the `process` text in
+// A "transformation" diagram, such as P3a.1's, puts the `process` text in
 // a box, each row of the `inputs` table on its left and of the `outputs`
 // table on its right, as "Operand (Type)" from their `operand` and `type`
 // columns, and each column of the `operators` table above it, headed by the
@@ -250,7 +250,7 @@ const transformationDiagram = z.object({
   }),
 })
 
-// An "operationsFlow" diagram, such as CATK2.2's, draws one box per row of
+// An "operationsFlow" diagram, such as P3a.2's, draws one box per row of
 // the `stages` table, "SID Stage" with its operators, and an arrow from each
 // row to the row its `downstream` column picks. The table has a numbered
 // column, a `stage` text, an `operators` select and `upstream` and
@@ -363,8 +363,8 @@ const previewColumn = z.object({
 // A required column must be answered in every row, but only at submit.
 // `numbered` makes a column the app numbers itself, "<numbered>.<row>", such
 // as 2.1, 2.2 for an SN column, or, as `true`, by the row alone, 1, 2, 3,
-// such as CATK1.1's assumptions, or by the row alone after a prefix and
-// padded to `digits`, such as CATK1.3's LP-001, LP-002: never typed and
+// such as P1.1's assumptions, or by the row alone after a prefix and
+// padded to `digits`, such as P1.3's LP-001, LP-002: never typed and
 // never stored. `startsAs` is
 // the option a select column starts on in each new row, such as "Active".
 const columnRequired = {
@@ -395,7 +395,7 @@ const columnRequired = {
     })
     .optional(),
   // Needed at submit in every row but one whose `column` holds `is`, read
-  // trimmed and in any case, such as CATK1.4's Type, which a requirement
+  // trimmed and in any case, such as P1.4's Type, which a requirement
   // written as "N/A" does without.
   requiredUnless: z
     .strictObject({ column: fieldKey, is: z.string().min(1) })
@@ -409,10 +409,10 @@ const columnRequired = {
   // Friday, from the row's `weekdaysFrom` date column to its `to` date
   // column, both counted, such as D4.8's Allocated Working Days. Or the
   // calendar days from the row's `daysFrom` date column to its `to` date
-  // column, the end minus the start, such as CATK1.7's Duration (Days). Or
+  // column, the end minus the start, such as P2.2's Duration (Days). Or
   // the row's `difference` column less its `less` column, a system text
   // column empty unless both read as numbers, a trailing % allowed, such as
-  // CATK1.7's Variance (lib/computed-columns.ts).
+  // P2.2's Variance (lib/computed-columns.ts).
   computed: z
     .union([
       z.strictObject({ times: fieldKey, by: fieldKey }),
@@ -437,7 +437,7 @@ const columnRequired = {
   // A date cell that follows the `column` date of a row of another table
   // of the same record, `table`, until the person picks a date of their
   // own: the row whose `match` column holds what this row's `by` column
-  // holds, or what `map` maps it to, such as CATK1.7's task dates following
+  // holds, or what `map` maps it to, such as P2.2's task dates following
   // the phase plan by the task's Linked Tool, or a milestone's Due Date
   // following the end of its gate's phase (G1 to CATK1).
   followsRowOf: z
@@ -450,7 +450,7 @@ const columnRequired = {
     })
     .optional(),
   // At submit, a date cell must be on or after the row's `notBefore` date,
-  // such as CATK1.7's phase ending on or after it starts.
+  // such as P2.2's phase ending on or after it starts.
   notBefore: fieldKey.optional(),
   // The options a select column offers in each fixed row, in order, each
   // some of the column's `options`, such as T3.D4.8a's Ready or Missing for
@@ -473,7 +473,7 @@ const columnRequired = {
 
 // One table a select column's options are read from, among several: each
 // row is named by its ID `column`, which may be the table's numbered column,
-// such as CATK1.4's SR-005, and its `describedBy` text, such as its
+// such as P1.4's SR-005, and its `describedBy` text, such as its
 // statement, as "SR-005: The system shall…". The cell stores the ID alone.
 // A row whose description is empty or "N/A" is left out.
 const describedSource = z.strictObject({
@@ -493,9 +493,9 @@ const column = z.discriminatedUnion("type", [
     // The options are the rows of another tool's table, each named by its
     // `column` alone, read from the project's locked record of `tool` each
     // time the record is shown, instead of `options`, which stays empty,
-    // such as CATK1.3's Source from CATK1.2's life phases. Or the rows of
+    // such as P1.3's Source from P1.2's life phases. Or the rows of
     // several tools' tables, each named by its ID and description, such as
-    // CATK1.6's Source Requirement from CATK1.3, CATK1.4 and CATK1.5; a
+    // P1.6's Source Requirement from P1.3, P1.4 and P1.5; a
     // picked ID then opens its tool as a PDF. Submitting checks each pick
     // against the project's rows (server/records/options-from.ts).
     optionsFrom: z
@@ -512,10 +512,10 @@ const column = z.discriminatedUnion("type", [
     // "SR-005, ER-006" (lib/multi-pick.ts).
     multiple: z.boolean().optional(),
     // The options are the select's own, then every other row of the same
-    // table named by `prefix` and its place, such as CATK1.7's Dependency:
+    // table named by `prefix` and its place, such as P2.2's Dependency:
     // "None", "Task 1", "Task 2" (lib/row-options.ts).
     // The prefix may be empty, so a row is named by its place alone, such as
-    // CATK2.2's Upstream and Downstream: "-", "1", "2".
+    // P3a.2's Upstream and Downstream: "-", "1", "2".
     optionsFromRows: z.strictObject({ prefix: z.string() }).optional(),
   }),
   checklist.extend(columnRequired),
@@ -570,20 +570,20 @@ const table = z
       .optional(),
     optionalRows: distinctTexts.optional(),
     // The table holds its fixed rows and no others: no Add row, such as
-    // CATK1.6's eight P2 steps.
+    // P2.1's eight P2 steps.
     onlyFixedRows: z.boolean().optional(),
     // A short note shown under a fixed or locked row's label, such as
     // "Material" under "M". Only shown; never stored.
     rowNotes: z.record(z.string().min(1), z.string().min(1)).optional(),
     // With a number, the table opens on that many empty rows, such as
-    // CATK1.7's five tasks.
+    // P2.2's five tasks.
     startsWithRow: z.union([z.boolean(), z.number().int().min(1)]).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
     readOnly: z.boolean().optional(),
     // Sits beside the table just before it on a wide screen, and under it on
-    // a narrow one, such as CATK1.3's two requirement guides.
+    // a narrow one, such as P1.3's two requirement guides.
     beside: z.boolean().optional(),
     // A row with nothing written in it is passed by at submit, so only the
     // rows with a value need their required columns; a required table then
@@ -591,8 +591,8 @@ const table = z
     blankRowsIgnored: z.boolean().optional(),
     // Every row of another tool's table must be picked in this table's
     // select `column` by at least one row before the record can be
-    // submitted, such as each of CATK1.2's life phases being the source of
-    // a CATK1.3 requirement: `allOf` names the rows by the `column` of the
+    // submitted, such as each of P1.2's life phases being the source of
+    // a P1.3 requirement: `allOf` names the rows by the `column` of the
     // project's locked `field` of `tool`. The refusal names each row not
     // picked, after `message`.
     covers: z
@@ -1677,11 +1677,11 @@ const toolDefinition = z
     // of `reviewWhen`, written as `submitWhen`'s.
     reviewFields: z.array(fieldKey).min(1).optional(),
     // The approver's select `field`, one of `reviewFields`, decides the
-    // outcome in place of a signature, such as CATK1.6's Overall Decision:
+    // outcome in place of a signature, such as P2.1's Overall Decision:
     // Approve needs it at `approve` and every review answer; Send back needs
     // it at any other option, every review answer and the `reason` field,
     // also one of `reviewFields`, which is the reason the writer reads, such
-    // as CATK1.6's Reviewer Comments.
+    // as P2.1's Reviewer Comments.
     reviewDecides: z
       .strictObject({
         field: fieldKey,
@@ -1689,9 +1689,10 @@ const toolDefinition = z
         reason: fieldKey,
       })
       .optional(),
-    // A tool in parts, such as CATK1.6's (a) Design Specifications and (b)
-    // P2 Design Plan Strategy: one record and one Submit, each part drawn
-    // under its own title, holding the fields that name it (`part`).
+    // A tool in parts, such as CATK1.6 was before P2.1 became its own tool:
+    // (a) Design Specifications and (b) P2 Design Plan Strategy. One record
+    // and one Submit, each part drawn under its own title, holding the
+    // fields that name it (`part`).
     parts: z
       .array(z.strictObject({ key: fieldKey, title: z.string().min(1) }))
       .min(2)
@@ -1709,7 +1710,7 @@ const toolDefinition = z
     fields: z.array(field).min(1),
   })
   // With no signature and no decision, the approver answers their fields and
-  // presses Approve or Send back, such as CATK2.1's Review Comments.
+  // presses Approve or Send back, such as P3a.1's Review Comments.
   .refine(
     (value) =>
       !value.reviewFields ||

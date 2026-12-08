@@ -5,7 +5,7 @@ import { serialOf } from "@/lib/fixed-rows"
 import { picksOf } from "@/lib/multi-pick"
 import type { DiagramField, Field, FormValues } from "@/lib/tool-definition"
 
-// What a transformation diagram shows, such as CATK2.1's: the process in the
+// What a transformation diagram shows, such as P3a.1's: the process in the
 // middle, the operands going in and coming out, each as "Operand (Type)",
 // and each operator group with its entries. A group with no entries still
 // shows its heading.
@@ -29,7 +29,7 @@ export type FlowStage = {
   ends: boolean
 }
 
-// What an operations flow shows, such as CATK2.2's: one box per stage, in
+// What an operations flow shows, such as P3a.2's: one box per stage, in
 // the table's order, each with an arrow to its downstream stage.
 export type OperationsFlowDrawing = {
   kind: "operationsFlow"

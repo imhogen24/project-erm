@@ -328,6 +328,18 @@ describe("the records", () => {
             submitted[field.key] = record.payload[field.key]
           }
 
+          // So is a review row's, such as P2.1's Decision: the table is
+          // checked as written.
+          if (
+            field.type === "table" &&
+            field.columns.some(
+              (column) =>
+                column.type === "select" && column.options.includes("Approved")
+            )
+          ) {
+            submitted[field.key] = structuredClone(record.payload[field.key])
+          }
+
           if (
             field.systemFilled ||
             field.inherited ||
@@ -416,7 +428,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the CATK2.1 and CATK2.2 waiting for them, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the P3a.1 and P3a.2 waiting for them, with an unread note for it", async () => {
     await seed(url)
 
     const { rows } = await database.pool.query<{
@@ -432,9 +444,9 @@ describe("what the PMs see", () => {
 
     expect(rows).toEqual([
       { email: loginFor("FO"), kind: "approval_needed" },
-      // CATK2.1, submitted with the sample's diagram and waiting for the HE.
+      // P3a.1, submitted with the sample's diagram and waiting for the HE.
       { email: loginFor("HE"), kind: "approval_needed" },
-      // CATK2.2, submitted with the sample's seven stages, waiting for the HE.
+      // P3a.2, submitted with the sample's seven stages, waiting for the HE.
       { email: loginFor("HE"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },

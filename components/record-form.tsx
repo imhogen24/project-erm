@@ -147,7 +147,7 @@ export function RecordForm({
   const [pending, startTransition] = useTransition()
   const [sendingBack, setSendingBack] = useState(false)
 
-  // A review decided by a select, such as CATK1.6's Overall Decision, offers
+  // A review decided by a select, such as P2.1's Overall Decision, offers
   // Approve on its approving answer and Send back on any other, as it is
   // picked; Send back gives the approver's own reason field.
   const decides = tool.reviewDecides

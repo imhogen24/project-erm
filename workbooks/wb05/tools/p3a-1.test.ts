@@ -26,13 +26,13 @@ import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
-import { catk17 } from "./catk1-7"
-import { catk21, operandTypes, operatorGroups } from "./catk2-1"
-import { catk22 } from "./catk2-2"
+import { p22 } from "./p2-2"
+import { p3a1, operandTypes, operatorGroups } from "./p3a-1"
+import { p3a2 } from "./p3a-2"
 
 const database = createTestDatabase()
 
-for (const tool of [catk17, catk21, catk22]) {
+for (const tool of [p22, p3a1, p3a2]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }
@@ -43,12 +43,12 @@ const before = {
   wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
   wb03: ["D3.10"],
   wb04: ["D4.8"],
-  wb05: ["CATK1.1", "CATK1.2", "CATK1.3", "CATK1.4", "CATK1.5", "CATK1.6"],
+  wb05: ["P1.1", "P1.2", "P1.3", "P1.4", "P1.5", "P1.6", "P2.1"],
 }
 
 registerTestTools(before)
 
-// Workbook 5 keeps its real order, so CATK2.1 waits for CATK1.7.
+// Workbook 5 keeps its real order, so P3a.1 waits for P2.2.
 loadUnorderedWorkflow({
   wb01: before.wb01,
   wb02: before.wb02,
@@ -109,7 +109,7 @@ async function addRecord(toolId: string, payload: JsonObject = {}) {
   )
 }
 
-// Everything before CATK2.1, with CATK1.7 locked unless `withPlan` is false.
+// Everything before P3a.1, with P2.2 locked unless `withPlan` is false.
 async function unblocked(withPlan = true) {
   for (const toolId of [
     "D1.14",
@@ -129,18 +129,18 @@ async function unblocked(withPlan = true) {
   await addRecord("D3.10", { authorized: "Yes" })
 
   if (withPlan) {
-    await addRecord("CATK1.7")
+    await addRecord("P2.2")
   }
 }
 
 async function openDiagram() {
   return (await availableTools(database, projectId)).filter(
-    (each) => each.toolId === "CATK2.1"
+    (each) => each.toolId === "P3a.1"
   )
 }
 
 function field(key: string) {
-  const found = catk21.fields.find((each) => each.key === key)
+  const found = p3a1.fields.find((each) => each.key === key)
 
   if (!found) {
     throw new Error(`${key} is not a field`)
@@ -195,7 +195,7 @@ function ready() {
 async function draft(values: JsonObject = ready()) {
   return saveDraft(database, le, {
     projectId,
-    toolId: "CATK2.1",
+    toolId: "P3a.1",
     cycle: 1,
     values,
   })
@@ -234,14 +234,14 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-describe("CATK2.1 transformation process diagram", () => {
-  it("opens on Tier 1 once CATK1.7 locks, and never on Tier 3", async () => {
+describe("P3a.1 transformation process diagram", () => {
+  it("opens on Tier 1 once P2.2 locks, and never on Tier 3", async () => {
     projectId = await addProject()
     await unblocked(false)
 
     expect(await openDiagram()).toEqual([])
 
-    await addRecord("CATK1.7")
+    await addRecord("P2.2")
 
     expect(await openDiagram()).toHaveLength(1)
 
@@ -252,8 +252,8 @@ describe("CATK2.1 transformation process diagram", () => {
   })
 
   it("lets the LE write it, the HE approve it, the client, PM, AE and CR read it, and no one else", async () => {
-    expect(await can(database, le, projectId, "CATK2.1", "write")).toBe(true)
-    expect(await can(database, he, projectId, "CATK2.1", "approve")).toBe(true)
+    expect(await can(database, le, projectId, "P3a.1", "write")).toBe(true)
+    expect(await can(database, he, projectId, "P3a.1", "approve")).toBe(true)
 
     for (const [name, role] of [
       ["Akosua Client", "Client"],
@@ -263,10 +263,8 @@ describe("CATK2.1 transformation process diagram", () => {
     ] as const) {
       const reader = await addPerson(name, [role])
 
-      expect(await can(database, reader, projectId, "CATK2.1", "read")).toBe(
-        true
-      )
-      expect(await can(database, reader, projectId, "CATK2.1", "write")).toBe(
+      expect(await can(database, reader, projectId, "P3a.1", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P3a.1", "write")).toBe(
         false
       )
     }
@@ -277,7 +275,7 @@ describe("CATK2.1 transformation process diagram", () => {
     ] as const) {
       const outsider = await addPerson(name, [role])
 
-      expect(await can(database, outsider, projectId, "CATK2.1", "read")).toBe(
+      expect(await can(database, outsider, projectId, "P3a.1", "read")).toBe(
         false
       )
     }
@@ -306,7 +304,7 @@ describe("CATK2.1 transformation process diagram", () => {
   })
 
   it("draws the sample's diagram from what the LE types", () => {
-    expect(drawingOf(catk21.fields, diagram(), ready())).toEqual({
+    expect(drawingOf(p3a1.fields, diagram(), ready())).toEqual({
       kind: "transformation",
       process: "Transform Fresh Meat into slices of Meat",
       inputs: ["Fresh Meat (M)", "Electricity (E)"],
@@ -322,7 +320,7 @@ describe("CATK2.1 transformation process diagram", () => {
   })
 
   it("draws an empty record with every operator heading and no operands", () => {
-    const drawing = drawingOf(catk21.fields, diagram(), {})
+    const drawing = drawingOf(p3a1.fields, diagram(), {})
 
     if (drawing.kind !== "transformation") {
       throw new Error("not a transformation diagram")
@@ -337,12 +335,12 @@ describe("CATK2.1 transformation process diagram", () => {
   })
 
   it("puts the diagram in the tool's PDF", () => {
-    const sections = sectionsOf(catk21, ready())
+    const sections = sectionsOf(p3a1, ready())
 
     expect(sections).toContainEqual({
       kind: "diagram",
       title: "P3a — Establish the Transformation Process Diagram",
-      drawing: drawingOf(catk21.fields, diagram(), ready()),
+      drawing: drawingOf(p3a1.fields, diagram(), ready()),
     })
   })
 
@@ -398,7 +396,7 @@ describe("CATK2.1 transformation process diagram", () => {
 
     const reviewed = await saveDraft(database, he, {
       projectId,
-      toolId: "CATK2.1",
+      toolId: "P3a.1",
       cycle: 1,
       values: { ...ready(), reviewComments: "Add water as an input" },
       expectedUpdatedAt: shown.updatedAt,

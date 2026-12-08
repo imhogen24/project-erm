@@ -144,7 +144,7 @@ type TableField = Extract<Field, { type: "table" }>
 type RowSource = { tool: string; field: string; column: string }
 
 // Each non-empty value of `column` in the project's locked `field` of
-// `tool`, in its order, once each, such as CATK1.2's life phases.
+// `tool`, in its order, once each, such as P1.2's life phases.
 export async function namedRows(
   database: Reader,
   projectId: string,
@@ -163,7 +163,7 @@ export async function namedRows(
 // Each row of several tools' tables, in their order, as an option named by
 // its ID and description, such as "SR-005: The system shall…", with the tool
 // it came from. The ID is the row's `column`, or its number when that column
-// is numbered, such as CATK1.4's SR-005. A row described as nothing or "N/A"
+// is numbered, such as P1.4's SR-005. A row described as nothing or "N/A"
 // is left out.
 export async function describedRows(
   database: Reader,
@@ -344,8 +344,8 @@ export async function unmetOptionsFrom(
 }
 
 // The PDF preview of each option a table column reads from several tools'
-// rows, by `pickPreviewKey`: the tool the row came from, such as CATK1.4 for
-// CATK1.6's SR-005, so a picked ID opens it.
+// rows, by `pickPreviewKey`: the tool the row came from, such as P1.4 for
+// P1.6's SR-005, so a picked ID opens it.
 export async function pickPreviewSources(
   database: Reader,
   projectId: string,

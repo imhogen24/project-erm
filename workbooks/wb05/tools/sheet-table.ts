@@ -1,4 +1,4 @@
-// A read-only table shown exactly as the sheet writes it, such as the CATK
+// A read-only table shown exactly as the sheet writes it, such as the WB05
 // tools' guides and control checkpoints. `beside` draws it next to the table
 // before it on a wide screen.
 export function sheetTable(

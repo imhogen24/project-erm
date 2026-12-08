@@ -104,14 +104,14 @@ const progress = ["Pending", "In Progress", "Completed"]
 const levels = ["Low", "Medium", "High"]
 
 // The design execution plan, the seventh tool of Workbook 5, on Tier 1
-// only, opened once CATK1.6 locks. The LE plans the design phases with
+// only, opened once P1.6 locks. The LE plans the design phases with
 // their dates and owners, the tasks, each starting on its linked phase's
 // dates, the milestones, each due when its gate's phase ends, the
 // resources, risks, performance targets, meetings and changes, and who is
 // responsible for each control checkpoint, then submits. The HE approves
 // it, which locks it, or sends it back.
-export const catk17 = defineTool({
-  id: "CATK1.7",
+export const p22 = defineTool({
+  id: "P2.2",
   name: "Design Execution Plan",
   workbook: "wb05",
   tier: 1,

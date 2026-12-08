@@ -62,7 +62,7 @@ function Entries({
   )
 }
 
-// A transformation diagram, such as CATK2.1's: the operator groups above
+// A transformation diagram, such as P3a.1's: the operator groups above
 // the process box, each with an arrow down into it, the input operands on
 // its left with an arrow in, and the output operands on its right with an
 // arrow out. On a phone it stacks: operators, inputs, process, outputs.
@@ -117,7 +117,7 @@ function TransformationDiagram({
   )
 }
 
-// An operations flow, such as CATK2.2's: one box per stage in the table's
+// An operations flow, such as P3a.2's: one box per stage in the table's
 // order, "SID Stage" over its operators, with an arrow to the next box when
 // the stage leads to it. On a phone the boxes stack top to bottom; wider,
 // they run left to right and wrap.

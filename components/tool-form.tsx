@@ -170,7 +170,7 @@ function sectionsOf(fields: ToolField[]): Section[] {
   return sections
 }
 
-// A tool in parts (`parts`, such as CATK1.6's a and b) draws each part's
+// A tool in parts (`parts`, as CATK1.6's a and b were) draws each part's
 // sections under its title, in the order the fields come; sections of no
 // part, such as the reference documents, are drawn as they are.
 function partsOf(
@@ -470,7 +470,7 @@ export function ToolForm({
     disabled: peopleSources.length === 0,
   })
 
-  // The fields a diagram is drawn from, such as CATK2.1's operands, so it
+  // The fields a diagram is drawn from, such as P3a.1's operands, so it
   // is drawn again as they are typed.
   const drawnFrom = tool.fields.flatMap((field) =>
     field.type === "diagram" ? Object.values(field.from) : []
@@ -596,7 +596,7 @@ export function ToolForm({
     ),
   ]
 
-  // The other tables a row's date follows, such as CATK1.7's phase plan
+  // The other tables a row's date follows, such as P2.2's phase plan
   // for its tasks, are watched with them.
   const lookedUpTables = [
     ...new Set(
@@ -957,7 +957,7 @@ export function ToolForm({
 
   // A section whose fields each name their `inRow`: one row per `row`, the
   // row's label first, then each field under its `column` heading, such as
-  // CATK1.1's approvals. Narrow, each row stacks with its own labels.
+  // P1.1's approvals. Narrow, each row stacks with its own labels.
   function rowGrid(fields: ToolField[], heading: string) {
     const columns = [
       ...new Set(fields.map((field) => field.inRow?.column ?? "")),

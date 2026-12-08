@@ -24,18 +24,18 @@ const lifePhase = {
   required: true,
 } as const
 
-// A column the LE types in, filled before CATK1.2 can be submitted.
+// A column the LE types in, filled before P1.2 can be submitted.
 function typed(key: string, label: string) {
   return { key, label, type: "text", required: true } as const
 }
 
 // The life phase analysis, the second tool of Workbook 5, on Tier 1 only,
-// opened once CATK1.1 locks. The LE fills in both tables, each starting on
+// opened once P1.1 locks. The LE fills in both tables, each starting on
 // the ten life phases, which stay, with any phases the LE adds after them,
 // and submits once every cell but Notes is filled. The HE approves it, which
 // locks it, or sends it back.
-export const catk12 = defineTool({
-  id: "CATK1.2",
+export const p12 = defineTool({
+  id: "P1.2",
   name: "Life Phase Analysis",
   workbook: "wb05",
   tier: 1,
@@ -99,7 +99,7 @@ export const catk12 = defineTool({
           "Interactions and risks must be identified",
           "Technical Lead",
         ],
-        ["Approval", "Must be reviewed before CATK1.3", "Program Lead"],
+        ["Approval", "Must be reviewed before P1.3", "Program Lead"],
       ].map(([controlPoint, requirement, responsible]) => ({
         controlPoint: controlPoint!,
         requirement: requirement!,

@@ -142,7 +142,7 @@ export const permissionMatrix = {
     CR: "RO",
   },
   "D4.8": { PM: "RA", LE: "RO", HE: "RW", CR: "RO" },
-  "CATK1.1": {
+  "P1.1": {
     Client: "RO",
     PM: "RA",
     LE: "RW",
@@ -151,7 +151,7 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
-  "CATK1.2": {
+  "P1.2": {
     Client: "RO",
     PM: "RO",
     LE: "RW",
@@ -160,7 +160,7 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
-  "CATK1.3": {
+  "P1.3": {
     Client: "RO",
     PM: "RO",
     LE: "RW",
@@ -169,7 +169,7 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
-  "CATK1.4": {
+  "P1.4": {
     Client: "RO",
     PM: "RO",
     LE: "RW",
@@ -178,7 +178,7 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
-  "CATK1.5": {
+  "P1.5": {
     Client: "RO",
     PM: "RO",
     LE: "RW",
@@ -187,7 +187,7 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
-  "CATK1.6": {
+  "P1.6": {
     Client: "RO",
     PM: "RO",
     LE: "RW",
@@ -196,13 +196,14 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
-  "CATK1.7": {
+  "P2.1": { PM: "RO", LE: "RW", HE: "RA", CR: "RO" },
+  "P2.2": {
     PM: "RO",
     LE: "RW",
     HE: "RA",
     CR: "RO",
   },
-  "CATK2.1": {
+  "P3a.1": {
     Client: "RO",
     PM: "RO",
     LE: "RW",
@@ -210,7 +211,7 @@ export const permissionMatrix = {
     HE: "RA",
     CR: "RO",
   },
-  "CATK2.2": { LE: "RW", AE: "RO", HE: "RA", CR: "RO" },
+  "P3a.2": { LE: "RW", AE: "RO", HE: "RA", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

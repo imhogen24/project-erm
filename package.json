@@ -28,6 +28,7 @@
   "dependencies": {
     "@dotenvx/dotenvx": "^2.33.0",
     "@dotenvx/next-env": "^2.4.3",
+    "@excalidraw/excalidraw": "^0.18.1",
     "@hookform/resolvers": "^6.0.0",
     "@phosphor-icons/react": "^2.1.10",
     "@react-pdf/renderer": "^4.9.0",

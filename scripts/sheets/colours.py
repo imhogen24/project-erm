@@ -10,6 +10,7 @@ HEX = {
     "ORANGE": "F9CB9C",
     "CYAN": "A2C4C9",
     "MAGENTA": "D5A6BD",
+    "BLUE": "4285F4",
 }
 
 # Fills found in existing sheets, mapped back to a colour name when reading.
@@ -22,6 +23,7 @@ READ = {
     "FFF9CB9C": "ORANGE", "FFF6B26B": "ORANGE",
     "FFA2C4C9": "CYAN",
     "FFD5A6BD": "MAGENTA",
+    "FF4285F4": "BLUE",
 }
 RED_BORDERS = ("FFFF0000", "FFE06666", "FFCC0000")
 EMPTY = ("FFFFFFFF", "00000000")

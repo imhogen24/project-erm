@@ -32,11 +32,12 @@ import { p21, planSteps, reviewAreas } from "./p2-1"
 import { p22 } from "./p2-2"
 import { p3a1 } from "./p3a-1"
 import { p3a2 } from "./p3a-2"
+import { p3a3 } from "./p3a-3"
 
 const database = createTestDatabase()
 
 // P1.3 to P3a.2, which Workbook 5's map names up to and after P2.1.
-for (const tool of [p13, p14, p15, p16, p21, p22, p3a1, p3a2]) {
+for (const tool of [p13, p14, p15, p16, p21, p22, p3a1, p3a2, p3a3]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }

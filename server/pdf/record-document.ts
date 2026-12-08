@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { drawingOf, type Drawing } from "@/lib/diagrams"
+import { drawingOfValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { fixedValue, rowNumber, startingFixedRows } from "@/lib/fixed-rows"
 import { fillText, type Fills } from "@/lib/placeholders"
@@ -33,6 +34,10 @@ export type Section =
   | { kind: "list"; title: string; items: string[] }
   // A diagram the app draws from the record, such as P3a.1's.
   | { kind: "diagram"; title: string; drawing: Drawing }
+  // A canvas drawn by hand, such as P3a.3's: its picture's upload ID, or
+  // nothing while the canvas is empty. `png` is the picture's bytes, once
+  // read for drawing (recordContent in server/pdf/record-pdf.tsx).
+  | { kind: "drawing"; title: string; image?: string; png?: Buffer }
 
 // A saved answer is JSON; a missing one reads as undefined.
 type Answer = JsonValue | undefined
@@ -301,6 +306,7 @@ const groupTypes = new Set([
   "instruction",
   "staticList",
   "diagram",
+  "drawing",
 ])
 
 type Run = { title?: string; fields: Field[] }
@@ -370,6 +376,16 @@ export function sectionsOf(
   const firstRun = parts.findIndex((part) => "fields" in part)
 
   return parts.map((part, index): Section => {
+    if (!("fields" in part) && part.type === "drawing") {
+      const image = drawingOfValue(values[part.key])?.image
+
+      return {
+        kind: "drawing",
+        title: part.label,
+        image: image ? fileIdOf(image) : undefined,
+      }
+    }
+
     if (!("fields" in part) && part.type === "diagram") {
       return {
         kind: "diagram",

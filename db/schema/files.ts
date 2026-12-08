@@ -11,7 +11,10 @@ import { people, projects } from "./access"
 
 // Where a file's bytes are kept. Moving storage means copying the bytes and
 // changing this column; nothing else holds the storage's own links.
-export const fileStorages = ["uploadthing"] as const
+// `seed` is the sample data's own files, kept in the app under
+// public/seed-files (server/files/storage.ts), so a seeded record can hold an
+// upload, such as P3a.3's drawing, without the storage being reached.
+export const fileStorages = ["uploadthing", "seed"] as const
 
 export const fileStorageEnum = pgEnum("file_storage", fileStorages)
 

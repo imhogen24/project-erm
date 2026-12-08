@@ -8,6 +8,7 @@ import {
   auditLog,
   changeRequests,
   counters,
+  files,
   intakeSubmissions,
   people,
   personCompanyRoles,
@@ -26,6 +27,7 @@ import {
   seededReceipt,
   projectChangeRequests,
   projectComments,
+  projectFiles,
   projectRecords,
 } from "./seed-data/records"
 import {
@@ -257,6 +259,25 @@ async function addRecords(
       return person ? [[role, person] as const] : []
     })
   )
+
+  // The files its records hold, such as P3a.3's drawing, uploaded by the
+  // LE, as the app would have them. Kept when there already.
+  const uploads = projectFiles.get(project.name) ?? []
+  const uploader = holderOf(team, "LE") ?? holderOf(team, "OM")
+
+  if (uploads.length > 0 && uploader) {
+    await database
+      .insert(files)
+      .values(
+        uploads.map((file) => ({
+          ...file,
+          storage: "seed" as const,
+          uploadedBy: uploader,
+          projectId,
+        }))
+      )
+      .onConflictDoNothing()
+  }
 
   // Records already there are kept, so running this again adds nothing. The
   // rest go in with one insert: a project has a record for each tool, and

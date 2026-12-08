@@ -261,6 +261,14 @@ const operationsFlowDiagram = z.object({
   from: z.strictObject({ stages: fieldKey }),
 })
 
+// A canvas the person draws on by hand, such as P3a.3's technical process
+// diagram: one canvas, holding images uploaded into it, a drawing, or both.
+// Its value is `{ scene, image }`, two uploaded files (`file:<id>`): the
+// canvas itself, to open again and change, and a PNG of it for the page, its
+// View and the PDF (lib/drawing-value.ts). An empty canvas holds nothing.
+// The sheet marks it in blue (#4285f4).
+const drawing = z.object({ ...cellBase, type: z.literal("drawing") })
+
 type DrawnFrom = { key: string; type: string; columns?: unknown[] }
 
 const flowColumn = z.object({ key: z.string(), type: z.string() }).loose()
@@ -1357,6 +1365,7 @@ const field = z
       transformationDiagram.extend(required),
       operationsFlowDiagram.extend(required),
     ]),
+    drawing.extend(required),
     table,
   ])
   .refine(holdsSystemOptions, { message: strangerSystemOption })
@@ -1394,12 +1403,14 @@ const field = z
   .refine(
     (value) =>
       !(
-        (value.type === "pdfPreview" || value.type === "diagram") &&
+        (value.type === "pdfPreview" ||
+          value.type === "diagram" ||
+          value.type === "drawing") &&
         (value.inherited || value.systemFilled)
       ),
     {
       message:
-        "A PDF preview or a diagram shows something, so it holds no value to fill",
+        "A PDF preview or a diagram shows something, and a drawing is drawn by hand, so none holds a value the system fills",
     }
   )
   .refine(
@@ -2444,6 +2455,8 @@ export type SignatureField = Extract<Field, { type: "signature" }>
 export type PdfPreviewField = Extract<Field, { type: "pdfPreview" }>
 
 export type DiagramField = Extract<Field, { type: "diagram" }>
+
+export type DrawingField = Extract<Field, { type: "drawing" }>
 
 export type { Column }
 

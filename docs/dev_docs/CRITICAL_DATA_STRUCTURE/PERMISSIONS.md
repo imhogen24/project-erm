@@ -102,6 +102,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P2.2 | Design Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P3a.1 | Transformation Process Diagram | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P3a.2 | Technical Operations Process | - | - | - | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P3a.3 | Technical Process Diagram | - | - | - | RW | RO | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P1.0 | Master Requirements Register | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P2.0 | Master Capacity & Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | Pr2.1 | ERM Gantt Chart (Auto) | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RO | - | |

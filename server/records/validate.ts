@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
+import { drawingValue, emptyDrawing } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { picksOf } from "@/lib/multi-pick"
 import { rowPickOptions } from "@/lib/row-options"
@@ -114,6 +115,8 @@ function cellSchema(cell: Field | Column): z.ZodType {
     case "pdfPreview":
     case "diagram":
       return z.never({ error: readOnly })
+    case "drawing":
+      return z.union([z.null(), drawingValue], { error: "Must be a drawing" })
     case "table":
       return tableSchema(cell)
   }
@@ -614,7 +617,10 @@ export function validateRecord(
           field.blankRowsIgnored &&
           countedRows(field, payload[field.key]).length === 0))
     ) {
-      errors.push({ field: field.key, message: "Required" })
+      errors.push({
+        field: field.key,
+        message: field.type === "drawing" ? emptyDrawing : "Required",
+      })
     } else if (field.type === "table") {
       errors.push(
         ...unansweredCells(field, payload[field.key]),

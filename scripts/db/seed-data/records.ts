@@ -146,6 +146,7 @@ import {
   ENGINEER_BOOKED_PROJECT,
   DIAGRAM_SUBMITTED_PROJECT,
   OPERATIONS_SUBMITTED_PROJECT,
+  DRAWING_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1365,8 +1366,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// P1.1's to P3a.2's, where it is done, the projects whose P3a.1 and
-// P3a.2 are submitted, and the project whose team is locked.
+// P1.1's to P3a.3's, where it is done, the projects whose P3a.1, P3a.2 and
+// P3a.3 are submitted, and the project whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1387,7 +1388,9 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "P3a.1") ||
     name === testProjectName("Tier_1", "P3a.2") ||
     name === DIAGRAM_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P3a.3") ||
     name === OPERATIONS_SUBMITTED_PROJECT ||
+    name === DRAWING_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1903,6 +1906,50 @@ function stageP3a2() {
   })
 }
 
+// The seeded P3a.3 drawing's two files, the sample's meat slicer process
+// drawn on the canvas, kept with the app (public/seed-files) so the seed
+// never reaches the storage.
+export type SeedFile = {
+  id: string
+  key: string
+  name: string
+  contentType: string
+  size: number
+}
+
+const drawingScene: SeedFile = {
+  id: "5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d01",
+  key: "p3a3-technical-diagram.json",
+  name: "technical-diagram.excalidraw.json",
+  contentType: "application/json",
+  size: 9951,
+}
+
+const drawingImage: SeedFile = {
+  id: "5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d02",
+  key: "p3a3-technical-diagram.png",
+  name: "technical-diagram.png",
+  contentType: "image/png",
+  size: 43345,
+}
+
+// P3a.3 as the LE submitted it: the drawing of the sample's meat slicer,
+// five stages from loading the meat to collecting the slices.
+function stageP3a3() {
+  return payloadOf({
+    diagram: {
+      scene: `file:${drawingScene.id}`,
+      image: `file:${drawingImage.id}`,
+    },
+  })
+}
+
+// The files each project's seeded records hold, put on the project before
+// its records, as an upload would be.
+export const projectFiles = new Map<string, SeedFile[]>([
+  [DRAWING_SUBMITTED_PROJECT, [drawingScene, drawingImage]],
+])
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, () => JsonObject][] = [
   ["P1.1", stageP11],
@@ -1914,22 +1961,31 @@ const designStages: [string, () => JsonObject][] = [
   ["P2.1", stageP21],
   ["P2.2", stageP22],
   ["P3a.1", stageP3a1],
+  ["P3a.2", stageP3a2],
 ]
 
 // How many of Workbook 5's tools are locked on a project where Workbook 4
 // is done: every tool before a test project's own, P1.1 to P2.2 on the
-// project whose P3a.1 is submitted, and P1.1 to P3a.1 on the project
-// whose P3a.2 is submitted. Undefined anywhere else.
+// project whose P3a.1 is submitted, P1.1 to P3a.1 on the project whose
+// P3a.2 is submitted, and P1.1 to P3a.2 on the project whose P3a.3 is
+// submitted. Undefined anywhere else.
 function designLocked(name: string) {
+  const before = (toolId: string) =>
+    designStages.findIndex(([each]) => each === toolId)
+
   if (name === DIAGRAM_SUBMITTED_PROJECT) {
-    return designStages.findIndex(([toolId]) => toolId === "P3a.1")
+    return before("P3a.1")
   }
 
   if (name === OPERATIONS_SUBMITTED_PROJECT) {
+    return before("P3a.2")
+  }
+
+  if (name === DRAWING_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "P3a.2"]
+  const tested = [...designStages.map(([toolId]) => toolId), "P3a.3"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -1950,7 +2006,9 @@ function designLocked(name: string) {
 // to P1.5 locked on P1.6's, with P1.1 to P1.6 locked on
 // P2.1's, with P1.1 to P2.1 locked on P2.2's, with P1.1 to P2.2 locked
 // on P3a.1's and on the project whose P3a.1 is submitted, and with P1.1
-// to P3a.1 locked on P3a.2's and on the project whose P3a.2 is submitted
+// to P3a.1 locked on P3a.2's and on the project whose P3a.2 is submitted,
+// and with P1.1 to P3a.2 locked on P3a.3's and on the project whose P3a.3
+// is submitted
 // (`designLocked`).
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
@@ -2063,6 +2121,16 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 100,
               payload: stageP3a2(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === DRAWING_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P3a.3",
+              state: "submitted",
+              day: 101,
+              payload: stageP3a3(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3038,6 +3106,7 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [ENGINEER_BOOKED_PROJECT, tier1Records(ENGINEER_BOOKED_PROJECT)],
   [DIAGRAM_SUBMITTED_PROJECT, tier1Records(DIAGRAM_SUBMITTED_PROJECT)],
   [OPERATIONS_SUBMITTED_PROJECT, tier1Records(OPERATIONS_SUBMITTED_PROJECT)],
+  [DRAWING_SUBMITTED_PROJECT, tier1Records(DRAWING_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

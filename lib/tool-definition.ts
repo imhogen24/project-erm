@@ -1,7 +1,10 @@
+import type { DrawingValue } from "@/lib/drawing-value"
+
 // What a component may know about a tool definition and a server check.
 export type {
   Column,
   DiagramField,
+  DrawingField,
   Field,
   FieldType,
   TableField,
@@ -22,6 +25,7 @@ export type CellValue =
 
 export type TableRow = Record<string, CellValue>
 
-export type FieldValue = CellValue | TableRow[]
+// A drawing field holds its two files (lib/drawing-value.ts).
+export type FieldValue = CellValue | TableRow[] | DrawingValue
 
 export type FormValues = Record<string, FieldValue>

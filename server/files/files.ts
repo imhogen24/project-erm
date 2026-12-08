@@ -3,12 +3,13 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { files, type JsonObject } from "@/db/schema"
+import { drawingOfValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"
 import { tools } from "@/server/tools/registry"
 
-import { storages, type Storages } from "./storage"
+import { storages, storeOf, type Storages } from "./storage"
 
 // Every refusal carries the same message, so a record a person may not read
 // looks the same as one that does not exist, and a link not on the record looks
@@ -41,6 +42,13 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
   return tool.fields.flatMap((field) => {
     if (field.type === "fileLink") {
       return linkIn(payload[field.key])
+    }
+
+    // A drawing's canvas and its picture.
+    if (field.type === "drawing") {
+      const drawing = drawingOfValue(payload[field.key])
+
+      return drawing ? [drawing.scene, drawing.image] : []
     }
 
     const rows = tableRows.safeParse(payload[field.key])
@@ -84,21 +92,17 @@ async function uploadedLink(
     throw new FileNotFoundError()
   }
 
-  return storage[file.storage].signedLink(file.key)
+  return storeOf(storage, file.storage).signedLink(file.key)
 }
 
-// The link to send a person to for a file on a record. The reference must be
-// stored on that record, compared exactly, so this never sends anyone to an
-// address the record does not hold. A file uploaded in the ERM is private and
-// gets a link that expires; a website link is public, so for those this only
-// decides what the ERM hands out.
-export async function fileLinkFor(
+// The record holding `reference`, if this person may read it. Every refusal
+// is the same FileNotFoundError.
+async function recordHolding(
   database: Database,
   actor: string,
   recordId: string,
-  reference: string,
-  storage: Storages = storages
-): Promise<string> {
+  reference: string
+) {
   if (!z.uuid().safeParse(recordId).success) {
     throw new FileNotFoundError()
   }
@@ -124,6 +128,22 @@ export async function fileLinkFor(
     throw new FileNotFoundError()
   }
 
+  return record
+}
+
+// The link to send a person to for a file on a record. The reference must be
+// stored on that record, compared exactly, so this never sends anyone to an
+// address the record does not hold. A file uploaded in the ERM is private and
+// gets a link that expires; a website link is public, so for those this only
+// decides what the ERM hands out.
+export async function fileLinkFor(
+  database: Database,
+  actor: string,
+  recordId: string,
+  reference: string,
+  storage: Storages = storages
+): Promise<string> {
+  const record = await recordHolding(database, actor, recordId, reference)
   const uploaded = fileIdOf(reference)
 
   if (uploaded) {
@@ -135,4 +155,51 @@ export async function fileLinkFor(
   }
 
   return reference
+}
+
+// The bytes of a file uploaded in the ERM to the project, such as a drawing's
+// picture for the PDF, for a caller that has already checked who may read it.
+export async function uploadedFileContent(
+  database: Database,
+  projectId: string,
+  id: string,
+  storage: Storages = storages
+): Promise<{ bytes: Buffer; contentType: string }> {
+  const [file] = await database
+    .select({
+      storage: files.storage,
+      key: files.key,
+      contentType: files.contentType,
+    })
+    .from(files)
+    .where(and(eq(files.id, id), eq(files.projectId, projectId)))
+
+  if (!file) {
+    throw new FileNotFoundError()
+  }
+
+  return {
+    bytes: await storeOf(storage, file.storage).read(file.key),
+    contentType: file.contentType,
+  }
+}
+
+// The bytes of a file uploaded in the ERM that a record holds, such as a
+// drawing's canvas to open again, read through the app so the page never
+// fetches from the storage itself. The same checks as `fileLinkFor`.
+export async function fileContentFor(
+  database: Database,
+  actor: string,
+  recordId: string,
+  reference: string,
+  storage: Storages = storages
+): Promise<{ bytes: Buffer; contentType: string }> {
+  const record = await recordHolding(database, actor, recordId, reference)
+  const uploaded = fileIdOf(reference)
+
+  if (!uploaded) {
+    throw new FileNotFoundError()
+  }
+
+  return uploadedFileContent(database, record.projectId, uploaded, storage)
 }

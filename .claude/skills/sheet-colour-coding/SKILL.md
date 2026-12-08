@@ -5,7 +5,7 @@ description: Colour-code the uncoloured tool tabs of a workbook Google Sheet in 
 
 # Sheet colour coding
 
-1. Read `docs/SHEET_COLOUR_CODES/_.md` for what each colour means.
+1. Read `docs/SHEET_COLOUR_CODES/_.md` for what each colour means, blue (`4285F4`) for a drawing canvas among them.
 2. Follow `docs/SHEET_COLOUR_CODING/_.md` step by step. It covers the Drive folders, the scripts in `scripts/sheets/`, the request format and the report.
 3. Load the `anthropic-skills:google-workspace` skill before the first Sheets edit, if it is available.
 

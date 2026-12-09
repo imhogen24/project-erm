@@ -42,12 +42,13 @@ import { p3a2 } from "./p3a-2"
 import { p3a3 } from "./p3a-3"
 import { p3b1 } from "./p3b-1"
 import { p3b2 } from "./p3b-2"
+import { p3b3 } from "./p3b-3"
 
 const database = createTestDatabase()
 
 // P3a.1 and P3a.2, which Workbook 5's map names after P2.2 and
 // P3a.1.
-for (const tool of [p16, p21, p22, p3a1, p3a2, p3a3, p3b1, p3b2]) {
+for (const tool of [p16, p21, p22, p3a1, p3a2, p3a3, p3b1, p3b2, p3b3]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)
   }

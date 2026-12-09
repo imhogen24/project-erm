@@ -22,6 +22,7 @@ import {
   DRAWING_SUBMITTED_PROJECT,
   FUNCTIONS_SUBMITTED_PROJECT,
   EVOKED_SUBMITTED_PROJECT,
+  FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -502,6 +503,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P3b.2`,
     expect: `On ${EVOKED_SUBMITTED_PROJECT}, the LE submitted P3b.2 with the sample's evoked function: EFID 1, "Hold Meat" with "Hold" in bold, Motion of Meat, mm, ±1, Linked FID "9: Feed Meat", Feed Mechanism, "Holds meat in place during cutting.". The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.2 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR can read it; anyone else, the client and PM included, does not see P3b.2. Download the PDF: the table shows the bold action word.`,
+  },
+  {
+    screen: "P3b.3 TS function structure diagram, as the LE (RDP-228)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P3b.3`,
+    expect: `On ${testProjectName("Tier_1", "P3b.3")}, where P3b.2 is locked, the P3b folder shows P3b.3 after P3b.2, open for the LE; a Tier 3 project has no P3b.3. TS Function Structure Diagram shows "Nothing drawn yet" with Open canvas. Open canvas: a full-screen window titled TS Function Structure Diagram opens on a blank canvas. Insert an image with the image tool, draw the function structure over it, and Save and close: the picture shows on the page, as wide as the box, with Edit under it. Edit reopens it with everything on it; reload the page and it stays. Change something and press Cancel: it asks "Throw away your changes?" first. There is no second canvas and no separate upload button. Review Comments cannot be typed. Submit with nothing drawn: it is refused with "Draw or add an image on the canvas". Draw and Submit: the HE is told in the app and by email, and Edit becomes View, which opens the canvas to zoom and pan only. Download the PDF: it holds the picture, fitted to the page.`,
+  },
+  {
+    screen: "P3b.3 TS function structure diagram, as the HE (RDP-228)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P3b.3`,
+    expect: `On ${FUNCTION_DIAGRAM_SUBMITTED_PROJECT}, the LE submitted P3b.3 with a sample drawing (the seed reuses the sample diagram picture, its own copy). View opens it full screen to zoom and pan, without changing it, and Close shuts it. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.3 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft, and the LE can edit the canvas again. The AE, LD and CR see the picture and View; anyone else, the client and PM included, does not see P3b.3. Download the PDF: it holds the picture.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

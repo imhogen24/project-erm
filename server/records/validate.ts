@@ -3,6 +3,8 @@ import { z } from "zod"
 import type { JsonObject } from "@/db/schema"
 import { drawingValue, emptyDrawing } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
+import { rowNumber } from "@/lib/fixed-rows"
+import { listItems, unmetListCell, type ListColumn } from "@/lib/list-cell"
 import { picksOf } from "@/lib/multi-pick"
 import { rowPickOptions } from "@/lib/row-options"
 import {
@@ -119,7 +121,28 @@ function cellSchema(cell: Field | Column): z.ZodType {
       return z.union([z.null(), drawingValue], { error: "Must be a drawing" })
     case "table":
       return tableSchema(cell)
+    case "list":
+      return listSchema(cell)
   }
+}
+
+// A list cell's items, each holding only its own parts: a text, or a
+// drawing's two files.
+function listSchema(cell: ListColumn) {
+  return z.array(
+    z.strictObject(
+      Object.fromEntries(
+        cell.fields.map((part) => [
+          part.key,
+          part.type === "drawing"
+            ? drawingValue.optional()
+            : z.string({ error: "Must be text" }).optional(),
+        ])
+      ),
+      { error: `Must be a ${cell.itemName}` }
+    ),
+    { error: `Must be a list of ${cell.itemName}s` }
+  )
 }
 
 // A system option is a valid value, but only the system may set it, so the
@@ -403,7 +426,10 @@ function countedRows(table: TableField, value: JsonObject[string]) {
 
 // At submit, a required column must be answered in every row of its table.
 function unansweredCells(table: TableField, value: JsonObject[string]) {
-  const required = table.columns.filter((column) => column.required)
+  const required = table.columns.filter(
+    (column) => column.required && column.type !== "list"
+  )
+
   const first = table.columns[0]!.key
   const optional = table.optionalRows ?? []
 
@@ -437,7 +463,32 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   const labelOf = (key: string) =>
     table.columns.find((column) => column.key === key)?.label ?? key
 
+  // A list cell, such as P4.1a's options, needs an item, and each item
+  // its required parts, each named by its label.
+  const lists = table.columns.flatMap((column) =>
+    column.type === "list" ? [column] : []
+  )
+
+  // What goes before a list item's letter: the row's `labelAfter` column,
+  // its number or its text as shown, such as its FID.
+  const afterOf = (column: ListColumn) =>
+    table.columns.find((other) => other.key === column.labelAfter)
+
   return countedRows(table, value).flatMap(({ row, index }) => [
+    ...lists.flatMap((column) =>
+      unmetListCell(
+        column,
+        listItems.parse(row[column.key]),
+        afterOf(column) &&
+          (rowNumber(afterOf(column)!, index) ??
+            z.string().catch("").parse(row[afterOf(column)!.key]))
+      ).map((message): FieldError => ({
+        field: table.key,
+        row: index,
+        column: column.key,
+        message,
+      }))
+    ),
     ...ordered
       .filter((column) => {
         const day = dayOf.parse(row[column.key])

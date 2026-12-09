@@ -34,6 +34,7 @@ import {
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
 import { drawingOfValue } from "@/lib/drawing-value"
+import { listItems, listItemsOfText } from "@/lib/list-cell"
 import { fileIdOf } from "@/lib/file-reference"
 import {
   amountFollowersOf,
@@ -224,6 +225,10 @@ const savedCell = z.union([
   z.boolean(),
   z.null(),
   z.record(z.string(), z.boolean()),
+  // A list cell's items, such as P4.1a's options (lib/list-cell.ts).
+  z
+    .array(z.record(z.string(), z.json()))
+    .transform((held) => listItems.parse(held)),
 ])
 
 const rowsSchema = z.array(z.record(z.string(), savedCell))
@@ -246,6 +251,14 @@ function rawCell(
     const drawing = drawingOfValue(value)
 
     return drawing ? JSON.stringify(drawing) : ""
+  }
+
+  // A list cell's items are held as one text while the form is open
+  // (ListCell).
+  if (cell.type === "list") {
+    const items = listItems.parse(value)
+
+    return items.length > 0 ? JSON.stringify(items) : ""
   }
 
   return value === null || value === undefined ? "" : String(value)
@@ -339,6 +352,12 @@ function toCell(
     text === ""
   ) {
     return undefined
+  }
+
+  if (cell.type === "list") {
+    const items = listItemsOfText(text)
+
+    return items.length === 0 ? undefined : items
   }
 
   const answers = flagsOf(raw)

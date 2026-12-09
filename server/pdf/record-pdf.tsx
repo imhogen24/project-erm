@@ -176,6 +176,24 @@ const styles = StyleSheet.create({
   note: { marginTop: 18, color: muted, lineHeight },
   // A drawing fitted to the page's width, never taller than most of a page.
   drawing: { width: "100%", maxHeight: 600, objectFit: "contain" },
+  // A table with a list cell, such as P4.1a's matrix: each row its heading
+  // at the left and its cards wrapping at the right.
+  cardRow: {
+    flexDirection: "row",
+    borderBottomWidth: 0.5,
+    borderColor: line,
+    paddingVertical: 6,
+  },
+  cardHead: { width: "24%", paddingRight: 8 },
+  cardList: { width: "76%", flexDirection: "row", flexWrap: "wrap" },
+  card: {
+    width: "31%",
+    marginRight: "2%",
+    marginBottom: 6,
+    backgroundColor: band,
+    padding: 4,
+  },
+  cardImage: { width: "100%", height: 80, objectFit: "contain", marginTop: 3 },
   item: { flexDirection: "row", paddingVertical: 2 },
   bullet: { width: 12, color: muted },
   itemText: { flex: 1, lineHeight },
@@ -295,6 +313,66 @@ function TableBlock({
   )
 }
 
+// A table with a list cell as on the sheet, such as P4.1a's matrix: one
+// band per row, its heading cells and notes at the left, and its items as
+// cards at the right, each its label, its name and its picture.
+function CardTableBlock({
+  section,
+}: {
+  section: Extract<Section, { kind: "cardTable" }>
+}) {
+  const size = spaced(8)
+
+  return (
+    <View>
+      {section.rows.length === 0 && <Text style={styles.text}>No rows</Text>}
+      {section.rows.map((row, rowIndex) => (
+        <View key={rowIndex} style={styles.cardRow} wrap={false}>
+          <View style={styles.cardHead}>
+            {row.heading.map((cell, index) => (
+              <Text key={index} style={size}>
+                {cell.bold && cell.text !== EMPTY ? (
+                  <BoldFirstWord text={cell.text} />
+                ) : (
+                  cell.text
+                )}
+              </Text>
+            ))}
+            {row.notes.map((note, index) => (
+              <Text key={index} style={[size, { color: muted, marginTop: 4 }]}>
+                {`${note.label}: ${note.value}`}
+              </Text>
+            ))}
+          </View>
+          <View style={styles.cardList}>
+            {row.cards.length === 0 ? (
+              <Text style={size}>{EMPTY}</Text>
+            ) : (
+              row.cards.map((card, index) => (
+                <View key={index} style={styles.card}>
+                  <Text style={[size, styles.headCell]}>{card.label}</Text>
+                  {card.lines.map((line, at) => (
+                    <Text key={at} style={size}>
+                      {line}
+                    </Text>
+                  ))}
+                  {card.png && (
+                    // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image takes no alt text
+                    <Image
+                      style={styles.cardImage}
+                      src={{ data: card.png, format: "png" }}
+                    />
+                  )}
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+      ))}
+    </View>
+  )
+}
+
 // An arrow drawn as a closed shape, pointing right or down.
 function PdfArrow({ down = false }: { down?: boolean }) {
   return down ? (
@@ -405,6 +483,7 @@ function SectionBlock({ section }: { section: Section }) {
           </View>
         ))}
       {section.kind === "table" && <TableBlock section={section} />}
+      {section.kind === "cardTable" && <CardTableBlock section={section} />}
       {section.kind === "diagram" &&
         section.drawing.kind === "transformation" && (
           <TransformationBlock drawing={section.drawing} />
@@ -611,6 +690,32 @@ async function withDrawing(
   section: Section,
   storage: Storages
 ): Promise<Section> {
+  if (section.kind === "cardTable") {
+    return {
+      ...section,
+      rows: await Promise.all(
+        section.rows.map(async (row) => ({
+          ...row,
+          cards: await Promise.all(
+            row.cards.map(async (card) =>
+              card.image
+                ? {
+                    ...card,
+                    png: await pictureOf(
+                      database,
+                      projectId,
+                      card.image,
+                      storage
+                    ),
+                  }
+                : card
+            )
+          ),
+        }))
+      ),
+    }
+  }
+
   if (section.kind !== "drawing" || !section.image) {
     return section
   }
@@ -628,6 +733,22 @@ async function withDrawing(
     console.error("A drawing could not be read for the PDF", error)
 
     return section
+  }
+}
+
+// A list item's picture for the PDF, or nothing when it cannot be read.
+async function pictureOf(
+  database: Database,
+  projectId: string,
+  id: string,
+  storage: Storages
+): Promise<Buffer | undefined> {
+  try {
+    return (await uploadedFileContent(database, projectId, id, storage)).bytes
+  } catch (error) {
+    console.error("A list item's picture could not be read for the PDF", error)
+
+    return undefined
   }
 }
 

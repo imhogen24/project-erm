@@ -6,6 +6,10 @@ import {
   EVOKED_FUNCTIONS,
   evokedFunctionRows,
 } from "@/server/design/evoked-functions"
+import {
+  MORPHOLOGICAL_MATRIX,
+  matrixRows,
+} from "@/server/design/morphological-matrix"
 import type { Field, ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 
@@ -21,7 +25,7 @@ const text = z.string().trim().catch("")
 
 // The rows each table of the tool that keeps the rows it starts on
 // (`keptRows`) starts on, built from the project's other tools, by table:
-// P3b.2's evoked functions from P3b.1.
+// P3b.2's evoked functions and P4.1a's matrix from P3b.1.
 export async function keptRowsOf(
   database: Reader,
   projectId: string,
@@ -32,6 +36,10 @@ export async function keptRowsOf(
       return new Map([
         ["evokedFunctions", await evokedFunctionRows(database, projectId)],
       ])
+    }
+
+    case MORPHOLOGICAL_MATRIX: {
+      return new Map([["matrix", await matrixRows(database, projectId)]])
     }
 
     default: {
@@ -77,7 +85,8 @@ export async function withKeptRowCounts(
 }
 
 // What stops a submit: a kept row that is gone, or one whose locked cell
-// no longer holds what the app set, each named by its row.
+// no longer holds what the app set, each named by its row, or, in a table
+// of only its kept rows (`only`), a row added after them.
 export async function unmetKeptRows(
   database: Reader,
   record: { projectId: string; toolId: string; payload: JsonObject }
@@ -92,31 +101,45 @@ export async function unmetKeptRows(
 
   return tables.flatMap((table) => {
     const written = rows.parse(record.payload[table.key])
+    const starts = kept.get(table.key) ?? []
 
-    return (kept.get(table.key) ?? []).flatMap((start, index) => {
-      const row = written[index]
+    const added: FieldError[] =
+      table.keptRows?.only && written.length > starts.length
+        ? [
+            {
+              field: table.key,
+              message: `Holds only the ${starts.length} rows it started on`,
+            },
+          ]
+        : []
 
-      if (!row) {
-        return [
-          {
-            field: table.key,
-            message: `Row ${index + 1} was started from another tool and cannot be removed`,
-          },
-        ]
-      }
+    return [
+      ...added,
+      ...starts.flatMap((start, index) => {
+        const row = written[index]
 
-      return (table.keptRows?.locked ?? []).flatMap((column) =>
-        text.parse(row[column]) === text.parse(start[column])
-          ? []
-          : [
-              {
-                field: table.key,
-                row: index,
-                column,
-                message: `Must stay ${text.parse(start[column])}`,
-              },
-            ]
-      )
-    })
+        if (!row) {
+          return [
+            {
+              field: table.key,
+              message: `Row ${index + 1} was started from another tool and cannot be removed`,
+            },
+          ]
+        }
+
+        return (table.keptRows?.locked ?? []).flatMap((column) =>
+          text.parse(row[column]) === text.parse(start[column])
+            ? []
+            : [
+                {
+                  field: table.key,
+                  row: index,
+                  column,
+                  message: `Must stay ${text.parse(start[column])}`,
+                },
+              ]
+        )
+      }),
+    ]
   })
 }

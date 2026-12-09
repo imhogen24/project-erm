@@ -46,6 +46,9 @@ type Props = {
   readOnly: boolean
   invalid?: boolean
   describedBy?: string
+  // A small canvas in a card, such as an option's picture on P4.1a: its
+  // picture a thumbnail, and its empty state about a picture.
+  compact?: boolean
   onChange: (value: DrawingValue | null) => void
 }
 
@@ -94,6 +97,7 @@ export function DrawingField({
   readOnly,
   invalid,
   describedBy,
+  compact = false,
   onChange,
 }: Props) {
   const uploads = useContext(RecordUploads)
@@ -283,11 +287,23 @@ export function DrawingField({
             <img
               src={picture}
               alt={label}
-              className="h-auto w-full object-contain"
+              className={
+                compact
+                  ? "h-32 w-full object-contain"
+                  : "h-auto w-full object-contain"
+              }
             />
           )}
           <div className="flex justify-end">
-            <Button type="button" variant="outline" onClick={openCanvas}>
+            <Button
+              type="button"
+              variant="outline"
+              size={compact ? "sm" : "default"}
+              aria-label={
+                compact ? `${editable ? "Edit" : "View"} ${label}` : undefined
+              }
+              onClick={openCanvas}
+            >
               {editable ? "Edit" : "View"}
             </Button>
           </div>
@@ -296,16 +312,30 @@ export function DrawingField({
         <EmptyState
           size="inline"
           drawing="gear"
-          title="Nothing drawn yet"
-          description="Open the canvas to draw, or to add a photo of a sketch."
+          title={compact ? "No picture yet" : "Nothing drawn yet"}
+          description={
+            compact
+              ? undefined
+              : "Open the canvas to draw, or to add a photo of a sketch."
+          }
           action={
-            <Button type="button" onClick={openCanvas}>
+            <Button
+              type="button"
+              variant={compact ? "outline" : "default"}
+              size={compact ? "sm" : "default"}
+              aria-label={compact ? `Open canvas for ${label}` : undefined}
+              onClick={openCanvas}
+            >
               Open canvas
             </Button>
           }
         />
       ) : (
-        <EmptyState size="inline" drawing="gear" title="Nothing drawn yet" />
+        <EmptyState
+          size="inline"
+          drawing="gear"
+          title={compact ? "No picture" : "Nothing drawn yet"}
+        />
       )}
       {failed && (
         <p role="alert" className="text-sm text-destructive">

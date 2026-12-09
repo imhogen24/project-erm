@@ -215,6 +215,7 @@ export const permissionMatrix = {
   "P3a.3": { LE: "RW", AE: "RO", HE: "RA", CR: "RO" },
   "P3b.1": { LE: "RW", AE: "RO", HE: "RA", CR: "RO" },
   "P3b.2": { LE: "RW", AE: "RO", HE: "RA", CR: "RO" },
+  "P3b.3": { LE: "RW", AE: "RO", LD: "RO", HE: "RA", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

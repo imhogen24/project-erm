@@ -149,6 +149,7 @@ import {
   DRAWING_SUBMITTED_PROJECT,
   FUNCTIONS_SUBMITTED_PROJECT,
   EVOKED_SUBMITTED_PROJECT,
+  FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1368,8 +1369,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// P1.1's to P3b.2's, where it is done, the projects whose P3a.1, P3a.2,
-// P3a.3, P3b.1 and P3b.2 are submitted, and the project whose team is
+// P1.1's to P3b.3's, where it is done, the projects whose P3a.1, P3a.2,
+// P3a.3, P3b.1, P3b.2 and P3b.3 are submitted, and the project whose team is
 // locked.
 function inWorkbookFour(name: string) {
   return (
@@ -1398,6 +1399,8 @@ function inWorkbookFour(name: string) {
     name === FUNCTIONS_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P3b.2") ||
     name === EVOKED_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P3b.3") ||
+    name === FUNCTION_DIAGRAM_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1927,7 +1930,9 @@ export type SeedFile = {
 // The drawing's two files as one project holds them: each project needs
 // its own copy, since a file's key is the app's alone. `copy` names the
 // copy in public/seed-files and ends its IDs.
-function drawingFiles(copy: 1 | 2 | 3 | 4 | 5): [SeedFile, SeedFile] {
+function drawingFiles(
+  copy: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+): [SeedFile, SeedFile] {
   const suffix = copy === 1 ? "" : `-${copy}`
 
   return [
@@ -1949,15 +1954,21 @@ function drawingFiles(copy: 1 | 2 | 3 | 4 | 5): [SeedFile, SeedFile] {
 }
 
 // Each project whose P3a.3 holds the drawing: the one where it is
-// submitted, and, where it is locked, P3b.1's and P3b.2's test projects and
-// the projects whose P3b.1 and P3b.2 are submitted.
+// submitted, and, where it is locked, P3b.1's to P3b.3's test projects and
+// the projects whose P3b.1, P3b.2 and P3b.3 are submitted.
 const drawings = new Map<string, [SeedFile, SeedFile]>([
   [DRAWING_SUBMITTED_PROJECT, drawingFiles(1)],
   [testProjectName("Tier_1", "P3b.1"), drawingFiles(2)],
   [FUNCTIONS_SUBMITTED_PROJECT, drawingFiles(3)],
   [testProjectName("Tier_1", "P3b.2"), drawingFiles(4)],
   [EVOKED_SUBMITTED_PROJECT, drawingFiles(5)],
+  [testProjectName("Tier_1", "P3b.3"), drawingFiles(6)],
+  [FUNCTION_DIAGRAM_SUBMITTED_PROJECT, drawingFiles(7)],
 ])
+
+// The drawing P3b.3 holds on the project whose P3b.3 is submitted: its own
+// copy, apart from that project's P3a.3 drawing.
+const functionDiagram = drawingFiles(8)
 
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
@@ -1973,7 +1984,12 @@ function stageP3a3(name: string) {
 // The files each project's seeded records hold, put on the project before
 // its records, as an upload would be.
 export const projectFiles = new Map<string, SeedFile[]>(
-  [...drawings].map(([name, files]) => [name, [...files]])
+  [...drawings].map(([name, files]) => [
+    name,
+    name === FUNCTION_DIAGRAM_SUBMITTED_PROJECT
+      ? [...files, ...functionDiagram]
+      : [...files],
+  ])
 )
 
 // P3b.1 as the LE submitted it, from the executed project sample: the meat
@@ -2168,6 +2184,16 @@ function stageP3b2() {
   })
 }
 
+// P3b.3 as the LE submitted it: a sample drawing. The seed reuses the
+// sample diagram picture, in its own copy.
+function stageP3b3() {
+  const [scene, image] = functionDiagram
+
+  return payloadOf({
+    diagram: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -2182,15 +2208,16 @@ const designStages: [string, (name: string) => JsonObject][] = [
   ["P3a.2", stageP3a2],
   ["P3a.3", stageP3a3],
   ["P3b.1", stageP3b1],
+  ["P3b.2", stageP3b2],
 ]
 
 // How many of Workbook 5's tools are locked on a project where Workbook 4
 // is done: every tool before a test project's own, P1.1 to P2.2 on the
 // project whose P3a.1 is submitted, P1.1 to P3a.1 on the project whose
 // P3a.2 is submitted, P1.1 to P3a.2 on the project whose P3a.3 is
-// submitted, P1.1 to P3a.3 on the project whose P3b.1 is submitted, and
-// P1.1 to P3b.1 on the project whose P3b.2 is submitted. Undefined
-// anywhere else.
+// submitted, P1.1 to P3a.3 on the project whose P3b.1 is submitted, P1.1
+// to P3b.1 on the project whose P3b.2 is submitted, and P1.1 to P3b.2 on
+// the project whose P3b.3 is submitted. Undefined anywhere else.
 function designLocked(name: string) {
   const before = (toolId: string) =>
     designStages.findIndex(([each]) => each === toolId)
@@ -2212,10 +2239,14 @@ function designLocked(name: string) {
   }
 
   if (name === EVOKED_SUBMITTED_PROJECT) {
+    return before("P3b.2")
+  }
+
+  if (name === FUNCTION_DIAGRAM_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "P3b.2"]
+  const tested = [...designStages.map(([toolId]) => toolId), "P3b.3"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -2382,6 +2413,16 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 103,
               payload: stageP3b2(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === FUNCTION_DIAGRAM_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P3b.3",
+              state: "submitted",
+              day: 104,
+              payload: stageP3b3(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3360,6 +3401,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [DRAWING_SUBMITTED_PROJECT, tier1Records(DRAWING_SUBMITTED_PROJECT)],
   [FUNCTIONS_SUBMITTED_PROJECT, tier1Records(FUNCTIONS_SUBMITTED_PROJECT)],
   [EVOKED_SUBMITTED_PROJECT, tier1Records(EVOKED_SUBMITTED_PROJECT)],
+  [
+    FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
+    tier1Records(FUNCTION_DIAGRAM_SUBMITTED_PROJECT),
+  ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

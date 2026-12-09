@@ -148,6 +148,7 @@ import {
   OPERATIONS_SUBMITTED_PROJECT,
   DRAWING_SUBMITTED_PROJECT,
   FUNCTIONS_SUBMITTED_PROJECT,
+  EVOKED_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1367,8 +1368,9 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// P1.1's to P3b.1's, where it is done, the projects whose P3a.1, P3a.2,
-// P3a.3 and P3b.1 are submitted, and the project whose team is locked.
+// P1.1's to P3b.2's, where it is done, the projects whose P3a.1, P3a.2,
+// P3a.3, P3b.1 and P3b.2 are submitted, and the project whose team is
+// locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1394,6 +1396,8 @@ function inWorkbookFour(name: string) {
     name === DRAWING_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P3b.1") ||
     name === FUNCTIONS_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P3b.2") ||
+    name === EVOKED_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1923,7 +1927,7 @@ export type SeedFile = {
 // The drawing's two files as one project holds them: each project needs
 // its own copy, since a file's key is the app's alone. `copy` names the
 // copy in public/seed-files and ends its IDs.
-function drawingFiles(copy: 1 | 2 | 3): [SeedFile, SeedFile] {
+function drawingFiles(copy: 1 | 2 | 3 | 4 | 5): [SeedFile, SeedFile] {
   const suffix = copy === 1 ? "" : `-${copy}`
 
   return [
@@ -1945,12 +1949,14 @@ function drawingFiles(copy: 1 | 2 | 3): [SeedFile, SeedFile] {
 }
 
 // Each project whose P3a.3 holds the drawing: the one where it is
-// submitted, and, where it is locked, P3b.1's test project and the project
-// whose P3b.1 is submitted.
+// submitted, and, where it is locked, P3b.1's and P3b.2's test projects and
+// the projects whose P3b.1 and P3b.2 are submitted.
 const drawings = new Map<string, [SeedFile, SeedFile]>([
   [DRAWING_SUBMITTED_PROJECT, drawingFiles(1)],
   [testProjectName("Tier_1", "P3b.1"), drawingFiles(2)],
   [FUNCTIONS_SUBMITTED_PROJECT, drawingFiles(3)],
+  [testProjectName("Tier_1", "P3b.2"), drawingFiles(4)],
+  [EVOKED_SUBMITTED_PROJECT, drawingFiles(5)],
 ])
 
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
@@ -1971,7 +1977,9 @@ export const projectFiles = new Map<string, SeedFile[]>(
 )
 
 // P3b.1 as the LE submitted it, from the executed project sample: the meat
-// slicer's fourteen functions, each linked to P3a.2's stages, S1 to S7.
+// slicer's fourteen functions, each linked to P3a.2's stages, S1 to S7,
+// with "Feed Meat", FID 9, evoking "Hold Meat", as the sample's P3b.2 has
+// it.
 function stageP3b1() {
   const functions: [
     string,
@@ -1992,8 +2000,6 @@ function stageP3b1() {
       "S1",
       "Carriage",
       "Holds the meat in line with the blade",
-      "Hold Meat",
-      "Holds meat in place during cutting.",
     ],
     [
       "Set Thickness",
@@ -2005,17 +2011,6 @@ function stageP3b1() {
       "Moves out to the slice thickness wanted",
     ],
     [
-      "Convert Electrical Energy",
-      "Power",
-      "W",
-      "220–240",
-      "S3",
-      "Electric Motor",
-      "Converts electricity into rotation",
-      "Cool Motor",
-      "A fan draws air over the motor windings.",
-    ],
-    [
       "Switch Power",
       "Voltage",
       "V",
@@ -2023,6 +2018,15 @@ function stageP3b1() {
       "S3",
       "Start Switch",
       "Closes the circuit to the motor",
+    ],
+    [
+      "Convert Electrical Energy",
+      "Power",
+      "W",
+      "220–240",
+      "S3",
+      "Electric Motor",
+      "Converts electricity into rotation",
     ],
     [
       "Transmit Torque",
@@ -2034,13 +2038,22 @@ function stageP3b1() {
       "Carries the motor's rotation to the blade",
     ],
     [
-      "Feed Meat",
-      "Travel",
+      "Rotate Blade",
+      "Speed",
+      "rpm",
+      "300",
+      "S5",
+      "Circular Blade",
+      "Spins to cut through the meat",
+    ],
+    [
+      "Guard Blade",
+      "Exposed edge",
       "mm",
-      "0–250",
-      "S3, S4",
-      "Linear Slide",
-      "Moves the carriage towards the blade",
+      "0",
+      "S5",
+      "Blade Guard",
+      "Covers the part of the blade not cutting",
     ],
     [
       "Guide Carriage",
@@ -2052,15 +2065,15 @@ function stageP3b1() {
       "Keep the carriage on a straight path",
     ],
     [
-      "Rotate Blade",
-      "Speed",
-      "rpm",
-      "300",
-      "S5",
-      "Circular Blade",
-      "Spins to cut through the meat",
-      "Sharpen Blade",
-      "A built-in sharpener keeps the edge keen.",
+      "Feed Meat",
+      "Travel",
+      "mm",
+      "0–250",
+      "S3, S4",
+      "Linear Slide",
+      "Moves the carriage towards the blade",
+      "Hold Meat",
+      "Holds meat in place during cutting.",
     ],
     [
       "Slice Meat",
@@ -2070,15 +2083,6 @@ function stageP3b1() {
       "S5",
       "Circular Blade",
       "Shears the meat into slices",
-    ],
-    [
-      "Guard Blade",
-      "Exposed edge",
-      "mm",
-      "0",
-      "S5",
-      "Blade Guard",
-      "Covers the part of the blade not cutting",
     ],
     [
       "Collect Slices",
@@ -2145,6 +2149,25 @@ function stageP3b1() {
   })
 }
 
+// P3b.2 as the LE submitted it, from the executed project sample: "Hold
+// Meat", the evoked function P3b.1 names on "Feed Meat", FID 9.
+function stageP3b2() {
+  return payloadOf({
+    evokedFunctions: [
+      {
+        name: "Hold Meat",
+        parameters: "Motion of Meat",
+        units: "mm",
+        quantities: "±1",
+        linkedFid: "9: Feed Meat",
+        operators: "Feed Mechanism",
+        operatorsDescription: "Holds meat in place during cutting.",
+        importantProperties: "",
+      },
+    ],
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -2158,14 +2181,16 @@ const designStages: [string, (name: string) => JsonObject][] = [
   ["P3a.1", stageP3a1],
   ["P3a.2", stageP3a2],
   ["P3a.3", stageP3a3],
+  ["P3b.1", stageP3b1],
 ]
 
 // How many of Workbook 5's tools are locked on a project where Workbook 4
 // is done: every tool before a test project's own, P1.1 to P2.2 on the
 // project whose P3a.1 is submitted, P1.1 to P3a.1 on the project whose
 // P3a.2 is submitted, P1.1 to P3a.2 on the project whose P3a.3 is
-// submitted, and P1.1 to P3a.3 on the project whose P3b.1 is submitted.
-// Undefined anywhere else.
+// submitted, P1.1 to P3a.3 on the project whose P3b.1 is submitted, and
+// P1.1 to P3b.1 on the project whose P3b.2 is submitted. Undefined
+// anywhere else.
 function designLocked(name: string) {
   const before = (toolId: string) =>
     designStages.findIndex(([each]) => each === toolId)
@@ -2183,10 +2208,14 @@ function designLocked(name: string) {
   }
 
   if (name === FUNCTIONS_SUBMITTED_PROJECT) {
+    return before("P3b.1")
+  }
+
+  if (name === EVOKED_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "P3b.1"]
+  const tested = [...designStages.map(([toolId]) => toolId), "P3b.2"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -2343,6 +2372,16 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 102,
               payload: stageP3b1(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === EVOKED_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P3b.2",
+              state: "submitted",
+              day: 103,
+              payload: stageP3b2(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3320,6 +3359,7 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [OPERATIONS_SUBMITTED_PROJECT, tier1Records(OPERATIONS_SUBMITTED_PROJECT)],
   [DRAWING_SUBMITTED_PROJECT, tier1Records(DRAWING_SUBMITTED_PROJECT)],
   [FUNCTIONS_SUBMITTED_PROJECT, tier1Records(FUNCTIONS_SUBMITTED_PROJECT)],
+  [EVOKED_SUBMITTED_PROJECT, tier1Records(EVOKED_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

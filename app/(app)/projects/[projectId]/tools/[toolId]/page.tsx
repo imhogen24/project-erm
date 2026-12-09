@@ -152,6 +152,11 @@ import {
   LIFE_PHASE_REQUIREMENTS,
   lifePhaseRequirementsStart,
 } from "@/server/design/life-phase-requirements"
+import {
+  EVOKED_FUNCTIONS,
+  evokedFunctionsStart,
+} from "@/server/design/evoked-functions"
+import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { draftingAssignmentStart } from "@/server/team/drafting-assignment"
@@ -418,6 +423,13 @@ async function startOf(
 
     case LIFE_PHASE_REQUIREMENTS: {
       const start = await lifePhaseRequirementsStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case EVOKED_FUNCTIONS: {
+      const start = await evokedFunctionsStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -1067,6 +1079,10 @@ export default async function Page({
     }
   }
 
+  // A table that keeps the rows it started on from another tool, such as
+  // P3b.2's evoked functions from P3b.1, knows how many there are.
+  sheetTool = await withKeptRowCounts(getDatabase(), projectId, sheetTool)
+
   // A select of people, such as D4.2's engineers, lists them as they are now.
   sheetTool = await withPeopleOptions(getDatabase(), sheetTool, projectId)
 
@@ -1083,7 +1099,8 @@ export default async function Page({
   // advance due. D3.1: the sheet's milestones and terms, with D2.1's
   // advance % and currency. D3.4: the cycle's milestone line from D3.1, the
   // billing address and the VAT at D3.1's tax rate. D4.7: D4.6's meeting
-  // date. P1.3: one requirement per P1.2 life phase.
+  // date. P1.3: one requirement per P1.2 life phase. P3b.2: one row per
+  // evoked function on P3b.1.
   if (!view.record && view.can.write) {
     formValues = {
       ...(await startOf(toolId, projectId, session.user, view.cycle)),

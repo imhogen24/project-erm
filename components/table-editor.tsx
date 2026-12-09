@@ -112,7 +112,18 @@ export function TableEditor({
   // those and the fixed rows of several columns.
   const labelledCount = field.lockedRows?.length ?? 0
 
-  const lockedCount = Math.max(labelledCount, field.fixedRows?.length ?? 0)
+  // Rows the table started on from another tool, such as P3b.2's evoked
+  // functions from P3b.1, stay too, and their `locked` cells read as set.
+  const keptCount = field.keptRows?.count ?? 0
+
+  const lockedCount = Math.max(
+    labelledCount,
+    field.fixedRows?.length ?? 0,
+    keptCount
+  )
+
+  const isKeptCell = (rowIndex: number, key: string) =>
+    rowIndex < keptCount && field.keptRows?.locked.includes(key) === true
 
   // A row the person added can be removed. Its Remove button sits inside the
   // last cell, so the table has no empty column at the right.
@@ -430,8 +441,11 @@ export function TableEditor({
                 (rule) => rule.row === rowIndex && rule.column === column.key
               )
 
+              const kept = isKeptCell(rowIndex, column.key)
+
               if (
                 setBySigning ||
+                kept ||
                 (isSourcedRow(rowIndex) && column.systemFilled)
               ) {
                 return (
@@ -446,8 +460,17 @@ export function TableEditor({
                     </span>
                     <span
                       id={id}
-                      className="text-base break-words text-foreground"
+                      className="flex items-start gap-2 text-base break-words text-foreground"
                     >
+                      {/* A kept row's locked cell, such as P3b.2's Linked
+                          FID on a row started from P3b.1, shows the lock
+                          a fixed cell shows. */}
+                      {kept && (
+                        <LockSimpleIcon
+                          aria-hidden
+                          className="mt-1 size-4 shrink-0 text-muted-foreground"
+                        />
+                      )}
                       {String(row[column.key] ?? "")}
                     </span>
                   </div>

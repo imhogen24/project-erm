@@ -672,6 +672,21 @@ const functionsSubmitted = tier1Stage(
   "Mill 1 tonne of paddy an hour with a destoner and polisher."
 )
 
+// A Tier 1 project whose P3b.2 the LE submitted with the executed project
+// sample's evoked function, "Hold Meat", so the HE can review it.
+export const EVOKED_SUBMITTED_PROJECT = `${DEV_PROJECT}P3b.2 Submitted (Tier 1)`
+
+const evokedSubmitted = tier1Stage(
+  EVOKED_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-15T09:00:00Z",
+  "Accra",
+  client,
+  "everyone",
+  "Small rice mill with destoner",
+  "Mill 1 tonne of paddy an hour with a destoner and polisher."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -711,6 +726,7 @@ export const projects: readonly SeedProject[] = [
   operationsSubmitted,
   drawingSubmitted,
   functionsSubmitted,
+  evokedSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

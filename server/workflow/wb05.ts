@@ -8,7 +8,8 @@ import type { WorkbookMap } from "./map"
 // specification, P2.1, the design work planning and strategy, P2.2, the
 // design execution plan, P3a.1, the transformation process diagram,
 // P3a.2, the technical operations process, P3a.3, the technical process
-// diagram the LE draws by hand, and P3b.1, the complete function structure. The sheet's tabs were numbered
+// diagram the LE draws by hand, P3b.1, the complete function structure,
+// and P3b.2, the evoked function structure. The sheet's tabs were numbered
 // CATK1.1 to CATK2.2 before; P1.6 and P2.1 were one tool, CATK1.6.
 //
 // The tools whose number has a letter before the dot sit in that letter's
@@ -36,5 +37,6 @@ export const wb05: WorkbookMap = {
     { tool: "P3a.2", folder: "P3a", after: { all: ["P3a.1"] } },
     { tool: "P3a.3", folder: "P3a", after: { all: ["P3a.2"] } },
     { tool: "P3b.1", folder: "P3b", after: { all: ["P3a.3"] } },
+    { tool: "P3b.2", folder: "P3b", after: { all: ["P3b.1"] } },
   ],
 }

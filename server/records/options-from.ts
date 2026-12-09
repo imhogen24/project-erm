@@ -267,8 +267,12 @@ async function unmetInTables(
 
       const several = cell?.type === "select" && cell.multiple === true
 
-      // Rows of several tools are picked by their ID alone.
-      const allowed = new Set(described ? options.map(idOfOption) : options)
+      // Several picks of rows named by their ID and description are held by
+      // their ID alone; one such pick holds the option as listed, such as
+      // P3b.2's Linked FID "9: Feed Meat".
+      const allowed = new Set(
+        described && several ? options.map(idOfOption) : options
+      )
 
       written.forEach((row, index) => {
         const held = text.parse(row[column]).trim()

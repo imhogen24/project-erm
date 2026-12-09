@@ -491,7 +491,9 @@ const columnRequired = {
 // One table a select column's options are read from, among several: each
 // row is named by its ID `column`, which may be the table's numbered column,
 // such as P1.4's SR-005, and its `describedBy` text, such as its
-// statement, as "SR-005: The system shall…". The cell stores the ID alone.
+// statement, as "SR-005: The system shall…". A cell of several picks
+// stores the IDs alone; a cell of one pick stores the option as listed,
+// such as P3b.2's Linked FID "9: Feed Meat".
 // A row whose description is empty or "N/A" is left out. `prefix` goes
 // before each ID, such as "S" for P3a.2's stages, numbered 1, 2, 3, so
 // P3b.1's Linked SID reads "S3: Start Machine" and stores "S3".
@@ -624,6 +626,19 @@ const table = z
           column: fieldKey,
         }),
         message: z.string().min(1),
+      })
+      .optional(),
+    // The rows the app starts the table on from another tool's rows when
+    // the record is first made, such as P3b.2's one row per evoked function
+    // named on P3b.1 (server/records/kept-rows.ts). They stay first and can
+    // be edited but not removed, and their `locked` columns keep what the
+    // app set, such as P3b.2's Linked FID. Rows the person adds follow them
+    // and can be removed. `count` is how many the project has, set by the
+    // app each time the record is shown; never written in a definition.
+    keptRows: z
+      .strictObject({
+        locked: z.array(fieldKey).min(1),
+        count: z.number().int().min(0).optional(),
       })
       .optional(),
     // A number column whose rows must add up to `value` before the record
@@ -1231,6 +1246,32 @@ const table = z
         message: "Only a table with no locked or fixed rows starts on a row",
       })
     }
+
+    if (
+      value.keptRows &&
+      (value.prefilledRows ||
+        value.lockedRows ||
+        value.fixedRows ||
+        value.rowsFrom ||
+        value.readOnly)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["keptRows"],
+        message:
+          "Only a table the person writes, with no locked, fixed or read rows, keeps the rows it starts on",
+      })
+    }
+
+    value.keptRows?.locked.forEach((key, index) => {
+      if (!value.columns.some((entry) => entry.key === key)) {
+        context.addIssue({
+          code: "custom",
+          path: ["keptRows", "locked", index],
+          message: "A kept row's locked cell is one of the table's columns",
+        })
+      }
+    })
 
     for (const key of ["prefilledRows", "lockedRows"] as const) {
       const labels = value[key]

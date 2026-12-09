@@ -21,6 +21,7 @@ import {
   OPERATIONS_SUBMITTED_PROJECT,
   DRAWING_SUBMITTED_PROJECT,
   FUNCTIONS_SUBMITTED_PROJECT,
+  EVOKED_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -488,7 +489,19 @@ export const previews: Preview[] = [
     screen: "P3b.1 complete function structure, as the HE (RDP-226)",
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P3b.1`,
-    expect: `On ${FUNCTIONS_SUBMITTED_PROJECT}, the LE submitted P3b.1 with the sample meat slicer's fourteen functions, from "Position Meat" to "Isolate Power", each name's first word in bold, "Feed Meat" linked to S3, S4, and "Position Meat" evoking "Hold Meat". The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.1 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR can read it; anyone else, the client and PM included, does not see P3b.1. Download the PDF: the table shows the bold action words.`,
+    expect: `On ${FUNCTIONS_SUBMITTED_PROJECT}, the LE submitted P3b.1 with the sample meat slicer's fourteen functions, from "Position Meat" to "Isolate Power", each name's first word in bold, "Feed Meat" linked to S3, S4 and evoking "Hold Meat". The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.1 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR can read it; anyone else, the client and PM included, does not see P3b.1. Download the PDF: the table shows the bold action words.`,
+  },
+  {
+    screen: "P3b.2 evoked function structure, as the LE (RDP-227)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P3b.2`,
+    expect: `On ${testProjectName("Tier_1", "P3b.2")}, where P3b.1 is locked, the P3b folder holds P3b.2 after P3b.1, open for the LE; a Tier 3 project has no P3b.2. Under "P3.2 — Evoked Functions and Properties" the Evoked Functions table starts on one row from P3b.1: EFID 1, "Hold Meat" with "Hold" in bold, Linked FID "9: Feed Meat" with a lock, and Operators Description "Holds meat in place during cutting.". The name and description can be changed; the row has no Remove and its Linked FID cannot be changed. Fill in Parameters "Motion of Meat", Units "mm", Quantities "±1" and Operators "Feed Mechanism". Add a row: EFID 2, its Linked FID lists P3b.1's fourteen functions, "1: Position Meat" to "14: Isolate Power", and it can be removed. Leave a needed cell of the added row empty and Submit: it is refused, with "Required" under that row's cell. Important Properties may stay empty. Review Comments cannot be typed. Fill every row and Submit: the HE is told in the app and by email. Download the PDF: the table shows each name's first word in bold.`,
+  },
+  {
+    screen: "P3b.2 evoked function structure, as the HE (RDP-227)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P3b.2`,
+    expect: `On ${EVOKED_SUBMITTED_PROJECT}, the LE submitted P3b.2 with the sample's evoked function: EFID 1, "Hold Meat" with "Hold" in bold, Motion of Meat, mm, ±1, Linked FID "9: Feed Meat", Feed Mechanism, "Holds meat in place during cutting.". The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.2 reads Locked. Or Send back with a reason: it goes back to the LE as a draft. The AE and CR can read it; anyone else, the client and PM included, does not see P3b.2. Download the PDF: the table shows the bold action word.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

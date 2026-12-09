@@ -79,6 +79,7 @@ import { heldIssued, issuedValues } from "./issued"
 import { datedKeys, datedOnSave } from "./dated-on-save"
 import { figuresOnLock } from "./figures-on-lock"
 import { announceWorkResumed } from "./work-resumed"
+import { unmetKeptRows } from "./kept-rows"
 import { unmetOptionsFrom } from "./options-from"
 import {
   approvingTurn,
@@ -532,10 +533,12 @@ async function move(
     }
 
     // A pick from another tool's table must still be one of its rows, and
-    // not one another record already holds.
+    // not one another record already holds. A row the table started on
+    // from another tool stays, with its locked cells as the app set them.
     const errors = [
       ...worked.errors,
       ...(await unmetOptionsFrom(transaction, current)),
+      ...(await unmetKeptRows(transaction, current)),
     ]
 
     if (errors.length > 0) {

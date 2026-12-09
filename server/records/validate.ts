@@ -415,6 +415,10 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   // for every requirement not written as "N/A".
   const unless = table.columns.filter((column) => column.requiredUnless)
 
+  // A column needed in a row where another is answered, such as an evoked
+  // function's description once the function is written.
+  const paired = table.columns.filter((column) => column.requiredWith)
+
   // A cell's text, read trimmed and in any case; anything else reads as "".
   const textOf = z
     .string()
@@ -482,6 +486,18 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         row: index,
         column: column.key,
         message: "Required",
+      })),
+    ...paired
+      .filter(
+        (column) =>
+          !blank.safeParse(row[column.requiredWith!]).success &&
+          blank.safeParse(row[column.key]).success
+      )
+      .map((column): FieldError => ({
+        field: table.key,
+        row: index,
+        column: column.key,
+        message: `Required with the ${labelOf(column.requiredWith!)}`,
       })),
   ])
 }

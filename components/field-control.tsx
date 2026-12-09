@@ -1,6 +1,11 @@
 "use client"
 
-import type { KeyboardEvent, MouseEvent, PointerEvent } from "react"
+import type {
+  ComponentProps,
+  KeyboardEvent,
+  MouseEvent,
+  PointerEvent,
+} from "react"
 import { z } from "zod"
 
 import { DatePicker } from "@/components/date-picker"
@@ -16,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { firstWordOf } from "@/lib/emphasis"
 import type { Column, Field, FieldValue } from "@/lib/tool-definition"
 import { cn } from "@/lib/utils"
 
@@ -167,6 +173,24 @@ export function FieldControl({
         value={text}
         placeholder={placeholder}
         className={`${controlClass} system-input ${inputClassName}`}
+      />
+    )
+  }
+
+  // A first word set in bold, such as P3b.1's function names. Kept for an
+  // empty cell too, so typing the first letter does not swap the input.
+  if (
+    cell.type === "text" &&
+    "emphasis" in cell &&
+    cell.emphasis === "firstWord"
+  ) {
+    return (
+      <FirstWordInput
+        {...shared}
+        placeholder={placeholder}
+        value={text}
+        onChange={onChange}
+        className={`${controlClass} ${inputClassName}`}
       />
     )
   }
@@ -340,4 +364,42 @@ export function FieldControl({
         />
       )
   }
+}
+
+// A text input whose first word reads in bold while it is not being typed
+// in, such as the action word of P3b.1's function names (lib/emphasis.ts):
+// the input's own text turns clear and a copy of it, the first word bold,
+// sits over it. Typing shows the plain text again, so the stored value
+// stays plain.
+function FirstWordInput({
+  value,
+  onChange,
+  className,
+  ...props
+}: Omit<ComponentProps<"input">, "onChange" | "value"> & {
+  value: string
+  onChange: (value: RawCell) => void
+}) {
+  const { first, rest } = firstWordOf(value)
+
+  return (
+    <div className="relative min-w-0">
+      <Input
+        {...props}
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(className, "peer text-transparent focus:text-foreground")}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 flex items-center overflow-hidden border border-transparent px-2 text-base whitespace-pre peer-focus:invisible peer-disabled:opacity-50"
+      >
+        <span className="truncate">
+          <strong className="font-semibold">{first}</strong>
+          {rest}
+        </span>
+      </div>
+    </div>
+  )
 }

@@ -29,6 +29,9 @@ export type Section =
       columns: string[]
       rows: string[][]
       total?: string[]
+      // Whether each column sets the first word of its cells in bold, such
+      // as P3b.1's function names; left out when none does.
+      boldFirstWord?: boolean[]
     }
   | { kind: "text"; title: string; text: string }
   | { kind: "list"; title: string; items: string[] }
@@ -292,6 +295,12 @@ function tableSection(
 
   if (field.subtotal !== undefined) {
     section.total = totalOf(field, rows, field.subtotal)
+  }
+
+  const bold = field.columns.map((column) => column.emphasis === "firstWord")
+
+  if (bold.some(Boolean)) {
+    section.boldFirstWord = bold
   }
 
   return section

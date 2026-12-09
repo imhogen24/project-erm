@@ -147,6 +147,7 @@ import {
   DIAGRAM_SUBMITTED_PROJECT,
   OPERATIONS_SUBMITTED_PROJECT,
   DRAWING_SUBMITTED_PROJECT,
+  FUNCTIONS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1366,8 +1367,8 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// P1.1's to P3a.3's, where it is done, the projects whose P3a.1, P3a.2 and
-// P3a.3 are submitted, and the project whose team is locked.
+// P1.1's to P3b.1's, where it is done, the projects whose P3a.1, P3a.2,
+// P3a.3 and P3b.1 are submitted, and the project whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1391,6 +1392,8 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "P3a.3") ||
     name === OPERATIONS_SUBMITTED_PROJECT ||
     name === DRAWING_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P3b.1") ||
+    name === FUNCTIONS_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1917,41 +1920,233 @@ export type SeedFile = {
   size: number
 }
 
-const drawingScene: SeedFile = {
-  id: "5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d01",
-  key: "p3a3-technical-diagram.json",
-  name: "technical-diagram.excalidraw.json",
-  contentType: "application/json",
-  size: 9951,
-}
+// The drawing's two files as one project holds them: each project needs
+// its own copy, since a file's key is the app's alone. `copy` names the
+// copy in public/seed-files and ends its IDs.
+function drawingFiles(copy: 1 | 2 | 3): [SeedFile, SeedFile] {
+  const suffix = copy === 1 ? "" : `-${copy}`
 
-const drawingImage: SeedFile = {
-  id: "5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d02",
-  key: "p3a3-technical-diagram.png",
-  name: "technical-diagram.png",
-  contentType: "image/png",
-  size: 43345,
-}
-
-// P3a.3 as the LE submitted it: the drawing of the sample's meat slicer,
-// five stages from loading the meat to collecting the slices.
-function stageP3a3() {
-  return payloadOf({
-    diagram: {
-      scene: `file:${drawingScene.id}`,
-      image: `file:${drawingImage.id}`,
+  return [
+    {
+      id: `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d${String(copy * 2 - 1).padStart(2, "0")}`,
+      key: `p3a3-technical-diagram${suffix}.json`,
+      name: "technical-diagram.excalidraw.json",
+      contentType: "application/json",
+      size: 9951,
     },
+    {
+      id: `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d${String(copy * 2).padStart(2, "0")}`,
+      key: `p3a3-technical-diagram${suffix}.png`,
+      name: "technical-diagram.png",
+      contentType: "image/png",
+      size: 43345,
+    },
+  ]
+}
+
+// Each project whose P3a.3 holds the drawing: the one where it is
+// submitted, and, where it is locked, P3b.1's test project and the project
+// whose P3b.1 is submitted.
+const drawings = new Map<string, [SeedFile, SeedFile]>([
+  [DRAWING_SUBMITTED_PROJECT, drawingFiles(1)],
+  [testProjectName("Tier_1", "P3b.1"), drawingFiles(2)],
+  [FUNCTIONS_SUBMITTED_PROJECT, drawingFiles(3)],
+])
+
+// P3a.3 as the LE submitted it on the project `name`: the drawing of the
+// sample's meat slicer, five stages from loading the meat to collecting the
+// slices.
+function stageP3a3(name: string) {
+  const [scene, image] = drawings.get(name) ?? drawingFiles(1)
+
+  return payloadOf({
+    diagram: { scene: `file:${scene.id}`, image: `file:${image.id}` },
   })
 }
 
 // The files each project's seeded records hold, put on the project before
 // its records, as an upload would be.
-export const projectFiles = new Map<string, SeedFile[]>([
-  [DRAWING_SUBMITTED_PROJECT, [drawingScene, drawingImage]],
-])
+export const projectFiles = new Map<string, SeedFile[]>(
+  [...drawings].map(([name, files]) => [name, [...files]])
+)
+
+// P3b.1 as the LE submitted it, from the executed project sample: the meat
+// slicer's fourteen functions, each linked to P3a.2's stages, S1 to S7.
+function stageP3b1() {
+  const functions: [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string?,
+    string?,
+  ][] = [
+    [
+      "Position Meat",
+      "Position",
+      "mm",
+      "±2",
+      "S1",
+      "Carriage",
+      "Holds the meat in line with the blade",
+      "Hold Meat",
+      "Holds meat in place during cutting.",
+    ],
+    [
+      "Set Thickness",
+      "Slice thickness",
+      "mm",
+      "0–20",
+      "S2",
+      "Gauge Plate",
+      "Moves out to the slice thickness wanted",
+    ],
+    [
+      "Convert Electrical Energy",
+      "Power",
+      "W",
+      "220–240",
+      "S3",
+      "Electric Motor",
+      "Converts electricity into rotation",
+      "Cool Motor",
+      "A fan draws air over the motor windings.",
+    ],
+    [
+      "Switch Power",
+      "Voltage",
+      "V",
+      "230",
+      "S3",
+      "Start Switch",
+      "Closes the circuit to the motor",
+    ],
+    [
+      "Transmit Torque",
+      "Speed",
+      "rpm",
+      "Motor Rating",
+      "S3, S5",
+      "Belt Drive",
+      "Carries the motor's rotation to the blade",
+    ],
+    [
+      "Feed Meat",
+      "Travel",
+      "mm",
+      "0–250",
+      "S3, S4",
+      "Linear Slide",
+      "Moves the carriage towards the blade",
+    ],
+    [
+      "Guide Carriage",
+      "Straightness",
+      "mm",
+      "±0.5",
+      "S4",
+      "Slide Rails",
+      "Keep the carriage on a straight path",
+    ],
+    [
+      "Rotate Blade",
+      "Speed",
+      "rpm",
+      "300",
+      "S5",
+      "Circular Blade",
+      "Spins to cut through the meat",
+      "Sharpen Blade",
+      "A built-in sharpener keeps the edge keen.",
+    ],
+    [
+      "Slice Meat",
+      "Thickness",
+      "mm",
+      "1–20",
+      "S5",
+      "Circular Blade",
+      "Shears the meat into slices",
+    ],
+    [
+      "Guard Blade",
+      "Exposed edge",
+      "mm",
+      "0",
+      "S5",
+      "Blade Guard",
+      "Covers the part of the blade not cutting",
+    ],
+    [
+      "Collect Slices",
+      "Capacity",
+      "kg",
+      "2",
+      "S6",
+      "Slice Tray",
+      "Catches the slices as they fall",
+    ],
+    [
+      "Remove Slices",
+      "Rate",
+      "slices/min",
+      "40",
+      "S6",
+      "Butcher",
+      "Takes the slices off the tray",
+    ],
+    [
+      "Stop Machine",
+      "Voltage",
+      "V",
+      "0",
+      "S7",
+      "Stop Switch",
+      "Breaks the circuit to the motor",
+    ],
+    [
+      "Isolate Power",
+      "Current",
+      "A",
+      "0",
+      "S7",
+      "Butcher",
+      "Unplugs the machine from the supply",
+    ],
+  ]
+
+  return payloadOf({
+    functions: functions.map(
+      ([
+        name,
+        parameters,
+        units,
+        quantities,
+        linkedSid,
+        operators,
+        operatorsDescription,
+        evokedFunction = "",
+        evokedDescription = "",
+      ]) => ({
+        name,
+        parameters,
+        units,
+        quantities,
+        linkedSid,
+        operators,
+        operatorsDescription,
+        evokedFunction,
+        evokedDescription,
+      })
+    ),
+  })
+}
 
 // Workbook 5's tools in the order they lock, each with its sample.
-const designStages: [string, () => JsonObject][] = [
+const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
   ["P1.2", stageP12],
   ["P1.3", stageP13],
@@ -1962,13 +2157,15 @@ const designStages: [string, () => JsonObject][] = [
   ["P2.2", stageP22],
   ["P3a.1", stageP3a1],
   ["P3a.2", stageP3a2],
+  ["P3a.3", stageP3a3],
 ]
 
 // How many of Workbook 5's tools are locked on a project where Workbook 4
 // is done: every tool before a test project's own, P1.1 to P2.2 on the
 // project whose P3a.1 is submitted, P1.1 to P3a.1 on the project whose
-// P3a.2 is submitted, and P1.1 to P3a.2 on the project whose P3a.3 is
-// submitted. Undefined anywhere else.
+// P3a.2 is submitted, P1.1 to P3a.2 on the project whose P3a.3 is
+// submitted, and P1.1 to P3a.3 on the project whose P3b.1 is submitted.
+// Undefined anywhere else.
 function designLocked(name: string) {
   const before = (toolId: string) =>
     designStages.findIndex(([each]) => each === toolId)
@@ -1982,10 +2179,14 @@ function designLocked(name: string) {
   }
 
   if (name === DRAWING_SUBMITTED_PROJECT) {
+    return before("P3a.3")
+  }
+
+  if (name === FUNCTIONS_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "P3a.3"]
+  const tested = [...designStages.map(([toolId]) => toolId), "P3b.1"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -2008,7 +2209,8 @@ function designLocked(name: string) {
 // on P3a.1's and on the project whose P3a.1 is submitted, and with P1.1
 // to P3a.1 locked on P3a.2's and on the project whose P3a.2 is submitted,
 // and with P1.1 to P3a.2 locked on P3a.3's and on the project whose P3a.3
-// is submitted
+// is submitted, and with P1.1 to P3a.3 locked on P3b.1's and on the project
+// whose P3b.1 is submitted
 // (`designLocked`).
 function teamRecords(name: string): SeedRecord[] {
   const notes: SeedRecord = {
@@ -2102,7 +2304,7 @@ function teamRecords(name: string): SeedRecord[] {
           toolId,
           state: "locked",
           day: 91 + index,
-          payload: payload(),
+          payload: payload(name),
         })),
       ...(name === DIAGRAM_SUBMITTED_PROJECT
         ? [
@@ -2130,7 +2332,17 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P3a.3",
               state: "submitted",
               day: 101,
-              payload: stageP3a3(),
+              payload: stageP3a3(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === FUNCTIONS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P3b.1",
+              state: "submitted",
+              day: 102,
+              payload: stageP3b1(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3107,6 +3319,7 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [DIAGRAM_SUBMITTED_PROJECT, tier1Records(DIAGRAM_SUBMITTED_PROJECT)],
   [OPERATIONS_SUBMITTED_PROJECT, tier1Records(OPERATIONS_SUBMITTED_PROJECT)],
   [DRAWING_SUBMITTED_PROJECT, tier1Records(DRAWING_SUBMITTED_PROJECT)],
+  [FUNCTIONS_SUBMITTED_PROJECT, tier1Records(FUNCTIONS_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

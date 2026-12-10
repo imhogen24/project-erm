@@ -428,7 +428,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2 and P3b.3 waiting for them, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3 and P4.1a waiting for them, with an unread note for it", async () => {
     await seed(url)
 
     const { rows } = await database.pool.query<{
@@ -455,6 +455,8 @@ describe("what the PMs see", () => {
       // P3b.2, submitted with the sample's evoked function, waiting for the HE.
       { email: loginFor("HE"), kind: "approval_needed" },
       // P3b.3, submitted with a sample drawing, waiting for the HE.
+      { email: loginFor("HE"), kind: "approval_needed" },
+      // P4.1a, submitted with the sample's options, waiting for the HE.
       { email: loginFor("HE"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },

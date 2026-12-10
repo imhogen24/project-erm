@@ -5,6 +5,7 @@ import type { Database } from "@/db"
 import { files, type JsonObject } from "@/db/schema"
 import { drawingOfValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
+import { listItems } from "@/lib/list-cell"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"
 import { tools } from "@/server/tools/registry"
@@ -31,7 +32,8 @@ function linkIn(value: JsonObject[string] | undefined): string[] {
 }
 
 // The links held in the record's fileLink fields and fileLink table cells, as
-// they were saved.
+// they were saved, and the files of its drawings, those drawn in a list
+// cell's items too, such as P4.1a's option pictures.
 function storedLinks(toolId: string, payload: JsonObject): string[] {
   const tool = tools.getTool(toolId)
 
@@ -61,13 +63,29 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
       (column) => column.type === "fileLink"
     )
 
-    return rows.data.flatMap((row) =>
-      linkColumns.flatMap((column) => {
+    const listColumns = field.columns.flatMap((column) =>
+      column.type === "list" ? [column] : []
+    )
+
+    return rows.data.flatMap((row) => [
+      ...linkColumns.flatMap((column) => {
         const cell = storedLink.safeParse(row[column.key])
 
         return cell.success ? [cell.data] : []
-      })
-    )
+      }),
+      ...listColumns.flatMap((column) =>
+        listItems.parse(row[column.key]).flatMap((item) =>
+          column.fields.flatMap((part) => {
+            const drawing =
+              part.type === "drawing"
+                ? drawingOfValue(item[part.key])
+                : undefined
+
+            return drawing ? [drawing.scene, drawing.image] : []
+          })
+        )
+      ),
+    ])
   })
 }
 

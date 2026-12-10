@@ -23,6 +23,7 @@ import {
   FUNCTIONS_SUBMITTED_PROJECT,
   EVOKED_SUBMITTED_PROJECT,
   FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
+  MATRIX_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -515,6 +516,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P3b.3`,
     expect: `On ${FUNCTION_DIAGRAM_SUBMITTED_PROJECT}, the LE submitted P3b.3 with a sample drawing (the seed reuses the sample diagram picture, its own copy). View opens it full screen to zoom and pan, without changing it, and Close shuts it. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P3b.3 reads Locked, with the comments kept. Or Send back with a reason: it goes back to the LE as a draft, and the LE can edit the canvas again. The AE, LD and CR see the picture and View; anyone else, the client and PM included, does not see P3b.3. Download the PDF: it holds the picture.`,
+  },
+  {
+    screen: "P4.1a Morphological Matrix (Main Fxns), as the AE (RDP-229)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.1a`,
+    expect: `On ${testProjectName("Tier_1", "P4.1a")}, where P3b.3 is locked, WB05 lists P4.1a after the P3b folder, loose, open for the AE; a Tier 3 project has no P4.1a. The Morphological Matrix shows one row per P3b.1 function, FID 1 to 14, each name with its first word in bold and a lock, and no Add row or Remove. Each row's Principles and Organs starts on one empty option card, labelled with its FID and A ("2A"), with a Name box and "No picture yet" with Open canvas. Add option adds 2B, 2C and on, side by side, wrapping; on a phone each function is a card with its options stacked. Open canvas opens the full-screen canvas: draw or insert an image, Save and close, and the card shows a thumbnail with Edit. Remove an option with a picture: it asks "Remove option 2B?" first, and the letters after it move up. Submit with an option that has no name: refused under the row with "Option 2B needs a name". Name every option and Submit: the HE is told in the app and by email. Download the PDF: each function is a row, each option a card with its label, name and picture.`,
+  },
+  {
+    screen: "P4.1a Morphological Matrix (Main Fxns), as the HE (RDP-229)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.1a`,
+    expect: `On ${MATRIX_SUBMITTED_PROJECT}, the AE submitted P4.1a: FID 1 "Hand", FID 2 with options 2A to 2E, "Slice Thickness A" to "E", each with a picture, FID 3 "Start Machine A" to "C", and one option for each other function. Each picture's View opens it full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P4.1a reads Locked. Or Send back with a reason: it goes back to the AE as a draft. The LE and CR can read it and open the pictures; anyone else, the client and PM included, does not see P4.1a. Download the PDF: the matrix with every option's picture.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

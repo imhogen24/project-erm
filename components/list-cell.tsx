@@ -1,0 +1,247 @@
+"use client"
+
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import { useState } from "react"
+
+import { DrawingField } from "@/components/drawing-field"
+import { controlClass } from "@/components/field-control"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { drawingOfValue } from "@/lib/drawing-value"
+import {
+  itemHasDrawing,
+  itemLabel,
+  listItemsOfText,
+  textPartOf,
+  type ListColumn,
+  type ListItem,
+} from "@/lib/list-cell"
+
+type Props = {
+  column: ListColumn
+  id: string
+  // The items as one text, as the form holds them.
+  value: string
+  // What goes before each item's letter, such as the row's FID.
+  after?: string
+  recordId?: string
+  disabled?: boolean
+  invalid?: boolean
+  describedBy?: string
+  onChange: (value: string) => void
+}
+
+// A list cell, such as P4.1a's Principles and Organs: one card per item,
+// side by side and wrapping on a wide table, stacked on a phone. Each card
+// shows its label, such as "2A", and its parts: a name to type and a picture
+// on a canvas. The person adds items and removes them; the letters of the
+// rest move up. An empty list shows one empty item to start on.
+export function ListCell({
+  column,
+  id,
+  value,
+  after,
+  recordId,
+  disabled = false,
+  invalid,
+  describedBy,
+  onChange,
+}: Props) {
+  const held = listItemsOfText(value)
+  const items: ListItem[] = held.length > 0 ? held : [{}]
+  const [removing, setRemoving] = useState<number>()
+  const name = column.itemName
+
+  function write(next: ListItem[]) {
+    onChange(next.length === 0 ? "" : JSON.stringify(next))
+  }
+
+  function setPart(index: number, key: string, part: ListItem[string] | null) {
+    write(
+      items.map((item, at) => {
+        if (at !== index) {
+          return item
+        }
+
+        const rest = Object.fromEntries(
+          Object.entries(item).filter(([held]) => held !== key)
+        )
+
+        return part === null || part === "" ? rest : { ...rest, [key]: part }
+      })
+    )
+  }
+
+  function remove(index: number) {
+    setRemoving(undefined)
+    write(items.filter((_, at) => at !== index))
+  }
+
+  // Removing an item with a picture asks first; any other goes at once.
+  function askToRemove(index: number) {
+    if (itemHasDrawing(column, items[index]!)) {
+      setRemoving(index)
+    } else {
+      remove(index)
+    }
+  }
+
+  const named = (item: ListItem) => {
+    const text = column.fields.find((part) => part.type !== "drawing")
+
+    return text ? textPartOf(item, text.key) : ""
+  }
+
+  return (
+    <div
+      id={id}
+      aria-invalid={invalid ? true : undefined}
+      aria-describedby={describedBy}
+      className="flex flex-col gap-3"
+    >
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
+        {items.map((item, index) => {
+          const label = itemLabel(after, index)
+          const title = [label, named(item)].filter(Boolean).join(" ")
+
+          return (
+            <li
+              key={index}
+              aria-label={`${capitalised(name)} ${label}`}
+              className="tile flex min-w-0 flex-col gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">{label}</span>
+                {!disabled && items.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${name} ${label}`}
+                    title={`Remove this ${name}`}
+                    onClick={() => askToRemove(index)}
+                  >
+                    <TrashIcon aria-hidden className="size-5" />
+                  </Button>
+                )}
+              </div>
+              {column.fields.map((part) => {
+                const partId = `${id}-${index}-${part.key}`
+
+                if (part.type === "drawing") {
+                  return (
+                    <DrawingField
+                      key={part.key}
+                      id={partId}
+                      label={title}
+                      value={drawingOfValue(item[part.key])}
+                      recordId={recordId}
+                      readOnly={disabled}
+                      compact
+                      onChange={(drawing) => setPart(index, part.key, drawing)}
+                    />
+                  )
+                }
+
+                const text = textPartOf(item, part.key)
+
+                if (disabled) {
+                  return (
+                    <p
+                      key={part.key}
+                      className="text-base break-words text-foreground"
+                    >
+                      {text || "-"}
+                    </p>
+                  )
+                }
+
+                const common = {
+                  id: partId,
+                  "aria-label": `${part.label}, ${name} ${label}`,
+                  value: text,
+                }
+
+                return part.type === "longText" ? (
+                  <Textarea
+                    key={part.key}
+                    {...common}
+                    className="min-h-12 text-base md:text-base"
+                    onChange={(event) =>
+                      setPart(index, part.key, event.target.value)
+                    }
+                  />
+                ) : (
+                  <Input
+                    key={part.key}
+                    {...common}
+                    placeholder={part.label}
+                    className={controlClass}
+                    onChange={(event) =>
+                      setPart(index, part.key, event.target.value)
+                    }
+                  />
+                )
+              })}
+            </li>
+          )
+        })}
+      </ul>
+      {!disabled && (
+        <Button
+          type="button"
+          variant="secondary"
+          className="tile-action self-start"
+          onClick={() => write([...items, {}])}
+        >
+          <PlusIcon aria-hidden />
+          Add {name}
+        </Button>
+      )}
+      <AlertDialog
+        open={removing !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRemoving(undefined)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Remove {name}{" "}
+              {removing === undefined ? "" : itemLabel(after, removing)}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Its picture is removed with it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => removing !== undefined && remove(removing)}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+function capitalised(text: string) {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+}

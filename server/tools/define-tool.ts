@@ -507,6 +507,34 @@ const describedSource = z.strictObject({
 
 export type DescribedSource = z.output<typeof describedSource>
 
+// One part of each item of a list cell: a name typed in, or a canvas drawn
+// by hand (as a `drawing` field). `required` is needed of every item at
+// submit.
+const listPart = z.strictObject({
+  key: fieldKey,
+  label: z.string().min(1),
+  type: z.enum(["text", "longText", "drawing"]),
+  required: z.boolean().optional(),
+})
+
+// A cell that holds a growing list of items, each with its own `fields`,
+// such as P4.1a's Principles and Organs: one card per option, each with a
+// name and a picture. The person adds and removes items; each is labelled
+// A, B, C in order (`labels: "letters"`), after the row's `labelAfter`
+// column, such as "2A" after the FID. Its value is the items, each an
+// object of its parts. `required` needs at least one item, and every item
+// its required parts, at submit (lib/list-cell.ts).
+const listColumn = z.object({
+  ...cellBase,
+  type: z.literal("list"),
+  fields: z.array(listPart).min(1),
+  labels: z.literal("letters"),
+  labelAfter: fieldKey.optional(),
+  // What one item is called, such as "option", in Add option and the
+  // refusals.
+  itemName: z.string().min(1),
+})
+
 const column = z.discriminatedUnion("type", [
   plain.extend(columnRequired),
   signature.extend(columnRequired),
@@ -544,6 +572,8 @@ const column = z.discriminatedUnion("type", [
   instruction.extend(columnRequired),
   staticList.extend(columnRequired),
   previewColumn.extend(columnRequired),
+  // Only `required` counts for a list; the rest are left out of it.
+  listColumn.extend(columnRequired),
 ])
 
 type Column = z.output<typeof column>
@@ -635,9 +665,12 @@ const table = z
     // app set, such as P3b.2's Linked FID. Rows the person adds follow them
     // and can be removed. `count` is how many the project has, set by the
     // app each time the record is shown; never written in a definition.
+    // With `only`, the table holds the kept rows and no others: no Add row,
+    // such as P4.1a's one row per P3b.1 function.
     keptRows: z
       .strictObject({
         locked: z.array(fieldKey).min(1),
+        only: z.boolean().optional(),
         count: z.number().int().min(0).optional(),
       })
       .optional(),
@@ -999,6 +1032,33 @@ const table = z
           code: "custom",
           path: ["columns", index, "emphasis"],
           message: "Only a text column sets its first word in bold",
+        })
+      }
+
+      if (entry.type !== "list") {
+        return
+      }
+
+      const parts = entry.fields.map((part) => part.key)
+
+      if (new Set(parts).size !== parts.length) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "fields"],
+          message: "Two parts of a list item cannot have the same key",
+        })
+      }
+
+      if (
+        entry.labelAfter &&
+        !value.columns.some(
+          (other) => other.key === entry.labelAfter && other.type !== "list"
+        )
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "labelAfter"],
+          message: "A list's labels follow another column of its table",
         })
       }
     })

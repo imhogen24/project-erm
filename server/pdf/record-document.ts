@@ -6,6 +6,12 @@ import { drawingOf, type Drawing } from "@/lib/diagrams"
 import { drawingOfValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { fixedValue, rowNumber, startingFixedRows } from "@/lib/fixed-rows"
+import {
+  itemLabel,
+  listItems,
+  textPartOf,
+  type ListColumn,
+} from "@/lib/list-cell"
 import { fillText, type Fills } from "@/lib/placeholders"
 import { sourceName } from "@/server/pdf/preview-source"
 import type {
@@ -41,6 +47,27 @@ export type Section =
   // nothing while the canvas is empty. `png` is the picture's bytes, once
   // read for drawing (recordContent in server/pdf/record-pdf.tsx).
   | { kind: "drawing"; title: string; image?: string; png?: Buffer }
+  // A table with a list cell, such as P4.1a's matrix: each row its cells
+  // before the list as its heading, such as "1" and "Position Meat", the
+  // list's items as cards, each its label, its texts and its picture's
+  // upload ID, and the cells after the list as notes, such as Remarks.
+  | {
+      kind: "cardTable"
+      title: string
+      cardsTitle: string
+      rows: {
+        heading: { text: string; bold: boolean }[]
+        cards: Card[]
+        notes: { label: string; value: string }[]
+      }[]
+    }
+
+export type Card = {
+  label: string
+  lines: string[]
+  image?: string
+  png?: Buffer
+}
 
 // A saved answer is JSON; a missing one reads as undefined.
 type Answer = JsonValue | undefined
@@ -273,6 +300,70 @@ function cellText(
     : fillText(fixed, fills)
 }
 
+// A list cell's items as cards: each its label after the row's
+// `labelAfter` cell, its texts, and its first picture's upload ID.
+function cardsOf(
+  field: TableField,
+  column: ListColumn,
+  row: Row,
+  index: number
+): Card[] {
+  const afterColumn = field.columns.find(
+    (other) => other.key === column.labelAfter
+  )
+
+  const after = afterColumn
+    ? (rowNumber(afterColumn, index) ??
+      scalar.catch("").parse(row[afterColumn.key]))
+    : undefined
+
+  return listItems.parse(row[column.key]).map((item, at) => {
+    const picture = column.fields.find((part) => part.type === "drawing")
+    const image = picture ? drawingOfValue(item[picture.key])?.image : undefined
+
+    return {
+      label: itemLabel(after, at),
+      lines: column.fields.flatMap((part) => {
+        const text = part.type === "drawing" ? "" : textPartOf(item, part.key)
+
+        return text === "" ? [] : [text]
+      }),
+      image: image ? fileIdOf(image) : undefined,
+    }
+  })
+}
+
+function cardTableSection(
+  field: TableField,
+  list: ListColumn,
+  answer: Answer,
+  names: ReadonlyMap<string, string>,
+  fills: Fills,
+  track?: ServiceTrack
+): Section {
+  const at = field.columns.indexOf(list)
+
+  return {
+    kind: "cardTable",
+    title: field.label,
+    cardsTitle: list.label,
+    rows: rowsOf(field, answer).map((each, index) => ({
+      heading: field.columns.slice(0, at).map((column) => ({
+        text: cellText(field, column, each, index, names, fills, track),
+        bold: column.emphasis === "firstWord",
+      })),
+      cards: cardsOf(field, list, each, index),
+      notes: field.columns
+        .slice(at + 1)
+        .filter((column) => column.type !== "list")
+        .map((column) => ({
+          label: column.label,
+          value: cellText(field, column, each, index, names, fills, track),
+        })),
+    })),
+  }
+}
+
 function tableSection(
   field: TableField,
   answer: Answer,
@@ -280,6 +371,14 @@ function tableSection(
   fills: Fills,
   track?: ServiceTrack
 ): Section {
+  const list = field.columns.find(
+    (column): column is ListColumn => column.type === "list"
+  )
+
+  if (list) {
+    return cardTableSection(field, list, answer, names, fills, track)
+  }
+
   const rows = rowsOf(field, answer)
 
   const section: Section = {

@@ -13,11 +13,13 @@ import {
 } from "@/components/field-control"
 import { EmptyState } from "@/components/empty-state"
 import { FileCell } from "@/components/file-cell"
+import { ListCell } from "@/components/list-cell"
 import { MultiPickCell } from "@/components/multi-pick-cell"
 import { PdfPreviewField, usePreviews } from "@/components/pdf-preview-field"
 import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { columnWidths } from "@/lib/column-widths"
+import { firstWordOf } from "@/lib/emphasis"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
@@ -471,7 +473,11 @@ export function TableEditor({
                           className="mt-1 size-4 shrink-0 text-muted-foreground"
                         />
                       )}
-                      {String(row[column.key] ?? "")}
+                      {column.emphasis === "firstWord" ? (
+                        <BoldFirstWord text={String(row[column.key] ?? "")} />
+                      ) : (
+                        String(row[column.key] ?? "")
+                      )}
                     </span>
                   </div>
                 )
@@ -512,6 +518,53 @@ export function TableEditor({
                       recordId={recordId}
                       rowNumber={rowIndex + 1}
                     />
+                  </div>
+                )
+              }
+
+              // A list of cards, such as P4.1a's options, each labelled
+              // after the row's `labelAfter` cell, such as "2A".
+              if (column.type === "list") {
+                const afterColumn = columns.find(
+                  (other) => other.key === column.labelAfter
+                )
+
+                const after = afterColumn
+                  ? (rowNumber(afterColumn, rowIndex) ??
+                    textOf(row[afterColumn.key]) ??
+                    "")
+                  : undefined
+
+                return (
+                  <div
+                    key={column.key}
+                    role="cell"
+                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                  >
+                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      {column.label}
+                      <span className="sr-only">, row {rowIndex + 1}</span>
+                    </span>
+                    <ListCell
+                      column={column}
+                      id={id}
+                      value={textOf(row[column.key]) ?? ""}
+                      after={after}
+                      recordId={recordId}
+                      disabled={disabled || shownOnly}
+                      invalid={message !== undefined}
+                      describedBy={message ? `${id}-error` : undefined}
+                      onChange={(value) => setCell(rowIndex, column.key, value)}
+                    />
+                    {message && (
+                      <p
+                        id={`${id}-error`}
+                        role="alert"
+                        className="px-0 pb-1 text-sm text-destructive"
+                      >
+                        {message}
+                      </p>
+                    )}
                   </div>
                 )
               }
@@ -676,7 +729,8 @@ export function TableEditor({
           !shownOnly &&
           !disabled &&
           !field.pickOne &&
-          !field.onlyFixedRows && (
+          !field.onlyFixedRows &&
+          !field.keptRows?.only && (
             <div role="row">
               <div role="cell" className="p-4 @xl:p-3">
                 <Button
@@ -806,5 +860,18 @@ function Subtotal({
         {text}
       </div>
     </div>
+  )
+}
+
+// A cell's first word in bold, such as the action word of P3b.1's function
+// names on a row P4.1a started from it (lib/emphasis.ts).
+function BoldFirstWord({ text }: { text: string }) {
+  const { first, rest } = firstWordOf(text)
+
+  return (
+    <span>
+      <strong className="font-semibold">{first}</strong>
+      {rest}
+    </span>
   )
 }

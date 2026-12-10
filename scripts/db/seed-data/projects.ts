@@ -702,6 +702,21 @@ const functionDiagramSubmitted = tier1Stage(
   "Mill 1 tonne of paddy an hour with a destoner and polisher."
 )
 
+// A Tier 1 project whose P4.1a the AE submitted with the sample's options,
+// five with pictures for FID 2, so the HE can review it.
+export const MATRIX_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.1a Submitted (Tier 1)`
+
+const matrixSubmitted = tier1Stage(
+  MATRIX_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-17T09:00:00Z",
+  "Accra",
+  client,
+  "everyone",
+  "Small rice mill with destoner",
+  "Mill 1 tonne of paddy an hour with a destoner and polisher."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -743,6 +758,7 @@ export const projects: readonly SeedProject[] = [
   functionsSubmitted,
   evokedSubmitted,
   functionDiagramSubmitted,
+  matrixSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

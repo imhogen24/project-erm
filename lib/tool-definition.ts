@@ -1,4 +1,5 @@
 import type { DrawingValue } from "@/lib/drawing-value"
+import type { ListItem } from "@/lib/list-cell"
 
 // What a component may know about a tool definition and a server check.
 export type {
@@ -20,8 +21,9 @@ export type Signature = { signedBy: string; signedAt: string }
 // Each checklist item, answered yes or no.
 export type ChecklistValue = Record<string, boolean>
 
+// A list cell, such as P4.1a's options, holds its items (lib/list-cell.ts).
 export type CellValue =
-  string | number | boolean | null | ChecklistValue | Signature
+  string | number | boolean | null | ChecklistValue | Signature | ListItem[]
 
 export type TableRow = Record<string, CellValue>
 

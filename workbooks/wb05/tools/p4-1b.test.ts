@@ -1,0 +1,526 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import type { JsonObject, Role } from "@/db/schema"
+import {
+  createTestDatabase,
+  resetTestData,
+  restoreSystemPerson,
+} from "@/db/testing"
+import { fileReference } from "@/lib/file-reference"
+import { createFakeTransport, type FakeTransport } from "@/server/email/email"
+import {
+  FileNotFoundError,
+  fileContentFor,
+  fileLinkFor,
+} from "@/server/files/files"
+import type { Storages } from "@/server/files/storage"
+import { listNotifications } from "@/server/notifications/notifications"
+import { sectionsOf } from "@/server/pdf/record-document"
+import { recordContent } from "@/server/pdf/record-pdf"
+import { can } from "@/server/permissions/permissions"
+import {
+  approveRecord,
+  getRecord,
+  saveDraft,
+  sendBackRecord,
+  submitRecord,
+} from "@/server/records/records"
+import { ValidationError } from "@/server/records/validate"
+import { evokedMatrixStart } from "@/server/design/evoked-morphological-matrix"
+import { tools } from "@/server/tools/registry"
+import { registerTestTools } from "@/server/tools/testing"
+import { loadUnorderedWorkflow } from "@/server/workflow/testing"
+import { availableTools } from "@/server/workflow/workflow"
+import { wb05 } from "@/server/workflow/wb05"
+
+import { p22 } from "./p2-2"
+import { p3a1 } from "./p3a-1"
+import { p3a2 } from "./p3a-2"
+import { p3a3 } from "./p3a-3"
+import { p3b1 } from "./p3b-1"
+import { p3b2 } from "./p3b-2"
+import { p3b3 } from "./p3b-3"
+import { p41a } from "./p4-1a"
+import { p41b } from "./p4-1b"
+
+const database = createTestDatabase()
+
+for (const tool of [p22, p3a1, p3a2, p3a3, p3b1, p3b2, p3b3, p41a, p41b]) {
+  if (!tools.getTool(tool.id)) {
+    tools.registerTool(tool)
+  }
+}
+
+const before = {
+  wb01: ["D1.8", "D1.13", "D1.14", "D1.15", "T3.D1.15a", "D1.16"],
+  wb02: ["D2.1", "D2.2", "D2.6", "D2.12", "D2.14"],
+  wb03: ["D3.10"],
+  wb04: ["D4.8"],
+  wb05: ["P1.1", "P1.2", "P1.3", "P1.4", "P1.5", "P1.6", "P2.1", "P2.2"],
+}
+
+registerTestTools(before)
+
+// Workbook 5 keeps its real order, so P4.1b waits for P4.1a.
+loadUnorderedWorkflow({
+  wb01: before.wb01,
+  wb02: before.wb02,
+  wb03: before.wb03,
+  wb04: before.wb04,
+})
+
+// Stands in for UploadThing: a file's bytes are its key.
+const fakeStorage: Storages = {
+  uploadthing: {
+    signedLink: async (key) => `https://signed.example/${key}`,
+    read: async (key) => Buffer.from(key),
+    write: async (name) => name,
+    remove: async () => undefined,
+  },
+}
+
+let projectId: string
+
+let ae: string
+
+let he: string
+
+let transport: FakeTransport
+
+async function addProject(track = "Tier_1") {
+  const requestId = `${track}-${Math.round(Math.random() * 1e12)}`
+
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO projects (name, request_id, service_track) VALUES ($1, $2, $3) RETURNING id",
+    ["Meat Slicer", requestId, track]
+  )
+
+  return rows[0]!.id
+}
+
+// A person holding `held` on the project and, but for Client, as company
+// roles.
+async function addPerson(name: string, held: Role[]) {
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO people (name, email) VALUES ($1, $2) RETURNING id",
+    [name, `${name.toLowerCase().replace(" ", ".")}@imhogen.test`]
+  )
+
+  for (const role of held) {
+    await database.pool.query(
+      "INSERT INTO person_project_roles (person_id, project_id, role) VALUES ($1, $2, $3)",
+      [rows[0]!.id, projectId, role]
+    )
+
+    if (role === "Client") {
+      continue
+    }
+
+    await database.pool.query(
+      "INSERT INTO person_company_roles (person_id, role) VALUES ($1, $2)",
+      [rows[0]!.id, role]
+    )
+  }
+
+  return rows[0]!.id
+}
+
+async function addRecord(toolId: string, payload: JsonObject = {}) {
+  await database.pool.query(
+    "INSERT INTO tool_records (project_id, tool_id, cycle, state, payload, submitted_at, locked_at) VALUES ($1, $2, 1, 'locked', $3, $4, $4)",
+    [projectId, toolId, payload, "2027-01-06T09:00:00Z"]
+  )
+}
+
+// The sample's P3b.2 evoked functions: one row, "Hold Meat".
+const evokedFunctions = [
+  {
+    name: "Hold Meat",
+    operatorsDescription: "Holds meat in place during cutting.",
+    linkedFid: "9: Feed Meat",
+  },
+]
+
+// Everything before P4.1b, with P4.1a locked unless `withMatrix` is false.
+async function unblocked(withMatrix = true) {
+  for (const toolId of [
+    "D1.14",
+    "D1.15",
+    "D1.16",
+    "D2.1",
+    "D2.2",
+    "D2.6",
+    "D2.12",
+    "D2.14",
+    "D4.8",
+    ...before.wb05,
+    "P3a.1",
+    "P3a.2",
+    "P3a.3",
+    "P3b.1",
+    "P3b.3",
+  ]) {
+    await addRecord(toolId)
+  }
+
+  await addRecord("D3.10", { authorized: "Yes" })
+  await addRecord("P3b.2", { evokedFunctions })
+
+  if (withMatrix) {
+    await addRecord("P4.1a")
+  }
+}
+
+// A file the AE uploaded to the project, as the canvas saves it.
+async function uploaded(name: string, type: string, on = projectId) {
+  const { rows } = await database.pool.query<{ id: string }>(
+    "INSERT INTO files (storage, key, name, size, content_type, uploaded_by, project_id) VALUES ('uploadthing', $1, $2, 2048, $3, $4, $5) RETURNING id",
+    [`key-${crypto.randomUUID()}`, name, type, ae, on]
+  )
+
+  return fileReference(rows[0]!.id)
+}
+
+// A saved canvas: its scene and its picture.
+async function drawn() {
+  return {
+    scene: await uploaded("option.excalidraw.json", "application/json"),
+    image: await uploaded("option.png", "image/png"),
+  }
+}
+
+// The matrix with every evoked function named once, and `options` for EFID 1.
+function matrixWith(options: JsonObject[]) {
+  return evokedFunctions.map((each, index) => ({
+    name: each.name,
+    options: index === 0 ? options : [{ name: `${each.name} A` }],
+  }))
+}
+
+async function draft(values: JsonObject, after?: { updatedAt: Date }) {
+  return saveDraft(database, ae, {
+    projectId,
+    toolId: "P4.1b",
+    cycle: 1,
+    values,
+    expectedUpdatedAt: after?.updatedAt,
+  })
+}
+
+async function keyOf(reference: string) {
+  const { rows } = await database.pool.query<{ key: string }>(
+    "SELECT key FROM files WHERE id = $1",
+    [reference.slice("file:".length)]
+  )
+
+  return rows[0]!.key
+}
+
+async function refusal(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return error.errors
+    }
+
+    throw error
+  }
+
+  throw new Error("Expected a refusal")
+}
+
+beforeEach(async () => {
+  await resetTestData(database)
+  await restoreSystemPerson(database)
+
+  transport = createFakeTransport()
+  projectId = await addProject()
+  ae = await addPerson("Kojo Antwi", ["AE"])
+  he = await addPerson("Yaw Asante", ["HE"])
+  await unblocked()
+})
+
+afterAll(async () => {
+  await database.pool.end()
+})
+
+describe("P4.1b morphological matrix (evoked functions)", () => {
+  it("opens on Tier 1, outside any folder, once P4.1a locks, and never on Tier 3", async () => {
+    const open = async () =>
+      (await availableTools(database, projectId)).filter(
+        (each) => each.toolId === "P4.1b"
+      )
+
+    projectId = await addProject()
+    await unblocked(false)
+
+    expect(await open()).toEqual([])
+
+    await addRecord("P4.1a")
+
+    expect(await open()).toHaveLength(1)
+    expect(wb05.tools.find((each) => each.tool === "P4.1b")?.folder).toBe(
+      undefined
+    )
+
+    projectId = await addProject("Tier_3")
+    await unblocked()
+
+    expect(await open()).toEqual([])
+  })
+
+  it("lets the AE write it, the HE approve it, the LE and CR read it, and no one else", async () => {
+    expect(await can(database, ae, projectId, "P4.1b", "write")).toBe(true)
+    expect(await can(database, he, projectId, "P4.1b", "approve")).toBe(true)
+
+    for (const [name, role] of [
+      ["Kwame Boateng", "LE"],
+      ["Abena Darko", "CR"],
+    ] as const) {
+      const reader = await addPerson(name, [role])
+
+      expect(await can(database, reader, projectId, "P4.1b", "read")).toBe(true)
+      expect(await can(database, reader, projectId, "P4.1b", "write")).toBe(
+        false
+      )
+    }
+
+    for (const [name, role] of [
+      ["Akosua Client", "Client"],
+      ["Ama Owusu", "PM"],
+      ["Ama Adjei", "LD"],
+    ] as const) {
+      const outsider = await addPerson(name, [role])
+
+      expect(await can(database, outsider, projectId, "P4.1b", "read")).toBe(
+        false
+      )
+    }
+  })
+
+  it("starts on one row per P3b.2 evoked function, in EFID order, each with one empty option", async () => {
+    const start = await evokedMatrixStart(database, projectId)
+    // SAFETY: the start holds the matrix's rows, built from P3b.2.
+    const rows = start.matrix as JsonObject[]
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toEqual({ name: "Hold Meat", options: [{}] })
+  })
+
+  it("saves options with a name and a picture", async () => {
+    const picture = await drawn()
+
+    const options: JsonObject[] = [
+      { name: "Spiked carriage", picture },
+      { name: "Spring clamp" },
+    ]
+
+    const saved = await draft({ matrix: matrixWith(options) })
+
+    // SAFETY: the saved matrix is the rows just written.
+    expect((saved.payload.matrix as JsonObject[])[0]!.options).toEqual(options)
+  })
+
+  it("refuses an option that is not a name and a drawing", async () => {
+    for (const wrong of [
+      [{ name: 3 }],
+      [{ name: "A", picture: "a sketch" }],
+      [{ name: "A", colour: "red" }],
+      "Spiked carriage",
+    ]) {
+      // SAFETY: each wrong value is sent as options to be refused.
+      expect(
+        await refusal(draft({ matrix: matrixWith(wrong as JsonObject[]) }))
+      ).toEqual([expect.objectContaining({ field: "matrix", row: 0 })])
+    }
+  })
+
+  it("refuses to submit an option with no name, or an evoked function with no option", async () => {
+    const unnamed = await draft({
+      matrix: matrixWith([
+        { name: "Spiked carriage" },
+        { picture: await drawn() },
+      ]),
+    })
+
+    expect(
+      await refusal(submitRecord(database, ae, unnamed.id, transport))
+    ).toEqual([
+      {
+        field: "matrix",
+        row: 0,
+        column: "options",
+        message: "Option 1B needs a name",
+      },
+    ])
+
+    const empty = await draft({ matrix: matrixWith([]) }, unnamed)
+
+    expect(
+      await refusal(submitRecord(database, ae, empty.id, transport))
+    ).toEqual([
+      {
+        field: "matrix",
+        row: 0,
+        column: "options",
+        message: "Add at least one option",
+      },
+    ])
+  })
+
+  it("refuses to submit with an evoked function row removed, renamed or added", async () => {
+    const matrix = matrixWith([{ name: "Spiked carriage" }])
+
+    let record: Awaited<ReturnType<typeof draft>> | undefined
+
+    for (const wrong of [
+      [],
+      [{ ...matrix[0], name: "Guide Meat" }],
+      [...matrix, { name: "Extra", options: [{ name: "X" }] }],
+    ]) {
+      record = await draft({ matrix: wrong }, record)
+
+      expect(
+        await refusal(submitRecord(database, ae, record.id, transport))
+      ).not.toEqual([])
+
+      record = await getRecord(database, ae, record.id)
+    }
+  })
+
+  it("tells the HE on submit, who writes the Review Comments and approves it to lock it", async () => {
+    const matrix = matrixWith([
+      { name: "Spiked carriage", picture: await drawn() },
+    ])
+
+    const record = await submitRecord(
+      database,
+      ae,
+      (await draft({ matrix })).id,
+      transport
+    )
+
+    expect(await listNotifications(database, he)).not.toEqual([])
+    expect(
+      transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
+    ).toBe(true)
+
+    const shown = await getRecord(database, he, record.id)
+
+    const reviewed = await saveDraft(database, he, {
+      projectId,
+      toolId: "P4.1b",
+      cycle: 1,
+      values: { matrix, reviewComments: "Add a magnetic clamp option" },
+      expectedUpdatedAt: shown.updatedAt,
+    })
+
+    expect(reviewed.payload.reviewComments).toBe("Add a magnetic clamp option")
+
+    const locked = await approveRecord(database, he, record.id, transport)
+
+    expect(locked.state).toBe("locked")
+  })
+
+  it("lets the HE send it back to the AE", async () => {
+    const record = await submitRecord(
+      database,
+      ae,
+      (await draft({ matrix: matrixWith([{ name: "Spiked carriage" }]) })).id,
+      transport
+    )
+
+    const back = await sendBackRecord(
+      database,
+      he,
+      record.id,
+      "Give each option a picture",
+      transport
+    )
+
+    expect(back.state).toBe("draft")
+  })
+
+  it("opens an option's picture for a reader, and nothing the record does not hold", async () => {
+    const picture = await drawn()
+
+    const record = await draft({
+      matrix: matrixWith([{ name: "Spiked carriage", picture }]),
+    })
+
+    const le = await addPerson("Kwame Boateng", ["LE"])
+
+    await expect(
+      fileLinkFor(database, le, record.id, picture.image, fakeStorage)
+    ).resolves.toBe(`https://signed.example/${await keyOf(picture.image)}`)
+
+    const scene = await fileContentFor(
+      database,
+      le,
+      record.id,
+      picture.scene,
+      fakeStorage
+    )
+
+    expect(scene.bytes.toString()).toBe(await keyOf(picture.scene))
+
+    const stray = await uploaded("other.png", "image/png")
+
+    await expect(
+      fileContentFor(database, le, record.id, stray, fakeStorage)
+    ).rejects.toBeInstanceOf(FileNotFoundError)
+  })
+
+  it("draws the matrix in the PDF: a row per evoked function, a card per option with its picture", async () => {
+    const picture = await drawn()
+
+    const matrix = matrixWith([
+      { name: "Spiked carriage", picture },
+      { name: "Spring clamp" },
+    ])
+
+    const [section] = sectionsOf(p41b, { matrix })
+
+    expect(section).toMatchObject({
+      kind: "cardTable",
+      title: "Morphological Matrix for Evoked Functions",
+      cardsTitle: "Principles and Organs",
+    })
+
+    const row = section!.kind === "cardTable" ? section.rows[0]! : undefined
+
+    expect(row).toEqual({
+      heading: [
+        { text: "1", bold: false },
+        { text: "Hold Meat", bold: true },
+      ],
+      cards: [
+        {
+          label: "1A",
+          lines: ["Spiked carriage"],
+          image: picture.image.slice("file:".length),
+        },
+        { label: "1B", lines: ["Spring clamp"], image: undefined },
+      ],
+      notes: [{ label: "Remarks", value: "—" }],
+    })
+
+    const record = await draft({ matrix })
+
+    const { content } = await recordContent(
+      database,
+      ae,
+      record.id,
+      fakeStorage
+    )
+
+    const drawnSection = content.sections.find(
+      (each) => each.kind === "cardTable"
+    )
+
+    expect(
+      drawnSection?.kind === "cardTable" && drawnSection.rows[0]!.cards[0]!.png
+    ).toEqual(Buffer.from(await keyOf(picture.image)))
+  })
+})

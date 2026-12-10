@@ -151,6 +151,7 @@ import {
   EVOKED_SUBMITTED_PROJECT,
   FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
   MATRIX_SUBMITTED_PROJECT,
+  EVOKED_MATRIX_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1370,9 +1371,9 @@ function stageD214() {
 const technicalNotesProject = () => testProjectName("Tier_1", "D4.1")
 
 // The projects where Workbook 4 is open: D4.1's to D4.8's test projects,
-// P1.1's to P4.1a's, where it is done, the projects whose P3a.1, P3a.2,
-// P3a.3, P3b.1, P3b.2, P3b.3 and P4.1a are submitted, and the project whose
-// team is locked.
+// P1.1's to P4.1b's, where it is done, the projects whose P3a.1, P3a.2,
+// P3a.3, P3b.1, P3b.2, P3b.3, P4.1a and P4.1b are submitted, and the project
+// whose team is locked.
 function inWorkbookFour(name: string) {
   return (
     name === technicalNotesProject() ||
@@ -1404,6 +1405,8 @@ function inWorkbookFour(name: string) {
     name === FUNCTION_DIAGRAM_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P4.1a") ||
     name === MATRIX_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P4.1b") ||
+    name === EVOKED_MATRIX_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1955,8 +1958,8 @@ function drawingFiles(copy: number): [SeedFile, SeedFile] {
 }
 
 // Each project whose P3a.3 holds the drawing: the one where it is
-// submitted, and, where it is locked, P3b.1's to P4.1a's test projects and
-// the projects whose P3b.1, P3b.2, P3b.3 and P4.1a are submitted.
+// submitted, and, where it is locked, P3b.1's to P4.1b's test projects and
+// the projects whose P3b.1, P3b.2, P3b.3, P4.1a and P4.1b are submitted.
 const drawings = new Map<string, [SeedFile, SeedFile]>([
   [DRAWING_SUBMITTED_PROJECT, drawingFiles(1)],
   [testProjectName("Tier_1", "P3b.1"), drawingFiles(2)],
@@ -1967,6 +1970,8 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [FUNCTION_DIAGRAM_SUBMITTED_PROJECT, drawingFiles(7)],
   [testProjectName("Tier_1", "P4.1a"), drawingFiles(9)],
   [MATRIX_SUBMITTED_PROJECT, drawingFiles(10)],
+  [testProjectName("Tier_1", "P4.1b"), drawingFiles(18)],
+  [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(20)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -1975,11 +1980,17 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [FUNCTION_DIAGRAM_SUBMITTED_PROJECT, drawingFiles(8)],
   [testProjectName("Tier_1", "P4.1a"), drawingFiles(11)],
   [MATRIX_SUBMITTED_PROJECT, drawingFiles(12)],
+  [testProjectName("Tier_1", "P4.1b"), drawingFiles(19)],
+  [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(21)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
 // submitted, each its own copy of the sample diagram picture.
 const optionPictures = [13, 14, 15, 16, 17].map(drawingFiles)
+
+// The pictures of EFID 1's three options on the project whose P4.1b is
+// submitted, each its own copy of the sample diagram picture.
+const evokedOptionPictures = [22, 23, 24].map(drawingFiles)
 
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
@@ -2001,6 +2012,9 @@ export const projectFiles = new Map<string, SeedFile[]>(
       ...files,
       ...(functionDiagrams.get(name) ?? []),
       ...(name === MATRIX_SUBMITTED_PROJECT ? optionPictures.flat() : []),
+      ...(name === EVOKED_MATRIX_SUBMITTED_PROJECT
+        ? evokedOptionPictures.flat()
+        : []),
     ],
   ])
 )
@@ -2211,18 +2225,26 @@ function stageP3b3(name: string) {
 // per P3b.1 function, FID 1 by hand, FID 2's five slice thickness options
 // each with a picture, FID 3's three ways to start the machine, and one
 // option for each other function.
-function stageP41a() {
+function stageP41a(options?: { pictures?: boolean }) {
+  const withPictures = options?.pictures ?? true
+
   const functions = z
     .array(z.object({ name: z.string() }))
     .parse(stageP3b1().functions)
 
-  const pictured = (letter: string, index: number) => {
+  const pictured = (letter: string, index: number): JsonObject => {
     const [scene, image] = optionPictures[index]!
 
-    return {
-      name: `Slice Thickness ${letter}`,
-      picture: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+    const name = `Slice Thickness ${letter}`
+
+    if (withPictures) {
+      return {
+        name,
+        picture: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+      }
     }
+
+    return { name }
   }
 
   return payloadOf({
@@ -2254,6 +2276,36 @@ function stageP41a() {
         }
       }
     }),
+  })
+}
+
+// P4.1b as the AE submitted it, from the executed project sample: one row
+// per P3b.2 evoked function. The sample has one evoked function, "Hold Meat",
+// with three pictured options.
+function stageP41b() {
+  const evoked = z
+    .array(z.object({ name: z.string() }))
+    .parse(stageP3b2().evokedFunctions)
+
+  const pictured = (name: string, index: number) => {
+    const [scene, image] = evokedOptionPictures[index]!
+
+    return {
+      name,
+      picture: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+    }
+  }
+
+  return payloadOf({
+    matrix: evoked.map(({ name }): JsonObject => ({
+      name,
+      options: [
+        pictured("Spiked carriage", 0),
+        pictured("Spring clamp", 1),
+        pictured("Gravity feed tray", 2),
+      ],
+      remarks: "Must keep the meat steady against the blade without slipping.",
+    })),
   })
 }
 
@@ -2315,13 +2367,17 @@ function designLocked(name: string) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "P4.1a"]
+  if (name === EVOKED_MATRIX_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
+  const tested = [...designStages.map(([toolId]) => toolId), "P4.1a", "P4.1b"]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
   )
 
-  return at === -1 ? undefined : at
+  return at === -1 ? undefined : Math.min(at, designStages.length)
 }
 
 // Workbook 4's locked records: D4.1 on D4.2's test project; D4.1 and D4.2
@@ -2502,6 +2558,27 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 105,
               payload: stageP41a(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === testProjectName("Tier_1", "P4.1b") ||
+      name === EVOKED_MATRIX_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.1a",
+              state: "locked",
+              day: 105,
+              payload: stageP41a({ pictures: false }),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === EVOKED_MATRIX_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.1b",
+              state: "submitted",
+              day: 106,
+              payload: stageP41b(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3485,6 +3562,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
     tier1Records(FUNCTION_DIAGRAM_SUBMITTED_PROJECT),
   ],
   [MATRIX_SUBMITTED_PROJECT, tier1Records(MATRIX_SUBMITTED_PROJECT)],
+  [
+    EVOKED_MATRIX_SUBMITTED_PROJECT,
+    tier1Records(EVOKED_MATRIX_SUBMITTED_PROJECT),
+  ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

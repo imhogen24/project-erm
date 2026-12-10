@@ -157,6 +157,10 @@ import {
   evokedFunctionsStart,
 } from "@/server/design/evoked-functions"
 import {
+  EVOKED_MORPHOLOGICAL_MATRIX,
+  evokedMatrixStart,
+} from "@/server/design/evoked-morphological-matrix"
+import {
   MORPHOLOGICAL_MATRIX,
   matrixStart,
 } from "@/server/design/morphological-matrix"
@@ -441,6 +445,13 @@ async function startOf(
 
     case MORPHOLOGICAL_MATRIX: {
       const start = await matrixStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case EVOKED_MORPHOLOGICAL_MATRIX: {
+      const start = await evokedMatrixStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -1111,7 +1122,8 @@ export default async function Page({
   // advance % and currency. D3.4: the cycle's milestone line from D3.1, the
   // billing address and the VAT at D3.1's tax rate. D4.7: D4.6's meeting
   // date. P1.3: one requirement per P1.2 life phase. P3b.2: one row per
-  // evoked function on P3b.1. P4.1a: one row per P3b.1 function.
+  // evoked function on P3b.1. P4.1a: one row per P3b.1 function. P4.1b: one
+  // row per P3b.2 evoked function.
   if (!view.record && view.can.write) {
     formValues = {
       ...(await startOf(toolId, projectId, session.user, view.cycle)),

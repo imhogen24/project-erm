@@ -24,6 +24,7 @@ import {
   EVOKED_SUBMITTED_PROJECT,
   FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
   MATRIX_SUBMITTED_PROJECT,
+  EVOKED_MATRIX_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -528,6 +529,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.1a`,
     expect: `On ${MATRIX_SUBMITTED_PROJECT}, the AE submitted P4.1a: FID 1 "Hand", FID 2 with options 2A to 2E, "Slice Thickness A" to "E", each with a picture, FID 3 "Start Machine A" to "C", and one option for each other function. Each picture's View opens it full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P4.1a reads Locked. Or Send back with a reason: it goes back to the AE as a draft. The LE and CR can read it and open the pictures; anyone else, the client and PM included, does not see P4.1a. Download the PDF: the matrix with every option's picture.`,
+  },
+  {
+    screen: "P4.1b Morphological Matrix (Evoked Fxns), as the AE (RDP-230)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.1b`,
+    expect: `On ${testProjectName("Tier_1", "P4.1b")}, where P4.1a is locked, WB05 lists P4.1b after P4.1a, loose, open for the AE; a Tier 3 project has no P4.1b. The Morphological Matrix shows one row per P3b.2 evoked function, EFID 1, "Hold Meat" with "Hold" in bold and a lock, and no Add row or Remove. Its Principles and Organs starts on one empty option card, labelled 1A, with a Name box and "No picture yet" with Open canvas. Add option adds 1B, 1C and on, side by side, wrapping; on a phone the row is a card with its options stacked. Open canvas opens the full-screen canvas: draw or insert an image, Save and close, and the card shows a thumbnail with Edit. Remove an option with a picture: it asks "Remove option 1B?" first, and the letters after it move up. Submit with an option that has no name: refused under the row with "Option 1B needs a name". Name every option and Submit: the HE is told in the app and by email. Download the PDF: each evoked function is a row, each option a card with its label, name and picture.`,
+  },
+  {
+    screen: "P4.1b Morphological Matrix (Evoked Fxns), as the HE (RDP-230)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.1b`,
+    expect: `On ${EVOKED_MATRIX_SUBMITTED_PROJECT}, the AE submitted P4.1b: EFID 1 "Hold Meat" with options 1A to 1C, "Spiked carriage", "Spring clamp" and "Gravity feed tray", each with a picture, and a remark. Each picture's View opens it full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P4.1b reads Locked. Or Send back with a reason: it goes back to the AE as a draft. The LE and CR can read it and open the pictures; anyone else, the client and PM included, does not see P4.1b. Download the PDF: the matrix with every option's picture.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

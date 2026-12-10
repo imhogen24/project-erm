@@ -7,6 +7,10 @@ import {
   evokedFunctionRows,
 } from "@/server/design/evoked-functions"
 import {
+  EVOKED_MORPHOLOGICAL_MATRIX,
+  evokedMatrixRows,
+} from "@/server/design/evoked-morphological-matrix"
+import {
   MORPHOLOGICAL_MATRIX,
   matrixRows,
 } from "@/server/design/morphological-matrix"
@@ -25,7 +29,8 @@ const text = z.string().trim().catch("")
 
 // The rows each table of the tool that keeps the rows it starts on
 // (`keptRows`) starts on, built from the project's other tools, by table:
-// P3b.2's evoked functions and P4.1a's matrix from P3b.1.
+// P3b.2's evoked functions from P3b.1, P4.1a's matrix from P3b.1, and
+// P4.1b's matrix from P3b.2.
 export async function keptRowsOf(
   database: Reader,
   projectId: string,
@@ -40,6 +45,10 @@ export async function keptRowsOf(
 
     case MORPHOLOGICAL_MATRIX: {
       return new Map([["matrix", await matrixRows(database, projectId)]])
+    }
+
+    case EVOKED_MORPHOLOGICAL_MATRIX: {
+      return new Map([["matrix", await evokedMatrixRows(database, projectId)]])
     }
 
     default: {

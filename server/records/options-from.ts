@@ -1,8 +1,13 @@
 import { and, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
+import { drawingValue } from "@/lib/drawing-value"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import type { Transaction } from "@/server/audit/audit"
+import type {
+  ConceptGridOption,
+  ConceptGridRowOptions,
+} from "@/lib/concept-grid"
 import { serialOf } from "@/lib/fixed-rows"
 import {
   describedOption,
@@ -377,4 +382,78 @@ export async function pickPreviewSources(
   }
 
   return sources
+}
+
+// Per-row pick options for a conceptGrid field, read from the source
+// morphological matrix (locked). Each option is named "<FID><letter> <name>".
+export async function conceptGridOptionsOf(
+  database: Reader,
+  projectId: string,
+  toolId: string
+): Promise<Map<string, ConceptGridRowOptions>> {
+  const tool = tools.getTool(toolId)
+  const result = new Map<string, ConceptGridRowOptions>()
+
+  if (!tool) {
+    return result
+  }
+
+  for (const field of tool.fields) {
+    if (field.type !== "conceptGrid") {
+      continue
+    }
+
+    const sourceTool = field.optionsFrom.tool
+
+    const [record] = await database
+      .select({ id: toolRecords.id, payload: toolRecords.payload })
+      .from(toolRecords)
+      .where(
+        and(
+          eq(toolRecords.projectId, projectId),
+          eq(toolRecords.toolId, sourceTool),
+          eq(toolRecords.state, "locked")
+        )
+      )
+
+    const sourceRows = rows.parse(
+      (record?.payload ?? {})[field.optionsFrom.field]
+    )
+
+    const perRow: ConceptGridOption[][] = sourceRows.map((row, rowIndex) => {
+      const options = z
+        .array(z.record(z.string(), z.unknown()))
+        .catch([])
+        .parse(row[field.optionsFrom.optionsKey])
+
+      return options.map((opt, optionIndex) => {
+        const name = text.parse(opt[field.optionsFrom.nameKey]).trim()
+        const letter = String.fromCharCode(65 + (optionIndex % 26))
+        const base = `${rowIndex + 1}${optionIndex < 26 ? letter : letterOf(optionIndex)}`
+        const id = name === "" ? base : `${base} ${name}`
+
+        const picture = drawingValue.safeParse(
+          opt[field.optionsFrom.pictureKey]
+        ).data
+
+        if (picture) {
+          return { id, name, picture }
+        }
+
+        return { id, name }
+      })
+    })
+
+    result.set(field.key, { sourceRecordId: record?.id ?? null, rows: perRow })
+  }
+
+  return result
+}
+
+function letterOf(index: number): string {
+  const letter = String.fromCharCode(65 + (index % 26))
+
+  return index < 26
+    ? letter
+    : `${letterOf(Math.floor(index / 26) - 1)}${letter}`
 }

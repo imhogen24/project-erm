@@ -12,6 +12,7 @@ import {
   textPartOf,
   type ListColumn,
 } from "@/lib/list-cell"
+import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
 import { fillText, type Fills } from "@/lib/placeholders"
 import { sourceName } from "@/server/pdf/preview-source"
 import type {
@@ -47,6 +48,22 @@ export type Section =
   // nothing while the canvas is empty. `png` is the picture's bytes, once
   // read for drawing (recordContent in server/pdf/record-pdf.tsx).
   | { kind: "drawing"; title: string; image?: string; png?: Buffer }
+  // A concept-synthesis grid: fixed function rows and concept columns A, B, C...
+  // Each cell shows the picked option and its picture.
+  | {
+      kind: "conceptGrid"
+      title: string
+      rowLabel: string
+      nameLabel: string
+      remarksLabel: string
+      concepts: string[]
+      rows: {
+        fid: string
+        name: string
+        cells: { pick: string; image?: string; png?: Buffer }[]
+        remark: string
+      }[]
+    }
   // A table with a list cell, such as P4.1a's matrix: each row its cells
   // before the list as its heading, such as "1" and "Position Meat", the
   // list's items as cards, each its label, its texts and its picture's
@@ -405,6 +422,38 @@ function tableSection(
   return section
 }
 
+function conceptGridSection(
+  field: Extract<Field, { type: "conceptGrid" }>,
+  answer: Answer
+): Section {
+  const value = conceptGridOf(answer)
+
+  return {
+    kind: "conceptGrid",
+    title: field.label,
+    rowLabel: field.rowLabel,
+    nameLabel: field.nameLabel,
+    remarksLabel: field.remarks.label,
+    concepts: value.concepts.map((_, index) =>
+      conceptNameAt(field.conceptName, index)
+    ),
+    rows: value.rows.map((row, rowIndex) => ({
+      fid: String(rowIndex + 1),
+      name: row.name.trim() || EMPTY,
+      cells: value.concepts.map((concept) => {
+        const cell = concept.cells[rowIndex] ?? {}
+        const image = cell.picture?.image
+
+        return {
+          pick: cell.pick?.trim() || EMPTY,
+          image: image ? fileIdOf(image) : undefined,
+        }
+      }),
+      remark: (value.remarks?.[rowIndex] ?? "").trim() || EMPTY,
+    })),
+  }
+}
+
 // A run of plain fields shares one box, as on the tool page; a table, a
 // checklist, a signature and the blocks that are only shown get their own.
 const groupTypes = new Set([
@@ -415,6 +464,7 @@ const groupTypes = new Set([
   "staticList",
   "diagram",
   "drawing",
+  "conceptGrid",
 ])
 
 type Run = { title?: string; fields: Field[] }
@@ -429,6 +479,10 @@ function groupSection(
   switch (field.type) {
     case "table": {
       return tableSection(field, answer, names, fills, track)
+    }
+
+    case "conceptGrid": {
+      return conceptGridSection(field, answer)
     }
 
     case "checklist": {

@@ -1,9 +1,11 @@
 import type { DrawingValue } from "@/lib/drawing-value"
 import type { ListItem } from "@/lib/list-cell"
+import type { ConceptGridValue } from "@/lib/concept-grid"
 
 // What a component may know about a tool definition and a server check.
 export type {
   Column,
+  ConceptGridField,
   DiagramField,
   DrawingField,
   Field,
@@ -12,6 +14,8 @@ export type {
   Tier,
   ToolDefinition,
 } from "@/server/tools/define-tool"
+
+export type { ConceptGridValue } from "@/lib/concept-grid"
 
 export type { FieldError } from "@/server/records/validate"
 
@@ -28,6 +32,7 @@ export type CellValue =
 export type TableRow = Record<string, CellValue>
 
 // A drawing field holds its two files (lib/drawing-value.ts).
-export type FieldValue = CellValue | TableRow[] | DrawingValue
+export type FieldValue =
+  CellValue | TableRow[] | DrawingValue | ConceptGridValue
 
 export type FormValues = Record<string, FieldValue>

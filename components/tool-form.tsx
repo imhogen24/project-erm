@@ -13,6 +13,7 @@ import {
   type RawRow,
   type RawValue,
 } from "@/components/field-control"
+import { ConceptGrid } from "@/components/concept-grid"
 import { DiagramField } from "@/components/diagram-field"
 import { DrawingField } from "@/components/drawing-field"
 import { FileCell } from "@/components/file-cell"
@@ -34,6 +35,7 @@ import {
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
 import { drawingOfValue } from "@/lib/drawing-value"
+import { conceptGridOf } from "@/lib/concept-grid"
 import { listItems, listItemsOfText } from "@/lib/list-cell"
 import { fileIdOf } from "@/lib/file-reference"
 import {
@@ -61,6 +63,7 @@ import { shownFromSources, shownFromValues } from "@/lib/shown-from"
 import type {
   CellValue,
   Column,
+  ConceptGridValue,
   Field as ToolField,
   FieldError as ToolFieldError,
   FieldValue,
@@ -68,6 +71,7 @@ import type {
   TableField,
   ToolDefinition,
 } from "@/lib/tool-definition"
+import type { ConceptGridRowOptions } from "@/lib/concept-grid"
 
 type Props = {
   tool: ToolDefinition
@@ -101,6 +105,8 @@ type Props = {
   heldBack?: readonly string[]
   // A tool that a step of its own locks, such as D1.4's Send, has no Submit.
   submits?: boolean
+  // Per-row pick options for conceptGrid fields, by field key.
+  conceptOptions?: Map<string, ConceptGridRowOptions>
 }
 
 // A run of plain fields shares one box of rows. A table, a checklist and the
@@ -125,6 +131,7 @@ function isGroup(field: ToolField) {
     field.type === "table" ||
     field.type === "checklist" ||
     field.type === "drawing" ||
+    field.type === "conceptGrid" ||
     (readOnlyTypes.includes(field.type) && field.type !== "pdfPreview")
   )
 }
@@ -333,6 +340,10 @@ function startingValue(field: ToolField, value: FieldValue | undefined) {
     return startingRows(field, value)
   }
 
+  if (field.type === "conceptGrid") {
+    return conceptGridOf(value)
+  }
+
   return rawCell(field, value)
 }
 
@@ -416,7 +427,7 @@ function drawingOfRaw(raw: RawValue | undefined) {
 // number is null, not zero. The newer types leave out what is empty.
 function toValues(
   tool: ToolDefinition,
-  held: Record<string, RawValue>
+  held: Record<string, RawValue | ConceptGridValue>
 ): FormValues {
   const values: FormValues = {}
 
@@ -425,8 +436,13 @@ function toValues(
 
     if (field.type === "table") {
       values[field.key] = toRows(field, Array.isArray(raw) ? raw : [])
+    } else if (field.type === "conceptGrid") {
+      // Held as the parsed object (managed by ConceptGrid).
+      const grid = conceptGridOf(raw)
+      values[field.key] = grid
     } else if (field.type === "drawing") {
-      const drawing = drawingOfRaw(raw)
+      // SAFETY: drawing field values are stored as RawValue.
+      const drawing = drawingOfRaw(raw as RawValue)
 
       if (drawing) {
         values[field.key] = drawing
@@ -434,16 +450,20 @@ function toValues(
     } else if (Array.isArray(raw)) {
       continue
     } else if (field.inherited || field.systemFilled) {
-      values[field.key] = textOf(raw) ?? null
+      // SAFETY: inherited/system fields are scalar RawValue.
+      values[field.key] = textOf(raw as RawValue) ?? null
     } else if (field.type === "number") {
-      const text = textOf(raw)
+      // SAFETY: number field values are scalar RawValue.
+      const text = textOf(raw as RawValue)
 
       values[field.key] =
         text === undefined || text === "" ? null : Number(text)
     } else if (plainTypes.includes(field.type)) {
-      values[field.key] = raw ?? ""
+      // SAFETY: plain field values are scalar RawValue.
+      values[field.key] = (raw as RawValue) ?? ""
     } else {
-      const cell = toCell(field, raw)
+      // SAFETY: checklist field values are scalar RawValue (not row arrays).
+      const cell = toCell(field, raw as Exclude<RawValue, RawRow[]>)
 
       if (cell !== undefined) {
         values[field.key] = cell
@@ -482,16 +502,23 @@ export function ToolForm({
   extraActions,
   submits = true,
   heldBack = [],
+  conceptOptions,
 }: Props) {
   // Whether the person may not change the field here.
   const shut = (key: string) => readOnly || heldBack.includes(key)
 
-  const form = useForm<Record<string, RawValue>>({
-    defaultValues: Object.fromEntries(
-      tool.fields
-        .filter((field) => !readOnlyTypes.includes(field.type))
-        .map((field) => [field.key, startingValue(field, values[field.key])])
-    ),
+  const defaultValues: Record<string, RawValue | ConceptGridValue> = {}
+
+  for (const field of tool.fields) {
+    if (readOnlyTypes.includes(field.type)) {
+      continue
+    }
+
+    defaultValues[field.key] = startingValue(field, values[field.key])
+  }
+
+  const form = useForm<Record<string, RawValue | ConceptGridValue>>({
+    defaultValues,
   })
 
   // Sums the sheet works out as it is typed, such as D1.14's totals or
@@ -942,6 +969,43 @@ export function ToolForm({
       )
     }
 
+    if (field.type === "conceptGrid") {
+      const options = conceptOptions?.get(field.key)
+      const errorId = `${field.key}-error`
+
+      return (
+        <TableBox key={field.key} title={title}>
+          <div className="p-4">
+            <Controller
+              name={field.key}
+              control={form.control}
+              render={({ field: control }) => (
+                <ConceptGrid
+                  field={field}
+                  // SAFETY: concept-grid form values are stored as ConceptGridValue.
+                  value={conceptGridOf(
+                    control.value as ConceptGridValue | undefined
+                  )}
+                  options={options?.rows ?? []}
+                  sourceRecordId={options?.sourceRecordId ?? null}
+                  recordId={recordId}
+                  readOnly={shut(field.key)}
+                  invalid={Boolean(message)}
+                  describedBy={message ? errorId : undefined}
+                  onChange={(next) => control.onChange(next)}
+                />
+              )}
+            />
+          </div>
+          {message && (
+            <p id={errorId} className="px-4 pb-3 text-sm text-destructive">
+              {message}
+            </p>
+          )}
+        </TableBox>
+      )
+    }
+
     // A drawing is one canvas, shown as its picture, opened full screen to
     // draw on, or only to view once it cannot be changed here.
     if (field.type === "drawing") {
@@ -957,7 +1021,8 @@ export function ToolForm({
                 <DrawingField
                   id={field.key}
                   label={field.label}
-                  value={drawingOfRaw(control.value)}
+                  // SAFETY: drawing field values are stored as RawValue.
+                  value={drawingOfRaw(control.value as RawValue)}
                   recordId={recordId}
                   readOnly={shut(field.key)}
                   invalid={Boolean(message)}

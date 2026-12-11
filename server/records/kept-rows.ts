@@ -14,14 +14,21 @@ import {
   MORPHOLOGICAL_MATRIX,
   matrixRows,
 } from "@/server/design/morphological-matrix"
+import {
+  CONCEPT_SYNTHESIS,
+  conceptSynthesisRows,
+} from "@/server/design/concept-synthesis"
 import type { Field, ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
+import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
 
 import type { FieldError } from "./validate"
 
 type Reader = Pick<Transaction, "select">
 
 type TableField = Extract<Field, { type: "table" }>
+
+type ConceptGridField = Extract<Field, { type: "conceptGrid" }>
 
 const rows = z.array(z.record(z.string(), z.unknown()).catch({})).catch([])
 
@@ -51,6 +58,12 @@ export async function keptRowsOf(
       return new Map([["matrix", await evokedMatrixRows(database, projectId)]])
     }
 
+    case CONCEPT_SYNTHESIS: {
+      return new Map([
+        ["synthesis", await conceptSynthesisRows(database, projectId)],
+      ])
+    }
+
     default: {
       return new Map()
     }
@@ -63,6 +76,12 @@ function keptTables(toolId: string): TableField[] {
   )
 }
 
+function keptConceptGrids(toolId: string): ConceptGridField[] {
+  return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
+    field.type === "conceptGrid" && field.keptRows ? [field] : []
+  )
+}
+
 // The tool as shown on the project: each table that keeps the rows it
 // starts on knows how many there are, so the form keeps them and their
 // locked cells.
@@ -71,7 +90,10 @@ export async function withKeptRowCounts(
   projectId: string,
   tool: ToolDefinition
 ): Promise<ToolDefinition> {
-  if (keptTables(tool.id).length === 0) {
+  const hasKept =
+    keptTables(tool.id).length > 0 || keptConceptGrids(tool.id).length > 0
+
+  if (!hasKept) {
     return tool
   }
 
@@ -79,17 +101,29 @@ export async function withKeptRowCounts(
 
   return {
     ...tool,
-    fields: tool.fields.map((field) =>
-      field.type === "table" && field.keptRows
-        ? {
-            ...field,
-            keptRows: {
-              ...field.keptRows,
-              count: kept.get(field.key)?.length ?? 0,
-            },
-          }
-        : field
-    ),
+    fields: tool.fields.map((field) => {
+      if (field.type === "table" && field.keptRows) {
+        return {
+          ...field,
+          keptRows: {
+            ...field.keptRows,
+            count: kept.get(field.key)?.length ?? 0,
+          },
+        }
+      }
+
+      if (field.type === "conceptGrid" && field.keptRows) {
+        return {
+          ...field,
+          keptRows: {
+            ...field.keptRows,
+            count: kept.get(field.key)?.length ?? 0,
+          },
+        }
+      }
+
+      return field
+    }),
   }
 }
 
@@ -101,14 +135,15 @@ export async function unmetKeptRows(
   record: { projectId: string; toolId: string; payload: JsonObject }
 ): Promise<FieldError[]> {
   const tables = keptTables(record.toolId)
+  const grids = keptConceptGrids(record.toolId)
 
-  if (tables.length === 0) {
+  if (tables.length === 0 && grids.length === 0) {
     return []
   }
 
   const kept = await keptRowsOf(database, record.projectId, record.toolId)
 
-  return tables.flatMap((table) => {
+  const tableErrors = tables.flatMap((table) => {
     const written = rows.parse(record.payload[table.key])
     const starts = kept.get(table.key) ?? []
 
@@ -151,4 +186,89 @@ export async function unmetKeptRows(
       }),
     ]
   })
+
+  const gridErrors = grids.flatMap((field) => {
+    const starts = kept.get(field.key) ?? []
+    const value = conceptGridOf(record.payload[field.key])
+    const rowCount = starts.length
+
+    const errors: FieldError[] = []
+
+    // Kept rows must match (same names, same order, none added/removed).
+    if (rowCount > 0) {
+      if (value.rows.length > rowCount) {
+        errors.push({
+          field: field.key,
+          message: `Holds only the ${rowCount} rows it started on`,
+        })
+      }
+
+      starts.forEach((start, index) => {
+        const row = value.rows[index]
+
+        if (!row) {
+          errors.push({
+            field: field.key,
+            message: `Row ${index + 1} was started from another tool and cannot be removed`,
+          })
+
+          return
+        }
+
+        if (text.parse(row.name) !== text.parse(start.name)) {
+          errors.push({
+            field: field.key,
+            message: `Must stay ${text.parse(start.name)}`,
+          })
+        }
+      })
+
+      for (const concept of value.concepts) {
+        if (concept.cells.length !== rowCount) {
+          errors.push({
+            field: field.key,
+            message: `Each ${field.conceptName} must cover all ${rowCount} functions`,
+          })
+          break
+        }
+      }
+
+      if ((value.remarks ?? []).length > rowCount) {
+        errors.push({
+          field: field.key,
+          message: `Remarks must match the ${rowCount} functions`,
+        })
+      }
+    }
+
+    // Submit-time: every concept has a pick for every function, naming both.
+    if (field.required && value.concepts.length === 0) {
+      errors.push({
+        field: field.key,
+        message: `Add at least one ${field.conceptName}`,
+      })
+    }
+
+    value.concepts.forEach((concept, conceptIndex) => {
+      const cName = conceptNameAt(field.conceptName, conceptIndex)
+
+      for (let i = 0; i < rowCount; i++) {
+        const pick = concept.cells[i]?.pick?.trim() ?? ""
+
+        if (pick === "") {
+          const fnName = text.parse(starts[i]?.name)
+          const label = fnName ? `${i + 1} · ${fnName}` : `function ${i + 1}`
+
+          errors.push({
+            field: field.key,
+            message: `${cName}, ${label}: pick a principle or organ`,
+          })
+        }
+      }
+    })
+
+    return errors
+  })
+
+  return [...tableErrors, ...gridErrors]
 }

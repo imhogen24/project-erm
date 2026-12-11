@@ -218,6 +218,7 @@ export const permissionMatrix = {
   "P3b.3": { LE: "RW", AE: "RO", LD: "RO", HE: "RA", CR: "RO" },
   "P4.1a": { LE: "RO", AE: "RW", HE: "RA", CR: "RO" },
   "P4.1b": { LE: "RO", AE: "RW", HE: "RA", CR: "RO" },
+  "P4.2a": { LE: "RO", AE: "RW", HE: "RA", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",
@@ -237,7 +238,7 @@ export const permissionMatrix = {
   "P3.3": { LE: "RW", AE: "RO", LD: "RO", HE: "RA", CR: "RO" },
   "P4.1A": { LE: "RO", AE: "RW", HE: "RO", CR: "RO" },
   "P4.1B": { LE: "RO", AE: "RW", HE: "RO", CR: "RO" },
-  "P4.1C": { LE: "RO", AE: "RW", HE: "RO", CR: "RO" },
+  "P4.1C": { LE: "RO", AE: "RW", HE: "RA", CR: "RO" },
   "P4.1D": { LE: "RO", AE: "RW", HE: "RA", CR: "RO" },
   "P4.2A": { LE: "RO", AE: "RW", HE: "RA", CR: "RO" },
   "P4.2B": { LE: "RO", AE: "RW", LD: "RO", HE: "RO", CR: "RO" },

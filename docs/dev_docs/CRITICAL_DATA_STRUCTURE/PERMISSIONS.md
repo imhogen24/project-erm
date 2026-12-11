@@ -108,6 +108,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P3b.3 | TS Function Structure Diagram | - | - | - | RW | RO | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.1a | Morphological Matrix (Main Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.1b | Morphological Matrix (Evoked Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P4.2a | Concept Synthesis (Main Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P1.0 | Master Requirements Register | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P2.0 | Master Capacity & Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | Pr2.1 | ERM Gantt Chart (Auto) | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RO | - | |
@@ -119,7 +120,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P3.3 | TS Function Structure Representation | - | - | - | RW | RO | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.1A | Morphological Matrix | - | - | - | RO | RW | - | - | - | RO | - | - | - | - | - | - | - | RO | - | |
 | P4.1B | Function-Based Morphological Matrix | - | - | - | RO | RW | - | - | - | RO | - | - | - | - | - | - | - | RO | - | |
-| P4.1C | Concept Synthesis | - | - | - | RO | RW | - | - | - | RO | - | - | - | - | - | - | - | RO | - | |
+| P4.1C | Concept Synthesis | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.1D | Evaluated Concept Synthesis | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.2A | Topological Principles Definition | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.2B | Topological Representation (Icons) | - | - | - | RO | RW | RO | - | - | RO | - | - | - | - | - | - | - | RO | - | |

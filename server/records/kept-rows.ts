@@ -16,7 +16,10 @@ import {
 } from "@/server/design/morphological-matrix"
 import {
   CONCEPT_SYNTHESIS,
+  EVOKED_CONCEPT_SYNTHESIS,
   conceptSynthesisRows,
+  evokedConceptSynthesisRows,
+  lockedConceptCount,
 } from "@/server/design/concept-synthesis"
 import type { Field, ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
@@ -64,6 +67,12 @@ export async function keptRowsOf(
       ])
     }
 
+    case EVOKED_CONCEPT_SYNTHESIS: {
+      return new Map([
+        ["synthesis", await evokedConceptSynthesisRows(database, projectId)],
+      ])
+    }
+
     default: {
       return new Map()
     }
@@ -74,6 +83,28 @@ function keptTables(toolId: string): TableField[] {
   return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
     field.type === "table" && field.keptRows ? [field] : []
   )
+}
+
+// How many concepts each grid whose concepts come from another tool
+// (`conceptsFrom`) holds: as many as that tool's locked grid, by field.
+async function fixedConceptCounts(
+  database: Reader,
+  projectId: string,
+  grids: ConceptGridField[]
+): Promise<Map<string, number>> {
+  const counts = await Promise.all(
+    grids.flatMap((field) =>
+      field.conceptsFrom
+        ? [
+            lockedConceptCount(database, projectId, field.conceptsFrom).then(
+              (count) => [field.key, count] as const
+            ),
+          ]
+        : []
+    )
+  )
+
+  return new Map(counts)
 }
 
 function keptConceptGrids(toolId: string): ConceptGridField[] {
@@ -99,6 +130,12 @@ export async function withKeptRowCounts(
 
   const kept = await keptRowsOf(database, projectId, tool.id)
 
+  const conceptCounts = await fixedConceptCounts(
+    database,
+    projectId,
+    keptConceptGrids(tool.id)
+  )
+
   return {
     ...tool,
     fields: tool.fields.map((field) => {
@@ -119,6 +156,12 @@ export async function withKeptRowCounts(
             ...field.keptRows,
             count: kept.get(field.key)?.length ?? 0,
           },
+          ...(field.conceptsFrom && {
+            conceptsFrom: {
+              ...field.conceptsFrom,
+              count: conceptCounts.get(field.key) ?? 0,
+            },
+          }),
         }
       }
 
@@ -142,6 +185,12 @@ export async function unmetKeptRows(
   }
 
   const kept = await keptRowsOf(database, record.projectId, record.toolId)
+
+  const conceptCounts = await fixedConceptCounts(
+    database,
+    record.projectId,
+    grids
+  )
 
   const tableErrors = tables.flatMap((table) => {
     const written = rows.parse(record.payload[table.key])
@@ -239,6 +288,20 @@ export async function unmetKeptRows(
           message: `Remarks must match the ${rowCount} functions`,
         })
       }
+    }
+
+    // Concepts taken from another tool stay exactly that tool's concepts.
+    const fixedCount = conceptCounts.get(field.key)
+
+    if (
+      field.conceptsFrom &&
+      fixedCount !== undefined &&
+      value.concepts.length !== fixedCount
+    ) {
+      errors.push({
+        field: field.key,
+        message: `Must keep the ${fixedCount} ${field.conceptName}s from ${field.conceptsFrom.tool}`,
+      })
     }
 
     // Submit-time: every concept has a pick for every function, naming both.

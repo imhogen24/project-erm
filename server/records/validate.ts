@@ -161,6 +161,16 @@ function conceptGridSchema() {
   )
 }
 
+// A grid row as named to the writer: "3 · Start Machine", or "function 3"
+// when the row has no name.
+function rowLabelOf(name: string | undefined, rowIndex: number) {
+  const trimmed = name?.trim() ?? ""
+
+  return trimmed === ""
+    ? `function ${rowIndex + 1}`
+    : `${rowIndex + 1} · ${trimmed}`
+}
+
 function unmetConceptGrid(
   field: { key: string; required?: boolean; conceptName: string },
   value: JsonObject[string]
@@ -182,7 +192,7 @@ function unmetConceptGrid(
       if (!cell.pick || cell.pick.trim() === "") {
         errors.push({
           field: field.key,
-          message: `${label}, function ${rowIndex + 1}: pick a principle or organ`,
+          message: `${label}, ${rowLabelOf(grid.rows[rowIndex]?.name, rowIndex)}: pick a principle or organ`,
         })
       }
     })

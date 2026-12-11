@@ -26,6 +26,7 @@ import {
   MATRIX_SUBMITTED_PROJECT,
   EVOKED_MATRIX_SUBMITTED_PROJECT,
   CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+  EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -554,6 +555,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.2a`,
     expect: `On ${CONCEPT_SYNTHESIS_SUBMITTED_PROJECT}, the AE submitted P4.2a with Concepts A, B and C for the main functions. Each cell shows the picked P4.1a option and its picture. View opens a picture full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P4.2a reads Locked. Or Send back with a reason: it goes back to the AE as a draft. The LE and CR can read it and open the pictures; anyone else, the client and PM included, does not see P4.2a. Download the PDF: the grid with every concept's picks and pictures.`,
+  },
+  {
+    screen: "P4.2b Concept Synthesis (Evoked Fxns), as the AE (RDP-232)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.2b`,
+    expect: `On ${testProjectName("Tier_1", "P4.2b")}, where P4.2a is locked with Concepts A, B and C, WB05 lists P4.2b after P4.2a, loose, open for the AE; a Tier 3 project has no P4.2b. The Selected Function Principles or Organs for Evoked Synthesis grid shows one row, "1 · Hold Meat" (first word in bold, with a lock), and columns Concept A, B and C, the same as P4.2a. There is no Add concept, no Remove and no Add row. For each concept the pick lists P4.1b's options for Hold Meat, such as "1A Spiked carriage" and "1B Spring clamp". Pick 1A, 1B and 1A across the concepts: each canvas starts with that option's P4.1b picture and can be edited here without changing P4.1b; changing an edited pick asks before replacing the picture. On a phone, a concept switcher (A, B, C) shows one concept at a time. Submit with an empty cell is refused, naming the concept and "1 · Hold Meat". A full grid submits and tells the HE in the app and by email. Download the PDF: the grid with each cell's pick and picture.`,
+  },
+  {
+    screen: "P4.2b Concept Synthesis (Evoked Fxns), as the HE (RDP-232)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.2b`,
+    expect: `On ${EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT}, the AE submitted P4.2b with "1 · Hold Meat" picked as 1A Spiked carriage, 1B Spring clamp and 1A Spiked carriage for Concepts A, B and C, each with its picture. View opens a picture full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P4.2b reads Locked. Or Send back with a reason: it goes back to the AE as a draft. The LE and CR can read it and open the pictures; anyone else, the client and PM included, does not see P4.2b. Download the PDF: the grid with every concept's picks and pictures.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

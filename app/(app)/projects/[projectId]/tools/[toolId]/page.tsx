@@ -166,7 +166,9 @@ import {
 } from "@/server/design/morphological-matrix"
 import {
   CONCEPT_SYNTHESIS,
+  EVOKED_CONCEPT_SYNTHESIS,
   conceptSynthesisStart,
+  evokedConceptSynthesisStart,
 } from "@/server/design/concept-synthesis"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
@@ -464,6 +466,13 @@ async function startOf(
 
     case CONCEPT_SYNTHESIS: {
       const start = await conceptSynthesisStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case EVOKED_CONCEPT_SYNTHESIS: {
+      const start = await evokedConceptSynthesisStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -1114,7 +1123,7 @@ export default async function Page({
   }
 
   // Per-row pick options for a concept-synthesis grid, read from the locked
-  // morphological matrix (P4.1a for P4.2a).
+  // morphological matrix (P4.1a for P4.2a, P4.1b for P4.2b).
   const conceptOptions = await conceptGridOptionsOf(
     getDatabase(),
     projectId,

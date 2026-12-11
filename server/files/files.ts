@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { files, type JsonObject } from "@/db/schema"
-import { drawingOfValue } from "@/lib/drawing-value"
+import { drawingOfValue, drawingValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { listItems } from "@/lib/list-cell"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
@@ -51,6 +51,47 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
       const drawing = drawingOfValue(payload[field.key])
 
       return drawing ? [drawing.scene, drawing.image] : []
+    }
+
+    // A concept grid's cell pictures (and their copied-source refs).
+    if (field.type === "conceptGrid") {
+      const value = z
+        .object({
+          concepts: z
+            .array(
+              z.object({
+                cells: z
+                  .array(
+                    z.object({
+                      picture: z.unknown().optional(),
+                      copiedFrom: z
+                        .object({
+                          scene: z.string(),
+                          image: z.string(),
+                        })
+                        .optional(),
+                    })
+                  )
+                  .catch([]),
+              })
+            )
+            .catch([]),
+        })
+        .catch({ concepts: [] })
+        .parse(payload[field.key])
+
+      return value.concepts.flatMap((concept) =>
+        concept.cells.flatMap((cell) => {
+          const drawing = drawingValue.safeParse(cell.picture).data
+          const refs = drawing ? [drawing.scene, drawing.image] : []
+
+          const copied = cell.copiedFrom
+            ? [cell.copiedFrom.scene, cell.copiedFrom.image]
+            : []
+
+          return [...refs, ...copied]
+        })
+      )
     }
 
     const rows = tableRows.safeParse(payload[field.key])

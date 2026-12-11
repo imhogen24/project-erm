@@ -471,6 +471,96 @@ function OperationsFlowBlock({ drawing }: { drawing: OperationsFlowDrawing }) {
   )
 }
 
+function ConceptGridBlock({
+  section,
+}: {
+  section: Extract<Section, { kind: "conceptGrid" }>
+}) {
+  const size = 3
+  const chunks: number[][] = []
+
+  for (let i = 0; i < section.concepts.length; i += size) {
+    const chunk: number[] = []
+
+    for (let j = i; j < Math.min(i + size, section.concepts.length); j++) {
+      chunk.push(j)
+    }
+
+    chunks.push(chunk)
+  }
+
+  const groups = chunks.length > 0 ? chunks : [[]]
+
+  return (
+    <View>
+      {groups.map((group, gi) => (
+        <View key={gi} style={{ marginTop: gi === 0 ? 0 : 10 }}>
+          <View style={styles.table}>
+            <View style={styles.headRow} wrap={false}>
+              <Text style={[styles.cell, styles.headCell, { flex: 0.4 }]}>
+                {section.rowLabel}
+              </Text>
+              <Text style={[styles.cell, styles.headCell, { flex: 1.2 }]}>
+                {section.nameLabel}
+              </Text>
+              {group.map((ci) => (
+                <Text key={ci} style={[styles.cell, styles.headCell]}>
+                  {section.concepts[ci]}
+                </Text>
+              ))}
+              {gi === groups.length - 1 && (
+                <Text style={[styles.cell, styles.headCell]}>
+                  {section.remarksLabel}
+                </Text>
+              )}
+            </View>
+            {section.rows.map((row, ri) => (
+              <View key={ri} style={styles.row} wrap={false}>
+                <Text style={[styles.cell, { flex: 0.4 }]}>{row.fid}</Text>
+                <Text style={[styles.cell, { flex: 1.2 }]}>{row.name}</Text>
+                {group.map((ci) => {
+                  const cell = row.cells[ci]
+
+                  return (
+                    <View key={ci} style={styles.cell}>
+                      <Text
+                        style={{
+                          fontSize: 7.5,
+                          lineHeight: "10pt",
+                          marginBottom: 2,
+                        }}
+                      >
+                        {cell?.pick ?? EMPTY}
+                      </Text>
+                      {cell?.png ? (
+                        // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image takes no alt text
+                        <Image
+                          style={{
+                            width: "100%",
+                            height: 65,
+                            objectFit: "contain",
+                          }}
+                          src={{ data: cell.png, format: "png" }}
+                        />
+                      ) : null}
+                    </View>
+                  )
+                })}
+                {gi === groups.length - 1 && (
+                  <Text style={styles.cell}>{row.remark}</Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+      {section.concepts.length === 0 && (
+        <Text style={styles.text}>{EMPTY}</Text>
+      )}
+    </View>
+  )
+}
+
 function SectionBlock({ section }: { section: Section }) {
   return (
     <View style={styles.section}>
@@ -484,6 +574,7 @@ function SectionBlock({ section }: { section: Section }) {
         ))}
       {section.kind === "table" && <TableBlock section={section} />}
       {section.kind === "cardTable" && <CardTableBlock section={section} />}
+      {section.kind === "conceptGrid" && <ConceptGridBlock section={section} />}
       {section.kind === "diagram" &&
         section.drawing.kind === "transformation" && (
           <TransformationBlock drawing={section.drawing} />
@@ -709,6 +800,32 @@ async function withDrawing(
                     ),
                   }
                 : card
+            )
+          ),
+        }))
+      ),
+    }
+  }
+
+  if (section.kind === "conceptGrid") {
+    return {
+      ...section,
+      rows: await Promise.all(
+        section.rows.map(async (row) => ({
+          ...row,
+          cells: await Promise.all(
+            row.cells.map(async (cell) =>
+              cell.image
+                ? {
+                    ...cell,
+                    png: await pictureOf(
+                      database,
+                      projectId,
+                      cell.image,
+                      storage
+                    ),
+                  }
+                : cell
             )
           ),
         }))

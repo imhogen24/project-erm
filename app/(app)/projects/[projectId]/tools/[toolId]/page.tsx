@@ -164,6 +164,10 @@ import {
   MORPHOLOGICAL_MATRIX,
   matrixStart,
 } from "@/server/design/morphological-matrix"
+import {
+  CONCEPT_SYNTHESIS,
+  conceptSynthesisStart,
+} from "@/server/design/concept-synthesis"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
@@ -179,6 +183,7 @@ import { systemFillsOf } from "@/server/records/fills"
 import { previewStates } from "@/server/pdf/previews"
 import { getRecordScreen } from "@/server/records/screen"
 import {
+  conceptGridOptionsOf,
   firstFree,
   liveColumnOptionsOf,
   liveOptionsOf,
@@ -452,6 +457,13 @@ async function startOf(
 
     case EVOKED_MORPHOLOGICAL_MATRIX: {
       const start = await evokedMatrixStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case CONCEPT_SYNTHESIS: {
+      const start = await conceptSynthesisStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -1101,6 +1113,14 @@ export default async function Page({
     }
   }
 
+  // Per-row pick options for a concept-synthesis grid, read from the locked
+  // morphological matrix (P4.1a for P4.2a).
+  const conceptOptions = await conceptGridOptionsOf(
+    getDatabase(),
+    projectId,
+    toolId
+  )
+
   // A table that keeps the rows it started on from another tool, such as
   // P3b.2's evoked functions from P3b.1, knows how many there are.
   sheetTool = await withKeptRowCounts(getDatabase(), projectId, sheetTool)
@@ -1557,6 +1577,7 @@ export default async function Page({
         sendBack={sendBackRecordAction}
         sentBack={sentBack ?? undefined}
         writerAction={writerAction}
+        conceptOptions={conceptOptions}
       />
       {meetingActions}
     </div>

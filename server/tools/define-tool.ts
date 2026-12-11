@@ -535,6 +535,54 @@ const listColumn = z.object({
   itemName: z.string().min(1),
 })
 
+const required = { required: z.boolean().default(false) }
+
+// A concept-synthesis grid: fixed rows from a source (kept, in order, like a
+// morphological matrix) and user-added concept columns A, B, C... Each cell
+// holds a pick (one of that row's options from a morphological matrix) and a
+// drawing canvas that starts as a copy of the picked option's picture. The
+// pick's options are resolved per row from the source matrix's list column.
+// P4.2b reuses it. Value: { concepts: [{ cells: [{ pick, picture }, ...] }],
+// remarks: string[] } where cells/remarks align to the kept rows by index.
+const conceptGrid = z
+  .object({
+    ...cellBase,
+    ...required,
+    type: z.literal("conceptGrid"),
+    // The fixed left columns.
+    rowLabel: z.string().min(1),
+    nameLabel: z.string().min(1),
+    keptRows: z.strictObject({
+      locked: z.array(fieldKey).min(1),
+      only: z.literal(true),
+      count: z.number().int().min(0).optional(),
+    }),
+    conceptName: z.string().min(1),
+    // The morphological matrix the pick options come from. For each row (same
+    // index) the options are that matrix row's `optionsKey` list items, named
+    // as "<rowNumber><letter> <name>" and carrying a picture at `pictureKey`.
+    optionsFrom: z.strictObject({
+      tool: z.string().min(1),
+      field: fieldKey,
+      optionsKey: fieldKey,
+      nameKey: fieldKey,
+      pictureKey: fieldKey,
+    }),
+    remarks: z.strictObject({
+      key: fieldKey,
+      label: z.string().min(1),
+    }),
+  })
+  .superRefine((value, context) => {
+    if (!value.keptRows.locked.includes("name")) {
+      context.addIssue({
+        code: "custom",
+        path: ["keptRows", "locked"],
+        message: "A concept grid keeps the row name",
+      })
+    }
+  })
+
 const column = z.discriminatedUnion("type", [
   plain.extend(columnRequired),
   signature.extend(columnRequired),
@@ -595,8 +643,6 @@ function isWritten(cell: Column) {
     unwritten.includes(cell.type)
   )
 }
-
-const required = { required: z.boolean().default(false) }
 
 // `prefilledRows` are fixed labels for the first column: the table always has
 // exactly these rows, in this order. `subtotal` names a currency column to add
@@ -1517,6 +1563,7 @@ const field = z
     ]),
     drawing.extend(required),
     table,
+    conceptGrid,
   ])
   .refine(holdsSystemOptions, { message: strangerSystemOption })
   .refine(
@@ -2607,6 +2654,8 @@ export type PdfPreviewField = Extract<Field, { type: "pdfPreview" }>
 export type DiagramField = Extract<Field, { type: "diagram" }>
 
 export type DrawingField = Extract<Field, { type: "drawing" }>
+
+export type ConceptGridField = Extract<Field, { type: "conceptGrid" }>
 
 export type { Column }
 

@@ -19,6 +19,7 @@ import type {
   FormValues,
   ToolDefinition,
 } from "@/lib/tool-definition"
+import type { ConceptGridRowOptions } from "@/lib/concept-grid"
 import type { Fills } from "@/lib/placeholders"
 import { answersSendBack } from "@/lib/send-back"
 import { useAutosave } from "@/lib/use-autosave"
@@ -85,6 +86,8 @@ type Props = {
   // The approver answering the fields only they fill, on a submitted record:
   // what they type saves, and there is no Submit.
   reviewing?: boolean
+  // Per-row pick options for conceptGrid fields, by field key.
+  conceptOptions?: Map<string, ConceptGridRowOptions>
 }
 
 // Typed text that is empty is left out, since the server refuses an empty date
@@ -142,6 +145,7 @@ export function RecordForm({
   writerAction,
   heldBack = [],
   reviewing = false,
+  conceptOptions,
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -251,6 +255,7 @@ export function RecordForm({
           message={sheet.footLine}
           submits={!tool.withoutSubmit && !reviewing}
           heldBack={heldBack}
+          conceptOptions={conceptOptions}
           extraActions={
             send ? (
               <div className="flex flex-col gap-2 @md:items-end">

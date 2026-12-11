@@ -5,6 +5,7 @@ import { drawingValue, emptyDrawing } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { rowNumber } from "@/lib/fixed-rows"
 import { listItems, unmetListCell, type ListColumn } from "@/lib/list-cell"
+import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
 import { picksOf } from "@/lib/multi-pick"
 import { rowPickOptions } from "@/lib/row-options"
 import {
@@ -123,7 +124,71 @@ function cellSchema(cell: Field | Column): z.ZodType {
       return tableSchema(cell)
     case "list":
       return listSchema(cell)
+    case "conceptGrid":
+      return conceptGridSchema()
   }
+}
+
+function conceptGridSchema() {
+  const picture = drawingValue.optional()
+
+  const copiedFrom = z
+    .object({ pick: z.string(), scene: z.string(), image: z.string() })
+    .optional()
+
+  return z.object(
+    {
+      rows: z
+        .array(z.object({ name: z.string().catch("") }))
+        .catch([])
+        .optional(),
+      concepts: z
+        .array(
+          z.object({
+            cells: z.array(
+              z.object({
+                pick: z.string().optional(),
+                picture,
+                copiedFrom,
+              })
+            ),
+          })
+        )
+        .catch([]),
+      remarks: z.array(z.string().catch("")).catch([]).optional(),
+    },
+    { error: "Must be a concept grid" }
+  )
+}
+
+function unmetConceptGrid(
+  field: { key: string; required?: boolean; conceptName: string },
+  value: JsonObject[string]
+): FieldError[] {
+  const grid = conceptGridOf(value)
+
+  if (field.required && grid.concepts.length === 0) {
+    return [
+      { field: field.key, message: `Add at least one ${field.conceptName}` },
+    ]
+  }
+
+  const errors: FieldError[] = []
+
+  grid.concepts.forEach((concept, conceptIndex) => {
+    const label = conceptNameAt(field.conceptName, conceptIndex)
+
+    concept.cells.forEach((cell, rowIndex) => {
+      if (!cell.pick || cell.pick.trim() === "") {
+        errors.push({
+          field: field.key,
+          message: `${label}, function ${rowIndex + 1}: pick a principle or organ`,
+        })
+      }
+    })
+  })
+
+  return errors
 }
 
 // A list cell's items, each holding only its own parts: a text, or a
@@ -674,6 +739,14 @@ export function validateRecord(
     }
 
     if (!options.forSubmit) {
+      continue
+    }
+
+    if (field.type === "conceptGrid") {
+      if (options.forSubmit) {
+        errors.push(...unmetConceptGrid(field, payload[field.key]))
+      }
+
       continue
     }
 

@@ -152,6 +152,7 @@ import {
   FUNCTION_DIAGRAM_SUBMITTED_PROJECT,
   MATRIX_SUBMITTED_PROJECT,
   EVOKED_MATRIX_SUBMITTED_PROJECT,
+  CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2015,6 +2016,9 @@ export const projectFiles = new Map<string, SeedFile[]>(
       ...(name === EVOKED_MATRIX_SUBMITTED_PROJECT
         ? evokedOptionPictures.flat()
         : []),
+      ...(name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
+        ? optionPictures.flat()
+        : []),
     ],
   ])
 )
@@ -2309,6 +2313,69 @@ function stageP41b() {
   })
 }
 
+function stageP42a() {
+  const fnNames = z
+    .array(z.object({ name: z.string() }))
+    .parse(stageP3b1().functions)
+    .map((row) => row.name)
+
+  const pic = (index: number) => {
+    const [scene, image] = optionPictures[index] ?? drawingFiles(13)
+
+    return { scene: `file:${scene.id}`, image: `file:${image.id}` }
+  }
+
+  const concept = (label: "A" | "B" | "C"): JsonObject => {
+    const cells = fnNames.map((name, rowIndex): JsonObject => {
+      let pick = `${rowIndex + 1}A ${name} A`
+
+      if (rowIndex === 0) {
+        pick = "1A Hand"
+      }
+
+      if (rowIndex === 1) {
+        pick = `2${label} Slice Thickness ${label}`
+      }
+
+      if (rowIndex === 2) {
+        pick = `3${label} Start Machine ${label}`
+      }
+
+      if (rowIndex === 1) {
+        const picture = pic(label === "A" ? 0 : label === "B" ? 1 : 2)
+
+        return {
+          pick,
+          picture,
+          copiedFrom: { pick, scene: picture.scene, image: picture.image },
+        }
+      }
+
+      if (rowIndex === 2) {
+        return { pick }
+      }
+
+      if (rowIndex === 0) {
+        return { pick }
+      }
+
+      return { pick }
+    })
+
+    return { cells }
+  }
+
+  return payloadOf({
+    synthesis: {
+      rows: fnNames.map((name) => ({ name })),
+      concepts: [concept("A"), concept("B"), concept("C")],
+      remarks: fnNames.map((_, index) =>
+        index === 1 ? "Thickness options compared across three concepts." : ""
+      ),
+    },
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -2368,6 +2435,10 @@ function designLocked(name: string) {
   }
 
   if (name === EVOKED_MATRIX_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
+  if (name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT) {
     return designStages.length
   }
 
@@ -2562,7 +2633,8 @@ function teamRecords(name: string): SeedRecord[] {
           ]
         : []),
       ...(name === testProjectName("Tier_1", "P4.1b") ||
-      name === EVOKED_MATRIX_SUBMITTED_PROJECT
+      name === EVOKED_MATRIX_SUBMITTED_PROJECT ||
+      name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
         ? [
             {
               toolId: "P4.1a",
@@ -2579,6 +2651,22 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 106,
               payload: stageP41b(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.1b",
+              state: "locked",
+              day: 106,
+              payload: stageP41b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P4.2a",
+              state: "submitted",
+              day: 107,
+              payload: stageP42a(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3565,6 +3653,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [
     EVOKED_MATRIX_SUBMITTED_PROJECT,
     tier1Records(EVOKED_MATRIX_SUBMITTED_PROJECT),
+  ],
+  [
+    CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+    tier1Records(CONCEPT_SYNTHESIS_SUBMITTED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

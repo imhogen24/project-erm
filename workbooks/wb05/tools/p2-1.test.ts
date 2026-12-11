@@ -38,6 +38,7 @@ import { p3b2 } from "./p3b-2"
 import { p3b3 } from "./p3b-3"
 import { p41a } from "./p4-1a"
 import { p41b } from "./p4-1b"
+import { p42a } from "./p4-2a"
 
 const database = createTestDatabase()
 
@@ -57,6 +58,7 @@ for (const tool of [
   p3b3,
   p41a,
   p41b,
+  p42a,
 ]) {
   if (!tools.getTool(tool.id)) {
     tools.registerTool(tool)

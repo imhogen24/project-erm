@@ -1408,6 +1408,8 @@ function inWorkbookFour(name: string) {
     name === MATRIX_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P4.1b") ||
     name === EVOKED_MATRIX_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P4.2a") ||
+    name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -2442,7 +2444,12 @@ function designLocked(name: string) {
     return designStages.length
   }
 
-  const tested = [...designStages.map(([toolId]) => toolId), "P4.1a", "P4.1b"]
+  const tested = [
+    ...designStages.map(([toolId]) => toolId),
+    "P4.1a",
+    "P4.1b",
+    "P4.2a",
+  ]
 
   const at = tested.findIndex(
     (toolId) => name === testProjectName("Tier_1", toolId)
@@ -2633,6 +2640,7 @@ function teamRecords(name: string): SeedRecord[] {
           ]
         : []),
       ...(name === testProjectName("Tier_1", "P4.1b") ||
+      name === testProjectName("Tier_1", "P4.2a") ||
       name === EVOKED_MATRIX_SUBMITTED_PROJECT ||
       name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
         ? [
@@ -2641,6 +2649,16 @@ function teamRecords(name: string): SeedRecord[] {
               state: "locked",
               day: 105,
               payload: stageP41a({ pictures: false }),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === testProjectName("Tier_1", "P4.2a")
+        ? [
+            {
+              toolId: "P4.1b",
+              state: "locked",
+              day: 106,
+              payload: stageP41b(),
             } satisfies SeedRecord,
           ]
         : []),

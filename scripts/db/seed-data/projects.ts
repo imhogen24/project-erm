@@ -796,6 +796,21 @@ const topologySubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P4.4b the AE submitted, the topology redrawn as
+// icons with the sample's key, after P4.4a locked, so the HE can review it.
+export const ICONIC_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.4b Submitted (Tier 1)`
+
+const iconicSubmitted = tier1Stage(
+  ICONIC_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-26T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const topologySkipped = tier1Stage(
   TOPOLOGY_SKIPPED_PROJECT,
   "active",
@@ -855,6 +870,7 @@ export const projects: readonly SeedProject[] = [
   believeSubmitted,
   topologySubmitted,
   topologySkipped,
+  iconicSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

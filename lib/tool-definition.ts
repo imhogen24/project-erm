@@ -1,6 +1,7 @@
 import type { DrawingValue } from "@/lib/drawing-value"
 import type { ListItem } from "@/lib/list-cell"
 import type { ConceptGridValue } from "@/lib/concept-grid"
+import type { ScoreGridValue } from "@/lib/score-grid"
 
 // What a component may know about a tool definition and a server check.
 export type {
@@ -10,12 +11,15 @@ export type {
   DrawingField,
   Field,
   FieldType,
+  ScoreGridField,
   TableField,
   Tier,
   ToolDefinition,
 } from "@/server/tools/define-tool"
 
 export type { ConceptGridValue } from "@/lib/concept-grid"
+
+export type { ScoreGridValue } from "@/lib/score-grid"
 
 export type { FieldError } from "@/server/records/validate"
 
@@ -33,6 +37,6 @@ export type TableRow = Record<string, CellValue>
 
 // A drawing field holds its two files (lib/drawing-value.ts).
 export type FieldValue =
-  CellValue | TableRow[] | DrawingValue | ConceptGridValue
+  CellValue | TableRow[] | DrawingValue | ConceptGridValue | ScoreGridValue
 
 export type FormValues = Record<string, FieldValue>

@@ -13,6 +13,14 @@ import {
   type ListColumn,
 } from "@/lib/list-cell"
 import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
+import {
+  bandOf,
+  groupBelieves,
+  groupTitle,
+  groupTotal,
+  scoreGridOf,
+  shownScore,
+} from "@/lib/score-grid"
 import { fillText, type Fills } from "@/lib/placeholders"
 import { sourceName } from "@/server/pdf/preview-source"
 import type {
@@ -454,6 +462,73 @@ function conceptGridSection(
   }
 }
 
+// A score grid, such as P4.3's Believe matrix, as plain tables: one per
+// group, its criteria with their scores and the Believe value worked out,
+// and its total under them, then the summary, one row per group with its
+// total, what it means, the decision and the remarks. No formula is shown.
+function scoreGridSections(
+  field: Extract<Field, { type: "scoreGrid" }>,
+  answer: Answer
+): Section[] {
+  const value = scoreGridOf(answer)
+  const shown = (text: string) => (text === "" ? EMPTY : text)
+
+  const groups = value.groups.map((group, index): Section => {
+    const believes = groupBelieves(field, group)
+
+    return {
+      kind: "table",
+      title: `${field.label}: ${groupTitle(field, value, index)}`,
+      columns: [
+        field.rowLabel,
+        ...field.scores.map((each) => each.label),
+        field.believe.label,
+      ],
+      rows: field.rows.map((criterion, row) => [
+        `${row + 1}. ${criterion}`,
+        ...field.scores.map((each) => {
+          const score = group.scores[row]?.[each.key]
+
+          return score === null || score === undefined
+            ? EMPTY
+            : score.toFixed(each.decimals)
+        }),
+        shown(shownScore(believes[row])),
+      ]),
+      total: [
+        field.totalLabel,
+        ...field.scores.map(() => ""),
+        shown(shownScore(groupTotal(field, group))),
+      ],
+    }
+  })
+
+  const summary: Section = {
+    kind: "table",
+    title: field.summary.label,
+    columns: [
+      field.summary.idLabel,
+      field.summary.scoreLabel,
+      field.summary.bands.label,
+      field.summary.decision.label,
+      field.summary.remarks.label,
+    ],
+    rows: value.groups.map((group, index) => {
+      const total = groupTotal(field, group)
+
+      return [
+        groupTitle(field, value, index),
+        shown(shownScore(total)),
+        shown(bandOf(field, total)),
+        shown(group.decision ?? ""),
+        shown(group.remarks?.trim() ?? ""),
+      ]
+    }),
+  }
+
+  return [...groups, summary]
+}
+
 // A run of plain fields shares one box, as on the tool page; a table, a
 // checklist, a signature and the blocks that are only shown get their own.
 const groupTypes = new Set([
@@ -465,6 +540,7 @@ const groupTypes = new Set([
   "diagram",
   "drawing",
   "conceptGrid",
+  "scoreGrid",
 ])
 
 type Run = { title?: string; fields: Field[] }
@@ -537,7 +613,11 @@ export function sectionsOf(
 
   const firstRun = parts.findIndex((part) => "fields" in part)
 
-  return parts.map((part, index): Section => {
+  return parts.flatMap((part, index): Section | Section[] => {
+    if (!("fields" in part) && part.type === "scoreGrid") {
+      return scoreGridSections(part, values[part.key])
+    }
+
     if (!("fields" in part) && part.type === "drawing") {
       const image = drawingOfValue(values[part.key])?.image
 

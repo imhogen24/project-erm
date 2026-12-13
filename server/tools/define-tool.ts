@@ -593,6 +593,111 @@ const conceptGrid = z
     }
   })
 
+// A score grid, such as P4.3's Believe evaluation matrix: the `rows` are
+// fixed criteria, and the columns are groups, one per `groupName`
+// ("synthesis"), that start as the concepts of another tool's locked
+// concept grid (`groupsFrom`, P4.2a's synthesis) and grow: the person adds
+// groups after them and removes only the ones they added. Each group holds,
+// per criterion, the typed `scores` (numbers from `min` to `max` with up to
+// `decimals` places, refused otherwise as they are typed) and the `believe`
+// value worked out from two of them, K × C + (1 − K) × (1 − C), and the
+// group's total, the average of its Believe values. The `summary` has one
+// row per group: its title, its total, what the total means (`bands`, top
+// down: the first range it is `atLeast`, a range without one takes the
+// rest), a `decision` select of which exactly one group must hold
+// `exactlyOne` at submit, and `remarks`. Nothing worked out is stored, nor
+// shown as a formula (lib/score-grid.ts). Value: { groups: [{ source?,
+// scores: [{ <score key>: number | null }, ...], decision?, remarks? }] }.
+// `groupsFrom.count` is filled in per project.
+const scoreGrid = z
+  .object({
+    ...cellBase,
+    ...required,
+    type: z.literal("scoreGrid"),
+    rowLabel: z.string().min(1),
+    rows: distinctTexts,
+    groupName: z.string().min(1),
+    groupsName: z.string().min(1),
+    groupsFrom: z.strictObject({
+      tool: z.string().min(1),
+      field: fieldKey,
+      conceptName: z.string().min(1),
+      count: z.number().int().min(0).optional(),
+    }),
+    scores: z
+      .array(
+        z.strictObject({
+          key: fieldKey,
+          label: z.string().min(1),
+          min: z.number(),
+          max: z.number(),
+          decimals: z.number().int().min(0).max(6),
+        })
+      )
+      .min(1),
+    believe: z.strictObject({
+      label: z.string().min(1),
+      knowledge: fieldKey,
+      confidence: fieldKey,
+    }),
+    totalLabel: z.string().min(1),
+    summary: z.strictObject({
+      label: z.string().min(1),
+      idLabel: z.string().min(1),
+      scoreLabel: z.string().min(1),
+      bands: z.strictObject({
+        label: z.string().min(1),
+        ranges: z
+          .array(
+            z.strictObject({
+              atLeast: z.number().optional(),
+              meaning: z.string().min(1),
+            })
+          )
+          .min(1),
+      }),
+      decision: z.strictObject({
+        label: z.string().min(1),
+        options: distinctTexts,
+        exactlyOne: z.string().min(1),
+      }),
+      remarks: z.strictObject({ label: z.string().min(1) }),
+    }),
+  })
+  .superRefine((value, context) => {
+    const keys = value.scores.map((each) => each.key)
+
+    for (const key of [value.believe.knowledge, value.believe.confidence]) {
+      if (!keys.includes(key)) {
+        context.addIssue({
+          code: "custom",
+          path: ["believe"],
+          message: `${key} is not one of the grid's scores`,
+        })
+      }
+    }
+
+    if (
+      !value.summary.decision.options.includes(
+        value.summary.decision.exactlyOne
+      )
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["summary", "decision", "exactlyOne"],
+        message: "Exactly one must name one of the decision's options",
+      })
+    }
+
+    if (value.scores.some((each) => each.min > each.max)) {
+      context.addIssue({
+        code: "custom",
+        path: ["scores"],
+        message: "A score's least value is above its most",
+      })
+    }
+  })
+
 const column = z.discriminatedUnion("type", [
   plain.extend(columnRequired),
   signature.extend(columnRequired),
@@ -1574,6 +1679,7 @@ const field = z
     drawing.extend(required),
     table,
     conceptGrid,
+    scoreGrid,
   ])
   .refine(holdsSystemOptions, { message: strangerSystemOption })
   .refine(
@@ -2666,6 +2772,8 @@ export type DiagramField = Extract<Field, { type: "diagram" }>
 export type DrawingField = Extract<Field, { type: "drawing" }>
 
 export type ConceptGridField = Extract<Field, { type: "conceptGrid" }>
+
+export type ScoreGridField = Extract<Field, { type: "scoreGrid" }>
 
 export type { Column }
 

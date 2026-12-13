@@ -171,6 +171,7 @@ import {
   evokedConceptSynthesisStart,
 } from "@/server/design/concept-synthesis"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
+import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { draftingAssignmentStart } from "@/server/team/drafting-assignment"
@@ -581,7 +582,12 @@ async function startOf(
     }
 
     default: {
-      return {}
+      // A score grid starts on its source's concepts, such as P4.3's
+      // syntheses from P4.2a; any other tool starts empty.
+      const start = await scoreGridStart(getDatabase(), projectId, toolId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
     }
   }
 }

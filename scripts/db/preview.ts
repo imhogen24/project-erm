@@ -27,6 +27,7 @@ import {
   EVOKED_MATRIX_SUBMITTED_PROJECT,
   CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+  BELIEVE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -567,6 +568,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.2b`,
     expect: `On ${EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT}, the AE submitted P4.2b with "1 · Hold Meat" picked as 1A Spiked carriage, 1B Spring clamp and 1A Spiked carriage for Concepts A, B and C, each with its picture. View opens a picture full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back. Approve: P4.2b reads Locked. Or Send back with a reason: it goes back to the AE as a draft. The LE and CR can read it and open the pictures; anyone else, the client and PM included, does not see P4.2b. Download the PDF: the grid with every concept's picks and pictures.`,
+  },
+  {
+    screen: "P4.3 Believe Evaluation Matrix, as the AE (RDP-233)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.3`,
+    expect: `On ${testProjectName("Tier_1", "P4.3")}, where P4.2b is locked and P4.2a holds Concepts A, B and C, WB05 lists P4.3 after P4.2b, loose, open for the AE; a Tier 3 project has no P4.3. EVALUATION CRITERIA shows the ten criteria, from "Are the material properties, modulus of elasticity…" to "Are the system's interfaces (HS,TS,) intuitive, standardized and compatible?", and three synthesis groups, Synthesis 1 · Concept A to Synthesis 3 · Concept C, each with Knowledge, Confidence and Believe, and a Total Believe Score under them. Synthesis 1 to 3 have no Remove. Type K 0.8 and C 0.8: Believe reads 0.68 at once, with no formula anywhere; typing 1.2 or "abc" does nothing. Add synthesis adds Synthesis 4 and a fourth DECISION SUMMARY row; once something is typed in it, Remove asks first. The DECISION SUMMARY shows each synthesis's Believe Score and its Risk, such as "Promising but needs validation" for 0.68, with a Decision (Selected, Not Selected) and Remarks. CONTROL CHECKPOINTS lists the five checkpoints, "Approval: Must be approved before P4.4" last, each with a Responsible to pick from the project's people. Submit is refused while a score, a Decision, Remarks or a Responsible is missing, or unless exactly one synthesis is Selected. On a phone, a synthesis switcher shows one synthesis at a time. A full sheet submits and tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P4.3 Believe Evaluation Matrix, as the HE (RDP-233)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.3`,
+    expect: `On ${BELIEVE_SUBMITTED_PROJECT}, the AE submitted P4.3 with the sample's scores for Synthesis 1 · Concept A to Synthesis 3 · Concept C. Their Total Believe Scores read 0.67, 0.65 and 0.64, all "Promising but needs validation", and Concept A is Selected with the sample's remarks. Everything reads as text. The HE sees Approve and Send back: Approve locks P4.3, and Send back with a reason returns it to the AE as a draft. The LE and CR can read it; anyone else, the client and PM included, does not see P4.3. Download the PDF: one table per synthesis with its scores, Believe values and total, then the Decision Summary with Risk and the Control Checkpoints, and no formula.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

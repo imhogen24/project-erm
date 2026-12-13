@@ -22,6 +22,10 @@ import {
   lockedConceptCount,
 } from "@/server/design/concept-synthesis"
 import type { Field, ToolDefinition } from "@/server/tools/define-tool"
+import {
+  unmetScoreGridSources,
+  withScoreGridCounts,
+} from "@/server/records/score-grid-sources"
 import { tools } from "@/server/tools/registry"
 import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
 
@@ -119,8 +123,12 @@ function keptConceptGrids(toolId: string): ConceptGridField[] {
 export async function withKeptRowCounts(
   database: Reader,
   projectId: string,
-  tool: ToolDefinition
+  shown: ToolDefinition
 ): Promise<ToolDefinition> {
+  // A score grid knows how many groups it starts on, such as P4.3's
+  // syntheses from P4.2a's concepts.
+  const tool = await withScoreGridCounts(database, projectId, shown)
+
   const hasKept =
     keptTables(tool.id).length > 0 || keptConceptGrids(tool.id).length > 0
 
@@ -179,9 +187,10 @@ export async function unmetKeptRows(
 ): Promise<FieldError[]> {
   const tables = keptTables(record.toolId)
   const grids = keptConceptGrids(record.toolId)
+  const sources = await unmetScoreGridSources(database, record)
 
   if (tables.length === 0 && grids.length === 0) {
-    return []
+    return sources
   }
 
   const kept = await keptRowsOf(database, record.projectId, record.toolId)
@@ -333,5 +342,5 @@ export async function unmetKeptRows(
     return errors
   })
 
-  return [...tableErrors, ...gridErrors]
+  return [...sources, ...tableErrors, ...gridErrors]
 }

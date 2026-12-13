@@ -14,6 +14,7 @@ import {
   type RawValue,
 } from "@/components/field-control"
 import { ConceptGrid } from "@/components/concept-grid"
+import { ScoreGrid } from "@/components/score-grid"
 import { DiagramField } from "@/components/diagram-field"
 import { DrawingField } from "@/components/drawing-field"
 import { FileCell } from "@/components/file-cell"
@@ -36,6 +37,7 @@ import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
 import { drawingOfValue } from "@/lib/drawing-value"
 import { conceptGridOf } from "@/lib/concept-grid"
+import { scoreGridOf, type ScoreGridValue } from "@/lib/score-grid"
 import { listItems, listItemsOfText } from "@/lib/list-cell"
 import { fileIdOf } from "@/lib/file-reference"
 import {
@@ -132,6 +134,7 @@ function isGroup(field: ToolField) {
     field.type === "checklist" ||
     field.type === "drawing" ||
     field.type === "conceptGrid" ||
+    field.type === "scoreGrid" ||
     (readOnlyTypes.includes(field.type) && field.type !== "pdfPreview")
   )
 }
@@ -344,6 +347,10 @@ function startingValue(field: ToolField, value: FieldValue | undefined) {
     return conceptGridOf(value)
   }
 
+  if (field.type === "scoreGrid") {
+    return scoreGridOf(value)
+  }
+
   return rawCell(field, value)
 }
 
@@ -427,7 +434,7 @@ function drawingOfRaw(raw: RawValue | undefined) {
 // number is null, not zero. The newer types leave out what is empty.
 function toValues(
   tool: ToolDefinition,
-  held: Record<string, RawValue | ConceptGridValue>
+  held: Record<string, RawValue | ConceptGridValue | ScoreGridValue>
 ): FormValues {
   const values: FormValues = {}
 
@@ -436,6 +443,9 @@ function toValues(
 
     if (field.type === "table") {
       values[field.key] = toRows(field, Array.isArray(raw) ? raw : [])
+    } else if (field.type === "scoreGrid") {
+      // Held as the parsed object (managed by ScoreGrid).
+      values[field.key] = scoreGridOf(raw)
     } else if (field.type === "conceptGrid") {
       // Held as the parsed object (managed by ConceptGrid).
       const grid = conceptGridOf(raw)
@@ -507,7 +517,10 @@ export function ToolForm({
   // Whether the person may not change the field here.
   const shut = (key: string) => readOnly || heldBack.includes(key)
 
-  const defaultValues: Record<string, RawValue | ConceptGridValue> = {}
+  const defaultValues: Record<
+    string,
+    RawValue | ConceptGridValue | ScoreGridValue
+  > = {}
 
   for (const field of tool.fields) {
     if (readOnlyTypes.includes(field.type)) {
@@ -517,7 +530,9 @@ export function ToolForm({
     defaultValues[field.key] = startingValue(field, values[field.key])
   }
 
-  const form = useForm<Record<string, RawValue | ConceptGridValue>>({
+  const form = useForm<
+    Record<string, RawValue | ConceptGridValue | ScoreGridValue>
+  >({
     defaultValues,
   })
 
@@ -966,6 +981,30 @@ export function ToolForm({
             />
           </div>
         </TableBox>
+      )
+    }
+
+    // A score grid draws its own two boxes: the matrix and its summary.
+    if (field.type === "scoreGrid") {
+      return (
+        <Controller
+          key={field.key}
+          name={field.key}
+          control={form.control}
+          render={({ field: control }) => (
+            <ScoreGrid
+              field={field}
+              title={title}
+              // SAFETY: score-grid form values are held as ScoreGridValue.
+              value={scoreGridOf(control.value as ScoreGridValue | undefined)}
+              readOnly={shut(field.key)}
+              messages={errors
+                .filter((error) => error.field === field.key)
+                .map((error) => error.message)}
+              onChange={(next) => control.onChange(next)}
+            />
+          )}
+        />
       )
     }
 

@@ -45,5 +45,6 @@ export const wb05: WorkbookMap = {
     { tool: "P4.2a", after: { all: ["P4.1b"] } },
     { tool: "P4.2b", after: { all: ["P4.2a"] } },
     { tool: "P4.3", after: { all: ["P4.2b"] } },
+    { tool: "P4.4a", after: { all: ["P4.3"] } },
   ],
 }

@@ -28,6 +28,7 @@ import {
 import { TableEditor } from "@/components/table-editor"
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldLabel,
   FieldLegend,
@@ -62,6 +63,7 @@ import { hasLiveValues, liveValues } from "@/lib/live-values"
 import { peopleColumnSources, withColumnPeople } from "@/lib/people-columns"
 import { fieldFills, fillFields, type Fills } from "@/lib/placeholders"
 import { shownFromSources, shownFromValues } from "@/lib/shown-from"
+import { shownFields } from "@/lib/skippable"
 import type {
   CellValue,
   Column,
@@ -563,6 +565,14 @@ export function ToolForm({
     disabled: peopleSources.length === 0,
   })
 
+  // A skippable step's switch, such as P4.4a's Not required, so its fields
+  // hide and its reason shows as it is turned on.
+  useWatch({
+    control: form.control,
+    name: tool.skippable?.switch ?? "",
+    disabled: !tool.skippable,
+  })
+
   // The fields a diagram is drawn from, such as P3a.1's operands, so it
   // is drawn again as they are typed.
   const drawnFrom = tool.fields.flatMap((field) =>
@@ -936,6 +946,12 @@ export function ToolForm({
                 "placeholder" in field ? field.placeholder : undefined
               }
             />
+            {field.type === "select" &&
+              field.offStart?.start &&
+              control.value &&
+              control.value !== field.offStart.start && (
+                <FieldDescription>{field.offStart.note}</FieldDescription>
+              )}
             {message && <FieldError id={errorId}>{message}</FieldError>}
           </Field>
         )}
@@ -1293,7 +1309,7 @@ export function ToolForm({
     )
   }
 
-  const sections = sectionsOf(tool.fields)
+  const sections = sectionsOf(shownFields(tool, typed))
 
   function drawn(section: Section) {
     const index = sections.indexOf(section)

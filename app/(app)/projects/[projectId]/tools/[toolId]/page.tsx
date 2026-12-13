@@ -1083,6 +1083,10 @@ export default async function Page({
             ...field,
             options: options.options,
             systemOptions: options.taken.length > 0 ? options.taken : undefined,
+            offStart: field.offStart && {
+              ...field.offStart,
+              start: options.start,
+            },
           }
         }
 

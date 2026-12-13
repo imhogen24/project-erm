@@ -28,6 +28,8 @@ import {
   CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   BELIEVE_SUBMITTED_PROJECT,
+  TOPOLOGY_SKIPPED_PROJECT,
+  TOPOLOGY_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -580,6 +582,24 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.3`,
     expect: `On ${BELIEVE_SUBMITTED_PROJECT}, the AE submitted P4.3 with the sample's scores for Synthesis 1 · Concept A to Synthesis 3 · Concept C. Their Total Believe Scores read 0.67, 0.65 and 0.64, all "Promising but needs validation", and Concept A is Selected with the sample's remarks. Everything reads as text. The HE sees Approve and Send back: Approve locks P4.3, and Send back with a reason returns it to the AE as a draft. The LE and CR can read it; anyone else, the client and PM included, does not see P4.3. Download the PDF: one table per synthesis with its scores, Believe values and total, then the Decision Summary with Risk and the Control Checkpoints, and no formula.`,
+  },
+  {
+    screen: "P4.4a Topology in Principles, as the AE (RDP-234)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.4a`,
+    expect: `On ${testProjectName("Tier_1", "P4.4a")}, where P4.3 is locked with Synthesis 1 · Concept A Selected, WB05 lists P4.4a after P4.3, loose, open for the AE; a Tier 3 project has no P4.4a. TIPID reads TIP-1. SYNTHESIS No starts on Synthesis 1 · Concept A and lists P4.3's syntheses, Synthesis 1 · Concept A to Synthesis 3 · Concept C; choose Synthesis 2 · Concept B and "Not the concept selected in P4.3" shows under it. Open canvas opens P3a.3's full-screen canvas: draw or upload a picture, save, and the page shows it; reopen it to edit. There is one canvas, with no Add and no Delete. Submit with an empty canvas is refused. Tick Not required: the canvas hides and a required Reason shows; untick it and the drawing is back. Not required without a reason is refused at submit. A full sheet submits and tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P4.4a Topology in Principles, drawn, as the HE (RDP-234)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.4a`,
+    expect: `On ${TOPOLOGY_SUBMITTED_PROJECT}, the AE submitted P4.4a for Synthesis 1 · Concept A, TIP-1, with the topology drawn on the canvas. View opens it full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back: Approve locks P4.4a, and Send back with a reason returns it to the AE as a draft. The LE and CR can read it; anyone else, the client and PM included, does not see P4.4a. Download the PDF: the TIPID and synthesis, then the canvas.`,
+  },
+  {
+    screen: "P4.4a Topology in Principles, not required, as the HE (RDP-234)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.4a`,
+    expect: `On ${TOPOLOGY_SKIPPED_PROJECT}, the AE submitted P4.4a for Synthesis 1 · Concept A marked Not required, with the reason "The selected concept keeps the topology of the existing manual slicer, so no new layout is needed." No canvas shows. The HE writes Review Comments and approves it the same way, or sends it back. Download the PDF: the TIPID and synthesis, Not required and the reason, and no canvas.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

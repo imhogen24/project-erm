@@ -9,6 +9,7 @@ import type {
   ConceptGridRowOptions,
 } from "@/lib/concept-grid"
 import { serialOf } from "@/lib/fixed-rows"
+import { groupTitle, scoreGridOf } from "@/lib/score-grid"
 import {
   describedOption,
   idOfOption,
@@ -31,22 +32,40 @@ type OptionsFromSelect = Extract<Field, { type: "select" }> & {
   optionsFrom: NonNullable<Extract<Field, { type: "select" }>["optionsFrom"]>
 }
 
+type TableSource = Extract<OptionsFromSelect["optionsFrom"], { column: string }>
+
+type GroupSource = Extract<OptionsFromSelect["optionsFrom"], { groups: true }>
+
 // A select's options as the project has them now: every row of the source
 // table, and those that cannot be picked, since another record already holds
-// them or they were taken before.
-export type LiveOptions = { options: string[]; taken: string[] }
+// them or they were taken before. Or every group of the source score grid,
+// picked by its whole title (`exact`), with the one decided on there as the
+// `start`.
+export type LiveOptions = {
+  options: string[]
+  taken: string[]
+  start?: string
+  exact?: boolean
+}
 
 const rows = z.array(z.record(z.string(), z.unknown()).catch({})).catch([])
 
 const text = z.string().catch("")
 
-// The selects of the tool whose options come from another tool's table.
-export function selectsFromTables(toolId: string): OptionsFromSelect[] {
+// The selects of the tool whose options come from another tool's record.
+function selectsFromOtherTools(toolId: string): OptionsFromSelect[] {
   return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
     field.type === "select" && field.optionsFrom
       ? // SAFETY: the check just made holds that optionsFrom is set.
         [field as OptionsFromSelect]
       : []
+  )
+}
+
+// The selects of the tool whose options come from another tool's table.
+export function selectsFromTables(toolId: string): OptionsFromSelect[] {
+  return selectsFromOtherTools(toolId).filter(
+    (field) => "column" in field.optionsFrom
   )
 }
 
@@ -62,7 +81,7 @@ export function snOf(option: string): string {
 async function rowOptions(
   database: Reader,
   projectId: string,
-  from: OptionsFromSelect["optionsFrom"]
+  from: TableSource
 ): Promise<string[]> {
   const table = tools
     .getTool(from.tool)
@@ -83,6 +102,33 @@ async function rowOptions(
   })
 }
 
+// Each group of the project's locked score grid, by its title, such as
+// "Synthesis 1 · Concept A", starting on the one decided on there.
+async function groupOptions(
+  database: Reader,
+  projectId: string,
+  from: GroupSource
+): Promise<LiveOptions> {
+  const grid = tools
+    .getTool(from.tool)
+    ?.fields.find((field) => field.key === from.field)
+
+  if (grid?.type !== "scoreGrid") {
+    return { options: [], taken: [], exact: true }
+  }
+
+  const payload = await lockedPayload(database, projectId, from.tool)
+  const value = scoreGridOf(payload[from.field])
+
+  const options = value.groups.map((_, index) => groupTitle(grid, value, index))
+
+  const decided = value.groups.findIndex(
+    (group) => group.decision === grid.summary.decision.exactlyOne
+  )
+
+  return { options, taken: [], start: options[decided], exact: true }
+}
+
 // What each such select of the tool offers on the project, read live, with
 // the options the tool's other records (not `recordId`, nor a void one)
 // already hold marked taken, by SN.
@@ -92,7 +138,7 @@ export async function liveOptionsOf(
   toolId: string,
   recordId: string | null
 ): Promise<Map<string, LiveOptions>> {
-  const selects = selectsFromTables(toolId)
+  const selects = selectsFromOtherTools(toolId)
   const result = new Map<string, LiveOptions>()
 
   if (selects.length === 0) {
@@ -111,7 +157,15 @@ export async function liveOptionsOf(
     )
 
   for (const field of selects) {
-    const options = await rowOptions(database, projectId, field.optionsFrom)
+    const from = field.optionsFrom
+
+    if ("groups" in from) {
+      result.set(field.key, await groupOptions(database, projectId, from))
+
+      continue
+    }
+
+    const options = await rowOptions(database, projectId, from)
 
     const held = new Set(
       others
@@ -122,7 +176,7 @@ export async function liveOptionsOf(
 
     const taken = options.filter(
       (option, index) =>
-        index < (field.optionsFrom.takenBefore ?? 0) || held.has(snOf(option))
+        index < (from.takenBefore ?? 0) || held.has(snOf(option))
     )
 
     result.set(field.key, { options, taken })
@@ -132,11 +186,12 @@ export async function liveOptionsOf(
 }
 
 // The first option still free of each such select, for a record that has
-// none yet, such as the next milestone to bill.
+// none yet, such as the next milestone to bill, or the option it starts on,
+// such as the synthesis selected in P4.3.
 export function firstFree(live: Map<string, LiveOptions>): JsonObject {
   return Object.fromEntries(
-    [...live].flatMap(([key, { options, taken }]) => {
-      const free = options.find((option) => !taken.includes(option))
+    [...live].flatMap(([key, { options, taken, start }]) => {
+      const free = start ?? options.find((option) => !taken.includes(option))
 
       return free ? [[key, free]] : []
     })
@@ -333,14 +388,16 @@ export async function unmetOptionsFrom(
     record.id
   )
 
-  const fields = [...live].flatMap(([key, { options, taken }]) => {
+  const fields = [...live].flatMap(([key, { options, taken, exact }]) => {
     const picked = text.parse(record.payload[key])
 
     if (picked === "") {
       return []
     }
 
-    const option = options.find((each) => snOf(each) === snOf(picked))
+    const option = options.find((each) =>
+      exact ? each === picked : snOf(each) === snOf(picked)
+    )
 
     if (!option) {
       return [{ field: key, message: `${picked} is not one of the options` }]

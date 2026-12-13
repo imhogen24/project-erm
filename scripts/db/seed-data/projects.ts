@@ -778,6 +778,35 @@ const believeSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// Two Tier 1 projects whose P4.4a the AE submitted, after P4.3 locked with
+// Concept A Selected, so the HE can review it: one with the topology drawn
+// on the canvas, one marked Not required with a reason.
+export const TOPOLOGY_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.4a Submitted (Tier 1)`
+
+export const TOPOLOGY_SKIPPED_PROJECT = `${DEV_PROJECT}P4.4a Not Required (Tier 1)`
+
+const topologySubmitted = tier1Stage(
+  TOPOLOGY_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-24T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const topologySkipped = tier1Stage(
+  TOPOLOGY_SKIPPED_PROJECT,
+  "active",
+  "2026-11-25T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -824,6 +853,8 @@ export const projects: readonly SeedProject[] = [
   conceptSynthesisSubmitted,
   evokedConceptSynthesisSubmitted,
   believeSubmitted,
+  topologySubmitted,
+  topologySkipped,
 ]
 
 export function seedProjectNamed(name: string) {

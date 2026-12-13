@@ -1,3 +1,4 @@
+import { shownFields } from "@/lib/skippable"
 import { z } from "zod"
 
 import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
@@ -599,7 +600,15 @@ export function sectionsOf(
 ): Section[] {
   const parts: (Run | Field)[] = []
 
-  for (const field of tool.fields) {
+  // A skipped step's fields, such as P4.4a's canvas marked Not required, are
+  // left out, and so are the switch and the reason of one not skipped.
+  const skip = tool.skippable
+
+  const printed = shownFields(tool, values).filter(
+    (field) => !(field.key === skip?.switch && values[field.key] !== true)
+  )
+
+  for (const field of printed) {
     const last = parts.at(-1)
 
     if (groupTypes.has(field.type)) {

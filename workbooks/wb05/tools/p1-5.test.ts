@@ -40,6 +40,7 @@ import { p41b } from "./p4-1b"
 import { p42a } from "./p4-2a"
 import { p42b } from "./p4-2b"
 import { p43 } from "./p4-3"
+import { p44a } from "./p4-4a"
 
 const database = createTestDatabase()
 
@@ -76,6 +77,8 @@ tools.registerTool(p42a)
 tools.registerTool(p42b)
 
 tools.registerTool(p43)
+
+tools.registerTool(p44a)
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],

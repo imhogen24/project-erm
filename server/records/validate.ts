@@ -1,3 +1,4 @@
+import { shownFields } from "@/lib/skippable"
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
@@ -847,7 +848,9 @@ export function validateRecord(
   const wrong = new Set(errors.map((error) => error.field))
   const reviewed = new Set(tool.reviewFields ?? [])
 
-  for (const field of tool.fields) {
+  // A skipped step's fields, such as P4.4a's canvas marked Not required,
+  // are not asked for, and its reason is.
+  for (const field of shownFields(tool, payload)) {
     if (wrong.has(field.key)) {
       continue
     }

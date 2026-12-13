@@ -156,6 +156,8 @@ import {
   CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   BELIEVE_SUBMITTED_PROJECT,
+  TOPOLOGY_SKIPPED_PROJECT,
+  TOPOLOGY_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1417,6 +1419,7 @@ function inWorkbookFour(name: string) {
     name === EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P4.3") ||
     name === BELIEVE_SUBMITTED_PROJECT ||
+    topologyProjects.includes(name) ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1992,6 +1995,9 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(26)],
   [testProjectName("Tier_1", "P4.3"), drawingFiles(44)],
   [BELIEVE_SUBMITTED_PROJECT, drawingFiles(45)],
+  [testProjectName("Tier_1", "P4.4a"), drawingFiles(60)],
+  [TOPOLOGY_SUBMITTED_PROJECT, drawingFiles(68)],
+  [TOPOLOGY_SKIPPED_PROJECT, drawingFiles(77)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -2006,6 +2012,9 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(28)],
   [testProjectName("Tier_1", "P4.3"), drawingFiles(46)],
   [BELIEVE_SUBMITTED_PROJECT, drawingFiles(47)],
+  [testProjectName("Tier_1", "P4.4a"), drawingFiles(61)],
+  [TOPOLOGY_SUBMITTED_PROJECT, drawingFiles(69)],
+  [TOPOLOGY_SKIPPED_PROJECT, drawingFiles(78)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -2060,7 +2069,36 @@ const evokedConceptPictures = new Map<
       synthesis: [],
     },
   ],
+  // P4.4a's projects, where P4.3 is locked too.
+  [
+    testProjectName("Tier_1", "P4.4a"),
+    {
+      evoked: [62, 63, 64].map(drawingFiles),
+      concepts: [65, 66, 67].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    TOPOLOGY_SUBMITTED_PROJECT,
+    {
+      evoked: [70, 71, 72].map(drawingFiles),
+      concepts: [73, 74, 75].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    TOPOLOGY_SKIPPED_PROJECT,
+    {
+      evoked: [79, 80, 81].map(drawingFiles),
+      concepts: [82, 83, 84].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
 ])
+
+// The topology P4.4a holds where the AE drew it: its own copy of the
+// sample drawing.
+const topologyDrawing = drawingFiles(76)
 
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
@@ -2091,6 +2129,7 @@ export const projectFiles = new Map<string, SeedFile[]>(
       ...Object.values(evokedConceptPictures.get(name) ?? {}).flatMap(
         (pictures) => pictures.flat()
       ),
+      ...(name === TOPOLOGY_SUBMITTED_PROJECT ? topologyDrawing : []),
     ],
   ])
 )
@@ -2572,6 +2611,33 @@ function stageP43() {
   })
 }
 
+// P4.4a as the AE submitted it on `name`: Concept A, the synthesis
+// Selected in P4.3, with the topology drawn on the canvas or, on the other
+// project, marked Not required with a reason.
+function stageP44a(name: string) {
+  const [scene, image] = topologyDrawing
+
+  return payloadOf({
+    synthesis: "Synthesis 1 · Concept A",
+    ...(name === TOPOLOGY_SKIPPED_PROJECT
+      ? {
+          notRequired: true,
+          reason:
+            "The selected concept keeps the topology of the existing manual slicer, so no new layout is needed.",
+        }
+      : {
+          topology: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+        }),
+  })
+}
+
+// The projects P4.3 is locked on, ready for P4.4a.
+const topologyProjects = [
+  testProjectName("Tier_1", "P4.4a"),
+  TOPOLOGY_SUBMITTED_PROJECT,
+  TOPOLOGY_SKIPPED_PROJECT,
+]
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -2646,6 +2712,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (topologyProjects.includes(name)) {
+    return designStages.length
+  }
+
   const tested = [
     ...designStages.map(([toolId]) => toolId),
     "P4.1a",
@@ -2653,6 +2723,7 @@ function designLocked(name: string) {
     "P4.2a",
     "P4.2b",
     "P4.3",
+    "P4.4a",
   ]
 
   const at = tested.findIndex(
@@ -2920,7 +2991,8 @@ function teamRecords(name: string): SeedRecord[] {
           ]
         : []),
       ...(name === testProjectName("Tier_1", "P4.3") ||
-      name === BELIEVE_SUBMITTED_PROJECT
+      name === BELIEVE_SUBMITTED_PROJECT ||
+      topologyProjects.includes(name)
         ? [
             {
               toolId: "P4.2b",
@@ -2937,6 +3009,27 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 109,
               payload: stageP43(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(topologyProjects.includes(name)
+        ? [
+            {
+              toolId: "P4.3",
+              state: "locked",
+              day: 109,
+              payload: stageP43(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === TOPOLOGY_SUBMITTED_PROJECT ||
+      name === TOPOLOGY_SKIPPED_PROJECT
+        ? [
+            {
+              toolId: "P4.4a",
+              state: "submitted",
+              day: 110,
+              payload: stageP44a(name),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3933,6 +4026,8 @@ export const projectRecords = new Map<string, SeedRecord[]>([
     tier1Records(EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT),
   ],
   [BELIEVE_SUBMITTED_PROJECT, tier1Records(BELIEVE_SUBMITTED_PROJECT)],
+  [TOPOLOGY_SUBMITTED_PROJECT, tier1Records(TOPOLOGY_SUBMITTED_PROJECT)],
+  [TOPOLOGY_SKIPPED_PROJECT, tier1Records(TOPOLOGY_SKIPPED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

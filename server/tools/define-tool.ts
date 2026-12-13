@@ -1640,6 +1640,10 @@ const field = z
       // (lib/sequences) when the record is first saved, and kept on it for
       // good, such as D3.4's invoice number. Never reused.
       issuedFrom: z.string().min(1).optional(),
+      // A system-filled text that always reads this, such as P4.4a's TIPID,
+      // TIP-1, on a tool the project holds one record of. Only shown; never
+      // stored.
+      fixedValue: z.string().min(1).optional(),
       // A system-filled date set to the day a save first holds the select
       // `field` at `is`, kept while it stays there and cleared once it
       // does not, such as D3.11's Date Issued for a revised invoice.
@@ -1658,13 +1662,33 @@ const field = z
       // (Design Approval)". A row another record of this tool on the project
       // already holds, or one of the first `takenBefore` rows, is shown but
       // cannot be picked, such as D3.3's milestones already billed.
+      // Or the options are the groups of another tool's locked score grid,
+      // by their titles, such as P4.4a's syntheses from P4.3's, and a new
+      // record starts on the group decided on there (its summary's
+      // `exactlyOne`), such as the Selected synthesis.
       options: z.array(z.string().min(1)),
       optionsFrom: z
+        .union([
+          z.strictObject({
+            tool: z.string().min(1),
+            field: fieldKey,
+            column: fieldKey,
+            takenBefore: z.number().int().min(0).optional(),
+          }),
+          z.strictObject({
+            tool: z.string().min(1),
+            field: fieldKey,
+            groups: z.literal(true),
+          }),
+        ])
+        .optional(),
+      // What to say beside the select while it holds an option other than
+      // the one the record starts on, such as "Not the concept selected in
+      // P4.3". `start` is filled in per project.
+      offStart: z
         .strictObject({
-          tool: z.string().min(1),
-          field: fieldKey,
-          column: fieldKey,
-          takenBefore: z.number().int().min(0).optional(),
+          note: z.string().min(1),
+          start: z.string().optional(),
         })
         .optional(),
     }),
@@ -1705,6 +1729,12 @@ const field = z
     message:
       "A field shown only on some projects is never required: submit asks only for its signature",
   })
+  .refine(
+    (value) =>
+      !("fixedValue" in value && value.fixedValue) ||
+      value.systemFilled === true,
+    { message: "A fixed value is filled in by the system" }
+  )
   .refine((value) => !(value.systemFilled && value.required), {
     message:
       "A system-filled field is filled in by the system, so it is never required",
@@ -1819,6 +1849,19 @@ const toolDefinition = z
     clientReadsOnceLocked: z.boolean().optional(),
     // Submitting locks the record straight away: the tool has no approver.
     locksOnSubmit: z.boolean().optional(),
+    // A step some projects skip, such as P4.4a's topology, marked Not
+    // required: while the boolean `switch` is on, the `fields` are hidden
+    // and not asked for at submit, and the long text `reason` is shown and
+    // asked for instead. While it is off, the reason is hidden and not
+    // asked for. Nothing is cleared, so switching it off shows the fields as
+    // they were. The PDF leaves out what is hidden.
+    skippable: z
+      .strictObject({
+        switch: fieldKey,
+        fields: z.array(fieldKey).min(1),
+        reason: fieldKey,
+      })
+      .optional(),
     // What each `[Name]` in a table's fixed rows is filled in from when shown
     // or exported: "system", worked out from the project's other records, or
     // a field of this record, such as a percentage typed beside the table.
@@ -2121,6 +2164,31 @@ const toolDefinition = z
   .refine((value) => value.replaces !== value.id, {
     message: "A tool cannot replace itself",
   })
+  .refine(
+    (value) => {
+      const skip = value.skippable
+
+      if (!skip) {
+        return true
+      }
+
+      const of = (key: string) => value.fields.find((each) => each.key === key)
+      const reason = of(skip.reason)
+
+      return (
+        of(skip.switch)?.type === "boolean" &&
+        reason?.type === "longText" &&
+        !reason.required &&
+        skip.fields.every(
+          (key) => of(key) && key !== skip.switch && key !== skip.reason
+        )
+      )
+    },
+    {
+      message:
+        "A skippable step names a boolean switch, an optional long-text reason and other fields of the tool",
+    }
+  )
   .refine((value) => !(value.locksOnSubmit && value.withoutSubmit), {
     message: "A tool without Submit cannot lock on submit",
   })

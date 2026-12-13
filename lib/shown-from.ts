@@ -36,3 +36,16 @@ export function shownFromSources(
     "shownFrom" in field && field.shownFrom ? [field.shownFrom.field] : []
   )
 }
+
+// What each field that always reads the same says, such as P4.4a's TIPID.
+export function fixedValues(
+  tool: Pick<ToolDefinition, "fields">
+): Record<string, string> {
+  return Object.fromEntries(
+    tool.fields.flatMap((field) =>
+      "fixedValue" in field && field.fixedValue
+        ? [[field.key, field.fixedValue]]
+        : []
+    )
+  )
+}

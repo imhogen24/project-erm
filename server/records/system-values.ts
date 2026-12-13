@@ -22,7 +22,7 @@ import { RISK, riskValues } from "@/server/risk/risk"
 import { SCOPE_OF_WORK, scopeValues } from "@/server/scope/scope-of-work"
 import { T3_CONTRACT } from "@/lib/t3-contract"
 import { PM_REVIEW } from "@/lib/pm-review"
-import { shownFromValues } from "@/lib/shown-from"
+import { fixedValues, shownFromValues } from "@/lib/shown-from"
 import { pmReviewValues } from "@/server/contract/pm-review"
 import { FINANCE_REVIEW } from "@/lib/finance-review"
 import { financeReviewValues } from "@/server/contract/finance-review"
@@ -126,7 +126,11 @@ export async function systemValuesOf(
     return values
   }
 
-  return { ...values, ...shownFromValues(tool, record?.payload ?? {}) }
+  return {
+    ...values,
+    ...shownFromValues(tool, record?.payload ?? {}),
+    ...fixedValues(tool),
+  }
 }
 
 async function workedOut(

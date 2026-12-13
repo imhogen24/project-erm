@@ -6,12 +6,14 @@ import { fileIdOf } from "@/lib/file-reference"
 import { rowNumber } from "@/lib/fixed-rows"
 import { listItems, unmetListCell, type ListColumn } from "@/lib/list-cell"
 import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
+import { groupTitle, scoreGridOf } from "@/lib/score-grid"
 import { picksOf } from "@/lib/multi-pick"
 import { rowPickOptions } from "@/lib/row-options"
 import {
   numericTypes,
   type Column,
   type Field,
+  type ScoreGridField,
   type TableField,
   type ToolDefinition,
 } from "@/server/tools/define-tool"
@@ -126,7 +128,124 @@ function cellSchema(cell: Field | Column): z.ZodType {
       return listSchema(cell)
     case "conceptGrid":
       return conceptGridSchema()
+    case "scoreGrid":
+      return scoreGridSchema(cell)
   }
+}
+
+// A score grid's groups: each score a number in its bounds, or null while
+// it is not typed, and a decision of the field's options. Anything worked
+// out, such as the Believe values, is never written.
+function scoreGridSchema(field: ScoreGridField) {
+  const scores = z.strictObject(
+    Object.fromEntries(
+      field.scores.map((each) => {
+        const bounds = `${each.label} must be a number from ${each.min} to ${each.max}`
+
+        return [
+          each.key,
+          z
+            .number({ error: bounds })
+            .min(each.min, { error: bounds })
+            .max(each.max, { error: bounds })
+            .refine(
+              (score) =>
+                Number.isInteger(
+                  Number((score * 10 ** each.decimals).toFixed(6))
+                ),
+              {
+                error: `${each.label} takes at most ${each.decimals} decimal places`,
+              }
+            )
+            .nullable()
+            .optional(),
+        ]
+      })
+    ),
+    { error: `Each ${field.groupName} holds only its scores` }
+  )
+
+  const decision = field.summary.decision
+
+  return z.strictObject(
+    {
+      groups: z.array(
+        z.strictObject({
+          source: z.boolean().optional(),
+          scores: z.array(scores).max(field.rows.length, {
+            error: `Holds only the ${field.rows.length} criteria`,
+          }),
+          decision: z
+            .union([z.literal(""), z.enum(decision.options)], {
+              error: `${decision.label} must be one of: ${decision.options.join(", ")}`,
+            })
+            .optional(),
+          remarks: z.string({ error: "Must be text" }).optional(),
+        })
+      ),
+    },
+    { error: `Must be a ${field.groupName} grid` }
+  )
+}
+
+// What a score grid still needs at submit: every score of every criterion
+// in every group, a decision and remarks for each group, and exactly one
+// group holding the decision's `exactlyOne`. Each refusal names the group
+// and, for scores, the criteria by number.
+function unmetScoreGrid(
+  field: ScoreGridField,
+  value: JsonObject[string]
+): FieldError[] {
+  const grid = scoreGridOf(value)
+  const errors: FieldError[] = []
+  const at = (message: string) => ({ field: field.key, message })
+
+  if (grid.groups.length === 0) {
+    return field.required ? [at(`Add at least one ${field.groupName}`)] : []
+  }
+
+  const labels = field.scores.map((each) => each.label).join(" and ")
+  const decision = field.summary.decision
+
+  grid.groups.forEach((group, index) => {
+    const title = groupTitle(field, grid, index)
+
+    const unscored = field.rows.flatMap((_, row) => {
+      const scores = group.scores[row] ?? {}
+
+      return field.scores.some(
+        (each) => scores[each.key] === null || scores[each.key] === undefined
+      )
+        ? [row + 1]
+        : []
+    })
+
+    if (unscored.length > 0) {
+      errors.push(
+        at(`${title}: score ${labels} for criteria ${unscored.join(", ")}`)
+      )
+    }
+
+    if (!group.decision) {
+      errors.push(at(`${title}: choose a ${decision.label}`))
+    }
+
+    if (!group.remarks?.trim()) {
+      errors.push(at(`${title}: write the ${field.summary.remarks.label}`))
+    }
+  })
+
+  const chosen = grid.groups.filter(
+    (group) => group.decision === decision.exactlyOne
+  ).length
+
+  if (chosen !== 1) {
+    errors.push(
+      at(`Mark exactly one ${field.groupName} ${decision.exactlyOne}`)
+    )
+  }
+
+  return errors
 }
 
 function conceptGridSchema() {
@@ -749,6 +868,12 @@ export function validateRecord(
     }
 
     if (!options.forSubmit) {
+      continue
+    }
+
+    if (field.type === "scoreGrid") {
+      errors.push(...unmetScoreGrid(field, payload[field.key]))
+
       continue
     }
 

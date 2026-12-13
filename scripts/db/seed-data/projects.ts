@@ -762,6 +762,22 @@ const evokedConceptSynthesisSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P4.3 the AE submitted, scoring P4.2a's Concepts
+// A-C with the sample's Knowledge and Confidence and selecting Concept A,
+// so the HE can review it.
+export const BELIEVE_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.3 Submitted (Tier 1)`
+
+const believeSubmitted = tier1Stage(
+  BELIEVE_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-21T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -807,6 +823,7 @@ export const projects: readonly SeedProject[] = [
   evokedMatrixSubmitted,
   conceptSynthesisSubmitted,
   evokedConceptSynthesisSubmitted,
+  believeSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

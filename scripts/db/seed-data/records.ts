@@ -58,6 +58,7 @@ import { systemCategories } from "@/workbooks/wb05/tools/p1-4"
 import { constraintContexts } from "@/workbooks/wb05/tools/p1-5"
 import { specificationCategories } from "@/workbooks/wb05/tools/p1-6"
 import { planSteps, reviewAreas } from "@/workbooks/wb05/tools/p2-1"
+import { controlPoints as believeCheckpoints } from "@/workbooks/wb05/tools/p4-3"
 import {
   controlPoints,
   designPhases,
@@ -154,6 +155,7 @@ import {
   EVOKED_MATRIX_SUBMITTED_PROJECT,
   CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+  BELIEVE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1413,6 +1415,8 @@ function inWorkbookFour(name: string) {
     name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P4.2b") ||
     name === EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P4.3") ||
+    name === BELIEVE_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1945,16 +1949,22 @@ export type SeedFile = {
 function drawingFiles(copy: number): [SeedFile, SeedFile] {
   const suffix = copy === 1 ? "" : `-${copy}`
 
+  // Past copy 49 the two digits run out, so the IDs end in four.
+  const idOf = (serial: number) =>
+    serial < 100
+      ? `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d${String(serial).padStart(2, "0")}`
+      : `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e${String(serial).padStart(4, "0")}`
+
   return [
     {
-      id: `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d${String(copy * 2 - 1).padStart(2, "0")}`,
+      id: idOf(copy * 2 - 1),
       key: `p3a3-technical-diagram${suffix}.json`,
       name: "technical-diagram.excalidraw.json",
       contentType: "application/json",
       size: 9951,
     },
     {
-      id: `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d${String(copy * 2).padStart(2, "0")}`,
+      id: idOf(copy * 2),
       key: `p3a3-technical-diagram${suffix}.png`,
       name: "technical-diagram.png",
       contentType: "image/png",
@@ -1980,6 +1990,8 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(20)],
   [testProjectName("Tier_1", "P4.2b"), drawingFiles(25)],
   [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(26)],
+  [testProjectName("Tier_1", "P4.3"), drawingFiles(44)],
+  [BELIEVE_SUBMITTED_PROJECT, drawingFiles(45)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -1992,6 +2004,8 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(21)],
   [testProjectName("Tier_1", "P4.2b"), drawingFiles(27)],
   [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(28)],
+  [testProjectName("Tier_1", "P4.3"), drawingFiles(46)],
+  [BELIEVE_SUBMITTED_PROJECT, drawingFiles(47)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -2027,6 +2041,23 @@ const evokedConceptPictures = new Map<
       evoked: [32, 33, 34].map(drawingFiles),
       concepts: [38, 39, 40].map(drawingFiles),
       synthesis: [41, 42, 43].map(drawingFiles),
+    },
+  ],
+  // P4.3's projects, where P4.2b is locked: its cells hold their picks.
+  [
+    testProjectName("Tier_1", "P4.3"),
+    {
+      evoked: [48, 49, 50].map(drawingFiles),
+      concepts: [51, 52, 53].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    BELIEVE_SUBMITTED_PROJECT,
+    {
+      evoked: [54, 55, 56].map(drawingFiles),
+      concepts: [57, 58, 59].map(drawingFiles),
+      synthesis: [],
     },
   ],
 ])
@@ -2458,6 +2489,89 @@ function stageP42b(name: string) {
   })
 }
 
+// P4.3 as the AE submitted it, after the executed project sample: Knowledge
+// and Confidence for each criterion of P4.2a's Concepts A-C, Concept A
+// Selected with the highest Believe score, and the LE responsible for every
+// checkpoint.
+function stageP43() {
+  const owner = staffWith("LE").name
+
+  const scores: [number, number][][] = [
+    [
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.7, 0.8],
+      [0.8, 0.8],
+      [0.75, 0.8],
+      [0.8, 0.8],
+      [0.8, 0.85],
+    ],
+    [
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.75, 0.75],
+      [0.75, 0.75],
+      [0.7, 0.8],
+      [0.8, 0.8],
+      [0.7, 0.8],
+      [0.7, 0.8],
+      [0.8, 0.8],
+    ],
+    [
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.8, 0.8],
+      [0.75, 0.75],
+      [0.75, 0.7],
+      [0.7, 0.7],
+      [0.8, 0.8],
+      [0.7, 0.8],
+      [0.7, 0.8],
+      [0.8, 0.8],
+    ],
+  ]
+
+  const decisions: [string, string][] = [
+    [
+      "Selected",
+      "Achieved the highest Believe Score. Demonstrates the greatest technical feasibility, manufacturability, reliability, and suitability for embodiment design. Recommended for detailed engineering design and CAD development.",
+    ],
+    [
+      "Not Selected",
+      "Technically feasible but scored lower than Concept A. May be considered as an alternative design if modifications are required.",
+    ],
+    [
+      "Not Selected",
+      "Feasible concept; however, lower confidence in slice thickness performance resulted in the lowest Believe Score. Not recommended for further development.",
+    ],
+  ]
+
+  return payloadOf({
+    evaluation: {
+      groups: scores.map((rows, index) => ({
+        source: true,
+        scores: rows.map(([knowledge, confidence]) => ({
+          knowledge,
+          confidence,
+        })),
+        decision: decisions[index]![0],
+        remarks: decisions[index]![1],
+      })),
+    },
+    controlCheckpoints: believeCheckpoints.map(
+      ([controlPoint, requirement]) => ({
+        controlPoint: controlPoint!,
+        requirement: requirement!,
+        responsible: owner,
+      })
+    ),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -2528,12 +2642,17 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (name === BELIEVE_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
   const tested = [
     ...designStages.map(([toolId]) => toolId),
     "P4.1a",
     "P4.1b",
     "P4.2a",
     "P4.2b",
+    "P4.3",
   ]
 
   const at = tested.findIndex(
@@ -2797,6 +2916,27 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 108,
               payload: stageP42b(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === testProjectName("Tier_1", "P4.3") ||
+      name === BELIEVE_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.2b",
+              state: "locked",
+              day: 108,
+              payload: stageP42b(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === BELIEVE_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.3",
+              state: "submitted",
+              day: 109,
+              payload: stageP43(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3792,6 +3932,7 @@ export const projectRecords = new Map<string, SeedRecord[]>([
     EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
     tier1Records(EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT),
   ],
+  [BELIEVE_SUBMITTED_PROJECT, tier1Records(BELIEVE_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

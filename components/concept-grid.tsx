@@ -68,6 +68,8 @@ export function ConceptGrid({
   const remarks = value.remarks ?? rows.map(() => "")
 
   const activeIndex = Math.min(active, Math.max(concepts.length - 1, 0))
+  // Concepts taken from another tool (P4.2b takes P4.2a's) are fixed.
+  const canEditConcepts = !readOnly && !field.conceptsFrom
 
   function commit(next: ConceptGridValue) {
     onChange(next)
@@ -187,7 +189,7 @@ export function ConceptGrid({
         {concepts.length}{" "}
         {concepts.length === 1 ? field.conceptName : `${field.conceptName}s`}
       </p>
-      {!readOnly && (
+      {canEditConcepts && (
         <Button type="button" variant="secondary" onClick={addConcept}>
           + Add {field.conceptName}
         </Button>
@@ -200,7 +202,8 @@ export function ConceptGrid({
       <div className="flex flex-col gap-3">
         {header}
         <p className="text-sm text-muted-foreground">
-          No functions are available yet. Lock P3b.1 first.
+          No {field.nameLabel.toLowerCase()}s are available yet. Lock the
+          function structure first.
         </p>
       </div>
     )
@@ -240,7 +243,7 @@ export function ConceptGrid({
               <p className="text-sm font-medium">
                 {conceptNameAt(field.conceptName, activeIndex)}
               </p>
-              {!readOnly && (
+              {canEditConcepts && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -329,7 +332,7 @@ export function ConceptGrid({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span>{conceptNameAt(field.conceptName, i)}</span>
-                      {!readOnly && (
+                      {canEditConcepts && (
                         <button
                           type="button"
                           className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
@@ -421,7 +424,9 @@ export function ConceptGrid({
 
       {concepts.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          No concepts yet. Add one to start.
+          {field.conceptsFrom
+            ? `No concepts yet. They come from the locked ${field.conceptsFrom.tool}.`
+            : "No concepts yet. Add one to start."}
         </p>
       )}
     </div>

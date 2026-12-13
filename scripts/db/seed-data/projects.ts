@@ -747,6 +747,21 @@ const conceptSynthesisSubmitted = tier1Stage(
   "Mill 1 tonne of paddy an hour with a destoner and polisher."
 )
 
+// A Tier 1 project whose P4.2b the AE submitted, completing the locked
+// P4.2a's Concepts A-C with the evoked function, so the HE can review it.
+export const EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.2b Submitted (Tier 1)`
+
+const evokedConceptSynthesisSubmitted = tier1Stage(
+  EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-20T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -791,6 +806,7 @@ export const projects: readonly SeedProject[] = [
   matrixSubmitted,
   evokedMatrixSubmitted,
   conceptSynthesisSubmitted,
+  evokedConceptSynthesisSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

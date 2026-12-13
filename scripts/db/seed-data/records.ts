@@ -153,6 +153,7 @@ import {
   MATRIX_SUBMITTED_PROJECT,
   EVOKED_MATRIX_SUBMITTED_PROJECT,
   CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+  EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1410,6 +1411,8 @@ function inWorkbookFour(name: string) {
     name === EVOKED_MATRIX_SUBMITTED_PROJECT ||
     name === testProjectName("Tier_1", "P4.2a") ||
     name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "P4.2b") ||
+    name === EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -1975,6 +1978,8 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [MATRIX_SUBMITTED_PROJECT, drawingFiles(10)],
   [testProjectName("Tier_1", "P4.1b"), drawingFiles(18)],
   [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(20)],
+  [testProjectName("Tier_1", "P4.2b"), drawingFiles(25)],
+  [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(26)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -1985,6 +1990,8 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [MATRIX_SUBMITTED_PROJECT, drawingFiles(12)],
   [testProjectName("Tier_1", "P4.1b"), drawingFiles(19)],
   [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(21)],
+  [testProjectName("Tier_1", "P4.2b"), drawingFiles(27)],
+  [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(28)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -1994,6 +2001,35 @@ const optionPictures = [13, 14, 15, 16, 17].map(drawingFiles)
 // The pictures of EFID 1's three options on the project whose P4.1b is
 // submitted, each its own copy of the sample diagram picture.
 const evokedOptionPictures = [22, 23, 24].map(drawingFiles)
+
+// The pictures P4.2b's projects hold, each project its own copies: P4.1b's
+// three EFID 1 options, P4.2a's Concept A-C pictures of FID 2 and, where
+// P4.2b is submitted, its Concept A-C pictures of EFID 1.
+const evokedConceptPictures = new Map<
+  string,
+  {
+    evoked: [SeedFile, SeedFile][]
+    concepts: [SeedFile, SeedFile][]
+    synthesis: [SeedFile, SeedFile][]
+  }
+>([
+  [
+    testProjectName("Tier_1", "P4.2b"),
+    {
+      evoked: [29, 30, 31].map(drawingFiles),
+      concepts: [35, 36, 37].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+    {
+      evoked: [32, 33, 34].map(drawingFiles),
+      concepts: [38, 39, 40].map(drawingFiles),
+      synthesis: [41, 42, 43].map(drawingFiles),
+    },
+  ],
+])
 
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
@@ -2021,6 +2057,9 @@ export const projectFiles = new Map<string, SeedFile[]>(
       ...(name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
         ? optionPictures.flat()
         : []),
+      ...Object.values(evokedConceptPictures.get(name) ?? {}).flatMap(
+        (pictures) => pictures.flat()
+      ),
     ],
   ])
 )
@@ -2288,13 +2327,16 @@ function stageP41a(options?: { pictures?: boolean }) {
 // P4.1b as the AE submitted it, from the executed project sample: one row
 // per P3b.2 evoked function. The sample has one evoked function, "Hold Meat",
 // with three pictured options.
-function stageP41b() {
+function stageP41b(name = "") {
+  const pictures =
+    evokedConceptPictures.get(name)?.evoked ?? evokedOptionPictures
+
   const evoked = z
     .array(z.object({ name: z.string() }))
     .parse(stageP3b2().evokedFunctions)
 
   const pictured = (name: string, index: number) => {
-    const [scene, image] = evokedOptionPictures[index]!
+    const [scene, image] = pictures[index]!
 
     return {
       name,
@@ -2315,14 +2357,16 @@ function stageP41b() {
   })
 }
 
-function stageP42a() {
+function stageP42a(name = "") {
+  const pictures = evokedConceptPictures.get(name)?.concepts ?? optionPictures
+
   const fnNames = z
     .array(z.object({ name: z.string() }))
     .parse(stageP3b1().functions)
     .map((row) => row.name)
 
   const pic = (index: number) => {
-    const [scene, image] = optionPictures[index] ?? drawingFiles(13)
+    const [scene, image] = pictures[index] ?? drawingFiles(13)
 
     return { scene: `file:${scene.id}`, image: `file:${image.id}` }
   }
@@ -2374,6 +2418,42 @@ function stageP42a() {
       remarks: fnNames.map((_, index) =>
         index === 1 ? "Thickness options compared across three concepts." : ""
       ),
+    },
+  })
+}
+
+// P4.2b as the AE submitted it: the sample's one evoked function, "Hold
+// Meat", picked for each of P4.2a's Concepts A-C from P4.1b's options, each
+// with its own copy of the picked option's picture.
+function stageP42b(name: string) {
+  const evoked = z
+    .array(z.object({ name: z.string() }))
+    .parse(stageP3b2().evokedFunctions)
+
+  const pictures = evokedConceptPictures.get(name)?.synthesis ?? []
+
+  const picks = ["1A Spiked carriage", "1B Spring clamp", "1A Spiked carriage"]
+
+  return payloadOf({
+    synthesis: {
+      rows: evoked.map(({ name: row }) => ({ name: row })),
+      concepts: picks.map((pick, index): JsonObject => {
+        const files = pictures[index]
+
+        if (!files) return { cells: evoked.map(() => ({ pick })) }
+
+        const [scene, image] = files
+        const picture = { scene: `file:${scene.id}`, image: `file:${image.id}` }
+
+        return {
+          cells: evoked.map(() => ({
+            pick,
+            picture,
+            copiedFrom: { pick, scene: picture.scene, image: picture.image },
+          })),
+        }
+      }),
+      remarks: evoked.map(() => "Concept B trades grip for faster loading."),
     },
   })
 }
@@ -2444,11 +2524,16 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (name === EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
   const tested = [
     ...designStages.map(([toolId]) => toolId),
     "P4.1a",
     "P4.1b",
     "P4.2a",
+    "P4.2b",
   ]
 
   const at = tested.findIndex(
@@ -2642,7 +2727,8 @@ function teamRecords(name: string): SeedRecord[] {
       ...(name === testProjectName("Tier_1", "P4.1b") ||
       name === testProjectName("Tier_1", "P4.2a") ||
       name === EVOKED_MATRIX_SUBMITTED_PROJECT ||
-      name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
+      name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT ||
+      evokedConceptPictures.has(name)
         ? [
             {
               toolId: "P4.1a",
@@ -2685,6 +2771,32 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 107,
               payload: stageP42a(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(evokedConceptPictures.has(name)
+        ? [
+            {
+              toolId: "P4.1b",
+              state: "locked",
+              day: 106,
+              payload: stageP41b(name),
+            } satisfies SeedRecord,
+            {
+              toolId: "P4.2a",
+              state: "locked",
+              day: 107,
+              payload: stageP42a(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.2b",
+              state: "submitted",
+              day: 108,
+              payload: stageP42b(name),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3675,6 +3787,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [
     CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
     tier1Records(CONCEPT_SYNTHESIS_SUBMITTED_PROJECT),
+  ],
+  [
+    EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
+    tier1Records(EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

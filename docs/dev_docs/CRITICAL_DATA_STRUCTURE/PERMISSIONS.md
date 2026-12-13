@@ -109,6 +109,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P4.1a | Morphological Matrix (Main Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.1b | Morphological Matrix (Evoked Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.2a | Concept Synthesis (Main Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P4.2b | Concept Synthesis (Evoked Fxns) | - | - | - | RO | RW | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P1.0 | Master Requirements Register | RO | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P2.0 | Master Capacity & Execution Plan | - | - | RO | RW | - | - | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | Pr2.1 | ERM Gantt Chart (Auto) | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RO | - | |

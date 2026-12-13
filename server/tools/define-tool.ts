@@ -558,6 +558,16 @@ const conceptGrid = z
       count: z.number().int().min(0).optional(),
     }),
     conceptName: z.string().min(1),
+    // Concepts taken from another tool's locked concept grid (P4.2b takes
+    // P4.2a's): the same concepts, in the same order with the same letters,
+    // that cannot be added or removed. `count` is filled in per project.
+    conceptsFrom: z
+      .strictObject({
+        tool: z.string().min(1),
+        field: fieldKey,
+        count: z.number().int().min(0).optional(),
+      })
+      .optional(),
     // The morphological matrix the pick options come from. For each row (same
     // index) the options are that matrix row's `optionsKey` list items, named
     // as "<rowNumber><letter> <name>" and carrying a picture at `pictureKey`.

@@ -30,6 +30,7 @@ import {
   BELIEVE_SUBMITTED_PROJECT,
   TOPOLOGY_SKIPPED_PROJECT,
   TOPOLOGY_SUBMITTED_PROJECT,
+  ICONIC_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -600,6 +601,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.4a`,
     expect: `On ${TOPOLOGY_SKIPPED_PROJECT}, the AE submitted P4.4a for Synthesis 1 · Concept A marked Not required, with the reason "The selected concept keeps the topology of the existing manual slicer, so no new layout is needed." No canvas shows. The HE writes Review Comments and approves it the same way, or sends it back. Download the PDF: the TIPID and synthesis, Not required and the reason, and no canvas.`,
+  },
+  {
+    screen: "P4.4b Topology in Iconic Representation, as the AE (RDP-235)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.4b`,
+    expect: `On ${testProjectName("Tier_1", "P4.4b")}, where P4.4a is locked for Synthesis 1 · Concept A, WB05 lists P4.4b after P4.4a, loose, open for the AE; it opens the same once a P4.4a marked Not required locks, and a Tier 3 project has no P4.4b. Concept reads Synthesis 1 · Concept A and cannot be typed in, TOPID reads TOP-1, and the Key is empty with the hint "A = Slice Thickness". Open canvas opens P3a.3's full-screen canvas: draw or upload a picture, save, and the page shows it; reopen it to edit. There is one canvas, with no Add and no Delete. Submit without a key or with an empty canvas is refused, naming each. Type the sample's key (A = Slice Thickness, B = Switch, C = Feed Blade to Meat, D = Blade), draw, and submit: it tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P4.4b Topology in Iconic Representation, as the HE (RDP-235)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.4b`,
+    expect: `On ${ICONIC_SUBMITTED_PROJECT}, the AE submitted P4.4b for Synthesis 1 · Concept A, TOP-1, with the sample's key, A = Slice Thickness to D = Blade, and the icons drawn on the canvas. View opens it full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back: Approve locks P4.4b, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; anyone else, the client and PM included, does not see P4.4b. Download the PDF: the concept, TOPID and key, then the canvas.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

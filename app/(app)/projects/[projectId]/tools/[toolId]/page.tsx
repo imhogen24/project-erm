@@ -221,6 +221,7 @@ import {
   isClientEmail,
   keptFields,
 } from "@/server/records/client-email"
+import { inheritedValues } from "@/server/records/inherited"
 import { systemValuesOf } from "@/server/records/system-values"
 import { listComments, type Comment } from "@/server/comments/comments"
 import { UnknownToolError } from "@/server/records/validate"
@@ -1167,6 +1168,20 @@ export default async function Page({
     formValues = {
       ...(await startOf(toolId, projectId, session.user, view.cycle)),
       ...formValues,
+    }
+  }
+
+  // A tool nobody has saved yet shows what it takes from earlier tools, read
+  // live as a draft's are, such as P4.4b's concept from P4.4a.
+  if (!view.record) {
+    // SAFETY: inherited values are built for the tool's own fields.
+    formValues = {
+      ...formValues,
+      ...((await inheritedValues(getDatabase(), {
+        projectId,
+        toolId,
+        cycle: view.cycle,
+      })) as FormValues),
     }
   }
 

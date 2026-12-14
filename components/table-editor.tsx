@@ -39,6 +39,7 @@ import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
 import { previewCellKey } from "@/lib/pdf-preview"
 import { fillText, placeholdersIn, type Fills } from "@/lib/placeholders"
 import { idOfOption, picksOf } from "@/lib/multi-pick"
+import { startedValue } from "@/lib/starts-from"
 import type {
   Column,
   FieldError as ToolFieldError,
@@ -217,9 +218,49 @@ export function TableEditor({
 
   function setCell(rowIndex: number, key: string, value: RawCell) {
     onChange(
-      typed.map((row, index) =>
-        index === rowIndex ? { ...row, [key]: value } : row
-      )
+      typed.map((row, index) => {
+        if (index !== rowIndex) {
+          return row
+        }
+
+        const next: RawRow = { ...row, [key]: value }
+
+        // A column that follows another in the same row until the person
+        // types their own, such as P5a.1's Name following the first
+        // function picked.
+        for (const column of columns) {
+          if (column.startsFrom?.column !== key) {
+            continue
+          }
+
+          const source = columns.find((each) => each.key === key)
+          const options = source?.type === "select" ? source.options : []
+
+          const oldText = z.string().safeParse(row[key])
+          const newText = z.string().safeParse(value)
+          const currentText = z.string().safeParse(row[column.key])
+
+          const oldDerived = startedValue(
+            column.startsFrom,
+            oldText.success ? oldText.data : "",
+            options
+          )
+
+          const newDerived = startedValue(
+            column.startsFrom,
+            newText.success ? newText.data : "",
+            options
+          )
+
+          const current = currentText.success ? currentText.data : ""
+
+          if (current === "" || current === oldDerived) {
+            next[column.key] = newDerived
+          }
+        }
+
+        return next
+      })
     )
   }
 

@@ -438,6 +438,16 @@ const columnRequired = {
       z.strictObject({ difference: fieldKey, less: fieldKey }),
     ])
     .optional(),
+  // A text cell that follows another column of the same row until the person
+  // types their own, such as P5a.1's Name following the first function picked.
+  // `take` names what to take from the source: "firstName" takes the
+  // description of the first picked described option.
+  startsFrom: z
+    .strictObject({
+      column: fieldKey,
+      take: z.literal("firstName"),
+    })
+    .optional(),
   // A date cell that follows the `column` date of the row above, plus
   // `plusDays`, as it is picked, until the person picks a date of their own,
   // such as D4.8's phase starting the day after the phase before ends.

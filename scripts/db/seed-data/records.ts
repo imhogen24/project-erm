@@ -161,6 +161,7 @@ import {
   ICONIC_SUBMITTED_PROJECT,
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2008,6 +2009,8 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(105)],
   [testProjectName("Tier_1", "P4.5b"), drawingFiles(125)],
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(136)],
+  [testProjectName("Tier_1", "P5a.1"), drawingFiles(156)],
+  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(158)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -2031,6 +2034,8 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(107)],
   [testProjectName("Tier_1", "P4.5b"), drawingFiles(126)],
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(137)],
+  [testProjectName("Tier_1", "P5a.1"), drawingFiles(157)],
+  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(159)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -2161,6 +2166,23 @@ const evokedConceptPictures = new Map<
       synthesis: [],
     },
   ],
+  // P5a.1's projects, where P4.5b is locked too.
+  [
+    testProjectName("Tier_1", "P5a.1"),
+    {
+      evoked: [160, 161, 162].map(drawingFiles),
+      concepts: [163, 164, 165].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+    {
+      evoked: [166, 167, 168].map(drawingFiles),
+      concepts: [169, 170, 171].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
 ])
 
 // The topology P4.4a holds on each project where the AE drew it: its own
@@ -2173,6 +2195,8 @@ const topologyDrawings = new Map<string, [SeedFile, SeedFile]>([
   [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(121)],
   [testProjectName("Tier_1", "P4.5b"), drawingFiles(133)],
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(144)],
+  [testProjectName("Tier_1", "P5a.1"), drawingFiles(150)],
+  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(153)],
 ])
 
 // The iconic topology P4.4b holds on each project where the AE drew it.
@@ -2182,6 +2206,8 @@ const iconicDrawings = new Map<string, [SeedFile, SeedFile]>([
   [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(123)],
   [testProjectName("Tier_1", "P4.5b"), drawingFiles(134)],
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(145)],
+  [testProjectName("Tier_1", "P5a.1"), drawingFiles(151)],
+  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(154)],
 ])
 
 // The organ structure P4.5a holds on each project where the AE drew it.
@@ -2189,6 +2215,8 @@ const organStructureDrawings = new Map<string, [SeedFile, SeedFile]>([
   [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(124)],
   [testProjectName("Tier_1", "P4.5b"), drawingFiles(135)],
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(146)],
+  [testProjectName("Tier_1", "P5a.1"), drawingFiles(152)],
+  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(155)],
 ])
 
 // The three canvases P4.5b holds where the LE submitted it, one per
@@ -2227,7 +2255,9 @@ export const projectFiles = new Map<string, SeedFile[]>(
       ...(topologyDrawings.get(name) ?? []),
       ...(iconicDrawings.get(name) ?? []),
       ...(organStructureDrawings.get(name) ?? []),
-      ...(name === FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT
+      ...(name === FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5a.1") ||
+      name === CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT
         ? finalOrganStructureDrawings.flat()
         : []),
     ],
@@ -2738,12 +2768,16 @@ const topologyProjects = [
   TOPOLOGY_SKIPPED_PROJECT,
   testProjectName("Tier_1", "P4.4b"),
   ICONIC_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.1"),
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
 ]
 
 // The projects P4.4a is locked on, drawn, ready for P4.4b.
 const iconicProjects = [
   testProjectName("Tier_1", "P4.4b"),
   ICONIC_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.1"),
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
 ]
 
 // P4.4b as the AE submitted it: the topology redrawn as icons, with the
@@ -2796,12 +2830,16 @@ const organStructureProjects = [
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P4.5b"),
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.1"),
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
 ]
 
 // The projects P4.5a is locked on, ready for P4.5b.
 const finalOrganStructureProjects = [
   testProjectName("Tier_1", "P4.5b"),
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.1"),
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
 ]
 
 // P4.5b as the LE submitted it: one block per P4.3 synthesis, Synthesis 1
@@ -2821,6 +2859,36 @@ function stageP45b() {
       organStructure: { scene: `file:${scene.id}`, image: `file:${image.id}` },
       notes: notes[index]!,
     })),
+  })
+}
+
+// P5a.1 as the LE submitted it: constructional requirements linked to the
+// P3b.1 functions, from the executed project sample.
+function stageP5a1() {
+  return payloadOf({
+    requirements: [
+      {
+        constructionalGroup: "Meat Holding Assembly",
+        requirement:
+          "Securely support meat specimens weighing 0.5–5 kg without displacement during slicing.",
+        relatedFunctions: "FID1",
+        name: "Load meat on system",
+      },
+      {
+        constructionalGroup: "Slice Thickness Adjustment Assembly",
+        requirement:
+          "Provide adjustable slice thickness settings between 20 mm and 100 mm.",
+        relatedFunctions: "FID2",
+        name: "Set thickness of Slice",
+      },
+      {
+        constructionalGroup: "Safety Assembly",
+        requirement:
+          "Prevent direct operator contact with the cutting blade during normal operation.",
+        relatedFunctions: "FID3, FID4, FID5",
+        name: "Operator Safety",
+      },
+    ],
   })
 }
 
@@ -2914,6 +2982,9 @@ function designLocked(name: string) {
     "P4.3",
     "P4.4a",
     "P4.4b",
+    "P4.5a",
+    "P4.5b",
+    "P5a.1",
   ]
 
   const at = tested.findIndex(
@@ -3282,6 +3353,29 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 113,
               payload: stageP45b(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P5a.1"),
+        CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P5a.1",
+              state: "submitted",
+              day: 114,
+              payload: stageP5a1(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -4288,6 +4382,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [
     FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
     tier1Records(FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT),
+  ],
+  [
+    CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+    tier1Records(CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

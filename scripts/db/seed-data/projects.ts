@@ -275,8 +275,13 @@ export const testProjects: readonly {
   routeOf(track)
     .slice(1)
     .map((toolId, index) => {
+      // The first 71 tools fit before the fixed September stage projects.
+      // Later tools start a month on so their request IDs do not collide.
+
+      const day = 1 + index + (index >= 71 ? 30 : 0)
+
       const received = new Date(
-        Date.UTC(2026, 6, 1 + index, 9 + tierIndex)
+        Date.UTC(2026, 6, day, 9 + tierIndex)
       ).toISOString()
 
       const name = testProjectName(track, toolId)
@@ -852,6 +857,21 @@ const finalOrganStructureSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P5a.1 the LE submitted, after P4.5b locked: the HE
+// can review the constructional requirements.
+export const CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT = `${DEV_PROJECT}P5a.1 Submitted (Tier 1)`
+
+const constructionalRequirementsSubmitted = tier1Stage(
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-29T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -903,6 +923,7 @@ export const projects: readonly SeedProject[] = [
   iconicSubmitted,
   organStructureSubmitted,
   finalOrganStructureSubmitted,
+  constructionalRequirementsSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

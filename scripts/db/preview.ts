@@ -33,6 +33,7 @@ import {
   ICONIC_SUBMITTED_PROJECT,
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -646,6 +647,18 @@ export const previews: Preview[] = [
     email: client.email,
     path: (id) => `/projects/${id}/tools/P4.5b`,
     expect: `On ${FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT}, while P4.5b is submitted, the client sees nothing of it. Once the HE approves it, the client reads every block, its canvas view only, and the Review Comments.`,
+  },
+  {
+    screen: "P5a.1 Constructional Requirements, as the LE (RDP-238)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P5a.1`,
+    expect: `On ${testProjectName("Tier_1", "P5a.1")}, where P4.5b is locked, WB05 lists P5a.1 in the P5a folder, open for the LE; a Tier 3 project has no P5a.1. The table starts with one empty row, RQN 1. For each row the LE picks the constructional group or part, writes the requirement, and picks the related functions from the locked P3b.1 (shown as their FID and name). Picking the first function fills Name with that function's name; typing a name of their own keeps it when the functions change. Add row adds another requirement and Remove asks first, then the RQNs renumber. Submit with any row missing a group, requirement, function or name is refused, naming the RQN. The HE's Review Notes stay greyed out for the LE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P5a.1 Constructional Requirements, as the HE (RDP-238)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P5a.1`,
+    expect: `On ${CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT}, the LE submitted P5a.1 with the sample's rows (Meat Holding Assembly / FID1 "Load meat on system", Slice Thickness Adjustment Assembly / FID2 "Set thickness of Slice", Safety Assembly / FID3, FID4, FID5 "Operator Safety"). The HE writes Review Notes, which save as they are typed, and sees Approve and Send back: Approve locks P5a.1, and Send back with a reason returns it to the LE as a draft. The PM, AE, QA and CR can read it; everyone else, including the client, cannot see it. Download the PDF: the requirements table with the functions as their IDs and names, then the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

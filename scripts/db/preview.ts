@@ -31,6 +31,7 @@ import {
   TOPOLOGY_SKIPPED_PROJECT,
   TOPOLOGY_SUBMITTED_PROJECT,
   ICONIC_SUBMITTED_PROJECT,
+  ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -613,6 +614,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.4b`,
     expect: `On ${ICONIC_SUBMITTED_PROJECT}, the AE submitted P4.4b for Synthesis 1 · Concept A, TOP-1, with the sample's key, A = Slice Thickness to D = Blade, and the icons drawn on the canvas. View opens it full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back: Approve locks P4.4b, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; anyone else, the client and PM included, does not see P4.4b. Download the PDF: the concept, TOPID and key, then the canvas.`,
+  },
+  {
+    screen: "P4.5a Function-Ranged Organ Structure, as the AE (RDP-236)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P4.5a`,
+    expect: `On ${testProjectName("Tier_1", "P4.5a")}, where P4.4b is locked, WB05 lists P4.5a after P4.4b, loose, open for the AE; a Tier 3 project has no P4.5a. It starts with ORG-1, empty, and the functions from P3b.1 and P3b.2 listed under "Functions not in any organ". Add two more organs (ORG-2, ORG-3), pick functions for each from the Function ID Groups multi-pick (showing the ID and the function name), write a Description for each, and draw the organ structure on the one canvas. There is no way to add a second canvas. Picked functions leave the "not in any organ" list. Submit with an organ missing a function or Description, or with an empty canvas, is refused naming what's missing. Deleting ORG-2 asks first and renumbers the old ORG-3 to ORG-2. A full sheet submits and tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P4.5a Function-Ranged Organ Structure, as the HE (RDP-236)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.5a`,
+    expect: `On ${ORGAN_STRUCTURE_SUBMITTED_PROJECT}, the AE submitted P4.5a with three organs (slice thickness, the switch, and feeding meat to the blade), each with its picked functions and Description, and the organ structure drawn on the canvas. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back: Approve locks P4.5a, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; anyone else, the client and PM included, does not see P4.5a. Download the PDF: every organ with its ID, functions (ID and name) and Description, then the canvas, then the Review Comments.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

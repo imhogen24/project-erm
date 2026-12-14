@@ -74,6 +74,7 @@ import { p41a } from "./wb05/tools/p4-1a"
 import { p41b } from "./wb05/tools/p4-1b"
 import { p42a } from "./wb05/tools/p4-2a"
 import { p42b } from "./wb05/tools/p4-2b"
+import { p45a } from "./wb05/tools/p4-5a"
 import { p43 } from "./wb05/tools/p4-3"
 import { p44a } from "./wb05/tools/p4-4a"
 import { p44b } from "./wb05/tools/p4-4b"
@@ -152,6 +153,7 @@ export const allTools = [
   p41b,
   p42a,
   p42b,
+  p45a,
   p43,
   p44a,
   p44b,

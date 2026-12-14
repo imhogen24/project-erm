@@ -159,6 +159,7 @@ import {
   TOPOLOGY_SKIPPED_PROJECT,
   TOPOLOGY_SUBMITTED_PROJECT,
   ICONIC_SUBMITTED_PROJECT,
+  ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -1421,6 +1422,7 @@ function inWorkbookFour(name: string) {
     name === testProjectName("Tier_1", "P4.3") ||
     name === BELIEVE_SUBMITTED_PROJECT ||
     topologyProjects.includes(name) ||
+    organStructureProjects.includes(name) ||
     name === ENGINEER_BOOKED_PROJECT
   )
 }
@@ -2001,6 +2003,8 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [TOPOLOGY_SKIPPED_PROJECT, drawingFiles(77)],
   [testProjectName("Tier_1", "P4.4b"), drawingFiles(85)],
   [ICONIC_SUBMITTED_PROJECT, drawingFiles(94)],
+  [testProjectName("Tier_1", "P4.5a"), drawingFiles(104)],
+  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(105)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -2020,6 +2024,8 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [TOPOLOGY_SKIPPED_PROJECT, drawingFiles(78)],
   [testProjectName("Tier_1", "P4.4b"), drawingFiles(86)],
   [ICONIC_SUBMITTED_PROJECT, drawingFiles(95)],
+  [testProjectName("Tier_1", "P4.5a"), drawingFiles(106)],
+  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(107)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -2116,6 +2122,23 @@ const evokedConceptPictures = new Map<
       synthesis: [],
     },
   ],
+  // P4.5a's projects, where P4.4a and P4.4b are locked too.
+  [
+    testProjectName("Tier_1", "P4.5a"),
+    {
+      evoked: [108, 109, 110].map(drawingFiles),
+      concepts: [111, 112, 113].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+    {
+      evoked: [114, 115, 116].map(drawingFiles),
+      concepts: [117, 118, 119].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
 ])
 
 // The topology P4.4a holds on each project where the AE drew it: its own
@@ -2124,10 +2147,19 @@ const topologyDrawings = new Map<string, [SeedFile, SeedFile]>([
   [TOPOLOGY_SUBMITTED_PROJECT, drawingFiles(76)],
   [testProjectName("Tier_1", "P4.4b"), drawingFiles(93)],
   [ICONIC_SUBMITTED_PROJECT, drawingFiles(102)],
+  [testProjectName("Tier_1", "P4.5a"), drawingFiles(120)],
+  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(121)],
 ])
 
-// The iconic topology P4.4b holds where the AE submitted it.
-const iconicDrawing = drawingFiles(103)
+// The iconic topology P4.4b holds on each project where the AE drew it.
+const iconicDrawings = new Map<string, [SeedFile, SeedFile]>([
+  [ICONIC_SUBMITTED_PROJECT, drawingFiles(103)],
+  [testProjectName("Tier_1", "P4.5a"), drawingFiles(122)],
+  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(123)],
+])
+
+// The organ structure P4.5a holds where the AE submitted it.
+const organStructureDrawing = drawingFiles(124)
 
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
@@ -2159,7 +2191,10 @@ export const projectFiles = new Map<string, SeedFile[]>(
         (pictures) => pictures.flat()
       ),
       ...(topologyDrawings.get(name) ?? []),
-      ...(name === ICONIC_SUBMITTED_PROJECT ? iconicDrawing : []),
+      ...(iconicDrawings.get(name) ?? []),
+      ...(name === ORGAN_STRUCTURE_SUBMITTED_PROJECT
+        ? organStructureDrawing
+        : []),
     ],
   ])
 )
@@ -2678,8 +2713,8 @@ const iconicProjects = [
 
 // P4.4b as the AE submitted it: the topology redrawn as icons, with the
 // sample's key to their letters.
-function stageP44b() {
-  const [scene, image] = iconicDrawing
+function stageP44b(name: string) {
+  const [scene, image] = iconicDrawings.get(name) ?? drawingFiles(103)
 
   return payloadOf({
     concept: "Synthesis 1 · Concept A",
@@ -2692,6 +2727,39 @@ function stageP44b() {
     topology: { scene: `file:${scene.id}`, image: `file:${image.id}` },
   })
 }
+
+// P4.5a as the AE submitted it: three organs covering the slicer's
+// functions, and the organ structure drawn on the canvas.
+function stageP45a() {
+  const [scene, image] = organStructureDrawing
+
+  return payloadOf({
+    organs: [
+      {
+        functionGroups: "F1, F2, F3",
+        description:
+          "A lead screw moves the meat guide forward or backward adjusting the slice thickness.",
+      },
+      {
+        functionGroups: "F4, F5",
+        description:
+          "A switch connects or disconnects power to the motor to start and stop the blade.",
+      },
+      {
+        functionGroups: "F6, F7, F8",
+        description:
+          "A spiked carriage holds the meat and feeds it into the rotating blade.",
+      },
+    ],
+    organStructure: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+  })
+}
+
+// The projects P4.4b is locked on, ready for P4.5a.
+const organStructureProjects = [
+  testProjectName("Tier_1", "P4.5a"),
+  ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+]
 
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
@@ -2767,7 +2835,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
-  if (topologyProjects.includes(name)) {
+  if (
+    topologyProjects.includes(name) ||
+    organStructureProjects.includes(name)
+  ) {
     return designStages.length
   }
 
@@ -3048,7 +3119,8 @@ function teamRecords(name: string): SeedRecord[] {
         : []),
       ...(name === testProjectName("Tier_1", "P4.3") ||
       name === BELIEVE_SUBMITTED_PROJECT ||
-      topologyProjects.includes(name)
+      topologyProjects.includes(name) ||
+      organStructureProjects.includes(name)
         ? [
             {
               toolId: "P4.2b",
@@ -3068,7 +3140,8 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(topologyProjects.includes(name)
+      ...(topologyProjects.includes(name) ||
+      organStructureProjects.includes(name)
         ? [
             {
               toolId: "P4.3",
@@ -3089,7 +3162,7 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(iconicProjects.includes(name)
+      ...(iconicProjects.includes(name) || organStructureProjects.includes(name)
         ? [
             {
               toolId: "P4.4a",
@@ -3105,7 +3178,27 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P4.4b",
               state: "submitted",
               day: 111,
-              payload: stageP44b(),
+              payload: stageP44b(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(organStructureProjects.includes(name)
+        ? [
+            {
+              toolId: "P4.4b",
+              state: "locked",
+              day: 111,
+              payload: stageP44b(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === ORGAN_STRUCTURE_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P4.5a",
+              state: "submitted",
+              day: 112,
+              payload: stageP45a(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -4105,6 +4198,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [TOPOLOGY_SUBMITTED_PROJECT, tier1Records(TOPOLOGY_SUBMITTED_PROJECT)],
   [TOPOLOGY_SKIPPED_PROJECT, tier1Records(TOPOLOGY_SKIPPED_PROJECT)],
   [ICONIC_SUBMITTED_PROJECT, tier1Records(ICONIC_SUBMITTED_PROJECT)],
+  [
+    ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+    tier1Records(ORGAN_STRUCTURE_SUBMITTED_PROJECT),
+  ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

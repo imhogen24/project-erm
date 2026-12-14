@@ -18,6 +18,17 @@ import { MultiPickCell } from "@/components/multi-pick-cell"
 import { PdfPreviewField, usePreviews } from "@/components/pdf-preview-field"
 import { Button } from "@/components/ui/button"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { useState } from "react"
 import { columnWidths } from "@/lib/column-widths"
 import { firstWordOf } from "@/lib/emphasis"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
@@ -25,6 +36,7 @@ import { rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
 import { previewCellKey } from "@/lib/pdf-preview"
 import { fillText, placeholdersIn, type Fills } from "@/lib/placeholders"
+import { idOfOption, picksOf } from "@/lib/multi-pick"
 import type {
   Column,
   FieldError as ToolFieldError,
@@ -95,6 +107,10 @@ export function TableEditor({
   disabled = false,
 }: Props) {
   const columns = field.columns
+  const [removing, setRemoving] = useState<number | null>(null)
+
+  const removingRow =
+    removing !== null && removing < typed.length ? removing : null
 
   // What a system cell shows comes from the sums; what is typed is kept.
   const rows = typed.map((row, index) => ({
@@ -229,6 +245,20 @@ export function TableEditor({
     )?.message
   }
 
+  function removeRow(rowIndex: number) {
+    onChange(withoutRow(columns, typed, rowIndex))
+  }
+
+  function askRemove(rowIndex: number) {
+    if (field.confirmRemove) {
+      setRemoving(rowIndex)
+
+      return
+    }
+
+    removeRow(rowIndex)
+  }
+
   function removeButton(rowIndex: number) {
     return (
       <Button
@@ -239,12 +269,34 @@ export function TableEditor({
         title="Remove this row"
         disabled={disabled}
         className="tile-action size-12 shrink-0"
-        onClick={() => onChange(withoutRow(columns, typed, rowIndex))}
+        onClick={() => askRemove(rowIndex)}
       >
         <TrashIcon aria-hidden className="size-5" />
       </Button>
     )
   }
+
+  // Options of a multiple-select column that no row has picked, shown for
+  // information only (the column's `showUnpicked` label), such as P4.5a's
+  // "Functions not in any organ".
+  const unpicked = columns.flatMap((column) => {
+    if (column.type !== "select" || !column.showUnpicked || !column.multiple) {
+      return []
+    }
+
+    const described = Array.isArray(column.optionsFrom)
+
+    const valueOf = (option: string) =>
+      described ? idOfOption(option) : option
+
+    const picked = new Set(
+      rows.flatMap((row) => picksOf(textOf(row[column.key]) ?? ""))
+    )
+
+    const left = column.options.filter((option) => !picked.has(valueOf(option)))
+
+    return [{ label: column.showUnpicked, options: left }]
+  })
 
   return (
     <div className="@container w-full">
@@ -747,6 +799,48 @@ export function TableEditor({
             </div>
           )}
       </div>
+      {unpicked.map(({ label, options: left }) => (
+        <div key={label} className="note-panel mt-2 px-4 py-3">
+          <p className="text-xs text-muted-foreground">{label}</p>
+          {left.length === 0 ? (
+            <p className="mt-1 text-base text-muted-foreground">None</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1">
+              {left.map((option) => (
+                <li key={option} className="text-base">
+                  {option}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+      <AlertDialog
+        open={removingRow !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoving(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this row?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the row and its answers.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (removingRow !== null) removeRow(removingRow)
+                setRemoving(null)
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

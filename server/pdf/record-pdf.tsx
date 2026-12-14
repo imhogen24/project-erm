@@ -38,6 +38,7 @@ import { fillsOf } from "@/server/records/fills"
 import { systemValuesOf } from "@/server/records/system-values"
 import { fieldsOff, withoutFieldsOff } from "@/server/records/only-when"
 import { readsAsClient, toolAsShown } from "@/server/records/shown-fields"
+import { liveColumnOptionsOf } from "@/server/records/options-from"
 import { tools } from "@/server/tools/registry"
 
 import {
@@ -748,9 +749,38 @@ export async function recordContent(
   // none of IMHOGEN's own fields, such as D2.8's hard limits.
   const client = await readsAsClient(database, personId, record.projectId)
 
+  const liveColumns = await liveColumnOptionsOf(
+    database,
+    record.projectId,
+    tool.id
+  )
+
+  const shownTool = toolAsShown(tool, { client })
+
+  const pdfTool =
+    liveColumns.size > 0
+      ? {
+          ...shownTool,
+          fields: shownTool.fields.map((field) => {
+            const columns = liveColumns.get(field.key)
+
+            return field.type === "table" && columns
+              ? {
+                  ...field,
+                  columns: field.columns.map((column) =>
+                    column.type === "select" && columns.has(column.key)
+                      ? { ...column, options: columns.get(column.key)! }
+                      : column
+                  ),
+                }
+              : field
+          }),
+        }
+      : shownTool
+
   const sections = sectionsOf(
     withoutFieldsOff(
-      toolAsShown(tool, { client }),
+      pdfTool,
       await fieldsOff(database, record.projectId, tool.id, values)
     ),
     values,

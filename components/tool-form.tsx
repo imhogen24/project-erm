@@ -1100,12 +1100,15 @@ export function ToolForm({
 
     if (field.type === "table") {
       // A PDF preview or a canvas's View in a row opens on a locked record
-      // too, so such a table disables its own inputs instead.
+      // too, so such a table disables its own inputs instead. A list column
+      // may hold a drawing, such as P4.1a's option pictures.
       const previews = field.columns.some(
         (column) =>
           column.type === "pdfPreview" ||
           column.type === "drawing" ||
-          (column.type === "select" && Array.isArray(column.optionsFrom))
+          (column.type === "select" && Array.isArray(column.optionsFrom)) ||
+          (column.type === "list" &&
+            column.fields.some((part) => part.type === "drawing"))
       )
 
       return (

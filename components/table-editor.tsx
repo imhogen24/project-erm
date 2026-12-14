@@ -11,6 +11,7 @@ import {
   type RawCell,
   type RawRow,
 } from "@/components/field-control"
+import { DrawingField } from "@/components/drawing-field"
 import { EmptyState } from "@/components/empty-state"
 import { FileCell } from "@/components/file-cell"
 import { ListCell } from "@/components/list-cell"
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useState } from "react"
 import { columnWidths } from "@/lib/column-widths"
+import { drawingOfText } from "@/lib/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { rowPickOptions, withoutRow } from "@/lib/row-options"
@@ -549,6 +551,49 @@ export function TableEditor({
                     <span className="text-base text-muted-foreground">
                       Not needed
                     </span>
+                  </div>
+                )
+              }
+
+              // A canvas in the row, such as P4.5b's organ structure for
+              // each synthesis: Open canvas, then the saved picture.
+              if (column.type === "drawing") {
+                return (
+                  <div
+                    key={column.key}
+                    role="cell"
+                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                  >
+                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      {column.label}
+                      <span className="sr-only">, row {rowIndex + 1}</span>
+                    </span>
+                    <DrawingField
+                      id={id}
+                      label={`${column.label}, row ${rowIndex + 1}`}
+                      value={drawingOfText(textOf(row[column.key]))}
+                      recordId={recordId}
+                      readOnly={disabled || shownOnly}
+                      invalid={message !== undefined}
+                      describedBy={message ? `${id}-error` : undefined}
+                      compact
+                      onChange={(drawing) =>
+                        setCell(
+                          rowIndex,
+                          column.key,
+                          drawing ? JSON.stringify(drawing) : ""
+                        )
+                      }
+                    />
+                    {message && (
+                      <p
+                        id={`${id}-error`}
+                        role="alert"
+                        className="px-0 pb-1 text-sm text-destructive"
+                      >
+                        {message}
+                      </p>
+                    )}
                   </div>
                 )
               }

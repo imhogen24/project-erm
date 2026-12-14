@@ -24,6 +24,22 @@ export function drawingOfValue(
   return drawingValue.safeParse(value).data
 }
 
+// The drawing a form's text holds, such as a table's drawing cell while the
+// form is open, or nothing while it is empty.
+export function drawingOfText(
+  text: string | undefined
+): DrawingValue | undefined {
+  if (!text) {
+    return undefined
+  }
+
+  try {
+    return drawingOfValue(JSON.parse(text))
+  } catch {
+    return undefined
+  }
+}
+
 // Each uploaded image may be at most 10 MB, before the canvas shrinks it.
 export const MAX_DRAWING_IMAGE_BYTES = 10 * 1024 * 1024
 

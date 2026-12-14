@@ -165,6 +165,10 @@ import {
   matrixStart,
 } from "@/server/design/morphological-matrix"
 import {
+  FINAL_ORGAN_STRUCTURE,
+  finalOrganStructureStart,
+} from "@/server/design/final-organ-structure"
+import {
   CONCEPT_SYNTHESIS,
   EVOKED_CONCEPT_SYNTHESIS,
   conceptSynthesisStart,
@@ -454,6 +458,13 @@ async function startOf(
 
     case MORPHOLOGICAL_MATRIX: {
       const start = await matrixStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case FINAL_ORGAN_STRUCTURE: {
+      const start = await finalOrganStructureStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

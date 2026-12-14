@@ -837,6 +837,21 @@ const organStructureSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P4.5b the LE submitted, after P4.5a locked: the HE
+// can review the final organ structure of each synthesis.
+export const FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.5b Submitted (Tier 1)`
+
+const finalOrganStructureSubmitted = tier1Stage(
+  FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-28T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -887,6 +902,7 @@ export const projects: readonly SeedProject[] = [
   topologySkipped,
   iconicSubmitted,
   organStructureSubmitted,
+  finalOrganStructureSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

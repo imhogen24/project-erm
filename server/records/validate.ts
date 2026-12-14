@@ -704,7 +704,7 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         field: table.key,
         row: index,
         column: column.key,
-        message: "Required",
+        message: column.type === "drawing" ? emptyDrawing : "Required",
       })),
     ...answered
       .filter(

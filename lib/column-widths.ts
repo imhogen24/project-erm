@@ -9,7 +9,8 @@ import type { Column } from "@/lib/tool-definition"
 // side. `action` is a column holding only a button, such as Remove. `date`
 // is a date the person picks, as wide as its date picker at the least.
 // `cards` holds cards side by side, such as P4.1a's options, and takes the
-// most room.
+// most room. `canvas` holds one small canvas, such as P4.5b's organ
+// structure, at least as wide as a card so its Open canvas fits.
 export type ColumnKind =
   | "serial"
   | "short"
@@ -20,6 +21,7 @@ export type ColumnKind =
   | "document"
   | "action"
   | "cards"
+  | "canvas"
 
 // Each column also has a least width, so a choice still shows its answer and
 // its caret, and a document its name beside its button. On a narrower table
@@ -35,6 +37,7 @@ const tracks: Record<ColumnKind, string> = {
   document: "minmax(min(12rem,24%),2fr)",
   action: "3.5rem",
   cards: "minmax(min(14rem,40%),6fr)",
+  canvas: "minmax(min(14rem,32%),2fr)",
 }
 
 // The grid-template-columns of a table, from what each column holds.
@@ -71,6 +74,8 @@ export function kindOf(column: Column): ColumnKind {
     case "staticList":
     case "checklist":
       return "long"
+    case "drawing":
+      return "canvas"
     case "pdfPreview":
     case "fileLink":
       return "document"

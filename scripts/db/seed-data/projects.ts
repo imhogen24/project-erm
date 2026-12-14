@@ -829,7 +829,7 @@ export const ORGAN_STRUCTURE_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.5a Submitted 
 const organStructureSubmitted = tier1Stage(
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   "active",
-  "2026-11-26T09:00:00Z",
+  "2026-11-27T09:00:00Z",
   "Kumasi",
   client,
   "everyone",

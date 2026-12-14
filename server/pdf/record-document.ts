@@ -23,6 +23,7 @@ import {
   shownScore,
 } from "@/lib/score-grid"
 import { fillText, type Fills } from "@/lib/placeholders"
+import { idOfOption, picksOf } from "@/lib/multi-pick"
 import { sourceName } from "@/server/pdf/preview-source"
 import type {
   Column,
@@ -232,9 +233,29 @@ export function textOf(
     default: {
       const text = scalar.safeParse(answer)
 
-      return text.success && text.data !== ""
-        ? plainText(cell, text.data, names)
-        : EMPTY
+      if (!text.success || text.data === "") {
+        return EMPTY
+      }
+
+      if (cell.type === "select" && "multiple" in cell && cell.multiple) {
+        const picks = picksOf(text.data)
+
+        if (picks.length === 0) {
+          return EMPTY
+        }
+
+        return picks
+          .map((pick) => {
+            const option = cell.options.find(
+              (each) => idOfOption(each) === pick
+            )
+
+            return option ?? pick
+          })
+          .join(", ")
+      }
+
+      return plainText(cell, text.data, names)
     }
   }
 }

@@ -822,6 +822,21 @@ const topologySkipped = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P4.5a the AE submitted, after P4.4b locked: the HE
+// can review the organ structure (three organs and a canvas).
+export const ORGAN_STRUCTURE_SUBMITTED_PROJECT = `${DEV_PROJECT}P4.5a Submitted (Tier 1)`
+
+const organStructureSubmitted = tier1Stage(
+  ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-27T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -871,6 +886,7 @@ export const projects: readonly SeedProject[] = [
   topologySubmitted,
   topologySkipped,
   iconicSubmitted,
+  organStructureSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

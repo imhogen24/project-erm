@@ -68,22 +68,30 @@ export function MultiPickCell({
           className="flex flex-wrap gap-2"
           aria-label={`${column.label} picked`}
         >
-          {picks.map((pick) => (
-            <li key={pick}>
-              {described ? (
-                <PdfPreviewField
-                  id={`${id}-${pick}`}
-                  text={pick}
-                  field={{
-                    key: pickPreviewKey(table, column.key, pick),
-                    label: pick,
-                  }}
-                />
-              ) : (
-                <span className="text-base">{pick}</span>
-              )}
-            </li>
-          ))}
+          {picks.map((pick) => {
+            const option = described
+              ? column.options.find((each) => idOfOption(each) === pick)
+              : undefined
+
+            const label = option ?? pick
+
+            return (
+              <li key={pick}>
+                {described ? (
+                  <PdfPreviewField
+                    id={`${id}-${pick}`}
+                    text={label}
+                    field={{
+                      key: pickPreviewKey(table, column.key, pick),
+                      label: pick,
+                    }}
+                  />
+                ) : (
+                  <span className="text-base">{pick}</span>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
       {!disabled && (

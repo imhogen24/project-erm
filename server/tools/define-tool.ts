@@ -724,6 +724,10 @@ const column = z.discriminatedUnion("type", [
     // The cell holds several picks, stored as one text, such as
     // "SR-005, ER-006" (lib/multi-pick.ts).
     multiple: z.boolean().optional(),
+    // A heading shown under the table listing the options of this column that
+    // no row has picked, for information only (not a submit rule). Use it on a
+    // multiple select, such as P4.5a's "Functions not in any organ".
+    showUnpicked: z.string().min(1).optional(),
     // The options are the select's own, then every other row of the same
     // table named by `prefix` and its place, such as P2.2's Dependency:
     // "None", "Task 1", "Task 2" (lib/row-options.ts).
@@ -791,6 +795,8 @@ const table = z
     // With a number, the table opens on that many empty rows, such as
     // P2.2's five tasks.
     startsWithRow: z.union([z.boolean(), z.number().int().min(1)]).optional(),
+    // Ask before removing a row the person added.
+    confirmRemove: z.boolean().optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),

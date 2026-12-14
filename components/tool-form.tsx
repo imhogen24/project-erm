@@ -36,7 +36,11 @@ import {
 } from "@/components/ui/field"
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
-import { drawingOfValue } from "@/lib/drawing-value"
+import {
+  drawingOfText,
+  drawingOfValue,
+  drawingValue,
+} from "@/lib/drawing-value"
 import { conceptGridOf } from "@/lib/concept-grid"
 import { scoreGridOf, type ScoreGridValue } from "@/lib/score-grid"
 import { listItems, listItemsOfText } from "@/lib/list-cell"
@@ -237,6 +241,8 @@ const savedCell = z.union([
   z.boolean(),
   z.null(),
   z.record(z.string(), z.boolean()),
+  // A drawing cell's two files, such as P4.5b's organ structure.
+  drawingValue,
   // A list cell's items, such as P4.1a's options (lib/list-cell.ts).
   z
     .array(z.record(z.string(), z.json()))
@@ -374,6 +380,10 @@ function toCell(
     return undefined
   }
 
+  if (cell.type === "drawing") {
+    return drawingOfText(text)
+  }
+
   if (cell.type === "list") {
     const items = listItemsOfText(text)
 
@@ -419,17 +429,7 @@ function toRows(field: TableField, rows: RawRow[]) {
 
 // The drawing a drawing field's text holds, or nothing while it is empty.
 function drawingOfRaw(raw: RawValue | undefined) {
-  const text = textOf(raw)
-
-  if (!text) {
-    return undefined
-  }
-
-  try {
-    return drawingOfValue(JSON.parse(text))
-  } catch {
-    return undefined
-  }
+  return drawingOfText(textOf(raw))
 }
 
 // The inputs hold text, so a number is turned back into a number here. An empty
@@ -1099,11 +1099,12 @@ export function ToolForm({
     }
 
     if (field.type === "table") {
-      // A PDF preview in a row opens on a locked record too, so such a table
-      // disables its own inputs instead.
+      // A PDF preview or a canvas's View in a row opens on a locked record
+      // too, so such a table disables its own inputs instead.
       const previews = field.columns.some(
         (column) =>
           column.type === "pdfPreview" ||
+          column.type === "drawing" ||
           (column.type === "select" && Array.isArray(column.optionsFrom))
       )
 

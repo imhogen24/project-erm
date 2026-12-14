@@ -32,6 +32,7 @@ import {
   TOPOLOGY_SUBMITTED_PROJECT,
   ICONIC_SUBMITTED_PROJECT,
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
+  FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -626,6 +627,25 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P4.5a`,
     expect: `On ${ORGAN_STRUCTURE_SUBMITTED_PROJECT}, the AE submitted P4.5a with three organs (slice thickness, the switch, and feeding meat to the blade), each with its picked functions and Description, and the organ structure drawn on the canvas. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back: Approve locks P4.5a, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; anyone else, the client and PM included, does not see P4.5a. Download the PDF: every organ with its ID, functions (ID and name) and Description, then the canvas, then the Review Comments.`,
+  },
+  {
+    screen: "P4.5b Final Organ Structure & Variants, as the LE (RDP-237)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P4.5b`,
+    expect: `On ${testProjectName("Tier_1", "P4.5b")}, where P4.5a is locked, WB05 lists P4.5b after P4.5a, loose, open for the LE; a Tier 3 project has no P4.5b. It shows three blocks, one per P4.3 synthesis, Synthesis 1 · Concept A to Synthesis 3 · Concept C, with ORGID 1 to 3, which can be changed, and Synthesis 1 marked Selected. The synthesis and its decision cannot be typed in, and there is no Add row and no Remove. Each block has one canvas: Open canvas opens P3a.3's full-screen canvas to draw or upload a picture, and the block shows it once saved. Submit with a block's canvas empty or its Notes blank is refused on that block. Draw on each, write the Notes and submit: it tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P4.5b Final Organ Structure & Variants, as the HE (RDP-237)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P4.5b`,
+    expect: `On ${FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT}, the LE submitted P4.5b with three blocks, Synthesis 1 · Concept A marked Selected, each with ORGID 1 to 3, its canvas drawn and the sample's Notes ("The operator selects the required slice thickness by installing a solid wooden spacer block ..."). View opens each canvas full screen to zoom and pan only. The HE writes Review Comments, which save as they are typed, and sees Approve and Send back: Approve locks P4.5b, and Send back with a reason returns it to the LE as a draft. The AE, LD, QA, CR and PM can read it. Download the PDF: each synthesis's title, decision and ORGID, its canvas and Notes, then the Review Comments.`,
+  },
+  {
+    screen: "P4.5b Final Organ Structure & Variants, as the client (RDP-237)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/P4.5b`,
+    expect: `On ${FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT}, while P4.5b is submitted, the client sees nothing of it. Once the HE approves it, the client reads every block, its canvas view only, and the Review Comments.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

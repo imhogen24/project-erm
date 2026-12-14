@@ -312,6 +312,9 @@ export function DrawingField({
         <EmptyState
           size="inline"
           drawing="gear"
+          // In a narrow cell, such as a table row's canvas, Open canvas
+          // wraps under the title instead of running out of the cell.
+          className={compact ? "flex-wrap gap-x-4 gap-y-2" : undefined}
           title={compact ? "No picture yet" : "Nothing drawn yet"}
           description={
             compact

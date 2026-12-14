@@ -130,6 +130,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P4.2B | Topological Representation (Icons) | - | - | - | RO | RW | RO | - | - | RO | - | - | - | - | - | - | - | RO | - | |
 | P4.2C | Organ Design from Functional Requirements | - | - | - | RO | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.5a | Function-Ranged Organ Structure | - | - | - | RO | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P4.5b | Final Organ Structure & Variants | RO | - | RO | RW | RO | RO | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P4.2D | Final Organ Structure Definition | RO | - | RO | RW | RO | RO | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5.1A | Consolidated Requirement List | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5.1B | Validated Requirement Set | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |

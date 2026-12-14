@@ -108,11 +108,21 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
       column.type === "list" ? [column] : []
     )
 
+    // A canvas in each row, such as P4.5b's organ structure.
+    const drawingColumns = field.columns.filter(
+      (column) => column.type === "drawing"
+    )
+
     return rows.data.flatMap((row) => [
       ...linkColumns.flatMap((column) => {
         const cell = storedLink.safeParse(row[column.key])
 
         return cell.success ? [cell.data] : []
+      }),
+      ...drawingColumns.flatMap((column) => {
+        const drawing = drawingValue.safeParse(row[column.key]).data
+
+        return drawing ? [drawing.scene, drawing.image] : []
       }),
       ...listColumns.flatMap((column) =>
         listItems.parse(row[column.key]).flatMap((item) =>

@@ -411,6 +411,64 @@ function cardTableSection(
   }
 }
 
+// A table with a canvas in each row, such as P4.5b's organ structure for
+// each synthesis: each row as a block, its cells in order, the text ones as
+// rows headed by the row's first cell and each canvas as its picture.
+function drawingTableSections(
+  field: TableField,
+  answer: Answer,
+  names: ReadonlyMap<string, string>,
+  fills: Fills,
+  track?: ServiceTrack
+): Section[] {
+  return rowsOf(field, answer).flatMap((row, index) => {
+    const heading =
+      cellText(field, field.columns[0]!, row, index, names, fills, track) ||
+      `${field.label} ${index + 1}`
+
+    const sections: Section[] = []
+    let pending: { label: string; value: string }[] = []
+
+    const flush = () => {
+      if (pending.length > 0) {
+        sections.push({ kind: "rows", title: heading, rows: pending })
+        pending = []
+      }
+    }
+
+    for (const column of field.columns.slice(1)) {
+      if (column.type === "drawing") {
+        flush()
+
+        const image = drawingOfValue(row[column.key])?.image
+
+        sections.push({
+          kind: "drawing",
+          title: `${heading}: ${column.label}`,
+          image: image ? fileIdOf(image) : undefined,
+        })
+
+        continue
+      }
+
+      // A cell left empty, such as Decision on a synthesis not selected,
+      // is left out of the block.
+      if (scalar.catch("").parse(row[column.key]) === "") {
+        continue
+      }
+
+      pending.push({
+        label: column.label,
+        value: cellText(field, column, row, index, names, fills, track),
+      })
+    }
+
+    flush()
+
+    return sections
+  })
+}
+
 function tableSection(
   field: TableField,
   answer: Answer,
@@ -656,6 +714,14 @@ export function sectionsOf(
         title: part.label,
         image: image ? fileIdOf(image) : undefined,
       }
+    }
+
+    if (
+      !("fields" in part) &&
+      part.type === "table" &&
+      part.columns.some((column) => column.type === "drawing")
+    ) {
+      return drawingTableSections(part, values[part.key], names, fills, track)
     }
 
     if (!("fields" in part) && part.type === "diagram") {

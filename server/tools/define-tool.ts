@@ -739,6 +739,8 @@ const column = z.discriminatedUnion("type", [
   instruction.extend(columnRequired),
   staticList.extend(columnRequired),
   previewColumn.extend(columnRequired),
+  // A canvas in each row, such as P4.5b's organ structure for each synthesis.
+  drawing.extend(columnRequired),
   // Only `required` counts for a list; the rest are left out of it.
   listColumn.extend(columnRequired),
 ])

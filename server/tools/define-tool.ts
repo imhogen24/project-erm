@@ -346,6 +346,8 @@ const pdfPreview = z.object({
     // client receives it, such as the PDF D3.6 emails.
     z.strictObject({ approvedInvoice: z.literal(true) }),
   ]),
+  // Some refs are shown on screen but not repeated in the PDF.
+  showInPdf: z.boolean().optional(),
 })
 
 export type PreviewSource = z.output<typeof pdfPreview>["source"]

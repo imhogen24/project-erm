@@ -21,6 +21,7 @@ export const p5a4 = defineTool({
       type: "pdfPreview",
       source: { tool: "P5a.2" },
       section: references,
+      showInPdf: false,
     },
     {
       key: "p5a3MathematicalModelRef",
@@ -28,6 +29,7 @@ export const p5a4 = defineTool({
       type: "pdfPreview",
       source: { tool: "P5a.3" },
       section: references,
+      showInPdf: false,
     },
     {
       key: "groups",

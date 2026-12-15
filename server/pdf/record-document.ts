@@ -715,12 +715,12 @@ export function sectionsOf(
 
   // A skipped step's fields, such as P4.4a's canvas marked Not required, are
   // left out, and so are the switch and the reason of one not skipped.
-  // Reference previews are shown on screen but not repeated in the PDF.
+  // Some reference previews are shown on screen but not repeated in the PDF.
   const skip = tool.skippable
 
   const printed = shownFields(tool, values).filter(
     (field) =>
-      field.type !== "pdfPreview" &&
+      !(field.type === "pdfPreview" && field.showInPdf === false) &&
       !(field.key === skip?.switch && values[field.key] !== true)
   )
 

@@ -1197,7 +1197,7 @@ export function ToolForm({
           widths={widths}
         >
           {labels.map((label) => (
-            <DataRow key={label} widths={widths}>
+            <DataRow key={label}>
               <DataCell label="Role">
                 <span className="text-sm">{label}</span>
               </DataCell>
@@ -1279,7 +1279,7 @@ export function ToolForm({
           widths={rowWidths}
         >
           {fields.map((field) => (
-            <DataRow key={field.key} widths={rowWidths}>
+            <DataRow key={field.key}>
               <DataCell label="">
                 <FieldLabel htmlFor={field.key} className="text-sm">
                   {field.label}

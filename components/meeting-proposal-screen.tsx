@@ -300,7 +300,7 @@ export function MeetingProposalScreen({
               widths={editWidths}
             >
               {slots.map((slot, index) => (
-                <DataRow key={index} widths={editWidths}>
+                <DataRow key={index}>
                   <DataCell label="Slot No.">
                     <span className="text-sm font-medium tabular-nums">
                       {index + 1}
@@ -401,7 +401,7 @@ export function MeetingProposalScreen({
             widths={sentWidths}
           >
             {saved.offeredSlots.map((slot, index) => (
-              <DataRow key={index} widths={sentWidths}>
+              <DataRow key={index}>
                 <DataCell label="Slot No.">
                   <span className="text-sm font-medium tabular-nums">
                     {index + 1}
@@ -483,7 +483,7 @@ export function MeetingProposalScreen({
           columns={["Field", "Answer"]}
           widths={detailWidths}
         >
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Agreed Date</span>
             </DataCell>
@@ -493,7 +493,7 @@ export function MeetingProposalScreen({
               </span>
             </DataCell>
           </DataRow>
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Agreed Time</span>
             </DataCell>
@@ -509,7 +509,7 @@ export function MeetingProposalScreen({
               </span>
             </DataCell>
           </DataRow>
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">
                 Meeting Platform/Location
@@ -541,7 +541,7 @@ export function MeetingProposalScreen({
             </DataCell>
           </DataRow>
           {details.platform !== IN_PERSON && (
-            <DataRow widths={detailWidths}>
+            <DataRow>
               <DataCell label="Field">
                 <span className="text-sm font-medium">Direct Meeting Link</span>
               </DataCell>
@@ -574,7 +574,7 @@ export function MeetingProposalScreen({
               </DataCell>
             </DataRow>
           )}
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Calendar Invite Sent?</span>
             </DataCell>
@@ -602,7 +602,7 @@ export function MeetingProposalScreen({
               />
             </DataCell>
           </DataRow>
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Client Confirmed?</span>
             </DataCell>
@@ -612,7 +612,7 @@ export function MeetingProposalScreen({
               </span>
             </DataCell>
           </DataRow>
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Note</span>
             </DataCell>

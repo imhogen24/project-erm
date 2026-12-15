@@ -1,6 +1,6 @@
 "use client"
 
-import { LockSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import type { CSSProperties } from "react"
 import { z } from "zod"
 
@@ -18,6 +18,7 @@ import { ListCell } from "@/components/list-cell"
 import { MultiPickCell } from "@/components/multi-pick-cell"
 import { PdfPreviewField, usePreviews } from "@/components/pdf-preview-field"
 import { Button } from "@/components/ui/button"
+import { TextCell } from "@/components/text-cell"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   AlertDialog,
@@ -30,7 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useState } from "react"
-import { columnWidths } from "@/lib/column-widths"
+import { tableLayout } from "@/lib/column-widths"
 import { drawingOfText } from "@/lib/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
@@ -65,6 +66,16 @@ type Props = {
 
 const readOnlyTypes = ["instruction", "staticList", "signature"]
 
+// A text cell the person types in opens a pop-up to type in (TextCell), so a
+// long answer never makes its row tall. A value the app fills stays as it is.
+function opensInPopUp(column: Column) {
+  return (
+    (column.type === "text" || column.type === "longText") &&
+    !column.systemFilled &&
+    !column.inherited
+  )
+}
+
 // Short inputs share a line on a phone. Long ones take the whole line.
 const wideTypes = ["text", "longText", "email", "fileLink", "select"]
 
@@ -93,7 +104,9 @@ function sumOf(rows: RawRow[], key: string) {
 }
 
 // Wide, each column is as wide as what it holds (--table-columns, from
-// columnWidths): a serial number narrow, long text wide.
+// tableLayout): a serial number narrow, long text wide. When the columns
+// need more than the box, the table keeps its least width (--table-least)
+// and scrolls sideways in its own box, never squeezing a column.
 const rowGrid =
   "grid-cols-2 gap-3 @xl:grid-cols-[var(--table-columns)] @xl:gap-0"
 
@@ -282,6 +295,17 @@ export function TableEditor({
       : `row ${rowIndex + 1}`
   }
 
+  // The row a pop-up names under its title: its fixed name, such as
+  // "Material Sourcing", or else its number.
+  function rowTitle(rowIndex: number) {
+    const named =
+      (field.prefilledRows ?? field.lockedRows)?.[rowIndex] || rowName(rowIndex)
+
+    return !named || named === `row ${rowIndex + 1}`
+      ? `Row ${rowIndex + 1}`
+      : named
+  }
+
   function cellError(rowIndex: number, key: string) {
     return errors.find(
       (error) => error.row === rowIndex && error.column === key
@@ -341,380 +365,418 @@ export function TableEditor({
     return [{ label: column.showUnpicked, options: left }]
   })
 
+  // The values the table opened with size its columns (tableLayout), so
+  // typing never moves them.
+  const [opened] = useState(() => openingValues(columns, field, rows))
+
+  const layout = tableLayout(columns, field.fixedRows, growable, opened)
+
   return (
     <div className="@container w-full">
-      <div
-        role="table"
-        aria-label={field.label}
-        style={vars({
-          "--table-columns": `${columnWidths(columns, field.fixedRows)}${growable ? " 3.5rem" : ""}`,
-        })}
-        className="flex flex-col"
-      >
+      <div className="table-scroll @xl:overflow-x-auto">
         <div
-          role="row"
-          className={`column-header-row hidden border-b border-foreground/20 @xl:grid ${rowGrid}`}
+          role="table"
+          aria-label={field.label}
+          style={vars({
+            "--table-columns": layout.columns,
+            "--table-least": layout.least,
+          })}
+          className="flex flex-col @xl:min-w-[var(--table-least)]"
         >
-          {columns.map((column) => (
-            <div
-              key={column.key}
-              role="columnheader"
-              className="border-r border-foreground/20 px-4 py-2 last:border-r-0"
-            >
-              {column.label}
-            </div>
-          ))}
-          {growable && (
-            <div role="columnheader">
-              <span className="sr-only">Remove</span>
+          <div
+            role="row"
+            className={`column-header-row hidden border-b border-foreground/20 @xl:grid ${rowGrid}`}
+          >
+            {columns.map((column) => (
+              <div
+                key={column.key}
+                role="columnheader"
+                className="border-r border-foreground/20 px-4 py-2 whitespace-nowrap last:border-r-0"
+              >
+                {column.label}
+              </div>
+            ))}
+            {growable && (
+              <div role="columnheader">
+                <span className="sr-only">Remove</span>
+              </div>
+            )}
+          </div>
+          {rows.length === 0 && (
+            <div role="row">
+              <div role="cell" className="px-4 py-4">
+                {shownOnly || (sourced && !addable) ? (
+                  <EmptyState size="inline" title="None" />
+                ) : (
+                  <EmptyState
+                    size="inline"
+                    title="Nothing here yet"
+                    description="Press Add row to start the list."
+                  />
+                )}
+              </div>
             </div>
           )}
-        </div>
-        {rows.length === 0 && (
-          <div role="row">
-            <div role="cell" className="px-4 py-4">
-              {shownOnly || (sourced && !addable) ? (
-                <EmptyState size="inline" title="None" />
-              ) : (
-                <EmptyState
-                  size="inline"
-                  title="Nothing here yet"
-                  description="Press Add row to start the list."
-                />
-              )}
-            </div>
-          </div>
-        )}
-        {rows.map((row, rowIndex) => (
-          <div
-            key={rowIndex}
-            role="row"
-            className={`grid p-4 not-last:border-b not-last:border-foreground/20 @xl:p-0 ${rowGrid}`}
-          >
-            {columns.map((column, columnIndex) => {
-              const id = `${field.key}-${rowIndex}-${column.key}`
-              const message = cellError(rowIndex, column.key)
+          {rows.map((row, rowIndex) => (
+            <div
+              key={rowIndex}
+              role="row"
+              className={`grid p-4 not-last:border-b not-last:border-foreground/20 @xl:p-0 ${rowGrid}`}
+            >
+              {columns.map((column, columnIndex) => {
+                const id = `${field.key}-${rowIndex}-${column.key}`
+                const message = cellError(rowIndex, column.key)
 
-              const locked =
-                columnIndex === 0 && (fixed || rowIndex < labelledCount)
+                const locked =
+                  columnIndex === 0 && (fixed || rowIndex < labelledCount)
 
-              const label =
-                (field.prefilledRows ?? field.lockedRows)?.[rowIndex] ?? ""
+                const label =
+                  (field.prefilledRows ?? field.lockedRows)?.[rowIndex] ?? ""
 
-              const readOnly = readOnlyTypes.includes(column.type)
+                const readOnly = readOnlyTypes.includes(column.type)
 
-              if (locked) {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className="col-span-2 flex items-center gap-2 text-base font-medium @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0"
-                  >
-                    {/* A padlock only where fixed rows sit beside rows the
-                        person adds; in a fully fixed table every row is. */}
-                    {!fixed && (
-                      <LockSimpleIcon
-                        aria-hidden
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                    <span className="flex min-w-0 flex-col">
-                      <span>{label}</span>
-                      {field.rowNotes?.[label] && (
-                        <span className="text-xs font-normal text-muted-foreground">
-                          {field.rowNotes[label]}
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                )
-              }
-
-              // A fixed row's PDF preview of the tool it names, in a preview
-              // column or in place of another column's input (rowPreviews),
-              // such as T3.D4.8a's client files. A row the person added has
-              // none.
-              const rowPreview =
-                column.type === "pdfPreview"
-                  ? undefined
-                  : column.rowPreviews?.[rowIndex] || undefined
-
-              const fixedText =
-                rowPreview ?? fixedValue(field, rowIndex, column.key)
-
-              if (column.type === "pdfPreview" || rowPreview) {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-2 @xl:last:border-r-0"
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    {fixedText === undefined ? (
-                      // A row the person added: no source.
-                      <span className="text-base text-muted-foreground">-</span>
-                    ) : (
-                      // The name at the left and View at the right, so the
-                      // buttons of every row line up in one column.
-                      <span className="flex items-center justify-between gap-3 text-base">
-                        <span className="min-w-0 break-words">
-                          {previews[
-                            previewCellKey(field.key, rowIndex, column.key)
-                          ]?.name ?? fixedText}
-                        </span>
-                        <PdfPreviewField
-                          id={id}
-                          field={{
-                            key: previewCellKey(
-                              field.key,
-                              rowIndex,
-                              column.key
-                            ),
-                            label: `${column.label} for ${rowName(rowIndex)}`,
-                          }}
-                        />
-                      </span>
-                    )}
-                  </div>
-                )
-              }
-
-              // A cell the app writes: a fixed row's value, with its
-              // [bracketed] names filled in, or the row's number.
-              const numbered = rowNumber(column, rowIndex)
-
-              if (fixedText !== undefined || numbered !== undefined) {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    data-fixed={fixedText !== undefined}
-                    className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    <span className="flex items-start gap-2 text-base break-words">
-                      {fixedText !== undefined && (
-                        <LockSimpleIcon
-                          aria-hidden
-                          className="mt-1 size-4 shrink-0 text-muted-foreground"
-                        />
-                      )}
-                      <span className="flex min-w-0 flex-col">
-                        <span>
-                          {fixedText === undefined
-                            ? numbered
-                            : fillText(fixedText, fills)}
-                        </span>
-                        {/* The row's note, under its first fixed cell,
-                            such as D3.5's two amounts beside check 2.1. */}
-                        {fixedText !== undefined &&
-                          field.fixedRowNotes?.[rowIndex] &&
-                          Object.keys(field.fixedRows?.[rowIndex] ?? {})[0] ===
-                            column.key && (
-                            <span className="text-xs text-muted-foreground">
-                              {fillText(field.fixedRowNotes[rowIndex], fills)}
-                            </span>
-                          )}
-                      </span>
-                    </span>
-                  </div>
-                )
-              }
-
-              // A cell a signature or the lock sets, such as D2.14's "PM
-              // received this notice", or the app fills in a row read from
-              // another tool, such as D3.2's status, reads as what it holds,
-              // wrapping so nothing is cut off.
-              const setBySigning = [
-                ...(field.setOnSign ?? []),
-                ...(field.setOnLock ?? []),
-              ].some(
-                (rule) => rule.row === rowIndex && rule.column === column.key
-              )
-
-              const kept = isKeptCell(rowIndex, column.key)
-
-              if (
-                setBySigning ||
-                kept ||
-                (isSourcedRow(rowIndex) && column.systemFilled)
-              ) {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    <span
-                      id={id}
-                      className="flex items-start gap-2 text-base break-words text-foreground"
+                if (locked) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="fixed-cell col-span-2 flex items-center gap-2 text-base font-medium @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0"
                     >
-                      {/* A kept row's locked cell, such as P3b.2's Linked
-                          FID on a row started from P3b.1, shows the lock
-                          a fixed cell shows. */}
-                      {kept && (
-                        <LockSimpleIcon
-                          aria-hidden
-                          className="mt-1 size-4 shrink-0 text-muted-foreground"
-                        />
-                      )}
-                      {column.emphasis === "firstWord" ? (
-                        <BoldFirstWord text={String(row[column.key] ?? "")} />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="[overflow-wrap:anywhere]">
+                          {label}
+                        </span>
+                        {field.rowNotes?.[label] && (
+                          <span className="text-xs font-normal text-muted-foreground">
+                            {field.rowNotes[label]}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  )
+                }
+
+                // A fixed row's PDF preview of the tool it names, in a preview
+                // column or in place of another column's input (rowPreviews),
+                // such as T3.D4.8a's client files. A row the person added has
+                // none.
+                const rowPreview =
+                  column.type === "pdfPreview"
+                    ? undefined
+                    : column.rowPreviews?.[rowIndex] || undefined
+
+                const fixedText =
+                  rowPreview ?? fixedValue(field, rowIndex, column.key)
+
+                if (column.type === "pdfPreview" || rowPreview) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-2 @xl:last:border-r-0"
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      {fixedText === undefined ? (
+                        // A row the person added: no source.
+                        <span className="text-base text-muted-foreground">
+                          -
+                        </span>
                       ) : (
-                        String(row[column.key] ?? "")
+                        // The name at the left and View at the right, so the
+                        // buttons of every row line up in one column.
+                        <span className="flex items-center justify-between gap-3 text-base">
+                          <span className="min-w-0 break-words">
+                            {previews[
+                              previewCellKey(field.key, rowIndex, column.key)
+                            ]?.name ?? fixedText}
+                          </span>
+                          <PdfPreviewField
+                            id={id}
+                            field={{
+                              key: previewCellKey(
+                                field.key,
+                                rowIndex,
+                                column.key
+                              ),
+                              label: `${column.label} for ${rowName(rowIndex)}`,
+                            }}
+                          />
+                        </span>
                       )}
-                    </span>
-                  </div>
-                )
-              }
+                    </div>
+                  )
+                }
 
-              if (column.type === "select" && notNeeded(rowIndex)) {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className="flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0"
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    <span className="text-base text-muted-foreground">
-                      Not needed
-                    </span>
-                  </div>
-                )
-              }
+                // A cell the app writes: a fixed row's value, with its
+                // [bracketed] names filled in, or the row's number.
+                const numbered = rowNumber(column, rowIndex)
 
-              // A canvas in the row, such as P4.5b's organ structure for
-              // each synthesis: Open canvas, then the saved picture.
-              if (column.type === "drawing") {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    <DrawingField
-                      id={id}
-                      label={`${column.label}, row ${rowIndex + 1}`}
-                      value={drawingOfText(textOf(row[column.key]))}
-                      recordId={recordId}
-                      readOnly={disabled || shownOnly}
-                      invalid={message !== undefined}
-                      describedBy={message ? `${id}-error` : undefined}
-                      compact
-                      onChange={(drawing) =>
-                        setCell(
-                          rowIndex,
-                          column.key,
-                          drawing ? JSON.stringify(drawing) : ""
-                        )
-                      }
-                    />
-                    {message && (
-                      <p
-                        id={`${id}-error`}
-                        role="alert"
-                        className="px-0 pb-1 text-sm text-destructive"
+                if (fixedText !== undefined || numbered !== undefined) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      data-fixed={fixedText !== undefined}
+                      className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <span
+                        className={`flex items-start gap-2 text-base [overflow-wrap:anywhere] ${fixedText === undefined ? "" : "fixed-cell"}`}
                       >
-                        {message}
-                      </p>
-                    )}
-                  </div>
+                        <span className="flex min-w-0 flex-col">
+                          <span
+                            className={
+                              fixedText === undefined ? "whitespace-nowrap" : ""
+                            }
+                          >
+                            {fixedText === undefined
+                              ? numbered
+                              : fillText(fixedText, fills)}
+                          </span>
+                          {/* The row's note, under its first fixed cell,
+                            such as D3.5's two amounts beside check 2.1. */}
+                          {fixedText !== undefined &&
+                            field.fixedRowNotes?.[rowIndex] &&
+                            Object.keys(
+                              field.fixedRows?.[rowIndex] ?? {}
+                            )[0] === column.key && (
+                              <span className="text-xs text-muted-foreground">
+                                {fillText(field.fixedRowNotes[rowIndex], fills)}
+                              </span>
+                            )}
+                        </span>
+                      </span>
+                    </div>
+                  )
+                }
+
+                // A cell a signature or the lock sets, such as D2.14's "PM
+                // received this notice", or the app fills in a row read from
+                // another tool, such as D3.2's status, reads as what it holds,
+                // wrapping so nothing is cut off.
+                const setBySigning = [
+                  ...(field.setOnSign ?? []),
+                  ...(field.setOnLock ?? []),
+                ].some(
+                  (rule) => rule.row === rowIndex && rule.column === column.key
                 )
-              }
 
-              if (shownOnly) {
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    <ShownCell
-                      column={column}
-                      value={row[column.key]}
-                      recordId={recordId}
-                      rowNumber={rowIndex + 1}
-                    />
-                  </div>
-                )
-              }
+                const kept = isKeptCell(rowIndex, column.key)
 
-              // A list of cards, such as P4.1a's options, each labelled
-              // after the row's `labelAfter` cell, such as "2A".
-              if (column.type === "list") {
-                const afterColumn = columns.find(
-                  (other) => other.key === column.labelAfter
-                )
-
-                const after = afterColumn
-                  ? (rowNumber(afterColumn, rowIndex) ??
-                    textOf(row[afterColumn.key]) ??
-                    "")
-                  : undefined
-
-                return (
-                  <div
-                    key={column.key}
-                    role="cell"
-                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
-                  >
-                    <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
-                      {column.label}
-                      <span className="sr-only">, row {rowIndex + 1}</span>
-                    </span>
-                    <ListCell
-                      column={column}
-                      id={id}
-                      value={textOf(row[column.key]) ?? ""}
-                      after={after}
-                      recordId={recordId}
-                      disabled={disabled || shownOnly}
-                      invalid={message !== undefined}
-                      describedBy={message ? `${id}-error` : undefined}
-                      onChange={(value) => setCell(rowIndex, column.key, value)}
-                    />
-                    {message && (
-                      <p
-                        id={`${id}-error`}
-                        role="alert"
-                        className="px-0 pb-1 text-sm text-destructive"
+                if (
+                  setBySigning ||
+                  kept ||
+                  (isSourcedRow(rowIndex) && column.systemFilled)
+                ) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      {/* A kept row's locked cell, such as P3b.2's Linked
+                        FID on a row started from P3b.1, reads as a fixed
+                        cell. */}
+                      <span
+                        id={id}
+                        className={`flex items-start gap-2 text-base [overflow-wrap:anywhere] text-foreground ${kept ? "fixed-cell" : ""}`}
                       >
-                        {message}
-                      </p>
-                    )}
-                  </div>
-                )
-              }
+                        {column.emphasis === "firstWord" ? (
+                          <BoldFirstWord text={String(row[column.key] ?? "")} />
+                        ) : (
+                          String(row[column.key] ?? "")
+                        )}
+                      </span>
+                    </div>
+                  )
+                }
 
-              // Several picks, such as P1.6's Source Requirement: their
-              // IDs open their tools even while the inputs are shut.
-              if (column.type === "select" && column.multiple) {
+                if (column.type === "select" && notNeeded(rowIndex)) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0"
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <span className="text-base text-muted-foreground">
+                        Not needed
+                      </span>
+                    </div>
+                  )
+                }
+
+                // A canvas in the row, such as P4.5b's organ structure for
+                // each synthesis: Open canvas, then the saved picture.
+                if (column.type === "drawing") {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <DrawingField
+                        id={id}
+                        label={`${column.label}, row ${rowIndex + 1}`}
+                        value={drawingOfText(textOf(row[column.key]))}
+                        recordId={recordId}
+                        readOnly={disabled || shownOnly}
+                        invalid={message !== undefined}
+                        describedBy={message ? `${id}-error` : undefined}
+                        compact
+                        onChange={(drawing) =>
+                          setCell(
+                            rowIndex,
+                            column.key,
+                            drawing ? JSON.stringify(drawing) : ""
+                          )
+                        }
+                      />
+                      {message && (
+                        <p
+                          id={`${id}-error`}
+                          role="alert"
+                          className="px-0 pb-1 text-sm text-destructive"
+                        >
+                          {message}
+                        </p>
+                      )}
+                    </div>
+                  )
+                }
+
+                if (shownOnly) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <ShownCell
+                        column={column}
+                        value={row[column.key]}
+                        recordId={recordId}
+                        rowNumber={rowIndex + 1}
+                      />
+                    </div>
+                  )
+                }
+
+                // A list of cards, such as P4.1a's options, each labelled
+                // after the row's `labelAfter` cell, such as "2A".
+                if (column.type === "list") {
+                  const afterColumn = columns.find(
+                    (other) => other.key === column.labelAfter
+                  )
+
+                  const after = afterColumn
+                    ? (rowNumber(afterColumn, rowIndex) ??
+                      textOf(row[afterColumn.key]) ??
+                      "")
+                    : undefined
+
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <ListCell
+                        column={column}
+                        id={id}
+                        value={textOf(row[column.key]) ?? ""}
+                        after={after}
+                        recordId={recordId}
+                        disabled={disabled || shownOnly}
+                        invalid={message !== undefined}
+                        describedBy={message ? `${id}-error` : undefined}
+                        onChange={(value) =>
+                          setCell(rowIndex, column.key, value)
+                        }
+                      />
+                      {message && (
+                        <p
+                          id={`${id}-error`}
+                          role="alert"
+                          className="px-0 pb-1 text-sm text-destructive"
+                        >
+                          {message}
+                        </p>
+                      )}
+                    </div>
+                  )
+                }
+
+                // Several picks, such as P1.6's Source Requirement: their
+                // IDs open their tools even while the inputs are shut.
+                if (column.type === "select" && column.multiple) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                    >
+                      <label
+                        htmlFor={id}
+                        className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0"
+                      >
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </label>
+                      <MultiPickCell
+                        table={field.key}
+                        column={column}
+                        id={id}
+                        value={textOf(row[column.key]) ?? ""}
+                        onChange={(value) =>
+                          setCell(rowIndex, column.key, value)
+                        }
+                        disabled={disabled}
+                        invalid={message !== undefined}
+                        describedBy={message ? `${id}-error` : undefined}
+                      />
+                      {message && (
+                        <p
+                          id={`${id}-error`}
+                          className="px-0 pb-1 text-sm text-destructive"
+                        >
+                          {message}
+                        </p>
+                      )}
+                    </div>
+                  )
+                }
+
                 return (
                   <div
                     key={column.key}
                     role="cell"
-                    className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                    className={`relative flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
                   >
                     <label
                       htmlFor={id}
@@ -723,167 +785,148 @@ export function TableEditor({
                       {column.label}
                       <span className="sr-only">, row {rowIndex + 1}</span>
                     </label>
-                    <MultiPickCell
-                      table={field.key}
-                      column={column}
-                      id={id}
-                      value={textOf(row[column.key]) ?? ""}
-                      onChange={(value) => setCell(rowIndex, column.key, value)}
+                    <fieldset
                       disabled={disabled}
-                      invalid={message !== undefined}
-                      describedBy={message ? `${id}-error` : undefined}
-                    />
+                      className="flex min-w-0 items-start gap-2 border-0 p-0"
+                    >
+                      <div className="min-w-0 flex-1">
+                        {column.key === field.pickOne?.column ? (
+                          <RadioGroup
+                            value={row[column.key] === true ? "picked" : ""}
+                            onValueChange={(value) =>
+                              pick(rowIndex, column.key, value === "picked")
+                            }
+                            aria-label={`${column.label}: ${rowName(rowIndex)}`}
+                            className="flex h-12 items-center"
+                          >
+                            <RadioGroupItem
+                              id={id}
+                              value="picked"
+                              aria-label={rowName(rowIndex)}
+                              aria-invalid={message !== undefined}
+                              aria-describedby={
+                                message ? `${id}-error` : undefined
+                              }
+                            />
+                          </RadioGroup>
+                        ) : readOnly ? (
+                          <FieldControl
+                            cell={rowCell(column, rowIndex, rows.length)}
+                            id={id}
+                            value={row[column.key]}
+                            onChange={() => undefined}
+                          />
+                        ) : column.type === "fileLink" ? (
+                          <FileCell
+                            id={id}
+                            value={textOf(row[column.key]) ?? ""}
+                            recordId={recordId}
+                            invalid={message !== undefined}
+                            describedBy={message ? `${id}-error` : undefined}
+                            onChange={(value) =>
+                              setCell(rowIndex, column.key, value)
+                            }
+                          />
+                        ) : !disabled && opensInPopUp(column) ? (
+                          <TextCell
+                            id={id}
+                            value={textOf(row[column.key]) ?? ""}
+                            onChange={(value) =>
+                              setCell(rowIndex, column.key, value)
+                            }
+                            label={column.label}
+                            row={rowTitle(rowIndex)}
+                            placeholder={column.placeholders?.[rowIndex]}
+                            firstWordBold={column.emphasis === "firstWord"}
+                            required={column.required}
+                            invalid={message !== undefined}
+                            describedBy={message ? `${id}-error` : undefined}
+                          />
+                        ) : (
+                          <FieldControl
+                            cell={rowCell(column, rowIndex, rows.length)}
+                            id={id}
+                            value={row[column.key]}
+                            onChange={(value) =>
+                              setCell(rowIndex, column.key, value)
+                            }
+                            invalid={message !== undefined}
+                            describedBy={message ? `${id}-error` : undefined}
+                            placeholder={
+                              column.placeholders?.[rowIndex] ??
+                              // A choice in a narrow column asks briefly.
+                              (column.type === "select" ? "Choose" : undefined)
+                            }
+                            // Every field in a row starts one line tall, so a
+                            // row reads level; a long answer grows as it is
+                            // typed.
+                            inputClassName={
+                              column.type === "longText"
+                                ? "min-h-12 py-[0.6875rem]"
+                                : ""
+                            }
+                          />
+                        )}
+                      </div>
+                    </fieldset>
                     {message && (
                       <p
                         id={`${id}-error`}
-                        className="px-0 pb-1 text-sm text-destructive"
+                        className="px-0 pb-1 text-sm text-destructive @xl:px-4"
                       >
                         {message}
                       </p>
                     )}
                   </div>
                 )
-              }
-
-              return (
+              })}
+              {growable && (
                 <div
-                  key={column.key}
                   role="cell"
-                  className={`relative flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                  className="hidden items-center justify-center @xl:flex"
                 >
-                  <label
-                    htmlFor={id}
-                    className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0"
-                  >
-                    {column.label}
-                    <span className="sr-only">, row {rowIndex + 1}</span>
-                  </label>
-                  <fieldset
-                    disabled={disabled}
-                    className="flex min-w-0 items-start gap-2 border-0 p-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      {column.key === field.pickOne?.column ? (
-                        <RadioGroup
-                          value={row[column.key] === true ? "picked" : ""}
-                          onValueChange={(value) =>
-                            pick(rowIndex, column.key, value === "picked")
-                          }
-                          aria-label={`${column.label}: ${rowName(rowIndex)}`}
-                          className="flex h-12 items-center"
-                        >
-                          <RadioGroupItem
-                            id={id}
-                            value="picked"
-                            aria-label={rowName(rowIndex)}
-                            aria-invalid={message !== undefined}
-                            aria-describedby={
-                              message ? `${id}-error` : undefined
-                            }
-                          />
-                        </RadioGroup>
-                      ) : readOnly ? (
-                        <FieldControl
-                          cell={rowCell(column, rowIndex, rows.length)}
-                          id={id}
-                          value={row[column.key]}
-                          onChange={() => undefined}
-                        />
-                      ) : column.type === "fileLink" ? (
-                        <FileCell
-                          id={id}
-                          value={textOf(row[column.key]) ?? ""}
-                          recordId={recordId}
-                          invalid={message !== undefined}
-                          describedBy={message ? `${id}-error` : undefined}
-                          onChange={(value) =>
-                            setCell(rowIndex, column.key, value)
-                          }
-                        />
-                      ) : (
-                        <FieldControl
-                          cell={rowCell(column, rowIndex, rows.length)}
-                          id={id}
-                          value={row[column.key]}
-                          onChange={(value) =>
-                            setCell(rowIndex, column.key, value)
-                          }
-                          invalid={message !== undefined}
-                          describedBy={message ? `${id}-error` : undefined}
-                          placeholder={
-                            column.placeholders?.[rowIndex] ??
-                            // A choice in a narrow column asks briefly.
-                            (column.type === "select" ? "Choose" : undefined)
-                          }
-                          // Every field in a row starts one line tall, so a
-                          // row reads level; a long answer grows as it is
-                          // typed.
-                          inputClassName={
-                            column.type === "longText"
-                              ? "min-h-12 py-[0.6875rem]"
-                              : ""
-                          }
-                        />
-                      )}
-                    </div>
-                  </fieldset>
-                  {message && (
-                    <p
-                      id={`${id}-error`}
-                      className="px-0 pb-1 text-sm text-destructive @xl:px-4"
-                    >
-                      {message}
-                    </p>
-                  )}
+                  {canRemove(rowIndex) && removeButton(rowIndex)}
                 </div>
-              )
-            })}
-            {growable && (
-              <div
-                role="cell"
-                className="hidden items-center justify-center @xl:flex"
-              >
-                {canRemove(rowIndex) && removeButton(rowIndex)}
-              </div>
-            )}
-            {canRemove(rowIndex) && (
-              <div className="col-span-2 flex justify-end @xl:hidden">
-                {removeButton(rowIndex)}
-              </div>
-            )}
-          </div>
-        ))}
-        {total && (
-          <Subtotal
-            columns={columns}
-            column={total.column}
-            text={total.text}
-            label={field.subtotalLabel ?? "Subtotal"}
-          />
-        )}
-        {/* A table that picks one of its fixed rows holds no others. */}
-        {!fixed &&
-          (!sourced || addable) &&
-          !shownOnly &&
-          !disabled &&
-          !field.pickOne &&
-          !field.onlyFixedRows &&
-          !field.keptRows?.only && (
-            <div role="row">
-              <div role="cell" className="p-4 @xl:p-3">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="tile-action"
-                  disabled={disabled}
-                  onClick={() => onChange([...typed, newRow(field)])}
-                >
-                  <PlusIcon aria-hidden />
-                  Add row
-                </Button>
-              </div>
+              )}
+              {canRemove(rowIndex) && (
+                <div className="col-span-2 flex justify-end @xl:hidden">
+                  {removeButton(rowIndex)}
+                </div>
+              )}
             </div>
+          ))}
+          {total && (
+            <Subtotal
+              columns={columns}
+              column={total.column}
+              text={total.text}
+              label={field.subtotalLabel ?? "Subtotal"}
+            />
           )}
+          {/* A table that picks one of its fixed rows holds no others. */}
+          {!fixed &&
+            (!sourced || addable) &&
+            !shownOnly &&
+            !disabled &&
+            !field.pickOne &&
+            !field.onlyFixedRows &&
+            !field.keptRows?.only && (
+              <div role="row">
+                <div role="cell" className="p-4 @xl:p-3">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="tile-action"
+                    disabled={disabled}
+                    onClick={() => onChange([...typed, newRow(field)])}
+                  >
+                    <PlusIcon aria-hidden />
+                    Add row
+                  </Button>
+                </div>
+              </div>
+            )}
+        </div>
       </div>
       {unpicked.map(({ label, options: left }) => (
         <div key={label} className="note-panel mt-2 px-4 py-3">
@@ -1053,5 +1096,26 @@ function BoldFirstWord({ text }: { text: string }) {
       <strong className="font-semibold">{first}</strong>
       {rest}
     </span>
+  )
+}
+
+// The text each column holds when the table opens: its fixed rows' values,
+// the first column's fixed row names and the rows it starts on.
+function openingValues(
+  columns: readonly Column[],
+  field: TableField,
+  rows: readonly RawRow[]
+): Record<string, string[]> {
+  const names = field.prefilledRows ?? field.lockedRows ?? []
+
+  return Object.fromEntries(
+    columns.map((column, index) => [
+      column.key,
+      [
+        ...(index === 0 ? names : []),
+        ...(field.fixedRows ?? []).map((row) => row[column.key] ?? ""),
+        ...rows.map((row) => textOf(row[column.key]) ?? ""),
+      ],
+    ])
   )
 }

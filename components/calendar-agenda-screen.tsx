@@ -262,7 +262,7 @@ export function CalendarAgendaScreen({
             ],
             ["Platform/Location", meeting?.platform || "-"],
           ].map(([label, value]) => (
-            <DataRow key={label} widths={detailWidths}>
+            <DataRow key={label}>
               <DataCell label="Field">
                 <span className="text-sm font-medium">{label}</span>
               </DataCell>
@@ -271,7 +271,7 @@ export function CalendarAgendaScreen({
               </DataCell>
             </DataRow>
           ))}
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Meeting ID/PIN</span>
             </DataCell>
@@ -290,7 +290,7 @@ export function CalendarAgendaScreen({
               )}
             </DataCell>
           </DataRow>
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">IMHOGEN Attendees</span>
             </DataCell>
@@ -331,7 +331,7 @@ export function CalendarAgendaScreen({
               )}
             </DataCell>
           </DataRow>
-          <DataRow widths={detailWidths}>
+          <DataRow>
             <DataCell label="Field">
               <span className="text-sm font-medium">Client Attendees</span>
             </DataCell>
@@ -357,7 +357,7 @@ export function CalendarAgendaScreen({
           widths={agendaWidths}
         >
           {agenda.map((item, index) => (
-            <DataRow key={index} widths={agendaWidths}>
+            <DataRow key={index}>
               <DataCell label="SN">
                 <span className="text-sm font-medium tabular-nums">
                   {index + 1}
@@ -484,7 +484,7 @@ export function CalendarAgendaScreen({
           widths={checkWidths}
         >
           {checks.map((each, index) => (
-            <DataRow key={each.task} widths={checkWidths}>
+            <DataRow key={each.task}>
               <DataCell label="Task">
                 <span className="text-sm font-medium">{each.task}</span>
               </DataCell>

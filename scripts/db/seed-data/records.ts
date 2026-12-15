@@ -166,6 +166,7 @@ import {
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
+  DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2245,6 +2246,10 @@ const p5a4Drawings = [190, 191, 192].map(drawingFiles)
 // group.
 const p5a5Drawings = [200, 201, 202, 203].map(drawingFiles)
 
+// The four layout canvases P5b.1 holds where the AE submitted it, one per
+// group.
+const p5b1Drawings = [210, 211, 212, 213].map(drawingFiles)
+
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
 // slices.
@@ -2291,11 +2296,18 @@ export const projectFiles = new Map<string, SeedFile[]>(
         : []),
       ...(name === CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT ||
       name === testProjectName("Tier_1", "P5a.5") ||
-      name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT
+      name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5b.1") ||
+      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
         ? p5a4Drawings.flat()
         : []),
-      ...(name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT
+      ...(name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5b.1") ||
+      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
         ? p5a5Drawings.flat()
+        : []),
+      ...(name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
+        ? p5b1Drawings.flat()
         : []),
     ],
   ])
@@ -3074,6 +3086,26 @@ function stageP5a5() {
   })
 }
 
+// P5b.1 as the AE submitted it: one definitive layout per P5a.5 group.
+function stageP5b1() {
+  const groups = [
+    { constructionalGroup: "Meat Holding Assembly" },
+    { constructionalGroup: "Slice Thickness Adjustment Assembly" },
+    { constructionalGroup: "Safety Assembly" },
+    { constructionalGroup: "Frame Assembly" },
+  ]
+
+  return payloadOf({
+    groups: p5b1Drawings.map(([scene, image], index) => ({
+      ...groups[index]!,
+      definitiveConstructionalStructure: {
+        scene: `file:${scene.id}`,
+        image: `file:${image.id}`,
+      },
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -3179,6 +3211,7 @@ function designLocked(name: string) {
     "P5a.3",
     "P5a.4",
     "P5a.5",
+    "P5b.1",
   ]
 
   const at = tested.findIndex(
@@ -3722,6 +3755,59 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 118,
               payload: stageP5a5(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P5b.1"),
+        DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.2",
+              state: "locked",
+              day: 115,
+              payload: stageP5a2(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.3",
+              state: "locked",
+              day: 116,
+              payload: stageP5a3(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.4",
+              state: "locked",
+              day: 117,
+              payload: stageP5a4(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.5",
+              state: "locked",
+              day: 118,
+              payload: stageP5a5(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P5b.1",
+              state: "submitted",
+              day: 119,
+              payload: stageP5b1(),
             } satisfies SeedRecord,
           ]
         : []),

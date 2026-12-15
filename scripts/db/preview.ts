@@ -38,6 +38,7 @@ import {
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
+  DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -711,6 +712,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P5a.5`,
     expect: `On ${PRELIMINARY_LAYOUT_SUBMITTED_PROJECT}, the AE submitted P5a.5 with the four P5a.4 groups, each with a Preliminary Layout with Dimensions and Parts canvas that opens full screen to zoom and pan only. The HE writes Review Notes and sees Approve and Send back: Approve locks P5a.5, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; the PM, QA and everyone else, including the client, cannot see it. Download the PDF: each group with its layout canvas, then the Review Notes.`,
+  },
+  {
+    screen: "P5b.1 Definitive Constructional Layout, as the AE (RDP-265)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P5b.1`,
+    expect: `On ${testProjectName("Tier_1", "P5b.1")}, where P5a.5 is locked, WB05 lists P5b.1 in the P5b folder, open for the AE. The Requirement Reference (P5a.2) and Mathematical Model Ref (P5a.3) show above the form. The table starts with one block per P5a.5 group in order (Meat Holding Assembly, Slice Thickness Adjustment Assembly, Safety Assembly, Frame Assembly), each with an empty Definitive Constructional Structure canvas. The AE can rename a group, add or delete groups (delete asks first), and draw each layout. Submit with a missing group name or missing canvas is refused, naming the group. The HE's Review Notes stay greyed out for the AE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P5b.1 Definitive Constructional Layout, as the HE (RDP-265)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P5b.1`,
+    expect: `On ${DEFINITIVE_LAYOUT_SUBMITTED_PROJECT}, the AE submitted P5b.1 with the four P5a.5 groups, each with a Definitive Constructional Structure (3D Sketches and parts decomposition for CAD Modelling) canvas that opens full screen to zoom and pan only. The HE writes Review Notes and sees Approve and Send back: Approve locks P5b.1, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD and CR can read it; the client and everyone else cannot see it. Download the PDF: each group with its canvas, then the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

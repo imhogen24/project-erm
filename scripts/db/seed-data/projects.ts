@@ -923,7 +923,7 @@ export const PRELIMINARY_LAYOUT_SUBMITTED_PROJECT = `${DEV_PROJECT}P5a.5 Submitt
 
 const preliminaryLayoutSubmitted = tier1Stage(
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
-  "active",
+  "completed",
   "2026-12-03T09:00:00Z",
   "Kumasi",
   client,
@@ -970,6 +970,21 @@ const cadPartListSubmitted = tier1Stage(
   CAD_PART_LIST_SUBMITTED_PROJECT,
   "completed",
   "2026-12-06T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// A Tier 1 project whose P6.2 the AE submitted, after P6.1 locked: the HE
+// can review the assembly hierarchy tree.
+export const ASSEMBLY_TREE_SUBMITTED_PROJECT = `${DEV_PROJECT}P6.2 Submitted (Tier 1)`
+
+const assemblyTreeSubmitted = tier1Stage(
+  ASSEMBLY_TREE_SUBMITTED_PROJECT,
+  "completed",
+  "2026-12-07T09:00:00Z",
   "Kumasi",
   client,
   "everyone",
@@ -1036,6 +1051,7 @@ export const projects: readonly SeedProject[] = [
   definitiveLayoutSubmitted,
   partSpecificationSubmitted,
   cadPartListSubmitted,
+  assemblyTreeSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

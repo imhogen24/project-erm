@@ -169,6 +169,7 @@ import {
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
   PART_SPECIFICATION_SUBMITTED_PROJECT,
   CAD_PART_LIST_SUBMITTED_PROJECT,
+  ASSEMBLY_TREE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -3216,6 +3217,32 @@ function stageP61() {
 
   return payloadOf({ parts })
 }
+// P6.2 as the AE submitted it: one branch per part from the P6.1 sample.
+
+function stageP62() {
+  return payloadOf({
+    tree: [
+      {
+        levelZero: "Meat Slicer",
+        levelOne: "Frame Assembly",
+        levelTwo: "Base Frame",
+      },
+      {
+        levelZero: "Meat Slicer",
+        levelOne: "Frame Assembly",
+        levelTwo: "Worktable",
+      },
+      {
+        levelZero: "Meat Slicer",
+        levelOne: "Slice Thickness Adjustment Assembly",
+        levelTwo: "Guide Rail (2x)",
+      },
+    ],
+    revision: "A",
+    changeNotes: "Initial assembly hierarchy.",
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 
 const designStages: [string, (name: string) => JsonObject][] = [
@@ -3990,6 +4017,7 @@ function teamRecords(name: string): SeedRecord[] {
       ...([
         testProjectName("Tier_1", "P6.1"),
         CAD_PART_LIST_SUBMITTED_PROJECT,
+        ASSEMBLY_TREE_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -4049,6 +4077,77 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 121,
               payload: stageP61(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P6.2"),
+        ASSEMBLY_TREE_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.2",
+              state: "locked",
+              day: 115,
+              payload: stageP5a2(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.3",
+              state: "locked",
+              day: 116,
+              payload: stageP5a3(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.4",
+              state: "locked",
+              day: 117,
+              payload: stageP5a4(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.5",
+              state: "locked",
+              day: 118,
+              payload: stageP5a5(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5b.1",
+              state: "locked",
+              day: 119,
+              payload: stageP5b1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5b.2",
+              state: "locked",
+              day: 120,
+              payload: stageP5b2(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P6.1",
+              state: "locked",
+              day: 121,
+              payload: stageP61(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === ASSEMBLY_TREE_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P6.2",
+              state: "submitted",
+              day: 122,
+              payload: stageP62(),
             } satisfies SeedRecord,
           ]
         : []),

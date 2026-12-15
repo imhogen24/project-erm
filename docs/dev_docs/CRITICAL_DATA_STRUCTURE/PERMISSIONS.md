@@ -139,6 +139,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P5b.1 | Definitive Constructional Layout | - | - | RO | RO | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P5b.2 | Part Definitive Specification | - | - | RO | RO | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P6.1 | CAD Part List & Master BOM | - | - | RO | RO | RW | RO | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
+| P6.2 | Assembly Hierarchy Tree | - | - | RO | RO | RW | RO | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P4.2D | Final Organ Structure Definition | RO | - | RO | RW | RO | RO | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5.1A | Consolidated Requirement List | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5.1B | Validated Requirement Set | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |

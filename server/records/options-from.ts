@@ -254,9 +254,16 @@ export async function describedRows(
       const described = text.parse(row[source.describedBy]).trim()
 
       if (id !== "" && described !== "" && described.toUpperCase() !== "N/A") {
+        const option =
+          id === described ? described : describedOption(id, described)
+
+        if (source.unique && found.some((each) => each.option === option)) {
+          return
+        }
+
         found.push({
           id,
-          option: describedOption(id, described),
+          option,
           tool: source.tool,
         })
       }

@@ -162,6 +162,7 @@ import {
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2011,6 +2012,8 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(136)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(156)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(158)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(160)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(162)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -2036,6 +2039,8 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(137)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(157)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(159)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(161)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(163)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -2892,6 +2897,45 @@ function stageP5a1() {
   })
 }
 
+// P5a.2 as the LE submitted it: P5a.1's rows with category, class,
+// tolerance, priority and analysis method filled in.
+function stageP5a2() {
+  return payloadOf({
+    requirements: [
+      {
+        constructionalGroup: "Meat Holding Assembly",
+        requirement:
+          "Securely support meat specimens weighing 0.5–5 kg without displacement during slicing.",
+        category: "Functional",
+        class: "Structural",
+        tolerances: "Deflection ≤ 1 mm",
+        priority: "F",
+        analysisMethod: "Structural analysis (FEA)/Load test",
+      },
+      {
+        constructionalGroup: "Slice Thickness Adjustment Assembly",
+        requirement:
+          "Provide adjustable slice thickness settings between 20 mm and 100 mm.",
+        category: "Functional",
+        class: "Performance",
+        tolerances: "80 % conversion rate",
+        priority: "W",
+        analysisMethod: "Electrical testing",
+      },
+      {
+        constructionalGroup: "Safety Assembly",
+        requirement:
+          "Prevent direct operator contact with the cutting blade during normal operation.",
+        category: "Safety",
+        class: "Safety",
+        tolerances: "No exposed blade contact",
+        priority: "F",
+        analysisMethod: "Functional test",
+      },
+    ],
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -2985,6 +3029,7 @@ function designLocked(name: string) {
     "P4.5a",
     "P4.5b",
     "P5a.1",
+    "P5a.2",
   ]
 
   const at = tested.findIndex(
@@ -3376,6 +3421,35 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 114,
               payload: stageP5a1(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P5a.2"),
+        DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P5a.2",
+              state: "submitted",
+              day: 115,
+              payload: stageP5a2(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -4386,6 +4460,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [
     CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
     tier1Records(CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT),
+  ],
+  [
+    DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+    tier1Records(DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

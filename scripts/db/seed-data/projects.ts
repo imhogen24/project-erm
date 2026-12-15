@@ -872,6 +872,21 @@ const constructionalRequirementsSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P5a.2 the LE submitted, after P5a.1 locked: the HE
+// can review the detailed constructional requirements.
+export const DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT = `${DEV_PROJECT}P5a.2 Submitted (Tier 1)`
+
+const detailedConstructionalRequirementsSubmitted = tier1Stage(
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  "active",
+  "2026-11-30T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -924,6 +939,7 @@ export const projects: readonly SeedProject[] = [
   organStructureSubmitted,
   finalOrganStructureSubmitted,
   constructionalRequirementsSubmitted,
+  detailedConstructionalRequirementsSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

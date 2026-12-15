@@ -329,8 +329,11 @@ test("the document control shows the people, with their roles, and the start", a
   await addRecord(project.id, "D1.3", "draft")
   await open(page, om.email, project.id, "D1.3")
 
-  // On a wide screen the sidebar names the project and its request ID.
-  await expect(page.getByText(project.requestId).first()).toBeVisible()
+  // On a wide screen the sidebar's card names the project, with no request ID.
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+
+  await expect(sidebar.getByText(project.name, { exact: true })).toBeVisible()
+  await expect(sidebar.getByText(project.requestId)).toHaveCount(0)
   // The facts are drawn twice: in one row, and folded away for phones.
   await expect(control(page)).toContainText(om.name)
   await expect(control(page)).toContainText(pm.name)

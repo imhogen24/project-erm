@@ -363,6 +363,7 @@ describe("getProjectOverview", () => {
         shown("D1.8", "notStarted"),
         shown("D1.9", "notStarted"),
       ],
+      noAccess: [],
     })
   })
 
@@ -435,6 +436,30 @@ describe("getProjectOverview", () => {
     ])
 
     expect(result.tools).toEqual([shown("D1.8", "notStarted")])
+  })
+
+  it("names the tools the person's roles may not read, for the side tree", async () => {
+    await grant(person, project, "LE")
+
+    const result = await getProjectOverview(database, person, project, [
+      tool("D1.3"),
+      tool("D1.8"),
+    ])
+
+    expect(result.noAccess).toEqual([
+      { toolId: "D1.3", name: "Tool D1.3", workbook: "D1" },
+    ])
+  })
+
+  it("names none to a client, who sees only the tools shared with them", async () => {
+    await grant(person, project, "Client")
+
+    const result = await getProjectOverview(database, person, project, [
+      tool("D1.3"),
+      tool("D1.8"),
+    ])
+
+    expect(result.noAccess).toEqual([])
   })
 
   it("never shows a tool the permissions table does not know", async () => {

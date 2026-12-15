@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test"
 import {
   addRecord,
   giveRoles,
+  makeClient,
   makePerson,
   makeProject,
   signIn,
@@ -46,7 +47,7 @@ test("the sidebar shows the project's workbooks as folders that open and close",
 
   const folder = page
     .getByRole("complementary", { name: "Sidebar" })
-    .getByRole("button", { name: "Onboarding (WB01)" })
+    .getByRole("button", { name: "Onboarding" })
 
   await expect(folder).toBeVisible()
   await expect(folder).toHaveAttribute("aria-expanded", "true")
@@ -71,28 +72,26 @@ test("every workbook is a folder, and one with no tools says so", async ({
   const sidebar = page.getByRole("complementary", { name: "Sidebar" })
 
   for (const name of [
-    "Onboarding (WB01)",
-    "Contracting (WB02)",
-    "Payments (WB03)",
-    "Team planning (WB04)",
-    "Engineering design (WB05)",
-    "Client review (WB06)",
-    "Procurement (WB07)",
-    "Fabrication (WB08)",
-    "Quality control (WB09)",
-    "Documentation (WB10)",
-    "Delivery (WB11)",
-    "Post-delivery support (WB12)",
-    "Marketing (WB13)",
+    "Onboarding",
+    "Contracting",
+    "Payments",
+    "Team planning",
+    "Engineering design",
+    "Client review",
+    "Procurement",
+    "Fabrication",
+    "Quality control",
+    "Documentation",
+    "Delivery",
+    "Post-delivery support",
+    "Marketing",
   ]) {
     await expect(
       sidebar.getByRole("button", { name, exact: true })
     ).toBeVisible()
   }
 
-  await sidebar
-    .getByRole("button", { name: "Marketing (WB13)", exact: true })
-    .click()
+  await sidebar.getByRole("button", { name: "Marketing", exact: true }).click()
 
   await expect(sidebar.getByText("No tools yet")).toBeVisible()
 })
@@ -260,4 +259,88 @@ test("on a phone the top bar is shown and the page does not scroll sideways", as
         document.documentElement.clientWidth
     )
   ).toBeLessThanOrEqual(0)
+})
+
+test("a tool the person's roles may not open is listed greyed out, never a link", async ({
+  page,
+}) => {
+  const project = await makeProject(`Trailer ${tag()}`)
+  const person = await makePerson()
+
+  // The OM may not open D2.7, the Client Transmitted Record.
+  await giveRoles(person.id, project.id, ["OM"])
+  await signIn(page, person.email)
+  await page.goto(`/projects/${project.id}`)
+
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+
+  await sidebar
+    .getByRole("button", { name: "Contracting", exact: true })
+    .click()
+
+  const shut = sidebar.locator('[data-no-access="true"]', {
+    hasText: "Client Transmitted Record",
+  })
+
+  await expect(shut).toBeVisible()
+  await expect(shut).toHaveAttribute(
+    "title",
+    "You don't have access to this tool"
+  )
+  await expect(shut).toHaveCSS("cursor", "not-allowed")
+  await expect(
+    sidebar.getByRole("link", { name: /Client Transmitted Record/ })
+  ).toHaveCount(0)
+})
+
+test("a client sees only the tools shared with them, none greyed out", async ({
+  page,
+}) => {
+  const project = await makeProject(`Trailer ${tag()}`)
+  const client = await makeClient()
+
+  await giveRoles(client.id, project.id, ["Client"])
+  await signIn(page, client.email)
+  await page.goto(`/projects/${project.id}`)
+
+  await expect(
+    page
+      .getByRole("complementary", { name: "Sidebar" })
+      .locator('[data-no-access="true"]')
+  ).toHaveCount(0)
+})
+
+test("the sidebar closes to give the page its room, and stays closed until opened", async ({
+  page,
+}) => {
+  const { project, person } = await setUp()
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page, person.email)
+  await page.goto(`/projects/${project.id}`)
+
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" })
+  const sheet = page.getByRole("main")
+  const before = (await sheet.boundingBox())!.width
+
+  await page.getByRole("button", { name: "Close sidebar" }).click()
+
+  await expect(sidebar).toBeHidden()
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.width)
+    .toBeGreaterThan(before)
+
+  await page.reload()
+  await expect(sidebar).toBeHidden()
+
+  await expect(page.getByRole("button", { name: "Open sidebar" })).toBeVisible()
+
+  // From the keyboard, focus follows to the button that takes its place.
+  await page.getByRole("button", { name: "Open sidebar" }).focus()
+  await page.keyboard.press("Enter")
+  await expect(sidebar).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Close sidebar" })
+  ).toBeFocused()
+  await expect(page.getByRole("button", { name: "Open sidebar" })).toBeHidden()
 })

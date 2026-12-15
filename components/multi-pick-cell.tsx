@@ -4,7 +4,6 @@ import { CaretDownIcon } from "@phosphor-icons/react"
 
 import { EmptyState } from "@/components/empty-state"
 import { PdfPreviewField } from "@/components/pdf-preview-field"
-import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   Popover,
@@ -99,17 +98,19 @@ export function MultiPickCell({
       {!disabled && (
         <Popover>
           <PopoverTrigger asChild>
-            <Button
+            {/* Drawn as a pick list (.select-trigger), so it looks like the
+                pick lists beside it. */}
+            <button
               id={id}
               type="button"
-              variant="outline"
-              className="h-12 justify-between gap-2 text-base"
-              aria-invalid={invalid}
+              className="select-trigger"
+              data-placeholder={picks.length === 0 ? "" : undefined}
+              data-invalid={invalid || undefined}
               aria-describedby={describedBy}
             >
               {picks.length > 0 ? "Change" : "Choose"}
-              <CaretDownIcon aria-hidden className="size-4" />
-            </Button>
+              <CaretDownIcon aria-hidden className="select-caret" />
+            </button>
           </PopoverTrigger>
           <PopoverContent
             align="start"

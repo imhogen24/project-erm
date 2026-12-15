@@ -56,8 +56,8 @@ export function ToolLock({ state }: { state: ToolState }) {
       weight={closed ? "fill" : "bold"}
       data-lock={closed ? "closed" : "open"}
       className={cn(
-        "size-[18px] shrink-0",
-        closed ? "text-primary" : "text-foreground/45"
+        "size-3.5 shrink-0",
+        closed ? "text-primary/85" : "text-foreground/35"
       )}
     />
   )

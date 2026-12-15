@@ -85,6 +85,10 @@ export type ProjectOverview = Project & {
     // record, and the next cycle while it is open. Left out for any other.
     cycles?: CycleEntry[]
   }[]
+  // The project's tools this person's roles may not open, by name only, so
+  // the side tree can show them greyed out. Never a tool's state or answers.
+  // Empty for a client, who sees only the tools shared with them.
+  noAccess: { toolId: string; name: string; workbook: string }[]
 }
 
 type NewProject = {
@@ -337,11 +341,17 @@ export async function getProjectOverview(
   // Only the tools of the project's own track: a Tier 1 project never lists
   // a T3 tool, and a Tier 3 project never lists the Tier 1 tool a T3 one
   // replaces.
-  const readable = tools.filter(
-    (tool) =>
-      servesTrack(tool, project!.serviceTrack) &&
-      roleAllows(held, tool.id, "read")
+  const ofTrack = tools.filter((tool) =>
+    servesTrack(tool, project!.serviceTrack)
   )
+
+  const readable = ofTrack.filter((tool) => roleAllows(held, tool.id, "read"))
+
+  const noAccess = held.includes("Client")
+    ? []
+    : ofTrack.flatMap(({ id, name, workbook }) =>
+        roleAllows(held, id, "read") ? [] : [{ toolId: id, name, workbook }]
+      )
 
   const records =
     readable.length === 0
@@ -413,5 +423,6 @@ export async function getProjectOverview(
       note: notes.get(tool.id) ?? null,
       ...(cycles.has(tool.id) && { cycles: cycles.get(tool.id) }),
     })),
+    noAccess,
   }
 }

@@ -80,6 +80,7 @@ import { p44b } from "./wb05/tools/p4-4b"
 import { p45a } from "./wb05/tools/p4-5a"
 import { p45b } from "./wb05/tools/p4-5b"
 import { p5a1 } from "./wb05/tools/p5a-1"
+import { p5a2 } from "./wb05/tools/p5a-2"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -161,6 +162,7 @@ export const allTools = [
   p45a,
   p45b,
   p5a1,
+  p5a2,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

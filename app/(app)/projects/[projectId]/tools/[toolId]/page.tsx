@@ -174,6 +174,10 @@ import {
   conceptSynthesisStart,
   evokedConceptSynthesisStart,
 } from "@/server/design/concept-synthesis"
+import {
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS,
+  detailedConstructionalRequirementsStart,
+} from "@/server/design/constructional-requirements"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
@@ -486,6 +490,16 @@ async function startOf(
 
     case EVOKED_CONCEPT_SYNTHESIS: {
       const start = await evokedConceptSynthesisStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case DETAILED_CONSTRUCTIONAL_REQUIREMENTS: {
+      const start = await detailedConstructionalRequirementsStart(
+        getDatabase(),
+        projectId
+      )
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

@@ -34,6 +34,7 @@ import {
   ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -659,6 +660,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P5a.1`,
     expect: `On ${CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT}, the LE submitted P5a.1 with the sample's rows (Meat Holding Assembly / FID1 "Load meat on system", Slice Thickness Adjustment Assembly / FID2 "Set thickness of Slice", Safety Assembly / FID3, FID4, FID5 "Operator Safety"). The HE writes Review Notes, which save as they are typed, and sees Approve and Send back: Approve locks P5a.1, and Send back with a reason returns it to the LE as a draft. The PM, AE, QA and CR can read it; everyone else, including the client, cannot see it. Download the PDF: the requirements table with the functions as their IDs and names, then the Review Notes.`,
+  },
+  {
+    screen: "P5a.2 Detailed Constructional Requirements, as the LE (RDP-239)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P5a.2`,
+    expect: `On ${testProjectName("Tier_1", "P5a.2")}, where P5a.1 is locked, WB05 lists P5a.2 in the P5a folder, open for the LE; a Tier 3 project has no P5a.2. The table starts with P5a.1's rows, Group/Part and Requirement filled in and editable. For each row the LE picks the Category, picks the Class (P1.4's list plus Maintainability), writes the Tolerances, picks the Priority (F/S/W) and writes the Analysis method. Add row adds another requirement and Remove asks first, then the RQNs renumber. Submit with any row missing a column is refused, naming the RQN. Editing a copied Requirement here leaves P5a.1 unchanged. The six reference PDFs (P1.1 to P1.6) open from the page. The HE's Review Notes stay greyed out for the LE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P5a.2 Detailed Constructional Requirements, as the HE (RDP-239)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P5a.2`,
+    expect: `On ${DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT}, the LE submitted P5a.2 with the sample's rows (Meat Holding Assembly / Functional / Structural / Deflection ≤ 1 mm / F; Slice Thickness Adjustment Assembly / Functional / Performance / 80 % conversion rate / W; Safety Assembly / Safety / Safety). The HE writes Review Notes, which save as they are typed, and sees Approve and Send back: Approve locks P5a.2, and Send back with a reason returns it to the LE as a draft. The PM, AE, QA and CR can read it; everyone else, including the client, cannot see it. Download the PDF: the requirements table, then the Review Notes (the reference PDFs are not repeated).`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

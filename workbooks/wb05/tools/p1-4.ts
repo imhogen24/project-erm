@@ -37,6 +37,29 @@ export const systemCategories: [string, string[]][] = [
   ],
 ]
 
+// The Class of Properties list, shared with other tools that classify by
+// property (P5a.2 extends it with Maintainability).
+export const propertyClassOptions = [
+  "Functional",
+  "Performance",
+  "Energy",
+  "Material",
+  "Geometry",
+  "Structural",
+  "Ergonomic",
+  "Economic",
+  "Environmental",
+  "Political",
+  "Cultural",
+  "Safety",
+  "Manufacturability",
+  "Reliability",
+  "Information",
+] as const
+
+// The F/S/W priority scale, shared with other tools that rate priority.
+export const priorityOptions = ["F", "S", "W"] as const
+
 // The system-based requirements, the fourth tool of Workbook 5, on
 // Tier 1 only, opened once P1.3 locks. The table starts on one row per
 // system element and category, numbered SR-001 to SR-017, whose element and
@@ -118,23 +141,7 @@ export const p14 = defineTool({
           label: "Class of Properties",
           type: "select",
           ...unlessNotApplicable,
-          options: [
-            "Functional",
-            "Performance",
-            "Energy",
-            "Material",
-            "Geometry",
-            "Structural",
-            "Ergonomic",
-            "Economic",
-            "Environmental",
-            "Political",
-            "Cultural",
-            "Safety",
-            "Manufacturability",
-            "Reliability",
-            "Information",
-          ],
+          options: [...propertyClassOptions],
         },
         {
           key: "lifePhase",
@@ -153,7 +160,7 @@ export const p14 = defineTool({
           label: "Priority (F/S/W)",
           type: "select",
           ...unlessNotApplicable,
-          options: ["F", "S", "W"],
+          options: [...priorityOptions],
         },
       ],
     },

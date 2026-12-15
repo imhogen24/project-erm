@@ -23,21 +23,21 @@ export type ColumnKind =
   | "cards"
   | "canvas"
 
-// Each column also has a least width, so a choice still shows its answer and
-// its caret, and a document its name beside its button. On a narrower table
-// the least width shrinks with the table (the share after it), so even six
-// columns never push the table wider than the sheet.
+// Each column is at least as wide as its content needs: its one-line header,
+// its longest word, a short answer whole. A date, a document and cards keep
+// a floor so the picker, the name beside its button and a card fit. When the
+// columns need more than the table, it scrolls sideways (DataTable).
 const tracks: Record<ColumnKind, string> = {
-  serial: "min(5rem,10%)",
-  short: "minmax(min(4rem,8%),0.75fr)",
-  standard: "minmax(min(8.5rem,16%),1fr)",
-  date: "minmax(min(11.5rem,22%),1fr)",
-  text: "minmax(min(5rem,10%),1.5fr)",
-  long: "minmax(min(6rem,12%),2.5fr)",
-  document: "minmax(min(12rem,24%),2fr)",
+  serial: "max-content",
+  short: "minmax(max-content,0.75fr)",
+  standard: "minmax(min-content,1fr)",
+  date: "minmax(11.5rem,1fr)",
+  text: "minmax(min-content,1.5fr)",
+  long: "minmax(min-content,2.5fr)",
+  document: "minmax(12rem,2fr)",
   action: "3.5rem",
-  cards: "minmax(min(14rem,40%),6fr)",
-  canvas: "minmax(min(14rem,32%),2fr)",
+  cards: "minmax(14rem,6fr)",
+  canvas: "minmax(14rem,2fr)",
 }
 
 // The grid-template-columns of a table, from what each column holds.
@@ -90,20 +90,134 @@ export function kindOf(column: Column): ColumnKind {
 // standard file names, is as wide as long text.
 const longFixedText = 30
 
-export function columnWidths(
-  columns: readonly Column[],
-  fixedRows: readonly Record<string, string>[] = []
-) {
-  return widthsOf(
-    columns.map((column) => {
-      const kind = kindOf(column)
+function kindIn(
+  column: Column,
+  fixedRows: readonly Record<string, string>[]
+): ColumnKind {
+  const kind = kindOf(column)
 
-      const longest = Math.max(
-        0,
-        ...fixedRows.map((row) => row[column.key]?.length ?? 0)
-      )
-
-      return kind === "text" && longest > longFixedText ? "long" : kind
-    })
+  const longest = Math.max(
+    0,
+    ...fixedRows.map((row) => row[column.key]?.length ?? 0)
   )
+
+  return kind === "text" && longest > longFixedText ? "long" : kind
+}
+
+// A tool table on a wide screen: each column is never narrower than its
+// kind needs, its header on one line, or its longest choice, and shares out
+// what is left as before. When the columns do not fit, the table keeps its
+// least width and scrolls sideways in its own box (TableEditor), instead
+// of squeezing. Widths are in rem, worked out from character counts, so a
+// header or a choice is never cut off.
+const least: Record<ColumnKind, number> = {
+  serial: 6,
+  short: 7,
+  standard: 11,
+  date: 12,
+  text: 12,
+  long: 16,
+  document: 14,
+  action: 3.5,
+  cards: 30,
+  canvas: 16,
+}
+
+const share: Record<ColumnKind, number> = {
+  serial: 0,
+  short: 0.75,
+  standard: 1,
+  date: 1,
+  text: 1.5,
+  long: 2.5,
+  document: 2,
+  action: 0,
+  cards: 6,
+  canvas: 2,
+}
+
+// About how wide a character of the header (0.875rem, semibold) and of a
+// field's text (1rem) is, and what sits around them: the cell's padding,
+// and a select's own padding and caret.
+const sizes = {
+  headerChar: 0.55,
+  headerPadding: 2.25,
+  fieldChar: 0.56,
+  selectPadding: 5.5,
+  widestChoice: 22,
+  textPadding: 3.5,
+  widestText: 18,
+}
+
+function choiceWidth(column: Column) {
+  if (column.type !== "select" || column.multiple) {
+    return 0
+  }
+
+  const longest = Math.max(0, ...column.options.map((option) => option.length))
+
+  return Math.min(
+    sizes.widestChoice,
+    longest * sizes.fieldChar + sizes.selectPadding
+  )
+}
+
+// The values a column opens with, such as P1.2's fixed life phases or
+// P1.3's phases copied from P1.2, set its least width too, so a name with
+// no space to break at, such as "Manufacturing/Fabrication", is never cut
+// off or pushed into the next column. Typed text does not move the column.
+
+function valueWidth(values: readonly string[]) {
+  const longest = Math.max(0, ...values.map((value) => value.length))
+
+  return Math.min(
+    sizes.widestText,
+    longest * sizes.fieldChar + sizes.textPadding
+  )
+}
+
+function leastOf(
+  column: Column,
+  kind: ColumnKind,
+  values: readonly string[] = []
+) {
+  if (kind === "action") {
+    return least.action
+  }
+
+  return Math.max(
+    least[kind],
+    column.label.length * sizes.headerChar + sizes.headerPadding,
+    choiceWidth(column),
+    kind === "text" || kind === "standard" ? valueWidth(values) : 0
+  )
+}
+
+const rem = (value: number) => `${Math.ceil(value * 4) / 4}rem`
+
+export function tableLayout(
+  columns: readonly Column[],
+  fixedRows: readonly Record<string, string>[] = [],
+  removable = false,
+  values: Readonly<Record<string, readonly string[]>> = {}
+) {
+  const sized = columns.map((column) => {
+    const kind = kindIn(column, fixedRows)
+
+    return { kind, least: leastOf(column, kind, values[column.key]) }
+  })
+
+  const tracks = sized.map(({ kind, least: width }) =>
+    share[kind] === 0 ? rem(width) : `minmax(${rem(width)},${share[kind]}fr)`
+  )
+
+  const total = sized.reduce(
+    (sum, each) => sum + Math.ceil(each.least * 4) / 4,
+    0
+  )
+
+  return {
+    columns: [...tracks, ...(removable ? [rem(least.action)] : [])].join(" "),
+    least: rem(total + (removable ? least.action : 0)),
+  }
 }

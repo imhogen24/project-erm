@@ -95,7 +95,7 @@ export default async function Page({
                     widths={archiveWidths}
                   >
                     {documents.map((document) => (
-                      <DataRow key={document.key} widths={archiveWidths}>
+                      <DataRow key={document.key}>
                         <DataCell label="Document">
                           <span className="text-base [overflow-wrap:anywhere]">
                             {document.state.name}

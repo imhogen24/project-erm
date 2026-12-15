@@ -33,7 +33,7 @@ export type RawRow = Record<string, RawCell>
 
 export type RawValue = RawCell | RawRow[]
 
-export const controlClass = "h-12 bg-background text-base md:text-base"
+export const controlClass = "h-12 text-base md:text-base"
 
 const signed = z.object({ signedBy: z.string(), signedAt: z.string() })
 
@@ -170,8 +170,10 @@ export function FieldControl({
       <Input
         {...shared}
         readOnly
+        // Nothing to type, so not a tab stop; its label still names it.
+        tabIndex={-1}
         value={text}
-        placeholder={placeholder}
+        placeholder={placeholder ?? "-"}
         className={`${controlClass} system-input ${inputClassName}`}
       />
     )
@@ -220,10 +222,7 @@ export function FieldControl({
           placeholder={placeholder}
           value={text}
           onChange={(event) => onChange(event.target.value)}
-          className={cn(
-            "min-h-28 bg-background text-base md:text-base",
-            inputClassName
-          )}
+          className={cn("min-h-28 text-base md:text-base", inputClassName)}
         />
       )
     case "boolean":
@@ -389,11 +388,14 @@ function FirstWordInput({
         type="text"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(className, "peer text-transparent focus:text-foreground")}
+        className={cn(
+          className,
+          "first-word-input peer text-transparent focus:text-foreground"
+        )}
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 flex items-center overflow-hidden border border-transparent px-2 text-base whitespace-pre peer-focus:invisible peer-disabled:opacity-50"
+        className="first-word-shown pointer-events-none absolute inset-0 flex items-center overflow-hidden border border-transparent px-2 text-base whitespace-pre peer-focus:invisible peer-disabled:opacity-50"
       >
         <span className="truncate">
           <strong className="font-semibold">{first}</strong>

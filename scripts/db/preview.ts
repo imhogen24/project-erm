@@ -885,6 +885,13 @@ export const previews: Preview[] = [
     expect: `The preview reads ${DEV_LOCKED} (Tier 3). Appendix A still names D1.15 in its label, but View opens a panel headed T3.D1.15a T3 Drafting SOW & Quote, the tool Tier 3 uses in its place, with T3.D1.15a's record as a PDF; Download saves a file named after T3.D1.15a. Its address, /api/projects/<project id>/tools/T3.D1.15a/pdf, gives the PDF, and so does the D1.15 address on this project; on ${DEV_LOCKED} (Tier 1) the T3.D1.15a address answers not found. Without ?tier=3 the page shows D1.15 exactly as before. Log in as the HE, ${loginFor("HE")}, who may not read T3.D1.15a: Appendix A says No access.`,
   },
   {
+    screen:
+      "Tables and fields: wide tables scroll, no padlocks, one field look (RDP-269)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/P1.2`,
+    expect: `On ${testProjectName("Tier_1", "P1.2")}, LIFE PHASE ANALYSIS TABLE's headers each sit on one line ("Conditions (Operating/External)" included) and its life phases, "Manufacturing/Fabrication" too, fit their column. The table is wider than the sheet, so it scrolls left and right inside its own box, with a thin scrollbar and a fade on the edge with more columns; the page itself never scrolls sideways. The life phases have no padlock: their text is a step quieter, with a not-allowed cursor on hover. Press an Activity Description box: a pop-up titled Activity Description, with Material Sourcing (the row) under it, has a large text box. Type a long answer and press Done: the cell shows its first line cut off with "…" and the row stays one line tall; Cancel drops what was typed. Text boxes, pick lists and dates share one fill. On ${testProjectName("Tier_1", "P1.3")}, LP-001 to LP-011 sit on one line and every choice shows in full. On ${testProjectName("Tier_1", "P2.2")}, Variance shows "-" with no box, even when clicked. On Dev: P3b.1 Submitted (Tier 1), each function name reads once with its first word in bold ("Position Meat") and Linked SID shows the IDs only, the full name on hover. As the AE, ${loginFor("AE")}, on Dev: P4.2a Submitted (Tier 1) the concept grid has no darker FID or Function column and its picks read as text, and on Dev: P4.3 Submitted (Tier 1) the matrix has no darker criteria column and the DECISION SUMMARY's headers sit on one line. On a phone (375px) rows stack as before. Check light and dark.`,
+  },
+  {
     screen: "Notification bell (RDP-115)",
     loginAs: "PM",
     path: () => "/",

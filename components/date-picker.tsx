@@ -79,7 +79,7 @@ export function DatePicker({
           aria-required={required ? true : undefined}
           aria-invalid={invalid ? true : undefined}
           aria-describedby={describedBy}
-          className={`date-trigger h-12 w-full justify-start bg-background text-base font-normal ${date ? "" : "text-muted-foreground"} ${className}`}
+          className={`date-trigger h-12 w-full justify-start text-base font-normal ${date ? "" : "text-muted-foreground"} ${className}`}
         >
           <CalendarBlankIcon
             aria-hidden

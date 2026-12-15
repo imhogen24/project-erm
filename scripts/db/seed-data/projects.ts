@@ -947,6 +947,21 @@ const definitiveLayoutSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P5b.2 the AE submitted, after P5b.1 locked: the HE
+// can review the part definitive specifications.
+export const PART_SPECIFICATION_SUBMITTED_PROJECT = `P5b.2 Submitted (Tier 1)`
+
+const partSpecificationSubmitted = tier1Stage(
+  PART_SPECIFICATION_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-05T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1004,6 +1019,7 @@ export const projects: readonly SeedProject[] = [
   constructionalStructureSubmitted,
   preliminaryLayoutSubmitted,
   definitiveLayoutSubmitted,
+  partSpecificationSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

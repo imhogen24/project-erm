@@ -190,6 +190,10 @@ import {
   DEFINITIVE_CONSTRUCTIONAL_LAYOUT,
   definitiveConstructionalLayoutStart,
 } from "@/server/design/definitive-constructional-layout"
+import {
+  PART_DEFINITIVE_SPECIFICATION,
+  partDefinitiveSpecificationStart,
+} from "@/server/design/part-definitive-specification"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
@@ -545,6 +549,11 @@ async function startOf(
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
+    }
+
+    case PART_DEFINITIVE_SPECIFICATION: {
+      // SAFETY: the start is built for this tool's own fields.
+      return partDefinitiveSpecificationStart() as FormValues
     }
 
     case LOCKED_BASELINE: {

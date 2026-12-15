@@ -167,6 +167,7 @@ import {
   CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
+  PART_SPECIFICATION_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2250,6 +2251,8 @@ const p5a5Drawings = [200, 201, 202, 203].map(drawingFiles)
 // group.
 const p5b1Drawings = [210, 211, 212, 213].map(drawingFiles)
 
+const p5b2Drawings = [220, 221, 222].map(drawingFiles)
+
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
 // slices.
@@ -2298,16 +2301,25 @@ export const projectFiles = new Map<string, SeedFile[]>(
       name === testProjectName("Tier_1", "P5a.5") ||
       name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
       name === testProjectName("Tier_1", "P5b.1") ||
-      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
+      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5b.2") ||
+      name === PART_SPECIFICATION_SUBMITTED_PROJECT
         ? p5a4Drawings.flat()
         : []),
       ...(name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
       name === testProjectName("Tier_1", "P5b.1") ||
-      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
+      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5b.2") ||
+      name === PART_SPECIFICATION_SUBMITTED_PROJECT
         ? p5a5Drawings.flat()
         : []),
-      ...(name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT
+      ...(name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5b.2") ||
+      name === PART_SPECIFICATION_SUBMITTED_PROJECT
         ? p5b1Drawings.flat()
+        : []),
+      ...(name === PART_SPECIFICATION_SUBMITTED_PROJECT
+        ? p5b2Drawings.flat()
         : []),
     ],
   ])
@@ -3106,6 +3118,64 @@ function stageP5b1() {
   })
 }
 
+// P5b.2 as the AE submitted it: three part specification blocks.
+function stageP5b2() {
+  const parts = [
+    {
+      material: "Mild Steel Square Hollow Section (SHS), (40 � 40 � 3 mm)",
+      materialTreatment:
+        "Welded fabrication, ground smooth, anti-corrosion primer, food-grade epoxy paint (non-food-contact surfaces)",
+      strengthAnalysisRef:
+        "Static Frame Analysis; Deflection Analysis; Buckling Analysis",
+      stateOfAssembly:
+        "Frame (Welded primary structural assembly supporting all constructional groups)",
+      cadFileName: "Base Frame MS-FR-001",
+      cadProjectName: "",
+      manufacturingNotes:
+        "Cut SHS sections to length using a cold saw or abrasive cut-off machine. Weld using MIG welding while maintaining squareness.",
+      toleranceNotes: "",
+      failureModes: [
+        { failureMode: "Frame bending" },
+        { failureMode: "Weld cracking" },
+        { failureMode: "Corrosion" },
+        { failureMode: "Uneven footing" },
+      ],
+    },
+    {
+      material: "Stainless Steel Plate (304), 3 mm",
+      materialTreatment: "Cut, folded, brushed finish",
+      strengthAnalysisRef: "Static load analysis",
+      stateOfAssembly: "Worktable (bolted to frame)",
+      cadFileName: "Worktable MS-WT-001",
+      cadProjectName: "",
+      manufacturingNotes: "Cut plate to size and fold edges.",
+      toleranceNotes: "",
+      failureModes: [
+        { failureMode: "Surface corrosion" },
+        { failureMode: "Bolt loosening" },
+      ],
+    },
+    {
+      material: "Mild Steel Round Bar, 20 mm",
+      materialTreatment: "Turned, chrome plated",
+      strengthAnalysisRef: "Deflection analysis",
+      stateOfAssembly: "Guide rails (mounted to frame)",
+      cadFileName: "Guide Rails MS-GR-001",
+      cadProjectName: "",
+      manufacturingNotes: "Turn to diameter and polish.",
+      toleranceNotes: "",
+      failureModes: [{ failureMode: "Wear" }, { failureMode: "Misalignment" }],
+    },
+  ]
+
+  return payloadOf({
+    parts: p5b2Drawings.map(([scene, image], index) => ({
+      ...parts[index]!,
+      partSketch: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -3212,6 +3282,7 @@ function designLocked(name: string) {
     "P5a.4",
     "P5a.5",
     "P5b.1",
+    "P5b.2",
   ]
 
   const at = tested.findIndex(
@@ -3808,6 +3879,65 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 119,
               payload: stageP5b1(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P5b.2"),
+        PART_SPECIFICATION_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.2",
+              state: "locked",
+              day: 115,
+              payload: stageP5a2(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.3",
+              state: "locked",
+              day: 116,
+              payload: stageP5a3(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.4",
+              state: "locked",
+              day: 117,
+              payload: stageP5a4(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.5",
+              state: "locked",
+              day: 118,
+              payload: stageP5a5(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5b.1",
+              state: "locked",
+              day: 119,
+              payload: stageP5b1(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === PART_SPECIFICATION_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P5b.2",
+              state: "submitted",
+              day: 120,
+              payload: stageP5b2(),
             } satisfies SeedRecord,
           ]
         : []),

@@ -370,7 +370,7 @@ export function FieldControl({
 // the input's own text turns clear and a copy of it, the first word bold,
 // sits over it. Typing shows the plain text again, so the stored value
 // stays plain.
-function FirstWordInput({
+export function FirstWordInput({
   value,
   onChange,
   className,

@@ -981,16 +981,14 @@
   overflow-wrap: anywhere;
 }
 
-/* One look for every field: a text box, a long-text box, a pick list, a
-   date and a pop-up text cell share one fill, the --input border and the
-   foreground text. Outside the layers so a component's own background class
-   cannot split them. */
+/* One look for every field: a text box, a long-text box, a pick list and a
+   date share one fill, the --input border and the foreground text. Outside
+   the layers so a component's own background class cannot split them. */
 :is(
   [data-slot="input"],
   [data-slot="textarea"],
   .select-trigger,
-  .date-trigger,
-  .text-cell
+  .date-trigger
 ) {
   background-color: var(--surface-field);
 }

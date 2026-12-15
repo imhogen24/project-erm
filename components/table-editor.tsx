@@ -827,7 +827,7 @@ export function TableEditor({
                               setCell(rowIndex, column.key, value)
                             }
                           />
-                        ) : opensInPopUp(column) ? (
+                        ) : !disabled && opensInPopUp(column) ? (
                           <TextCell
                             id={id}
                             value={textOf(row[column.key]) ?? ""}
@@ -838,7 +838,6 @@ export function TableEditor({
                             row={rowTitle(rowIndex)}
                             placeholder={column.placeholders?.[rowIndex]}
                             firstWordBold={column.emphasis === "firstWord"}
-                            disabled={disabled}
                             required={column.required}
                             invalid={message !== undefined}
                             describedBy={message ? `${id}-error` : undefined}

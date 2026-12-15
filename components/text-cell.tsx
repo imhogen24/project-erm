@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState, type KeyboardEvent } from "react"
 
+import { controlClass, FirstWordInput } from "@/components/field-control"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -10,10 +11,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { firstWordOf } from "@/lib/emphasis"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -26,16 +26,17 @@ type Props = {
   row: string
   placeholder?: string
   firstWordBold?: boolean
-  disabled?: boolean
   invalid?: boolean
   describedBy?: string
   required?: boolean
 }
 
-// A text cell of a table: one line of its text, cut off with "…", in the
-// field look. Pressing it opens a pop-up with a large text box, so the row
-// stays one line tall however much is typed. Done keeps the text; Cancel,
-// Escape or a click outside drops it. A locked record shows the text itself.
+// A text cell of a table the person writes in: one line of its text, cut off
+// with "…". Clicking it, or Enter in it, opens a pop-up with a large text box,
+// so the row stays one line tall however much is written. Done keeps the
+// text; Cancel, Escape or a click outside drops it. It stays a text box, so
+// a keyboard can also type straight into it. A locked record does not use
+// it: its cells read as text (FieldControl).
 export function TextCell({
   id,
   value,
@@ -44,99 +45,100 @@ export function TextCell({
   row,
   placeholder,
   firstWordBold = false,
-  disabled = false,
   invalid = false,
   describedBy,
   required = false,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(value)
+  const cell = useRef<HTMLInputElement>(null)
 
-  const shown = firstWordBold ? <BoldFirst text={value} /> : value
+  function openPopUp() {
+    setDraft(value)
+    setOpen(true)
+  }
 
-  if (disabled) {
-    return (
-      <p id={id} className="text-base [overflow-wrap:anywhere]">
-        {shown}
-      </p>
-    )
+  function keep() {
+    onChange(draft)
+    setOpen(false)
+  }
+
+  const shared = {
+    ref: cell,
+    id,
+    placeholder,
+    "aria-required": required || undefined,
+    "aria-invalid": invalid || undefined,
+    "aria-describedby": describedBy,
+    onClick: openPopUp,
+    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") {
+        event.preventDefault()
+        openPopUp()
+      }
+    },
+    className: cn(controlClass, "text-ellipsis"),
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {/* The trigger, so closing the pop-up puts focus back on the cell. */}
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          id={id}
-          aria-describedby={describedBy}
-          onClick={() => setDraft(value)}
-          className={cn(
-            "text-cell flex h-12 w-full min-w-0 items-center rounded-[var(--radius-control)] border border-input px-3 text-left text-base transition-colors outline-none hover:border-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30",
-            invalid && "border-destructive"
-          )}
-        >
-          {value === "" ? (
-            <span className="truncate text-muted-foreground">
-              {placeholder ?? ""}
-            </span>
-          ) : (
-            <span className="truncate">{shown}</span>
-          )}
-        </button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="text-base">{label}</DialogTitle>
-          <DialogDescription>{row}</DialogDescription>
-        </DialogHeader>
-        <Textarea
-          autoFocus
-          aria-label={`${label}, ${row}`}
-          aria-required={required || undefined}
-          aria-invalid={invalid || undefined}
-          aria-describedby={describedBy}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault()
-              onChange(draft)
-              setOpen(false)
-            }
-          }}
-          className="min-h-48 text-base md:text-base"
-        />
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setOpen(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              onChange(draft)
-              setOpen(false)
-            }}
-          >
-            Done
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function BoldFirst({ text }: { text: string }) {
-  const { first, rest } = firstWordOf(text)
-
-  return (
     <>
-      <strong className="font-semibold">{first}</strong>
-      {rest}
+      {firstWordBold ? (
+        <FirstWordInput
+          {...shared}
+          value={value}
+          onChange={(next) => onChange(String(next ?? ""))}
+        />
+      ) : (
+        <Input
+          {...shared}
+          type="text"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          className="sm:max-w-xl"
+          // Back to the cell once the pop-up closes, however it closes.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            cell.current?.focus()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="text-base">{label}</DialogTitle>
+            <DialogDescription>{row}</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            autoFocus
+            aria-label={`${label}, ${row}`}
+            aria-required={required || undefined}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                event.preventDefault()
+                keep()
+              }
+            }}
+            className="min-h-48 text-base md:text-base"
+          />
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="button" onClick={keep}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

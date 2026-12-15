@@ -13,6 +13,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell"
 import { ProjectTree } from "@/components/project-tree"
 import { Sheet } from "@/components/sheet"
 import { SidebarProjects } from "@/components/sidebar-projects"
+import { SidebarToggle } from "@/components/sidebar-toggle"
 import { UserMenu } from "@/components/user-menu"
 import type { ProjectNav } from "@/lib/project-nav"
 import { isItAdmin } from "@/lib/roles"
@@ -76,113 +77,118 @@ export async function AppSidebar({
   const hasProjects = (list?.rows.length ?? 0) > 0
 
   return (
-    <Sheet className="sidebar-frame z-20 hidden flex-col shadow-xl shadow-foreground/10 xl:flex">
-      <aside aria-label="Sidebar" className="flex min-h-0 flex-1 flex-col">
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b pr-3 pl-5">
-          <Link href="/" className="outline-none focus-visible:bg-primary/10">
-            <Image
-              src="/logo.png"
-              alt="IMHOGEN ERM"
-              width={112}
-              height={27}
-              priority
-              className="h-auto w-28"
-            />
-          </Link>
-          <NotificationBell variant="popover" />
-        </div>
-        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-          {project ? (
-            <div className="flex min-h-0 flex-1 flex-col">
-              {/* Three groups, each ruled off from the next: the way back,
-                  this project and what to do with it, then its workbooks. */}
-              <div className="nav-section border-b pb-3">
-                <NavLink
-                  href="/"
-                  icon={<ArrowLeftIcon aria-hidden className="nav-icon" />}
-                  active={false}
-                >
-                  Your projects
-                </NavLink>
-              </div>
-              <div className="nav-section gap-2 border-b pb-3">
-                <Link
-                  href={`/projects/${project.id}`}
-                  title={project.name}
-                  className="project-card mt-0"
-                >
-                  <span aria-hidden className="option-mark">
-                    {project.tier}
-                  </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="project-card-name">{project.name}</span>
-                    <span className="project-card-meta">
-                      {project.requestId}
-                    </span>
-                  </span>
-                </Link>
-                {projectActions}
-              </div>
-              <div className="nav-section pb-0">
-                <p className="nav-group-title">Workbooks</p>
-              </div>
-              <ProjectTree project={project} />
+    <>
+      {/* Left in the sidebar's place while it is closed. */}
+      <SidebarToggle action="open" />
+      <Sheet className="sidebar-frame z-20 hidden flex-col shadow-xl shadow-foreground/10 xl:flex">
+        <aside aria-label="Sidebar" className="flex min-h-0 flex-1 flex-col">
+          <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b pr-3 pl-5">
+            <Link href="/" className="outline-none focus-visible:bg-primary/10">
+              <Image
+                src="/logo.png"
+                alt="IMHOGEN ERM"
+                width={112}
+                height={27}
+                priority
+                className="h-auto w-28"
+              />
+            </Link>
+            <div className="flex items-center">
+              <NotificationBell variant="popover" />
+              <SidebarToggle action="close" />
             </div>
-          ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              {/* Each group is ruled off from the next, as inside a project. */}
-              <div
-                className={cn(
-                  "nav-section",
-                  (canInvite || hasProjects) && "border-b pb-3"
-                )}
-              >
-                <p className="nav-group-title">Work</p>
-                <NavLink
-                  href="/"
-                  icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
-                  active={current === "projects"}
-                >
-                  Your projects
-                </NavLink>
-              </div>
-              {canInvite && (
-                <div
-                  className={cn("nav-section", hasProjects && "border-b pb-3")}
-                >
-                  <p className="nav-group-title">Admin</p>
+          </div>
+          <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+            {project ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                {/* Three groups, each ruled off from the next: the way back,
+                  this project and what to do with it, then its workbooks. */}
+                <div className="nav-section border-b pb-3">
                   <NavLink
-                    href="/admin/invites"
-                    icon={<UserPlusIcon aria-hidden className="nav-icon" />}
-                    active={current === "invites"}
+                    href="/"
+                    icon={<ArrowLeftIcon aria-hidden className="nav-icon" />}
+                    active={false}
                   >
-                    Invite people
-                  </NavLink>
-                  <NavLink
-                    href="/admin/team"
-                    icon={<UsersThreeIcon aria-hidden className="nav-icon" />}
-                    active={current === "team"}
-                    badge={
-                      <CountBadge
-                        count={list?.rows.length ?? 0}
-                        one="project needs a team"
-                        many="projects need a team"
-                      />
-                    }
-                  >
-                    Assign staff
+                    Your projects
                   </NavLink>
                 </div>
-              )}
-              {list && <SidebarProjects list={list} />}
-            </div>
-          )}
-        </nav>
-        <UserMenu
-          name={name}
-          detail={admin ? "IT/Admin" : session.user.email}
-        />
-      </aside>
-    </Sheet>
+                <div className="nav-section gap-2 border-b pb-3">
+                  <Link
+                    href={`/projects/${project.id}`}
+                    title={project.name}
+                    className="project-card mt-0"
+                  >
+                    <span aria-hidden className="option-mark">
+                      {project.tier}
+                    </span>
+                    <span className="project-card-name">{project.name}</span>
+                  </Link>
+                  {projectActions}
+                </div>
+                <div className="nav-section pb-0">
+                  <p className="nav-group-title">Workbooks</p>
+                </div>
+                <ProjectTree project={project} />
+              </div>
+            ) : (
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                {/* Each group is ruled off from the next, as inside a project. */}
+                <div
+                  className={cn(
+                    "nav-section",
+                    (canInvite || hasProjects) && "border-b pb-3"
+                  )}
+                >
+                  <p className="nav-group-title">Work</p>
+                  <NavLink
+                    href="/"
+                    icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
+                    active={current === "projects"}
+                  >
+                    Your projects
+                  </NavLink>
+                </div>
+                {canInvite && (
+                  <div
+                    className={cn(
+                      "nav-section",
+                      hasProjects && "border-b pb-3"
+                    )}
+                  >
+                    <p className="nav-group-title">Admin</p>
+                    <NavLink
+                      href="/admin/invites"
+                      icon={<UserPlusIcon aria-hidden className="nav-icon" />}
+                      active={current === "invites"}
+                    >
+                      Invite people
+                    </NavLink>
+                    <NavLink
+                      href="/admin/team"
+                      icon={<UsersThreeIcon aria-hidden className="nav-icon" />}
+                      active={current === "team"}
+                      badge={
+                        <CountBadge
+                          count={list?.rows.length ?? 0}
+                          one="project needs a team"
+                          many="projects need a team"
+                        />
+                      }
+                    >
+                      Assign staff
+                    </NavLink>
+                  </div>
+                )}
+                {list && <SidebarProjects list={list} />}
+              </div>
+            )}
+          </nav>
+          <UserMenu
+            name={name}
+            detail={admin ? "IT/Admin" : session.user.email}
+          />
+        </aside>
+      </Sheet>
+    </>
   )
 }

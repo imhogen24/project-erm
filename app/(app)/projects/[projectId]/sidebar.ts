@@ -2,6 +2,7 @@ import type { ProjectNav } from "@/lib/project-nav"
 import type { ProjectOverview } from "@/server/projects/projects"
 import { workbooks, type Workbook } from "@/server/tools/define-tool"
 import { toolFoldersOf } from "@/server/workflow/workflow"
+import { allTools } from "@/workbooks"
 
 // "wb01" is shown as "Workbook 1", with the figure 1 drawn large beside it.
 export function workbookNumber(workbook: string) {
@@ -31,37 +32,60 @@ const shortNames: Record<Workbook, string> = {
   wb13: "Marketing",
 }
 
-// "Onboarding (WB01)".
-function treeLabel(workbook: Workbook) {
-  return `${shortNames[workbook]} (${workbook.toUpperCase()})`
+// Where each tool sits in its workbook's route, so the tools a person cannot
+// open take their place among the ones they can.
+const routeOrder = new Map(allTools.map((tool, index) => [tool.id, index]))
+
+const orderOf = (toolId: string) => routeOrder.get(toolId) ?? Infinity
+
+// A folder's title without its code: "P3a — Establish the transformation
+// process" reads "Establish the transformation process". The tool page
+// names the tool in full.
+function withoutCode(label: string) {
+  return label.replace(/^\S+\s+—\s+/, "")
 }
 
 // Every workbook, in order, each with the project's tools in it. A workbook
 // with no tools built yet is still listed, so the tree shows the whole path.
 export function projectNav(
-  overview: Pick<
-    ProjectOverview,
-    "id" | "name" | "requestId" | "serviceTrack" | "tools"
-  >
+  overview: Pick<ProjectOverview, "id" | "name" | "serviceTrack" | "tools"> &
+    Partial<Pick<ProjectOverview, "noAccess">>
 ): ProjectNav {
   return {
     id: overview.id,
     name: overview.name,
-    requestId: overview.requestId,
     tier: overview.serviceTrack === "Tier_1" ? "T1" : "T3",
     workbooks: workbooks.map((id) => {
       const { folders, folderOf } = toolFoldersOf(id)
 
-      const tools = overview.tools
+      const readable = overview.tools
         .filter((tool) => tool.workbook === id)
         .map(({ toolId, name, state, waitingOn, cycles }) => ({
           toolId,
           name,
           state,
           open: waitingOn === null,
+          access: true,
           ...(folderOf.has(toolId) && { folder: folderOf.get(toolId) }),
           ...(cycles && cycles.length > 0 && { cycles }),
         }))
+
+      // Listed greyed out, with no state: the person's roles may not open
+      // them.
+      const shut = (overview.noAccess ?? [])
+        .filter((tool) => tool.workbook === id)
+        .map(({ toolId, name }) => ({
+          toolId,
+          name,
+          state: "notStarted" as const,
+          open: false,
+          access: false,
+          ...(folderOf.has(toolId) && { folder: folderOf.get(toolId) }),
+        }))
+
+      const tools = [...readable, ...shut].sort(
+        (a, b) => orderOf(a.toolId) - orderOf(b.toolId)
+      )
 
       // Only the folders holding one of the project's tools.
       const used = folders.filter((folder) =>
@@ -70,9 +94,12 @@ export function projectNav(
 
       return {
         id,
-        label: treeLabel(id),
+        label: shortNames[id],
         ...(used.length > 0 && {
-          folders: used.map(({ id, label }) => ({ id, label })),
+          folders: used.map(({ id, label }) => ({
+            id,
+            label: withoutCode(label),
+          })),
         }),
         tools,
       }

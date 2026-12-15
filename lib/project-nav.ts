@@ -5,7 +5,6 @@ import type { ToolState } from "@/lib/tool-state"
 export type ProjectNav = {
   id: string
   name: string
-  requestId: string
   // "T1" or "T3", for the project card at the top of the sidebar.
   tier: string
   workbooks: {
@@ -23,6 +22,9 @@ export type ProjectNav = {
       folder?: string
       state: ToolState
       open: boolean
+      // False for a tool the person's roles may not open: listed greyed out,
+      // never a link, and its state is not shown.
+      access: boolean
       cycles?: { cycle: number; label: string; state: ToolState }[]
     }[]
   }[]

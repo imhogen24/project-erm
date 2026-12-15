@@ -120,6 +120,23 @@ function ToolRow({
   tool: NavTool
   current: string | undefined
 }) {
+  if (!tool.access) {
+    // The person's roles may not open it: listed so the whole route shows,
+    // greyed out, never a link, and with no state.
+    return (
+      <span
+        aria-disabled="true"
+        data-no-access="true"
+        title="You don't have access to this tool"
+        className="nav-tool"
+      >
+        <span aria-hidden className="size-3 shrink-0" />
+        <span className="sr-only">No access: </span>
+        <span className="min-w-0 flex-1 truncate">{tool.name}</span>
+      </span>
+    )
+  }
+
   return tool.open ? (
     <Fragment>
       <Link

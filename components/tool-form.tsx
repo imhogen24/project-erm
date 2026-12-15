@@ -1327,17 +1327,12 @@ export function ToolForm({
               key={field.key}
               disabled={shut(field.key) && !actsWhenLocked.includes(field.type)}
               data-final={shut(field.key)}
-              aria-labelledby={`${field.key}-label`}
               className={cn(
                 "flex min-w-0 flex-col gap-2 border-0 p-0",
                 wholeLine.includes(field.type) && "@3xl:col-span-2"
               )}
             >
-              <FieldLabel
-                id={`${field.key}-label`}
-                htmlFor={field.key}
-                className="text-sm"
-              >
+              <FieldLabel htmlFor={field.key} className="text-sm">
                 {field.label}
                 {field.required && <span aria-hidden> *</span>}
               </FieldLabel>

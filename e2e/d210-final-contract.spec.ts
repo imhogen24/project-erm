@@ -213,7 +213,11 @@ test("D2.10 starts on D2.9's concessions, and the FO signs 3.0 before it locks",
 
   // The FO's signature is a field of 3.0's box, and says it is missing there.
   await expect(
-    page.getByRole("group", { name: "Finance Rep" }).getByText("Must be signed")
+    page
+      .getByRole("group")
+      .filter({ has: page.getByText("Finance Rep", { exact: true }) })
+      .getByText("Must be signed")
+      .last()
   ).toBeVisible()
 
   // The FO reads it, and signs 3.0.

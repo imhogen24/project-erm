@@ -653,6 +653,10 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   // phase's end before its start.
   const ordered = table.columns.filter((column) => column.notBefore)
 
+  const depends = table.columns.filter(
+    (column) => "dependsOn" in column && column.dependsOn !== undefined
+  )
+
   const dayOf = z.iso.date().catch("")
 
   const labelOf = (key: string) =>
@@ -754,6 +758,24 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         column: column.key,
         message: "Required",
       })),
+    ...depends
+      .filter(
+        (column) =>
+          "dependsOn" in column &&
+          column.dependsOn !== undefined &&
+          !blank.safeParse(row[column.key]).success &&
+          blank.safeParse(row[column.dependsOn]).success
+      )
+      .map((column): FieldError => {
+        const dependsOn = "dependsOn" in column ? column.dependsOn : undefined
+
+        return {
+          field: table.key,
+          row: index,
+          column: column.key,
+          message: named(row, index, `Pick ${labelOf(dependsOn ?? "")} first`),
+        }
+      }),
     ...paired
       .filter(
         (column) =>

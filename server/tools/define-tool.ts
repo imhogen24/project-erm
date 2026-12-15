@@ -522,6 +522,8 @@ const describedSource = z.strictObject({
   column: fieldKey,
   describedBy: fieldKey,
   prefix: z.string().min(1).optional(),
+  // Keep only the first time each option appears.
+  unique: z.literal(true).optional(),
 })
 
 export type DescribedSource = z.output<typeof describedSource>
@@ -738,6 +740,7 @@ const column = z.discriminatedUnion("type", [
           tool: z.string().min(1),
           field: fieldKey,
           column: fieldKey,
+          unique: z.literal(true).optional(),
         }),
         z.array(describedSource).min(1),
       ])
@@ -755,6 +758,9 @@ const column = z.discriminatedUnion("type", [
     // The prefix may be empty, so a row is named by its place alone, such as
     // P3a.2's Upstream and Downstream: "-", "1", "2".
     optionsFromRows: z.strictObject({ prefix: z.string() }).optional(),
+    // This select can only be picked after another column in the same row has
+    // a value; clearing that column clears this one.
+    dependsOn: fieldKey.optional(),
   }),
   checklist.extend(columnRequired),
   instruction.extend(columnRequired),

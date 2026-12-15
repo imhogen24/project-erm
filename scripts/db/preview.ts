@@ -41,6 +41,7 @@ import {
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
   PART_SPECIFICATION_SUBMITTED_PROJECT,
   CAD_PART_LIST_SUBMITTED_PROJECT,
+  ASSEMBLY_TREE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -750,6 +751,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P6.1`,
     expect: `On ${CAD_PART_LIST_SUBMITTED_PROJECT}, the AE submitted P6.1 with 22 parts across the four P5b.1 sub-assemblies (levels 0-4). The HE writes Review Notes and sees Approve and Send back: Approve locks P6.1, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD, QA and CR can read it; the client and everyone else cannot see it. Download the PDF: the parts table, then the Review Notes.`,
+  },
+  {
+    screen: "P6.2 Assembly Hierarchy Tree, as the AE (RDP-268)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P6.2`,
+    expect: `On ${testProjectName("Tier_1", "P6.2")}, where P6.1 is locked, WB05 lists P6.2 open for the AE (loose in WB05, after P6.1). The table starts with one empty row (SN 1). The AE fills Level Zero and Level One (required) and can pick Level Two-Four only left-to-right from P6.1 sub-assemblies/parts; clearing a level clears the ones after it. Deleting a row asks first and renumbers SNs. Revision and Change Notes sit below the table. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P6.2 Assembly Hierarchy Tree, as the HE (RDP-268)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P6.2`,
+    expect: `On ${ASSEMBLY_TREE_SUBMITTED_PROJECT}, the AE submitted P6.2 with one branch per part from the P6.1 sample. The HE writes Review Notes and sees Approve and Send back: Approve locks P6.2, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD, QA and CR can read it; the client and everyone else cannot see it. Download the PDF: the tree table, then Revision, Change Notes and the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

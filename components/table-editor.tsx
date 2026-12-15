@@ -272,6 +272,30 @@ export function TableEditor({
           }
         }
 
+        const empty = textOf(value) === ""
+
+        if (empty) {
+          const queue = [key]
+
+          while (queue.length > 0) {
+            const cleared = queue.shift()
+
+            if (!cleared) continue
+
+            for (const column of columns) {
+              const dependsOn =
+                "dependsOn" in column ? column.dependsOn : undefined
+
+              if (dependsOn !== cleared) continue
+
+              if (textOf(next[column.key]) === "") continue
+
+              next[column.key] = ""
+              queue.push(column.key)
+            }
+          }
+        }
+
         return next
       })
     )
@@ -732,6 +756,12 @@ export function TableEditor({
                   )
                 }
 
+                const dependsOn =
+                  "dependsOn" in column ? column.dependsOn : undefined
+
+                const blockedByDependency =
+                  dependsOn !== undefined && textOf(row[dependsOn]) === ""
+
                 // Several picks, such as P1.6's Source Requirement: their
                 // IDs open their tools even while the inputs are shut.
                 if (column.type === "select" && column.multiple) {
@@ -756,7 +786,7 @@ export function TableEditor({
                         onChange={(value) =>
                           setCell(rowIndex, column.key, value)
                         }
-                        disabled={disabled}
+                        disabled={disabled || blockedByDependency}
                         invalid={message !== undefined}
                         describedBy={message ? `${id}-error` : undefined}
                       />
@@ -786,7 +816,7 @@ export function TableEditor({
                       <span className="sr-only">, row {rowIndex + 1}</span>
                     </label>
                     <fieldset
-                      disabled={disabled}
+                      disabled={disabled || blockedByDependency}
                       className="flex min-w-0 items-start gap-2 border-0 p-0"
                     >
                       <div className="min-w-0 flex-1">

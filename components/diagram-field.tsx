@@ -1,7 +1,13 @@
-import { ArrowDownIcon, ArrowRightIcon } from "@phosphor-icons/react"
+import {
+  ArrowDownIcon,
+  ArrowRightIcon,
+  FlagCheckeredIcon,
+  PlayIcon,
+} from "@phosphor-icons/react"
+
+import { Badge } from "@/components/ui/badge"
 
 import {
-  stageNotes,
   type Drawing,
   type OperationsFlowDrawing,
   type TransformationDrawing,
@@ -118,9 +124,11 @@ function TransformationDiagram({
 }
 
 // An operations flow, such as P3a.2's: one box per stage in the table's
-// order, "SID Stage" over its operators, with an arrow to the next box when
-// the stage leads to it. On a phone the boxes stack top to bottom; wider,
-// they run left to right and wrap.
+// order, all the same size, "SID Stage" over its operators, with Start and
+// End as badges. The arrow into a box sits before it, so when the boxes wrap
+// onto a new line the line starts with the arrow in, never ends on one. A
+// stage with nothing written yet is an empty outline. On a phone the boxes
+// stack top to bottom.
 function OperationsFlowDiagram({
   drawing,
   label,
@@ -130,35 +138,60 @@ function OperationsFlowDiagram({
 }) {
   return (
     <figure aria-label={label} className="@container m-0 w-full">
-      <ol className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:flex-wrap @3xl:items-center">
+      <ol className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:flex-wrap @3xl:items-center @3xl:gap-y-4">
         {drawing.stages.map((stage, index) => {
+          const previous = drawing.stages[index - 1]
           const next = drawing.stages[index + 1]
-          const notes = stageNotes(stage, next)
+          const joined = previous?.downstream === stage.sid
+          const empty = stage.stage === "" && stage.operators.length === 0
+
+          const jump =
+            stage.downstream !== undefined && stage.downstream !== next?.sid
+              ? stage.downstream
+              : undefined
 
           return (
             <li
               key={stage.sid}
               className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:items-center"
             >
-              <div className="tile flex min-w-0 flex-col gap-1 @3xl:w-44">
-                <p className="text-sm break-words">
-                  {stage.sid} {stage.stage === "" ? EMPTY : stage.stage}
+              {joined && <Arrow wide="right" />}
+              <div data-empty={empty || undefined} className="flow-stage">
+                <p className="line-clamp-2 text-sm break-words">
+                  <span className="font-medium">{stage.sid}</span>
+                  {!empty && <> {stage.stage === "" ? EMPTY : stage.stage}</>}
+                  {empty && (
+                    <span className="sr-only"> Nothing written yet</span>
+                  )}
                 </p>
-                <p className="text-xs break-words text-muted-foreground">
-                  <span className="sr-only">Operators: </span>
-                  {stage.operators.length === 0
-                    ? EMPTY
-                    : stage.operators.join(" | ")}
-                </p>
-                {notes.length > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {notes.join(" · ")}
+                {stage.operators.length > 0 && (
+                  <p className="line-clamp-1 text-xs break-words text-muted-foreground">
+                    <span className="sr-only">Operators: </span>
+                    {stage.operators.join(" | ")}
                   </p>
                 )}
+                {!empty && (stage.starts || stage.ends || jump) && (
+                  <div className="mt-auto flex flex-wrap items-center gap-1.5">
+                    {stage.starts && (
+                      <Badge variant="secondary">
+                        <PlayIcon aria-hidden />
+                        Start
+                      </Badge>
+                    )}
+                    {stage.ends && (
+                      <Badge variant="secondary">
+                        <FlagCheckeredIcon aria-hidden />
+                        End
+                      </Badge>
+                    )}
+                    {jump && (
+                      <span className="text-xs text-muted-foreground">
+                        Then {jump}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-              {next !== undefined && stage.downstream === next.sid && (
-                <Arrow wide="right" />
-              )}
             </li>
           )
         })}

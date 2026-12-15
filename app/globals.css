@@ -699,6 +699,92 @@
     object-fit: contain;
   }
 
+  /* A transformation diagram (P3a.1, DiagramField): boxes with a small grey
+     heading, an outline only while empty; grey wires and arrows that touch
+     the boxes they join; and the process as the one strong block, only as
+     wide as its text. */
+  .diagram-box {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--surface-tile);
+  }
+
+  .diagram-box[data-empty] {
+    border: 1px dashed var(--input);
+    background: transparent;
+  }
+
+  .diagram-box-title {
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  /* In a row, two lines tall, so the boxes start their content level even
+     when one heading wraps. */
+  @container (min-width: 48rem) {
+    .diagram-box-title {
+      min-height: 2lh;
+    }
+  }
+
+  .diagram-wire {
+    background: var(--muted-foreground);
+  }
+
+  .diagram-arrow,
+  .diagram-drop {
+    position: relative;
+  }
+
+  .diagram-arrow {
+    width: 2.5rem;
+    height: 1px;
+    flex-shrink: 0;
+    background: var(--muted-foreground);
+  }
+
+  .diagram-arrow::after,
+  .diagram-drop::after {
+    position: absolute;
+    content: "";
+  }
+
+  .diagram-arrow::after {
+    top: 50%;
+    right: 0;
+    border-block: 4px solid transparent;
+    border-inline-start: 7px solid var(--muted-foreground);
+    translate: 0 -50%;
+  }
+
+  .diagram-drop::after {
+    bottom: 0;
+    left: 50%;
+    border-inline: 4px solid transparent;
+    border-top: 7px solid var(--muted-foreground);
+    translate: -50% 0;
+  }
+
+  .diagram-process {
+    padding: 0.75rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--foreground);
+    color: var(--background);
+    text-align: center;
+  }
+
+  .diagram-process[data-empty] {
+    border: 1px dashed var(--input);
+    background: transparent;
+    color: var(--muted-foreground);
+  }
+
   /* A stage of an operations flow (P3a.2): every box the same size; one
      with nothing written yet is an empty outline. */
   .flow-stage {

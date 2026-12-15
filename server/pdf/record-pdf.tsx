@@ -198,20 +198,36 @@ const styles = StyleSheet.create({
   item: { flexDirection: "row", paddingVertical: 2 },
   bullet: { width: 12, color: muted },
   itemText: { flex: 1, lineHeight },
-  diagramOperators: { flexDirection: "row", marginLeft: "25%", width: "50%" },
-  diagramOperator: { flex: 1, paddingHorizontal: 2 },
-  diagramArrowDown: { alignItems: "center", paddingVertical: 3 },
-  diagramMiddle: { flexDirection: "row", alignItems: "center" },
-  diagramSide: { width: "22%" },
+  diagramOperators: { flexDirection: "row" },
+  diagramOperator: { flex: 1, paddingHorizontal: 3 },
+  diagramWireDown: { alignSelf: "center", width: 0.75, height: 8 },
+  diagramBus: { height: 0.75, marginHorizontal: "10%" },
+  diagramMiddle: { flexDirection: "row", alignItems: "stretch" },
+  diagramCentre: { maxWidth: "40%", alignItems: "center" },
+  diagramDrop: { width: 0.75, flexGrow: 1, minHeight: 8 },
+  diagramSide: { flex: 1, flexDirection: "row", alignItems: "center" },
   diagramList: { backgroundColor: band, padding: 5, flexGrow: 1 },
+  diagramEmpty: {
+    backgroundColor: undefined,
+    borderWidth: 0.75,
+    borderStyle: "dashed",
+    borderColor: muted,
+  },
   diagramListTitle: { ...spaced(7), color: muted },
   diagramEntry: { ...spaced(8) },
+  diagramOperands: { flexDirection: "row", flexWrap: "wrap" },
+  diagramTag: {
+    ...spaced(8),
+    backgroundColor: "#ffffff",
+    paddingHorizontal: 3,
+    marginTop: 3,
+    marginRight: 3,
+  },
+  diagramSideBox: { maxWidth: 150 },
+  diagramLine: { flexGrow: 1, height: 0.75, minWidth: 12, maxWidth: 30 },
   diagramProcess: {
-    flex: 1,
-    minHeight: 56,
-    marginHorizontal: 4,
-    padding: 8,
-    justifyContent: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     backgroundColor: ink,
   },
   diagramProcessText: { ...spaced(10), color: "#ffffff", textAlign: "center" },
@@ -387,48 +403,106 @@ function PdfArrow({ down = false }: { down?: boolean }) {
   )
 }
 
-function PdfEntries({ title, entries }: { title: string; entries: string[] }) {
+// One box of the diagram: an operator group, or the operands as tags.
+// Empty, it is a dashed outline with its heading only.
+function PdfEntries({
+  title,
+  entries,
+  tags = false,
+}: {
+  title: string
+  entries: string[]
+  tags?: boolean
+}) {
   return (
-    <View style={styles.diagramList}>
+    <View
+      style={[
+        styles.diagramList,
+        ...(entries.length === 0 ? [styles.diagramEmpty] : []),
+      ]}
+    >
       <Text style={styles.diagramListTitle}>{title}</Text>
-      {(entries.length === 0 ? [EMPTY] : entries).map((entry, index) => (
-        <Text key={index} style={styles.diagramEntry}>
-          {entry}
-        </Text>
-      ))}
+      {tags ? (
+        <View style={styles.diagramOperands}>
+          {entries.map((entry, index) => (
+            <Text key={index} style={styles.diagramTag}>
+              {entry}
+            </Text>
+          ))}
+        </View>
+      ) : (
+        entries.map((entry, index) => (
+          <Text key={index} style={styles.diagramEntry}>
+            {entry}
+          </Text>
+        ))
+      )}
     </View>
   )
 }
 
+// A grey wire of the diagram, with an arrowhead at its end when it points.
+function PdfWire({ style }: { style: (typeof styles)[keyof typeof styles] }) {
+  return <View style={[style, { backgroundColor: muted }]} />
+}
+
 // A transformation diagram as the tool page draws it on a wide screen: the
-// operator groups above the process box, each with an arrow down into it,
-// the inputs on its left and the outputs on its right.
+// five operator groups in a row of equal boxes, each joined by a line to a
+// bar that drops into the top of the process box; under it the inputs, the
+// process (only as wide as its text) and the outputs on one centred line,
+// joined by arrows.
 function TransformationBlock({ drawing }: { drawing: TransformationDrawing }) {
+  const empty = drawing.process === ""
+
   return (
     <View wrap={false}>
       <View style={styles.diagramOperators}>
         {drawing.operators.map((operator) => (
           <View key={operator.group} style={styles.diagramOperator}>
             <PdfEntries title={operator.group} entries={operator.entries} />
-            <View style={styles.diagramArrowDown}>
-              <PdfArrow down />
-            </View>
+            <PdfWire style={styles.diagramWireDown} />
           </View>
         ))}
       </View>
+      <PdfWire style={styles.diagramBus} />
       <View style={styles.diagramMiddle}>
-        <View style={styles.diagramSide}>
-          <PdfEntries title="Input operands" entries={drawing.inputs} />
+        <View style={[styles.diagramSide, { justifyContent: "flex-end" }]}>
+          <View style={styles.diagramSideBox}>
+            <PdfEntries title="Inputs" entries={drawing.inputs} tags />
+          </View>
+          <PdfWire style={styles.diagramLine} />
+          <PdfArrow />
         </View>
-        <PdfArrow />
-        <View style={styles.diagramProcess}>
-          <Text style={styles.diagramProcessText}>
-            {drawing.process === "" ? EMPTY : drawing.process}
-          </Text>
+        {/* The drop from the bar runs down to the process box's top, however
+            tall the operand boxes beside it are. */}
+        <View style={styles.diagramCentre}>
+          <PdfWire style={styles.diagramDrop} />
+          <PdfArrow down />
+          <View
+            style={[
+              styles.diagramProcess,
+              ...(empty ? [styles.diagramEmpty] : []),
+            ]}
+          >
+            <Text
+              style={[
+                styles.diagramProcessText,
+                ...(empty ? [{ color: muted }] : []),
+              ]}
+            >
+              {empty ? "Transformation process" : drawing.process}
+            </Text>
+          </View>
+          {/* As tall as the drop and its arrowhead at their least, so the
+              process box sits level with the operand boxes beside it. */}
+          <View style={{ flexGrow: 1, minHeight: 20 }} />
         </View>
-        <PdfArrow />
         <View style={styles.diagramSide}>
-          <PdfEntries title="Output operands" entries={drawing.outputs} />
+          <PdfWire style={styles.diagramLine} />
+          <PdfArrow />
+          <View style={styles.diagramSideBox}>
+            <PdfEntries title="Outputs" entries={drawing.outputs} tags />
+          </View>
         </View>
       </View>
     </View>

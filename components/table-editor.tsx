@@ -108,7 +108,7 @@ function sumOf(rows: RawRow[], key: string) {
 // need more than the box, the table keeps its least width (--table-least)
 // and scrolls sideways in its own box, never squeezing a column.
 const rowGrid =
-  "grid-cols-2 gap-3 @xl:grid-cols-[var(--table-columns)] @xl:gap-0"
+  "grid-cols-2 gap-3 @md:grid-cols-[var(--table-columns)] @md:gap-0"
 
 // A table is one set of inputs. Wide, it is a grid with shared borders. Narrow,
 // each row becomes a card, so nothing scrolls sideways.
@@ -397,7 +397,7 @@ export function TableEditor({
 
   return (
     <div className="@container w-full">
-      <div className="table-scroll @xl:overflow-x-auto">
+      <div className="table-scroll @md:overflow-x-auto">
         <div
           role="table"
           aria-label={field.label}
@@ -405,11 +405,11 @@ export function TableEditor({
             "--table-columns": layout.columns,
             "--table-least": layout.least,
           })}
-          className="flex flex-col @xl:min-w-[var(--table-least)]"
+          className="flex flex-col @md:min-w-[var(--table-least)]"
         >
           <div
             role="row"
-            className={`column-header-row hidden border-b border-foreground/20 @xl:grid ${rowGrid}`}
+            className={`column-header-row hidden border-b border-foreground/20 @md:grid ${rowGrid}`}
           >
             {columns.map((column) => (
               <div
@@ -445,7 +445,7 @@ export function TableEditor({
             <div
               key={rowIndex}
               role="row"
-              className={`grid p-4 not-last:border-b not-last:border-foreground/20 @xl:p-0 ${rowGrid}`}
+              className={`grid p-4 not-last:border-b not-last:border-foreground/20 @md:p-0 ${rowGrid}`}
             >
               {columns.map((column, columnIndex) => {
                 const id = `${field.key}-${rowIndex}-${column.key}`
@@ -464,7 +464,7 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="fixed-cell col-span-2 flex items-center gap-2 text-base font-medium @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0"
+                      className="fixed-cell col-span-2 flex items-center gap-2 text-base font-medium @md:col-span-1 @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0"
                     >
                       <span className="flex min-w-0 flex-col">
                         <span className="[overflow-wrap:anywhere]">
@@ -497,9 +497,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-2 @xl:last:border-r-0"
+                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-2 @md:last:border-r-0"
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -544,9 +544,9 @@ export function TableEditor({
                       key={column.key}
                       role="cell"
                       data-fixed={fixedText !== undefined}
-                      className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -602,9 +602,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -630,9 +630,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0"
+                      className="flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0"
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -650,9 +650,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -691,9 +691,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className={`flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:px-4 @xl:py-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -724,9 +724,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0">
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
@@ -769,11 +769,11 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @xl:col-span-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0"
+                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
                     >
                       <label
                         htmlFor={id}
-                        className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0"
+                        className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
                       >
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
@@ -806,11 +806,11 @@ export function TableEditor({
                   <div
                     key={column.key}
                     role="cell"
-                    className={`relative flex flex-col gap-1 @xl:justify-center @xl:border-r @xl:border-foreground/20 @xl:p-3 @xl:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @xl:col-span-1" : ""}`}
+                    className={`relative flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
                   >
                     <label
                       htmlFor={id}
-                      className="pt-2 text-xs text-muted-foreground @xl:sr-only @xl:pt-0"
+                      className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
                     >
                       {column.label}
                       <span className="sr-only">, row {rowIndex + 1}</span>
@@ -902,7 +902,7 @@ export function TableEditor({
                     {message && (
                       <p
                         id={`${id}-error`}
-                        className="px-0 pb-1 text-sm text-destructive @xl:px-4"
+                        className="px-0 pb-1 text-sm text-destructive @md:px-4"
                       >
                         {message}
                       </p>
@@ -913,13 +913,13 @@ export function TableEditor({
               {growable && (
                 <div
                   role="cell"
-                  className="hidden items-center justify-center @xl:flex"
+                  className="hidden items-center justify-center @md:flex"
                 >
                   {canRemove(rowIndex) && removeButton(rowIndex)}
                 </div>
               )}
               {canRemove(rowIndex) && (
-                <div className="col-span-2 flex justify-end @xl:hidden">
+                <div className="col-span-2 flex justify-end @md:hidden">
                   {removeButton(rowIndex)}
                 </div>
               )}
@@ -942,7 +942,7 @@ export function TableEditor({
             !field.onlyFixedRows &&
             !field.keptRows?.only && (
               <div role="row">
-                <div role="cell" className="p-4 @xl:p-3">
+                <div role="cell" className="p-4 @md:p-3">
                   <Button
                     type="button"
                     variant="secondary"
@@ -1103,12 +1103,12 @@ function Subtotal({
       style={vars({ "--at": position })}
       className={`grid border-t border-foreground/20 text-base font-medium ${rowGrid}`}
     >
-      <div role="cell" className="px-4 py-3 @xl:col-start-1">
+      <div role="cell" className="px-4 py-3 @md:col-start-1">
         {label}
       </div>
       <div
         role="cell"
-        className="px-4 py-3 text-right tabular-nums @xl:col-start-[var(--at)] @xl:row-start-1 @xl:text-left"
+        className="px-4 py-3 text-right tabular-nums @md:col-start-[var(--at)] @md:row-start-1 @md:text-left"
       >
         {text}
       </div>

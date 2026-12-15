@@ -997,6 +997,13 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "P3a.1")}, no "Types of operands" box: the Type pick lists read Material (M), Energy (E), Information (I) and Living Thing (L). Box titles are in sentence case with no P-code ("Establish the transformation process"). Review comments is a box of its own reading "No review comments yet" in grey, and Reference documents is a plain list of names, each opening its PDF. On P1.1 every box of single fields shows each label over its answer, and on a wide screen the page never scrolls sideways, only a wide table inside its box. On P3a.2 the Operator(s) choices read Human System (HuS) and so on, with no Operators box. As the AE, ae@imhogen.test, on ${testProjectName("Tier_1", "P4.2b")} at /tools/P4.2b, each empty sketch cell is a small empty frame with Open canvas under it and no words. As the LE, go to /tools/D3.1 on any project: the page says "You don't have access to this tool" with the side tree and Back to the project. Go to /projects/00000000-0000-4000-8000-000000000000: the app's own "Page not found" with Your projects. On a phone (375px) the title card sits just under the top bar. Check light and dark.`,
   },
   {
+    screen:
+      "Drawing canvas: previews, a pop-up that expands, and the operations flow (RDP-272)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P3a.3`,
+    expect: `On Dev: P3a.3 Submitted (Tier 1), the Technical process diagram shows as a preview 12rem tall, the whole drawing fitted on its white ground in either theme; click it and it opens large with Close. On Dev: P4.1a Submitted (Tier 1), every option card's picture is a preview of the same smaller size, and a card with no picture shows a filled frame of that size. As the LE, le@imhogen.test, on ${testProjectName("Tier_1", "P3a.3")} at /tools/P3a.3, press Open canvas: the canvas opens in a large pop-up with Expand, Cancel and Save and close at the top; Expand turns it to full screen and Shrink turns it back; on a phone (375px) it is always full screen with no Expand. Draw something and press Save and close: the page shows its preview with Edit under it. On ${testProjectName("Tier_1", "P3a.2")} at /tools/P3a.2, the Operations flow boxes are all one size, Start and End are badges, an empty stage is a dashed outline with its SID, and a line that wraps starts with an arrow in. Check light and dark.`,
+  },
+  {
     screen: "Notification bell (RDP-115)",
     loginAs: "PM",
     path: () => "/",

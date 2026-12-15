@@ -1,5 +1,6 @@
 "use client"
 
+import { ArrowsInIcon, ArrowsOutIcon } from "@phosphor-icons/react"
 import dynamic from "next/dynamic"
 import { useContext, useEffect, useRef, useState } from "react"
 import { useTheme } from "next-themes"
@@ -27,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import type { DrawingValue } from "@/lib/drawing-value"
+import { cn } from "@/lib/utils"
 import { fileReference } from "@/lib/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 
@@ -90,8 +92,9 @@ function sceneOf(text: string): ExcalidrawInitialDataState {
 }
 
 // A drawing field, such as P3a.3's technical process diagram: one canvas,
-// shown on the page as its picture. Open canvas (or Edit) opens it full
-// screen to draw and upload images into; View opens it to zoom and pan only.
+// shown on the page as a preview of its picture, which opens large when
+// clicked. Open canvas (or Edit) opens the canvas in a large pop-up, which
+// Expand turns to full screen, to draw and upload images into.
 export function DrawingField({
   id,
   label,
@@ -107,6 +110,10 @@ export function DrawingField({
   const uploads = useContext(RecordUploads)
   const { resolvedTheme } = useTheme()
   const [open, setOpen] = useState(false)
+  // The canvas pop-up turned to full screen (always so on a phone).
+  const [expanded, setExpanded] = useState(false)
+  // The picture shown large, to look at.
+  const [looking, setLooking] = useState(false)
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState<string>()
@@ -124,6 +131,9 @@ export function DrawingField({
   )
 
   const canvas = useRef<CanvasHandle>(undefined)
+
+  // The preview, which the keyboard goes back to when the large view closes.
+  const preview = useRef<HTMLButtonElement>(null)
 
   // Counts each read of a saved scene, so one abandoned never lands.
   const loading = useRef(0)
@@ -286,37 +296,41 @@ export function DrawingField({
     >
       {value ? (
         <div className="flex flex-col gap-3">
-          {picture && (
-            // eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised
-            <img
-              src={picture}
-              alt={label}
-              className={
-                compact
-                  ? "h-32 w-full object-contain"
-                  : "h-auto w-full object-contain"
-              }
-            />
+          {/* The preview: the whole picture fitted in a frame of one height,
+              on the white ground it is saved with. It opens large. */}
+          <button
+            ref={preview}
+            type="button"
+            data-size={inCell ? "small" : undefined}
+            className="drawing-preview"
+            aria-label={`View ${label}`}
+            disabled={!picture}
+            onClick={() => setLooking(true)}
+          >
+            {picture && (
+              // eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised
+              <img src={picture} alt="" />
+            )}
+          </button>
+          {editable && (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size={inCell ? "sm" : "default"}
+                aria-label={`Edit ${label}`}
+                onClick={openCanvas}
+              >
+                Edit
+              </Button>
+            </div>
           )}
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              size={compact ? "sm" : "default"}
-              aria-label={
-                compact ? `${editable ? "Edit" : "View"} ${label}` : undefined
-              }
-              onClick={openCanvas}
-            >
-              {editable ? "Edit" : "View"}
-            </Button>
-          </div>
         </div>
       ) : inCell ? (
         // Empty in a cell: the frame its picture will fill, and Open canvas
         // where Edit will be, with no words repeated down every cell.
         <div className="flex flex-col gap-3">
-          <div className="drawing-empty">
+          <div className="drawing-preview" data-size="small" data-empty="">
             <span className="sr-only">No picture yet</span>
           </div>
           {editable && (
@@ -362,7 +376,11 @@ export function DrawingField({
       >
         <DialogContent
           showCloseButton={false}
-          className="flex h-dvh w-screen max-w-none flex-col gap-0 rounded-none p-0 ring-0 sm:max-w-none"
+          className={cn(
+            "flex h-dvh w-screen max-w-none flex-col gap-0 rounded-none p-0 ring-0 sm:max-w-none",
+            !expanded &&
+              "sm:h-[min(52rem,88dvh)] sm:w-[min(80rem,94vw)] sm:border sm:border-border"
+          )}
           onEscapeKeyDown={(event) => event.preventDefault()}
         >
           <div className="flex items-center gap-2 border-b border-border p-2 sm:p-3">
@@ -374,6 +392,23 @@ export function DrawingField({
                   : "Zoom and pan to read the drawing."}
               </DialogDescription>
             </div>
+            {/* A phone always has the whole screen. */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="hidden sm:inline-flex"
+              aria-label={expanded ? "Shrink" : "Expand"}
+              title={expanded ? "Shrink" : "Expand"}
+              aria-pressed={expanded}
+              onClick={() => setExpanded((now) => !now)}
+            >
+              {expanded ? (
+                <ArrowsInIcon aria-hidden />
+              ) : (
+                <ArrowsOutIcon aria-hidden />
+              )}
+            </Button>
             {editable ? (
               <>
                 <Button
@@ -414,6 +449,38 @@ export function DrawingField({
                   setReady(true)
                 }}
               />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={looking} onOpenChange={setLooking}>
+        <DialogContent
+          showCloseButton={false}
+          className="flex h-dvh w-screen max-w-none flex-col gap-0 rounded-none p-0 ring-0 sm:h-[min(52rem,88dvh)] sm:w-[min(80rem,94vw)] sm:max-w-none sm:border sm:border-border"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            preview.current?.focus()
+          }}
+        >
+          <div className="flex items-center gap-2 border-b border-border p-2 sm:p-3">
+            <DialogTitle className="min-w-0 flex-1 truncate text-sm">
+              {label}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              The drawing, as large as fits.
+            </DialogDescription>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setLooking(false)}
+            >
+              Close
+            </Button>
+          </div>
+          <div className="drawing-large min-h-0 flex-1">
+            {picture && (
+              // eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised
+              <img src={picture} alt={label} />
             )}
           </div>
         </DialogContent>

@@ -660,12 +660,79 @@
   /* Positioned, so text kept for screen readers (.sr-only) in its cells is
      held inside the box: otherwise it escapes and the whole page scrolls
      sideways. */
-  /* An empty canvas in a cell: the frame its picture will fill, as tall as
-     a saved thumbnail (DrawingField's inCell). */
-  .drawing-empty {
-    height: 8rem;
+  /* A saved drawing on the page: the whole picture fitted in a frame of one
+     height, never cropped or stretched, on the white ground it is saved
+     with in either theme. Smaller in a card or a grid cell, where an empty
+     frame keeps the same size (DrawingField). */
+  .drawing-preview {
+    display: flex;
+    width: 100%;
+    height: 12rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border: 1px solid var(--input);
     border-radius: var(--radius-control);
+    background: white;
+    cursor: zoom-in;
+  }
+
+  .drawing-preview[data-size="small"] {
+    height: 8rem;
+  }
+
+  .drawing-preview[data-empty] {
+    border-color: transparent;
     background: var(--surface-inset);
+    cursor: default;
+  }
+
+  .drawing-preview:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .drawing-preview img,
+  .drawing-large img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  /* A stage of an operations flow (P3a.2): every box the same size; one
+     with nothing written yet is an empty outline. */
+  .flow-stage {
+    display: flex;
+    min-width: 0;
+    min-height: 6.5rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--surface-tile);
+  }
+
+  .flow-stage[data-empty] {
+    border: 1px dashed var(--input);
+    background: transparent;
+    color: var(--muted-foreground);
+  }
+
+  @container (min-width: 48rem) {
+    .flow-stage {
+      width: 11rem;
+      height: 6.5rem;
+    }
+  }
+
+  /* The picture opened large, on its white ground. */
+  .drawing-large {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: white;
   }
 
   .table-scroll {

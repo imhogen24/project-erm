@@ -220,6 +220,33 @@ export function textOf(
       return cell.items.join("\n")
     }
 
+    case "list": {
+      const textParts = cell.fields.filter((part) => part.type !== "drawing")
+      const items = listItems.parse(answer)
+
+      if (items.length === 0) {
+        return EMPTY
+      }
+
+      return items
+        .map((item, index) => {
+          const label = itemLabel(undefined, index, cell.labels)
+
+          const parts = textParts.flatMap((part) => {
+            const text = textPartOf(item, part.key)
+
+            if (text === "") {
+              return []
+            }
+
+            return textParts.length > 1 ? [`${part.label}: ${text}`] : [text]
+          })
+
+          return parts.length > 0 ? `${label}. ${parts.join("; ")}` : label
+        })
+        .join("\n")
+    }
+
     // The PDF it shows is not drawn into this one, only named.
     // A table's preview column names its source row by row, in cellText.
     case "pdfPreview": {
@@ -367,13 +394,18 @@ function cardsOf(
   return listItems.parse(row[column.key]).map((item, at) => {
     const picture = column.fields.find((part) => part.type === "drawing")
     const image = picture ? drawingOfValue(item[picture.key])?.image : undefined
+    const textParts = column.fields.filter((part) => part.type !== "drawing")
 
     return {
-      label: itemLabel(after, at),
-      lines: column.fields.flatMap((part) => {
-        const text = part.type === "drawing" ? "" : textPartOf(item, part.key)
+      label: itemLabel(after, at, column.labels),
+      lines: textParts.flatMap((part) => {
+        const text = textPartOf(item, part.key)
 
-        return text === "" ? [] : [text]
+        if (text === "") {
+          return []
+        }
+
+        return textParts.length > 1 ? [`${part.label}: ${text}`] : [text]
       }),
       image: image ? fileIdOf(image) : undefined,
     }
@@ -453,13 +485,15 @@ function drawingTableSections(
 
       // A cell left empty, such as Decision on a synthesis not selected,
       // is left out of the block.
-      if (scalar.catch("").parse(row[column.key]) === "") {
+      const value = cellText(field, column, row, index, names, fills, track)
+
+      if (value === EMPTY) {
         continue
       }
 
       pending.push({
         label: column.label,
-        value: cellText(field, column, row, index, names, fills, track),
+        value,
       })
     }
 
@@ -681,10 +715,13 @@ export function sectionsOf(
 
   // A skipped step's fields, such as P4.4a's canvas marked Not required, are
   // left out, and so are the switch and the reason of one not skipped.
+  // Some reference previews are shown on screen but not repeated in the PDF.
   const skip = tool.skippable
 
   const printed = shownFields(tool, values).filter(
-    (field) => !(field.key === skip?.switch && values[field.key] !== true)
+    (field) =>
+      !(field.type === "pdfPreview" && field.showInPdf === false) &&
+      !(field.key === skip?.switch && values[field.key] !== true)
   )
 
   for (const field of printed) {

@@ -346,6 +346,8 @@ const pdfPreview = z.object({
     // client receives it, such as the PDF D3.6 emails.
     z.strictObject({ approvedInvoice: z.literal(true) }),
   ]),
+  // Some refs are shown on screen but not repeated in the PDF.
+  showInPdf: z.boolean().optional(),
 })
 
 export type PreviewSource = z.output<typeof pdfPreview>["source"]
@@ -530,19 +532,21 @@ const listPart = z.strictObject({
 // A cell that holds a growing list of items, each with its own `fields`,
 // such as P4.1a's Principles and Organs: one card per option, each with a
 // name and a picture. The person adds and removes items; each is labelled
-// A, B, C in order (`labels: "letters"`), after the row's `labelAfter`
-// column, such as "2A" after the FID. Its value is the items, each an
-// object of its parts. `required` needs at least one item, and every item
-// its required parts, at submit (lib/list-cell.ts).
+// A, B, C (`"letters"`) or 1, 2, 3 (`"numbers"`) in order, after the row's
+// `labelAfter` column when set, such as "2A" after the FID. Its value is the
+// items, each an object of its parts. `required` needs at least one item, and
+// every item its required parts, at submit (lib/list-cell.ts).
 const listColumn = z.object({
   ...cellBase,
   type: z.literal("list"),
   fields: z.array(listPart).min(1),
-  labels: z.literal("letters"),
+  labels: z.enum(["letters", "numbers"]),
   labelAfter: fieldKey.optional(),
   // What one item is called, such as "option", in Add option and the
   // refusals.
   itemName: z.string().min(1),
+  // Ask before removing an item (dimensions/groups-like lists).
+  confirmRemove: z.boolean().optional(),
 })
 
 const required = { required: z.boolean().default(false) }

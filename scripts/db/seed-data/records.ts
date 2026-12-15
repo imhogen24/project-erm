@@ -164,6 +164,7 @@ import {
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2237,6 +2238,8 @@ const finalOrganStructureDrawings = [147, 148, 149].map(drawingFiles)
 // variant: V1 to V4.
 const p5a3Drawings = [180, 181, 182, 183].map(drawingFiles)
 
+const p5a4Drawings = [190, 191, 192].map(drawingFiles)
+
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
 // slices.
@@ -2280,6 +2283,9 @@ export const projectFiles = new Map<string, SeedFile[]>(
         : []),
       ...(name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT
         ? p5a3Drawings.flat()
+        : []),
+      ...(name === CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT
+        ? p5a4Drawings.flat()
         : []),
     ],
   ])
@@ -2998,6 +3004,46 @@ function stageP5a3() {
   })
 }
 
+// P5a.4 as the AE submitted it: one block per P5a.1 group with dimensions and
+// a concept canvas.
+function stageP5a4() {
+  const groups = [
+    {
+      constructionalGroup: "Meat Holding Assembly",
+      dimensions: [
+        { dimension: "Carriage travel", functions: "Hold and feed meat" },
+        { dimension: "Spike spacing", functions: "Grip meat securely" },
+      ],
+    },
+    {
+      constructionalGroup: "Slice Thickness Adjustment Assembly",
+      dimensions: [
+        { dimension: "Stop range", functions: "Set slice thickness" },
+      ],
+    },
+    {
+      constructionalGroup: "Safety Assembly",
+      dimensions: [
+        { dimension: "Guard clearance", functions: "Protect operator" },
+        {
+          dimension: "Emergency stop reach",
+          functions: "Stop machine quickly",
+        },
+      ],
+    },
+  ]
+
+  return payloadOf({
+    groups: p5a4Drawings.map(([scene, image], index) => ({
+      ...groups[index]!,
+      constructionGroupConcept: {
+        scene: `file:${scene.id}`,
+        image: `file:${image.id}`,
+      },
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -3076,6 +3122,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (name === CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
   if (
     topologyProjects.includes(name) ||
     organStructureProjects.includes(name)
@@ -3097,6 +3147,7 @@ function designLocked(name: string) {
     "P5a.1",
     "P5a.2",
     "P5a.3",
+    "P5a.4",
   ]
 
   const at = tested.findIndex(
@@ -3552,6 +3603,47 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 116,
               payload: stageP5a3(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P5a.4"),
+        CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.2",
+              state: "locked",
+              day: 115,
+              payload: stageP5a2(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.3",
+              state: "locked",
+              day: 116,
+              payload: stageP5a3(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P5a.4",
+              state: "submitted",
+              day: 117,
+              payload: stageP5a4(),
             } satisfies SeedRecord,
           ]
         : []),

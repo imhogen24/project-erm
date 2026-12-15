@@ -88,9 +88,10 @@ export function ListCell({
     write(items.filter((_, at) => at !== index))
   }
 
-  // Removing an item with a picture asks first; any other goes at once.
+  // Removing an item with a picture asks first; any other goes at once
+  // unless the list asks before every remove.
   function askToRemove(index: number) {
-    if (itemHasDrawing(column, items[index]!)) {
+    if (column.confirmRemove || itemHasDrawing(column, items[index]!)) {
       setRemoving(index)
     } else {
       remove(index)
@@ -103,6 +104,10 @@ export function ListCell({
     return text ? textPartOf(item, text.key) : ""
   }
 
+  const tableLayout =
+    column.labels === "numbers" &&
+    column.fields.every((part) => part.type !== "drawing")
+
   return (
     <div
       id={id}
@@ -110,94 +115,183 @@ export function ListCell({
       aria-describedby={describedBy}
       className="flex flex-col gap-3"
     >
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
-        {items.map((item, index) => {
-          const label = itemLabel(after, index)
-          const title = [label, named(item)].filter(Boolean).join(" ")
-
-          return (
-            <li
-              key={index}
-              aria-label={`${capitalised(name)} ${label}`}
-              className="tile flex min-w-0 flex-col gap-3"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">{label}</span>
-                {!disabled && items.length > 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${name} ${label}`}
-                    title={`Remove this ${name}`}
-                    onClick={() => askToRemove(index)}
+      {tableLayout ? (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-foreground/20">
+                <th className="w-12 px-2 py-2 text-left font-medium text-muted-foreground">
+                  SN
+                </th>
+                {column.fields.map((part) => (
+                  <th
+                    key={part.key}
+                    className="px-2 py-2 text-left font-medium text-muted-foreground"
                   >
-                    <TrashIcon aria-hidden className="size-5" />
-                  </Button>
-                )}
-              </div>
-              {column.fields.map((part) => {
-                const partId = `${id}-${index}-${part.key}`
+                    {part.label}
+                  </th>
+                ))}
+                {!disabled && <th className="w-12 px-2 py-2" />}
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, index) => {
+                const label = itemLabel(after, index, column.labels)
 
-                if (part.type === "drawing") {
-                  return (
-                    <DrawingField
-                      key={part.key}
-                      id={partId}
-                      label={title}
-                      value={drawingOfValue(item[part.key])}
-                      recordId={recordId}
-                      readOnly={disabled}
-                      compact
-                      onChange={(drawing) => setPart(index, part.key, drawing)}
-                    />
-                  )
-                }
+                return (
+                  <tr
+                    key={index}
+                    className="border-b border-foreground/10 align-top"
+                  >
+                    <td className="px-2 py-2 text-foreground">{label}</td>
+                    {column.fields.map((part) => {
+                      const partId = `${id}-${index}-${part.key}`
+                      const text = textPartOf(item, part.key)
 
-                const text = textPartOf(item, part.key)
-
-                if (disabled) {
-                  return (
-                    <p
-                      key={part.key}
-                      className="text-base break-words text-foreground"
-                    >
-                      {text || "-"}
-                    </p>
-                  )
-                }
-
-                const common = {
-                  id: partId,
-                  "aria-label": `${part.label}, ${name} ${label}`,
-                  value: text,
-                }
-
-                return part.type === "longText" ? (
-                  <Textarea
-                    key={part.key}
-                    {...common}
-                    className="min-h-12 text-base md:text-base"
-                    onChange={(event) =>
-                      setPart(index, part.key, event.target.value)
-                    }
-                  />
-                ) : (
-                  <Input
-                    key={part.key}
-                    {...common}
-                    placeholder={part.label}
-                    className={controlClass}
-                    onChange={(event) =>
-                      setPart(index, part.key, event.target.value)
-                    }
-                  />
+                      return (
+                        <td key={part.key} className="px-2 py-2">
+                          {disabled ? (
+                            <p className="text-base break-words text-foreground">
+                              {text || "-"}
+                            </p>
+                          ) : part.type === "longText" ? (
+                            <Textarea
+                              id={partId}
+                              aria-label={`${part.label}, ${name} ${label}`}
+                              value={text}
+                              className="min-h-12 text-base md:text-base"
+                              onChange={(event) =>
+                                setPart(index, part.key, event.target.value)
+                              }
+                            />
+                          ) : (
+                            <Input
+                              id={partId}
+                              aria-label={`${part.label}, ${name} ${label}`}
+                              value={text}
+                              className={controlClass}
+                              onChange={(event) =>
+                                setPart(index, part.key, event.target.value)
+                              }
+                            />
+                          )}
+                        </td>
+                      )
+                    })}
+                    {!disabled && (
+                      <td className="px-2 py-2">
+                        {items.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove ${name} ${label}`}
+                            title={`Remove this ${name}`}
+                            onClick={() => askToRemove(index)}
+                          >
+                            <TrashIcon aria-hidden className="size-5" />
+                          </Button>
+                        )}
+                      </td>
+                    )}
+                  </tr>
                 )
               })}
-            </li>
-          )
-        })}
-      </ul>
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
+          {items.map((item, index) => {
+            const label = itemLabel(after, index, column.labels)
+            const title = [label, named(item)].filter(Boolean).join(" ")
+
+            return (
+              <li
+                key={index}
+                aria-label={`${capitalised(name)} ${label}`}
+                className="tile flex min-w-0 flex-col gap-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{label}</span>
+                  {!disabled && items.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Remove ${name} ${label}`}
+                      title={`Remove this ${name}`}
+                      onClick={() => askToRemove(index)}
+                    >
+                      <TrashIcon aria-hidden className="size-5" />
+                    </Button>
+                  )}
+                </div>
+                {column.fields.map((part) => {
+                  const partId = `${id}-${index}-${part.key}`
+
+                  if (part.type === "drawing") {
+                    return (
+                      <DrawingField
+                        key={part.key}
+                        id={partId}
+                        label={title}
+                        value={drawingOfValue(item[part.key])}
+                        recordId={recordId}
+                        readOnly={disabled}
+                        compact
+                        onChange={(drawing) =>
+                          setPart(index, part.key, drawing)
+                        }
+                      />
+                    )
+                  }
+
+                  const text = textPartOf(item, part.key)
+
+                  if (disabled) {
+                    return (
+                      <p
+                        key={part.key}
+                        className="text-base break-words text-foreground"
+                      >
+                        {text || "-"}
+                      </p>
+                    )
+                  }
+
+                  const common = {
+                    id: partId,
+                    "aria-label": `${part.label}, ${name} ${label}`,
+                    value: text,
+                  }
+
+                  return part.type === "longText" ? (
+                    <Textarea
+                      key={part.key}
+                      {...common}
+                      className="min-h-12 text-base md:text-base"
+                      onChange={(event) =>
+                        setPart(index, part.key, event.target.value)
+                      }
+                    />
+                  ) : (
+                    <Input
+                      key={part.key}
+                      {...common}
+                      placeholder={part.label}
+                      className={controlClass}
+                      onChange={(event) =>
+                        setPart(index, part.key, event.target.value)
+                      }
+                    />
+                  )
+                })}
+              </li>
+            )
+          })}
+        </ul>
+      )}
       {!disabled && (
         <Button
           type="button"
@@ -221,10 +315,16 @@ export function ListCell({
           <AlertDialogHeader>
             <AlertDialogTitle>
               Remove {name}{" "}
-              {removing === undefined ? "" : itemLabel(after, removing)}?
+              {removing === undefined
+                ? ""
+                : itemLabel(after, removing, column.labels)}
+              ?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Its picture is removed with it.
+              {removing !== undefined &&
+              itemHasDrawing(column, items[removing]!)
+                ? "Its picture is removed with it."
+                : `This ${name} will be removed.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

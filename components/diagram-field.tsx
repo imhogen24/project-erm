@@ -42,21 +42,40 @@ function Arrow({
   )
 }
 
-// One list of the diagram: the operands on one side, or one operator group.
+// One box of the diagram: an operator group, or the operands on one side.
+// Empty, it is an outline with its heading only. Operands show as tags.
 function Entries({
   title,
   entries,
+  tags = false,
   className,
 }: {
   title: string
   entries: string[]
+  tags?: boolean
   className?: string
 }) {
   return (
-    <div className={cn("tile flex min-w-0 flex-col gap-1.5", className)}>
-      <h3 className="text-xs text-muted-foreground">{title}</h3>
+    <div
+      data-empty={entries.length === 0 || undefined}
+      className={cn("diagram-box", className)}
+    >
+      <h3 className="diagram-box-title">{title}</h3>
       {entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{EMPTY}</p>
+        <span className="sr-only">Nothing yet</span>
+      ) : tags ? (
+        <ul className="flex flex-wrap gap-1.5">
+          {entries.map((entry, index) => (
+            <li key={index}>
+              <Badge
+                variant="secondary"
+                className="h-auto min-h-[var(--badge-height)] max-w-full [overflow-wrap:anywhere] whitespace-normal"
+              >
+                {entry}
+              </Badge>
+            </li>
+          ))}
+        </ul>
       ) : (
         <ul className="flex flex-col gap-1 text-sm break-words">
           {entries.map((entry, index) => (
@@ -68,10 +87,12 @@ function Entries({
   )
 }
 
-// A transformation diagram, such as P3a.1's: the operator groups above
-// the process box, each with an arrow down into it, the input operands on
-// its left with an arrow in, and the output operands on its right with an
-// arrow out. On a phone it stacks: operators, inputs, process, outputs.
+// A transformation diagram, such as P3a.1's, as one connected flow: the
+// five operator groups in a row of equal boxes, each joined by a line to a
+// bar that drops into the top of the process box; under it the inputs, the
+// process and the outputs on one centred line, joined by arrows that touch
+// both boxes. The process box is only as wide as its text. On a phone it
+// stacks: operators, inputs, process, outputs, with arrows down.
 function TransformationDiagram({
   drawing,
   label,
@@ -79,45 +100,83 @@ function TransformationDiagram({
   drawing: TransformationDrawing
   label: string
 }) {
+  const empty = drawing.process === ""
+
   return (
     <figure aria-label={label} className="@container m-0 w-full">
-      <div className="grid gap-2 @3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,2fr)_auto_minmax(0,1fr)] @3xl:gap-x-3">
-        <div className="flex flex-col gap-2 @3xl:col-start-3">
-          <ul
-            aria-label="Operators"
-            className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @3xl:grid-cols-5"
-          >
-            {drawing.operators.map((operator) => (
-              <li key={operator.group} className="flex min-w-0 flex-col gap-2">
-                <Entries
-                  title={operator.group}
-                  entries={operator.entries}
-                  className="flex-1"
-                />
-                <Arrow className="hidden @3xl:flex" />
-              </li>
-            ))}
-          </ul>
-          <Arrow className="@3xl:hidden" />
+      <div className="flex flex-col gap-2 @3xl:gap-0">
+        <ul
+          aria-label="Operators"
+          className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @3xl:grid-cols-5 @3xl:gap-0"
+        >
+          {drawing.operators.map((operator) => (
+            <li
+              key={operator.group}
+              className="relative flex min-w-0 flex-col @3xl:px-1.5 @3xl:pb-4"
+            >
+              <Entries
+                title={operator.group}
+                entries={operator.entries}
+                className="flex-1"
+              />
+              <span
+                aria-hidden
+                className="diagram-wire absolute bottom-0 left-1/2 hidden h-4 w-px @3xl:block"
+              />
+            </li>
+          ))}
+        </ul>
+        {/* The bar joining the operators, from the first box's middle to the
+            last's, and the line down from its middle to the process. */}
+        <div aria-hidden className="relative hidden h-3 @3xl:block">
+          <span className="diagram-wire absolute inset-x-[10%] top-0 h-px" />
+          <span className="diagram-wire absolute top-0 left-1/2 h-full w-px" />
         </div>
-        <Entries
-          title="Input operands"
-          entries={drawing.inputs}
-          className="@3xl:col-start-1 @3xl:row-start-2 @3xl:self-center"
-        />
-        <Arrow wide="right" className="@3xl:col-start-2 @3xl:row-start-2" />
-        <div className="flex min-h-24 items-center justify-center rounded-[var(--radius-control)] bg-foreground p-4 text-center text-background @3xl:col-start-3 @3xl:row-start-2">
-          <p className="text-base break-words">
-            <span className="sr-only">Transformation process: </span>
-            {drawing.process === "" ? EMPTY : drawing.process}
-          </p>
+        <Arrow className="@3xl:hidden" />
+        <div className="grid grid-cols-1 gap-2 @3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @3xl:gap-0">
+          <div className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:items-center @3xl:justify-end @3xl:gap-0">
+            <Entries
+              title="Inputs"
+              entries={drawing.inputs}
+              tags
+              className="@3xl:w-fit @3xl:max-w-[16rem] @3xl:min-w-[9rem]"
+            />
+            <Arrow className="@3xl:hidden" />
+            <span aria-hidden className="diagram-arrow hidden @3xl:block" />
+          </div>
+          <div className="flex flex-col items-stretch @3xl:items-center">
+            <span
+              aria-hidden
+              className="diagram-wire diagram-drop hidden min-h-3 w-px flex-1 @3xl:block"
+            />
+            <div
+              data-empty={empty || undefined}
+              className="diagram-process @3xl:max-w-[20rem]"
+            >
+              <p className="text-base break-words">
+                {empty ? (
+                  "Transformation process"
+                ) : (
+                  <>
+                    <span className="sr-only">Transformation process: </span>
+                    {drawing.process}
+                  </>
+                )}
+              </p>
+            </div>
+            <span aria-hidden className="hidden flex-1 @3xl:block" />
+          </div>
+          <div className="flex flex-col items-stretch gap-2 @3xl:flex-row @3xl:items-center @3xl:justify-start @3xl:gap-0">
+            <span aria-hidden className="diagram-arrow hidden @3xl:block" />
+            <Arrow className="@3xl:hidden" />
+            <Entries
+              title="Outputs"
+              entries={drawing.outputs}
+              tags
+              className="@3xl:w-fit @3xl:max-w-[16rem] @3xl:min-w-[9rem]"
+            />
+          </div>
         </div>
-        <Arrow wide="right" className="@3xl:col-start-4 @3xl:row-start-2" />
-        <Entries
-          title="Output operands"
-          entries={drawing.outputs}
-          className="@3xl:col-start-5 @3xl:row-start-2 @3xl:self-center"
-        />
       </div>
     </figure>
   )

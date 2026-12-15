@@ -341,7 +341,7 @@ describe("P3a.1 transformation process diagram", () => {
     ).toEqual(operatorGroups.map(([, label]) => label))
     expect(
       inputs.type === "table" && inputs.columns.map((each) => each.key)
-    ).toEqual(["type", "operand"])
+    ).toEqual(["operand", "type"])
     expect(
       outputs.type === "table" && outputs.columns.map((each) => each.key)
     ).toEqual(["operand", "type"])
@@ -355,8 +355,8 @@ describe("P3a.1 transformation process diagram", () => {
     expect(drawingOf(p3a1.fields, diagram(), ready())).toEqual({
       kind: "transformation",
       process: "Transform Fresh Meat into slices of Meat",
-      inputs: ["Fresh Meat (M)", "Electricity (E)"],
-      outputs: ["Sliced Meat (M)"],
+      inputs: ["Fresh Meat · M", "Electricity · E"],
+      outputs: ["Sliced Meat · M"],
       operators: [
         { group: "Human System", entries: ["Butcher", "Cleaner"] },
         { group: "Technical System", entries: ["Freezer", "Worktable"] },
@@ -387,7 +387,7 @@ describe("P3a.1 transformation process diagram", () => {
 
     expect(sections).toContainEqual({
       kind: "diagram",
-      title: "P3a — Establish the Transformation Process Diagram",
+      title: "Transformation Process Diagram",
       drawing: drawingOf(p3a1.fields, diagram(), ready()),
     })
   })

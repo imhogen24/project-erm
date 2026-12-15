@@ -86,7 +86,7 @@ export const p3a1 = defineTool({
       required: true,
       blankRowsIgnored: true,
       startsWithRow: true,
-      columns: [operandType, operand],
+      columns: [operand, operandType],
     },
     {
       key: "outputOperands",
@@ -95,11 +95,14 @@ export const p3a1 = defineTool({
       required: true,
       blankRowsIgnored: true,
       startsWithRow: true,
+      // Beside the inputs, as the diagram reads: in on the left, out on the
+      // right.
+      beside: true,
       columns: [operand, operandType],
     },
     {
       key: "diagram",
-      label: "P3a — Establish the Transformation Process Diagram",
+      label: "Transformation Process Diagram",
       type: "diagram",
       kind: "transformation",
       from: {

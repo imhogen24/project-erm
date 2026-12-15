@@ -248,8 +248,16 @@ export function FieldControl({
     case "select":
       return (
         <Select value={text} onValueChange={onChange}>
-          <SelectTrigger {...shared} className={inputClassName}>
-            <SelectValue placeholder={placeholder ?? "Choose an option"} />
+          <SelectTrigger
+            {...shared}
+            className={inputClassName}
+            title={cell.optionNames?.[text]}
+          >
+            {/* A pick of codes shows the code it holds, such as "M"; its
+                list names each in full, "Material (M)". */}
+            <SelectValue placeholder={placeholder ?? "Choose an option"}>
+              {cell.optionNames && text !== "" ? text : undefined}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {cell.options.map((option) => (

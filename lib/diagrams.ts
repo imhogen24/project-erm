@@ -6,7 +6,7 @@ import { picksOf } from "@/lib/multi-pick"
 import type { DiagramField, Field, FormValues } from "@/lib/tool-definition"
 
 // What a transformation diagram shows, such as P3a.1's: the process in the
-// middle, the operands going in and coming out, each as "Operand (Type)",
+// middle, the operands going in and coming out, each as "Operand · Type",
 // and each operator group with its entries. A group with no entries still
 // shows its heading.
 export type TransformationDrawing = {
@@ -49,7 +49,7 @@ const rows = z.array(z.record(z.string(), z.json())).catch([])
 
 type Row = z.output<typeof rows>[number]
 
-// "Fresh Meat (M)", or the operand alone when no type is picked. A row with
+// "Fresh Meat · M", or the operand alone when no type is picked. A row with
 // no operand is left out.
 function operandsOf(list: Row[]) {
   return list.flatMap((row) => {
@@ -60,7 +60,7 @@ function operandsOf(list: Row[]) {
       return []
     }
 
-    return [type === "" ? operand : `${operand} (${type})`]
+    return [type === "" ? operand : `${operand} · ${type}`]
   })
 }
 

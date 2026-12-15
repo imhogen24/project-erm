@@ -3330,6 +3330,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (name === ASSEMBLY_TREE_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
   if (
     topologyProjects.includes(name) ||
     organStructureProjects.includes(name)
@@ -3356,6 +3360,7 @@ function designLocked(name: string) {
     "P5b.1",
     "P5b.2",
     "P6.1",
+    "P6.2",
   ]
 
   const at = tested.findIndex(

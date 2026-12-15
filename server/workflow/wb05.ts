@@ -53,5 +53,6 @@ export const wb05: WorkbookMap = {
     { tool: "P5a.2", folder: "P5a", after: { all: ["P5a.1"] } },
     { tool: "P5a.3", folder: "P5a", after: { all: ["P5a.2"] } },
     { tool: "P5a.4", folder: "P5a", after: { all: ["P5a.3"] } },
+    { tool: "P5a.5", folder: "P5a", after: { all: ["P5a.4"] } },
   ],
 }

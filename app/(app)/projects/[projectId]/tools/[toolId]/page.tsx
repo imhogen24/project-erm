@@ -182,6 +182,10 @@ import {
   ELABORATE_CONSTRUCTIONAL_STRUCTURE,
   elaborateConstructionalStructureStart,
 } from "@/server/design/elaborate-constructional-structure"
+import {
+  PRELIMINARY_CONSTRUCTIONAL_LAYOUT,
+  preliminaryConstructionalLayoutStart,
+} from "@/server/design/preliminary-constructional-layout"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
@@ -511,6 +515,16 @@ async function startOf(
 
     case ELABORATE_CONSTRUCTIONAL_STRUCTURE: {
       const start = await elaborateConstructionalStructureStart(
+        getDatabase(),
+        projectId
+      )
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case PRELIMINARY_CONSTRUCTIONAL_LAYOUT: {
+      const start = await preliminaryConstructionalLayoutStart(
         getDatabase(),
         projectId
       )

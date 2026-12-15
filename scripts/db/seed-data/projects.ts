@@ -938,7 +938,7 @@ export const DEFINITIVE_LAYOUT_SUBMITTED_PROJECT = `P5b.1 Submitted (Tier 1)`
 
 const definitiveLayoutSubmitted = tier1Stage(
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
-  "active",
+  "completed",
   "2026-12-04T09:00:00Z",
   "Kumasi",
   client,
@@ -953,7 +953,7 @@ export const PART_SPECIFICATION_SUBMITTED_PROJECT = `P5b.2 Submitted (Tier 1)`
 
 const partSpecificationSubmitted = tier1Stage(
   PART_SPECIFICATION_SUBMITTED_PROJECT,
-  "active",
+  "completed",
   "2026-12-05T09:00:00Z",
   "Kumasi",
   client,
@@ -968,7 +968,7 @@ export const CAD_PART_LIST_SUBMITTED_PROJECT = `P6.1 Submitted (Tier 1)`
 
 const cadPartListSubmitted = tier1Stage(
   CAD_PART_LIST_SUBMITTED_PROJECT,
-  "active",
+  "completed",
   "2026-12-06T09:00:00Z",
   "Kumasi",
   client,

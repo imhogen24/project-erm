@@ -212,7 +212,15 @@ test("the client and the OM can open neither D2.13 nor the archive", async ({
     ]) {
       const result = await page.goto(path)
 
-      expect(result?.status()).toBe(404)
+      // The OM is on the project, so its tool says they may not open it;
+      // the client and the archive page are not found.
+      if (person === om && path.endsWith("/tools/D2.13")) {
+        await expect(
+          page.getByText("You don't have access to this tool")
+        ).toBeVisible()
+      } else {
+        expect(result?.status()).toBe(404)
+      }
     }
 
     await page.close()

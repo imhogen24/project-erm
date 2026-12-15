@@ -305,6 +305,7 @@ export function ConceptGrid({
                         value={cell.picture}
                         recordId={sourceRecordId ?? recordId}
                         readOnly={readOnly}
+                        inCell
                         onChange={(drawing) =>
                           onPictureChange(activeIndex, rowIndex, drawing)
                         }
@@ -406,6 +407,7 @@ export function ConceptGrid({
                             value={cell.picture}
                             recordId={sourceRecordId ?? recordId}
                             readOnly={readOnly}
+                            inCell
                             onChange={(drawing) =>
                               onPictureChange(conceptIndex, rowIndex, drawing)
                             }

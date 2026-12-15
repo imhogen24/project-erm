@@ -9,7 +9,7 @@ test("the form preview is not found in a production build", async ({
   const response = await page.goto("/dev/form-preview")
 
   expect(response?.status()).toBe(404)
-  await expect(page.getByText("This page could not be found.")).toBeVisible()
+  await expect(page.getByText("There is nothing at this address")).toBeVisible()
 })
 
 test("a production build does not hide the rest of the app", async ({

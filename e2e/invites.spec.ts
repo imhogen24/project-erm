@@ -188,7 +188,7 @@ test("an invite link that does not exist shows the not found page", async ({
 }) => {
   await page.goto("/invite/not-a-real-token")
 
-  await expect(page.getByText("This page could not be found.")).toBeVisible()
+  await expect(page.getByText("There is nothing at this address")).toBeVisible()
 })
 
 test("two different passwords show the mismatch message and send nothing", async ({

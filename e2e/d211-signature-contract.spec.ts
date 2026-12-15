@@ -244,9 +244,11 @@ test("the PM reads D2.11, and the OM cannot open it", async ({ browser }) => {
 
   await signIn(omPage, om.email)
 
-  const result = await omPage.goto(`/projects/${project.id}/tools/D2.11`)
+  await omPage.goto(`/projects/${project.id}/tools/D2.11`)
 
-  expect(result?.status()).toBe(404)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 })
 

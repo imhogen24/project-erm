@@ -904,7 +904,7 @@ const constructionalConceptSubmitted = tier1Stage(
 
 // A Tier 1 project whose P5a.4 the AE submitted, after P5a.3 locked: the HE
 // can review the elaborated constructional structure.
-export const CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT = `P5a.4 Submitted (Tier 1)`
+export const CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT = `${DEV_PROJECT}P5a.4 Submitted (Tier 1)`
 
 const constructionalStructureSubmitted = tier1Stage(
   CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
@@ -919,7 +919,7 @@ const constructionalStructureSubmitted = tier1Stage(
 
 // A Tier 1 project whose P5a.5 the AE submitted, after P5a.4 locked: the HE
 // can review the preliminary constructional layouts.
-export const PRELIMINARY_LAYOUT_SUBMITTED_PROJECT = `P5a.5 Submitted (Tier 1)`
+export const PRELIMINARY_LAYOUT_SUBMITTED_PROJECT = `${DEV_PROJECT}P5a.5 Submitted (Tier 1)`
 
 const preliminaryLayoutSubmitted = tier1Stage(
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
@@ -934,7 +934,7 @@ const preliminaryLayoutSubmitted = tier1Stage(
 
 // A Tier 1 project whose P5b.1 the AE submitted, after P5a.5 locked: the HE
 // can review the definitive constructional layouts.
-export const DEFINITIVE_LAYOUT_SUBMITTED_PROJECT = `P5b.1 Submitted (Tier 1)`
+export const DEFINITIVE_LAYOUT_SUBMITTED_PROJECT = `${DEV_PROJECT}P5b.1 Submitted (Tier 1)`
 
 const definitiveLayoutSubmitted = tier1Stage(
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
@@ -949,7 +949,7 @@ const definitiveLayoutSubmitted = tier1Stage(
 
 // A Tier 1 project whose P5b.2 the AE submitted, after P5b.1 locked: the HE
 // can review the part definitive specifications.
-export const PART_SPECIFICATION_SUBMITTED_PROJECT = `P5b.2 Submitted (Tier 1)`
+export const PART_SPECIFICATION_SUBMITTED_PROJECT = `${DEV_PROJECT}P5b.2 Submitted (Tier 1)`
 
 const partSpecificationSubmitted = tier1Stage(
   PART_SPECIFICATION_SUBMITTED_PROJECT,
@@ -964,7 +964,7 @@ const partSpecificationSubmitted = tier1Stage(
 
 // A Tier 1 project whose P6.1 the AE submitted, after P5b.2 locked: the HE
 // can review the CAD part list and master BOM.
-export const CAD_PART_LIST_SUBMITTED_PROJECT = `P6.1 Submitted (Tier 1)`
+export const CAD_PART_LIST_SUBMITTED_PROJECT = `${DEV_PROJECT}P6.1 Submitted (Tier 1)`
 
 const cadPartListSubmitted = tier1Stage(
   CAD_PART_LIST_SUBMITTED_PROJECT,

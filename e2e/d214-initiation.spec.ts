@@ -239,7 +239,16 @@ test("the client and the OM cannot open D2.14", async ({ browser }) => {
 
     const result = await page.goto(`/projects/${project.id}/tools/D2.14`)
 
-    expect(result?.status()).toBe(404)
+    // The OM is on the project, so the tool says they may not open it; a
+    // client is not shown that it exists.
+    if (person === om) {
+      await expect(
+        page.getByText("You don't have access to this tool")
+      ).toBeVisible()
+    } else {
+      expect(result?.status()).toBe(404)
+    }
+
     await page.close()
   }
 })

@@ -223,9 +223,10 @@ test("the OM cannot open D3.1, and the client reads it", async ({
   const omPage = await browser.newPage()
 
   await signIn(omPage, om.email)
-  expect(
-    (await omPage.goto(`/projects/${project.id}/tools/D3.1`))?.status()
-  ).toBe(404)
+  await omPage.goto(`/projects/${project.id}/tools/D3.1`)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 
   const clientPage = await open(browser, client.email, project.id)

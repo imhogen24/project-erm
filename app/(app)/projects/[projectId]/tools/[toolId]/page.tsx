@@ -25,6 +25,7 @@ import {
   type ChangedFile,
 } from "@/components/client-request-tables"
 import { RetryEmail } from "@/components/retry-email"
+import { ToolNoAccess } from "@/components/tool-no-access"
 import { ToolSheet } from "@/components/tool-sheet"
 import { TriageScreen } from "@/components/triage-screen"
 import { clientFilesPayload } from "@/lib/client-files"
@@ -726,10 +727,11 @@ export default async function Page({
       cycle
     )
   } catch (error) {
-    if (
-      error instanceof PermissionDeniedError ||
-      error instanceof UnknownToolError
-    ) {
+    if (error instanceof PermissionDeniedError) {
+      return noAccess(session.user, projectId, toolId)
+    }
+
+    if (error instanceof UnknownToolError) {
       notFound()
     }
 
@@ -1389,10 +1391,16 @@ export default async function Page({
   // The writer's button once the record is out of their hands. The server
   // decides who sees it: Withdraw only for whoever submitted it, while it
   // waits for approval; Request a change for a writer once it is locked.
+  // Keyed: it is handed down into the sheet's row of buttons, a list.
   const writerAction = !view.record ? undefined : view.can.withdraw ? (
-    <WithdrawRecord recordId={view.record.id} withdraw={withdrawRecordAction} />
+    <WithdrawRecord
+      key="withdraw"
+      recordId={view.record.id}
+      withdraw={withdrawRecordAction}
+    />
   ) : view.can.requestChange ? (
     <RequestChange
+      key="request-change"
       recordId={view.record.id}
       request={requestChangeAction}
       inSheet
@@ -1845,5 +1853,47 @@ export default async function Page({
         </main>
       </div>
     </>
+  )
+}
+
+// A tool the person's roles may not open, on a project they are on, says so
+// with the side tree (it is listed there, greyed out). Anything else, a
+// project they are not on or a client's staff tool, is not found.
+async function noAccess(
+  user: { id: string; name: string },
+  projectId: string,
+  toolId: string
+) {
+  let overview
+
+  try {
+    overview = await getProjectOverview(
+      getDatabase(),
+      user.id,
+      projectId,
+      registeredTools
+    )
+  } catch (error) {
+    if (error instanceof PermissionDeniedError) {
+      notFound()
+    }
+
+    throw error
+  }
+
+  const shut = overview.noAccess.find((each) => each.toolId === toolId)
+
+  if (!shut) {
+    notFound()
+  }
+
+  return (
+    <ToolNoAccess
+      name={user.name}
+      canInvite={await isItAdmin(user.id)}
+      project={projectNav(overview)}
+      toolId={shut.toolId}
+      toolName={shut.name}
+    />
   )
 }

@@ -259,7 +259,7 @@ export function FieldControl({
                 disabled={cell.systemOptions?.includes(option)}
                 {...unpickWhen(option === text, () => onChange(""))}
               >
-                {option}
+                {cell.optionNames?.[option] ?? option}
               </SelectItem>
             ))}
           </SelectContent>

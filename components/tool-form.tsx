@@ -25,6 +25,7 @@ import {
   DataTable,
   TableBox,
 } from "@/components/sheet-table"
+import { PdfPreviewField } from "@/components/pdf-preview-field"
 import { TableEditor } from "@/components/table-editor"
 import {
   Field,
@@ -58,6 +59,8 @@ import {
   rowFollowersOf,
 } from "@/lib/follow-dates"
 import { startingFixedRows } from "@/lib/fixed-rows"
+import { headingOf } from "@/lib/headings"
+import { cn } from "@/lib/utils"
 import {
   amountOf,
   computedCells,
@@ -124,8 +127,8 @@ type Section =
   | { kind: "group"; field: ToolField }
   | { kind: "pair"; fields: [ToolField, ToolField] }
 
-// A question and its answer: the answer gets the room.
-const rowWidths = widthsOf(["text", "long"])
+// Single fields that take a whole line of the details box.
+const wholeLine = ["longText", "pdfPreview", "signature", "file", "fileLink"]
 
 // A PDF preview is a row of its box, as one appendix among others. A
 // signature in a section is a row of that section, so the section stays one
@@ -983,7 +986,10 @@ export function ToolForm({
   }
 
   function group(field: ToolField) {
-    const title = field.required ? `${field.label} *` : field.label
+    const title = field.required
+      ? `${headingOf(field.label)} *`
+      : headingOf(field.label)
+
     const message = messages.get(field.key)
 
     // A diagram is drawn from what is typed, as it is typed.
@@ -1245,75 +1251,112 @@ export function ToolForm({
   }
 
   function rows(fields: ToolField[], first: boolean, title?: string) {
-    const heading = title ?? (first ? "Details" : "More details")
     const only = fields.length === 1 ? fields[0] : undefined
+
+    // A box of one long text with no section of its own, such as Review
+    // Comments, is titled with its label.
+    const heading = headingOf(
+      title ??
+        (only?.type === "longText"
+          ? only.label
+          : first
+            ? "Details"
+            : "More details")
+    )
 
     if (fields.every((field) => field.inRow)) {
       return rowGrid(fields, heading)
     }
 
-    // A box that holds one long text, such as an email, is the text alone,
-    // across the whole box.
-    if (only?.type === "longText" && title) {
+    // A box that holds one long text, such as an email or Review Comments,
+    // is the text alone, across the whole box. Empty and not this person's
+    // to write, it says so.
+    if (only?.type === "longText") {
+      // What the app fills in counts too, before it is saved.
+      const empty =
+        shut(only.key) &&
+        !(liveText.parse(live[only.key]) ?? textOf(values[only.key]))?.trim()
+
       return (
         <TableBox title={heading}>
-          <fieldset
-            disabled={shut(only.key)}
-            data-final={shut(only.key)}
-            className="min-w-0 border-0 p-4"
-          >
-            <FieldLabel htmlFor={only.key} className="sr-only">
-              {only.label}
-            </FieldLabel>
-            {input(only, "min-h-80")}
-          </fieldset>
+          {empty ? (
+            <p className="fixed-cell p-4 text-sm">
+              No {only.label.toLowerCase()} yet
+            </p>
+          ) : (
+            <fieldset
+              disabled={shut(only.key)}
+              data-final={shut(only.key)}
+              className="min-w-0 border-0 p-4"
+            >
+              <FieldLabel htmlFor={only.key} className="sr-only">
+                {only.label}
+              </FieldLabel>
+              {input(only, title ? "min-h-80" : undefined)}
+            </fieldset>
+          )}
         </TableBox>
       )
     }
 
+    // Reference documents: a list of names, each opening its PDF.
+    if (fields.every((field) => field.type === "pdfPreview")) {
+      return (
+        <TableBox title={heading}>
+          <ul className="flex flex-col gap-1 p-2">
+            {fields.map((field) => (
+              <li key={field.key}>
+                <PdfPreviewField field={field} id={field.key} asName />
+              </li>
+            ))}
+          </ul>
+        </TableBox>
+      )
+    }
+
+    // Single fields: each its label over its answer, two to a line once the
+    // form is wide enough; a long text, a document or a signature takes the
+    // whole line.
     return (
       <TableBox title={heading}>
-        <DataTable
-          label={heading}
-          columns={["Field", "Answer"]}
-          widths={rowWidths}
-        >
+        <div className="grid gap-x-6 gap-y-5 p-4 @3xl:grid-cols-2">
           {fields.map((field) => (
-            <DataRow key={field.key}>
-              <DataCell label="">
-                <FieldLabel htmlFor={field.key} className="text-sm">
-                  {field.label}
-                  {field.required && <span aria-hidden> *</span>}
-                </FieldLabel>
-              </DataCell>
-              <DataCell label="">
-                {/* A PDF preview opens, and a signature is given, on a
-                    locked record too. */}
-                <fieldset
-                  disabled={
-                    shut(field.key) && !actsWhenLocked.includes(field.type)
-                  }
-                  data-final={shut(field.key)}
-                  className="min-w-0 border-0 p-0"
-                >
-                  {field.type === "signature" ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      {input(field)}
-                      {signButton(field)}
-                    </div>
-                  ) : (
-                    input(field)
-                  )}
-                </fieldset>
-              </DataCell>
-            </DataRow>
+            // A PDF preview opens, and a signature is given, on a locked
+            // record too.
+            <fieldset
+              key={field.key}
+              disabled={shut(field.key) && !actsWhenLocked.includes(field.type)}
+              data-final={shut(field.key)}
+              className={cn(
+                "flex min-w-0 flex-col gap-2 border-0 p-0",
+                wholeLine.includes(field.type) && "@3xl:col-span-2"
+              )}
+            >
+              <FieldLabel htmlFor={field.key} className="text-sm">
+                {field.label}
+                {field.required && <span aria-hidden> *</span>}
+              </FieldLabel>
+              {field.type === "signature" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {input(field)}
+                  {signButton(field)}
+                </div>
+              ) : (
+                input(field)
+              )}
+            </fieldset>
           ))}
-        </DataTable>
+        </div>
       </TableBox>
     )
   }
 
-  const sections = sectionsOf(shownFields(tool, typed))
+  // A key printed only in the PDF (`pdfOnly`) is left off the screen.
+  const sections = sectionsOf(
+    shownFields(tool, typed).filter(
+      (field) => !(field.type === "instruction" && field.pdfOnly)
+    )
+  )
 
   function drawn(section: Section) {
     const index = sections.indexOf(section)
@@ -1359,7 +1402,7 @@ export function ToolForm({
               id={`part-${block.part.key}`}
               className="border-b border-foreground/20 pb-2 text-lg font-medium"
             >
-              {block.part.title}
+              {headingOf(block.part.title)}
             </h2>
             {block.sections.map(drawn)}
           </section>

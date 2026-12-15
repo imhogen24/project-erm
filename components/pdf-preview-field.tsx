@@ -44,17 +44,31 @@ type Props = {
   // What the button says in place of View, such as a picked requirement's
   // ID, SR-005, which opens the tool it came from.
   text?: string
+  // Drawn as the document's name, in a list of reference documents, in
+  // place of a View button.
+  asName?: boolean
 }
 
 // One size for every View button, a table cell's or a field's: a small
 // button, so a row of them reads as a column of links rather than fields.
 const viewButton = "h-9 gap-2 px-3 text-sm"
 
+// A document in a list: its name, which opens it.
+const nameButton =
+  "h-auto min-h-9 w-full justify-start gap-2 px-2 py-1.5 text-left text-sm font-normal whitespace-normal"
+
 // View opens the PDF in a panel from the right, like the client request: half
 // the screen on a wide one, all of it on a phone. A phone's browser may show
 // only the first page of a PDF in a page, so Open shows it whole in a new tab.
-export function PdfPreviewField({ field, id, text = "View" }: Props) {
+export function PdfPreviewField({
+  field,
+  id,
+  text = "View",
+  asName = false,
+}: Props) {
   const state = useContext(Previews)[field.key]
+  const look = asName ? nameButton : viewButton
+  const shown = asName ? field.label : text
 
   // Nothing to show: View stays where it always is, disabled, and says why
   // only to a screen reader and on hover, so a column of View buttons lines up
@@ -63,17 +77,20 @@ export function PdfPreviewField({ field, id, text = "View" }: Props) {
     const note = previewNotes[state?.status ?? "notStarted"]
 
     return (
-      <div className="flex shrink-0 items-center" title={note}>
+      <div
+        className={asName ? "flex min-w-0" : "flex shrink-0 items-center"}
+        title={note}
+      >
         <Button
           id={id}
-          variant="outline"
-          className={viewButton}
+          variant={asName ? "ghost" : "outline"}
+          className={look}
           aria-label={`View ${field.label}`}
           aria-describedby={`${id}-note`}
           disabled
         >
-          <FileTextIcon aria-hidden className="size-4" />
-          {text}
+          <FileTextIcon aria-hidden className="size-4 shrink-0" />
+          {shown}
         </Button>
         <span id={`${id}-note`} className="sr-only">
           {note}
@@ -85,17 +102,17 @@ export function PdfPreviewField({ field, id, text = "View" }: Props) {
   const download = `${state.href}?download=1`
 
   return (
-    <div className="flex shrink-0 items-center">
+    <div className={asName ? "flex min-w-0" : "flex shrink-0 items-center"}>
       <Sheet>
         <SheetTrigger asChild>
           <Button
             id={id}
-            variant="outline"
-            className={viewButton}
+            variant={asName ? "ghost" : "outline"}
+            className={look}
             aria-label={`View ${field.label}`}
           >
-            <FileTextIcon aria-hidden className="size-4" />
-            {text}
+            <FileTextIcon aria-hidden className="size-4 shrink-0" />
+            {shown}
           </Button>
         </SheetTrigger>
         <SheetContent

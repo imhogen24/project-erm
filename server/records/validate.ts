@@ -669,6 +669,19 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   const afterOf = (column: ListColumn) =>
     table.columns.find((other) => other.key === column.labelAfter)
 
+  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- parsed inside
+  const named = (row: unknown, index: number, message: string) => {
+    const rule = table.rowName
+
+    if (!rule) return message
+
+    const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
+    const value = z.string().catch("").parse(rec[rule.column]).trim()
+    const name = value === "" ? `${rule.fallback} ${index + 1}` : value
+
+    return `${name}: ${message}`
+  }
+
   return countedRows(table, value).flatMap(({ row, index }) => [
     ...lists.flatMap((column) =>
       unmetListCell(
@@ -681,7 +694,7 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         field: table.key,
         row: index,
         column: column.key,
-        message,
+        message: named(row, index, message),
       }))
     ),
     ...ordered
@@ -695,7 +708,11 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         field: table.key,
         row: index,
         column: column.key,
-        message: `Must be on or after the ${labelOf(column.notBefore!)}`,
+        message: named(
+          row,
+          index,
+          `Must be on or after the ${labelOf(column.notBefore!)}`
+        ),
       })),
     ...required
       .filter(() => !optional.includes(String(row[first])))
@@ -704,7 +721,11 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         field: table.key,
         row: index,
         column: column.key,
-        message: column.type === "drawing" ? emptyDrawing : "Required",
+        message: named(
+          row,
+          index,
+          column.type === "drawing" ? emptyDrawing : "Required"
+        ),
       })),
     ...answered
       .filter(

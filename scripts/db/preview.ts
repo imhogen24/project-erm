@@ -39,6 +39,7 @@ import {
   CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
+  PART_SPECIFICATION_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -724,6 +725,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P5b.1`,
     expect: `On ${DEFINITIVE_LAYOUT_SUBMITTED_PROJECT}, the AE submitted P5b.1 with the four P5a.5 groups, each with a Definitive Constructional Structure (3D Sketches and parts decomposition for CAD Modelling) canvas that opens full screen to zoom and pan only. The HE writes Review Notes and sees Approve and Send back: Approve locks P5b.1, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD and CR can read it; the client and everyone else cannot see it. Download the PDF: each group with its canvas, then the Review Notes.`,
+  },
+  {
+    screen: "P5b.2 Part Definitive Specification, as the AE (RDP-266)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P5b.2`,
+    expect: `On ${testProjectName("Tier_1", "P5b.2")}, where P5b.1 is locked, WB05 lists P5b.2 in the P5b folder, open for the AE. It starts with one empty part block with one empty failure mode row (SN 1). The AE can fill the part fields, draw the part sketch, add/delete failure modes (delete asks first, SNs renumber), and add/delete part blocks (delete asks first). Each block is headed by its CAD File Name, or "Part N" until typed. Submit with a missing required field, missing sketch, or no failure mode is refused, naming the part. CAD Project Name and Tolerance Notes can be left empty. The HE's Review Notes stay greyed out for the AE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P5b.2 Part Definitive Specification, as the HE (RDP-266)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P5b.2`,
+    expect: `On ${PART_SPECIFICATION_SUBMITTED_PROJECT}, the AE submitted P5b.2 with three parts (Base Frame MS-FR-001, Worktable MS-WT-001, Guide Rails MS-GR-001), each with fields, a part sketch canvas that opens full screen to zoom and pan only, and numbered failure modes. The HE writes Review Notes and sees Approve and Send back: Approve locks P5b.2, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD and CR can read it; the client and everyone else cannot see it. Download the PDF: each part with its fields, sketch and failure modes, then the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

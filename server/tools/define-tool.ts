@@ -813,6 +813,16 @@ const table = z
     startsWithRow: z.union([z.boolean(), z.number().int().min(1)]).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
+    // Name each row from a column's value, falling back to "Prefix N" when
+    // empty (used for block headings and submit error messages).
+    rowName: z
+      .strictObject({
+        column: fieldKey,
+        fallback: z.string().min(1),
+      })
+      .optional(),
+    // Show each row as a labeled block instead of a grid row.
+    layout: z.enum(["table", "blocks"]).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),

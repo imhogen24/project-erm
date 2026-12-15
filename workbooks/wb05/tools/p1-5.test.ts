@@ -49,6 +49,7 @@ import { p5a2 } from "./p5a-2"
 import { p5a3 } from "./p5a-3"
 import { p5a4 } from "./p5a-4"
 import { p5a5 } from "./p5a-5"
+import { p5b1 } from "./p5b-1"
 
 const database = createTestDatabase()
 
@@ -104,6 +105,10 @@ tools.registerTool(p5a4)
 
 if (!tools.getTool(p5a5.id)) {
   tools.registerTool(p5a5)
+}
+
+if (!tools.getTool(p5b1.id)) {
+  tools.registerTool(p5b1)
 }
 
 const before = {

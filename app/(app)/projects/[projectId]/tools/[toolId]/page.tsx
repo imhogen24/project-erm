@@ -186,6 +186,10 @@ import {
   PRELIMINARY_CONSTRUCTIONAL_LAYOUT,
   preliminaryConstructionalLayoutStart,
 } from "@/server/design/preliminary-constructional-layout"
+import {
+  DEFINITIVE_CONSTRUCTIONAL_LAYOUT,
+  definitiveConstructionalLayoutStart,
+} from "@/server/design/definitive-constructional-layout"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
@@ -525,6 +529,16 @@ async function startOf(
 
     case PRELIMINARY_CONSTRUCTIONAL_LAYOUT: {
       const start = await preliminaryConstructionalLayoutStart(
+        getDatabase(),
+        projectId
+      )
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case DEFINITIVE_CONSTRUCTIONAL_LAYOUT: {
+      const start = await definitiveConstructionalLayoutStart(
         getDatabase(),
         projectId
       )

@@ -40,6 +40,7 @@ import {
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
   PART_SPECIFICATION_SUBMITTED_PROJECT,
+  CAD_PART_LIST_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -737,6 +738,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P5b.2`,
     expect: `On ${PART_SPECIFICATION_SUBMITTED_PROJECT}, the AE submitted P5b.2 with three parts (Base Frame MS-FR-001, Worktable MS-WT-001, Guide Rails MS-GR-001), each with fields, a part sketch canvas that opens full screen to zoom and pan only, and numbered failure modes. The HE writes Review Notes and sees Approve and Send back: Approve locks P5b.2, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD and CR can read it; the client and everyone else cannot see it. Download the PDF: each part with its fields, sketch and failure modes, then the Review Notes.`,
+  },
+  {
+    screen: "P6.1 CAD Part List & Master BOM, as the AE (RDP-267)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P6.1`,
+    expect: `On ${testProjectName("Tier_1", "P6.1")}, where P5b.2 is locked, WB05 lists P6.1 open for the AE (loose in WB05, after P5b). The table starts with one row. The AE fills SN (auto), PART NAME, BELONGING SUB-ASSEMBLY (select from P5b.1 groups), SUB-ASSEMBLY LEVEL (Level 0-4), and optional Revision/Comments, and can add/delete rows (delete asks first). Submit with missing required fields is refused, naming the SN/row. The HE's Review Notes stay greyed out for the AE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P6.1 CAD Part List & Master BOM, as the HE (RDP-267)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P6.1`,
+    expect: `On ${CAD_PART_LIST_SUBMITTED_PROJECT}, the AE submitted P6.1 with 22 parts across the four P5b.1 sub-assemblies (levels 0-4). The HE writes Review Notes and sees Approve and Send back: Approve locks P6.1, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD, QA and CR can read it; the client and everyone else cannot see it. Download the PDF: the parts table, then the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

@@ -962,6 +962,21 @@ const partSpecificationSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P6.1 the AE submitted, after P5b.2 locked: the HE
+// can review the CAD part list and master BOM.
+export const CAD_PART_LIST_SUBMITTED_PROJECT = `P6.1 Submitted (Tier 1)`
+
+const cadPartListSubmitted = tier1Stage(
+  CAD_PART_LIST_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-06T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1020,6 +1035,7 @@ export const projects: readonly SeedProject[] = [
   preliminaryLayoutSubmitted,
   definitiveLayoutSubmitted,
   partSpecificationSubmitted,
+  cadPartListSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

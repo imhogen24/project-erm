@@ -160,7 +160,7 @@ test("a person on another project never reaches the page or the button", async (
   await signIn(page, other.email)
   await page.goto(`/projects/${project.id}`)
 
-  await expect(page.getByText("This page could not be found.")).toBeVisible()
+  await expect(page.getByText("There is nothing at this address")).toBeVisible()
   await expect(page.getByRole("button", { name: BUTTON })).toHaveCount(0)
 })
 

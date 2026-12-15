@@ -273,9 +273,11 @@ test("the client reads 2.0 without IMHOGEN's limit; the PM, HE and CR read all o
 
   await signIn(omPage, om.email)
 
-  const result = await omPage.goto(`/projects/${project.id}/tools/D2.9`)
+  await omPage.goto(`/projects/${project.id}/tools/D2.9`)
 
-  expect(result?.status()).toBe(404)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 })
 

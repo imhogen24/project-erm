@@ -12,7 +12,7 @@ import {
   tag,
 } from "./support/data"
 
-const NOT_FOUND = "This page could not be found."
+const NOT_FOUND = "There is nothing at this address"
 
 // The overview row of one tool. The id must match whole, or "D1.1" would also
 // find D1.10 to D1.16.

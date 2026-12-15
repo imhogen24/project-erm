@@ -221,9 +221,11 @@ test("the PM, CA and CR read D2.4, and the OM cannot open it", async ({
 
   await signIn(omPage, om.email)
 
-  const response = await omPage.goto(`/projects/${project.id}/tools/D2.4`)
+  await omPage.goto(`/projects/${project.id}/tools/D2.4`)
 
-  expect(response?.status()).toBe(404)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 })
 

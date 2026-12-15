@@ -13,7 +13,7 @@ import {
   tag,
 } from "./support/data"
 
-const NOT_FOUND = "This page could not be found."
+const NOT_FOUND = "There is nothing at this address"
 
 const STALE = "Someone else saved this record. Reload to see their changes."
 
@@ -118,7 +118,7 @@ test("a tool row on the overview opens its page, with its name and state", async
   await expect(page.getByText("Not started", { exact: true })).toBeVisible()
 })
 
-test("a person who may not read the tool, or is not on the project, sees not found", async ({
+test("a person who may not read the tool is told so, and one not on the project sees not found", async ({
   page,
 }) => {
   const { project } = await setUp()
@@ -128,7 +128,12 @@ test("a person who may not read the tool, or is not on the project, sees not fou
   await giveRoles(finance.id, project.id, ["FO"])
 
   await open(page, finance.email, project.id)
-  await expect(page.getByText(NOT_FOUND)).toBeVisible()
+  await expect(
+    page.getByText("You don't have access to this tool")
+  ).toBeVisible()
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Back to the project" })
+  ).toHaveAttribute("href", `/projects/${project.id}`)
 
   await page.context().clearCookies()
   await open(page, stranger.email, project.id)

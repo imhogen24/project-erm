@@ -6,6 +6,14 @@ const references = "Reference documents"
 // Information and Living Thing, each by its letter.
 export const operandTypes = ["M", "E", "I", "L"]
 
+// Each letter in full, as the pick list shows it.
+const operandNames = {
+  M: "Material (M)",
+  E: "Energy (E)",
+  I: "Information (I)",
+  L: "Living Thing (L)",
+}
+
 // The five operator groups, as the sheet heads them.
 export const operatorGroups: [string, string][] = [
   ["humanSystem", "Human System"],
@@ -21,6 +29,7 @@ const operandType = {
   type: "select",
   required: true,
   options: operandTypes,
+  optionNames: operandNames,
 } as const
 
 const operand = {
@@ -48,6 +57,7 @@ export const p3a1 = defineTool({
       type: "instruction",
       content:
         "1. Material - M, 2. Energy - E, 3. Information - I, 4. Living Thing - L",
+      pdfOnly: true,
     },
     {
       key: "operators",

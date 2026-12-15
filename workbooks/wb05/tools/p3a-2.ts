@@ -43,6 +43,7 @@ export const p3a2 = defineTool({
       content: operatorCodes
         .map(([code, name], index) => `${index + 1}. ${name} - ${code}`)
         .join(", "),
+      pdfOnly: true,
       section: "P3a — Establish the Transformation Process Diagram",
     },
     {
@@ -64,6 +65,9 @@ export const p3a2 = defineTool({
           required: true,
           multiple: true,
           options: operatorCodes.map(([code]) => code),
+          optionNames: Object.fromEntries(
+            operatorCodes.map(([code, name]) => [code, `${name} (${code})`])
+          ),
         },
         {
           key: "action",

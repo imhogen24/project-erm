@@ -12,6 +12,8 @@ import { LeaveGuard } from "@/components/leave-guard"
 import { ActionButton, SheetActions } from "@/components/sheet-actions"
 import {
   DataCell,
+  FieldGrid,
+  FieldItem,
   DataRow,
   DataTable,
   TableBox,
@@ -92,8 +94,6 @@ type Details = {
 const editWidths = widthsOf(["serial", "text", "standard", "text", "action"])
 
 const sentWidths = widthsOf(["serial", "standard", "text", "standard", "long"])
-
-const detailWidths = widthsOf(["text", "long"])
 
 const STALE = "Someone else saved this record. Reload to see their changes."
 
@@ -478,160 +478,119 @@ export function MeetingProposalScreen({
         </p>
       </TableBox>
       <TableBox title="4.0 Final meeting confirmation">
-        <DataTable
-          label="Final meeting confirmation"
-          columns={["Field", "Answer"]}
-          widths={detailWidths}
-        >
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Agreed Date</span>
-            </DataCell>
-            <DataCell label="Answer">
-              <span className="text-sm tabular-nums">
-                {saved.agreedDate ? sheetDate(saved.agreedDate) : "-"}
-              </span>
-            </DataCell>
-          </DataRow>
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Agreed Time</span>
-            </DataCell>
-            <DataCell label="Answer">
-              <span className="text-sm tabular-nums">
-                {agreed && saved.agreedTimeZone
-                  ? slotTime({
-                      date: saved.agreedDate ?? "",
-                      time: saved.agreedTime ?? "",
-                      timeZone: saved.agreedTimeZone,
-                    })
-                  : "-"}
-              </span>
-            </DataCell>
-          </DataRow>
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">
-                Meeting Platform/Location
-              </span>
-            </DataCell>
-            <DataCell label="Answer">
-              {locked ? (
-                <span className="text-sm">{details.platform || "-"}</span>
-              ) : (
-                <Select
-                  value={details.platform}
-                  onValueChange={(platform) => setDetail({ platform })}
-                >
-                  <SelectTrigger
-                    aria-label="Meeting Platform/Location"
-                    className="h-12 w-full bg-background"
-                  >
-                    <SelectValue placeholder="Choose" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {meetingPlatforms.map((platform) => (
-                      <SelectItem key={platform} value={platform}>
-                        {platform}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </DataCell>
-          </DataRow>
-          {details.platform !== IN_PERSON && (
-            <DataRow>
-              <DataCell label="Field">
-                <span className="text-sm font-medium">Direct Meeting Link</span>
-              </DataCell>
-              <DataCell label="Answer">
-                {locked ? (
-                  details.meetingLink ? (
-                    <a
-                      href={details.meetingLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm break-all underline underline-offset-4"
-                    >
-                      {details.meetingLink}
-                    </a>
-                  ) : (
-                    <span className="text-sm">-</span>
-                  )
-                ) : (
-                  <Input
-                    type="url"
-                    aria-label="Direct Meeting Link"
-                    placeholder="https://"
-                    value={details.meetingLink}
-                    className="h-12 bg-background"
-                    onChange={(event) =>
-                      setDetail({ meetingLink: event.target.value })
-                    }
-                  />
-                )}
-              </DataCell>
-            </DataRow>
-          )}
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Calendar Invite Sent?</span>
-            </DataCell>
-            <DataCell label="Answer">
-              <SegmentedChoice
-                label="Calendar Invite Sent?"
-                value={
-                  details.calendarInviteSent === undefined
-                    ? ""
-                    : details.calendarInviteSent
-                      ? "Yes"
-                      : "No"
-                }
-                choices={[
-                  { value: "Yes", tone: "good" },
-                  { value: "No", tone: "bad" },
-                ]}
-                disabled={locked}
-                onChange={(value) =>
-                  setDetail({
-                    calendarInviteSent:
-                      value === "" ? undefined : value === "Yes",
+        <FieldGrid>
+          <FieldItem label="Agreed Date">
+            <span className="text-sm tabular-nums">
+              {saved.agreedDate ? sheetDate(saved.agreedDate) : "-"}
+            </span>
+          </FieldItem>
+          <FieldItem label="Agreed Time">
+            <span className="text-sm tabular-nums">
+              {agreed && saved.agreedTimeZone
+                ? slotTime({
+                    date: saved.agreedDate ?? "",
+                    time: saved.agreedTime ?? "",
+                    timeZone: saved.agreedTimeZone,
                   })
-                }
-              />
-            </DataCell>
-          </DataRow>
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Client Confirmed?</span>
-            </DataCell>
-            <DataCell label="Answer">
-              <span className="text-sm">
-                {saved.clientConfirmed ? "Yes" : "No"}
-              </span>
-            </DataCell>
-          </DataRow>
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Note</span>
-            </DataCell>
-            <DataCell label="Answer">
+                : "-"}
+            </span>
+          </FieldItem>
+          <FieldItem label="Meeting Platform/Location">
+            {locked ? (
+              <span className="text-sm">{details.platform || "-"}</span>
+            ) : (
+              <Select
+                value={details.platform}
+                onValueChange={(platform) => setDetail({ platform })}
+              >
+                <SelectTrigger
+                  aria-label="Meeting Platform/Location"
+                  className="h-12 w-full bg-background"
+                >
+                  <SelectValue placeholder="Choose" />
+                </SelectTrigger>
+                <SelectContent>
+                  {meetingPlatforms.map((platform) => (
+                    <SelectItem key={platform} value={platform}>
+                      {platform}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </FieldItem>
+          {details.platform !== IN_PERSON && (
+            <FieldItem label="Direct Meeting Link">
               {locked ? (
-                <span className="text-sm break-words whitespace-pre-line">
-                  {details.note || "-"}
-                </span>
+                details.meetingLink ? (
+                  <a
+                    href={details.meetingLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm break-all underline underline-offset-4"
+                  >
+                    {details.meetingLink}
+                  </a>
+                ) : (
+                  <span className="text-sm">-</span>
+                )
               ) : (
-                <Textarea
-                  aria-label="Note"
-                  value={details.note}
-                  className="min-h-16 bg-background"
-                  onChange={(event) => setDetail({ note: event.target.value })}
+                <Input
+                  type="url"
+                  aria-label="Direct Meeting Link"
+                  placeholder="https://"
+                  value={details.meetingLink}
+                  className="h-12 bg-background"
+                  onChange={(event) =>
+                    setDetail({ meetingLink: event.target.value })
+                  }
                 />
               )}
-            </DataCell>
-          </DataRow>
-        </DataTable>
+            </FieldItem>
+          )}
+          <FieldItem label="Calendar Invite Sent?">
+            <SegmentedChoice
+              label="Calendar Invite Sent?"
+              value={
+                details.calendarInviteSent === undefined
+                  ? ""
+                  : details.calendarInviteSent
+                    ? "Yes"
+                    : "No"
+              }
+              choices={[
+                { value: "Yes", tone: "good" },
+                { value: "No", tone: "bad" },
+              ]}
+              disabled={locked}
+              onChange={(value) =>
+                setDetail({
+                  calendarInviteSent:
+                    value === "" ? undefined : value === "Yes",
+                })
+              }
+            />
+          </FieldItem>
+          <FieldItem label="Client Confirmed?">
+            <span className="text-sm">
+              {saved.clientConfirmed ? "Yes" : "No"}
+            </span>
+          </FieldItem>
+          <FieldItem label="Note">
+            {locked ? (
+              <span className="text-sm break-words whitespace-pre-line">
+                {details.note || "-"}
+              </span>
+            ) : (
+              <Textarea
+                aria-label="Note"
+                value={details.note}
+                className="min-h-16 bg-background"
+                onChange={(event) => setDetail({ note: event.target.value })}
+              />
+            )}
+          </FieldItem>
+        </FieldGrid>
       </TableBox>
       {(canWrite || footLine) && (
         <SheetActions message={footLine}>

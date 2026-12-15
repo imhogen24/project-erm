@@ -72,12 +72,12 @@ export function MultiPickCell({
               ? column.options.find((each) => idOfOption(each) === pick)
               : undefined
 
-            const label = option ?? pick
+            const label = option ?? column.optionNames?.[pick] ?? pick
 
             // The cell shows the ID alone, such as ER-001, so it stays in
             // its column; the whole option shows on hover.
             return (
-              <li key={pick} title={described ? label : undefined}>
+              <li key={pick} title={label === pick ? undefined : label}>
                 {described ? (
                   <PdfPreviewField
                     id={`${id}-${pick}`}
@@ -129,10 +129,12 @@ export function MultiPickCell({
                     <Checkbox
                       checked={picks.includes(valueOf(option))}
                       onCheckedChange={(on) => toggle(option, on === true)}
-                      aria-label={option}
+                      aria-label={column.optionNames?.[option] ?? option}
                       className="mt-0.5"
                     />
-                    <span className="text-sm">{option}</span>
+                    <span className="text-sm">
+                      {column.optionNames?.[option] ?? option}
+                    </span>
                   </label>
                 ))}
               </div>

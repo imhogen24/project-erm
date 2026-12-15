@@ -657,7 +657,19 @@
      the answers below it. */
   /* A tool table wider than its box scrolls sideways in it (TableEditor),
      with a thin scrollbar that shows there is more. */
+  /* Positioned, so text kept for screen readers (.sr-only) in its cells is
+     held inside the box: otherwise it escapes and the whole page scrolls
+     sideways. */
+  /* An empty canvas in a cell: the frame its picture will fill, as tall as
+     a saved thumbnail (DrawingField's inCell). */
+  .drawing-empty {
+    height: 8rem;
+    border-radius: var(--radius-control);
+    background: var(--surface-inset);
+  }
+
   .table-scroll {
+    position: relative;
     scrollbar-width: thin;
     scrollbar-color: var(--muted-foreground) transparent;
   }
@@ -1254,7 +1266,8 @@
      clear line, stronger than the paper's so the parts stand out from it. */
   --rule: color-mix(in oklab, var(--foreground) 30%, var(--muted));
   /* How far the sidebar and the page sit from the top and bottom of the
-     screen: a whole square on small screens, one small square on wide ones. */
+     screen: a whole square from 640px, one small square on a phone (under
+     the top bar) and on wide screens. */
   --inset: var(--cell);
   /* Rules on the sheet read as drawn lines, not faint dividers. */
   --border: color-mix(in oklab, var(--foreground) 22%, transparent);
@@ -1375,6 +1388,12 @@
 /* On a wide screen a tool page keeps its top bar, with the document control,
    in view: the paper stays still, the bar is pinned level with the sidebar,
    and only the sheet scrolls, passing under the bar's mat. */
+@media (max-width: 639px) {
+  .drafting-grid {
+    --inset: calc(var(--cell) / 4);
+  }
+}
+
 @media (min-width: 1280px) {
   .drafting-grid {
     --inset: calc(var(--cell) / 4);

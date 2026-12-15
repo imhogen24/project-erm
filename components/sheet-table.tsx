@@ -120,3 +120,36 @@ export function DataCell({
     </div>
   )
 }
+
+// Single fields of a box: each its label over its answer, two to a line once
+// the box is wide enough. Never a "Field | Answer" table.
+export function FieldGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container">
+      <div className="grid gap-x-6 gap-y-5 p-4 @3xl:grid-cols-2">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// One field of a FieldGrid; `wide` takes the whole line, as a long text or a
+// list of choices does.
+export function FieldItem({
+  label,
+  wide = false,
+  children,
+}: {
+  label: ReactNode
+  wide?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      className={cn("flex min-w-0 flex-col gap-2", wide && "@3xl:col-span-2")}
+    >
+      <span className="text-sm font-medium">{label}</span>
+      {children}
+    </div>
+  )
+}

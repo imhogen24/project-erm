@@ -156,9 +156,11 @@ test("the PM reads D2.1 without editing it, and the OM cannot open it", async ({
 
   await signIn(omPage, om.email)
 
-  const response = await omPage.goto(`/projects/${project.id}/tools/D2.1`)
+  await omPage.goto(`/projects/${project.id}/tools/D2.1`)
 
-  expect(response?.status()).toBe(404)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 })
 

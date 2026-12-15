@@ -9,6 +9,8 @@ import { LeaveGuard } from "@/components/leave-guard"
 import { ActionButton, SheetActions } from "@/components/sheet-actions"
 import {
   DataCell,
+  FieldGrid,
+  FieldItem,
   DataRow,
   DataTable,
   TableBox,
@@ -56,8 +58,6 @@ type Props = {
   sendInvite: (values: { recordId: string }) => Promise<SaveResult>
   ready: (values: { recordId: string }) => Promise<SaveResult>
 }
-
-const detailWidths = widthsOf(["text", "long"])
 
 // SN and the minutes are short, so the words get the room.
 const agendaWidths = widthsOf([
@@ -247,11 +247,7 @@ export function CalendarAgendaScreen({
   return (
     <div data-final={locked} className="flex flex-col gap-8">
       <TableBox title="1.0 Finalized meeting details">
-        <DataTable
-          label="Finalized meeting details"
-          columns={["Field", "Answer"]}
-          widths={detailWidths}
-        >
+        <FieldGrid>
           {[
             ["Meeting Date", meeting ? sheetDate(meeting.date) : "-"],
             [
@@ -262,86 +258,66 @@ export function CalendarAgendaScreen({
             ],
             ["Platform/Location", meeting?.platform || "-"],
           ].map(([label, value]) => (
-            <DataRow key={label}>
-              <DataCell label="Field">
-                <span className="text-sm font-medium">{label}</span>
-              </DataCell>
-              <DataCell label="Answer">
-                <span className="text-sm tabular-nums">{value}</span>
-              </DataCell>
-            </DataRow>
+            <FieldItem key={label} label={label}>
+              <span className="text-sm tabular-nums">{value}</span>
+            </FieldItem>
           ))}
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Meeting ID/PIN</span>
-            </DataCell>
-            <DataCell label="Answer">
-              {meeting?.link ? (
-                <a
-                  href={meeting.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm break-all underline underline-offset-4"
-                >
-                  {meeting.link}
-                </a>
-              ) : (
-                <span className="text-sm">-</span>
-              )}
-            </DataCell>
-          </DataRow>
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">IMHOGEN Attendees</span>
-            </DataCell>
-            <DataCell label="Answer">
-              {locked ? (
-                <span className="text-sm break-words">
-                  {attending.map((each) => each.name).join(", ") || "-"}
-                </span>
-              ) : (
-                <div
-                  role="group"
-                  aria-label="IMHOGEN Attendees"
-                  className="grid gap-2 sm:grid-cols-2"
-                >
-                  {team.map((member) => (
-                    <label
-                      key={member.personId}
-                      className="tile-choice items-center p-3"
-                    >
-                      <Checkbox
-                        aria-label={member.name}
-                        checked={attending.some(
-                          (each) => each.personId === member.personId
-                        )}
-                        onCheckedChange={(on) => toggle(member, on === true)}
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-sm font-medium break-words">
-                          {member.name}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {member.roles.join(", ")}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </DataCell>
-          </DataRow>
-          <DataRow>
-            <DataCell label="Field">
-              <span className="text-sm font-medium">Client Attendees</span>
-            </DataCell>
-            <DataCell label="Answer">
+          <FieldItem label="Meeting ID/PIN">
+            {meeting?.link ? (
+              <a
+                href={meeting.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm break-all underline underline-offset-4"
+              >
+                {meeting.link}
+              </a>
+            ) : (
+              <span className="text-sm">-</span>
+            )}
+          </FieldItem>
+          <FieldItem label="IMHOGEN Attendees" wide>
+            {locked ? (
               <span className="text-sm break-words">
-                {client.join(", ") || "-"}
+                {attending.map((each) => each.name).join(", ") || "-"}
               </span>
-            </DataCell>
-          </DataRow>
-        </DataTable>
+            ) : (
+              <div
+                role="group"
+                aria-label="IMHOGEN Attendees"
+                className="grid gap-2 sm:grid-cols-2"
+              >
+                {team.map((member) => (
+                  <label
+                    key={member.personId}
+                    className="tile-choice items-center p-3"
+                  >
+                    <Checkbox
+                      aria-label={member.name}
+                      checked={attending.some(
+                        (each) => each.personId === member.personId
+                      )}
+                      onCheckedChange={(on) => toggle(member, on === true)}
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm font-medium break-words">
+                        {member.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {member.roles.join(", ")}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+          </FieldItem>
+          <FieldItem label="Client Attendees">
+            <span className="text-sm break-words">
+              {client.join(", ") || "-"}
+            </span>
+          </FieldItem>
+        </FieldGrid>
       </TableBox>
       <TableBox title="2.0 Calendar integration">
         <DataTable

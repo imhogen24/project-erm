@@ -158,6 +158,10 @@ const select = z.object({
   ...cellBase,
   type: z.literal("select"),
   options: z.array(z.string().min(1)),
+  // What the pick list shows for an option stored as a code, such as
+  // P3a.1's "M" shown as "Material (M)". The record and the PDF keep the
+  // code.
+  optionNames: z.record(z.string(), z.string().min(1)).optional(),
   systemOptions: z.array(z.string().min(1)).min(1).optional(),
   optionsFromPeople: peopleSource.optional(),
 })
@@ -220,6 +224,9 @@ const instruction = z.object({
   ...cellBase,
   type: z.literal("instruction"),
   content: z.string().min(1),
+  // Printed in the PDF only, such as P3a.1's key to the operand letters: on
+  // screen the pick lists name each code in full (`optionNames`).
+  pdfOnly: z.boolean().optional(),
 })
 
 // A read-only list shown in the form. It is never stored.

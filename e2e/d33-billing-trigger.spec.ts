@@ -176,9 +176,10 @@ test("the HE reads D3.3, and the OM cannot open it", async ({ browser }) => {
   const omPage = await browser.newPage()
 
   await signIn(omPage, om.email)
-  expect(
-    (await omPage.goto(`/projects/${project.id}/tools/D3.3`))?.status()
-  ).toBe(404)
+  await omPage.goto(`/projects/${project.id}/tools/D3.3`)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 
   const hePage = await open(browser, he.email, project.id)

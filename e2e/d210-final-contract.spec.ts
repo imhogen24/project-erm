@@ -211,12 +211,9 @@ test("D2.10 starts on D2.9's concessions, and the FO signs 3.0 before it locks",
 
   await signAndSubmit(page, ca.name)
 
-  // The FO's signature is a row of 3.0's table, and says it is missing there.
+  // The FO's signature is a field of 3.0's box, and says it is missing there.
   await expect(
-    page
-      .getByRole("row")
-      .filter({ hasText: "Finance Rep" })
-      .getByText("Must be signed")
+    page.getByRole("group", { name: "Finance Rep" }).getByText("Must be signed")
   ).toBeVisible()
 
   // The FO reads it, and signs 3.0.
@@ -280,9 +277,11 @@ test("the PM reads D2.10, and the OM cannot open it", async ({ browser }) => {
 
   await signIn(omPage, om.email)
 
-  const result = await omPage.goto(`/projects/${project.id}/tools/D2.10`)
+  await omPage.goto(`/projects/${project.id}/tools/D2.10`)
 
-  expect(result?.status()).toBe(404)
+  await expect(
+    omPage.getByText("You don't have access to this tool")
+  ).toBeVisible()
   await omPage.close()
 })
 

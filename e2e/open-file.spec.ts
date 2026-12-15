@@ -10,7 +10,7 @@ import {
   tag,
 } from "./support/data"
 
-const NOT_FOUND = "This page could not be found."
+const NOT_FOUND = "There is nothing at this address"
 
 const ONE = "https://utfs.io/f/file-one"
 

@@ -168,6 +168,7 @@ import {
   PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
   DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
   PART_SPECIFICATION_SUBMITTED_PROJECT,
+  CAD_PART_LIST_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -3176,7 +3177,47 @@ function stageP5b2() {
   })
 }
 
+// P6.1 as the AE submitted it: 22 parts across the four P5b.1 sub-assemblies.
+function stageP61() {
+  const parts = [
+    ["Base Frame", "Frame Assembly", "Level 0"],
+    ["Worktable", "Frame Assembly", "Level 1"],
+    ["Guide Rail (2x)", "Slice Thickness Adjustment Assembly", "Level 1"],
+    ["Carriage Assembly", "Meat Holding Assembly", "Level 1"],
+    ["Spiked Meat Holder", "Meat Holding Assembly", "Level 2"],
+    ["Feed Handle", "Meat Holding Assembly", "Level 2"],
+    [
+      "Thickness Adjustment Knob",
+      "Slice Thickness Adjustment Assembly",
+      "Level 2",
+    ],
+    ["Thickness Plate", "Slice Thickness Adjustment Assembly", "Level 2"],
+    ["Circular Blade", "Frame Assembly", "Level 1"],
+    ["Blade Shaft", "Frame Assembly", "Level 2"],
+    ["Drive Pulley", "Frame Assembly", "Level 2"],
+    ["Motor Mount", "Frame Assembly", "Level 2"],
+    ["Electric Motor", "Frame Assembly", "Level 2"],
+    ["Belt Guard", "Safety Assembly", "Level 1"],
+    ["Blade Guard", "Safety Assembly", "Level 1"],
+    ["Thumb Guard", "Safety Assembly", "Level 2"],
+    ["On/Off Switch", "Safety Assembly", "Level 2"],
+    ["Emergency Stop", "Safety Assembly", "Level 2"],
+    ["Rubber Feet (4x)", "Frame Assembly", "Level 3"],
+    ["Fastener Set", "Frame Assembly", "Level 3"],
+    ["Bearing Set", "Frame Assembly", "Level 3"],
+    ["Nameplate", "Frame Assembly", "Level 4"],
+  ].map(([partName, belongingSubAssembly, subAssemblyLevel], index) => ({
+    partName,
+    belongingSubAssembly,
+    subAssemblyLevel,
+    revision: index < 3 ? "A" : "",
+    comments: index === 0 ? "Primary structure" : "",
+  }))
+
+  return payloadOf({ parts })
+}
 // Workbook 5's tools in the order they lock, each with its sample.
+
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
   ["P1.2", stageP12],
@@ -3258,6 +3299,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (name === CAD_PART_LIST_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
   if (
     topologyProjects.includes(name) ||
     organStructureProjects.includes(name)
@@ -3283,6 +3328,7 @@ function designLocked(name: string) {
     "P5a.5",
     "P5b.1",
     "P5b.2",
+    "P6.1",
   ]
 
   const at = tested.findIndex(
@@ -3938,6 +3984,71 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 120,
               payload: stageP5b2(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P6.1"),
+        CAD_PART_LIST_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.2",
+              state: "locked",
+              day: 115,
+              payload: stageP5a2(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.3",
+              state: "locked",
+              day: 116,
+              payload: stageP5a3(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.4",
+              state: "locked",
+              day: 117,
+              payload: stageP5a4(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.5",
+              state: "locked",
+              day: 118,
+              payload: stageP5a5(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5b.1",
+              state: "locked",
+              day: 119,
+              payload: stageP5b1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5b.2",
+              state: "locked",
+              day: 120,
+              payload: stageP5b2(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === CAD_PART_LIST_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P6.1",
+              state: "submitted",
+              day: 121,
+              payload: stageP61(),
             } satisfies SeedRecord,
           ]
         : []),

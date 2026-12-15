@@ -56,10 +56,22 @@ export function letterOf(index: number): string {
     : `${letterOf(Math.floor(index / 26) - 1)}${letter}`
 }
 
-// An item's label, its letter after the row's `labelAfter` cell, such as
-// "2A" for the first option of FID 2.
-export function itemLabel(after: string | undefined, index: number): string {
-  return `${after ?? ""}${letterOf(index)}`
+// The mark of the item at `index`: 1, 2, 3 or A, B, C.
+export function markOf(
+  index: number,
+  labels: ListColumn["labels"] = "letters"
+): string {
+  return labels === "numbers" ? String(index + 1) : letterOf(index)
+}
+
+// An item's label, its mark after the row's `labelAfter` cell, such as
+// "2A" for the first option of FID 2, or "1" for a numbered item.
+export function itemLabel(
+  after: string | undefined,
+  index: number,
+  labels: ListColumn["labels"] = "letters"
+): string {
+  return `${after ?? ""}${markOf(index, labels)}`
 }
 
 // Whether a part holds nothing: an empty text, or no picture.
@@ -96,7 +108,7 @@ export function unmetListCell(
       .filter((each) => each.required && partIsBlank(item[each.key]))
       .map(
         (each) =>
-          `${named} ${itemLabel(after, index)} needs a ${each.label.toLowerCase()}`
+          `${named} ${itemLabel(after, index, column.labels)} needs a ${each.label.toLowerCase()}`
       )
   )
 }

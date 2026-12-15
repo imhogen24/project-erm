@@ -134,6 +134,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | P5a.1 | Constructional Requirements | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5a.2 | Detailed Constructional Requirements | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5a.3 | Constructional Concept & Math Models | - | - | - | RO | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
+| P5a.4 | Elaborate Constructional Structure | - | - | - | RO | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | P4.2D | Final Organ Structure Definition | RO | - | RO | RW | RO | RO | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5.1A | Consolidated Requirement List | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |
 | P5.1B | Validated Requirement Set | - | - | RO | RW | RO | - | - | - | RA | - | - | - | - | RO | - | - | RO | - | |

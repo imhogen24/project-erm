@@ -36,6 +36,7 @@ import {
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -685,6 +686,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P5a.3`,
     expect: `On ${CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT}, the AE submitted P5a.3 with the sample's four variants: V1 Horizontal Bench-Top Layout, V2 Side-Mounted Motor Layout, V3 Direct-Drive Vertical Layout and V4 Worm-Gear Bench Layout, each with its mathematical model and a drawn Layout canvas, which opens full screen to zoom and pan only. The HE writes Review Notes, which save as they are typed, and sees Approve and Send back: Approve locks P5a.3, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; the PM, QA and everyone else, including the client, cannot see it. Download the PDF: each variant's V number, title, model and canvas, then the Review Notes.`,
+  },
+  {
+    screen: "P5a.4 Elaborate Constructional Structure, as the AE (RDP-263)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P5a.4`,
+    expect: `On ${testProjectName("Tier_1", "P5a.4")}, where P5a.3 is locked, WB05 lists P5a.4 in the P5a folder, open for the AE. The Requirement Reference (P5a.2) and Mathematical Model Ref (P5a.3) show above the form. The table starts with one block per different P5a.1 Constructional Group/Part (Meat Holding Assembly, Slice Thickness Adjustment Assembly, Safety Assembly), each with one empty dimension row (SN 1). The AE can rename a group, add or delete groups (delete asks first), and add or delete dimension rows inside a group (delete asks first; SNs renumber). Each dimension row needs a Dimension and Functions. Each group needs a Construction group concept drawing. Submit with a missing group name, missing dimension, or missing canvas is refused, naming the group. The HE's Review Notes stay greyed out for the AE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P5a.4 Elaborate Constructional Structure, as the HE (RDP-263)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P5a.4`,
+    expect: `On ${CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT}, the AE submitted P5a.4 with the three P5a.1 groups (Meat Holding Assembly, Slice Thickness Adjustment Assembly, Safety Assembly), each with numbered dimensions and a Construction group concept canvas that opens full screen to zoom and pan only. The HE writes Review Notes and sees Approve and Send back: Approve locks P5a.4, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; the PM, QA and everyone else, including the client, cannot see it. Download the PDF: each group with its dimensions and concept canvas, then the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

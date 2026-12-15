@@ -1,4 +1,4 @@
-import {
+﻿import {
   roles,
   type ProjectStatus,
   type Role,
@@ -202,7 +202,7 @@ function tierLabel(track: ServiceTrack) {
 export function toolProjectName(track: ServiceTrack, stage: ToolStage) {
   const tool = currentToolFor(track)
 
-  return `${DEV_PROJECT}${tool} ${tierLabel(track)} · ${stageLabel(stage, tool)}`
+  return `${DEV_PROJECT}${tool} ${tierLabel(track)} Â· ${stageLabel(stage, tool)}`
 }
 
 // Every project has everyone on it, one person per role, so logging in as any
@@ -314,7 +314,7 @@ export const testProjects: readonly {
 )
 
 // A request no one has been assigned to yet, for the IT/Admin to staff.
-export const NEEDS_TEAM = `${DEV_PROJECT}New request · Assign a team (IT/Admin)`
+export const NEEDS_TEAM = `${DEV_PROJECT}New request Â· Assign a team (IT/Admin)`
 
 const needsTeam = tier1Stage(
   NEEDS_TEAM,
@@ -902,6 +902,21 @@ const constructionalConceptSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P5a.4 the AE submitted, after P5a.3 locked: the HE
+// can review the elaborated constructional structure.
+export const CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT = `P5a.4 Submitted (Tier 1)`
+
+const constructionalStructureSubmitted = tier1Stage(
+  CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-02T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -956,6 +971,7 @@ export const projects: readonly SeedProject[] = [
   constructionalRequirementsSubmitted,
   detailedConstructionalRequirementsSubmitted,
   constructionalConceptSubmitted,
+  constructionalStructureSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

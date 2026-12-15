@@ -2193,6 +2193,40 @@ const evokedConceptPictures = new Map<
       synthesis: [],
     },
   ],
+  // P5a.2's projects, where P5a.1 is locked too.
+  [
+    testProjectName("Tier_1", "P5a.2"),
+    {
+      evoked: [184, 185, 186].map(drawingFiles),
+      concepts: [187, 188, 189].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+    {
+      evoked: [190, 191, 192].map(drawingFiles),
+      concepts: [193, 194, 195].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  // P5a.3's projects, where P5a.2 is locked too.
+  [
+    testProjectName("Tier_1", "P5a.3"),
+    {
+      evoked: [196, 197, 198].map(drawingFiles),
+      concepts: [199, 200, 201].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
+  [
+    CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
+    {
+      evoked: [202, 203, 204].map(drawingFiles),
+      concepts: [205, 206, 207].map(drawingFiles),
+      synthesis: [],
+    },
+  ],
 ])
 
 // The topology P4.4a holds on each project where the AE drew it: its own
@@ -2207,6 +2241,10 @@ const topologyDrawings = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(144)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(150)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(153)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(208)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(211)],
+  [testProjectName("Tier_1", "P5a.3"), drawingFiles(214)],
+  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(217)],
 ])
 
 // The iconic topology P4.4b holds on each project where the AE drew it.
@@ -2218,6 +2256,10 @@ const iconicDrawings = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(145)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(151)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(154)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(209)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(212)],
+  [testProjectName("Tier_1", "P5a.3"), drawingFiles(215)],
+  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(218)],
 ])
 
 // The organ structure P4.5a holds on each project where the AE drew it.
@@ -2227,6 +2269,10 @@ const organStructureDrawings = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(146)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(152)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(155)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(210)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(213)],
+  [testProjectName("Tier_1", "P5a.3"), drawingFiles(216)],
+  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(219)],
 ])
 
 // The three canvases P4.5b holds where the LE submitted it, one per
@@ -2791,6 +2837,10 @@ const topologyProjects = [
   ICONIC_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P5a.1"),
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.2"),
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.3"),
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
 ]
 
 // The projects P4.4a is locked on, drawn, ready for P4.4b.
@@ -2799,6 +2849,10 @@ const iconicProjects = [
   ICONIC_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P5a.1"),
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.2"),
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.3"),
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
 ]
 
 // P4.4b as the AE submitted it: the topology redrawn as icons, with the
@@ -2853,6 +2907,10 @@ const organStructureProjects = [
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P5a.1"),
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.2"),
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.3"),
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
 ]
 
 // The projects P4.5a is locked on, ready for P4.5b.
@@ -2861,6 +2919,10 @@ const finalOrganStructureProjects = [
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P5a.1"),
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.2"),
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  testProjectName("Tier_1", "P5a.3"),
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
 ]
 
 // P4.5b as the LE submitted it: one block per P4.3 synthesis, Synthesis 1

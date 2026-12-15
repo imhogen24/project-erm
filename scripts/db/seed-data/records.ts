@@ -163,6 +163,7 @@ import {
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2012,8 +2013,10 @@ const drawings = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(136)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(156)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(158)],
-  [testProjectName("Tier_1", "P5a.2"), drawingFiles(160)],
-  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(162)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(172)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(174)],
+  [testProjectName("Tier_1", "P5a.3"), drawingFiles(176)],
+  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(178)],
 ])
 
 // The drawing P3b.3 holds on each project where it is submitted or locked:
@@ -2039,8 +2042,10 @@ const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
   [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(137)],
   [testProjectName("Tier_1", "P5a.1"), drawingFiles(157)],
   [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(159)],
-  [testProjectName("Tier_1", "P5a.2"), drawingFiles(161)],
-  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(163)],
+  [testProjectName("Tier_1", "P5a.2"), drawingFiles(173)],
+  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(175)],
+  [testProjectName("Tier_1", "P5a.3"), drawingFiles(177)],
+  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(179)],
 ])
 
 // The pictures of FID 2's five options on the project whose P4.1a is
@@ -2228,6 +2233,10 @@ const organStructureDrawings = new Map<string, [SeedFile, SeedFile]>([
 // synthesis.
 const finalOrganStructureDrawings = [147, 148, 149].map(drawingFiles)
 
+// The four layout canvases P5a.3 holds where the AE submitted it, one per
+// variant: V1 to V4.
+const p5a3Drawings = [180, 181, 182, 183].map(drawingFiles)
+
 // P3a.3 as the LE submitted it on the project `name`: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
 // slices.
@@ -2262,8 +2271,15 @@ export const projectFiles = new Map<string, SeedFile[]>(
       ...(organStructureDrawings.get(name) ?? []),
       ...(name === FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT ||
       name === testProjectName("Tier_1", "P5a.1") ||
-      name === CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT
+      name === testProjectName("Tier_1", "P5a.2") ||
+      name === CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT ||
+      name === DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "P5a.3") ||
+      name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT
         ? finalOrganStructureDrawings.flat()
+        : []),
+      ...(name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT
+        ? p5a3Drawings.flat()
         : []),
     ],
   ])
@@ -2936,6 +2952,52 @@ function stageP5a2() {
   })
 }
 
+// P5a.3 as the AE submitted it: the sample's four layout variants, each with
+// its title, the formulas that size it and a canvas.
+function stageP5a3() {
+  const variants = [
+    {
+      variantTitle: "Horizontal Bench-Top Layout",
+      mathematicalModel: [
+        "Blade Speed: N=(2πT/60P)",
+        "Cutting Speed: V=πDN/60",
+        "Slice Thickness: t=hb (wood block thickness)",
+      ].join("\n"),
+    },
+    {
+      variantTitle: "Side-Mounted Motor Layout",
+      mathematicalModel: [
+        "Speed Ratio: Nb=Nm(Dm/Db)",
+        "Cutting Speed: V=πDN/60",
+        "Slice Thickness: t=hb",
+      ].join("\n"),
+    },
+    {
+      variantTitle: "Direct-Drive Vertical Layout",
+      mathematicalModel: [
+        "Motor Speed: Nb=Nm",
+        "Cutting Speed: V=πDN/60",
+        "Slice Thickness: t=hb",
+      ].join("\n"),
+    },
+    {
+      variantTitle: "Worm-Gear Bench Layout",
+      mathematicalModel: [
+        "Worm Ratio: Nw=Nm/GR",
+        "Cutting Speed: V=πDN/60",
+        "Slice Thickness: t=hb",
+      ].join("\n"),
+    },
+  ]
+
+  return payloadOf({
+    variants: p5a3Drawings.map(([scene, image], index) => ({
+      ...variants[index]!,
+      layoutCanvas: { scene: `file:${scene.id}`, image: `file:${image.id}` },
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 const designStages: [string, (name: string) => JsonObject][] = [
   ["P1.1", stageP11],
@@ -3010,6 +3072,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT) {
+    return designStages.length
+  }
+
   if (
     topologyProjects.includes(name) ||
     organStructureProjects.includes(name)
@@ -3030,6 +3096,7 @@ function designLocked(name: string) {
     "P4.5b",
     "P5a.1",
     "P5a.2",
+    "P5a.3",
   ]
 
   const at = tested.findIndex(
@@ -3450,6 +3517,41 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 115,
               payload: stageP5a2(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "P5a.3"),
+        CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P4.5b",
+              state: "locked",
+              day: 113,
+              payload: stageP45b(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.1",
+              state: "locked",
+              day: 114,
+              payload: stageP5a1(),
+            } satisfies SeedRecord,
+            {
+              toolId: "P5a.2",
+              state: "locked",
+              day: 115,
+              payload: stageP5a2(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "P5a.3",
+              state: "submitted",
+              day: 116,
+              payload: stageP5a3(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -4464,6 +4566,10 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [
     DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
     tier1Records(DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT),
+  ],
+  [
+    CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
+    tier1Records(CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

@@ -26,10 +26,15 @@ import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
 import { p11 } from "./p1-1"
+import { p62 } from "./p6-2"
 
 const database = createTestDatabase()
 
 tools.registerTool(p11)
+
+if (!tools.getTool(p62.id)) {
+  tools.registerTool(p62)
+}
 
 const before = {
   wb01: ["D1.14", "D1.15", "T3.D1.15a", "D1.16"],

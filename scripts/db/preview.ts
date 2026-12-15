@@ -35,6 +35,7 @@ import {
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -672,6 +673,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P5a.2`,
     expect: `On ${DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT}, the LE submitted P5a.2 with the sample's rows (Meat Holding Assembly / Functional / Structural / Deflection ≤ 1 mm / F; Slice Thickness Adjustment Assembly / Functional / Performance / 80 % conversion rate / W; Safety Assembly / Safety / Safety). The HE writes Review Notes, which save as they are typed, and sees Approve and Send back: Approve locks P5a.2, and Send back with a reason returns it to the LE as a draft. The PM, AE, QA and CR can read it; everyone else, including the client, cannot see it. Download the PDF: the requirements table, then the Review Notes (the reference PDFs are not repeated).`,
+  },
+  {
+    screen: "P5a.3 Constructional Concept & Math Models, as the AE (RDP-262)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/P5a.3`,
+    expect: `On ${testProjectName("Tier_1", "P5a.3")}, where P5a.2 is locked, WB05 lists P5a.3 in the P5a folder, open for the AE; a Tier 3 project has no P5a.3. Under "P5.2 — Establish rough constructional structure as preliminary layout" the table starts with one empty variant, V1. For each variant the AE writes the Variant Title and the Mathematical Model (several lines, such as "Blade Speed: N=(2πT/60P)" / "Cutting Speed: V=πDN/60"), and draws the Layout canvas. Add row adds a blank variant with no canvas, and Remove asks first, then the IDs renumber V1, V2, V3. A removed variant takes its own canvas with it, and the variant that moves up keeps its canvas. Submit with a variant missing its title, model or canvas is refused, naming V1, V2 and so on. The HE's Review Notes stay greyed out for the AE. Submit tells the HE in the app and by email.`,
+  },
+  {
+    screen: "P5a.3 Constructional Concept & Math Models, as the HE (RDP-262)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/P5a.3`,
+    expect: `On ${CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT}, the AE submitted P5a.3 with the sample's four variants: V1 Horizontal Bench-Top Layout, V2 Side-Mounted Motor Layout, V3 Direct-Drive Vertical Layout and V4 Worm-Gear Bench Layout, each with its mathematical model and a drawn Layout canvas, which opens full screen to zoom and pan only. The HE writes Review Notes, which save as they are typed, and sees Approve and Send back: Approve locks P5a.3, and Send back with a reason returns it to the AE as a draft. The LE, LD and CR can read it; the PM, QA and everyone else, including the client, cannot see it. Download the PDF: each variant's V number, title, model and canvas, then the Review Notes.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

@@ -142,6 +142,7 @@
   --surface-chosen: color-mix(in oklab, var(--primary) 16%, transparent);
   --surface-note: color-mix(in oklab, var(--primary) 10%, transparent);
   --surface-inset: color-mix(in oklab, var(--background) 75%, transparent);
+  --surface-field: color-mix(in oklab, var(--foreground) 5%, var(--background));
   --chip-open: color-mix(in oklab, var(--primary) 22%, transparent);
   --chip-done: color-mix(in oklab, var(--foreground) 7%, transparent);
   --avatar-soft: color-mix(in oklab, var(--primary) 22%, transparent);
@@ -654,6 +655,37 @@
   /* The row of column names at the top of a table: a fine diagonal hatch
      under strong text, so it stands apart from the quiet title above it and
      the answers below it. */
+  /* A tool table wider than its box scrolls sideways in it (TableEditor),
+     with a thin scrollbar that shows there is more. */
+  .table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted-foreground) transparent;
+  }
+
+  /* The edge with more columns fades out, so a cut-off column reads as "more
+     this way". The fade follows the scroll (a scroll timeline); a table that
+     fits has no timeline and no fade. */
+  @supports (animation-timeline: scroll()) {
+    .table-scroll {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+      );
+      animation: table-scroll-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+
+  /* A cell the person cannot change: its text a step quieter, and a
+     not-allowed cursor on hover. No padlock (TableEditor). */
+  .fixed-cell {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
   .column-header-row {
     background-image: repeating-linear-gradient(
       -45deg,
@@ -923,16 +955,65 @@
   color: transparent;
 }
 
+/* A name with its first word in bold (FirstWordInput) on a read-only record:
+   the bold copy is the only one drawn, as plain text that wraps in its cell,
+   and the input under it stays for its label but takes no room. */
+.page-sheet [data-final="true"] .first-word-input:disabled {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.page-sheet [data-final="true"] .first-word-input:disabled + .first-word-shown {
+  position: static;
+  padding: 0;
+  white-space: normal;
+  overflow: visible;
+  opacity: 1;
+}
+
+.page-sheet
+  [data-final="true"]
+  .first-word-input:disabled
+  + .first-word-shown
+  > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* One look for every field: a text box, a long-text box, a pick list and a
+   date share one fill, the --input border and the foreground text. Outside
+   the layers so a component's own background class cannot split them. */
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  .select-trigger,
+  .date-trigger
+) {
+  background-color: var(--surface-field);
+}
+
 /* A value the app works out or copies in, such as a row's total: it reads as
    text, never as a box to type in. It stays an input so its label names it. */
 .system-input {
   padding-inline: 0.25rem;
 }
 
-.system-input:not(:focus-visible) {
+/* Nobody types in it, so clicking it shows no box or ring either, and it
+   reads as a fixed cell: a step quieter, with a not-allowed cursor. */
+.system-input,
+.system-input:focus,
+.system-input:focus-visible {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
+  outline: none;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.system-input::placeholder {
+  color: var(--foreground);
 }
 
 /* A choice that can no longer be changed reads as its answer too: no box and
@@ -1488,4 +1569,33 @@
   -webkit-text-stroke: 3px
     color-mix(in oklab, var(--foreground) 55%, transparent);
   paint-order: stroke fill;
+}
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes table-scroll-fade {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 3rem;
+  }
+  8% {
+    --fade-start: 3rem;
+  }
+  92% {
+    --fade-end: 3rem;
+  }
+  100% {
+    --fade-start: 3rem;
+    --fade-end: 0px;
+  }
 }

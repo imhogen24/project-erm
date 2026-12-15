@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import { allTools } from "@/workbooks"
 
-import { columnWidths, kindOf, widthsOf } from "./column-widths"
+import { kindOf, tableLayout, widthsOf } from "./column-widths"
 
 function tableOf(toolId: string, key: string) {
   const field = allTools
@@ -26,9 +26,12 @@ describe("column widths", () => {
       "long",
       "standard",
     ])
-    expect(columnWidths(clauses.columns)).toBe(
-      "min(5rem,10%) minmax(min(5rem,10%),1.5fr) minmax(min(6rem,12%),2.5fr) minmax(min(8.5rem,16%),1fr)"
-    )
+    expect(tableLayout(clauses.columns).columns.split(" ")).toEqual([
+      "6rem",
+      "minmax(12rem,1.5fr)",
+      "minmax(16rem,2.5fr)",
+      "minmax(11rem,1fr)",
+    ])
   })
 
   test("a column named SN is a serial number even when the app does not number it", () => {
@@ -45,7 +48,7 @@ describe("column widths", () => {
 
     expect(percentage && kindOf(percentage)).toBe("short")
     expect(widthsOf(["serial", "short", "action"])).toBe(
-      "min(5rem,10%) minmax(min(4rem,8%),0.75fr) 3.5rem"
+      "max-content minmax(max-content,0.75fr) 3.5rem"
     )
   })
 
@@ -56,9 +59,38 @@ describe("column widths", () => {
       (column) => column.type === "text" && !column.numbered
     )
 
-    expect(columnWidths(vault.columns, vault.fixedRows).split(" ")).toContain(
-      "minmax(min(6rem,12%),2.5fr)"
-    )
+    expect(
+      tableLayout(vault.columns, vault.fixedRows).columns.split(" ")[naming]
+    ).toMatch(/,2\.5fr\)$/)
     expect(naming).toBeGreaterThan(0)
+  })
+
+  test("a column is never narrower than its header on one line", () => {
+    const lifePhases = tableOf("P1.2", "lifePhaseAnalysis")
+
+    const conditions = lifePhases.columns.findIndex(
+      (column) => column.label === "Conditions (Operating/External)"
+    )
+
+    // 31 characters of header: wider than a text column's 12rem floor.
+    expect(tableLayout(lifePhases.columns).columns.split(" ")[conditions]).toBe(
+      "minmax(19.5rem,1.5fr)"
+    )
+  })
+
+  test("a value the table opens with sets its column's least width", () => {
+    const phase = tableOf("P1.2", "lifePhaseAnalysis").columns[0]!
+
+    const opened = tableLayout([phase], [], false, {
+      [phase.key]: ["Manufacturing/Fabrication"],
+    })
+
+    expect(opened.columns).toBe("minmax(17.5rem,1.5fr)")
+  })
+
+  test("the table's least width adds up its columns and a Remove column", () => {
+    const layout = tableLayout(tableOf("D2.1", "clauses").columns, [], true)
+
+    expect(layout.least).toBe("48.5rem")
   })
 })

@@ -18,7 +18,7 @@ export function TimeInput({
       <Input
         type="time"
         className={cn(
-          "h-12 appearance-none bg-background pl-10 text-base md:text-base [&::-webkit-calendar-picker-indicator]:hidden",
+          "h-12 appearance-none pl-10 text-base md:text-base [&::-webkit-calendar-picker-indicator]:hidden",
           className
         )}
         {...props}

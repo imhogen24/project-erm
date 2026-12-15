@@ -75,12 +75,14 @@ export function MultiPickCell({
 
             const label = option ?? pick
 
+            // The cell shows the ID alone, such as ER-001, so it stays in
+            // its column; the whole option shows on hover.
             return (
-              <li key={pick}>
+              <li key={pick} title={described ? label : undefined}>
                 {described ? (
                   <PdfPreviewField
                     id={`${id}-${pick}`}
-                    text={label}
+                    text={pick}
                     field={{
                       key: pickPreviewKey(table, column.key, pick),
                       label: pick,

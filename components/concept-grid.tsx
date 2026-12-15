@@ -273,22 +273,27 @@ export function ConceptGrid({
                   <div className="flex flex-col gap-3">
                     <label className="flex flex-col gap-1 text-sm">
                       <span className="text-muted-foreground">Pick</span>
-                      <Select
-                        value={cell.pick ?? ""}
-                        onValueChange={(v) => onPick(activeIndex, rowIndex, v)}
-                        disabled={readOnly}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Choose a principle or organ" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {rowOptions.map((opt) => (
-                            <SelectItem key={opt.id} value={opt.id}>
-                              {opt.id}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {readOnly ? (
+                        <ShownPick value={cell.pick} />
+                      ) : (
+                        <Select
+                          value={cell.pick ?? ""}
+                          onValueChange={(v) =>
+                            onPick(activeIndex, rowIndex, v)
+                          }
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Choose a principle or organ" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {rowOptions.map((opt) => (
+                              <SelectItem key={opt.id} value={opt.id}>
+                                {opt.id}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                     </label>
                     <div className="flex flex-col gap-1">
                       <span className="text-sm text-muted-foreground">
@@ -313,22 +318,22 @@ export function ConceptGrid({
         )}
       </div>
 
-      {/* Desktop: grid scrolls sideways, FID/name column held in place. */}
+      {/* Desktop: the whole grid scrolls sideways when it does not fit. */}
       <div className="hidden md:block">
-        <div className="overflow-x-auto rounded-md border border-border">
+        <div className="table-scroll overflow-x-auto border border-foreground/20">
           <table className="w-full min-w-max border-collapse text-sm">
             <thead>
-              <tr className="border-b border-border bg-muted/30">
-                <th className="sticky left-0 z-10 min-w-14 border-r border-border bg-muted/30 px-3 py-2 text-left font-medium">
+              <tr className="column-header-row border-b border-foreground/20">
+                <th className="min-w-14 border-r border-foreground/20 px-4 py-2 text-left whitespace-nowrap">
                   {field.rowLabel}
                 </th>
-                <th className="sticky left-14 z-10 min-w-56 border-r border-border bg-muted/30 px-3 py-2 text-left font-medium">
+                <th className="min-w-56 border-r border-foreground/20 px-4 py-2 text-left whitespace-nowrap">
                   {field.nameLabel}
                 </th>
                 {concepts.map((_, i) => (
                   <th
                     key={i}
-                    className="min-w-72 border-r border-border px-3 py-2 text-left font-medium last:border-r-0"
+                    className="min-w-72 border-r border-foreground/20 px-4 py-2 text-left whitespace-nowrap last:border-r-0"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span>{conceptNameAt(field.conceptName, i)}</span>
@@ -344,7 +349,7 @@ export function ConceptGrid({
                     </div>
                   </th>
                 ))}
-                <th className="min-w-56 px-3 py-2 text-left font-medium">
+                <th className="min-w-56 px-4 py-2 text-left whitespace-nowrap">
                   {field.remarks.label}
                 </th>
               </tr>
@@ -353,12 +358,12 @@ export function ConceptGrid({
               {rows.map((row, rowIndex) => (
                 <tr
                   key={rowIndex}
-                  className="border-b border-border align-top last:border-b-0"
+                  className="border-b border-foreground/20 align-top last:border-b-0"
                 >
-                  <td className="sticky left-0 z-10 border-r border-border bg-background px-3 py-2 text-muted-foreground">
+                  <td className="border-r border-foreground/20 px-4 py-3 whitespace-nowrap">
                     {rowIndex + 1}
                   </td>
-                  <td className="sticky left-14 z-10 border-r border-border bg-background px-3 py-2">
+                  <td className="border-r border-foreground/20 px-4 py-3">
                     {boldLead(row.name)}
                   </td>
                   {concepts.map((concept, conceptIndex) => {
@@ -368,30 +373,33 @@ export function ConceptGrid({
                     return (
                       <td
                         key={conceptIndex}
-                        className="border-r border-border px-3 py-2 last:border-r-0"
+                        className="border-r border-foreground/20 px-3 py-2 last:border-r-0"
                       >
                         <div className="flex flex-col gap-2">
-                          <Select
-                            value={cell.pick ?? ""}
-                            onValueChange={(v) =>
-                              onPick(conceptIndex, rowIndex, v)
-                            }
-                            disabled={readOnly}
-                          >
-                            <SelectTrigger
-                              className="w-full"
-                              aria-label={`${conceptNameAt(field.conceptName, conceptIndex)} function ${rowIndex + 1} pick`}
+                          {readOnly ? (
+                            <ShownPick value={cell.pick} />
+                          ) : (
+                            <Select
+                              value={cell.pick ?? ""}
+                              onValueChange={(v) =>
+                                onPick(conceptIndex, rowIndex, v)
+                              }
                             >
-                              <SelectValue placeholder="Choose a principle or organ" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {rowOptions.map((opt) => (
-                                <SelectItem key={opt.id} value={opt.id}>
-                                  {opt.id}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                              <SelectTrigger
+                                className="w-full"
+                                aria-label={`${conceptNameAt(field.conceptName, conceptIndex)} function ${rowIndex + 1} pick`}
+                              >
+                                <SelectValue placeholder="Choose a principle or organ" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {rowOptions.map((opt) => (
+                                  <SelectItem key={opt.id} value={opt.id}>
+                                    {opt.id}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          )}
                           <DrawingField
                             id={`${field.key}-d-${conceptIndex}-${rowIndex}-drawing`}
                             label={`${conceptNameAt(field.conceptName, conceptIndex)} ${row.name} sketch`}
@@ -407,13 +415,16 @@ export function ConceptGrid({
                     )
                   })}
                   <td className="px-3 py-2">
-                    <Textarea
-                      className="min-h-24"
-                      value={remarks[rowIndex] ?? ""}
-                      onChange={(e) => setRemark(rowIndex, e.target.value)}
-                      disabled={readOnly}
-                      aria-label={`Remarks for function ${rowIndex + 1}`}
-                    />
+                    {readOnly ? (
+                      <ShownPick value={remarks[rowIndex]} />
+                    ) : (
+                      <Textarea
+                        className="min-h-24"
+                        value={remarks[rowIndex] ?? ""}
+                        onChange={(e) => setRemark(rowIndex, e.target.value)}
+                        aria-label={`Remarks for function ${rowIndex + 1}`}
+                      />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -430,5 +441,15 @@ export function ConceptGrid({
         </p>
       )}
     </div>
+  )
+}
+
+// An answer on a locked record reads as text, as every locked answer does,
+// never as a box with a caret.
+function ShownPick({ value }: { value: string | undefined }) {
+  return (
+    <span className="text-base [overflow-wrap:anywhere] whitespace-pre-line">
+      {value || "-"}
+    </span>
   )
 }

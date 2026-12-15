@@ -33,9 +33,11 @@ export function TableBox({
 }
 
 // Columns with a header row when there is room. Narrow, the header goes and
-// each row stacks with its own labels, so nothing scrolls sideways. The
-// template is the width of each column, as a CSS grid template. The parent
-// must be an `@container`.
+// each row stacks with its own labels. Wide, every row shares the table's
+// columns (a subgrid of --template), each column at least as wide as its
+// one-line header and its content needs; when they do not fit, the table
+// scrolls sideways in its own box, as a tool table does. The template is
+// the width of each column (widthsOf). The parent must be an `@container`.
 export function DataTable({
   label,
   columns,
@@ -48,42 +50,46 @@ export function DataTable({
   children: ReactNode
 }) {
   return (
-    <div role="table" aria-label={label} className="flex flex-col">
+    <div className="table-scroll @xl:overflow-x-auto">
       <div
-        role="row"
+        role="table"
+        aria-label={label}
         style={template(widths)}
-        className="column-header-row hidden border-b border-foreground/20 @xl:grid @xl:grid-cols-[var(--template)]"
+        className="flex flex-col @xl:grid @xl:w-fit @xl:min-w-full @xl:grid-cols-[var(--template)] @xl:*:col-span-full"
       >
-        {columns.map((column) => (
-          <div
-            key={column}
-            role="columnheader"
-            className="px-4 py-2 not-last:border-r not-last:border-foreground/20"
-          >
-            {column}
-          </div>
-        ))}
+        <div
+          role="row"
+          className="column-header-row hidden border-b border-foreground/20 @xl:grid @xl:grid-cols-subgrid"
+        >
+          {columns.map((column) => (
+            <div
+              key={column}
+              role="columnheader"
+              className="px-4 py-2 whitespace-nowrap not-last:border-r not-last:border-foreground/20"
+            >
+              {column}
+            </div>
+          ))}
+        </div>
+        {children}
       </div>
-      {children}
     </div>
   )
 }
 
+// One row of a DataTable: its cells line up under the table's columns.
 export function DataRow({
-  widths,
   children,
   className,
 }: {
-  widths: string
   children: ReactNode
   className?: string
 }) {
   return (
     <div
       role="row"
-      style={template(widths)}
       className={cn(
-        "flex flex-col gap-3 p-4 not-last:border-b not-last:border-foreground/20 @xl:grid @xl:grid-cols-[var(--template)] @xl:gap-0 @xl:p-0",
+        "flex flex-col gap-3 p-4 not-last:border-b not-last:border-foreground/20 @xl:grid @xl:grid-cols-subgrid @xl:gap-0 @xl:p-0",
         className
       )}
     >

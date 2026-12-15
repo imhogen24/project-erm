@@ -318,15 +318,15 @@ export function ScoreGrid({
             )}
           </div>
 
-          {/* Wide: the criteria held at the left, the syntheses scrolling. */}
-          <div className="hidden overflow-x-auto md:block">
+          {/* Wide: the whole table scrolls sideways when it does not fit. */}
+          <div className="table-scroll hidden overflow-x-auto md:block">
             <table className="w-full min-w-max border-collapse text-sm">
               <thead className="column-header-row">
                 <tr className="border-b border-foreground/20">
                   <th
                     rowSpan={2}
                     scope="col"
-                    className="sticky left-0 z-10 w-[28rem] min-w-72 border-r border-foreground/20 bg-background px-4 py-2 text-left align-bottom"
+                    className="w-[28rem] min-w-72 border-r border-foreground/20 px-4 py-2 text-left align-bottom"
                   >
                     {field.rowLabel}
                   </th>
@@ -371,7 +371,7 @@ export function ScoreGrid({
                   <tr key={row} className="border-b border-foreground/20">
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 border-r border-foreground/20 bg-background px-4 py-3 text-left font-normal"
+                      className="border-r border-foreground/20 px-4 py-3 text-left font-normal"
                     >
                       <span className="text-muted-foreground">{row + 1}.</span>{" "}
                       {criterion}
@@ -400,7 +400,7 @@ export function ScoreGrid({
                 <tr>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 border-r border-foreground/20 bg-background px-4 py-3 text-left font-semibold"
+                    className="border-r border-foreground/20 px-4 py-3 text-left font-semibold"
                   >
                     {field.totalLabel}
                   </th>
@@ -451,7 +451,7 @@ export function ScoreGrid({
             widths={summaryWidths}
           >
             {groups.map((group, index) => (
-              <DataRow key={index} widths={summaryWidths}>
+              <DataRow key={index}>
                 <DataCell label={field.summary.idLabel}>
                   <p className="text-base text-foreground">{titleOf(index)}</p>
                 </DataCell>

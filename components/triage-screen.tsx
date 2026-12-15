@@ -296,7 +296,7 @@ export function TriageScreen({
             widths={filesWidths}
           >
             {files.map((file, index) => (
-              <DataRow key={index} widths={filesWidths}>
+              <DataRow key={index}>
                 <DataCell label="File">
                   <span className="text-sm font-medium break-words">
                     {file.label}
@@ -352,7 +352,7 @@ export function TriageScreen({
           widths={checksWidths}
         >
           {checks.map((check, index) => (
-            <DataRow key={check} widths={checksWidths}>
+            <DataRow key={check}>
               <DataCell label="Check">
                 <span className="text-sm font-medium">{check}</span>
               </DataCell>

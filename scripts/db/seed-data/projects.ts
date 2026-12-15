@@ -917,6 +917,21 @@ const constructionalStructureSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose P5a.5 the AE submitted, after P5a.4 locked: the HE
+// can review the preliminary constructional layouts.
+export const PRELIMINARY_LAYOUT_SUBMITTED_PROJECT = `P5a.5 Submitted (Tier 1)`
+
+const preliminaryLayoutSubmitted = tier1Stage(
+  PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-03T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -972,6 +987,7 @@ export const projects: readonly SeedProject[] = [
   detailedConstructionalRequirementsSubmitted,
   constructionalConceptSubmitted,
   constructionalStructureSubmitted,
+  preliminaryLayoutSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

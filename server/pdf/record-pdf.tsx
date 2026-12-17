@@ -48,6 +48,7 @@ import {
   withLive,
   type Section,
 } from "./record-document"
+import { columnShares } from "./table-widths"
 
 // Words wrap whole: a broken word in a narrow table cell is hard to read.
 Font.registerHyphenationCallback((word) => [word])
@@ -291,11 +292,24 @@ function TableBlock({
 }) {
   const size = spaced(tableSize(section.columns.length))
 
+  const shares = columnShares(
+    section.columns,
+    section.total ? [...section.rows, section.total] : section.rows,
+    new Set(section.pictures?.map((picture) => picture.column))
+  )
+
+  // Each cell's style: its column's share of the table's width.
+  const cellOf = (index: number) => [
+    styles.cell,
+    size,
+    { flex: shares[index] ?? 1 },
+  ]
+
   return (
     <View style={styles.table}>
       <View style={styles.headRow} wrap={false}>
         {section.columns.map((column, index) => (
-          <Text key={index} style={[styles.cell, size, styles.headCell]}>
+          <Text key={index} style={[...cellOf(index), styles.headCell]}>
             {column}
           </Text>
         ))}
@@ -314,7 +328,7 @@ function TableBlock({
 
               if (picture?.png) {
                 return (
-                  <View key={index} style={[styles.cell, size]}>
+                  <View key={index} style={cellOf(index)}>
                     {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF picture takes no alt text */}
                     <Image
                       style={styles.cellImage}
@@ -328,7 +342,7 @@ function TableBlock({
               }
 
               return (
-                <Text key={index} style={[styles.cell, size]}>
+                <Text key={index} style={cellOf(index)}>
                   {section.boldFirstWord?.[index] && cell !== EMPTY ? (
                     <BoldFirstWord text={cell} />
                   ) : (
@@ -343,7 +357,7 @@ function TableBlock({
       {section.total && (
         <View style={styles.row} wrap={false}>
           {section.total.map((cell, index) => (
-            <Text key={index} style={[styles.cell, size, styles.totalCell]}>
+            <Text key={index} style={[...cellOf(index), styles.totalCell]}>
               {cell}
             </Text>
           ))}

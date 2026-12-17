@@ -676,22 +676,9 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
 
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- parsed inside
   const named = (row: unknown, index: number, message: string) => {
-    const rule = table.rowName
+    const name = rowNameOf(table, row, index)
 
-    if (!rule) return message
-
-    // A numbered column is named as it shows, such as D6.5.2a's
-    // "Item ID 2.0", since its number is never stored.
-    const numbered = table.columns.find((each) => each.key === rule.column)
-    const shown = numbered ? rowNumber(numbered, index) : undefined
-
-    if (shown !== undefined) return `${rule.fallback} ${shown}: ${message}`
-
-    const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
-    const value = z.string().catch("").parse(rec[rule.column]).trim()
-    const name = value === "" ? `${rule.fallback} ${index + 1}` : value
-
-    return `${name}: ${message}`
+    return name === undefined ? message : `${name}: ${message}`
   }
 
   return countedRows(table, value).flatMap(({ row, index }) => [
@@ -797,6 +784,64 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         message: `Required with the ${labelOf(column.requiredWith!)}`,
       })),
   ])
+}
+
+// What a table's `rowName` calls a row, or nothing for a table with none.
+// A numbered column is named as it shows, such as D6.5.2a's "Item ID 2.0",
+// since its number is never stored.
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- parsed inside
+function rowNameOf(table: TableField, row: unknown, index: number) {
+  const rule = table.rowName
+
+  if (!rule) return undefined
+
+  const numbered = table.columns.find((each) => each.key === rule.column)
+  const shown = numbered ? rowNumber(numbered, index) : undefined
+
+  if (shown !== undefined) return `${rule.fallback} ${shown}`
+
+  const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
+  const value = z.string().catch("").parse(rec[rule.column]).trim()
+
+  return value === "" ? `${rule.fallback} ${index + 1}` : value
+}
+
+// At submit, a column whose values must differ, such as D6.5.2's Part
+// Number: each row holding a value another row holds too, read trimmed and
+// in any case, names the other rows.
+function repeatedValues(
+  table: TableField,
+  value: JsonObject[string]
+): FieldError[] {
+  const rows = objectRows(value)
+
+  const nameOf = (index: number) =>
+    rowNameOf(table, rows[index], index) ?? `Row ${index + 1}`
+
+  return table.columns
+    .filter((column) => column.unique)
+    .flatMap((column) => {
+      const cells = rows.map((row) =>
+        z.string().catch("").parse(row[column.key]).trim().toLowerCase()
+      )
+
+      return cells.flatMap((cell, index) => {
+        const others = cells.flatMap((other, at) =>
+          cell !== "" && other === cell && at !== index ? [nameOf(at)] : []
+        )
+
+        return others.length === 0
+          ? []
+          : [
+              {
+                field: table.key,
+                row: index,
+                column: column.key,
+                message: `${nameOf(index)}: the same ${column.label} as ${others.join(", ")}`,
+              },
+            ]
+      })
+    })
 }
 
 // A table's rows as saved, each a row of JSON cells, or none.
@@ -995,7 +1040,8 @@ export function validateRecord(
       errors.push(
         ...unansweredCells(field, payload[field.key]),
         ...unpicked(field, payload[field.key]),
-        ...unheldPicks(tool, field, payload)
+        ...unheldPicks(tool, field, payload),
+        ...repeatedValues(field, payload[field.key])
       )
     }
   }

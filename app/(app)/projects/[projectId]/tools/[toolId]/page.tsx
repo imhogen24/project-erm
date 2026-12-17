@@ -200,6 +200,10 @@ import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { EDDMS_HUB } from "@/lib/eddms-hub"
 import { eddmsHubStart } from "@/server/drafting/eddms-hub"
+import {
+  MASTER_MODEL_DECOMPOSITION,
+  masterModelStart,
+} from "@/server/drafting/model-decomposition"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { draftingAssignmentStart } from "@/server/team/drafting-assignment"
 import { lockedBaselineStart } from "@/server/team/locked-baseline"
@@ -468,6 +472,13 @@ async function startOf(
     case EDDMS_HUB: {
       // SAFETY: the start is built for this tool's own fields.
       return eddmsHubStart() as FormValues
+    }
+
+    case MASTER_MODEL_DECOMPOSITION: {
+      const start = await masterModelStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
     }
 
     case LIFE_PHASE_REQUIREMENTS: {

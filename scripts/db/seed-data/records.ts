@@ -176,6 +176,7 @@ import {
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
   EDDMS_HUB_SUBMITTED_PROJECT,
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+  MASTER_MODEL_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2913,6 +2914,7 @@ const lateDesignProjects = [
     "P6.2",
     "D6.5.1",
     "D6.5.2a",
+    "D6.5.2",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2924,6 +2926,7 @@ const lateDesignProjects = [
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
   EDDMS_HUB_SUBMITTED_PROJECT,
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+  MASTER_MODEL_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4191,6 +4194,61 @@ function stageD652a() {
   })
 }
 
+// D6.5.2 as the LE submitted it: P6.2's meat slicer tree, each sub-assembly
+// and part with the part number its D6.5.1 file name gives it.
+function stageD652() {
+  const items = [
+    [
+      "Sub-Assembly",
+      ["Frame Assembly"],
+      "MSL-MS-100-A00",
+      "Frame Assembly Weldment",
+      "Welded Assembly",
+    ],
+    [
+      "Part",
+      ["Frame Assembly", "Base Frame"],
+      "MSL-MS-100-P01",
+      "Base Frame",
+      "S235JR Steel (4mm)",
+    ],
+    [
+      "Part",
+      ["Frame Assembly", "Worktable"],
+      "MSL-MS-100-P02",
+      "Worktable",
+      "AISI 304 Stainless (2mm)",
+    ],
+    [
+      "Sub-Assembly",
+      ["Slice Thickness Adjustment Assembly"],
+      "MSL-MS-200-A01",
+      "Slice Thickness Adjustment",
+      "Assembly",
+    ],
+    [
+      "Part",
+      ["Slice Thickness Adjustment Assembly", "Guide Rail (2x)"],
+      "MSL-MS-200-P03",
+      "Guide Rail",
+      "AISI 304 Stainless Bar",
+    ],
+  ] as const
+
+  return payloadOf({
+    items: items.map(([category, path, partNumber, description, material]) => ({
+      hierarchyLevel: `Level ${path.length}`,
+      categoryType: category,
+      ...Object.fromEntries(
+        path.map((each, index) => [`level${index + 1}`, each])
+      ),
+      partNumber,
+      description,
+      material,
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 
 const designStages: [string, (name: string) => JsonObject][] = [
@@ -4289,7 +4347,8 @@ function designLocked(name: string) {
   if (
     name === ASSEMBLY_TREE_SUBMITTED_PROJECT ||
     name === EDDMS_HUB_SUBMITTED_PROJECT ||
-    name === STANDARD_COMPONENTS_SUBMITTED_PROJECT
+    name === STANDARD_COMPONENTS_SUBMITTED_PROJECT ||
+    name === MASTER_MODEL_SUBMITTED_PROJECT
   ) {
     return designStages.length
   }
@@ -4323,6 +4382,7 @@ function designLocked(name: string) {
     "P6.2",
     "D6.5.1",
     "D6.5.2a",
+    "D6.5.2",
   ]
 
   const at = tested.findIndex(
@@ -5053,6 +5113,8 @@ function teamRecords(name: string): SeedRecord[] {
         EDDMS_HUB_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.2a"),
         STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2"),
+        MASTER_MODEL_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5126,6 +5188,8 @@ function teamRecords(name: string): SeedRecord[] {
         EDDMS_HUB_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.2a"),
         STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2"),
+        MASTER_MODEL_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5140,6 +5204,8 @@ function teamRecords(name: string): SeedRecord[] {
         EDDMS_HUB_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.2a"),
         STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2"),
+        MASTER_MODEL_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5150,13 +5216,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === STANDARD_COMPONENTS_SUBMITTED_PROJECT
+      ...([
+        STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2"),
+        MASTER_MODEL_SUBMITTED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.5.2a",
               state: "locked",
               day: 124,
               payload: stageD652a(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === MASTER_MODEL_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "D6.5.2",
+              state: "locked",
+              day: 125,
+              payload: stageD652(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6204,6 +6284,10 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [
     STANDARD_COMPONENTS_SUBMITTED_PROJECT,
     tier1Records(STANDARD_COMPONENTS_SUBMITTED_PROJECT),
+  ],
+  [
+    MASTER_MODEL_SUBMITTED_PROJECT,
+    tier1Records(MASTER_MODEL_SUBMITTED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

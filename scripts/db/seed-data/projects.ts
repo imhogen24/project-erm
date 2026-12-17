@@ -1026,6 +1026,22 @@ const standardComponentsSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose D6.5.2 the LE submitted, after D6.5.2a locked,
+// which locks it: the meat slicer's sub-assemblies and parts from P6.2,
+// each with its part number and material.
+export const MASTER_MODEL_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.5.2 Submitted (Tier 1)`
+
+const masterModelSubmitted = tier1Stage(
+  MASTER_MODEL_SUBMITTED_PROJECT,
+  "completed",
+  "2026-12-10T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1088,6 +1104,7 @@ export const projects: readonly SeedProject[] = [
   assemblyTreeSubmitted,
   eddmsHubSubmitted,
   standardComponentsSubmitted,
+  masterModelSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

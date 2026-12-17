@@ -43,6 +43,7 @@ import {
   CAD_PART_LIST_SUBMITTED_PROJECT,
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
   EDDMS_HUB_SUBMITTED_PROJECT,
+  STANDARD_COMPONENTS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -776,6 +777,18 @@ export const previews: Preview[] = [
     loginAs: "LD",
     path: (id) => `/projects/${id}/tools/D6.5.1`,
     expect: `On ${EDDMS_HUB_SUBMITTED_PROJECT}, the PM submitted D6.5.1, which locked it: project code MSL, seven deadlines, two variants (MS, ST), five subsystems and ten file names, such as MSL-MS-100-A00 Frame Assembly, each with a Copy button that still works. Designer names the PM who submitted it. The LE, AE, LD and CR read it; the HE and the client cannot see it. Download the PDF: 1.0, 2.0 and the four key tables with the full file names.`,
+  },
+  {
+    screen: "D6.5.2a Standard Component Data, as the LE (RDP-278)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D6.5.2a`,
+    expect: `On ${testProjectName("Tier_1", "D6.5.2a")}, where D6.5.1 is locked, D6.5.2a sits after D6.5.1 in the Drafting folder, open for the LE with one empty row, Item ID 1.0. Fill in Fasteners, Bolts, Hex bolt, ISO 4017 grade 8.8, M8 M10 M12 and Yes, and upload a PNG or JPG in Image: a small preview shows, and clicking it opens the picture large. Add a second row (Item ID 2.0) with no Part Name: Submit is refused, naming Item ID 2.0. Removing a row asks first and renumbers the rest. A full submit locks D6.5.2a.`,
+  },
+  {
+    screen: "D6.5.2a Standard Component Data, locked, as the LD (RDP-278)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.5.2a`,
+    expect: `On ${STANDARD_COMPONENTS_SUBMITTED_PROJECT}, the LE submitted D6.5.2a, which locked it: four components, Item IDs 1.0 to 4.0, each with a picture (a hex bolt, a bearing, an angle iron and a castor) that opens large. The PM, AE, LD, HE and CR read it; the client cannot see it. Download the PDF: the table with each picture as a thumbnail.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

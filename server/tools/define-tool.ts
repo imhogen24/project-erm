@@ -390,7 +390,8 @@ const previewColumn = z.object({
 // `numbered` makes a column the app numbers itself, "<numbered>.<row>", such
 // as 2.1, 2.2 for an SN column, or, as `true`, by the row alone, 1, 2, 3,
 // such as P1.1's assumptions, or by the row alone after a prefix and
-// padded to `digits`, such as P1.3's LP-001, LP-002: never typed and
+// padded to `digits`, such as P1.3's LP-001, LP-002, or by the row alone
+// before a `suffix`, such as D6.5.2a's Item IDs 1.0, 2.0: never typed and
 // never stored. `startsAs` is
 // the option a select column starts on in each new row, such as "Active".
 const columnRequired = {
@@ -408,6 +409,7 @@ const columnRequired = {
         prefix: z.string().min(1),
         digits: z.number().int().min(1).max(6),
       }),
+      z.strictObject({ suffix: z.string().min(1) }),
     ])
     .optional(),
   startsAs: z.string().min(1).optional(),
@@ -749,7 +751,13 @@ const scoreGrid = z
   })
 
 const column = z.discriminatedUnion("type", [
-  plain.extend(columnRequired),
+  plain.extend({
+    ...columnRequired,
+    // A file column that takes only a PNG or JPG picture, shown as a small
+    // preview that opens large, and as a thumbnail in the PDF, such as
+    // D6.5.2a's component pictures.
+    picture: z.literal(true).optional(),
+  }),
   signature.extend(columnRequired),
   select.extend({
     ...columnRequired,
@@ -1368,6 +1376,14 @@ const table = z
           code: "custom",
           path: ["columns", index, "options"],
           message: noOptions,
+        })
+      }
+
+      if ("picture" in entry && entry.picture && entry.type !== "fileLink") {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "picture"],
+          message: "Only a file column takes a picture",
         })
       }
 

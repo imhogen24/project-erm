@@ -680,6 +680,13 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
 
     if (!rule) return message
 
+    // A numbered column is named as it shows, such as D6.5.2a's
+    // "Item ID 2.0", since its number is never stored.
+    const numbered = table.columns.find((each) => each.key === rule.column)
+    const shown = numbered ? rowNumber(numbered, index) : undefined
+
+    if (shown !== undefined) return `${rule.fallback} ${shown}: ${message}`
+
     const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
     const value = z.string().catch("").parse(rec[rule.column]).trim()
     const name = value === "" ? `${rule.fallback} ${index + 1}` : value

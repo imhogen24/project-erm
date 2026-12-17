@@ -49,6 +49,17 @@ export type Section =
       // Whether each column sets the first word of its cells in bold, such
       // as P3b.1's function names; left out when none does.
       boldFirstWord?: boolean[]
+      // The pictures of a picture column, such as D6.5.2a's components:
+      // each its cell, by row and column, and its upload ID, drawn as a
+      // thumbnail in place of the file's name. `png` is its bytes once read
+      // and `jpg` says they are a JPG (recordContent in record-pdf.tsx).
+      pictures?: {
+        row: number
+        column: number
+        image: string
+        png?: Buffer
+        jpg?: boolean
+      }[]
     }
   | { kind: "text"; title: string; text: string }
   | { kind: "list"; title: string; items: string[] }
@@ -533,6 +544,21 @@ function tableSection(
 
   if (field.subtotal !== undefined) {
     section.total = totalOf(field, rows, field.subtotal)
+  }
+
+  const pictures = rows.flatMap((each, row) =>
+    field.columns.flatMap((column, index) => {
+      const image =
+        column.type === "fileLink" && column.picture
+          ? fileIdOf(reference.parse(each[column.key]))
+          : undefined
+
+      return image ? [{ row, column: index, image }] : []
+    })
+  )
+
+  if (pictures.length > 0) {
+    section.pictures = pictures
   }
 
   const bold = field.columns.map((column) => column.emphasis === "firstWord")

@@ -175,6 +175,7 @@ import {
   CAD_PART_LIST_SUBMITTED_PROJECT,
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
   EDDMS_HUB_SUBMITTED_PROJECT,
+  STANDARD_COMPONENTS_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2845,6 +2846,18 @@ function picture(name: string): [SeedFile, SeedFile] {
 
 const seedFolder = path.join(process.cwd(), "public", "seed-files")
 
+// A sample photo, as public/seed-files holds it: one PNG or JPG, such as
+// D6.5.2a's component pictures.
+function photo(file: string): SeedFile {
+  return {
+    id: idFrom(`seed-photo:${file}`),
+    key: file,
+    name: file,
+    contentType: file.endsWith(".jpg") ? "image/jpeg" : "image/png",
+    size: statSync(path.join(seedFolder, file)).size,
+  }
+}
+
 // A UUID worked out from `text`, the same on every run.
 function idFrom(text: string) {
   const hex = createHash("sha256").update(text).digest("hex")
@@ -2899,6 +2912,7 @@ const lateDesignProjects = [
     "P6.1",
     "P6.2",
     "D6.5.1",
+    "D6.5.2a",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2909,6 +2923,7 @@ const lateDesignProjects = [
   CAD_PART_LIST_SUBMITTED_PROJECT,
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
   EDDMS_HUB_SUBMITTED_PROJECT,
+  STANDARD_COMPONENTS_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4118,6 +4133,64 @@ function stageD651() {
   })
 }
 
+// D6.5.2a's component pictures, one per row of its sample; the bearing's
+// is a JPG.
+const componentPhotos = [
+  "d6-5-2a-hex-bolt.png",
+  "d6-5-2a-bearing.jpg",
+  "d6-5-2a-angle-iron.png",
+  "d6-5-2a-castor.png",
+].map(photo)
+
+// D6.5.2a as the LE submitted it: the bought-in parts of the meat slicer,
+// each with its picture.
+function stageD652a() {
+  const [bolt, bearing, angle, castor] = componentPhotos
+
+  return payloadOf({
+    components: [
+      {
+        category: "Fasteners",
+        subcategory: "Bolts",
+        partName: "Hex bolt",
+        specification: "ISO 4017, grade 8.8",
+        sizes: "M8, M10, M12",
+        image: `file:${bolt!.id}`,
+        modelAvailable: "Yes",
+        notes: "Frame and motor mount fixings",
+      },
+      {
+        category: "Bearings",
+        subcategory: "Ball bearings",
+        partName: "Deep groove bearing",
+        specification: "SKF 6204",
+        sizes: "20 mm bore",
+        image: `file:${bearing!.id}`,
+        modelAvailable: "No",
+        notes: "Blade shaft; download the model from SKF",
+      },
+      {
+        category: "Structural sections",
+        subcategory: "Angle iron",
+        partName: "Equal angle",
+        specification: "ISO 657-1 L25x25x3",
+        sizes: "25 x 25 x 3 mm",
+        image: `file:${angle!.id}`,
+        modelAvailable: "Yes",
+      },
+      {
+        category: "Wheels",
+        subcategory: "Castors",
+        partName: "Swivel castor with brake",
+        specification: "PU tread, plate mount",
+        sizes: "75 mm",
+        image: `file:${castor!.id}`,
+        modelAvailable: "No",
+      },
+    ],
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 
 const designStages: [string, (name: string) => JsonObject][] = [
@@ -4215,7 +4288,8 @@ function designLocked(name: string) {
 
   if (
     name === ASSEMBLY_TREE_SUBMITTED_PROJECT ||
-    name === EDDMS_HUB_SUBMITTED_PROJECT
+    name === EDDMS_HUB_SUBMITTED_PROJECT ||
+    name === STANDARD_COMPONENTS_SUBMITTED_PROJECT
   ) {
     return designStages.length
   }
@@ -4248,6 +4322,7 @@ function designLocked(name: string) {
     "P6.1",
     "P6.2",
     "D6.5.1",
+    "D6.5.2a",
   ]
 
   const at = tested.findIndex(
@@ -4976,6 +5051,8 @@ function teamRecords(name: string): SeedRecord[] {
         ASSEMBLY_TREE_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.1"),
         EDDMS_HUB_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2a"),
+        STANDARD_COMPONENTS_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5047,6 +5124,8 @@ function teamRecords(name: string): SeedRecord[] {
       ...([
         testProjectName("Tier_1", "D6.5.1"),
         EDDMS_HUB_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2a"),
+        STANDARD_COMPONENTS_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5057,13 +5136,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === EDDMS_HUB_SUBMITTED_PROJECT
+      ...([
+        EDDMS_HUB_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.2a"),
+        STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.5.1",
               state: "locked",
               day: 123,
               payload: stageD651(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === STANDARD_COMPONENTS_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "D6.5.2a",
+              state: "locked",
+              day: 124,
+              payload: stageD652a(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6108,6 +6201,10 @@ const recordsOf = new Map<string, SeedRecord[]>([
     tier1Records(ASSEMBLY_TREE_SUBMITTED_PROJECT),
   ],
   [EDDMS_HUB_SUBMITTED_PROJECT, tier1Records(EDDMS_HUB_SUBMITTED_PROJECT)],
+  [
+    STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+    tier1Records(STANDARD_COMPONENTS_SUBMITTED_PROJECT),
+  ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],
@@ -6132,6 +6229,7 @@ const sampleFiles = new Map(
     ...p5a5Drawings,
     ...p5b1Drawings,
     ...p5b2Drawings,
+    componentPhotos,
   ]
     .flat()
     .map((file) => [file.id, file])

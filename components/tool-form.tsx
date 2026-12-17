@@ -1157,6 +1157,7 @@ export function ToolForm({
         (column) =>
           column.type === "pdfPreview" ||
           column.type === "drawing" ||
+          (column.type === "fileLink" && column.picture) ||
           (column.type === "select" && Array.isArray(column.optionsFrom)) ||
           (column.type === "list" &&
             column.fields.some((part) => part.type === "drawing"))

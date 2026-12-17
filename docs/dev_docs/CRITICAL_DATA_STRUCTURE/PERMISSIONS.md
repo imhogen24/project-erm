@@ -159,6 +159,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | DT3.D6.5.0a | Reverse Engineering | - | - | RO | RA | RW | RO | - | - | RO | - | - | - | - | RO | - | - | RO | - | |
 | DT3.D6.5.1a | 3D Modeling Execution | - | - | RO | RA | RW | RO | - | - | RO | - | - | - | - | RO | - | - | RO | - | |
 | D6.5.1 | EDDMS Project Hub & Title | - | - | RW | RO | RO | RO | - | - | - | - | - | - | - | - | - | - | RO | - | |
+| D6.5.2a | Standard Component Data | - | - | RO | RW | RO | RO | - | - | RO | - | - | - | - | - | - | - | RO | - | |
 | D6.5.2 | Master Model Decomposition | - | - | RO | RW | RO | RO | - | - | RO | - | - | - | - | - | - | - | RO | - | |
 | D6.5.3 | Drafting Execution Record | - | - | RO | RO | RW | RO | - | - | - | - | - | - | - | - | - | - | RO | - | |
 | D6.5.4 | Final QA & Drawing Review | RO | - | RO | RA | RO | RW | - | - | RA | - | - | - | - | - | - | - | RO | - | |

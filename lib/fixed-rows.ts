@@ -2,13 +2,18 @@ import type { Column, TableField } from "@/lib/tool-definition"
 
 // The number of the row at `rowIndex` in a column `numbered` from a number,
 // such as "2.3" for the third row from 2, by the row alone, "3", for `true`
-// or none, or after a prefix and padded, such as "LP-003".
+// or none, after a prefix and padded, such as "LP-003", or before a
+// suffix, such as "3.0".
 export function serialOf(
   numbered: Column["numbered"],
   rowIndex: number
 ): string {
   if (numbered === true || numbered === undefined) {
     return String(rowIndex + 1)
+  }
+
+  if (numbered instanceof Object && "suffix" in numbered) {
+    return `${rowIndex + 1}${numbered.suffix}`
   }
 
   if (numbered instanceof Object) {

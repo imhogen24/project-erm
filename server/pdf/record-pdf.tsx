@@ -195,6 +195,8 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   cardImage: { width: "100%", height: 80, objectFit: "contain", marginTop: 3 },
+  // A picture in a table cell, such as D6.5.2a's components: a thumbnail.
+  cellImage: { width: "100%", height: 40, objectFit: "contain" },
   item: { flexDirection: "row", paddingVertical: 2 },
   bullet: { width: 12, color: muted },
   itemText: { flex: 1, lineHeight },
@@ -305,15 +307,36 @@ function TableBlock({
       ) : (
         section.rows.map((row, rowIndex) => (
           <View key={rowIndex} style={styles.row} wrap={false}>
-            {row.map((cell, index) => (
-              <Text key={index} style={[styles.cell, size]}>
-                {section.boldFirstWord?.[index] && cell !== EMPTY ? (
-                  <BoldFirstWord text={cell} />
-                ) : (
-                  cell
-                )}
-              </Text>
-            ))}
+            {row.map((cell, index) => {
+              const picture = section.pictures?.find(
+                (each) => each.row === rowIndex && each.column === index
+              )
+
+              if (picture?.png) {
+                return (
+                  <View key={index} style={[styles.cell, size]}>
+                    {/* eslint-disable-next-line jsx-a11y/alt-text -- a PDF picture takes no alt text */}
+                    <Image
+                      style={styles.cellImage}
+                      src={{
+                        data: picture.png,
+                        format: picture.jpg ? "jpg" : "png",
+                      }}
+                    />
+                  </View>
+                )
+              }
+
+              return (
+                <Text key={index} style={[styles.cell, size]}>
+                  {section.boldFirstWord?.[index] && cell !== EMPTY ? (
+                    <BoldFirstWord text={cell} />
+                  ) : (
+                    cell
+                  )}
+                </Text>
+              )
+            })}
           </View>
         ))
       )}
@@ -937,6 +960,27 @@ async function withDrawing(
     }
   }
 
+  if (section.kind === "table" && section.pictures) {
+    return {
+      ...section,
+      pictures: await Promise.all(
+        section.pictures.map(async (picture) => {
+          const bytes = await pictureOf(
+            database,
+            projectId,
+            picture.image,
+            storage
+          )
+
+          // Only a real PNG or JPG is drawn; anything else stays its name.
+          return bytes && (isJpg(bytes) || isPng(bytes))
+            ? { ...picture, png: bytes, jpg: isJpg(bytes) }
+            : picture
+        })
+      ),
+    }
+  }
+
   if (section.kind !== "drawing" || !section.image) {
     return section
   }
@@ -955,6 +999,16 @@ async function withDrawing(
 
     return section
   }
+}
+
+// Whether a picture's bytes are a JPG, which starts FF D8, or a PNG, which
+// starts 89 "PNG".
+function isJpg(bytes: Buffer) {
+  return bytes[0] === 0xff && bytes[1] === 0xd8
+}
+
+function isPng(bytes: Buffer) {
+  return bytes.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
 }
 
 // A list item's picture for the PDF, or nothing when it cannot be read.

@@ -198,10 +198,41 @@ export function joinedText(
     : ""
 }
 
+// How far a row's select cells have come, such as D6.5.3's "Ready for QA"
+// once every phase is Done or N/A, "Not Started" while every one is Pending
+// or empty, and "In Progress" between.
+export function statusText(
+  rule: {
+    statusOf: readonly string[]
+    done: readonly string[]
+    notStarted: string
+    says: { done: string; started: string; notStarted: string }
+  },
+  row: JsonObject
+): string {
+  const cells = rule.statusOf.map((key) => partText.parse(row[key]))
+
+  if (cells.every((cell) => rule.done.includes(cell))) {
+    return rule.says.done
+  }
+
+  return cells.every((cell) => cell === "" || cell === rule.notStarted)
+    ? rule.says.notStarted
+    : rule.says.started
+}
+
 // How one computed column is worked out: working days between two dates,
 // or an amount from two others.
 type Rule =
   | { key: string; kind: "joined"; joined: readonly Part[] }
+  | {
+      key: string
+      kind: "status"
+      statusOf: readonly string[]
+      done: readonly string[]
+      notStarted: string
+      says: { done: string; started: string; notStarted: string }
+    }
   | { key: string; kind: "weekdays"; weekdaysFrom: string; to: string }
   | { key: string; kind: "days"; daysFrom: string; to: string }
   | { key: string; kind: "difference"; difference: string; less: string }
@@ -252,6 +283,10 @@ export function computedCells(
         return [{ key: column.key, kind: "joined", joined: rule.joined }]
       }
 
+      if ("statusOf" in rule) {
+        return [{ key: column.key, kind: "status", ...rule }]
+      }
+
       // A percentage column is a share of `by`; any other is multiplied by
       // it. `by` is a column of the same row when the table has one, such
       // as D3.4's Unit Price, or else a field of the tool, such as D3.1's
@@ -286,6 +321,12 @@ export function computedCells(
           const text = joinedText(column.joined, next, values)
 
           next[column.key] = as === "stored" && text === "" ? null : text
+
+          continue
+        }
+
+        if (column.kind === "status") {
+          next[column.key] = statusText(column, row)
 
           continue
         }

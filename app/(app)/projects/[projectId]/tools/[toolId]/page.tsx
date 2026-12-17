@@ -201,6 +201,10 @@ import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { EDDMS_HUB } from "@/lib/eddms-hub"
 import { eddmsHubStart } from "@/server/drafting/eddms-hub"
 import {
+  DRAFTING_EXECUTION,
+  draftingExecutionStart,
+} from "@/server/drafting/drafting-execution"
+import {
   MASTER_MODEL_DECOMPOSITION,
   masterModelStart,
 } from "@/server/drafting/model-decomposition"
@@ -476,6 +480,13 @@ async function startOf(
 
     case MASTER_MODEL_DECOMPOSITION: {
       const start = await masterModelStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case DRAFTING_EXECUTION: {
+      const start = await draftingExecutionStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

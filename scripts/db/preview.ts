@@ -45,6 +45,7 @@ import {
   EDDMS_HUB_SUBMITTED_PROJECT,
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
   MASTER_MODEL_SUBMITTED_PROJECT,
+  DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -802,6 +803,18 @@ export const previews: Preview[] = [
     loginAs: "LD",
     path: (id) => `/projects/${id}/tools/D6.5.2`,
     expect: `On ${MASTER_MODEL_SUBMITTED_PROJECT}, the LE submitted D6.5.2, which locked it: five items from MSL-MS-100-A00 Frame Assembly Weldment to MSL-MS-200-P03 Guide Rail, each with its levels, part number, description and material. The PM, AE, LD, HE and CR read it; the client cannot see it. Download the PDF: the table.`,
+  },
+  {
+    screen: "D6.5.3 Drafting Execution Engine, as the AE (RDP-280)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/D6.5.3`,
+    expect: `On ${testProjectName("Tier_1", "D6.5.3")}, where D6.5.2 is locked, D6.5.3 sits after it in the Drafting folder, open for the AE with one row per D6.5.2 item: Frame Assembly, Base Frame, Worktable, Slice Thickness Adjustment Assembly and Guide Rail (2x), their names fixed, every phase Pending and Overall Status "Not Started". Set a row's seven phases to Done or N/A: it reads "Ready for QA"; set one back to WIP: "In Progress". Add a row, type its name, and delete it (it asks first); the five rows from D6.5.2 have no delete. Submit with a row still In Progress is refused, naming its Item ID. With every row Ready for QA and an Assignee, Priority and QA Reviewer on each, Submit locks D6.5.3.`,
+  },
+  {
+    screen: "D6.5.3 Drafting Execution Engine, locked, as the LD (RDP-280)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.5.3`,
+    expect: `On ${DRAFTING_EXECUTION_SUBMITTED_PROJECT}, the AE submitted D6.5.3, which locked it: five components drafted by Fiifi Acquah and checked by Nii Lamptey, each "Ready for QA". The PM, LE, LD and CR read it; the client cannot see it. Download the PDF: the table with each Overall Status.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

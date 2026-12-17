@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, type JsonObject } from "@/db/schema"
-import { columnSum } from "@/lib/computed-columns"
+import { columnSum, computedCells } from "@/lib/computed-columns"
 import type { Transaction } from "@/server/audit/audit"
 import { tools } from "@/server/tools/registry"
 
 import { shownFor } from "./signatures"
-import type { FieldError } from "./validate"
+import { rowNameOf, type FieldError } from "./validate"
 
 // The day in Ghana, which keeps UTC, as YYYY-MM-DD.
 function dayOf(when: Date) {
@@ -154,6 +154,36 @@ export function unmetSubmitRules(
   const tool = tools.getTool(toolId)
   const asked = rules ?? tool?.submitWhen ?? []
 
+  // A rule reads the cells the app works out too, such as D6.5.3's Overall
+  // Status.
+  const read = { ...payload, ...computedCells(tool?.fields ?? [], payload) }
+
+  // The rows of a table short of a rule's option, each by its `rowName`,
+  // such as "Item ID 3", after the rule's message.
+  const named = (
+    rule: { field: string; column?: string; is?: string },
+    skipped: ReadonlySet<number>,
+    message: string
+  ) => {
+    const table = tool?.fields.find((entry) => entry.key === rule.field)
+
+    if (table?.type !== "table" || !rule.column) {
+      return message
+    }
+
+    const { column } = rule
+
+    const short = tableRows
+      .parse(read[rule.field])
+      .flatMap((row, index) =>
+        skipped.has(index) || row[column] === rule.is
+          ? []
+          : [rowNameOf(table, row, index) ?? `Row ${index + 1}`]
+      )
+
+    return short.length === 0 ? message : `${message}: ${short.join(", ")}`
+  }
+
   // The rows the app sets as someone signs, or as the record locks, are not
   // asked of the writer.
   const setBySigning = (field: string, column: string | undefined) => {
@@ -204,9 +234,16 @@ export function unmetSubmitRules(
       ...setBySigning(rule.field, column),
     ])
 
-    return meets(payload, rule, skipped)
-      ? []
-      : [{ field: when?.field ?? rule.field, message: rule.message }]
+    if (meets(read, rule, skipped)) {
+      return []
+    }
+
+    const message =
+      "namesRows" in rule && rule.namesRows
+        ? named(rule, skipped, rule.message)
+        : rule.message
+
+    return [{ field: when?.field ?? rule.field, message }]
   })
 
   return [...unmet, ...sums]

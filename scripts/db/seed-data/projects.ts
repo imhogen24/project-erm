@@ -1076,6 +1076,21 @@ export const DELIVERY_SENT_PROJECT = `${DEV_PROJECT}D6.1 Sent (Tier 1)`
 // the client accepted, which locked it: active, so its round can go on.
 export const PRESENTATION_SENT_PROJECT = `${DEV_PROJECT}D6.2 Sent (Tier 1)`
 
+// A Tier 1 project whose D6.3 the PM signed and submitted after the
+// presentation, which locked it: active, so its round can go on.
+export const MINUTES_SIGNED_PROJECT = `${DEV_PROJECT}D6.3 Signed (Tier 1)`
+
+const minutesSigned = tier1Stage(
+  MINUTES_SIGNED_PROJECT,
+  "active",
+  "2026-12-15T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const presentationSent = tier1Stage(
   PRESENTATION_SENT_PROJECT,
   "active",
@@ -1176,6 +1191,7 @@ export const projects: readonly SeedProject[] = [
   finalQaSubmitted,
   deliverySent,
   presentationSent,
+  minutesSigned,
 ]
 
 export function seedProjectNamed(name: string) {

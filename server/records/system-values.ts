@@ -94,6 +94,8 @@ import { DELIVERY_TRANSMITTAL } from "@/lib/delivery-transmittal"
 import { deliveryTransmittalValues } from "@/server/review/delivery-transmittal"
 import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
 import { presentationInviteValues } from "@/server/review/presentation-invite"
+import { PRESENTATION_NOTES } from "@/lib/presentation-notes"
+import { presentationNotesValues } from "@/server/review/presentation-notes"
 
 // The record a tool's system values are worked out for. A tool with no record
 // yet is "notStarted".
@@ -394,6 +396,10 @@ async function workedOut(
 
     case PRESENTATION_INVITE: {
       return presentationInviteValues(payload)
+    }
+
+    case PRESENTATION_NOTES: {
+      return presentationNotesValues(payload)
     }
 
     default: {

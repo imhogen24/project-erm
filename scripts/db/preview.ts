@@ -49,6 +49,7 @@ import {
   FINAL_QA_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
+  MINUTES_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -843,6 +844,19 @@ export const previews: Preview[] = [
     email: client.email,
     path: (id) => `/projects/${id}/tools/D6.1`,
     expect: `On ${DELIVERY_SENT_PROJECT}, the PM sent D6.1. The client reads it as the email: the script, with the general arrangement drawing and the renders to open or download. Log in as the PM on the same project: TDP Access Confirmed reads "Yes, 19 Apr 2027". The LE and CR read the sheet; the PDF shows the metadata, the files, the script and the tracking.`,
+  },
+  {
+    screen: "D6.3 Presentation Meeting Minutes, as the PM (RDP-284)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.3`,
+    expect: `On ${testProjectName("Tier_1", "D6.3")}, where D6.2 is locked, D6.3 sits after it in the Client feedback folder as "D6.3 · Round 1". It opens for the PM with Actual Date, Lead Presenter and Client Attendees Present taken from the round's D6.2, all editable, and Note Taker to pick from the project team. 2.0 starts on one empty comment row and grows with Add row, numbered 2.1, 2.2. 4.0 holds the sheet's two closing tasks, each the Project Manager's, with a Pending / Done status. Submit with a task Pending is refused, naming it; unsigned it is refused too. Signed with both Done, Submit locks D6.3 and fills the Date.`,
+  },
+  {
+    screen: "D6.3 Presentation Meeting Minutes, as the client (RDP-284)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D6.3`,
+    expect: `On ${MINUTES_SIGNED_PROJECT}, the PM signed D6.3. The client reads the minutes: the meeting, the two comments with IMHOGEN's answers, Minor Tweaks Needed, no showstoppers, both closing tasks Done and the PM's signature with its date. The LE, AE, LD, LO and CR read it too; the PDF shows every section.`,
   },
   {
     screen: "D6.2 Presentation Meeting Invite & Agenda, as the PM (RDP-283)",

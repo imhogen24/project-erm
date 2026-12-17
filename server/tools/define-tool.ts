@@ -413,6 +413,9 @@ const columnRequired = {
     ])
     .optional(),
   startsAs: z.string().min(1).optional(),
+  // No two rows may hold the same value, read trimmed and in any case,
+  // checked at submit, such as D6.5.2's Part Number.
+  unique: z.literal(true).optional(),
   // Needed at submit only in a row whose select `column` holds `is`, such as
   // D3.5's comment on a check marked Fail, with what to say until then.
   requiredWhen: z

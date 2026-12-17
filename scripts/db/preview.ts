@@ -44,6 +44,7 @@ import {
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
   EDDMS_HUB_SUBMITTED_PROJECT,
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+  MASTER_MODEL_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -789,6 +790,18 @@ export const previews: Preview[] = [
     loginAs: "LD",
     path: (id) => `/projects/${id}/tools/D6.5.2a`,
     expect: `On ${STANDARD_COMPONENTS_SUBMITTED_PROJECT}, the LE submitted D6.5.2a, which locked it: four components, Item IDs 1.0 to 4.0, each with a picture (a hex bolt, a bearing, an angle iron and a castor) that opens large. The PM, AE, LD, HE and CR read it; the client cannot see it. Download the PDF: the table with each picture as a thumbnail.`,
+  },
+  {
+    screen: "D6.5.2 Master Model Decomposition, as the LE (RDP-279)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D6.5.2`,
+    expect: `On ${testProjectName("Tier_1", "D6.5.2")}, where D6.5.2a is locked, D6.5.2 sits after it in the Drafting folder, open for the LE and already holding one row per sub-assembly and part of P6.2's tree: Frame Assembly, Frame Assembly / Base Frame, Frame Assembly / Worktable, Slice Thickness Adjustment Assembly and its Guide Rail (2x), with Hierarchy Level filled in and the two assemblies marked Sub-Assembly. Fill in each Part Number, description and material and pick each Category Type; add a row with a Level 5 under one. Leaving a Material Spec empty, or typing one Part Number on two rows, stops Submit, naming the Item IDs. A full submit locks D6.5.2.`,
+  },
+  {
+    screen: "D6.5.2 Master Model Decomposition, locked, as the LD (RDP-279)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.5.2`,
+    expect: `On ${MASTER_MODEL_SUBMITTED_PROJECT}, the LE submitted D6.5.2, which locked it: five items from MSL-MS-100-A00 Frame Assembly Weldment to MSL-MS-200-P03 Guide Rail, each with its levels, part number, description and material. The PM, AE, LD, HE and CR read it; the client cannot see it. Download the PDF: the table.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

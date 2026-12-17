@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto"
+import { statSync } from "node:fs"
+import path from "node:path"
+
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
@@ -1688,103 +1692,937 @@ function stageP11() {
 }
 
 // P1.2 as the HE approved it: the rice mill's ten life phases and the
-// Recycling phase the LE added, each filled in.
+// Recycling phase the LE added, each with its own analysis.
 function stageP12() {
-  const phases = [...lifePhases, "Recycling"]
+  const phases: [string, string, string, string, string, string, string][] = [
+    [
+      "Planning & Design",
+      "Size the huller to the mill's daily paddy",
+      "Engineers sketch the rubber-roll layout",
+      "Office, 25 °C",
+      "Mill tonnage records",
+      "Concept drawings",
+      "Over-sized motor",
+    ],
+    [
+      "Material Sourcing",
+      "Buy rubber rolls, steel sheet and the motor",
+      "Supplier quotes compared",
+      "Accra and Tema markets",
+      "Purchase orders",
+      "Delivered parts",
+      "Rolls out of stock",
+    ],
+    [
+      "Manufacturing/Fabrication",
+      "Cut, bend and weld the hopper and frame",
+      "Welder works the sheet to drawing",
+      "Workshop, 35 °C, sparks",
+      "2 mm sheet, angle iron",
+      "Welded frame",
+      "Distorted welds",
+    ],
+    [
+      "Assembly",
+      "Fit the rolls, motor and husk fan to the frame",
+      "Two fitters bolt it up",
+      "Workshop floor",
+      "Frame, rolls, motor",
+      "Complete huller",
+      "Rolls out of parallel",
+    ],
+    [
+      "Transportation",
+      "Truck the huller to the mill",
+      "Loaded with a forklift",
+      "Rough roads, dust",
+      "Crated huller",
+      "Huller on site",
+      "Damage in transit",
+    ],
+    [
+      "Installation",
+      "Bolt it down and connect power",
+      "Electrician wires the motor",
+      "Mill shed, 35 °C",
+      "Anchor bolts, cable",
+      "Running huller",
+      "Wrong motor rotation",
+    ],
+    [
+      "Operation/Use",
+      "Hull paddy into brown rice",
+      "Operator feeds the hopper",
+      "Dusty, 35 °C, humid",
+      "Paddy",
+      "Brown rice, husk",
+      "Broken grain",
+    ],
+    [
+      "Maintenance/Repair",
+      "Change worn rolls and belts",
+      "Fitter swaps rolls monthly",
+      "Mill shed",
+      "Spare rolls",
+      "Huller back in service",
+      "Downtime in harvest",
+    ],
+    [
+      "Failure Mode",
+      "Motor stalls on wet paddy",
+      "Operator stops the feed",
+      "Rainy season, damp paddy",
+      "Wet paddy",
+      "Jammed rolls",
+      "Burnt motor windings",
+    ],
+    [
+      "Disposal/End-of-Life",
+      "Strip the huller for scrap",
+      "Scrap dealer collects the frame",
+      "Scrap yard",
+      "Old huller",
+      "Steel scrap, spent rolls",
+      "Rubber dumped",
+    ],
+    [
+      "Recycling",
+      "Return steel and rolls for reuse",
+      "Rolls go back to the supplier",
+      "Supplier yard",
+      "Spent rolls, steel",
+      "Recycled rubber and steel",
+      "No take-back scheme",
+    ],
+  ]
+
+  const interactions: [string, string, string, string, string][] = [
+    [
+      "The LE reviews the mill's needs",
+      "Rolls sized to the motor",
+      "Heat in the workshop",
+      "Needs assessment notes",
+      "Weekly design review",
+    ],
+    [
+      "The buyer chases suppliers",
+      "Roll hardness checked",
+      "Imported parts held at the port",
+      "Quotes and invoices",
+      "Purchase approval",
+    ],
+    [
+      "The welder follows the drawings",
+      "Jigs keep the frame square",
+      "Welding fumes",
+      "Cut list",
+      "QA spot checks",
+    ],
+    [
+      "Fitters align the rolls",
+      "Belt tension set",
+      "Noise in the shop",
+      "Assembly checklist",
+      "Sign-off by the HE",
+    ],
+    [
+      "The driver secures the crate",
+      "Crate protects the hopper",
+      "Potholes",
+      "Delivery note",
+      "Dispatch log",
+    ],
+    [
+      "The electrician wires it",
+      "Motor matched to the grid",
+      "Uneven floor",
+      "Wiring diagram",
+      "Handover record",
+    ],
+    [
+      "The operator feeds paddy",
+      "The huller drives the polisher",
+      "Husk dust",
+      "Daily tonnage log",
+      "Shift report",
+    ],
+    [
+      "The fitter swaps the rolls",
+      "Spare rolls fitted",
+      "Grease and dust",
+      "Service log",
+      "Monthly service plan",
+    ],
+    [
+      "The operator clears the jam",
+      "Overload trips the motor",
+      "Damp air",
+      "Fault report",
+      "Repair approval",
+    ],
+    [
+      "The dealer strips the parts",
+      "Bolts undone, not cut",
+      "Rubber waste",
+      "Scrap record",
+      "Disposal permit",
+    ],
+    [
+      "The supplier takes rolls back",
+      "Rubber reground",
+      "Less landfill",
+      "Return note",
+      "Take-back agreement",
+    ],
+  ]
+
+  const phaseNames = [...lifePhases, "Recycling"]
 
   return payloadOf({
-    lifePhaseAnalysis: phases.map((lifePhase) => ({
-      lifePhase,
-      activityDescription: "What happens to the mill",
-      systemInteraction: "How the mill is handled",
-      conditions: "Dusty, 35 °C",
-      inputs: "Paddy",
-      outputs: "Rice",
-      risks: "Stones in the rice",
-    })),
-    interactionAnalysis: phases.map((lifePhase) => ({
-      lifePhase,
-      humanInteraction: "The operator feeds it",
-      technicalInteraction: "The huller drives the polisher",
-      environmentalInteraction: "Husk dust",
-      informationFlow: "Daily tonnage log",
-      managementInteraction: "Weekly check",
-    })),
+    lifePhaseAnalysis: phaseNames.map((lifePhase, index) => {
+      const [, activity, interaction, conditions, inputs, outputs, risks] =
+        phases[index]!
+
+      return {
+        lifePhase,
+        activityDescription: activity,
+        systemInteraction: interaction,
+        conditions,
+        inputs,
+        outputs,
+        risks,
+      }
+    }),
+    interactionAnalysis: phaseNames.map((lifePhase, index) => {
+      const [human, technical, environmental, information, management] =
+        interactions[index]!
+
+      return {
+        lifePhase,
+        humanInteraction: human,
+        technicalInteraction: technical,
+        environmentalInteraction: environmental,
+        informationFlow: information,
+        managementInteraction: management,
+      }
+    }),
   })
 }
 
 // P1.3 as the HE approved it: one requirement for each of P1.2's
 // phases, and a second for Assembly.
 function stageP13() {
-  const phases = [...lifePhases, "Recycling", "Assembly"]
+  const requirements: [string, string, string, string, string, string][] = [
+    [
+      "Planning & Design",
+      "System shall hull 1 tonne of paddy an hour",
+      "Functional",
+      "F",
+      "Matches the mill's daily paddy",
+      "Timed run of 1,000 kg in an hour",
+    ],
+    [
+      "Material Sourcing",
+      "System shall use parts sold in Ghana",
+      "Constraint",
+      "S",
+      "Spares must be local",
+      "Every part on a local supplier's list",
+    ],
+    [
+      "Manufacturing/Fabrication",
+      "System shall be made with a welder and a sheet folder",
+      "Constraint",
+      "F",
+      "The workshop has no CNC",
+      "Built in the workshop without outside work",
+    ],
+    [
+      "Assembly",
+      "System shall be assembled within 10 minutes",
+      "Non-Functional",
+      "S",
+      "Two people set it up on site",
+      "Timed assembly under 10 minutes",
+    ],
+    [
+      "Transportation",
+      "System shall fit on a 3-tonne truck",
+      "Constraint",
+      "S",
+      "The mill hires small trucks",
+      "Crate under 2.2 m wide and 1 t",
+    ],
+    [
+      "Installation",
+      "System shall run on the mill's 415 V three-phase supply",
+      "Constraint",
+      "F",
+      "The site has 60 kW of three-phase power",
+      "Runs on 415 V for a full shift",
+    ],
+    [
+      "Operation/Use",
+      "System shall break under 5% of the grain",
+      "Functional",
+      "F",
+      "Broken rice sells for less",
+      "Under 5% broken in a 10 kg sample",
+    ],
+    [
+      "Maintenance/Repair",
+      "System shall let one fitter change the rolls in 30 minutes",
+      "Non-Functional",
+      "S",
+      "Downtime costs milling hours",
+      "Timed roll change under 30 minutes",
+    ],
+    [
+      "Failure Mode",
+      "System shall stop the motor on overload",
+      "Safety",
+      "F",
+      "A jam must not burn the motor",
+      "Motor trips within 2 s of a jam",
+    ],
+    [
+      "Disposal/End-of-Life",
+      "System shall come apart with hand tools",
+      "Non-Functional",
+      "W",
+      "Scrap dealers have no cutters",
+      "Stripped with spanners in an hour",
+    ],
+    [
+      "Recycling",
+      "System shall have rolls the supplier takes back",
+      "Constraint",
+      "W",
+      "Keeps rubber out of landfill",
+      "Supplier's take-back letter",
+    ],
+    [
+      "Assembly",
+      "System shall bolt together without welding on site",
+      "Constraint",
+      "S",
+      "No welder at the mill",
+      "Assembled with bolts only",
+    ],
+  ]
 
   return payloadOf({
-    requirements: phases.map((phase) => ({
-      lifePhase: phase,
-      statement: "System shall be assembled within 10 minutes",
-      requirementType: "Functional",
-      priority: "F",
-      source: phase,
-      rationale: "Two people set it up on site",
-      acceptanceCriteria: "Timed assembly under 10 minutes",
-    })),
+    requirements: requirements.map(
+      ([
+        phase,
+        statement,
+        requirementType,
+        priority,
+        rationale,
+        acceptanceCriteria,
+      ]) => ({
+        lifePhase: phase,
+        statement,
+        requirementType,
+        priority,
+        source: phase,
+        rationale,
+        acceptanceCriteria,
+      })
+    ),
   })
 }
 
-// P1.4 as the HE approved it: every system element and category row,
-// traced to Assembly.
+// P1.4 as the HE approved it: one requirement for every system element and
+// category row.
 function stageP14() {
+  const rows: [string, string, string, string, string, string][] = [
+    [
+      "Paddy of 12–14% moisture",
+      "±1%",
+      "Actors",
+      "Material",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "Three-phase grid power",
+      "415 V ±10%",
+      "Actors",
+      "Energy",
+      "Installation",
+      "F",
+    ],
+    [
+      "Target tonnage set by the miller",
+      "Daily figure",
+      "Actors",
+      "Information",
+      "Operation/Use",
+      "S",
+    ],
+    [
+      "No pests in the hopper",
+      "None seen on inspection",
+      "Actors",
+      "Environmental",
+      "Operation/Use",
+      "W",
+    ],
+    [
+      "Brown rice with under 5% broken",
+      "<5%",
+      "Functional & Performance",
+      "Performance",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "Husk blown clear of the rice",
+      "≥98% removed",
+      "Functional & Performance",
+      "Functional",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "Tonnage shown on a counter",
+      "±2%",
+      "Functional & Performance",
+      "Information",
+      "Operation/Use",
+      "W",
+    ],
+    [
+      "No grain left for rodents",
+      "Hopper empties fully",
+      "Functional & Performance",
+      "Environmental",
+      "Operation/Use",
+      "S",
+    ],
+    [
+      "One operator runs it",
+      "1 person",
+      "Human & Safety",
+      "Ergonomic",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "Rubber rolls 250 mm wide",
+      "±1 mm",
+      "Physical & Engineering",
+      "Geometry",
+      "Manufacturing/Fabrication",
+      "F",
+    ],
+    [
+      "Shift log kept by the operator",
+      "Every shift",
+      "Production & Business",
+      "Information",
+      "Operation/Use",
+      "S",
+    ],
+    [
+      "Owner approves roll changes",
+      "Before each change",
+      "Production & Business",
+      "Economic",
+      "Maintenance/Repair",
+      "W",
+    ],
+    [
+      "Guards stop hands reaching the rolls",
+      "No gap over 8 mm",
+      "Human & Safety",
+      "Safety",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "The huller shall take 1 tonne of paddy an hour",
+      "900–1,100 kg/h",
+      "Functional & Performance",
+      "Performance",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "Frame carries 300 kg without bending",
+      "≤2 mm deflection",
+      "Physical & Engineering",
+      "Structural",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "Built for under GHS 25,000",
+      "≤GHS 25,000",
+      "Production & Business",
+      "Economic",
+      "Planning & Design",
+      "S",
+    ],
+    [
+      "Fits a 3 × 4 m mill shed",
+      "≤2.2 × 1.2 m",
+      "External Context",
+      "Geometry",
+      "Installation",
+      "S",
+    ],
+  ]
+
+  const places = systemCategories.flatMap(([systemElement, categories]) =>
+    categories.map((category) => ({ systemElement, category }))
+  )
+
   return payloadOf({
-    requirements: systemCategories.flatMap(([systemElement, categories]) =>
-      categories.map((category) => ({
-        systemElement,
-        category,
-        statement: "The huller shall take 500 kg of paddy an hour",
-        tolerance: "≥95% within ±2 mm",
-        requirementType: "Functional & Performance",
-        propertyClass: "Performance",
-        lifePhase: "Assembly",
-        priority: "F",
-      }))
-    ),
+    requirements: places.map((place, index) => {
+      const [
+        statement,
+        tolerance,
+        requirementType,
+        propertyClass,
+        lifePhase,
+        priority,
+      ] = rows[index]!
+
+      return {
+        ...place,
+        statement,
+        tolerance,
+        requirementType,
+        propertyClass,
+        lifePhase,
+        priority,
+      }
+    }),
   })
 }
 
-// P1.5 as the HE approved it: every category and sub-context row, traced
-// to Assembly.
+// P1.5 as the HE approved it: one requirement for every category and
+// sub-context row.
 function stageP15() {
+  const rows: [string, string, string, string, string, string][] = [
+    [
+      "The huller shall work in husk dust",
+      "Sealed bearings",
+      "Site visit",
+      "Environmental",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "The huller shall run at 40 °C and 90% humidity",
+      "Up to 40 °C, 90% RH",
+      "Ghana Meteorological Agency",
+      "Environmental",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "The huller shall stand on an uneven earth floor",
+      "±20 mm level",
+      "Site visit",
+      "Environmental",
+      "Installation",
+      "S",
+    ],
+    [
+      "The huller shall run on the mill's three-phase supply",
+      "415 V AC, 50 Hz, up to 60 kW",
+      "Ghana Grid Code",
+      "Environmental",
+      "Installation",
+      "F",
+    ],
+    [
+      "The huller shall look like the mill's other machines",
+      "Painted green",
+      "Owner interview",
+      "Cultural",
+      "Operation/Use",
+      "W",
+    ],
+    [
+      "The huller shall guard every moving part and keep noise under 85 dB(A)",
+      "No gap over 8 mm, ≤85 dB(A)",
+      "Factories, Offices and Shops Act",
+      "Safety",
+      "Operation/Use",
+      "F",
+    ],
+    [
+      "The huller shall meet the rice milling standard",
+      "GS 1186",
+      "Ghana Standards Authority",
+      "Reliability",
+      "Operation/Use",
+      "S",
+    ],
+    [
+      "The huller shall be registered with the district",
+      "One permit",
+      "District Assembly bylaws",
+      "Political",
+      "Installation",
+      "S",
+    ],
+    [
+      "The huller shall be run by women as well as men",
+      "Feed height ≤1.1 m",
+      "Owner interview",
+      "Cultural",
+      "Operation/Use",
+      "S",
+    ],
+    [
+      "The huller shall cost under a local import",
+      "≤GHS 25,000",
+      "Market survey",
+      "Economic",
+      "Planning & Design",
+      "S",
+    ],
+    [
+      "The huller shall use steel sold in Accra",
+      "Local stock only",
+      "Supplier list",
+      "Manufacturability",
+      "Material Sourcing",
+      "F",
+    ],
+  ]
+
+  const places = constraintContexts.flatMap(([category, subContexts]) =>
+    subContexts.map((subContext) => ({ category, subContext }))
+  )
+
   return payloadOf({
-    requirements: constraintContexts.flatMap(([category, subContexts]) =>
-      subContexts.map((subContext) => ({
-        category,
-        subContext,
-        statement: "The huller shall run on single-phase rural grid power",
-        tolerance: "220–240 V AC, 50 Hz",
-        source: "Ghana Grid Code",
-        propertyClass: "Environmental",
-        lifePhase: "Assembly",
-        priority: "F",
-      }))
-    ),
+    requirements: places.map((place, index) => {
+      const [statement, tolerance, source, propertyClass, lifePhase, priority] =
+        rows[index]!
+
+      return {
+        ...place,
+        statement,
+        tolerance,
+        source,
+        propertyClass,
+        lifePhase,
+        priority,
+      }
+    }),
   })
 }
 
-// P1.6 as the LE submitted it: every specification row filled.
+// P1.6 as the LE submitted it: every specification row filled, each traced
+// to the requirement it comes from.
 function stageP16() {
+  const rows: [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ][] = [
+    [
+      "Hulls 1 tonne of paddy an hour",
+      "900–1,100",
+      "kg/h",
+      "Timed batch weighing",
+      "LP-001",
+      "Process",
+      "Performance",
+      "F",
+    ],
+    [
+      "Breaks under 5% of the grain",
+      "<5",
+      "%",
+      "Count broken grains in 10 kg",
+      "LP-007",
+      "Output",
+      "Performance",
+      "F",
+    ],
+    [
+      "Removes the husk from the rice",
+      "≥98",
+      "%",
+      "Weigh husk left in a sample",
+      "SR-006",
+      "Process",
+      "Functional",
+      "F",
+    ],
+    [
+      "Runs one full shift",
+      "8",
+      "h",
+      "Shift run test",
+      "LP-006",
+      "Process",
+      "Reliability",
+      "S",
+    ],
+    [
+      "Roll gap set for the paddy",
+      "0.6–1.2",
+      "mm",
+      "Feeler gauge",
+      "SR-010",
+      "Process",
+      "Geometry",
+      "F",
+    ],
+    [
+      "Rolls turn at different speeds",
+      "1.3 : 1",
+      "ratio",
+      "Tachometer on each roll",
+      "SR-005",
+      "Process",
+      "Functional",
+      "F",
+    ],
+    [
+      "Husk fan clears the husk",
+      "≥4",
+      "m/s",
+      "Anemometer at the outlet",
+      "SR-006",
+      "Output",
+      "Functional",
+      "S",
+    ],
+    [
+      "Hopper holds a bag of paddy",
+      "50",
+      "kg",
+      "Fill and weigh",
+      "SR-014",
+      "Input",
+      "Geometry",
+      "S",
+    ],
+    [
+      "Motor power",
+      "11",
+      "kW",
+      "Motor nameplate",
+      "ER-004",
+      "Process",
+      "Energy",
+      "F",
+    ],
+    [
+      "Frame deflection under load",
+      "≤2",
+      "mm",
+      "Dial gauge under 300 kg",
+      "SR-015",
+      "Process",
+      "Structural",
+      "F",
+    ],
+    [
+      "Machine mass",
+      "≤350",
+      "kg",
+      "Weighbridge",
+      "LP-005",
+      "Process",
+      "Geometry",
+      "S",
+    ],
+    [
+      "Noise at the operator",
+      "≤85",
+      "dB(A)",
+      "Sound meter at 1 m",
+      "ER-006",
+      "Operator",
+      "Safety",
+      "S",
+    ],
+    [
+      "Feed height",
+      "≤1.1",
+      "m",
+      "Tape measure",
+      "ER-009",
+      "Operator",
+      "Ergonomic",
+      "S",
+    ],
+    [
+      "Guard gap",
+      "≤8",
+      "mm",
+      "Gauge probe",
+      "SR-013",
+      "Operator",
+      "Safety",
+      "F",
+    ],
+    [
+      "Stops on overload",
+      "≤2",
+      "s",
+      "Jam test with a stopwatch",
+      "LP-009",
+      "Process",
+      "Safety",
+      "F",
+    ],
+    [
+      "Rolls changed by one fitter",
+      "≤30",
+      "min",
+      "Timed roll change",
+      "LP-008",
+      "Operator",
+      "Reliability",
+      "S",
+    ],
+    [
+      "Made from local steel",
+      "100",
+      "%",
+      "Check purchase orders",
+      "ER-011",
+      "Input",
+      "Manufacturability",
+      "F",
+    ],
+    [
+      "Welded in the workshop",
+      "0",
+      "outside jobs",
+      "Job card review",
+      "LP-003",
+      "Process",
+      "Manufacturability",
+      "F",
+    ],
+    [
+      "Cost to build",
+      "≤25,000",
+      "GHS",
+      "Bill of materials",
+      "SR-016",
+      "Process",
+      "Economic",
+      "S",
+    ],
+    [
+      "Parts bolt together on site",
+      "0",
+      "welds on site",
+      "Site assembly check",
+      "LP-012",
+      "Process",
+      "Manufacturability",
+      "S",
+    ],
+    [
+      "Crate width",
+      "≤2.2",
+      "m",
+      "Tape measure",
+      "LP-005",
+      "Output",
+      "Geometry",
+      "S",
+    ],
+    [
+      "Crate mass",
+      "≤1,000",
+      "kg",
+      "Weighbridge",
+      "LP-005",
+      "Output",
+      "Geometry",
+      "S",
+    ],
+    [
+      "Lifting points for a forklift",
+      "4",
+      "points",
+      "Visual check",
+      "LP-005",
+      "Output",
+      "Ergonomic",
+      "W",
+    ],
+    [
+      "Packed against dust and rain",
+      "IP54 crate",
+      "rating",
+      "Spray test",
+      "ER-002",
+      "Output",
+      "Environmental",
+      "W",
+    ],
+    [
+      "Strips with hand tools",
+      "≤1",
+      "h",
+      "Timed strip-down",
+      "LP-010",
+      "Process",
+      "Environmental",
+      "W",
+    ],
+    [
+      "Rolls returned to the supplier",
+      "100",
+      "%",
+      "Take-back receipts",
+      "LP-011",
+      "Output",
+      "Environmental",
+      "W",
+    ],
+  ]
+
+  const places = specificationCategories.flatMap(([category, count]) =>
+    Array.from({ length: count }, () => category)
+  )
+
   return payloadOf({
-    specifications: specificationCategories.flatMap(([category, count]) =>
-      Array.from({ length: count }, () => ({
+    specifications: places.map((category, index) => {
+      const [
+        statement,
+        target,
+        unit,
+        measurementMethod,
+        sourceRequirement,
+        systemElement,
+        propertyClass,
+        priority,
+      ] = rows[index]!
+
+      return {
         category,
-        statement: "Hulls 500 kg of paddy an hour",
-        target: "450–550",
-        unit: "kg/h",
-        measurementMethod: "Timed batch weighing",
-        sourceRequirement: "ER-001",
-        systemElement: "Process",
-        propertyClass: "Performance",
-        priority: "F",
-      }))
-    ),
+        statement,
+        target,
+        unit,
+        measurementMethod,
+        sourceRequirement,
+        systemElement,
+        propertyClass,
+        priority,
+      }
+    }),
   })
 }
 
@@ -1801,9 +2639,16 @@ function stageP21() {
       approval: step[5]!,
       status: "Complete",
     })),
-    reviewSummary: reviewAreas.map((reviewArea) => ({
+    reviewSummary: reviewAreas.map((reviewArea, index) => ({
       reviewArea,
-      keyFindings: "Sound and complete",
+      keyFindings: [
+        "Rubber-roll hulling suits the mill's paddy",
+        "Workshop can build it with its own tools",
+        "Twelve weeks fits before the harvest",
+        "Within the GHS 25,000 budget",
+        "One LE and one AE cover the work",
+        "Roll supply is the main risk, with a second supplier named",
+      ][index],
       decision: "Approved",
     })),
     overallDecision: "Approved",
@@ -1819,7 +2664,8 @@ function stageP22() {
     projectObjective: "Design a rice huller for a small rice mill",
     scopeDefinition: "From the design brief to a validated prototype",
     keyDeliverables: "Concept, CAD model, drawings and a tested prototype",
-    successCriteria: "Hulls 500 kg of paddy an hour with under 5% broken grain",
+    successCriteria:
+      "Hulls 1 tonne of paddy an hour with under 5% broken grain",
     phasePlan: designPhases.map((phase, index) => ({
       phase,
       startDate: `2027-0${index + 1}-04`,
@@ -1902,49 +2748,70 @@ function stageP3a1() {
 // P3a.2 as the LE submitted it, from the executed project sample: the meat
 // slicer's seven operation stages, each leading to the next.
 function stageP3a2() {
-  const stages: [string, string, string, string][] = [
-    ["Load Meat", "HuS", "Place the meat on the carriage", "Gravity feed"],
+  const stages: [string, string, string, string, string][] = [
+    [
+      "Load Meat",
+      "HuS",
+      "Place the meat on the carriage",
+      "Gravity feed",
+      "The meat sits on the carriage, against the guide",
+    ],
     [
       "Set Slice Thickness",
       "HuS, IS",
       "Turn the thickness knob to the slice wanted",
       "Graduated gauge plate",
+      "The gauge plate stands at the slice thickness wanted",
     ],
     [
       "Start Machine",
       "HuS, TS",
       "Press the start button",
       "Electric motor drive",
+      "The blade spins up to cutting speed",
     ],
-    ["Feed Meat", "TS", "Push the carriage towards the blade", "Linear slide"],
-    ["Slice Meat", "TS", "The blade cuts the meat", "Shearing, rotary cutting"],
+    [
+      "Feed Meat",
+      "TS",
+      "Push the carriage towards the blade",
+      "Linear slide",
+      "The meat moves up to the blade",
+    ],
+    [
+      "Slice Meat",
+      "TS",
+      "The blade cuts the meat",
+      "Shearing, rotary cutting",
+      "The fresh meat becomes slices of the set thickness",
+    ],
     [
       "Collect Slices",
       "HuS, Env",
       "Take the slices off the tray",
       "Gravity discharge",
+      "The slices are stacked, ready to pack",
     ],
     [
       "Stop Machine",
       "HuS, TS",
       "Press the stop button and unplug",
       "Circuit breaking",
+      "The leftover meat is safe to remove",
     ],
   ]
 
   return payloadOf({
-    operations: stages.map(([stage, operators, action, principles], index) => ({
-      stage,
-      upstream: index === 0 ? "-" : String(index),
-      downstream: index === stages.length - 1 ? "-" : String(index + 2),
-      operators,
-      action,
-      principles,
-      effects:
-        index === 4
-          ? "The fresh meat becomes slices of the set thickness"
-          : "The meat is readied for the next stage",
-    })),
+    operations: stages.map(
+      ([stage, operators, action, principles, effects], index) => ({
+        stage,
+        upstream: index === 0 ? "-" : String(index),
+        downstream: index === stages.length - 1 ? "-" : String(index + 2),
+        operators,
+        action,
+        principles,
+        effects,
+      })
+    ),
   })
 }
 
@@ -1959,150 +2826,124 @@ export type SeedFile = {
   size: number
 }
 
-// The drawing's two files as one project holds them: each project needs
-// its own copy, since a file's key is the app's alone. `copy` names the
-// copy in public/seed-files and ends its IDs.
-function drawingFiles(copy: number): [SeedFile, SeedFile] {
-  const suffix = copy === 1 ? "" : `-${copy}`
+// A sample picture's two files, as public/seed-files holds them: its
+// Excalidraw scene and its PNG (drawn by scripts/db/seed-drawings.ts). Every
+// project shares the same files; ownFiles gives each project its own file
+// rows for them, since a file belongs to one project.
+function picture(name: string): [SeedFile, SeedFile] {
+  const file = (extension: "json" | "png"): SeedFile => ({
+    id: idFrom(`seed-picture:${name}.${extension}`),
+    key: `${name}.${extension}`,
+    name: `${name}.${extension === "json" ? "excalidraw.json" : "png"}`,
+    contentType: extension === "json" ? "application/json" : "image/png",
+    size: statSync(path.join(seedFolder, `${name}.${extension}`)).size,
+  })
 
-  // Past copy 49 the two digits run out, so the IDs end in four.
-  const idOf = (serial: number) =>
-    serial < 100
-      ? `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e8d${String(serial).padStart(2, "0")}`
-      : `5e6d1b3a-7c2f-4a1e-9b3d-0c4f2a6e${String(serial).padStart(4, "0")}`
-
-  return [
-    {
-      id: idOf(copy * 2 - 1),
-      key: `p3a3-technical-diagram${suffix}.json`,
-      name: "technical-diagram.excalidraw.json",
-      contentType: "application/json",
-      size: 9951,
-    },
-    {
-      id: idOf(copy * 2),
-      key: `p3a3-technical-diagram${suffix}.png`,
-      name: "technical-diagram.png",
-      contentType: "image/png",
-      size: 43345,
-    },
-  ]
+  return [file("json"), file("png")]
 }
 
-// Each project whose P3a.3 holds the drawing: the one where it is
-// submitted, and, where it is locked, P3b.1's to P4.1b's test projects and
-// the projects whose P3b.1, P3b.2, P3b.3, P4.1a and P4.1b are submitted.
-const drawings = new Map<string, [SeedFile, SeedFile]>([
-  [DRAWING_SUBMITTED_PROJECT, drawingFiles(1)],
-  [testProjectName("Tier_1", "P3b.1"), drawingFiles(2)],
-  [FUNCTIONS_SUBMITTED_PROJECT, drawingFiles(3)],
-  [testProjectName("Tier_1", "P3b.2"), drawingFiles(4)],
-  [EVOKED_SUBMITTED_PROJECT, drawingFiles(5)],
-  [testProjectName("Tier_1", "P3b.3"), drawingFiles(6)],
-  [FUNCTION_DIAGRAM_SUBMITTED_PROJECT, drawingFiles(7)],
-  [testProjectName("Tier_1", "P4.1a"), drawingFiles(9)],
-  [MATRIX_SUBMITTED_PROJECT, drawingFiles(10)],
-  [testProjectName("Tier_1", "P4.1b"), drawingFiles(18)],
-  [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(20)],
-  [testProjectName("Tier_1", "P4.2b"), drawingFiles(25)],
-  [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(26)],
-  [testProjectName("Tier_1", "P4.3"), drawingFiles(44)],
-  [BELIEVE_SUBMITTED_PROJECT, drawingFiles(45)],
-  [testProjectName("Tier_1", "P4.4a"), drawingFiles(60)],
-  [TOPOLOGY_SUBMITTED_PROJECT, drawingFiles(68)],
-  [TOPOLOGY_SKIPPED_PROJECT, drawingFiles(77)],
-  [testProjectName("Tier_1", "P4.4b"), drawingFiles(85)],
-  [ICONIC_SUBMITTED_PROJECT, drawingFiles(94)],
-  [testProjectName("Tier_1", "P4.5a"), drawingFiles(104)],
-  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(105)],
-  [testProjectName("Tier_1", "P4.5b"), drawingFiles(125)],
-  [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(136)],
-  [testProjectName("Tier_1", "P5a.1"), drawingFiles(156)],
-  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(158)],
-  [testProjectName("Tier_1", "P5a.2"), drawingFiles(172)],
-  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(174)],
-  [testProjectName("Tier_1", "P5a.3"), drawingFiles(176)],
-  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(178)],
-])
+const seedFolder = path.join(process.cwd(), "public", "seed-files")
 
-// The drawing P3b.3 holds on each project where it is submitted or locked:
-// its own copy, apart from that project's P3a.3 drawing.
-const functionDiagrams = new Map<string, [SeedFile, SeedFile]>([
-  [FUNCTION_DIAGRAM_SUBMITTED_PROJECT, drawingFiles(8)],
-  [testProjectName("Tier_1", "P4.1a"), drawingFiles(11)],
-  [MATRIX_SUBMITTED_PROJECT, drawingFiles(12)],
-  [testProjectName("Tier_1", "P4.1b"), drawingFiles(19)],
-  [EVOKED_MATRIX_SUBMITTED_PROJECT, drawingFiles(21)],
-  [testProjectName("Tier_1", "P4.2b"), drawingFiles(27)],
-  [EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT, drawingFiles(28)],
-  [testProjectName("Tier_1", "P4.3"), drawingFiles(46)],
-  [BELIEVE_SUBMITTED_PROJECT, drawingFiles(47)],
-  [testProjectName("Tier_1", "P4.4a"), drawingFiles(61)],
-  [TOPOLOGY_SUBMITTED_PROJECT, drawingFiles(69)],
-  [TOPOLOGY_SKIPPED_PROJECT, drawingFiles(78)],
-  [testProjectName("Tier_1", "P4.4b"), drawingFiles(86)],
-  [ICONIC_SUBMITTED_PROJECT, drawingFiles(95)],
-  [testProjectName("Tier_1", "P4.5a"), drawingFiles(106)],
-  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(107)],
-  [testProjectName("Tier_1", "P4.5b"), drawingFiles(126)],
-  [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(137)],
-  [testProjectName("Tier_1", "P5a.1"), drawingFiles(157)],
-  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(159)],
-  [testProjectName("Tier_1", "P5a.2"), drawingFiles(173)],
-  [DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(175)],
-  [testProjectName("Tier_1", "P5a.3"), drawingFiles(177)],
-  [CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT, drawingFiles(179)],
-])
+// A UUID worked out from `text`, the same on every run.
+function idFrom(text: string) {
+  const hex = createHash("sha256").update(text).digest("hex")
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `4${hex.slice(13, 16)}`,
+    `8${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join("-")
+}
+
+// The sample pictures, one for each thing drawn.
+const technicalDiagram = picture("p3a3-technical-diagram")
+
+const functionStructure = picture("p3b3-function-structure")
+
+const topologyPicture = picture("p4-4a-topology")
+
+const iconicPicture = picture("p4-4b-iconic-topology")
+
+const organStructurePicture = picture("p4-5a-organ-structure")
 
 // The pictures of FID 2's five options on the project whose P4.1a is
 // submitted, each its own copy of the sample diagram picture.
-const optionPictures = [13, 14, 15, 16, 17].map(drawingFiles)
+const optionPictures = ["a", "b", "c", "d", "e"].map((letter) =>
+  picture(`p4-1a-slice-thickness-${letter}`)
+)
 
 // The pictures of EFID 1's three options on the project whose P4.1b is
 // submitted, each its own copy of the sample diagram picture.
-const evokedOptionPictures = [22, 23, 24].map(drawingFiles)
+const evokedOptionPictures = [
+  "spiked-carriage",
+  "spring-clamp",
+  "gravity-feed-tray",
+].map((name) => picture(`p4-1b-${name}`))
 
 // The pictures P4.2b's projects hold, each project its own copies: P4.1b's
 // three EFID 1 options, P4.2a's Concept A-C pictures of FID 2 and, where
 // P4.2b is submitted, its Concept A-C pictures of EFID 1.
-const evokedConceptPictures = new Map<
-  string,
-  {
-    evoked: [SeedFile, SeedFile][]
-    concepts: [SeedFile, SeedFile][]
-    synthesis: [SeedFile, SeedFile][]
-  }
->([
+// The projects past P5a.1, test and submitted, from P5a.2 to P6.2: every
+// P4 tool is locked on them, as on P5a.1's.
+const lateDesignProjects = [
+  ...["P5a.2", "P5a.3", "P5a.4", "P5a.5", "P5b.1", "P5b.2", "P6.1", "P6.2"].map(
+    (toolId) => testProjectName("Tier_1", toolId)
+  ),
+  DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
+  CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
+  PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
+  DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
+  PART_SPECIFICATION_SUBMITTED_PROJECT,
+  CAD_PART_LIST_SUBMITTED_PROJECT,
+  ASSEMBLY_TREE_SUBMITTED_PROJECT,
+]
+
+// The pictures a project's P4.1b options, P4.2a concepts and P4.2b
+// synthesis hold.
+type ConceptPictures = {
+  evoked: [SeedFile, SeedFile][]
+  concepts: [SeedFile, SeedFile][]
+  synthesis: [SeedFile, SeedFile][]
+}
+
+// P4.2b's concept pictures of EFID 1, copied from the P4.1b options picked:
+// 1A Spiked carriage, 1B Spring clamp, 1A Spiked carriage.
+const synthesisPictures = [0, 1, 0].map((index) => evokedOptionPictures[index]!)
+
+const evokedConceptPictures = new Map<string, ConceptPictures>([
   [
     testProjectName("Tier_1", "P4.2b"),
     {
-      evoked: [29, 30, 31].map(drawingFiles),
-      concepts: [35, 36, 37].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     EVOKED_CONCEPT_SYNTHESIS_SUBMITTED_PROJECT,
     {
-      evoked: [32, 33, 34].map(drawingFiles),
-      concepts: [38, 39, 40].map(drawingFiles),
-      synthesis: [41, 42, 43].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
+      synthesis: synthesisPictures,
     },
   ],
   // P4.3's projects, where P4.2b is locked: its cells hold their picks.
   [
     testProjectName("Tier_1", "P4.3"),
     {
-      evoked: [48, 49, 50].map(drawingFiles),
-      concepts: [51, 52, 53].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     BELIEVE_SUBMITTED_PROJECT,
     {
-      evoked: [54, 55, 56].map(drawingFiles),
-      concepts: [57, 58, 59].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
@@ -2110,24 +2951,24 @@ const evokedConceptPictures = new Map<
   [
     testProjectName("Tier_1", "P4.4a"),
     {
-      evoked: [62, 63, 64].map(drawingFiles),
-      concepts: [65, 66, 67].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     TOPOLOGY_SUBMITTED_PROJECT,
     {
-      evoked: [70, 71, 72].map(drawingFiles),
-      concepts: [73, 74, 75].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     TOPOLOGY_SKIPPED_PROJECT,
     {
-      evoked: [79, 80, 81].map(drawingFiles),
-      concepts: [82, 83, 84].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
@@ -2135,16 +2976,16 @@ const evokedConceptPictures = new Map<
   [
     testProjectName("Tier_1", "P4.4b"),
     {
-      evoked: [87, 88, 89].map(drawingFiles),
-      concepts: [90, 91, 92].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     ICONIC_SUBMITTED_PROJECT,
     {
-      evoked: [96, 97, 98].map(drawingFiles),
-      concepts: [99, 100, 101].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
@@ -2152,16 +2993,16 @@ const evokedConceptPictures = new Map<
   [
     testProjectName("Tier_1", "P4.5a"),
     {
-      evoked: [108, 109, 110].map(drawingFiles),
-      concepts: [111, 112, 113].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     ORGAN_STRUCTURE_SUBMITTED_PROJECT,
     {
-      evoked: [114, 115, 116].map(drawingFiles),
-      concepts: [117, 118, 119].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
@@ -2169,16 +3010,16 @@ const evokedConceptPictures = new Map<
   [
     testProjectName("Tier_1", "P4.5b"),
     {
-      evoked: [127, 128, 129].map(drawingFiles),
-      concepts: [130, 131, 132].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
     {
-      evoked: [138, 139, 140].map(drawingFiles),
-      concepts: [141, 142, 143].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
@@ -2186,146 +3027,75 @@ const evokedConceptPictures = new Map<
   [
     testProjectName("Tier_1", "P5a.1"),
     {
-      evoked: [160, 161, 162].map(drawingFiles),
-      concepts: [163, 164, 165].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
   [
     CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
     {
-      evoked: [166, 167, 168].map(drawingFiles),
-      concepts: [169, 170, 171].map(drawingFiles),
+      evoked: evokedOptionPictures,
+      concepts: optionPictures,
       synthesis: [],
     },
   ],
-])
-
-// The topology P4.4a holds on each project where the AE drew it: its own
-// copy of the sample drawing.
-const topologyDrawings = new Map<string, [SeedFile, SeedFile]>([
-  [TOPOLOGY_SUBMITTED_PROJECT, drawingFiles(76)],
-  [testProjectName("Tier_1", "P4.4b"), drawingFiles(93)],
-  [ICONIC_SUBMITTED_PROJECT, drawingFiles(102)],
-  [testProjectName("Tier_1", "P4.5a"), drawingFiles(120)],
-  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(121)],
-  [testProjectName("Tier_1", "P4.5b"), drawingFiles(133)],
-  [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(144)],
-  [testProjectName("Tier_1", "P5a.1"), drawingFiles(150)],
-  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(153)],
-])
-
-// The iconic topology P4.4b holds on each project where the AE drew it.
-const iconicDrawings = new Map<string, [SeedFile, SeedFile]>([
-  [ICONIC_SUBMITTED_PROJECT, drawingFiles(103)],
-  [testProjectName("Tier_1", "P4.5a"), drawingFiles(122)],
-  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(123)],
-  [testProjectName("Tier_1", "P4.5b"), drawingFiles(134)],
-  [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(145)],
-  [testProjectName("Tier_1", "P5a.1"), drawingFiles(151)],
-  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(154)],
-])
-
-// The organ structure P4.5a holds on each project where the AE drew it.
-const organStructureDrawings = new Map<string, [SeedFile, SeedFile]>([
-  [ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(124)],
-  [testProjectName("Tier_1", "P4.5b"), drawingFiles(135)],
-  [FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT, drawingFiles(146)],
-  [testProjectName("Tier_1", "P5a.1"), drawingFiles(152)],
-  [CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT, drawingFiles(155)],
+  ...lateDesignProjects.map((name): [string, ConceptPictures] => [
+    name,
+    { evoked: evokedOptionPictures, concepts: optionPictures, synthesis: [] },
+  ]),
 ])
 
 // The three canvases P4.5b holds where the LE submitted it, one per
 // synthesis.
-const finalOrganStructureDrawings = [147, 148, 149].map(drawingFiles)
+const finalOrganStructureDrawings = [1, 2, 3].map((variant) =>
+  picture(`p4-5b-variant-${variant}`)
+)
 
 // The four layout canvases P5a.3 holds where the AE submitted it, one per
 // variant: V1 to V4.
-const p5a3Drawings = [180, 181, 182, 183].map(drawingFiles)
+const p5a3Drawings = [1, 2, 3, 4].map((variant) =>
+  picture(`p5a3-layout-v${variant}`)
+)
 
-const p5a4Drawings = [190, 191, 192].map(drawingFiles)
+const p5a4Drawings = [
+  "meat-holding-assembly",
+  "slice-thickness-adjustment-assembly",
+  "safety-assembly",
+].map((group) => picture(`p5a4-${group}`))
 
 // The four layout canvases P5a.5 holds where the AE submitted it, one per
 // group.
-const p5a5Drawings = [200, 201, 202, 203].map(drawingFiles)
+const p5a5Drawings = [
+  "meat-holding-assembly",
+  "slice-thickness-adjustment-assembly",
+  "safety-assembly",
+  "frame-assembly",
+].map((group) => picture(`p5a5-${group}`))
 
 // The four layout canvases P5b.1 holds where the AE submitted it, one per
 // group.
-const p5b1Drawings = [210, 211, 212, 213].map(drawingFiles)
+const p5b1Drawings = [
+  "meat-holding-assembly",
+  "slice-thickness-adjustment-assembly",
+  "safety-assembly",
+  "frame-assembly",
+].map((group) => picture(`p5b1-${group}`))
 
-const p5b2Drawings = [220, 221, 222].map(drawingFiles)
+const p5b2Drawings = ["base-frame", "worktable", "guide-rails"].map((part) =>
+  picture(`p5b2-${part}`)
+)
 
-// P3a.3 as the LE submitted it on the project `name`: the drawing of the
+// P3a.3 as the LE submitted it: the drawing of the
 // sample's meat slicer, five stages from loading the meat to collecting the
 // slices.
-function stageP3a3(name: string) {
-  const [scene, image] = drawings.get(name) ?? drawingFiles(1)
+function stageP3a3() {
+  const [scene, image] = technicalDiagram
 
   return payloadOf({
     diagram: { scene: `file:${scene.id}`, image: `file:${image.id}` },
   })
 }
-
-// The files each project's seeded records hold, put on the project before
-// its records, as an upload would be.
-export const projectFiles = new Map<string, SeedFile[]>(
-  [...drawings].map(([name, files]) => [
-    name,
-    [
-      ...files,
-      ...(functionDiagrams.get(name) ?? []),
-      ...(name === MATRIX_SUBMITTED_PROJECT ? optionPictures.flat() : []),
-      ...(name === EVOKED_MATRIX_SUBMITTED_PROJECT
-        ? evokedOptionPictures.flat()
-        : []),
-      ...(name === CONCEPT_SYNTHESIS_SUBMITTED_PROJECT
-        ? optionPictures.flat()
-        : []),
-      ...Object.values(evokedConceptPictures.get(name) ?? {}).flatMap(
-        (pictures) => pictures.flat()
-      ),
-      ...(topologyDrawings.get(name) ?? []),
-      ...(iconicDrawings.get(name) ?? []),
-      ...(organStructureDrawings.get(name) ?? []),
-      ...(name === FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5a.1") ||
-      name === testProjectName("Tier_1", "P5a.2") ||
-      name === CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT ||
-      name === DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5a.3") ||
-      name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT
-        ? finalOrganStructureDrawings.flat()
-        : []),
-      ...(name === CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT
-        ? p5a3Drawings.flat()
-        : []),
-      ...(name === CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5a.5") ||
-      name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5b.1") ||
-      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5b.2") ||
-      name === PART_SPECIFICATION_SUBMITTED_PROJECT
-        ? p5a4Drawings.flat()
-        : []),
-      ...(name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5b.1") ||
-      name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5b.2") ||
-      name === PART_SPECIFICATION_SUBMITTED_PROJECT
-        ? p5a5Drawings.flat()
-        : []),
-      ...(name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
-      name === testProjectName("Tier_1", "P5b.2") ||
-      name === PART_SPECIFICATION_SUBMITTED_PROJECT
-        ? p5b1Drawings.flat()
-        : []),
-      ...(name === PART_SPECIFICATION_SUBMITTED_PROJECT
-        ? p5b2Drawings.flat()
-        : []),
-    ],
-  ])
-)
 
 // P3b.1 as the LE submitted it, from the executed project sample: the meat
 // slicer's fourteen functions, each linked to P3a.2's stages, S1 to S7,
@@ -2521,8 +3291,8 @@ function stageP3b2() {
 
 // P3b.3 as the LE submitted it on the project `name`: a sample drawing.
 // The seed reuses the sample diagram picture, in its own copy.
-function stageP3b3(name: string) {
-  const [scene, image] = functionDiagrams.get(name) ?? drawingFiles(8)
+function stageP3b3() {
+  const [scene, image] = functionStructure
 
   return payloadOf({
     diagram: { scene: `file:${scene.id}`, image: `file:${image.id}` },
@@ -2533,9 +3303,7 @@ function stageP3b3(name: string) {
 // per P3b.1 function, FID 1 by hand, FID 2's five slice thickness options
 // each with a picture, FID 3's three ways to start the machine, and one
 // option for each other function.
-function stageP41a(options?: { pictures?: boolean }) {
-  const withPictures = options?.pictures ?? true
-
+function stageP41a() {
   const functions = z
     .array(z.object({ name: z.string() }))
     .parse(stageP3b1().functions)
@@ -2543,16 +3311,10 @@ function stageP41a(options?: { pictures?: boolean }) {
   const pictured = (letter: string, index: number): JsonObject => {
     const [scene, image] = optionPictures[index]!
 
-    const name = `Slice Thickness ${letter}`
-
-    if (withPictures) {
-      return {
-        name,
-        picture: { scene: `file:${scene.id}`, image: `file:${image.id}` },
-      }
+    return {
+      name: `Slice Thickness ${letter}`,
+      picture: { scene: `file:${scene.id}`, image: `file:${image.id}` },
     }
-
-    return { name }
   }
 
   return payloadOf({
@@ -2629,7 +3391,7 @@ function stageP42a(name = "") {
     .map((row) => row.name)
 
   const pic = (index: number) => {
-    const [scene, image] = pictures[index] ?? drawingFiles(13)
+    const [scene, image] = pictures[index] ?? optionPictures[0]!
 
     return { scene: `file:${scene.id}`, image: `file:${image.id}` }
   }
@@ -2808,7 +3570,7 @@ function stageP43() {
 // Selected in P4.3, with the topology drawn on the canvas or, on the other
 // project, marked Not required with a reason.
 function stageP44a(name: string) {
-  const [scene, image] = topologyDrawings.get(name) ?? drawingFiles(76)
+  const [scene, image] = topologyPicture
 
   return payloadOf({
     synthesis: "Synthesis 1 · Concept A",
@@ -2845,8 +3607,8 @@ const iconicProjects = [
 
 // P4.4b as the AE submitted it: the topology redrawn as icons, with the
 // sample's key to their letters.
-function stageP44b(name: string) {
-  const [scene, image] = iconicDrawings.get(name) ?? drawingFiles(103)
+function stageP44b() {
+  const [scene, image] = iconicPicture
 
   return payloadOf({
     concept: "Synthesis 1 · Concept A",
@@ -2860,27 +3622,28 @@ function stageP44b(name: string) {
   })
 }
 
-// P4.5a as the AE submitted it: three organs covering the slicer's
-// functions, and the organ structure drawn on the canvas.
-function stageP45a(name: string) {
-  const [scene, image] = organStructureDrawings.get(name) ?? drawingFiles(124)
+// P4.5a as the AE submitted it: three organs that between them hold every
+// one of the slicer's functions, and the organ structure drawn on the
+// canvas.
+function stageP45a() {
+  const [scene, image] = organStructurePicture
 
   return payloadOf({
     organs: [
       {
-        functionGroups: "F1, F2, F3",
+        functionGroups: "F1, F2, F8, F9, EF1",
         description:
-          "A lead screw moves the meat guide forward or backward adjusting the slice thickness.",
+          "Feeding organ: a spiked carriage holds the meat on a guide rail, and a lead screw moves the gauge plate to set the slice thickness.",
       },
       {
-        functionGroups: "F4, F5",
+        functionGroups: "F3, F4, F5, F6, F7, F10, F13, F14",
         description:
-          "A switch connects or disconnects power to the motor to start and stop the blade.",
+          "Drive organ: a switch powers the motor, which turns the guarded blade on its shaft to cut the meat, and stops and isolates it when done.",
       },
       {
-        functionGroups: "F6, F7, F8",
+        functionGroups: "F11, F12",
         description:
-          "A spiked carriage holds the meat and feeds it into the rotating blade.",
+          "Collecting organ: a tray under the blade catches the slices for the operator to lift off.",
       },
     ],
     organStructure: { scene: `file:${scene.id}`, image: `file:${image.id}` },
@@ -2895,6 +3658,7 @@ const organStructureProjects = [
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P5a.1"),
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  ...lateDesignProjects,
 ]
 
 // The projects P4.5a is locked on, ready for P4.5b.
@@ -2903,6 +3667,7 @@ const finalOrganStructureProjects = [
   FINAL_ORGAN_STRUCTURE_SUBMITTED_PROJECT,
   testProjectName("Tier_1", "P5a.1"),
   CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
+  ...lateDesignProjects,
 ]
 
 // P4.5b as the LE submitted it: one block per P4.3 synthesis, Synthesis 1
@@ -3124,7 +3889,7 @@ function stageP5b1() {
 function stageP5b2() {
   const parts = [
     {
-      material: "Mild Steel Square Hollow Section (SHS), (40 � 40 � 3 mm)",
+      material: "Mild Steel Square Hollow Section (SHS), (40 × 40 × 3 mm)",
       materialTreatment:
         "Welded fabrication, ground smooth, anti-corrosion primer, food-grade epoxy paint (non-food-contact surfaces)",
       strengthAnalysisRef:
@@ -3326,6 +4091,14 @@ function designLocked(name: string) {
     return designStages.length
   }
 
+  if (
+    name === PRELIMINARY_LAYOUT_SUBMITTED_PROJECT ||
+    name === DEFINITIVE_LAYOUT_SUBMITTED_PROJECT ||
+    name === PART_SPECIFICATION_SUBMITTED_PROJECT
+  ) {
+    return designStages.length
+  }
+
   if (name === CAD_PART_LIST_SUBMITTED_PROJECT) {
     return designStages.length
   }
@@ -3507,7 +4280,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P3a.3",
               state: "submitted",
               day: 101,
-              payload: stageP3a3(name),
+              payload: stageP3a3(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3537,7 +4310,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P3b.3",
               state: "submitted",
               day: 104,
-              payload: stageP3b3(name),
+              payload: stageP3b3(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3561,7 +4334,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P4.1a",
               state: "locked",
               day: 105,
-              payload: stageP41a({ pictures: false }),
+              payload: stageP41a(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3688,7 +4461,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P4.4b",
               state: "submitted",
               day: 111,
-              payload: stageP44b(name),
+              payload: stageP44b(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3698,7 +4471,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P4.4b",
               state: "locked",
               day: 111,
-              payload: stageP44b(name),
+              payload: stageP44b(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3708,7 +4481,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P4.5a",
               state: "submitted",
               day: 112,
-              payload: stageP45a(name),
+              payload: stageP45a(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -3718,7 +4491,7 @@ function teamRecords(name: string): SeedRecord[] {
               toolId: "P4.5a",
               state: "locked",
               day: 112,
-              payload: stageP45a(name),
+              payload: stageP45a(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -4022,7 +4795,6 @@ function teamRecords(name: string): SeedRecord[] {
       ...([
         testProjectName("Tier_1", "P6.1"),
         CAD_PART_LIST_SUBMITTED_PROJECT,
-        ASSEMBLY_TREE_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5100,7 +5872,7 @@ function testRecords(project: SeedProject, toolId: string): SeedRecord[] {
   )
 }
 
-export const projectRecords = new Map<string, SeedRecord[]>([
+const recordsOf = new Map<string, SeedRecord[]>([
   ...toolProjects.map(
     ({ project, stage }) => [project.name, toolRecords(project, stage)] as const
   ),
@@ -5172,6 +5944,30 @@ export const projectRecords = new Map<string, SeedRecord[]>([
     CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
     tier1Records(CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT),
   ],
+  [
+    CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
+    tier1Records(CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT),
+  ],
+  [
+    PRELIMINARY_LAYOUT_SUBMITTED_PROJECT,
+    tier1Records(PRELIMINARY_LAYOUT_SUBMITTED_PROJECT),
+  ],
+  [
+    DEFINITIVE_LAYOUT_SUBMITTED_PROJECT,
+    tier1Records(DEFINITIVE_LAYOUT_SUBMITTED_PROJECT),
+  ],
+  [
+    PART_SPECIFICATION_SUBMITTED_PROJECT,
+    tier1Records(PART_SPECIFICATION_SUBMITTED_PROJECT),
+  ],
+  [
+    CAD_PART_LIST_SUBMITTED_PROJECT,
+    tier1Records(CAD_PART_LIST_SUBMITTED_PROJECT),
+  ],
+  [
+    ASSEMBLY_TREE_SUBMITTED_PROJECT,
+    tier1Records(ASSEMBLY_TREE_SUBMITTED_PROJECT),
+  ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],
@@ -5179,6 +5975,95 @@ export const projectRecords = new Map<string, SeedRecord[]>([
   [`${DEV_LOCKED} (Tier 3)`, tier3Records(`${DEV_LOCKED} (Tier 3)`)],
   [`${DEV_UNLOCKED} (Tier 3)`, unlocked(`${DEV_UNLOCKED} (Tier 3)`)],
 ])
+
+// Every sample picture, by its file IDs.
+const sampleFiles = new Map(
+  [
+    technicalDiagram,
+    functionStructure,
+    topologyPicture,
+    iconicPicture,
+    organStructurePicture,
+    ...optionPictures,
+    ...evokedOptionPictures,
+    ...finalOrganStructureDrawings,
+    ...p5a3Drawings,
+    ...p5a4Drawings,
+    ...p5a5Drawings,
+    ...p5b1Drawings,
+    ...p5b2Drawings,
+  ]
+    .flat()
+    .map((file) => [file.id, file])
+)
+
+// A file is the project's own, so each project gets its own rows for the
+// sample pictures its records hold: a project's ID for each, and a key that
+// opens the shared picture (`name--copy.png` opens `name.png`, see
+// server/files/storage.ts).
+function ownFile(file: SeedFile, project: string): SeedFile {
+  const id = idFrom(`${project}:${file.id}`)
+  const [name, extension] = file.key.split(/\.(?=[a-z]+$)/)
+
+  return { ...file, id, key: `${name}--${id.slice(0, 8)}.${extension}` }
+}
+
+// The project's records with each sample picture pointing at its own copy.
+function ownFiles(project: string, records: SeedRecord[]): SeedRecord[] {
+  return records.map((record) =>
+    JSON.parse(
+      JSON.stringify(record).replace(/file:([0-9a-f-]{36})/g, (held, id) => {
+        const file = sampleFiles.get(id)
+
+        return file ? `file:${ownFile(file, project).id}` : held
+      })
+    )
+  )
+}
+
+export const projectRecords = new Map(
+  [...recordsOf].map(([project, records]) => [
+    project,
+    ownFiles(project, records),
+  ])
+)
+
+// The sample pictures `records` point at, as `project`'s own files.
+function filesOf(project: string, records: SeedRecord[]): SeedFile[] {
+  const held = new Set(
+    [...JSON.stringify(records).matchAll(/file:([0-9a-f-]{36})/g)].map(
+      ([, id]) => id!
+    )
+  )
+
+  return [...held].flatMap((id) => {
+    const file = sampleFiles.get(id)
+
+    return file ? [ownFile(file, project)] : []
+  })
+}
+
+// The files each project's seeded records hold, put on the project before
+// its records, as an upload would be: exactly the sample pictures they
+// point at, so no picture is ever missing.
+export const projectFiles = new Map(
+  [...recordsOf].map(([project, records]) => [
+    project,
+    filesOf(project, records),
+  ])
+)
+
+// The records and files the seed gives `like`, made for another project,
+// such as a walkthrough project copied from a test project: its pictures
+// are its own files.
+export function seedFor(project: string, like: string) {
+  const records = recordsOf.get(like) ?? []
+
+  return {
+    records: ownFiles(project, records),
+    files: filesOf(project, records),
+  }
+}
 
 // Requests to unlock a locked record, waiting for the project's PM: on the
 // approved project, a change to the client's web form.

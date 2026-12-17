@@ -19,6 +19,10 @@ import {
 } from "@/lib/signature-contract"
 import type { FormValues, ToolDefinition } from "@/lib/tool-definition"
 import { TRANSMITTAL } from "@/lib/transmittal"
+import {
+  DELIVERY_TRANSMITTAL,
+  packageSubjectFor,
+} from "@/lib/delivery-transmittal"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import { ACKNOWLEDGEMENT } from "@/server/acknowledgement/acknowledgement"
 
@@ -39,6 +43,9 @@ type Spec = {
   facts?: string[]
   // The files that went with the email, by field.
   attachments?: string[]
+  // Files held in a table, one per row, each named by the row's `label`
+  // column, such as D6.1's package.
+  rowAttachments?: { field: string; file: string; label: string }
   // Fields the client still answers below the email, such as D2.11's
   // signatures.
   keep?: string[]
@@ -106,7 +113,22 @@ const specs = new Map<string, Spec>([
       attachments: ["paidAgainstInvoice"],
     },
   ],
+  [
+    DELIVERY_TRANSMITTAL,
+    {
+      body: "script",
+      sent: { date: "dateSent" },
+      subject: (_, projectName) => packageSubjectFor(projectName),
+      rowAttachments: {
+        field: "tdp",
+        file: "attachment",
+        label: "description",
+      },
+    },
+  ],
 ])
+
+const rowsOf = z.array(z.record(z.string(), z.unknown()).catch({})).catch([])
 
 export function isClientEmail(toolId: string): boolean {
   return specs.has(toolId)
@@ -245,19 +267,29 @@ export async function clientEmailOf(
     return id ? [{ key, id }] : []
   })
 
+  const byRow = spec.rowAttachments
+
+  const rowUploads = byRow
+    ? rowsOf.parse(input.values[byRow.field]).flatMap((row) => {
+        const reference = text.parse(row[byRow.file])
+        const id = fileIdOf(reference)
+
+        return id
+          ? [{ id, reference, label: text.parse(row[byRow.label]) }]
+          : []
+      })
+    : []
+
+  const ids = [...uploads, ...rowUploads].map((upload) => upload.id)
+
   const names = new Map(
-    uploads.length === 0
+    ids.length === 0
       ? []
       : (
           await database
             .select({ id: files.id, name: files.name })
             .from(files)
-            .where(
-              inArray(
-                files.id,
-                uploads.map((upload) => upload.id)
-              )
-            )
+            .where(inArray(files.id, ids))
         ).map((file) => [file.id, file.name])
   )
 
@@ -310,6 +342,21 @@ export async function clientEmailOf(
       spec.fills?.(input.values) ?? {}
     ),
     facts,
-    attachments: [...(input.extra ?? []), ...attachments],
+    attachments: [
+      ...(input.extra ?? []),
+      ...attachments,
+      ...(input.recordId
+        ? rowUploads.map((upload): Attachment => {
+            const href = `/api/files/${input.recordId}?ref=${encodeURIComponent(upload.reference)}`
+
+            return {
+              label: upload.label,
+              name: names.get(upload.id) ?? upload.label,
+              href,
+              downloadHref: href,
+            }
+          })
+        : []),
+    ],
   }
 }

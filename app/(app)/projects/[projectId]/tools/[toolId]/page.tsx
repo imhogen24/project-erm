@@ -78,6 +78,7 @@ import {
 } from "@/server/needs/needs-assessment"
 import {
   hiddenFromClient,
+  recordClientOpened,
   recordViewed,
   sentBackReason,
 } from "@/server/records/records"
@@ -235,6 +236,8 @@ import { PaidBadge } from "@/components/paid-badge"
 import { APPROVED_INVOICE, invoicePath } from "@/lib/approved-invoice"
 import { shownInvoice } from "@/server/payments/approved-invoice"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
+import { DELIVERY_TRANSMITTAL } from "@/lib/delivery-transmittal"
+import { deliveryTransmittalStart } from "@/server/review/delivery-transmittal"
 import { fillText } from "@/lib/placeholders"
 import { transmittedInvoiceStart } from "@/server/payments/transmitted-invoice"
 import { PAYMENT_RECEIPT, receiptPath } from "@/lib/payment-receipt"
@@ -281,6 +284,7 @@ import {
   sendTransmittalAction,
   sendTransmittedInvoiceAction,
   sendPaymentReceiptAction,
+  sendDeliveryTransmittalAction,
   sendNegotiationInviteAction,
   sendKickoffInviteAction,
   retryAcknowledgementAction,
@@ -487,6 +491,13 @@ async function startOf(
 
     case DRAFTING_EXECUTION: {
       const start = await draftingExecutionStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case DELIVERY_TRANSMITTAL: {
+      const start = await deliveryTransmittalStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -791,10 +802,15 @@ export default async function Page({
 
   // The signer whose turn it is opening the record for the first time once
   // it can be signed, such as the client on D2.11, is kept as when they
-  // viewed it.
+  // viewed it; so is the client first opening a sent D6.1.
   if (
     view.record &&
-    (await recordViewed(getDatabase(), session.user.id, view.record.id))
+    ((await recordViewed(getDatabase(), session.user.id, view.record.id)) ||
+      (await recordClientOpened(
+        getDatabase(),
+        session.user.id,
+        view.record.id
+      )))
   ) {
     view = await getRecordScreen(
       getDatabase(),
@@ -889,6 +905,7 @@ export default async function Page({
           | typeof sendKickoffInviteAction
           | typeof sendSignatureRequestAction
           | typeof sendTransmittedInvoiceAction
+          | typeof sendDeliveryTransmittalAction
           | typeof sendPaymentReceiptAction
         label?: string
         done?: string
@@ -1043,6 +1060,23 @@ export default async function Page({
       run: sendPaymentReceiptAction,
       label: "Send receipt",
       done: "Receipt sent.",
+    }
+  }
+
+  // D6.1: the PM sends the Technical Data Package while D6.1 is a draft,
+  // which locks it. With no record yet, Send saves the starting values
+  // first. Send runs Submit's checks, so the server says what stops it.
+  if (
+    toolId === DELIVERY_TRANSMITTAL &&
+    view.project.status === "active" &&
+    view.can.write &&
+    (view.state === "draft" || view.state === "notStarted")
+  ) {
+    send = {
+      missing: [],
+      run: sendDeliveryTransmittalAction,
+      label: "Send package",
+      done: "Package sent.",
     }
   }
 

@@ -29,6 +29,10 @@ import {
   DRAFTING_EXECUTION,
   draftingRows,
 } from "@/server/drafting/drafting-execution"
+import {
+  DELIVERY_TRANSMITTAL,
+  deliveryTransmittalRows,
+} from "@/lib/delivery-transmittal"
 import type { Field, ToolDefinition } from "@/server/tools/define-tool"
 import {
   unmetScoreGridSources,
@@ -52,8 +56,9 @@ const text = z.string().trim().catch("")
 // The rows each table of the tool that keeps the rows it starts on
 // (`keptRows`) starts on, built from the project's other tools, by table:
 // P3b.2's evoked functions from P3b.1, P4.1a's matrix from P3b.1, and
-// P4.1b's matrix from P3b.2, P4.5b's blocks from P4.3's syntheses, and
-// D6.5.3's components from D6.5.2's items.
+// P4.1b's matrix from P3b.2, P4.5b's blocks from P4.3's syntheses,
+// D6.5.3's components from D6.5.2's items, and D6.1's files from the
+// sheet's three.
 export async function keptRowsOf(
   database: Reader,
   projectId: string,
@@ -94,6 +99,10 @@ export async function keptRowsOf(
 
     case DRAFTING_EXECUTION: {
       return new Map([["components", await draftingRows(database, projectId)]])
+    }
+
+    case DELIVERY_TRANSMITTAL: {
+      return new Map([["tdp", deliveryTransmittalRows()]])
     }
 
     default: {

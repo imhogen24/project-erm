@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { statSync } from "node:fs"
 import path from "node:path"
+import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 
 import { z } from "zod"
 
@@ -179,6 +180,7 @@ import {
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
+  DELIVERY_SENT_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2919,6 +2921,7 @@ const lateDesignProjects = [
     "D6.5.2",
     "D6.5.3",
     "D6.5.4",
+    "D6.1",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2933,6 +2936,7 @@ const lateDesignProjects = [
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
+  DELIVERY_SENT_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4305,6 +4309,43 @@ function stageD654() {
   })
 }
 
+// D6.1 as the PM sent it, which locked it: the general arrangement drawing
+// and the renders attached, the bill of materials left out, each QA
+// verified, and the client's first open of the package recorded.
+function stageD61(projectName: string) {
+  const drawing = picture("p5a5-frame-assembly")[1]
+  const render = picture("p5a3-layout-v4")[1]
+  const pm = staffWith("PM").name
+
+  return payloadOf({
+    sentBy: pm,
+    dateSent: "2027-04-18",
+    sentTo: client.email,
+    tdp: [
+      {
+        description: startingFiles[0]!,
+        format: "PNG",
+        attachment: `file:${drawing.id}`,
+        qaVerified: "Yes",
+      },
+      {
+        description: startingFiles[1]!,
+        format: "PNG",
+        attachment: `file:${render.id}`,
+        qaVerified: "Yes",
+      },
+      { description: startingFiles[2]!, qaVerified: "Yes" },
+    ],
+    script: packageScriptFor({
+      clientName: client.organisation,
+      projectName,
+      pmName: pm,
+    }),
+    emailSent: `Sent 18 Apr 2027, 10:00 to ${client.email}, with 2 files`,
+    accessConfirmed: "Yes, 19 Apr 2027",
+  })
+}
+
 function stageD653() {
   const components = [
     ["Frame Assembly", "High", "Done"],
@@ -4432,7 +4473,8 @@ function designLocked(name: string) {
     name === STANDARD_COMPONENTS_SUBMITTED_PROJECT ||
     name === MASTER_MODEL_SUBMITTED_PROJECT ||
     name === DRAFTING_EXECUTION_SUBMITTED_PROJECT ||
-    name === FINAL_QA_SUBMITTED_PROJECT
+    name === FINAL_QA_SUBMITTED_PROJECT ||
+    name === DELIVERY_SENT_PROJECT
   ) {
     return designStages.length
   }
@@ -4469,6 +4511,7 @@ function designLocked(name: string) {
     "D6.5.2",
     "D6.5.3",
     "D6.5.4",
+    "D6.1",
   ]
 
   const at = tested.findIndex(
@@ -5205,6 +5248,8 @@ function teamRecords(name: string): SeedRecord[] {
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.1"),
+        DELIVERY_SENT_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5284,6 +5329,8 @@ function teamRecords(name: string): SeedRecord[] {
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.1"),
+        DELIVERY_SENT_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5304,6 +5351,8 @@ function teamRecords(name: string): SeedRecord[] {
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.1"),
+        DELIVERY_SENT_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5322,6 +5371,8 @@ function teamRecords(name: string): SeedRecord[] {
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.1"),
+        DELIVERY_SENT_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5338,6 +5389,8 @@ function teamRecords(name: string): SeedRecord[] {
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.1"),
+        DELIVERY_SENT_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5352,6 +5405,8 @@ function teamRecords(name: string): SeedRecord[] {
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.1"),
+        DELIVERY_SENT_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5369,6 +5424,28 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 127,
               payload: stageD654(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([testProjectName("Tier_1", "D6.1"), DELIVERY_SENT_PROJECT].includes(
+        name
+      )
+        ? [
+            {
+              toolId: "D6.5.4",
+              state: "locked",
+              day: 127,
+              payload: stageD654(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === DELIVERY_SENT_PROJECT
+        ? [
+            {
+              toolId: "D6.1",
+              state: "locked",
+              day: 128,
+              payload: stageD61(name),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6426,6 +6503,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
     tier1Records(DRAFTING_EXECUTION_SUBMITTED_PROJECT),
   ],
   [FINAL_QA_SUBMITTED_PROJECT, tier1Records(FINAL_QA_SUBMITTED_PROJECT)],
+  [DELIVERY_SENT_PROJECT, tier1Records(DELIVERY_SENT_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

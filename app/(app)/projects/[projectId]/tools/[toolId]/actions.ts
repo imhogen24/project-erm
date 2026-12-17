@@ -23,6 +23,7 @@ import { sendTransmittal } from "@/server/contract/transmittal"
 import { getDatabase } from "@/server/database"
 import { sendTransmittedInvoice } from "@/server/payments/transmitted-invoice"
 import { sendPaymentReceipt } from "@/server/payments/payment-receipt"
+import { sendDeliveryTransmittal } from "@/server/review/delivery-transmittal"
 import {
   KickoffInviteNotReadyError,
   sendKickoffInvite,
@@ -426,6 +427,38 @@ export async function sendPaymentReceiptAction(values: {
     try {
       return done(
         await sendPaymentReceipt(getDatabase(), actor, input.recordId)
+      )
+    } catch (error) {
+      if (
+        error instanceof SendNotReadyError ||
+        error instanceof EmailRefusedError
+      ) {
+        return { status: "error", message: error.message }
+      }
+
+      throw error
+    }
+  })
+}
+
+// The PM's Send on D6.1: the Technical Data Package to the client, which
+// locks D6.1. A field Submit would refuse comes back on the form; what
+// else stops it comes back in words for the button.
+export async function sendDeliveryTransmittalAction(values: {
+  recordId: string
+}): Promise<RecordResult> {
+  const parsed = recordInput.safeParse(values)
+
+  if (!parsed.success) {
+    return { status: "error", message: "Check the form and try again." }
+  }
+
+  const input = parsed.data
+
+  return attempt(async (actor) => {
+    try {
+      return done(
+        await sendDeliveryTransmittal(getDatabase(), actor, input.recordId)
       )
     } catch (error) {
       if (

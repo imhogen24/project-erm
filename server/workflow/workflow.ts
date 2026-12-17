@@ -84,6 +84,16 @@ export function repeatsPerCycle(toolId: string): boolean {
   )
 }
 
+// What each cycle of the tool is called before a pick names it, such as
+// "Round" for WB06's review rounds; "Cycle" by default.
+export function cycleWordOf(toolId: string): string {
+  const map = active.find((each) =>
+    each.tools.some((rule) => rule.tool === toolId && rule.repeats)
+  )
+
+  return map?.cycles?.named ?? "Cycle"
+}
+
 // Whether only an app job opens the tool (its rule's `byJob`), such as
 // D3.11.
 export function opensByJob(toolId: string): boolean {
@@ -302,7 +312,13 @@ class Route {
   // The map check allows only a number field or a table here, so the value is
   // a number, a list of rows, or not filled in.
   private cycleCount(map: WorkbookMap): number {
-    const { count } = map.cycles!
+    const cycles = map.cycles!
+
+    if ("openEnded" in cycles) {
+      return 0
+    }
+
+    const { count } = cycles
     const value = this.locked(count.tool, 1)?.payload[count.field]
 
     const total =
@@ -314,7 +330,13 @@ class Route {
   }
 
   private unmetCycle(map: WorkbookMap, cycle: number): string[] {
-    const { count, closedBy } = map.cycles!
+    const cycles = map.cycles!
+
+    if ("openEnded" in cycles) {
+      return this.unmetRound(cycles, cycle)
+    }
+
+    const { count, closedBy } = cycles
     const missing: string[] = []
 
     if (!this.locked(count.tool, 1)) {
@@ -332,6 +354,32 @@ class Route {
     }
 
     return missing
+  }
+
+  // An open-ended run's round 1 always holds; a later round, only once its
+  // `again` holds in the round before it.
+  private unmetRound(
+    cycles: Extract<WorkbookMap["cycles"], { openEnded: true }>,
+    cycle: number
+  ): string[] {
+    const { again } = cycles
+    const word = cycles.named ?? "cycle"
+
+    if (cycle === 1) {
+      return []
+    }
+
+    if (!again) {
+      return [`there is only ${word.toLowerCase()} 1 so far`]
+    }
+
+    const record = this.locked(again.tool, cycle - 1)
+
+    return isOneOf(again.oneOf, record?.payload[again.field])
+      ? []
+      : [
+          `${this.named(again.tool, cycle - 1)} is not locked with ${again.field} ${listed(again.oneOf)}`,
+        ]
   }
 
   // Whether `toolId` can start in `cycle`, or the first cycle it has no

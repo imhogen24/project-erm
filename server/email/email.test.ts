@@ -85,6 +85,17 @@ const sampleData: EmailDataByKind = {
       content: "JVBERi0=",
     },
   },
+  package_transmittal: {
+    subject: "Technical Data Package for review - Boiler",
+    body: "Dear Asante Mills\n\nPlease find the package attached.",
+    attachments: [
+      {
+        filename: "general-arrangement.pdf",
+        content: "JVBERi0=",
+        contentType: "application/pdf",
+      },
+    ],
+  },
   invoice_reminder: {
     subject: "IMHO GEN Invoice IMHO-INV26-002 - Boiler",
     clientName: "Asante Mills",
@@ -376,7 +387,7 @@ describe("sendEmail", () => {
 })
 
 describe("templates", () => {
-  it("covers the nine staff kinds and the ten client kinds", () => {
+  it("covers the nine staff kinds and the eleven client kinds", () => {
     expect([...emailKinds].sort()).toEqual([
       "acknowledgement",
       "approval_needed",
@@ -390,6 +401,7 @@ describe("templates", () => {
       "lock_announced",
       "meeting_times",
       "new_request",
+      "package_transmittal",
       "payment_overdue",
       "receipt_transmittal",
       "sent_back",
@@ -413,6 +425,7 @@ describe("templates", () => {
         each !== "signature_reminder" &&
         each !== "invoice_transmittal" &&
         each !== "receipt_transmittal" &&
+        each !== "package_transmittal" &&
         each !== "invoice_reminder"
     )) {
       const email = renderEmail(kind, sampleData[kind])

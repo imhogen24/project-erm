@@ -2265,6 +2265,10 @@ const toolDefinition = z
     // The only roles that approve the record, such as the HE on D6.5.4,
     // where the matrix gives the LE RA too: anyone else with RA only reads.
     approvers: z.array(z.enum(roles)).min(1).optional(),
+    // A system-filled text field that keeps when the client first opened
+    // the locked record, as "Yes, 18 Dec 2026", such as D6.1's TDP Access
+    // Confirmed. Anyone else's open, or a later one, changes nothing.
+    clientOpenedAs: fieldKey.optional(),
     // A review that can send earlier work back: locking the record while the
     // select `field` holds `is` reopens the project's record of each of
     // `tools` (on a Tier 3 project, the tool that takes its place) as a new
@@ -2928,6 +2932,20 @@ const toolDefinition = z
           message: problem,
         })
       }
+    }
+
+    const opened = value.clientOpenedAs
+    const openedField = value.fields.find((entry) => entry.key === opened)
+
+    if (
+      opened &&
+      (openedField?.type !== "text" || openedField.systemFilled !== true)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["clientOpenedAs"],
+        message: `${opened} is not a text field the system fills`,
+      })
     }
 
     const freeze = value.freezesOnceSet

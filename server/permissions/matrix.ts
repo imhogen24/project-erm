@@ -278,6 +278,8 @@ export const permissionMatrix = {
     HE: "RA",
     CR: "RO",
   },
+  // The PM sends D6.1 to the client, which locks it: nobody approves it.
+  "D6.1": { Client: "RO", PM: "RW", LE: "RO", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

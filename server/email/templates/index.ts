@@ -15,6 +15,10 @@ import { invoiceReminder, type InvoiceReminderData } from "./invoice-reminder"
 import type { RenderedEmail } from "./html"
 import { meetingTimes, type MeetingTimesData } from "./meeting-times"
 import { newRequest, type NewRequestData } from "./new-request"
+import {
+  packageTransmittal,
+  type PackageTransmittalData,
+} from "./package-transmittal"
 import { paymentOverdue, type PaymentOverdueData } from "./payment-overdue"
 import { sentBack, type SentBackData } from "./sent-back"
 import { lockAnnounced, type LockAnnouncedData } from "./lock-announced"
@@ -51,6 +55,8 @@ export type EmailDataByKind = {
   invoice_transmittal: ContractTransmittalData
   // D3.9's receipt to the client: the same shape again.
   receipt_transmittal: ContractTransmittalData
+  // D6.1's Technical Data Package to the client, with several files.
+  package_transmittal: PackageTransmittalData
   invoice_reminder: InvoiceReminderData
   bank_check_reminder: BankCheckReminderData
   payment_overdue: PaymentOverdueData
@@ -81,6 +87,7 @@ const templates: Templates = {
   transmittal_follow_up: transmittalFollowUp,
   invoice_transmittal: contractTransmittal,
   receipt_transmittal: contractTransmittal,
+  package_transmittal: packageTransmittal,
   invoice_reminder: invoiceReminder,
   bank_check_reminder: bankCheckReminder,
   payment_overdue: paymentOverdue,

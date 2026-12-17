@@ -48,6 +48,7 @@ import {
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
+  PRESENTATION_SENT_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -842,6 +843,20 @@ export const previews: Preview[] = [
     email: client.email,
     path: (id) => `/projects/${id}/tools/D6.1`,
     expect: `On ${DELIVERY_SENT_PROJECT}, the PM sent D6.1. The client reads it as the email: the script, with the general arrangement drawing and the renders to open or download. Log in as the PM on the same project: TDP Access Confirmed reads "Yes, 19 Apr 2027". The LE and CR read the sheet; the PDF shows the metadata, the files, the script and the tracking.`,
+  },
+  {
+    screen: "D6.2 Presentation Meeting Invite & Agenda, as the PM (RDP-283)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.2`,
+    expect: `On ${testProjectName("Tier_1", "D6.2")}, where D6.1 is locked, D6.2 sits after it in the Client feedback folder as "D6.2 · Round 1". It opens for the PM with Required Client Attendees as the client contact and the sheet's script with its four-point agenda, the client, project and PM filled in and [Date/Time] still in brackets. Send invite stays greyed out, saying what it needs, until 1.0 has a future date, a time, a platform and a Lead Presenter (anyone on the project). Send invite emails the client a 45-minute calendar invite, fills the date and time into the script and 3.0's Invite sent, and leaves D6.2 a draft. Change the time and send again: an updated invite to the same meeting. Submit with either 3.0 answer No is refused, naming it; with both Yes it locks D6.2.`,
+  },
+  {
+    screen:
+      "D6.2 Presentation Meeting Invite & Agenda, as the client (RDP-283)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D6.2`,
+    expect: `On ${PRESENTATION_SENT_PROJECT}, the PM sent D6.2 and submitted it. The client reads it as the invite email: Proposed Date, Time, Platform / Location, Lead Presenter and Required Client Attendees above the script and its agenda. The LE, AE, LD, LO and CR read the sheet; the PDF shows the metadata, the script as sent and the verification answers.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

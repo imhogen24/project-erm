@@ -92,6 +92,8 @@ import { EDDMS_HUB } from "@/lib/eddms-hub"
 import { eddmsHubValues } from "@/server/drafting/eddms-hub"
 import { DELIVERY_TRANSMITTAL } from "@/lib/delivery-transmittal"
 import { deliveryTransmittalValues } from "@/server/review/delivery-transmittal"
+import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
+import { presentationInviteValues } from "@/server/review/presentation-invite"
 
 // The record a tool's system values are worked out for. A tool with no record
 // yet is "notStarted".
@@ -388,6 +390,10 @@ async function workedOut(
 
     case DELIVERY_TRANSMITTAL: {
       return await deliveryTransmittalValues(database, projectId, payload)
+    }
+
+    case PRESENTATION_INVITE: {
+      return presentationInviteValues(payload)
     }
 
     default: {

@@ -15,6 +15,9 @@ import { reconciledOnSubmit } from "@/server/payments/reconciled-submit"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { lockedBaselineOnSubmit } from "@/server/team/locked-baseline"
 
+import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
+import { presentationOnSubmit } from "@/server/review/presentation-digest"
+
 import type { FieldError } from "./validate"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -32,6 +35,10 @@ export async function submittedValues(
   switch (record.toolId) {
     case COST_ESTIMATION: {
       return costOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case PRESENTATION_INVITE: {
+      return presentationOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case PROJECT_BRIEF: {

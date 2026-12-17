@@ -4,6 +4,7 @@ import path from "node:path"
 import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 import { MEETING_WHEN, presentationScriptFor } from "@/lib/presentation-invite"
 import { fillText } from "@/lib/placeholders"
+import { closureAssignee, closureTasks } from "@/lib/presentation-notes"
 
 import { z } from "zod"
 
@@ -184,6 +185,7 @@ import {
   FINAL_QA_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
+  MINUTES_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2926,6 +2928,7 @@ const lateDesignProjects = [
     "D6.5.4",
     "D6.1",
     "D6.2",
+    "D6.3",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2942,6 +2945,7 @@ const lateDesignProjects = [
   FINAL_QA_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
+  MINUTES_SIGNED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4354,6 +4358,41 @@ function stageD61(projectName: string) {
 // D6.2 as the PM sent it and submitted it once the client accepted, which
 // locked it: the presentation set for 20 Apr 2027 at HQ, the invite's date
 // and time filled into the script.
+// D6.3 as the PM signed it after the presentation on 20 Apr 2027: the
+// sheet's two sample comments, minor tweaks, no showstoppers, and both
+// closing tasks Done.
+function stageD63() {
+  const pm = staffWith("PM")
+
+  return payloadOf({
+    actualDate: "2027-04-20",
+    leadPresenter: pm.name,
+    clientAttendees: client.name,
+    noteTaker: pm.name,
+    comments: [
+      {
+        module: "Main Chassis",
+        comment: '"Looks too bulky. Can we reduce the footprint?"',
+        response:
+          "Explained that reducing footprint compromises motor stability. Client understood.",
+      },
+      {
+        module: "User Interface",
+        comment: '"We need physical buttons, not just a touch screen."',
+        response: "Agreed to add a physical start and stop pair.",
+      },
+    ],
+    impression: "Minor Tweaks Needed",
+    showstoppers: "No",
+    closure: closureTasks.map((task) => ({
+      task,
+      assignee: closureAssignee,
+      status: "Done",
+    })),
+    pmSignature: { signedBy: "role:PM", signedAt: "2027-04-20T14:00:00.000Z" },
+  })
+}
+
 function stageD62(projectName: string) {
   const when = "Tue 20 Apr 2027, 10:00 GMT"
   const pm = staffWith("PM").name
@@ -4510,7 +4549,8 @@ function designLocked(name: string) {
     name === DRAFTING_EXECUTION_SUBMITTED_PROJECT ||
     name === FINAL_QA_SUBMITTED_PROJECT ||
     name === DELIVERY_SENT_PROJECT ||
-    name === PRESENTATION_SENT_PROJECT
+    name === PRESENTATION_SENT_PROJECT ||
+    name === MINUTES_SIGNED_PROJECT
   ) {
     return designStages.length
   }
@@ -4549,6 +4589,7 @@ function designLocked(name: string) {
     "D6.5.4",
     "D6.1",
     "D6.2",
+    "D6.3",
   ]
 
   const at = tested.findIndex(
@@ -5289,6 +5330,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5372,6 +5415,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5396,6 +5441,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5418,6 +5465,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5438,6 +5487,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5456,6 +5507,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5481,6 +5534,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5495,6 +5550,8 @@ function teamRecords(name: string): SeedRecord[] {
         DELIVERY_SENT_PROJECT,
         testProjectName("Tier_1", "D6.2"),
         PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5505,13 +5562,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === PRESENTATION_SENT_PROJECT
+      ...([
+        PRESENTATION_SENT_PROJECT,
+        testProjectName("Tier_1", "D6.3"),
+        MINUTES_SIGNED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.2",
               state: "locked",
               day: 129,
               payload: stageD62(name),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === MINUTES_SIGNED_PROJECT
+        ? [
+            {
+              toolId: "D6.3",
+              state: "locked",
+              day: 130,
+              payload: stageD63(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6571,6 +6642,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [FINAL_QA_SUBMITTED_PROJECT, tier1Records(FINAL_QA_SUBMITTED_PROJECT)],
   [DELIVERY_SENT_PROJECT, tier1Records(DELIVERY_SENT_PROJECT)],
   [PRESENTATION_SENT_PROJECT, tier1Records(PRESENTATION_SENT_PROJECT)],
+  [MINUTES_SIGNED_PROJECT, tier1Records(MINUTES_SIGNED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

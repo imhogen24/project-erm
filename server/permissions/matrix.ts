@@ -290,6 +290,16 @@ export const permissionMatrix = {
     LO: "RO",
     CR: "RO",
   },
+  // The PM signs and submits D6.3, which locks it; nobody approves it.
+  "D6.3": {
+    Client: "RO",
+    PM: "RW",
+    LE: "RO",
+    AE: "RO",
+    LD: "RO",
+    LO: "RO",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

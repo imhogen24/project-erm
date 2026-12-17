@@ -174,6 +174,7 @@ import {
   PART_SPECIFICATION_SUBMITTED_PROJECT,
   CAD_PART_LIST_SUBMITTED_PROJECT,
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
+  EDDMS_HUB_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2888,9 +2889,17 @@ const evokedOptionPictures = [
 // The projects past P5a.1, test and submitted, from P5a.2 to P6.2: every
 // P4 tool is locked on them, as on P5a.1's.
 const lateDesignProjects = [
-  ...["P5a.2", "P5a.3", "P5a.4", "P5a.5", "P5b.1", "P5b.2", "P6.1", "P6.2"].map(
-    (toolId) => testProjectName("Tier_1", toolId)
-  ),
+  ...[
+    "P5a.2",
+    "P5a.3",
+    "P5a.4",
+    "P5a.5",
+    "P5b.1",
+    "P5b.2",
+    "P6.1",
+    "P6.2",
+    "D6.5.1",
+  ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_STRUCTURE_SUBMITTED_PROJECT,
@@ -2899,6 +2908,7 @@ const lateDesignProjects = [
   PART_SPECIFICATION_SUBMITTED_PROJECT,
   CAD_PART_LIST_SUBMITTED_PROJECT,
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
+  EDDMS_HUB_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4008,6 +4018,106 @@ function stageP62() {
   })
 }
 
+// D6.5.1 as the PM submitted it, from the WB06 sample: the sheet's title
+// block, element types and key layout, with codes and file names for the
+// meat slicer's P6.1 parts.
+function stageD651() {
+  const keyD = [
+    ["MS", "100", "A00", "Frame Assembly", "AE"],
+    ["MS", "100", "P01", "Base Frame", "AE"],
+    ["MS", "100", "P02", "Worktable", "AE"],
+    ["MS", "200", "A01", "Slice Thickness Adjustment Assembly", "LD"],
+    ["MS", "200", "P03", "Guide Rail", "LD"],
+    ["MS", "200", "P04", "Thickness Plate", "LD"],
+    ["MS", "300", "A02", "Meat Holding Assembly", "AE"],
+    ["MS", "300", "P05", "Spiked Meat Holder", "AE"],
+    ["ST", "400", "P06", "Electric Motor", "LD"],
+    ["ST", "500", "P07", "Emergency Stop", "LD"],
+  ] as const
+
+  return payloadOf({
+    subject: "3D Modeling & Manufacturing Documentation",
+    author: staffWith("PM").name,
+    keywords: "Meat Slicer, Spiked Carriage, Blade, Frame",
+    description: "Parametric 3D Modeling and 2D Production Drawing Package",
+    engineer: staffWith("AE").name,
+    projectCode: "MSL",
+    representationDeadline: "2027-01-15",
+    presentationDeadline: "2027-01-22",
+    sheetMetalDeadline: "2027-01-29",
+    placementDeadline: "2027-02-05",
+    bomDeadline: "2027-02-12",
+    dimensioningDeadline: "2027-02-19",
+    notesDeadline: "2027-02-26",
+    titleBlock: [
+      { variable: "Company Name", value: "IMHOGEN LTD" },
+      { variable: "Drawing Format", value: "A3 / A4 Landscape" },
+      { variable: "General Tolerances", value: "ISO 2768-mK" },
+      { variable: "Projection Method", value: "Third-Angle (ISO 5456-2)" },
+      { variable: "Standard Units", value: "Millimeters (mm)" },
+      { variable: "Revision Code", value: "00 (Initial Release)" },
+    ],
+    keyA: [
+      {
+        code: "MS",
+        meaning: "Meat Slicer Baseline",
+        reference: `Master frame and slicing system (${staffWith("AE").name})`,
+      },
+      {
+        code: "ST",
+        meaning: "Standard Parts Library",
+        reference: `Common sourced/purchased hardware (${staffWith("LD").name})`,
+      },
+    ],
+    keyB: [
+      {
+        code: "100",
+        domain: "Primary Structural Frame",
+        examples: "Base frame, worktable, motor mount",
+      },
+      {
+        code: "200",
+        domain: "Slice Thickness Adjustment",
+        examples: "Guide rails, thickness plate, adjustment knob",
+      },
+      {
+        code: "300",
+        domain: "Meat Holding & Feed",
+        examples: "Carriage, spiked holder, feed handle",
+      },
+      {
+        code: "400",
+        domain: "Drive & Blade",
+        examples: "Motor, blade shaft, drive pulley, circular blade",
+      },
+      {
+        code: "500",
+        domain: "Safety & Controls",
+        examples: "Blade guard, thumb guard, switches, emergency stop",
+      },
+    ],
+    keyC: [
+      {
+        prefix: "A",
+        asset: "Assembly or Sub-Assembly",
+        template: ".iam (Standard or Weldment environment)",
+      },
+      {
+        prefix: "P",
+        asset: "Individual Fabricated or Sourced Part",
+        template: ".ipt (Standard solid or Sheet Metal environment)",
+      },
+    ],
+    keyD: keyD.map(([variant, subsystem, element, name, modeler]) => ({
+      variant,
+      subsystem,
+      element,
+      name,
+      modeler: staffWith(modeler).name,
+    })),
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 
 const designStages: [string, (name: string) => JsonObject][] = [
@@ -4103,7 +4213,10 @@ function designLocked(name: string) {
     return designStages.length
   }
 
-  if (name === ASSEMBLY_TREE_SUBMITTED_PROJECT) {
+  if (
+    name === ASSEMBLY_TREE_SUBMITTED_PROJECT ||
+    name === EDDMS_HUB_SUBMITTED_PROJECT
+  ) {
     return designStages.length
   }
 
@@ -4134,6 +4247,7 @@ function designLocked(name: string) {
     "P5b.2",
     "P6.1",
     "P6.2",
+    "D6.5.1",
   ]
 
   const at = tested.findIndex(
@@ -4860,6 +4974,8 @@ function teamRecords(name: string): SeedRecord[] {
       ...([
         testProjectName("Tier_1", "P6.2"),
         ASSEMBLY_TREE_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.1"),
+        EDDMS_HUB_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -4925,6 +5041,29 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 122,
               payload: stageP62(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "D6.5.1"),
+        EDDMS_HUB_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "P6.2",
+              state: "locked",
+              day: 122,
+              payload: stageP62(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === EDDMS_HUB_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "D6.5.1",
+              state: "locked",
+              day: 123,
+              payload: stageD651(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -5968,6 +6107,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
     ASSEMBLY_TREE_SUBMITTED_PROJECT,
     tier1Records(ASSEMBLY_TREE_SUBMITTED_PROJECT),
   ],
+  [EDDMS_HUB_SUBMITTED_PROJECT, tier1Records(EDDMS_HUB_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

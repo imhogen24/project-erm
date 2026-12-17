@@ -259,6 +259,8 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RO",
   },
+  // The PM fills D6.5.1 in and its submit locks it: nobody approves it.
+  "D6.5.1": { PM: "RW", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

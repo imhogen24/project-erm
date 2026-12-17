@@ -9,6 +9,7 @@ import { listItems, unmetListCell, type ListColumn } from "@/lib/list-cell"
 import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
 import { groupTitle, scoreGridOf } from "@/lib/score-grid"
 import { picksOf } from "@/lib/multi-pick"
+import { namesIn } from "@/lib/people-columns"
 import { rowPickOptions } from "@/lib/row-options"
 import {
   numericTypes,
@@ -830,6 +831,47 @@ function unpicked(table: TableField, value: JsonObject[string]): FieldError[] {
     }))
 }
 
+// At submit, a pick of a name or code another table of the record lists
+// (a "column" source), such as D6.5.1's Key D variant from Key A's codes,
+// names one that table holds.
+function unheldPicks(
+  tool: ToolDefinition,
+  table: TableField,
+  payload: JsonObject
+): FieldError[] {
+  return table.columns.flatMap((column) => {
+    const source =
+      column.type === "select" && column.optionsFromPeople?.from === "column"
+        ? column.optionsFromPeople
+        : undefined
+
+    if (!source || column.type !== "select") {
+      return []
+    }
+
+    const held = [...namesIn(payload, source), ...column.options]
+
+    const listed =
+      tool.fields.find((field) => field.key === source.field)?.label ??
+      source.field
+
+    return objectRows(payload[table.key]).flatMap((row, index) => {
+      const picked = z.string().catch("").parse(row[column.key]).trim()
+
+      return picked !== "" && !held.includes(picked)
+        ? [
+            {
+              field: table.key,
+              row: index,
+              column: column.key,
+              message: `Must be one listed in ${listed}`,
+            },
+          ]
+        : []
+    })
+  })
+}
+
 // A select option that is refused while some fixed rows of a table hold a
 // value. The refusal names those rows by their fixed labels.
 function blockedChoice(
@@ -945,7 +987,8 @@ export function validateRecord(
     } else if (field.type === "table") {
       errors.push(
         ...unansweredCells(field, payload[field.key]),
-        ...unpicked(field, payload[field.key])
+        ...unpicked(field, payload[field.key]),
+        ...unheldPicks(tool, field, payload)
       )
     }
   }

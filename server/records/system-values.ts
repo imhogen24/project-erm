@@ -88,6 +88,8 @@ import { finalContractValues } from "@/server/contract/final-contract"
 import { negotiationNotesValues } from "@/server/contract/negotiation-notes"
 import { t3ContractValues } from "@/server/contract/t3-contract"
 import { tools } from "@/server/tools/registry"
+import { EDDMS_HUB } from "@/lib/eddms-hub"
+import { eddmsHubValues } from "@/server/drafting/eddms-hub"
 
 // The record a tool's system values are worked out for. A tool with no record
 // yet is "notStarted".
@@ -376,6 +378,10 @@ async function workedOut(
 
     case DRAFTING_ASSIGNMENT: {
       return await draftingAssignmentValues(database, projectId, payload)
+    }
+
+    case EDDMS_HUB: {
+      return await eddmsHubValues(database, projectId, record, writer)
     }
 
     default: {

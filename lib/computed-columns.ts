@@ -163,9 +163,45 @@ export function countsDays(column: Column | undefined): boolean {
   return column?.computed !== undefined && "weekdaysFrom" in column.computed
 }
 
+// A part of a joined cell: text as it is, a column of the row or a field of
+// the tool.
+type Part = { text: string } | { column: string } | { field: string }
+
+// A cell or field as text, trimmed, such as 100 as "100". Empty for
+// anything else.
+const partText = z
+  .union([z.string(), z.number().refine(Number.isFinite)])
+  .transform((value) => String(value).trim())
+  .catch("")
+
+// The parts joined in order, such as "MSL-FB-100-A00 Base Frame" for
+// D6.5.1's file name. Empty while any column or field part is.
+export function joinedText(
+  parts: readonly Part[],
+  row: JsonObject,
+  values: JsonObject
+): string {
+  const texts = parts.map((part) => {
+    if ("text" in part) {
+      return { text: part.text, given: true }
+    }
+
+    const text = partText.parse(
+      "column" in part ? row[part.column] : values[part.field]
+    )
+
+    return { text, given: text !== "" }
+  })
+
+  return texts.every((each) => each.given)
+    ? texts.map((each) => each.text).join("")
+    : ""
+}
+
 // How one computed column is worked out: working days between two dates,
 // or an amount from two others.
 type Rule =
+  | { key: string; kind: "joined"; joined: readonly Part[] }
   | { key: string; kind: "weekdays"; weekdaysFrom: string; to: string }
   | { key: string; kind: "days"; daysFrom: string; to: string }
   | { key: string; kind: "difference"; difference: string; less: string }
@@ -212,6 +248,10 @@ export function computedCells(
         return [{ key: column.key, kind: "difference", ...rule }]
       }
 
+      if ("joined" in rule) {
+        return [{ key: column.key, kind: "joined", joined: rule.joined }]
+      }
+
       // A percentage column is a share of `by`; any other is multiplied by
       // it. `by` is a column of the same row when the table has one, such
       // as D3.4's Unit Price, or else a field of the tool, such as D3.1's
@@ -240,6 +280,16 @@ export function computedCells(
       const next: JsonObject = { ...row }
 
       for (const column of computed) {
+        if (column.kind === "joined") {
+          // Read from the row as worked out so far, so a part can be a
+          // computed column before this one.
+          const text = joinedText(column.joined, next, values)
+
+          next[column.key] = as === "stored" && text === "" ? null : text
+
+          continue
+        }
+
         if (column.kind === "weekdays") {
           const days = weekdaysBetween(row[column.weekdaysFrom], row[column.to])
 

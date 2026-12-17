@@ -992,6 +992,22 @@ const assemblyTreeSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose D6.5.1 the PM submitted, after P6.2 locked, which
+// locks it: the LE, AE, LD and CR can read the project hub and its file
+// names.
+export const EDDMS_HUB_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.5.1 Submitted (Tier 1)`
+
+const eddmsHubSubmitted = tier1Stage(
+  EDDMS_HUB_SUBMITTED_PROJECT,
+  "completed",
+  "2026-12-08T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1052,6 +1068,7 @@ export const projects: readonly SeedProject[] = [
   partSpecificationSubmitted,
   cadPartListSubmitted,
   assemblyTreeSubmitted,
+  eddmsHubSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

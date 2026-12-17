@@ -67,7 +67,11 @@ import {
   hasComputedColumns,
 } from "@/lib/computed-columns"
 import { hasLiveValues, liveValues } from "@/lib/live-values"
-import { peopleColumnSources, withColumnPeople } from "@/lib/people-columns"
+import {
+  peopleColumnSources,
+  withColumnPeople,
+  stalePicks,
+} from "@/lib/people-columns"
 import { fieldFills, fillFields, type Fills } from "@/lib/placeholders"
 import { shownFromSources, shownFromValues } from "@/lib/shown-from"
 import { shownFields } from "@/lib/skippable"
@@ -562,7 +566,7 @@ export function ToolForm({
   // 3.0's engineers, so its options follow them as they are typed.
   const peopleSources = peopleColumnSources(tool.fields)
 
-  useWatch({
+  const peopleTyped = useWatch({
     control: form.control,
     name: peopleSources,
     disabled: peopleSources.length === 0,
@@ -634,6 +638,47 @@ export function ToolForm({
   useEffect(() => {
     save.current = onSave
   })
+
+  // A pick of a name or code the source no longer holds, such as a D6.5.1
+  // Key D variant whose Key A row was removed, is cleared, and the change
+  // saved like any other.
+  const peopleTypedKey = JSON.stringify(peopleTyped ?? [])
+
+  useEffect(() => {
+    if (readOnly || peopleSources.length === 0) {
+      return
+    }
+
+    const stale = stalePicks(tool.fields, form.getValues())
+
+    if (stale.length === 0) {
+      return
+    }
+
+    for (const table of new Set(stale.map((each) => each.table))) {
+      const rows = form.getValues(table)
+
+      if (!Array.isArray(rows)) {
+        continue
+      }
+
+      form.setValue(
+        table,
+        rows.map((row, index) => ({
+          ...row,
+          ...Object.fromEntries(
+            stale
+              .filter((each) => each.table === table && each.row === index)
+              .map((each) => [each.column, ""])
+          ),
+        }))
+      )
+    }
+
+    save.current(toValues(tool, form.getValues()))
+    // The picks are checked only when what they list changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peopleTypedKey])
 
   // Dates that follow another as it is typed, such as D2.14's start date
   // following the day the payment cleared, each until the person types a

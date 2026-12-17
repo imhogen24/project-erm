@@ -35,7 +35,10 @@ export function peopleColumnSources(fields: readonly Field[]): string[] {
 }
 
 // The names `column` of the `field` table holds, in order, each once.
-export function namesIn(values: FormValues, source: Source): string[] {
+export function namesIn<Value>(
+  values: Readonly<Record<string, Value>>,
+  source: Source
+): string[] {
   return [
     ...new Set(
       rows
@@ -77,4 +80,41 @@ export function withColumnPeople(
       }
     }),
   }
+}
+
+// Each pick, of a "column" source, of a name the source no longer holds,
+// such as a D6.5.1 Key D variant whose Key A code was removed, by its table,
+// row and column. None when every pick is held.
+export function stalePicks<Value>(
+  fields: readonly Field[],
+  values: Readonly<Record<string, Value>>
+): { table: string; row: number; column: string }[] {
+  return fields.flatMap((field) => {
+    if (field.type !== "table") {
+      return []
+    }
+
+    const picks = field.columns.flatMap((column) => {
+      const source = columnSource(column)
+
+      return source && column.type === "select"
+        ? [
+            {
+              key: column.key,
+              held: [...namesIn(values, source), ...column.options],
+            },
+          ]
+        : []
+    })
+
+    return rows.parse(values[field.key]).flatMap((row, index) =>
+      picks.flatMap(({ key, held }) => {
+        const picked = name.parse(row[key])
+
+        return picked !== "" && !held.includes(picked)
+          ? [{ table: field.key, row: index, column: key }]
+          : []
+      })
+    )
+  })
 }

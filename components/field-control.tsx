@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { firstWordOf } from "@/lib/emphasis"
+import { initialsOf } from "@/lib/initials"
 import type { Column, Field, FieldValue } from "@/lib/tool-definition"
 import { cn } from "@/lib/utils"
 
@@ -245,18 +246,27 @@ export function FieldControl({
           className={inputClassName}
         />
       )
-    case "select":
+    case "select": {
+      // A pick of a person shown by initials, such as D6.5.1's Modeler,
+      // names them in full on hover and in its list.
+      const initials =
+        "showsInitials" in cell && cell.showsInitials && text !== ""
+
       return (
         <Select value={text} onValueChange={onChange}>
           <SelectTrigger
             {...shared}
             className={inputClassName}
-            title={cell.optionNames?.[text]}
+            title={initials ? text : cell.optionNames?.[text]}
           >
             {/* A pick of codes shows the code it holds, such as "M"; its
                 list names each in full, "Material (M)". */}
             <SelectValue placeholder={placeholder ?? "Choose an option"}>
-              {cell.optionNames && text !== "" ? text : undefined}
+              {initials
+                ? initialsOf(text)
+                : cell.optionNames && text !== ""
+                  ? text
+                  : undefined}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -273,6 +283,8 @@ export function FieldControl({
           </SelectContent>
         </Select>
       )
+    }
+
     case "checklist": {
       const answers = checklistFlags(value)
 

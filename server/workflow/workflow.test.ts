@@ -76,7 +76,7 @@ registerTestTools({
   wb02: ["D2.12", "D2.14"],
   wb03: ["D3.4", "D3.5", "D3.10"],
   wb04: ["D4.1", "D4.8"],
-  wb05: ["P5.2"],
+  wb05: ["P5.2", "P6.2"],
   wb06: ["P6"],
 })
 
@@ -333,7 +333,7 @@ describe("opening a workbook", () => {
   it("never opens a workbook with no map", async () => {
     await openWorkbook(5)
 
-    expect(await open("P6")).toEqual([])
+    expect(await open("P6@")).toEqual([])
     await expect(
       createRecord(database, actor, { projectId, toolId: "P6" })
     ).rejects.toThrow(/wb06 has no workflow map/)
@@ -696,14 +696,14 @@ describe("checking the map", () => {
     expect(brokenWorkflowRules(testMaps, all())).toEqual([])
   })
 
-  it("accepts the real opening rules of WB02 to WB05", () => {
-    // Only the opening rules: WB02's to WB05's tool order, WB02's hard
+  it("accepts the real opening rules of WB02 to WB06", () => {
+    // Only the opening rules: WB02's to WB06's tool order, WB02's hard
     // stop and WB03's cycles name tools this file's short route leaves out,
     // and are checked against the real tools in workbooks/index.test.ts.
     const later = workflowMaps
       .filter((map) => map.workbook !== "wb01")
       .map((map) =>
-        ["wb02", "wb03", "wb04", "wb05"].includes(map.workbook)
+        ["wb02", "wb03", "wb04", "wb05", "wb06"].includes(map.workbook)
           ? { ...map, tools: [], stops: [], cycles: undefined }
           : map
       )

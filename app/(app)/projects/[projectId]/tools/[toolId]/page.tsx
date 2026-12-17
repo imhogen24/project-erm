@@ -198,6 +198,8 @@ import {
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
+import { EDDMS_HUB } from "@/lib/eddms-hub"
+import { eddmsHubStart } from "@/server/drafting/eddms-hub"
 import { LOCKED_BASELINE } from "@/lib/locked-baseline"
 import { draftingAssignmentStart } from "@/server/team/drafting-assignment"
 import { lockedBaselineStart } from "@/server/team/locked-baseline"
@@ -461,6 +463,11 @@ async function startOf(
 
     case DESIGN_BRIEF: {
       return designBriefStart()
+    }
+
+    case EDDMS_HUB: {
+      // SAFETY: the start is built for this tool's own fields.
+      return eddmsHubStart() as FormValues
     }
 
     case LIFE_PHASE_REQUIREMENTS: {

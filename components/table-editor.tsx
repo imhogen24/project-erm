@@ -11,6 +11,7 @@ import {
   type RawCell,
   type RawRow,
 } from "@/components/field-control"
+import { CopyButton } from "@/components/copy-button"
 import { DrawingField } from "@/components/drawing-field"
 import { EmptyState } from "@/components/empty-state"
 import { FileCell } from "@/components/file-cell"
@@ -611,14 +612,24 @@ export function TableEditor({
                       {/* A kept row's locked cell, such as P3b.2's Linked
                         FID on a row started from P3b.1, reads as a fixed
                         cell. */}
-                      <span
-                        id={id}
-                        className={`flex items-start gap-2 text-base [overflow-wrap:anywhere] text-foreground ${kept ? "fixed-cell" : ""}`}
-                      >
-                        {column.emphasis === "firstWord" ? (
-                          <BoldFirstWord text={String(row[column.key] ?? "")} />
-                        ) : (
-                          String(row[column.key] ?? "")
+                      <span className="flex items-start gap-2">
+                        <span
+                          id={id}
+                          className={`flex min-w-0 flex-1 items-start gap-2 text-base [overflow-wrap:anywhere] text-foreground ${kept ? "fixed-cell" : ""}`}
+                        >
+                          {column.emphasis === "firstWord" ? (
+                            <BoldFirstWord
+                              text={String(row[column.key] ?? "")}
+                            />
+                          ) : (
+                            String(row[column.key] ?? "")
+                          )}
+                        </span>
+                        {column.copyable && (
+                          <CopyButton
+                            text={textOf(row[column.key]) ?? ""}
+                            label={`${column.label}, row ${rowIndex + 1}`}
+                          />
                         )}
                       </span>
                     </div>
@@ -815,90 +826,112 @@ export function TableEditor({
                       {column.label}
                       <span className="sr-only">, row {rowIndex + 1}</span>
                     </label>
-                    <fieldset
-                      disabled={disabled || blockedByDependency}
-                      className="flex min-w-0 items-start gap-2 border-0 p-0"
-                    >
-                      <div className="min-w-0 flex-1">
-                        {column.key === field.pickOne?.column ? (
-                          <RadioGroup
-                            value={row[column.key] === true ? "picked" : ""}
-                            onValueChange={(value) =>
-                              pick(rowIndex, column.key, value === "picked")
-                            }
-                            aria-label={`${column.label}: ${rowName(rowIndex)}`}
-                            className="flex h-12 items-center"
-                          >
-                            <RadioGroupItem
+                    {/* A copyable cell's Copy button sits outside the
+                      fieldset, so a reader of a locked record can still
+                      copy it, such as D6.5.1's file name. */}
+                    <div className="flex min-w-0 items-start gap-2">
+                      <fieldset
+                        disabled={disabled || blockedByDependency}
+                        className="flex min-w-0 flex-1 items-start gap-2 border-0 p-0"
+                      >
+                        <div className="min-w-0 flex-1">
+                          {column.key === field.pickOne?.column ? (
+                            <RadioGroup
+                              value={row[column.key] === true ? "picked" : ""}
+                              onValueChange={(value) =>
+                                pick(rowIndex, column.key, value === "picked")
+                              }
+                              aria-label={`${column.label}: ${rowName(rowIndex)}`}
+                              className="flex h-12 items-center"
+                            >
+                              <RadioGroupItem
+                                id={id}
+                                value="picked"
+                                aria-label={rowName(rowIndex)}
+                                aria-invalid={message !== undefined}
+                                aria-describedby={
+                                  message ? `${id}-error` : undefined
+                                }
+                              />
+                            </RadioGroup>
+                          ) : column.copyable ? (
+                            // A value to copy, such as D6.5.1's file name,
+                            // wraps so all of it shows, even on a phone.
+                            <span
                               id={id}
-                              value="picked"
-                              aria-label={rowName(rowIndex)}
-                              aria-invalid={message !== undefined}
-                              aria-describedby={
-                                message ? `${id}-error` : undefined
+                              className="fixed-cell flex min-h-12 items-center text-base [overflow-wrap:anywhere]"
+                            >
+                              {textOf(row[column.key]) || "-"}
+                            </span>
+                          ) : readOnly ? (
+                            <FieldControl
+                              cell={rowCell(column, rowIndex, rows.length)}
+                              id={id}
+                              value={row[column.key]}
+                              onChange={() => undefined}
+                            />
+                          ) : column.type === "fileLink" ? (
+                            <FileCell
+                              id={id}
+                              value={textOf(row[column.key]) ?? ""}
+                              recordId={recordId}
+                              invalid={message !== undefined}
+                              describedBy={message ? `${id}-error` : undefined}
+                              onChange={(value) =>
+                                setCell(rowIndex, column.key, value)
                               }
                             />
-                          </RadioGroup>
-                        ) : readOnly ? (
-                          <FieldControl
-                            cell={rowCell(column, rowIndex, rows.length)}
-                            id={id}
-                            value={row[column.key]}
-                            onChange={() => undefined}
-                          />
-                        ) : column.type === "fileLink" ? (
-                          <FileCell
-                            id={id}
-                            value={textOf(row[column.key]) ?? ""}
-                            recordId={recordId}
-                            invalid={message !== undefined}
-                            describedBy={message ? `${id}-error` : undefined}
-                            onChange={(value) =>
-                              setCell(rowIndex, column.key, value)
-                            }
-                          />
-                        ) : !disabled && opensInPopUp(column) ? (
-                          <TextCell
-                            id={id}
-                            value={textOf(row[column.key]) ?? ""}
-                            onChange={(value) =>
-                              setCell(rowIndex, column.key, value)
-                            }
-                            label={column.label}
-                            row={rowTitle(rowIndex)}
-                            placeholder={column.placeholders?.[rowIndex]}
-                            firstWordBold={column.emphasis === "firstWord"}
-                            required={column.required}
-                            invalid={message !== undefined}
-                            describedBy={message ? `${id}-error` : undefined}
-                          />
-                        ) : (
-                          <FieldControl
-                            cell={rowCell(column, rowIndex, rows.length)}
-                            id={id}
-                            value={row[column.key]}
-                            onChange={(value) =>
-                              setCell(rowIndex, column.key, value)
-                            }
-                            invalid={message !== undefined}
-                            describedBy={message ? `${id}-error` : undefined}
-                            placeholder={
-                              column.placeholders?.[rowIndex] ??
-                              // A choice in a narrow column asks briefly.
-                              (column.type === "select" ? "Choose" : undefined)
-                            }
-                            // Every field in a row starts one line tall, so a
-                            // row reads level; a long answer grows as it is
-                            // typed.
-                            inputClassName={
-                              column.type === "longText"
-                                ? "min-h-12 py-[0.6875rem]"
-                                : ""
-                            }
-                          />
-                        )}
-                      </div>
-                    </fieldset>
+                          ) : !disabled && opensInPopUp(column) ? (
+                            <TextCell
+                              id={id}
+                              value={textOf(row[column.key]) ?? ""}
+                              onChange={(value) =>
+                                setCell(rowIndex, column.key, value)
+                              }
+                              label={column.label}
+                              row={rowTitle(rowIndex)}
+                              placeholder={column.placeholders?.[rowIndex]}
+                              firstWordBold={column.emphasis === "firstWord"}
+                              required={column.required}
+                              invalid={message !== undefined}
+                              describedBy={message ? `${id}-error` : undefined}
+                            />
+                          ) : (
+                            <FieldControl
+                              cell={rowCell(column, rowIndex, rows.length)}
+                              id={id}
+                              value={row[column.key]}
+                              onChange={(value) =>
+                                setCell(rowIndex, column.key, value)
+                              }
+                              invalid={message !== undefined}
+                              describedBy={message ? `${id}-error` : undefined}
+                              placeholder={
+                                column.placeholders?.[rowIndex] ??
+                                // A choice in a narrow column asks briefly.
+                                (column.type === "select"
+                                  ? "Choose"
+                                  : undefined)
+                              }
+                              // Every field in a row starts one line tall, so a
+                              // row reads level; a long answer grows as it is
+                              // typed.
+                              inputClassName={
+                                column.type === "longText"
+                                  ? "min-h-12 py-[0.6875rem]"
+                                  : ""
+                              }
+                            />
+                          )}
+                        </div>
+                      </fieldset>
+                      {column.copyable && (
+                        <CopyButton
+                          text={textOf(row[column.key]) ?? ""}
+                          label={`${column.label}, row ${rowIndex + 1}`}
+                        />
+                      )}
+                    </div>
                     {message && (
                       <p
                         id={`${id}-error`}

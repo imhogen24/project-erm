@@ -42,6 +42,7 @@ import {
   PART_SPECIFICATION_SUBMITTED_PROJECT,
   CAD_PART_LIST_SUBMITTED_PROJECT,
   ASSEMBLY_TREE_SUBMITTED_PROJECT,
+  EDDMS_HUB_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -763,6 +764,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/P6.2`,
     expect: `On ${ASSEMBLY_TREE_SUBMITTED_PROJECT}, the AE submitted P6.2 with one branch per part from the P6.1 sample. The HE writes Review Notes and sees Approve and Send back: Approve locks P6.2, and Send back with a reason returns it to the AE as a draft. The PM, LE, LD, QA and CR can read it; the client and everyone else cannot see it. Download the PDF: the tree table, then Revision, Change Notes and the Review Notes.`,
+  },
+  {
+    screen: "D6.5.1 EDDMS Project Hub & Title, as the PM (RDP-277)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.5.1`,
+    expect: `On ${testProjectName("Tier_1", "D6.5.1")}, where P6.2 is locked, Client review shows in the side tree with a Drafting folder holding D6.5.1, open for the PM. 1.0 shows the project's name as Title and Project, the PM as Manager, Tier 1 as Category, the request ID as Part Number, you as Designer and today as Creation Date; Company reads IMHO GEN and Cost Center R&D and BI. Subject starts as 3D Modeling & Manufacturing Documentation. Engineer lists only the project's LE and AE. 2.0 fixes Company Name and Drawing Format; the other four values start as the sheet's and can change. Key C starts with A and P, their templates editable. Type FB in Key A and 100 in Key B, then in Key D pick them, type A00 and Base Frame, and type MSL as Project Code: the file name reads MSL-FB-100-A00 Base Frame, with a Copy button. Modeler shows the person's initials. Removing FB from Key A clears the Key D pick. Submit with no Project Code or a missing deadline is refused, naming it; a full submit locks D6.5.1.`,
+  },
+  {
+    screen: "D6.5.1 EDDMS Project Hub & Title, locked, as the LD (RDP-277)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.5.1`,
+    expect: `On ${EDDMS_HUB_SUBMITTED_PROJECT}, the PM submitted D6.5.1, which locked it: project code MSL, seven deadlines, two variants (MS, ST), five subsystems and ten file names, such as MSL-MS-100-A00 Frame Assembly, each with a Copy button that still works. Designer names the PM who submitted it. The LE, AE, LD and CR read it; the HE and the client cannot see it. Download the PDF: 1.0, 2.0 and the four key tables with the full file names.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

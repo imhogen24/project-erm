@@ -127,9 +127,14 @@ const signature = z.object({
 // `tool`'s `field` table, in its order, then the project's holders of
 // `roles`, such as D4.7's people: D4.3's rostered engineers and the PM.
 // "project", everyone holding any role on the project, such as P1.1's
-// approvers.
+// approvers, or, with `roles`, only the project's holders of them, such as
+// D6.5.1's Engineer, the LE and AEs. A "column" source may list any names
+// the record holds, such as D6.5.1's Key A codes for Key D's Variant.
 const peopleSource = z.discriminatedUnion("from", [
-  z.strictObject({ from: z.literal("project") }),
+  z.strictObject({
+    from: z.literal("project"),
+    roles: z.array(z.enum(roles)).min(1).optional(),
+  }),
   z.strictObject({
     from: z.literal("staff"),
     roles: z.array(z.enum(roles)).min(1),
@@ -164,6 +169,10 @@ const select = z.object({
   optionNames: z.record(z.string(), z.string().min(1)).optional(),
   systemOptions: z.array(z.string().min(1)).min(1).optional(),
   optionsFromPeople: peopleSource.optional(),
+  // A pick of a person shown by their initials, such as D6.5.1's Modeler
+  // "AO" for Ama Owusu, as their avatar shows them: the list names each in
+  // full, and the record keeps the full name (lib/initials.ts).
+  showsInitials: z.literal(true).optional(),
 })
 
 const noOptions = "A select has options, or takes them from people"
@@ -438,15 +447,33 @@ const columnRequired = {
   // column, the end minus the start, such as P2.2's Duration (Days). Or
   // the row's `difference` column less its `less` column, a system text
   // column empty unless both read as numbers, a trailing % allowed, such as
-  // P2.2's Variance (lib/computed-columns.ts).
+  // P2.2's Variance (lib/computed-columns.ts). Or `joined`, a system text
+  // column built from its parts in order: a `column` of the row, a `field`
+  // of the tool outside the table, or `text` between them, such as D6.5.1's
+  // file name "MSL-FB-100-A00 Base Frame". It stays empty while any
+  // column or field part is.
   computed: z
     .union([
       z.strictObject({ times: fieldKey, by: fieldKey }),
       z.strictObject({ weekdaysFrom: fieldKey, to: fieldKey }),
       z.strictObject({ daysFrom: fieldKey, to: fieldKey }),
       z.strictObject({ difference: fieldKey, less: fieldKey }),
+      z.strictObject({
+        joined: z
+          .array(
+            z.union([
+              z.strictObject({ text: z.string().min(1) }),
+              z.strictObject({ column: fieldKey }),
+              z.strictObject({ field: fieldKey }),
+            ])
+          )
+          .min(1),
+      }),
     ])
     .optional(),
+  // A Copy button beside a system cell, such as D6.5.1's file name, to
+  // paste it elsewhere.
+  copyable: z.literal(true).optional(),
   // A text cell that follows another column of the same row until the person
   // types their own, such as P5a.1's Name following the first function picked.
   // `take` names what to take from the source: "firstName" takes the
@@ -773,6 +800,20 @@ const column = z.discriminatedUnion("type", [
 ])
 
 type Column = z.output<typeof column>
+
+// The fields a joined cell may read a part from: each holds one value
+// shown as text.
+const joinableTypes: readonly string[] = [
+  "text",
+  "longText",
+  "number",
+  "date",
+  "select",
+  "currency",
+  "percentage",
+  "email",
+  "time",
+]
 
 // The form never writes these, so they can never be required of it.
 const unwritten = [
@@ -1448,6 +1489,35 @@ const table = z
               "A difference is a system text column worked out from two columns of the table",
           })
         }
+      }
+
+      if (entry.computed && "joined" in entry.computed) {
+        const columnParts = entry.computed.joined.flatMap((part) =>
+          "column" in part ? [part.column] : []
+        )
+
+        if (
+          entry.type !== "text" ||
+          !entry.systemFilled ||
+          columnParts.some(
+            (key) => key === entry.key || typeOf(key) === undefined
+          )
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "computed"],
+            message:
+              "A joined cell is a system text column built from other columns of the table and fields of the tool",
+          })
+        }
+      }
+
+      if (entry.copyable && !entry.systemFilled) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "copyable"],
+          message: "Only a cell the system fills is copied",
+        })
       }
 
       if (entry.computed && "weekdaysFrom" in entry.computed) {
@@ -2267,6 +2337,31 @@ const toolDefinition = z
       if (field.type !== "table") {
         return
       }
+
+      // A joined cell's field parts name fields of the tool that hold one
+      // text or number, such as D6.5.1's Project Code.
+      field.columns.forEach((column, columnIndex) => {
+        const parts =
+          column.computed && "joined" in column.computed
+            ? column.computed.joined
+            : []
+
+        for (const part of parts) {
+          if (!("field" in part)) {
+            continue
+          }
+
+          const named = value.fields.find((each) => each.key === part.field)
+
+          if (!named || !joinableTypes.includes(named.type)) {
+            context.addIssue({
+              code: "custom",
+              path: ["fields", fieldIndex, "columns", columnIndex, "computed"],
+              message: `A joined cell's field "${part.field}" is a field of the tool holding one text or number`,
+            })
+          }
+        }
+      })
 
       // Rows that follow another table of this record need that table.
       const own = field.rowsFrom

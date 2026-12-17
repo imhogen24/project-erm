@@ -1,7 +1,12 @@
 import { and, asc, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 
-import { people, personCompanyRoles, personProjectRoles } from "@/db/schema"
+import {
+  people,
+  personCompanyRoles,
+  personProjectRoles,
+  type Role,
+} from "@/db/schema"
 import type { Transaction } from "@/server/audit/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 import type {
@@ -52,16 +57,23 @@ async function rosterOf(
   return [...new Set([...rostered, ...holders.map((row) => row.name)])]
 }
 
-// Everyone holding any role on the project, in name order, each once.
+// Everyone holding any role on the project, or only one of `roles` when
+// given, in name order, each once.
 async function projectPeople(
   database: Reader,
-  projectId: string
+  projectId: string,
+  only?: readonly Role[]
 ): Promise<string[]> {
   const rows = await database
     .select({ name: people.name })
     .from(personProjectRoles)
     .innerJoin(people, eq(people.id, personProjectRoles.personId))
-    .where(eq(personProjectRoles.projectId, projectId))
+    .where(
+      and(
+        eq(personProjectRoles.projectId, projectId),
+        only ? inArray(personProjectRoles.role, [...only]) : undefined
+      )
+    )
     .orderBy(asc(people.name))
 
   return [...new Set(rows.map((row) => row.name))]
@@ -70,7 +82,8 @@ async function projectPeople(
 // The names a people source lists now, each once: for "staff", everyone
 // holding one of its roles as a company role, in name order; for "roster",
 // the project's locked roster and role holders, and for "project", everyone
-// on the project, which need the project. A "column" source lists what the
+// on the project or its holders of the source's roles, which need the
+// project. A "column" source lists what the
 // form holds as it is typed (lib/people-columns), so nothing here.
 export async function peopleOf(
   database: Reader,
@@ -82,7 +95,9 @@ export async function peopleOf(
   }
 
   if (source.from === "project") {
-    return projectId ? await projectPeople(database, projectId) : []
+    return projectId
+      ? await projectPeople(database, projectId, source.roles)
+      : []
   }
 
   if (source.from !== "staff") {

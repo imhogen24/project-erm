@@ -52,6 +52,14 @@ export function roleAllows(
       return access !== undefined
     }
 
+    // A tool that names its approvers lets nobody else approve it, such
+    // as D6.5.4's HE, though the matrix gives the LE RA too.
+    const approvers = tools.getTool(toolId)?.approvers
+
+    if (action === "approve" && approvers && !approvers.includes(role)) {
+      return false
+    }
+
     // A tool that names its writers lets nobody else save it: they may
     // only sign the signatures they are named on (signField).
     const only = tools.getTool(toolId)?.writers

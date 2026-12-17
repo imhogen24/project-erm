@@ -178,6 +178,7 @@ import {
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+  FINAL_QA_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2917,6 +2918,7 @@ const lateDesignProjects = [
     "D6.5.2a",
     "D6.5.2",
     "D6.5.3",
+    "D6.5.4",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2930,6 +2932,7 @@ const lateDesignProjects = [
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+  FINAL_QA_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4254,6 +4257,54 @@ function stageD652() {
 
 // D6.5.3 as the AE submitted it: each of D6.5.2's items drafted, its
 // sheet metal N/A where it has none, and checked by the LD.
+// D6.5.4 as the LD submitted it: each drawing checked, the one Fail fixed
+// and Closed, every row signed with the LD's initials.
+function stageD654() {
+  const checks = [
+    [
+      "Base Frame",
+      "1. View Arrangements",
+      "Pass",
+      "Views are logical and clear.",
+      "None",
+    ],
+    [
+      "Base Frame",
+      "2. Dimensional Accuracy",
+      "Fail",
+      "Missing overall length dimension on top view.",
+      "Add 1250mm overall datum.",
+    ],
+    [
+      "Worktable",
+      "3. Technical Notes",
+      "Pass",
+      "Weld and finish notes complete.",
+      "None",
+    ],
+    [
+      "Guide Rail (2x)",
+      "2. Dimensional Accuracy",
+      "Pass",
+      "Tolerances for the rail fit are accurate.",
+      "None",
+    ],
+  ] as const
+
+  return payloadOf({
+    checks: checks.map(([drawing, focusArea, assessment, errors, action]) => ({
+      reviewDate: "2027-04-17",
+      drawing,
+      focusArea,
+      assessment,
+      errors,
+      action,
+      issueStatus: "Closed",
+      auditor: "NL",
+    })),
+  })
+}
+
 function stageD653() {
   const components = [
     ["Frame Assembly", "High", "Done"],
@@ -4380,7 +4431,8 @@ function designLocked(name: string) {
     name === EDDMS_HUB_SUBMITTED_PROJECT ||
     name === STANDARD_COMPONENTS_SUBMITTED_PROJECT ||
     name === MASTER_MODEL_SUBMITTED_PROJECT ||
-    name === DRAFTING_EXECUTION_SUBMITTED_PROJECT
+    name === DRAFTING_EXECUTION_SUBMITTED_PROJECT ||
+    name === FINAL_QA_SUBMITTED_PROJECT
   ) {
     return designStages.length
   }
@@ -4416,6 +4468,7 @@ function designLocked(name: string) {
     "D6.5.2a",
     "D6.5.2",
     "D6.5.3",
+    "D6.5.4",
   ]
 
   const at = tested.findIndex(
@@ -5150,6 +5203,8 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.4"),
+        FINAL_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5227,6 +5282,8 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.4"),
+        FINAL_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5245,6 +5302,8 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.4"),
+        FINAL_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5261,6 +5320,8 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.4"),
+        FINAL_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5275,6 +5336,8 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.4"),
+        FINAL_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5285,13 +5348,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === DRAFTING_EXECUTION_SUBMITTED_PROJECT
+      ...([
+        DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.5.4"),
+        FINAL_QA_SUBMITTED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.5.3",
               state: "locked",
               day: 126,
               payload: stageD653(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === FINAL_QA_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "D6.5.4",
+              state: "submitted",
+              day: 127,
+              payload: stageD654(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6348,6 +6425,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
     DRAFTING_EXECUTION_SUBMITTED_PROJECT,
     tier1Records(DRAFTING_EXECUTION_SUBMITTED_PROJECT),
   ],
+  [FINAL_QA_SUBMITTED_PROJECT, tier1Records(FINAL_QA_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

@@ -234,6 +234,33 @@ export function unmetSubmitRules(
       ...setBySigning(rule.field, column),
     ])
 
+    // Each row holding every one of the options at once is refused on its
+    // own, named by its cells, such as "FR023:1, 2. Dimensional Accuracy".
+    if ("noRow" in rule) {
+      return tableRows.parse(read[rule.field]).flatMap((row, index) => {
+        const holds = Object.entries(rule.noRow).every(
+          ([key, option]) => row[key] === option
+        )
+
+        if (skipped.has(index) || !holds) {
+          return []
+        }
+
+        const name = rule.namedBy
+          .map((key) => z.string().catch("").parse(row[key]).trim())
+          .filter(Boolean)
+          .join(", ")
+
+        return [
+          {
+            field: rule.field,
+            row: index,
+            message: name === "" ? rule.message : `${name}: ${rule.message}`,
+          },
+        ]
+      })
+    }
+
     if (meets(read, rule, skipped)) {
       return []
     }

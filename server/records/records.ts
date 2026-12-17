@@ -80,6 +80,7 @@ import { datedKeys, datedOnSave } from "./dated-on-save"
 import { figuresOnLock } from "./figures-on-lock"
 import { announceWorkResumed } from "./work-resumed"
 import { unmetKeptRows } from "./kept-rows"
+import { withLoggedBy } from "./logged-by"
 import { unmetOptionsFrom } from "./options-from"
 import {
   approvingTurn,
@@ -966,9 +967,16 @@ export async function saveDraft(
 
   await assertMay(database, actor, input.projectId, input.toolId, "write")
 
-  const values = assertValid(input.toolId, input.values, { forSubmit: false })
   const expected = input.expectedUpdatedAt
   const existing = await liveRecord(database, input)
+
+  const values = await withLoggedBy(
+    database,
+    actor,
+    input.toolId,
+    assertValid(input.toolId, input.values, { forSubmit: false }),
+    existing?.payload
+  )
 
   if (!existing && expected) {
     throw new RecordNotFoundError(

@@ -1,10 +1,14 @@
 import { idOfOption, picksOf } from "@/lib/multi-pick"
 
-export type StartsFrom = { column: string; take: "firstName" }
+export type StartsFrom = {
+  column: string
+  take: "firstName" | { map: Record<string, string> }
+}
 
-// The value a `startsFrom` column would hold now: the description of the
-// first picked described option, such as P5a.1's Name from the first
-// function picked. Empty when nothing is picked, or when the pick has no
+// The value a `startsFrom` column would hold now: the value its `map` gives
+// the source's option, such as D6.5.4's Closed for a Pass, or the
+// description of the first picked described option, such as P5a.1's Name
+// from the first function picked. Empty when nothing is picked, or when the pick has no
 // matching option yet.
 export function startedValue(
   startsFrom: StartsFrom,
@@ -12,7 +16,7 @@ export function startedValue(
   options: string[]
 ): string {
   if (startsFrom.take !== "firstName") {
-    return ""
+    return startsFrom.take.map[sourceValue ?? ""] ?? ""
   }
 
   const first = picksOf(sourceValue)[0]

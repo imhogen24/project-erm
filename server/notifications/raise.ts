@@ -203,10 +203,16 @@ export async function notifyApprovalNeeded(
   actor: string,
   record: RecordRef
 ): Promise<PendingEmail[]> {
+  // A tool that names its approvers, such as D6.5.4's HE, tells only
+  // them, though the matrix gives other roles RA too.
+  const only = getTool(record.toolId)?.approvers
+
   const approvers = await holdersOf(
     transaction,
     record.projectId,
-    rolesWith(record.toolId, "RA")
+    rolesWith(record.toolId, "RA").filter(
+      (role) => !only || only.includes(role)
+    )
   )
 
   const name = await projectName(transaction, record.projectId)

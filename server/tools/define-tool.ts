@@ -493,16 +493,33 @@ const columnRequired = {
   // A Copy button beside a system cell, such as D6.5.1's file name, to
   // paste it elsewhere.
   copyable: z.literal(true).optional(),
-  // A text cell that follows another column of the same row until the person
-  // types their own, such as P5a.1's Name following the first function picked.
+  // A cell that follows another column of the same row until the person
+  // writes their own, such as P5a.1's Name following the first function picked.
   // `take` names what to take from the source: "firstName" takes the
-  // description of the first picked described option.
+  // description of the first picked described option; a `map` takes the
+  // value it gives the source's option, such as D6.5.4's Issue Status
+  // starting Closed on a Pass and Pending Fix on a Fail.
   startsFrom: z
     .strictObject({
       column: fieldKey,
-      take: z.literal("firstName"),
+      take: z.union([
+        z.literal("firstName"),
+        z.strictObject({
+          map: z.record(z.string().min(1), z.string().min(1)),
+        }),
+      ]),
     })
     .optional(),
+  // A date cell that starts on the day the row is added, such as D6.5.4's
+  // Review Date; the person can pick another.
+  startsToday: z.literal(true).optional(),
+  // A system text cell the server fills with the initials of the person who
+  // first saves the row, such as D6.5.4's Auditor Sign-off. It stays with
+  // its row after that.
+  loggedBy: z.literal("initials").optional(),
+  // How the PDF colours a select's options in a table, such as D6.5.4's
+  // Pass in green and Fail in red.
+  tones: z.record(z.string().min(1), z.enum(["good", "bad"])).optional(),
   // A date cell that follows the `column` date of the row above, plus
   // `plusDays`, as it is picked, until the person picks a date of their own,
   // such as D4.8's phase starting the day after the phase before ends.
@@ -1524,6 +1541,74 @@ const table = z
         }
       }
 
+      if (
+        "startsToday" in entry &&
+        entry.startsToday &&
+        entry.type !== "date"
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "startsToday"],
+          message: "Only a date column starts on today",
+        })
+      }
+
+      if (
+        "loggedBy" in entry &&
+        entry.loggedBy &&
+        (entry.type !== "text" || !entry.systemFilled)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "loggedBy"],
+          message: "Who logged a row is a system text column",
+        })
+      }
+
+      if (
+        "tones" in entry &&
+        entry.tones &&
+        (entry.type !== "select" ||
+          Object.keys(entry.tones).some(
+            (option) => !entry.options.includes(option)
+          ))
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "tones"],
+          message: "Only a select's own options take a tone",
+        })
+      }
+
+      const mapped =
+        "startsFrom" in entry &&
+        entry.startsFrom &&
+        entry.startsFrom.take !== "firstName"
+          ? { column: entry.startsFrom.column, take: entry.startsFrom.take }
+          : undefined
+
+      if (mapped) {
+        const source = value.columns.find((each) => each.key === mapped.column)
+
+        const options = entry.type === "select" ? entry.options : undefined
+
+        const fits = Object.entries(mapped.take.map).every(
+          ([from, to]) =>
+            source?.type === "select" &&
+            source.options.includes(from) &&
+            (options === undefined || options.includes(to))
+        )
+
+        if (!fits) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "startsFrom"],
+            message:
+              "A mapped start reads a select column of the table and gives this column's own options",
+          })
+        }
+      }
+
       if (entry.computed && "statusOf" in entry.computed) {
         const rule = entry.computed
 
@@ -2097,6 +2182,16 @@ const toolDefinition = z
             isNot: z.string().min(1),
             message: z.string().min(1),
           }),
+          // No row of the table holds every one of `noRow`'s options at
+          // once, such as D6.5.4's Fail still Pending Fix. Each such row is
+          // refused on its own, named by its `namedBy` cells, such as
+          // "FR023:1, 2. Dimensional Accuracy".
+          z.strictObject({
+            field: fieldKey,
+            noRow: z.record(fieldKey, z.string().min(1)),
+            namedBy: z.array(fieldKey).min(1),
+            message: z.string().min(1),
+          }),
           // At least one row of the table holds the option in that select
           // column, such as a check marked Fail before D3.5 answers No.
           z.strictObject({
@@ -2167,6 +2262,9 @@ const toolDefinition = z
     // else the matrix lets write it may only sign the signatures they are
     // named on.
     writers: z.array(z.enum(roles)).min(1).optional(),
+    // The only roles that approve the record, such as the HE on D6.5.4,
+    // where the matrix gives the LE RA too: anyone else with RA only reads.
+    approvers: z.array(z.enum(roles)).min(1).optional(),
     // A review that can send earlier work back: locking the record while the
     // select `field` holds `is` reopens the project's record of each of
     // `tools` (on a Tier 3 project, the tool that takes its place) as a new
@@ -2714,6 +2812,30 @@ const toolDefinition = z
             message: `${rule.matches.field} is not a number field of this tool`,
           })
         }
+      }
+
+      if ("noRow" in rule) {
+        const columns = named?.type === "table" ? named.columns : []
+
+        const offers = Object.entries(rule.noRow).every(([key, option]) => {
+          const select = columns.find((entry) => entry.key === key)
+
+          return select?.type === "select" && select.options.includes(option)
+        })
+
+        const names = rule.namedBy.every((key) =>
+          columns.some((entry) => entry.key === key)
+        )
+
+        if (!offers || !names) {
+          context.addIssue({
+            code: "custom",
+            path: ["submitWhen", index],
+            message: `${rule.field} is not a table with those select options and naming columns`,
+          })
+        }
+
+        return
       }
 
       if ("isNot" in rule) {

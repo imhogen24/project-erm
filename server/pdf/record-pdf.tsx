@@ -107,6 +107,10 @@ const colours = {
 
 const { ink, muted, line, band } = colours
 
+// The text colour of an option a column tones, such as D6.5.4's Pass in
+// green and Fail in red.
+const toneColours = { good: "#15803d", bad: "#b91c1c" } as const
+
 // Line height in points, set on each text. A plain multiple is taken of the
 // wrong font size, and on the page it stops a page number being drawn.
 function spaced(fontSize: number) {
@@ -341,8 +345,16 @@ function TableBlock({
                 )
               }
 
+              const tone = section.tones?.[index]?.[cell]
+
               return (
-                <Text key={index} style={cellOf(index)}>
+                <Text
+                  key={index}
+                  style={[
+                    ...cellOf(index),
+                    ...(tone ? [{ color: toneColours[tone] }] : []),
+                  ]}
+                >
                   {section.boldFirstWord?.[index] && cell !== EMPTY ? (
                     <BoldFirstWord text={cell} />
                   ) : (

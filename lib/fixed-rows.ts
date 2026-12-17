@@ -40,12 +40,28 @@ export function fixedValue(
   return field.fixedRows?.[rowIndex]?.[columnKey]
 }
 
-// What a new row starts with: each select column's starting option.
+// Today as YYYY-MM-DD, on the person's own clock.
+function today() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, "0")
+  const day = String(now.getDate()).padStart(2, "0")
+
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+// What a new row starts with: each select column's starting option, and
+// today in each date column that starts on it (`startsToday`).
 export function newRow(field: TableField): Record<string, string> {
   return Object.fromEntries(
-    field.columns.flatMap((column) =>
-      column.startsAs === undefined ? [] : [[column.key, column.startsAs]]
-    )
+    field.columns.flatMap((column) => {
+      if ("startsToday" in column && column.startsToday) {
+        return [[column.key, today()]]
+      }
+
+      return column.startsAs === undefined
+        ? []
+        : [[column.key, column.startsAs]]
+    })
   )
 }
 

@@ -1042,6 +1042,22 @@ const masterModelSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose D6.5.3 the AE submitted once every component was
+// Ready for QA, which locks it: D6.5.2's five items, each drafted and
+// checked.
+export const DRAFTING_EXECUTION_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.5.3 Submitted (Tier 1)`
+
+const draftingExecutionSubmitted = tier1Stage(
+  DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+  "completed",
+  "2026-12-11T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1105,6 +1121,7 @@ export const projects: readonly SeedProject[] = [
   eddmsHubSubmitted,
   standardComponentsSubmitted,
   masterModelSubmitted,
+  draftingExecutionSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

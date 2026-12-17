@@ -790,7 +790,7 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
 // A numbered column is named as it shows, such as D6.5.2a's "Item ID 2.0",
 // since its number is never stored.
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- parsed inside
-function rowNameOf(table: TableField, row: unknown, index: number) {
+export function rowNameOf(table: TableField, row: unknown, index: number) {
   const rule = table.rowName
 
   if (!rule) return undefined

@@ -456,7 +456,11 @@ const columnRequired = {
   // column built from its parts in order: a `column` of the row, a `field`
   // of the tool outside the table, or `text` between them, such as D6.5.1's
   // file name "MSL-FB-100-A00 Base Frame". It stays empty while any
-  // column or field part is.
+  // column or field part is. Or `statusOf`, a system text column saying how
+  // far the row's select columns have come: `says.done` once every one holds
+  // a `done` option, `says.notStarted` while every one is still
+  // `notStarted` or empty, and `says.started` between, such as D6.5.3's
+  // Overall Status from its seven phases.
   computed: z
     .union([
       z.strictObject({ times: fieldKey, by: fieldKey }),
@@ -473,6 +477,16 @@ const columnRequired = {
             ])
           )
           .min(1),
+      }),
+      z.strictObject({
+        statusOf: z.array(fieldKey).min(1),
+        done: z.array(z.string().min(1)).min(1),
+        notStarted: z.string().min(1),
+        says: z.strictObject({
+          done: z.string().min(1),
+          started: z.string().min(1),
+          notStarted: z.string().min(1),
+        }),
       }),
     ])
     .optional(),
@@ -1510,6 +1524,36 @@ const table = z
         }
       }
 
+      if (entry.computed && "statusOf" in entry.computed) {
+        const rule = entry.computed
+
+        const selects = rule.statusOf.map((key) =>
+          value.columns.find((each) => each.key === key)
+        )
+
+        const offered = (option: string) =>
+          selects.every(
+            (each) => each?.type === "select" && each.options.includes(option)
+          )
+
+        const says = Object.values(rule.says)
+
+        if (
+          entry.type !== "text" ||
+          !entry.systemFilled ||
+          selects.some((each) => each?.type !== "select") ||
+          ![...rule.done, rule.notStarted].every(offered) ||
+          new Set(says).size !== says.length
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "computed"],
+            message:
+              "A status is a system text column worked out from select columns of the table offering its options, each status said differently",
+          })
+        }
+      }
+
       if (entry.computed && "joined" in entry.computed) {
         const columnParts = entry.computed.joined.flatMap((part) =>
           "column" in part ? [part.column] : []
@@ -2043,6 +2087,9 @@ const toolDefinition = z
             // Ready.
             row: z.number().int().min(0).optional(),
             when: submitWhenAnswer.optional(),
+            // With `column`, the message names each row short of the
+            // option by the table's `rowName`, such as D6.5.3's "Item ID 3".
+            namesRows: z.literal(true).optional(),
             message: z.string().min(1),
           }),
           z.strictObject({
@@ -2689,7 +2736,22 @@ const toolDefinition = z
           : undefined
         : named
 
-      if (select?.type !== "select" || !select.options.includes(rule.is)) {
+      // A status the app works out, such as D6.5.3's Overall Status, holds
+      // what it says.
+      const status =
+        select &&
+        "computed" in select &&
+        select.computed &&
+        "statusOf" in select.computed
+          ? Object.values(select.computed.says)
+          : undefined
+
+      const holds =
+        select?.type === "select"
+          ? select.options.includes(rule.is)
+          : status?.includes(rule.is) === true
+
+      if (!holds) {
         context.addIssue({
           code: "custom",
           path: ["submitWhen", index],

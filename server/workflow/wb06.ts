@@ -2,8 +2,9 @@ import type { WorkbookMap } from "./map"
 
 // Drafting and detailing opens once P6.2, Workbook 5's last tool, is
 // locked. Tier 3 projects skip it. D6.5.1, the EDDMS project hub, opens with
-// it, then D6.5.2a, the standard parts, and D6.5.2, the master model
-// decomposition, each once the one before locks. The D6.5.x tools,
+// it, then D6.5.2a, the standard parts, D6.5.2, the master model
+// decomposition, and D6.5.3, the drafting tracker, each once the one before
+// locks. The D6.5.x tools,
 // the sheet's "workbook 6a", sit in the Drafting folder of the side tree.
 export const wb06: WorkbookMap = {
   workbook: "wb06",
@@ -13,5 +14,6 @@ export const wb06: WorkbookMap = {
     { tool: "D6.5.1", folder: "drafting" },
     { tool: "D6.5.2a", after: { all: ["D6.5.1"] }, folder: "drafting" },
     { tool: "D6.5.2", after: { all: ["D6.5.2a"] }, folder: "drafting" },
+    { tool: "D6.5.3", after: { all: ["D6.5.2"] }, folder: "drafting" },
   ],
 }

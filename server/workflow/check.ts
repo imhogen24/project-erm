@@ -204,7 +204,30 @@ function checkMap(
     )
   }
 
-  if (map.cycles) {
+  if (map.cycles && "openEnded" in map.cycles) {
+    const { again } = map.cycles
+
+    if (
+      again &&
+      !map.tools.some((rule) => rule.tool === again.tool && rule.repeats)
+    ) {
+      broken.push(
+        `${map.workbook} starts another round from ${again.tool}, which is not one of its repeating tools`
+      )
+    }
+
+    if (again) {
+      const tool = catalog.get(again.tool)
+
+      checkCondition(
+        catalog,
+        `The next round's ${again.tool}`,
+        again,
+        tool ? tracksOf(tool) : [],
+        broken
+      )
+    }
+  } else if (map.cycles) {
     const { count, closedBy } = map.cycles
     const counter = catalog.get(count.tool)
     const field = counter?.fields.find((entry) => entry.key === count.field)

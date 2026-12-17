@@ -32,7 +32,8 @@ export type ToolRule = Opening & {
   // `when`: it opens when any one of them holds, such as D2.10 after D2.9
   // with Terms Agreed, or after D2.7 with the draft accepted as it is.
   openings?: readonly Opening[]
-  // Runs once per payment milestone, in the cycles the map's `cycles` sets.
+  // Runs once per cycle, in the cycles the map's `cycles` sets, such as
+  // WB03's payment milestones or WB06's review rounds.
   repeats?: true
   // Only an app job opens the tool, never a person or another tool locking,
   // once its own rule holds too, such as D3.11 the day after a milestone's
@@ -63,10 +64,19 @@ export type HardStop = Condition & {
 // `closedBy` is locked in the cycle before it. `less` is how many of those
 // were billed before the cycles start, such as D3.1's advance, billed
 // through D2.12, so a schedule of three milestones runs two cycles.
-export type Cycles = {
-  count: { tool: string; field: string; less?: number }
-  closedBy: string
-}
+//
+// Rounds with no fixed count (`openEnded`), such as WB06's client review,
+// run round 1 as soon as their tools open, and each later round only once
+// `again` holds in the round before it, such as D6.10 asking for more
+// changes. A map with no `again` yet runs round 1 only. `named` names each
+// cycle until a pick names it, such as "Round 2".
+export type Cycles =
+  | {
+      count: { tool: string; field: string; less?: number }
+      closedBy: string
+      named?: string
+    }
+  | { openEnded: true; again?: Condition; named?: string }
 
 // The route through one workbook. A workbook with no tool rules yet opens all
 // its tools at once, so its own slice can add the order later.

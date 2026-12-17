@@ -47,6 +47,7 @@ import {
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
+  DELIVERY_SENT_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -828,6 +829,19 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D6.5.4`,
     expect: `On ${FINAL_QA_SUBMITTED_PROJECT}, the LD submitted D6.5.4 with four checks, each Closed and signed NL, one a Fail on Base Frame's dimensions. The HE sees Approve and Send back: Approve locks D6.5.4; Send back asks for a reason and returns it to the LD. The LE, who holds RA on the sheet, only reads it, as do the client, PM, AE and CR. Download the PDF: the log, with Pass in green and Fail in red.`,
+  },
+  {
+    screen: "D6.1 Client Delivery Transmittal, as the PM (RDP-282)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.1`,
+    expect: `On ${testProjectName("Tier_1", "D6.1")}, where D6.5.4 is locked, D6.1 sits in a new Client feedback folder below Drafting, as "D6.1 · Round 1". It opens for the PM with Sent To as the client's email, the script filled in with the client, the project and the PM, and the sheet's three files, which have no delete. Attach a file to the first two rows with a File Format, mark all three QA Verified, and leave one No: Send package is refused, naming the file. Mark it Yes: Send package emails the client the script with the two files, locks D6.1 and fills in Date Sent, Sent By and Link to Sent Email.`,
+  },
+  {
+    screen: "D6.1 Client Delivery Transmittal, as the client (RDP-282)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D6.1`,
+    expect: `On ${DELIVERY_SENT_PROJECT}, the PM sent D6.1. The client reads it as the email: the script, with the general arrangement drawing and the renders to open or download. Log in as the PM on the same project: TDP Access Confirmed reads "Yes, 19 Apr 2027". The LE and CR read the sheet; the PDF shows the metadata, the files, the script and the tracking.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

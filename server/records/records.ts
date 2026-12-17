@@ -462,6 +462,67 @@ function withoutSystemValues(toolId: string, payload: JsonObject): JsonObject {
   )
 }
 
+// What submitting a draft checks, which refuses it with every field error:
+// the answers complete, the tool's submit rules, and picks and kept rows
+// still holding. Also used before a send that locks without a submit, such
+// as D6.1's.
+async function submitChecks(transaction: Transaction, current: ToolRecord) {
+  const written = withoutInherited(current.toolId, current.payload)
+
+  assertValid(
+    current.toolId,
+    withoutSystemValues(
+      current.toolId,
+      withoutSignatures(current.toolId, written)
+    ),
+    { forSubmit: true }
+  )
+
+  // What submitting works out, such as D3.7's variance, is what the
+  // submit rules read beside the answers.
+  const worked = await submittedValues(transaction, current)
+
+  const unmet = [
+    ...(tools.getTool(current.toolId)?.submitNeeds ?? []).filter(
+      (need) =>
+        !current.payload[need.field] &&
+        !(need.unless && current.payload[need.unless.field] === need.unless.is)
+    ),
+    ...unmetSubmitRules(
+      current.toolId,
+      { ...current.payload, ...worked.values },
+      await rowsNotNeeded(transaction, current.projectId, current.toolId)
+    ),
+  ]
+
+  if (unmet.length > 0) {
+    throw new ValidationError(unmet)
+  }
+
+  // A pick from another tool's table must still be one of its rows, and
+  // not one another record already holds. A row the table started on
+  // from another tool stays, with its locked cells as the app set them.
+  const errors = [
+    ...worked.errors,
+    ...(await unmetOptionsFrom(transaction, current)),
+    ...(await unmetKeptRows(transaction, current)),
+  ]
+
+  if (errors.length > 0) {
+    throw new ValidationError(errors)
+  }
+
+  return { written, worked }
+}
+
+// Refuses a draft that submitting would refuse, with the same errors.
+export async function assertSubmittable(
+  transaction: Transaction,
+  current: ToolRecord
+): Promise<void> {
+  await submitChecks(transaction, current)
+}
+
 // Moves a record the caller has locked one step, and records who moved it and
 // when. Approving needs every signature field signed. Locking notifies the
 // people who write each tool the lock opens. Emails it raises go into
@@ -499,52 +560,7 @@ async function move(
   let payload = current.payload
 
   if (submitting) {
-    const written = withoutInherited(current.toolId, current.payload)
-
-    assertValid(
-      current.toolId,
-      withoutSystemValues(
-        current.toolId,
-        withoutSignatures(current.toolId, written)
-      ),
-      { forSubmit: true }
-    )
-
-    // What submitting works out, such as D3.7's variance, is what the
-    // submit rules read beside the answers.
-    const worked = await submittedValues(transaction, current)
-
-    const unmet = [
-      ...(tools.getTool(current.toolId)?.submitNeeds ?? []).filter(
-        (need) =>
-          !current.payload[need.field] &&
-          !(
-            need.unless && current.payload[need.unless.field] === need.unless.is
-          )
-      ),
-      ...unmetSubmitRules(
-        current.toolId,
-        { ...current.payload, ...worked.values },
-        await rowsNotNeeded(transaction, current.projectId, current.toolId)
-      ),
-    ]
-
-    if (unmet.length > 0) {
-      throw new ValidationError(unmet)
-    }
-
-    // A pick from another tool's table must still be one of its rows, and
-    // not one another record already holds. A row the table started on
-    // from another tool stays, with its locked cells as the app set them.
-    const errors = [
-      ...worked.errors,
-      ...(await unmetOptionsFrom(transaction, current)),
-      ...(await unmetKeptRows(transaction, current)),
-    ]
-
-    if (errors.length > 0) {
-      throw new ValidationError(errors)
-    }
+    const { written, worked } = await submitChecks(transaction, current)
 
     payload = {
       ...withoutDecision(current.toolId, written),
@@ -1918,6 +1934,55 @@ function setBySigning(
   }
 
   return next
+}
+
+// The day as the record shows it, such as "18 Dec 2026"; UTC, also Ghana's.
+const openedDay = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+// Keeps when the client first opens a locked record of a tool that asks
+// (`clientOpenedAs`), as "Yes, 18 Dec 2026", such as D6.1 once its package
+// is sent. Anyone else's open, or a later one, changes nothing.
+export async function recordClientOpened(
+  database: Database,
+  actor: string,
+  recordId: string,
+  now = new Date()
+): Promise<boolean> {
+  const record = await loadRecord(database, recordId)
+  const field = tools.getTool(record.toolId)?.clientOpenedAs
+
+  if (!field || record.state !== "locked" || record.payload[field]) {
+    return false
+  }
+
+  const held = await rolesOn(database, actor, record.projectId)
+
+  if (!held.includes("Client")) {
+    return false
+  }
+
+  return database.transaction(async (transaction) => {
+    const current = await lockRecord(transaction, recordId)
+
+    if (current.state !== "locked" || current.payload[field]) {
+      return false
+    }
+
+    await setSystemValues(
+      transaction,
+      actor,
+      recordId,
+      { [field]: `Yes, ${openedDay.format(now)}` },
+      "First opened by the client"
+    )
+
+    return true
+  })
 }
 
 // Keeps when the person whose turn it is to sign first opens the record,

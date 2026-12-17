@@ -4,7 +4,11 @@ import { z } from "zod"
 import type { Database } from "@/db"
 import { toolRecords, type JsonObject, type RecordState } from "@/db/schema"
 import { tools } from "@/server/tools/registry"
-import { repeatsPerCycle, type ToolStatus } from "@/server/workflow/workflow"
+import {
+  cycleWordOf,
+  repeatsPerCycle,
+  type ToolStatus,
+} from "@/server/workflow/workflow"
 
 import { selectsFromTables } from "./options-from"
 
@@ -113,7 +117,7 @@ export async function cyclesOf(
 
   const entries: CycleEntry[] = records.map((record) => ({
     cycle: record.cycle,
-    label: nameOf(record) || `Cycle ${record.cycle}`,
+    label: nameOf(record) || `${cycleWordOf(toolId)} ${record.cycle}`,
     state: record.state === "void" ? "notStarted" : record.state,
   }))
 
@@ -126,7 +130,11 @@ export async function cyclesOf(
         ...entries,
         {
           cycle: status.cycle,
-          label: names?.get(status.cycle) || "Next milestone",
+          label:
+            names?.get(status.cycle) ||
+            (naming
+              ? "Next milestone"
+              : `${cycleWordOf(toolId)} ${status.cycle}`),
           state: "notStarted",
         },
       ]

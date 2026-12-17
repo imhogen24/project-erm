@@ -6,15 +6,29 @@ import type { WorkbookMap } from "./map"
 // decomposition, D6.5.3, the drafting tracker, and D6.5.4, the final QA
 // the HE approves, each once the one before locks. The D6.5.x tools,
 // the sheet's "workbook 6a", sit in the Drafting folder of the side tree.
+// The client review, the sheet's "workbook 6b", sits in the Client feedback
+// folder and runs in rounds: D6.1, the package sent to the client, opens
+// round 1 once D6.5.4 locks. A later round starts again at D6.1, once D6.10
+// asks for it (set when D6.10 is built).
 export const wb06: WorkbookMap = {
   workbook: "wb06",
   opens: { after: { all: ["P6.2"] }, tracks: ["Tier_1"] },
-  folders: [{ id: "drafting", label: "Drafting" }],
+  folders: [
+    { id: "drafting", label: "Drafting" },
+    { id: "client-feedback", label: "Client feedback" },
+  ],
   tools: [
     { tool: "D6.5.1", folder: "drafting" },
     { tool: "D6.5.2a", after: { all: ["D6.5.1"] }, folder: "drafting" },
     { tool: "D6.5.2", after: { all: ["D6.5.2a"] }, folder: "drafting" },
     { tool: "D6.5.3", after: { all: ["D6.5.2"] }, folder: "drafting" },
     { tool: "D6.5.4", after: { all: ["D6.5.3"] }, folder: "drafting" },
+    {
+      tool: "D6.1",
+      after: { all: ["D6.5.4"] },
+      repeats: true,
+      folder: "client-feedback",
+    },
   ],
+  cycles: { openEnded: true, named: "Round" },
 }

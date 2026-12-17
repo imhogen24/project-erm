@@ -1,9 +1,20 @@
 "use client"
 
 import { createContext, useContext, useRef, useState } from "react"
-import { FileTextIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react"
+import {
+  FileTextIcon,
+  ImageIcon,
+  UploadSimpleIcon,
+  XIcon,
+} from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { fileIdOf, fileReference } from "@/lib/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
@@ -23,10 +34,20 @@ type Props = {
   accept?: string
   // Opens the file but cannot remove it, such as a contract already sent.
   readOnly?: boolean
+  // Takes only a PNG or JPG, shown as a small preview that opens large,
+  // such as D6.5.2a's component pictures. `label` names it.
+  picture?: boolean
+  label?: string
   invalid?: boolean
   describedBy?: string
   onChange: (value: string) => void
 }
+
+// Pictures just uploaded on this page, by their reference, shown from this
+// device until the record has been saved and the file opens through the
+// app. Kept by reference, not in a cell, so a picture keeps its preview
+// when the rows above it are removed; each is let go when it is removed.
+const localPictures = new Map<string, string>()
 
 // What a stored reference is called before its file's own name is known.
 function nameOf(reference: string): string {
@@ -46,6 +67,8 @@ export function FileCell({
   recordId,
   accept = "image/*,video/*,application/pdf",
   readOnly = false,
+  picture = false,
+  label = "Picture",
   invalid,
   describedBy,
   onChange,
@@ -79,14 +102,47 @@ export function FileCell({
       const reference = fileReference(file.serverData.id)
 
       setNames((known) => ({ ...known, [reference]: file.serverData.name }))
+
+      if (picture) {
+        localPictures.set(reference, URL.createObjectURL(chosen))
+      }
+
       onChange(reference)
     } catch {
       setFailed(
-        "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
+        picture
+          ? "The upload did not finish. Use a PNG or JPG picture, and try again."
+          : "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
       )
     } finally {
       setProgress(undefined)
     }
+  }
+
+  if (value && picture) {
+    return (
+      <PictureCell
+        id={id}
+        label={label}
+        source={
+          localPictures.get(value) ??
+          (recordId
+            ? `/api/files/${recordId}?ref=${encodeURIComponent(value)}`
+            : undefined)
+        }
+        readOnly={readOnly}
+        onRemove={() => {
+          const shown = localPictures.get(value)
+
+          if (shown) {
+            URL.revokeObjectURL(shown)
+            localPictures.delete(value)
+          }
+
+          onChange("")
+        }}
+      />
+    )
   }
 
   if (value) {
@@ -124,28 +180,34 @@ export function FileCell({
 
   const uploading = progress !== undefined
 
+  if (picture && (readOnly || !uploads)) {
+    return <span className="flex min-h-12 items-center text-base">-</span>
+  }
+
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-start gap-2">
-        <Input
-          id={id}
-          type="url"
-          placeholder="https://"
-          aria-invalid={invalid ? true : undefined}
-          aria-describedby={describedBy}
-          className="h-12 min-w-0 flex-1"
-          onBlur={(event) => {
-            if (event.target.value.trim()) {
-              onChange(event.target.value.trim())
-            }
-          }}
-        />
+        {!picture && (
+          <Input
+            id={id}
+            type="url"
+            placeholder="https://"
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={describedBy}
+            className="h-12 min-w-0 flex-1"
+            onBlur={(event) => {
+              if (event.target.value.trim()) {
+                onChange(event.target.value.trim())
+              }
+            }}
+          />
+        )}
         {uploads && (
           <>
             <input
               ref={input}
               type="file"
-              accept={accept}
+              accept={picture ? "image/png,image/jpeg" : accept}
               className="sr-only"
               tabIndex={-1}
               onChange={(event) => {
@@ -156,10 +218,13 @@ export function FileCell({
               }}
             />
             <Button
+              id={picture ? id : undefined}
               type="button"
               variant="outline"
               className="h-12 shrink-0"
               disabled={uploading}
+              aria-invalid={picture && invalid ? true : undefined}
+              aria-describedby={picture ? describedBy : undefined}
               onClick={() => input.current?.click()}
             >
               <UploadSimpleIcon aria-hidden />
@@ -173,6 +238,90 @@ export function FileCell({
           {failed}
         </p>
       )}
+    </div>
+  )
+}
+
+// A picture in a table: a small preview on a white ground, whole and never
+// cropped, that opens large, and a Remove button while it can change.
+function PictureCell({
+  id,
+  label,
+  source,
+  readOnly,
+  onRemove,
+}: {
+  id: string
+  label: string
+  source?: string
+  readOnly: boolean
+  onRemove: () => void
+}) {
+  const [looking, setLooking] = useState(false)
+  const preview = useRef<HTMLButtonElement>(null)
+
+  return (
+    <div className="flex items-start gap-2">
+      <button
+        ref={preview}
+        id={id}
+        type="button"
+        data-size="thumb"
+        className="drawing-preview"
+        aria-label={`View ${label}`}
+        disabled={!source}
+        onClick={() => setLooking(true)}
+      >
+        {source ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised
+          <img src={source} alt="" />
+        ) : (
+          <ImageIcon aria-hidden className="size-6 text-muted-foreground" />
+        )}
+      </button>
+      {!readOnly && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Remove ${label}`}
+          onClick={onRemove}
+        >
+          <XIcon aria-hidden />
+        </Button>
+      )}
+      <Dialog open={looking} onOpenChange={setLooking}>
+        <DialogContent
+          showCloseButton={false}
+          className="flex h-dvh w-screen max-w-none flex-col gap-0 rounded-none p-0 ring-0 sm:h-[min(52rem,88dvh)] sm:w-[min(80rem,94vw)] sm:max-w-none sm:border sm:border-border"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            preview.current?.focus()
+          }}
+        >
+          <div className="flex items-center gap-2 border-b border-border p-2 sm:p-3">
+            <DialogTitle className="min-w-0 flex-1 truncate text-sm">
+              {label}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              The picture, as large as fits.
+            </DialogDescription>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setLooking(false)}
+            >
+              Close
+            </Button>
+          </div>
+          <div className="drawing-large min-h-0 flex-1">
+            {source && (
+              // eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised
+              <img src={source} alt={label} />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -681,6 +681,14 @@
     height: 8rem;
   }
 
+  /* A picture in a table cell, such as D6.5.2a's components (FileCell). */
+  .drawing-preview[data-size="thumb"] {
+    width: 6rem;
+    height: 6rem;
+    flex-shrink: 0;
+    padding: 0.25rem;
+  }
+
   .drawing-preview[data-empty] {
     border-color: transparent;
     background: var(--surface-inset);

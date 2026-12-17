@@ -830,8 +830,13 @@ export function TableEditor({
                       fieldset, so a reader of a locked record can still
                       copy it, such as D6.5.1's file name. */}
                     <div className="flex min-w-0 items-start gap-2">
+                      {/* A picture cell keeps its preview open on a locked
+                        record and hides its own buttons instead. */}
                       <fieldset
-                        disabled={disabled || blockedByDependency}
+                        disabled={
+                          (disabled && !isPicture(column)) ||
+                          blockedByDependency
+                        }
                         className="flex min-w-0 flex-1 items-start gap-2 border-0 p-0"
                       >
                         <div className="min-w-0 flex-1">
@@ -875,6 +880,9 @@ export function TableEditor({
                               id={id}
                               value={textOf(row[column.key]) ?? ""}
                               recordId={recordId}
+                              picture={column.picture}
+                              label={`${column.label}, row ${rowIndex + 1}`}
+                              readOnly={disabled}
                               invalid={message !== undefined}
                               describedBy={message ? `${id}-error` : undefined}
                               onChange={(value) =>
@@ -1066,6 +1074,12 @@ function shownText(column: Column, value: RawCell | undefined) {
   }
 
   return value === false ? "No" : (textOf(value) ?? "")
+}
+
+// A picture cell, such as D6.5.2a's Image, whose preview opens on a locked
+// record too.
+function isPicture(column: Column) {
+  return column.type === "fileLink" && column.picture === true
 }
 
 // A value shown as it was saved. A stored file link is an Open file button that

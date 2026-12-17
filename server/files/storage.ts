@@ -68,9 +68,9 @@ const uploadThing: FileStorage = {
 // The sample data's files, such as the seeded P3a.3 drawing, shipped with
 // the app in public/seed-files. They are sample pictures, not anyone's
 // upload, so they open at their public address. Nothing is ever written here.
-// Each project has its own key for a picture, "name--copy.png", which opens
-// the one shared file, "name.png" (scripts/db/seed-data/records.ts).
-const seedKey = /^([a-z0-9-]+?)(?:--[a-z0-9]+)?\.(png|json)$/
+// Each project has its own key for a picture, "name--copy.png" or .jpg,
+// which opens the one shared file, "name.png" (scripts/db/seed-data/records.ts).
+const seedKey = /^([a-z0-9-]+?)(?:--[a-z0-9]+)?\.(png|jpg|json)$/
 
 function seedPath(key: string) {
   const match = seedKey.exec(key)

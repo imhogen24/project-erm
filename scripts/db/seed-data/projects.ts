@@ -276,9 +276,12 @@ export const testProjects: readonly {
     .slice(1)
     .map((toolId, index) => {
       // The first 71 tools fit before the fixed September stage projects.
-      // Later tools start a month on so their request IDs do not collide.
+      // The next ten start a month on, before the one on 20 October, and
+      // the rest from 20 December, after every fixed project, so their
+      // request IDs do not collide.
 
-      const day = 1 + index + (index >= 71 ? 30 : 0)
+      const day =
+        index >= 81 ? 173 + (index - 81) : 1 + index + (index >= 71 ? 30 : 0)
 
       const received = new Date(
         Date.UTC(2026, 6, day, 9 + tierIndex)
@@ -1008,6 +1011,21 @@ const eddmsHubSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose D6.5.2a the LE submitted, after D6.5.1 locked,
+// which locks it: four standard components, each with its picture.
+export const STANDARD_COMPONENTS_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.5.2a Submitted (Tier 1)`
+
+const standardComponentsSubmitted = tier1Stage(
+  STANDARD_COMPONENTS_SUBMITTED_PROJECT,
+  "completed",
+  "2026-12-09T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1069,6 +1087,7 @@ export const projects: readonly SeedProject[] = [
   cadPartListSubmitted,
   assemblyTreeSubmitted,
   eddmsHubSubmitted,
+  standardComponentsSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

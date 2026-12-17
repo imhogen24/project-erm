@@ -23,6 +23,10 @@ import {
   DELIVERY_TRANSMITTAL,
   packageSubjectFor,
 } from "@/lib/delivery-transmittal"
+import {
+  PRESENTATION_INVITE,
+  presentationSubjectFor,
+} from "@/lib/presentation-invite"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import { ACKNOWLEDGEMENT } from "@/server/acknowledgement/acknowledgement"
 
@@ -124,6 +128,21 @@ const specs = new Map<string, Spec>([
         file: "attachment",
         label: "description",
       },
+    },
+  ],
+  [
+    PRESENTATION_INVITE,
+    {
+      body: "script",
+      sent: { at: "inviteSentAt" },
+      subject: (_, projectName) => presentationSubjectFor(projectName),
+      facts: [
+        "proposedDate",
+        "meetingTime",
+        "platform",
+        "leadPresenter",
+        "clientAttendees",
+      ],
     },
   ],
 ])

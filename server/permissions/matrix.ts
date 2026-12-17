@@ -280,6 +280,16 @@ export const permissionMatrix = {
   },
   // The PM sends D6.1 to the client, which locks it: nobody approves it.
   "D6.1": { Client: "RO", PM: "RW", LE: "RO", CR: "RO" },
+  // The PM sends D6.2's invite and submits it, which locks it.
+  "D6.2": {
+    Client: "RO",
+    PM: "RW",
+    LE: "RO",
+    AE: "RO",
+    LD: "RO",
+    LO: "RO",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

@@ -237,6 +237,11 @@ import { APPROVED_INVOICE, invoicePath } from "@/lib/approved-invoice"
 import { shownInvoice } from "@/server/payments/approved-invoice"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import { DELIVERY_TRANSMITTAL } from "@/lib/delivery-transmittal"
+import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
+import {
+  missingToPresent,
+  presentationInviteStart,
+} from "@/server/review/presentation-invite"
 import { deliveryTransmittalStart } from "@/server/review/delivery-transmittal"
 import { fillText } from "@/lib/placeholders"
 import { transmittedInvoiceStart } from "@/server/payments/transmitted-invoice"
@@ -285,6 +290,7 @@ import {
   sendTransmittedInvoiceAction,
   sendPaymentReceiptAction,
   sendDeliveryTransmittalAction,
+  sendPresentationInviteAction,
   sendNegotiationInviteAction,
   sendKickoffInviteAction,
   retryAcknowledgementAction,
@@ -498,6 +504,13 @@ async function startOf(
 
     case DELIVERY_TRANSMITTAL: {
       const start = await deliveryTransmittalStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case PRESENTATION_INVITE: {
+      const start = await presentationInviteStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -906,6 +919,7 @@ export default async function Page({
           | typeof sendSignatureRequestAction
           | typeof sendTransmittedInvoiceAction
           | typeof sendDeliveryTransmittalAction
+          | typeof sendPresentationInviteAction
           | typeof sendPaymentReceiptAction
         label?: string
         done?: string
@@ -1077,6 +1091,33 @@ export default async function Page({
       run: sendDeliveryTransmittalAction,
       label: "Send package",
       done: "Package sent.",
+    }
+  }
+
+  // D6.2: the PM sends the presentation's calendar invite while D6.2 is a
+  // draft, and again after changing 1.0, which updates the same meeting.
+  // Sending never locks it: the PM submits once the client has accepted.
+  if (
+    toolId === PRESENTATION_INVITE &&
+    view.project.status === "active" &&
+    view.can.write &&
+    (view.state === "draft" || view.state === "notStarted")
+  ) {
+    const hasClient =
+      (await inviteesFromClient(getDatabase(), projectId)).length > 0
+
+    // Before the first save, the screen shows the start, so Send says only
+    // what the start leaves out.
+    send = {
+      missing: missingToPresent(
+        view.record?.payload ??
+          (await presentationInviteStart(getDatabase(), projectId)),
+        new Date(),
+        hasClient
+      ),
+      run: sendPresentationInviteAction,
+      label: "Send invite",
+      done: "Invite sent.",
     }
   }
 

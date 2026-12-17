@@ -267,6 +267,17 @@ export const permissionMatrix = {
   "D6.5.2": { PM: "RO", LE: "RW", AE: "RO", LD: "RO", HE: "RO", CR: "RO" },
   // The AE keeps D6.5.3 up to date and its submit locks it.
   "D6.5.3": { PM: "RO", LE: "RO", AE: "RW", LD: "RO", CR: "RO" },
+  // The LD fills D6.5.4 in; only the HE approves it (its `approvers`),
+  // though the LE holds RA too.
+  "D6.5.4": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RA",
+    AE: "RO",
+    LD: "RW",
+    HE: "RA",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

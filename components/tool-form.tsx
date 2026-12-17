@@ -58,7 +58,7 @@ import {
   type AppliedCells,
   rowFollowersOf,
 } from "@/lib/follow-dates"
-import { startingFixedRows } from "@/lib/fixed-rows"
+import { newRow, startingFixedRows } from "@/lib/fixed-rows"
 import { headingOf } from "@/lib/headings"
 import { cn } from "@/lib/utils"
 import {
@@ -327,16 +327,20 @@ function startingRows(
 
   // Locked rows come first, then whatever the person added. A table that
   // starts on a row opens with one empty row when nothing is saved.
+  const blank = saved.length === 0 && Boolean(field.startsWithRow)
+
   const held =
     labels ??
-    (saved.length === 0 && field.startsWithRow
+    (blank
       ? Array.from<undefined>({
           length: z.number().catch(1).parse(field.startsWithRow),
         })
       : [...locked, ...saved.slice(locked.length).map(() => undefined)])
 
+  // An empty starting row starts as an added one would, such as on
+  // today's date (newRow).
   const rows = held.map((label, index) => {
-    const row = saved[index] ?? {}
+    const row = saved[index] ?? (blank && !labels ? newRow(field) : {})
 
     return Object.fromEntries(
       field.columns
@@ -424,7 +428,8 @@ function toRows(field: TableField, rows: RawRow[]) {
         const value =
           column.key === keyedBy
             ? textOf(row[column.key]) || undefined
-            : added && column.systemFilled && !column.numbered
+            : (added && column.systemFilled && !column.numbered) ||
+                ("loggedBy" in column && column.loggedBy)
               ? toCell({ ...column, systemFilled: false }, row[column.key])
               : toCell(column, row[column.key])
 

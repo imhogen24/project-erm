@@ -166,11 +166,17 @@ export function writerOf(toolId: string): Role {
 export function approverOf(toolId: string): Role {
   const row = accessRow(toolId) ?? {}
 
-  if (allTools.some((tool) => tool.id === toolId && tool.locksOnSubmit)) {
+  const tool = allTools.find((each) => each.id === toolId)
+
+  if (tool?.locksOnSubmit) {
     return writerOf(toolId)
   }
 
-  return roles.find((role) => row[role] === "RA") ?? "PM"
+  // A tool that names its approvers, such as D6.5.4's HE, is approved by
+  // them, though the matrix gives other roles RA too.
+  return (
+    tool?.approvers?.[0] ?? roles.find((role) => row[role] === "RA") ?? "PM"
+  )
 }
 
 // Where the tool being built stands on a project: open and empty for its
@@ -1058,6 +1064,21 @@ const draftingExecutionSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose D6.5.4 the LD submitted once every issue was
+// Closed, waiting for the HE to approve it: active, so Approve shows.
+export const FINAL_QA_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.5.4 Submitted (Tier 1)`
+
+const finalQaSubmitted = tier1Stage(
+  FINAL_QA_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-12T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -1122,6 +1143,7 @@ export const projects: readonly SeedProject[] = [
   standardComponentsSubmitted,
   masterModelSubmitted,
   draftingExecutionSubmitted,
+  finalQaSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

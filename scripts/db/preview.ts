@@ -46,6 +46,7 @@ import {
   STANDARD_COMPONENTS_SUBMITTED_PROJECT,
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
+  FINAL_QA_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -815,6 +816,18 @@ export const previews: Preview[] = [
     loginAs: "LD",
     path: (id) => `/projects/${id}/tools/D6.5.3`,
     expect: `On ${DRAFTING_EXECUTION_SUBMITTED_PROJECT}, the AE submitted D6.5.3, which locked it: five components drafted by Fiifi Acquah and checked by Nii Lamptey, each "Ready for QA". The PM, LE, LD and CR read it; the client cannot see it. Download the PDF: the table with each Overall Status.`,
+  },
+  {
+    screen: "D6.5.4 Final QA & Drawing Review, as the LD (RDP-281)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.5.4`,
+    expect: `On ${testProjectName("Tier_1", "D6.5.4")}, where D6.5.3 is locked, D6.5.4 sits last in the Drafting folder, open for the LD with one row whose Review Date is today. Dwg/Cmpt name lists D6.5.3's components (Frame Assembly to Guide Rail (2x)). Pick Pass: Issue Status becomes Closed; pick Fail: Pending Fix. Fill the row and save: Auditor Sign-off shows NL after a reload. Add a row and delete it (it asks first). Submit with a Fail still Pending Fix is refused, naming the drawing and focus area; set it Closed and Submit: the HE is told in the app and by email.`,
+  },
+  {
+    screen: "D6.5.4 Final QA & Drawing Review, waiting for the HE (RDP-281)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D6.5.4`,
+    expect: `On ${FINAL_QA_SUBMITTED_PROJECT}, the LD submitted D6.5.4 with four checks, each Closed and signed NL, one a Fail on Base Frame's dimensions. The HE sees Approve and Send back: Approve locks D6.5.4; Send back asks for a reason and returns it to the LD. The LE, who holds RA on the sheet, only reads it, as do the client, PM, AE and CR. Download the PDF: the log, with Pass in green and Fail in red.`,
   },
   {
     screen: "WB05's P3a folder in the side tree, as the LE (RDP-224)",

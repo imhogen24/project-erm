@@ -49,6 +49,9 @@ export type Section =
       // Whether each column sets the first word of its cells in bold, such
       // as P3b.1's function names; left out when none does.
       boldFirstWord?: boolean[]
+      // How each column colours its options, such as D6.5.4's Pass in
+      // green and Fail in red; left out when none does.
+      tones?: (Record<string, "good" | "bad"> | undefined)[]
       // The pictures of a picture column, such as D6.5.2a's components:
       // each its cell, by row and column, and its upload ID, drawn as a
       // thumbnail in place of the file's name. `png` is its bytes once read
@@ -565,6 +568,14 @@ function tableSection(
 
   if (bold.some(Boolean)) {
     section.boldFirstWord = bold
+  }
+
+  const tones = field.columns.map((column) =>
+    "tones" in column ? column.tones : undefined
+  )
+
+  if (tones.some(Boolean)) {
+    section.tones = tones
   }
 
   return section

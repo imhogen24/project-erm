@@ -66,6 +66,12 @@ const systemSets = "Set by the system, so it cannot be chosen"
 const percentage = "Must be a percentage from 0 to 100"
 
 function cellSchema(cell: Field | Column): z.ZodType {
+  // Initials the server set as the row was first saved, sent back with it
+  // so they stay with their row (server/records/logged-by.ts).
+  if ("loggedBy" in cell && cell.loggedBy) {
+    return z.string({ error: "Must be text" }).max(4)
+  }
+
   if (
     cell.inherited ||
     cell.systemFilled ||

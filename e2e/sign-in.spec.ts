@@ -7,6 +7,10 @@ const email = "sign-in-page@example.com"
 
 const password = "correct-horse-battery"
 
+// Its tests share the account below, made once, so they run one after
+// another in one worker.
+test.describe.configure({ mode: "default" })
+
 // The page tests need one real account. It is added straight to the dev
 // database and left there, so running the tests again finds it.
 test.beforeAll(async () => {

@@ -29,7 +29,16 @@ export default defineConfig({
   testIgnore: production === "skip" ? productionSpec : undefined,
   // Removes the projects and people the tests make, before and after the run.
   globalSetup: "./e2e/global-cleanup.ts",
-  fullyParallel: false,
+  // Tests, not files, are shared out among the workers and CI's groups, so
+  // a file of slow tests does not make one group much longer than the rest.
+  // A file whose tests share something sets its own mode (sign-in, admin-team).
+  fullyParallel: true,
+  // One dev server serves every worker. More than a few at once and pages
+  // compile and answer slower than the tests wait.
+  workers: process.env.CI ? 2 : 3,
+  // In CI each page compiles on its first visit, which can take longer than
+  // the default 5 seconds.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: "list",

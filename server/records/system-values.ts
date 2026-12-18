@@ -98,6 +98,8 @@ import { PRESENTATION_NOTES } from "@/lib/presentation-notes"
 import { presentationNotesValues } from "@/server/review/presentation-notes"
 import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
 import { clientFeedbackValues } from "@/server/review/client-feedback"
+import { REVISION_LOG } from "@/lib/revision-log"
+import { revisionLogValues } from "@/server/review/revision-log"
 
 // The record a tool's system values are worked out for. A tool with no record
 // yet is "notStarted".
@@ -402,6 +404,10 @@ async function workedOut(
 
     case PRESENTATION_NOTES: {
       return presentationNotesValues(payload)
+    }
+
+    case REVISION_LOG: {
+      return await revisionLogValues(database, projectId, payload, cycle)
     }
 
     case CLIENT_FEEDBACK: {

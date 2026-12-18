@@ -239,6 +239,8 @@ import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import { DELIVERY_TRANSMITTAL } from "@/lib/delivery-transmittal"
 import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
 import { PRESENTATION_NOTES } from "@/lib/presentation-notes"
+import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
+import { clientFeedbackStart } from "@/server/review/client-feedback"
 import { presentationNotesStart } from "@/server/review/presentation-notes"
 import {
   missingToPresent,
@@ -513,6 +515,13 @@ async function startOf(
 
     case PRESENTATION_INVITE: {
       const start = await presentationInviteStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case CLIENT_FEEDBACK: {
+      const start = await clientFeedbackStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

@@ -85,6 +85,11 @@ const sampleData: EmailDataByKind = {
       content: "JVBERi0=",
     },
   },
+  form_waiting: {
+    recordTitle: "D6.4 Client Feedback Form on Boiler",
+    projectName: "Boiler",
+    link: "https://erm.imhogen.test/projects/1/tools/D6.4",
+  },
   package_transmittal: {
     subject: "Technical Data Package for review - Boiler",
     body: "Dear Asante Mills\n\nPlease find the package attached.",
@@ -387,7 +392,7 @@ describe("sendEmail", () => {
 })
 
 describe("templates", () => {
-  it("covers the nine staff kinds and the eleven client kinds", () => {
+  it("covers the nine staff kinds and the twelve client kinds", () => {
     expect([...emailKinds].sort()).toEqual([
       "acknowledgement",
       "approval_needed",
@@ -396,6 +401,7 @@ describe("templates", () => {
       "calendar_invite",
       "contract_transmittal",
       "follow_up_sent",
+      "form_waiting",
       "invoice_reminder",
       "invoice_transmittal",
       "lock_announced",
@@ -426,6 +432,7 @@ describe("templates", () => {
         each !== "invoice_transmittal" &&
         each !== "receipt_transmittal" &&
         each !== "package_transmittal" &&
+        each !== "form_waiting" &&
         each !== "invoice_reminder"
     )) {
       const email = renderEmail(kind, sampleData[kind])

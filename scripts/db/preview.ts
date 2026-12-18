@@ -50,6 +50,7 @@ import {
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
+  FEEDBACK_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -844,6 +845,19 @@ export const previews: Preview[] = [
     email: client.email,
     path: (id) => `/projects/${id}/tools/D6.1`,
     expect: `On ${DELIVERY_SENT_PROJECT}, the PM sent D6.1. The client reads it as the email: the script, with the general arrangement drawing and the renders to open or download. Log in as the PM on the same project: TDP Access Confirmed reads "Yes, 19 Apr 2027". The LE and CR read the sheet; the PDF shows the metadata, the files, the script and the tracking.`,
+  },
+  {
+    screen: "D6.4 Client Feedback Form, as the client (RDP-285)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D6.4`,
+    expect: `On ${testProjectName("Tier_1", "D6.4")}, where D6.3 is locked, the client finds D6.4 after it in the Client feedback folder as "D6.4 · Round 1". 1.0 shows the project, the client organisation, the PM and the day the form went out, with Authorized Client Signatory starting as the client contact. 2.0 starts on one empty request row, numbered 2.1, and grows with Add row; Priority is High, Med or Low. Save, come back, then Sign and Submit: a row missing Priority is refused as "Request 2.1: Required". Submitted, D6.4 locks, Form Returned Date and Date fill in, and the PM is told.`,
+  },
+  {
+    screen: "D6.4 Client Feedback Form, as the PM (RDP-285)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.4`,
+    expect: `On ${FEEDBACK_SIGNED_PROJECT}, the client signed D6.4 with two requests: the Heating Chamber at High and the User Interface at Med. The PM reads it, with the sheet's authorization statement above the client's signature and both dates. The LE, LO and CR read it too; the PDF shows every section.`,
   },
   {
     screen: "D6.3 Presentation Meeting Minutes, as the PM (RDP-284)",

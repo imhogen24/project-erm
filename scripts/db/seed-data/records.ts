@@ -186,6 +186,7 @@ import {
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
+  FEEDBACK_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2929,6 +2930,7 @@ const lateDesignProjects = [
     "D6.1",
     "D6.2",
     "D6.3",
+    "D6.4",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2946,6 +2948,7 @@ const lateDesignProjects = [
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
+  FEEDBACK_SIGNED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4361,6 +4364,32 @@ function stageD61(projectName: string) {
 // D6.3 as the PM signed it after the presentation on 20 Apr 2027: the
 // sheet's two sample comments, minor tweaks, no showstoppers, and both
 // closing tasks Done.
+// D6.4 as the client signed it two days after D6.3 locked: the
+// sheet's sample request and a second, lower one.
+function stageD64() {
+  return payloadOf({
+    signatory: client.name,
+    requests: [
+      {
+        module: "Heating Chamber",
+        change: "Increase chamber volume by 15%",
+        reason: "Need higher throughput per batch",
+        priority: "High",
+      },
+      {
+        module: "User Interface",
+        change: "Add a physical start and stop pair beside the touch screen",
+        reason: "Operators wear gloves on the line",
+        priority: "Med",
+      },
+    ],
+    clientSignature: {
+      signedBy: "role:Client",
+      signedAt: "2027-04-27T10:00:00.000Z",
+    },
+  })
+}
+
 function stageD63() {
   const pm = staffWith("PM")
 
@@ -4550,7 +4579,8 @@ function designLocked(name: string) {
     name === FINAL_QA_SUBMITTED_PROJECT ||
     name === DELIVERY_SENT_PROJECT ||
     name === PRESENTATION_SENT_PROJECT ||
-    name === MINUTES_SIGNED_PROJECT
+    name === MINUTES_SIGNED_PROJECT ||
+    name === FEEDBACK_SIGNED_PROJECT
   ) {
     return designStages.length
   }
@@ -4590,6 +4620,7 @@ function designLocked(name: string) {
     "D6.1",
     "D6.2",
     "D6.3",
+    "D6.4",
   ]
 
   const at = tested.findIndex(
@@ -5332,6 +5363,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5417,6 +5450,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5443,6 +5478,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5467,6 +5504,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5489,6 +5528,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5509,6 +5550,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5536,6 +5579,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5552,6 +5597,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5566,6 +5613,8 @@ function teamRecords(name: string): SeedRecord[] {
         PRESENTATION_SENT_PROJECT,
         testProjectName("Tier_1", "D6.3"),
         MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5576,13 +5625,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === MINUTES_SIGNED_PROJECT
+      ...([
+        MINUTES_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.4"),
+        FEEDBACK_SIGNED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.3",
               state: "locked",
               day: 130,
               payload: stageD63(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === FEEDBACK_SIGNED_PROJECT
+        ? [
+            {
+              toolId: "D6.4",
+              state: "locked",
+              day: 132,
+              payload: stageD64(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6643,6 +6706,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [DELIVERY_SENT_PROJECT, tier1Records(DELIVERY_SENT_PROJECT)],
   [PRESENTATION_SENT_PROJECT, tier1Records(PRESENTATION_SENT_PROJECT)],
   [MINUTES_SIGNED_PROJECT, tier1Records(MINUTES_SIGNED_PROJECT)],
+  [FEEDBACK_SIGNED_PROJECT, tier1Records(FEEDBACK_SIGNED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

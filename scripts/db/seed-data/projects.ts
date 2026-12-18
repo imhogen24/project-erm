@@ -157,10 +157,18 @@ export function currentToolFor(track: ServiceTrack) {
 const CURRENT_TIERS: readonly ServiceTrack[] = ["Tier_1", "Tier_3"]
 
 // Who writes a tool and who approves it, from the matrix: the OM and the PM
-// where the matrix names no one else. A tool that locks on submit has no
-// approver: its writer locks it.
+// where the matrix names no one else. A tool only the client writes, such
+// as D6.4, is the client's; the client's own D1.1 web request stays the
+// OM's to receive. A tool that locks on submit has no approver: its writer
+// locks it.
 export function writerOf(toolId: string): Role {
-  return writingRoles(toolId).find((role) => role !== "Client") ?? "OM"
+  const writers = writingRoles(toolId)
+
+  if (toolId !== "D1.1" && writers.length === 1 && writers[0] === "Client") {
+    return "Client"
+  }
+
+  return writers.find((role) => role !== "Client") ?? "OM"
 }
 
 export function approverOf(toolId: string): Role {
@@ -1080,6 +1088,21 @@ export const PRESENTATION_SENT_PROJECT = `${DEV_PROJECT}D6.2 Sent (Tier 1)`
 // presentation, which locked it: active, so its round can go on.
 export const MINUTES_SIGNED_PROJECT = `${DEV_PROJECT}D6.3 Signed (Tier 1)`
 
+// A Tier 1 project whose client signed and submitted D6.4 with two
+// revision requests, which locked it: active, so its round can go on.
+export const FEEDBACK_SIGNED_PROJECT = `${DEV_PROJECT}D6.4 Signed (Tier 1)`
+
+const feedbackSigned = tier1Stage(
+  FEEDBACK_SIGNED_PROJECT,
+  "active",
+  "2026-12-16T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const minutesSigned = tier1Stage(
   MINUTES_SIGNED_PROJECT,
   "active",
@@ -1192,6 +1215,7 @@ export const projects: readonly SeedProject[] = [
   deliverySent,
   presentationSent,
   minutesSigned,
+  feedbackSigned,
 ]
 
 export function seedProjectNamed(name: string) {

@@ -243,6 +243,8 @@ import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
 import { clientFeedbackStart } from "@/server/review/client-feedback"
 import { REVISION_LOG } from "@/lib/revision-log"
 import { revisionLogStart } from "@/server/review/revision-log"
+import { SCOPE_ASSESSMENT } from "@/lib/scope-assessment"
+import { scopeAssessmentStart } from "@/server/review/scope-assessment"
 import { presentationNotesStart } from "@/server/review/presentation-notes"
 import {
   missingToPresent,
@@ -524,6 +526,13 @@ async function startOf(
 
     case REVISION_LOG: {
       const start = await revisionLogStart(getDatabase(), projectId, cycle)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case SCOPE_ASSESSMENT: {
+      const start = await scopeAssessmentStart(getDatabase(), projectId, cycle)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

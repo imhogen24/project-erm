@@ -414,7 +414,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2 and D6.5.4 waiting for them, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2 and D6.5.4 waiting for them, and the LE the D6.6, with an unread note for it", async () => {
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -475,6 +475,8 @@ describe("what the PMs see", () => {
         email: loginFor("HE"),
         kind: "approval_needed",
       })),
+      // D6.6 with the sheet's three changes, waiting for the LE's signature.
+      { email: loginFor("LE"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "approval_needed" },
       // D3.10 for 2.2, submitted and waiting for the PM's signature.

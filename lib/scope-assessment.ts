@@ -10,10 +10,8 @@ export const inScopeOptions = ["Yes", "No", "N/A (Scope Reduction)"]
 
 export const CHANGE_ORDER = "Change Order Required"
 
-// The directives whose rows become D6.7's revision tickets come first.
-export const directives = [
-  "Execute Revision",
-  "Execute Scope Reduction",
-  CHANGE_ORDER,
-  "Reject",
-]
+// The directives whose rows become D6.7's revision tickets, which come
+// first.
+export const executeDirectives = ["Execute Revision", "Execute Scope Reduction"]
+
+export const directives = [...executeDirectives, CHANGE_ORDER, "Reject"]

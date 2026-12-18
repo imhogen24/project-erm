@@ -245,6 +245,13 @@ import { REVISION_LOG } from "@/lib/revision-log"
 import { revisionLogStart } from "@/server/review/revision-log"
 import { SCOPE_ASSESSMENT } from "@/lib/scope-assessment"
 import { scopeAssessmentStart } from "@/server/review/scope-assessment"
+import { REVISION_TICKETS } from "@/lib/revision-tickets"
+import { revisionTicketsStart } from "@/server/review/revision-tickets"
+import {
+  asColumnWriter,
+  columnsWrittenBy,
+} from "@/server/records/column-writers"
+import { haltedFor } from "@/server/permissions/work-halted"
 import { presentationNotesStart } from "@/server/review/presentation-notes"
 import {
   missingToPresent,
@@ -533,6 +540,13 @@ async function startOf(
 
     case SCOPE_ASSESSMENT: {
       const start = await scopeAssessmentStart(getDatabase(), projectId, cycle)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case REVISION_TICKETS: {
+      const start = await revisionTicketsStart(getDatabase(), projectId, cycle)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -1570,11 +1584,40 @@ export default async function Page({
     view.can.approve &&
     (approving === undefined || view.can.sign.includes(approving))
 
-  const heldBack = reviewing
+  // A column writer, such as D6.7's LD, changes only their columns of a
+  // started draft: their table keeps its rows with every other column read
+  // as set, the rest of the sheet is held back, and there is no Submit
+  // (server/records/column-writers.ts).
+  const columnWriter =
+    view.record &&
+    view.state === "draft" &&
+    view.project.status === "active" &&
+    !(await haltedFor(getDatabase(), projectId, toolId))
+      ? columnsWrittenBy(
+          toolId,
+          await rolesOn(getDatabase(), session.user.id, projectId)
+        )
+      : undefined
+
+  if (columnWriter) {
+    const rows = formValues[columnWriter.field]
+
+    sheetTool = asColumnWriter(
+      sheetTool,
+      columnWriter,
+      Array.isArray(rows) ? rows.length : 0
+    )
+  }
+
+  const heldBack = columnWriter
     ? tool.fields
         .map((field) => field.key)
-        .filter((key) => !reviewed.includes(key))
-    : reviewed
+        .filter((key) => key !== columnWriter.field)
+    : reviewing
+      ? tool.fields
+          .map((field) => field.key)
+          .filter((key) => !reviewed.includes(key))
+      : reviewed
 
   const checks = tool.fields.flatMap((field) =>
     field.type === "table" && field.key === "triageChecklist"
@@ -1826,9 +1869,9 @@ export default async function Page({
         fills={fills}
         recordId={view.record?.id}
         updatedAt={view.record?.updatedAt.toISOString()}
-        canWrite={view.can.write || reviewing}
+        canWrite={view.can.write || reviewing || columnWriter !== undefined}
         heldBack={heldBack}
-        reviewing={reviewing}
+        reviewing={reviewing || columnWriter !== undefined}
         canApprove={view.can.approve}
         signable={view.can.sign}
         save={saveDraftAction}

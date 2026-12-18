@@ -697,13 +697,13 @@ describe("checking the map", () => {
   })
 
   it("accepts the real opening rules of WB02 to WB06", () => {
-    // Only the opening rules: WB02's to WB06's tool order, WB02's hard
+    // Only the opening rules: WB02's to WB07's tool order, WB02's hard
     // stop and WB03's cycles name tools this file's short route leaves out,
     // and are checked against the real tools in workbooks/index.test.ts.
     const later = workflowMaps
       .filter((map) => map.workbook !== "wb01")
       .map((map) =>
-        ["wb02", "wb03", "wb04", "wb05", "wb06"].includes(map.workbook)
+        ["wb02", "wb03", "wb04", "wb05", "wb06", "wb07"].includes(map.workbook)
           ? { ...map, tools: [], stops: [], cycles: undefined }
           : map
       )
@@ -930,6 +930,42 @@ describe("checking the map", () => {
 
     expect(brokenWorkflowRules(maps, [...all(), tierOne])).toEqual([
       "wb04 waits for T1.ONLY, which Tier_3 projects do not use",
+    ])
+  })
+
+  it("lets an any wait name a tool for each track, but not one no track uses", () => {
+    const tierOne = defineTool({
+      id: "T1.ONLY",
+      name: "Tier 1 only",
+      workbook: "wb06",
+      tier: 1,
+      fields: [{ key: "note", label: "Note", type: "text" }],
+    })
+
+    const tierThree = defineTool({
+      id: "T3.ONLY",
+      name: "Tier 3 only",
+      workbook: "wb04",
+      tier: 3,
+      fields: [{ key: "note", label: "Note", type: "text" }],
+    })
+
+    const opensAfter = (any: string[]) =>
+      testMaps.map((map) =>
+        map.workbook === "wb04" ? { ...map, opens: { after: { any } } } : map
+      )
+
+    expect(
+      brokenWorkflowRules(opensAfter(["T1.ONLY", "T3.ONLY"]), [
+        ...all(),
+        tierOne,
+        tierThree,
+      ])
+    ).toEqual([])
+    expect(
+      brokenWorkflowRules(opensAfter(["T1.ONLY"]), [...all(), tierOne])
+    ).toEqual([
+      "wb04 waits for any of T1.ONLY, none of which Tier_3 projects use",
     ])
   })
 

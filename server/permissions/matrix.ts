@@ -329,9 +329,22 @@ export const permissionMatrix = {
     CR: "RO",
   },
   // The HE prepares D6.10 and sends it; the client accepts and signs, or
-  // asks for further revisions; the HE countersigns. The PM and CR read it.
-  "D6.10": { Client: "RW", PM: "RO", HE: "RW", CR: "RO" },
+  // asks for further revisions; the HE countersigns. The PM and CR read it,
+  // and so do the AE and LE, who write and check D7.1 from the locked design
+  // it accepts (its Reference CAD Lock).
+  "D6.10": { Client: "RW", PM: "RO", LE: "RO", AE: "RO", HE: "RW", CR: "RO" },
   "D6.11": { PM: "RA", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
+  // Workbook 7, Procurement.
+  "D7.1": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RA",
+    AE: "RW",
+    LD: "RO",
+    HE: "RO",
+    PO: "RO",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

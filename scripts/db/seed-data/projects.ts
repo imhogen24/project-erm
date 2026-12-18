@@ -1205,6 +1205,21 @@ const phaseClosed = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose AE submitted D7.1, the bill of materials, after
+// D6.11 closed Workbook 6: it waits for the LE to sign.
+export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
+
+const bomSubmitted = tier1Stage(
+  BOM_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-19T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const acceptanceRevisions = tier1Stage(
   ACCEPTANCE_REVISIONS_PROJECT,
   "active",
@@ -1360,6 +1375,7 @@ export const projects: readonly SeedProject[] = [
   acceptanceSent,
   acceptanceRevisions,
   phaseClosed,
+  bomSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

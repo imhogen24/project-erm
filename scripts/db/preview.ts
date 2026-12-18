@@ -60,6 +60,7 @@ import {
   ACCEPTANCE_SENT_PROJECT,
   ACCEPTANCE_REVISIONS_PROJECT,
   PHASE_CLOSED_PROJECT,
+  BOM_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -922,6 +923,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D6.9`,
     expect: `On ${REVISION_QA_SUBMITTED_PROJECT}, the LD submitted D6.9 with every check Pass and Yes; the bell says it waits for you. Read it without editing and press Sign on Head of Engineering Signature: Date fills in and D6.9 reads Locked. Or Send back with a reason: it goes back to the LD as a draft. The LE, PM, AE, CR and client read D6.9 without editing and cannot sign; anyone else does not see it. The PDF shows the metadata, the checklist with Pass in green and Fail in red, the 3.0 answer and the HE's signature.`,
+  },
+  {
+    screen: "D7.1 Final CAD Bill of Materials, as the AE (RDP-293)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/D7.1`,
+    expect: `On ${testProjectName("Tier_1", "D7.1")}, D6.11 is locked, so the side tree shows Procurement with D7.1 open. 1.0 shows you as Extracted By, today as the Extraction Date, a preview of the accepted D6.10 as Reference CAD Lock, and the project / client. 2.0 Raw materials (2.1…) and 3.0 Off-the-shelf components (3.1…) each start with one row and grow with Add row; Unit of Measure offers Pieces to Rolls. Give a component the same Part Number as a raw material and Submit: refused on both rows, naming the other. A quantity of 0 is refused. With 4.0 No, Submit is refused; with Yes it submits and the LE is told. The same tool opens on ${testProjectName("Tier_3", "D7.1")} once T3.D4.8a is locked.`,
+  },
+  {
+    screen: "D7.1 Final CAD Bill of Materials, as the LE (RDP-293)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D7.1`,
+    expect: `On ${BOM_SUBMITTED_PROJECT}, the AE submitted D7.1 with three raw materials and three bought-in parts. The LE reads it and presses Sign on Lead Engineer Signature, which approves and locks it, filling the Date; or sends it back to the AE with a reason. The client, PM, LD, HE, PO and CR read it; the PDF shows both tables and the signature.`,
   },
   {
     screen: "D6.11 Project Phase Closure Notice, as the PM (RDP-292)",

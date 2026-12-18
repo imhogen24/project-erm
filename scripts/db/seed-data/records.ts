@@ -5,6 +5,7 @@ import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 import { revisedFiles } from "@/lib/revised-tdp"
 import { revisionChecks } from "@/lib/revision-qa"
 import { closingTasks } from "@/lib/phase-closure"
+import { digitalAssets, technicalBaseline } from "@/lib/drafting-assignment"
 import { declarationTerms, termKeys } from "@/lib/acceptance-form"
 import { MEETING_WHEN, presentationScriptFor } from "@/lib/presentation-invite"
 import { fillText } from "@/lib/placeholders"
@@ -200,6 +201,7 @@ import {
   ACCEPTANCE_SENT_PROJECT,
   ACCEPTANCE_REVISIONS_PROJECT,
   PHASE_CLOSED_PROJECT,
+  BOM_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2951,6 +2953,7 @@ const lateDesignProjects = [
     "D6.9",
     "D6.10",
     "D6.11",
+    "D7.1",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2978,6 +2981,7 @@ const lateDesignProjects = [
   ACCEPTANCE_SENT_PROJECT,
   ACCEPTANCE_REVISIONS_PROJECT,
   PHASE_CLOSED_PROJECT,
+  BOM_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4596,6 +4600,95 @@ function stageD610Accepted() {
   })
 }
 
+// T3.D4.8a as the PM signed it: the AE on the drafting, every asset ready
+// and the baseline on T3.D1.3a's specifications.
+function stageT3D48a() {
+  return payloadOf({
+    roster: [
+      {
+        engineer: "Fiifi Acquah",
+        skillset: "3D Modeling/Surfacing",
+        allocatedHours: "16 Hrs",
+        startDate: "2027-03-01",
+        targetDate: "2027-03-08",
+      },
+    ],
+    digitalAccess: digitalAssets.map((asset) => ({
+      resource: asset.resource,
+      status: asset.statuses[0],
+    })),
+    technicalBaseline: technicalBaseline.map((row, index) => ({
+      parameter: row.parameter,
+      reference: row.reference,
+      requirement: ["ISO", "General", "STEP"][index]!,
+    })),
+    aeSignature: { signedBy: "role:AE", signedAt: "2027-02-26T10:00:00.000Z" },
+    pmSignature: { signedBy: "role:PM", signedAt: "2027-02-27T10:00:00.000Z" },
+  })
+}
+
+// D7.1 as the AE submitted it: the sheet's raw materials and bought-in
+// parts, answered Yes, waiting for the LE to sign.
+function stageD71() {
+  return payloadOf({
+    rawMaterials: [
+      {
+        partNumber: "RM-001",
+        description: "Main Frame Tubing",
+        specification: "Stainless Steel 304",
+        dimensions: "40mm x 40mm x 2mm",
+        quantity: 12,
+        unit: "Meters",
+        notes: "Food-grade finish",
+      },
+      {
+        partNumber: "RM-002",
+        description: "Hopper Sheet",
+        specification: "Stainless Steel 304",
+        dimensions: "1250mm x 2500mm x 1.5mm",
+        quantity: 2,
+        unit: "Sheets",
+      },
+      {
+        partNumber: "RM-003",
+        description: "Blade Shaft Stock",
+        specification: "EN8 Carbon Steel",
+        dimensions: "Ø25mm round bar",
+        quantity: 1.5,
+        unit: "Meters",
+      },
+    ],
+    components: [
+      {
+        partNumber: "CT-001",
+        description: "Drive Motor",
+        manufacturer: "WEG or equal",
+        technicalSpecs: "1.5 kW, 1400 rpm, 3-phase",
+        quantity: 1,
+        unit: "Units",
+      },
+      {
+        partNumber: "CT-002",
+        description: "Variable Speed Controller",
+        manufacturer: "Schneider",
+        technicalSpecs: "Altivar 1.5 kW",
+        quantity: 1,
+        unit: "Units",
+      },
+      {
+        partNumber: "CT-003",
+        description: "M8 Hex Bolts",
+        manufacturer: "Any",
+        technicalSpecs: "Stainless A2, 30mm",
+        quantity: 2,
+        unit: "Sets",
+        notes: "Boxes of 50",
+      },
+    ],
+    bomSynced: "Yes",
+  })
+}
+
 // D6.11 as the PM signed it the day after D6.10 locked: every task Done,
 // the fabrication start and budget set, and both answers Yes.
 function stageD611() {
@@ -4834,7 +4927,8 @@ function designLocked(name: string) {
     name === REVISION_QA_SUBMITTED_PROJECT ||
     name === ACCEPTANCE_SENT_PROJECT ||
     name === ACCEPTANCE_REVISIONS_PROJECT ||
-    name === PHASE_CLOSED_PROJECT
+    name === PHASE_CLOSED_PROJECT ||
+    name === BOM_SUBMITTED_PROJECT
   ) {
     return designStages.length
   }
@@ -4882,6 +4976,7 @@ function designLocked(name: string) {
     "D6.9",
     "D6.10",
     "D6.11",
+    "D7.1",
   ]
 
   const at = tested.findIndex(
@@ -5642,6 +5737,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5745,6 +5842,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5789,6 +5888,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5831,6 +5932,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5871,6 +5974,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5909,6 +6014,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5954,6 +6061,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5988,6 +6097,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6020,6 +6131,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6050,6 +6163,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6078,6 +6193,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6104,6 +6221,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6137,6 +6256,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6159,6 +6280,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6178,6 +6301,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6220,6 +6345,8 @@ function teamRecords(name: string): SeedRecord[] {
         ACCEPTANCE_REVISIONS_PROJECT,
         testProjectName("Tier_1", "D6.11"),
         PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6250,9 +6377,12 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...([testProjectName("Tier_1", "D6.11"), PHASE_CLOSED_PROJECT].includes(
-        name
-      )
+      ...([
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.10",
@@ -6262,13 +6392,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === PHASE_CLOSED_PROJECT
+      ...([
+        PHASE_CLOSED_PROJECT,
+        testProjectName("Tier_1", "D7.1"),
+        BOM_SUBMITTED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.11",
               state: "locked",
               day: 151,
               payload: stageD611(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === BOM_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "D7.1",
+              state: "submitted",
+              day: 153,
+              payload: stageD71(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6874,8 +7018,11 @@ function billingCycle(name: string): SeedRecord[] {
   }
 
   // T3.D4.8a's test project, where D3.10 is signed, which opens Workbook 4
-  // on Tier 3.
-  if (name === testProjectName("Tier_3", "T3.D4.8a")) {
+  // on Tier 3, and D7.1's, where T3.D4.8a is locked too.
+  if (
+    name === testProjectName("Tier_3", "T3.D4.8a") ||
+    name === testProjectName("Tier_3", "D7.1")
+  ) {
     return [
       approved,
       invoice(60000),
@@ -7138,6 +7285,16 @@ function tier3Records(name: string): SeedRecord[] {
     ...negotiated(name, 40, "GHS 57,000.00"),
     { toolId: "D3.1", state: "locked", day: 52, payload: stageD31(60000) },
     ...billingCycle(name),
+    ...(name === testProjectName("Tier_3", "D7.1")
+      ? [
+          {
+            toolId: "T3.D4.8a",
+            state: "locked",
+            day: 76,
+            payload: stageT3D48a(),
+          } satisfies SeedRecord,
+        ]
+      : []),
   ]
 }
 
@@ -7345,6 +7502,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [ACCEPTANCE_SENT_PROJECT, tier1Records(ACCEPTANCE_SENT_PROJECT)],
   [ACCEPTANCE_REVISIONS_PROJECT, tier1Records(ACCEPTANCE_REVISIONS_PROJECT)],
   [PHASE_CLOSED_PROJECT, tier1Records(PHASE_CLOSED_PROJECT)],
+  [BOM_SUBMITTED_PROJECT, tier1Records(BOM_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

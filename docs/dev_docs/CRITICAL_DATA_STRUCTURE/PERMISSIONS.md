@@ -180,7 +180,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | D6.7 | Engineering Revision Tickets | - | - | RW | RO | RO | RW | - | - | - | - | - | - | - | - | - | - | RO | - | |
 | D6.8 | Revised Technical Data Package | RO | - | RO | RA | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | D6.9 | Revision QA Sign-off | RO | - | RO | RA | RO | RW | - | - | RA | - | - | - | - | - | - | - | RO | - | |
-| D6.10 | Delivery & Acceptance Form | RW | - | RO | - | - | - | - | - | RW | - | - | - | - | - | - | - | RO | - | |
+| D6.10 | Delivery & Acceptance Form | RW | - | RO | RO | RO | - | - | - | RW | - | - | - | - | - | - | - | RO | - | |
 | T3.D6.10a | Drafting Final Approval & Asset Delivery | RO | - | RO | RA | RW | RO | - | - | RA | - | - | - | - | - | - | - | RO | - | |
 | D6.11 | Project Phase Closure Notice | - | - | RA | RO | RO | RO | - | - | - | - | - | - | - | - | - | - | RO | - | |
 

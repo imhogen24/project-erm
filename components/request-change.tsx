@@ -20,12 +20,27 @@ type Props = {
   // On a tool's own page the button sits with the sheet's other buttons; on
   // the project page it is a small button on the tool's tile.
   inSheet?: boolean
+  // The button, the box's label and its send button, when the request is
+  // not a change to a locked record, such as the client asking for further
+  // revisions on D6.10.
+  labels?: { button: string; reason: string; send: string }
+}
+
+const changeLabels = {
+  button: "Request a change",
+  reason: "Reason for the change",
+  send: "Send request",
 }
 
 // The button on a locked record that opens a box asking why it needs to change.
 // An empty reason is refused here without sending anything, and the server
 // checks it again.
-export function RequestChange({ recordId, request, inSheet = false }: Props) {
+export function RequestChange({
+  recordId,
+  request,
+  inSheet = false,
+  labels = changeLabels,
+}: Props) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState("")
   const [message, setMessage] = useState<string>()
@@ -57,7 +72,7 @@ export function RequestChange({ recordId, request, inSheet = false }: Props) {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         {inSheet ? (
-          <ActionButton variant="secondary">Request a change</ActionButton>
+          <ActionButton variant="secondary">{labels.button}</ActionButton>
         ) : (
           <Button
             type="button"
@@ -65,7 +80,7 @@ export function RequestChange({ recordId, request, inSheet = false }: Props) {
             size="sm"
             className="tile-action"
           >
-            Request a change
+            {labels.button}
           </Button>
         )}
       </PopoverTrigger>
@@ -74,7 +89,7 @@ export function RequestChange({ recordId, request, inSheet = false }: Props) {
         className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3 p-4"
       >
         <FieldLabel htmlFor={`reason-${recordId}`} className="text-sm">
-          Reason for the change
+          {labels.reason}
         </FieldLabel>
         <Textarea
           id={`reason-${recordId}`}
@@ -86,7 +101,7 @@ export function RequestChange({ recordId, request, inSheet = false }: Props) {
         {message && <FieldError role="alert">{message}</FieldError>}
         <div className="flex gap-2">
           <Button type="button" disabled={pending} onClick={send}>
-            Send request
+            {labels.send}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
             Cancel

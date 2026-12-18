@@ -248,6 +248,8 @@ import { scopeAssessmentStart } from "@/server/review/scope-assessment"
 import { REVISION_TICKETS } from "@/lib/revision-tickets"
 import { REVISED_TDP } from "@/lib/revised-tdp"
 import { revisedTdpStart } from "@/server/review/revised-tdp"
+import { ACCEPTANCE_FORM } from "@/lib/acceptance-form"
+import { acceptanceFormStart } from "@/server/review/acceptance-form"
 import { revisionTicketsStart } from "@/server/review/revision-tickets"
 import {
   asColumnWriter,
@@ -307,6 +309,8 @@ import {
   sendTransmittedInvoiceAction,
   sendPaymentReceiptAction,
   sendDeliveryTransmittalAction,
+  sendAcceptanceFormAction,
+  requestFurtherRevisionsAction,
   sendPresentationInviteAction,
   sendNegotiationInviteAction,
   sendKickoffInviteAction,
@@ -557,6 +561,13 @@ async function startOf(
     case REVISED_TDP: {
       // SAFETY: the start is built for this tool's own fields.
       return revisedTdpStart(cycle) as FormValues
+    }
+
+    case ACCEPTANCE_FORM: {
+      const start = await acceptanceFormStart(getDatabase(), projectId, cycle)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
     }
 
     case CLIENT_FEEDBACK: {
@@ -980,6 +991,7 @@ export default async function Page({
           | typeof sendSignatureRequestAction
           | typeof sendTransmittedInvoiceAction
           | typeof sendDeliveryTransmittalAction
+          | typeof sendAcceptanceFormAction
           | typeof sendPresentationInviteAction
           | typeof sendPaymentReceiptAction
         label?: string
@@ -1152,6 +1164,24 @@ export default async function Page({
       run: sendDeliveryTransmittalAction,
       label: "Send package",
       done: "Package sent.",
+    }
+  }
+
+  // D6.10: the HE sends the acceptance form to the client while D6.10 is a
+  // draft not yet sent. With no record yet, Send saves the starting values
+  // first. Once sent, it waits for the client.
+  if (
+    toolId === ACCEPTANCE_FORM &&
+    view.project.status === "active" &&
+    view.can.write &&
+    (view.state === "draft" || view.state === "notStarted") &&
+    !view.record?.payload.dispatchConfirmed
+  ) {
+    send = {
+      missing: [],
+      run: sendAcceptanceFormAction,
+      label: "Send to client",
+      done: "Sent to the client.",
     }
   }
 
@@ -1557,7 +1587,30 @@ export default async function Page({
   // decides who sees it: Withdraw only for whoever submitted it, while it
   // waits for approval; Request a change for a writer once it is locked.
   // Keyed: it is handed down into the sheet's row of buttons, a list.
-  const writerAction = !view.record ? undefined : view.can.withdraw ? (
+  // D6.10, once sent and until the client signs: the client may ask for
+  // further revisions instead, with a reason, which locks it and starts the
+  // next review round. The server checks who asks.
+  const asksForRevisions =
+    toolId === ACCEPTANCE_FORM &&
+    asClient &&
+    view.project.status === "active" &&
+    view.state === "draft" &&
+    Boolean(view.record?.payload.dispatchConfirmed) &&
+    !view.record?.payload.clientSignature
+
+  const writerAction = !view.record ? undefined : asksForRevisions ? (
+    <RequestChange
+      key="request-revisions"
+      recordId={view.record.id}
+      request={requestFurtherRevisionsAction}
+      labels={{
+        button: "Request further revisions",
+        reason: "What still needs to change?",
+        send: "Send to IMHOGEN",
+      }}
+      inSheet
+    />
+  ) : view.can.withdraw ? (
     <WithdrawRecord
       key="withdraw"
       recordId={view.record.id}

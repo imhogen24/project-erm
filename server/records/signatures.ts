@@ -64,16 +64,28 @@ export function approvingTurn(toolId: string): string | undefined {
 }
 
 // Whether a field shown only while one of this record's answers holds, such
-// as D2.11's signatures for Digital Signature, is shown. A field shown only
+// as D2.11's signatures for Digital Signature, or while it does not, such as
+// D6.10's signatures once the client asks for revisions, is shown. A field shown only
 // once another tool is locked is worked out with the database
 // (only-when.ts), so it counts as shown here.
 export function shownFor(
-  field: { onlyWhen?: { locked: string } | { field: string; is: string } },
+  field: {
+    onlyWhen?:
+      | { locked: string }
+      | { field: string; is: string }
+      | { field: string; isNot: string }
+  },
   payload: JsonObject
 ): boolean {
   const when = field.onlyWhen
 
-  return !when || "locked" in when || payload[when.field] === when.is
+  if (!when || "locked" in when) {
+    return true
+  }
+
+  return "is" in when
+    ? payload[when.field] === when.is
+    : payload[when.field] !== when.isNot
 }
 
 // Whether the record's signatures in turn can be signed now: once submitted,

@@ -52,6 +52,7 @@ import {
   MINUTES_SIGNED_PROJECT,
   FEEDBACK_SIGNED_PROJECT,
   REVISION_LOG_SIGNED_PROJECT,
+  SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -858,6 +859,18 @@ export const previews: Preview[] = [
     loginAs: "LE",
     path: (id) => `/projects/${id}/tools/D6.5`,
     expect: `On ${REVISION_LOG_SIGNED_PROJECT}, the PM signed D6.5 with the sheet's three revisions: Pending, Aborted and Approved, so 3 logged and 1 open. The LE reads it; the AE, LD and CR do too, and the client never sees it. The PDF shows the totals, the tracker and the signature.`,
+  },
+  {
+    screen: "D6.6 Scope Assessment Report, as the PM (RDP-287)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.6`,
+    expect: `On ${testProjectName("Tier_1", "D6.6")}, where D6.5 is locked, D6.6 sits after it in the Client feedback folder as "D6.6 · Round 1". 1.0 shows the PM, the project, the D2.12 contract and the round's D6.5 to open, and the totals of hours and cost impact. 2.0 starts on one row per D6.5 change that is not Rejected, numbered 2.1, 2.2, 2.3, with the change filled in. Fill in the sheet's rows (24 h and GHS 4,500 Change Order Required; 0.5 h Execute Revision; -40 h Execute Scope Reduction): the totals read -15.5 and 4,500 once saved. Answer the Change Order question No and Submit: it is refused, naming the Change Order row. Answer Yes and 4.0 Yes: it submits and the LE is told.`,
+  },
+  {
+    screen: "D6.6 Scope Assessment Report, as the LE (RDP-287)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D6.6`,
+    expect: `On ${SCOPE_ASSESSMENT_SUBMITTED_PROJECT}, the PM submitted D6.6 with the sheet's three changes, one Change Order Required. The LE reads it and signs, which locks it and fills in the Date, or sends it back to the PM with a reason. The AE, LD and CR read it; the client never sees it. The PDF shows the metadata with the totals, the table, the 3.0 and 4.0 answers and the signature.`,
   },
   {
     screen: "D6.4 Client Feedback Form, as the client (RDP-285)",

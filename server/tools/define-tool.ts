@@ -2185,11 +2185,14 @@ const toolDefinition = z
           // No row of the table holds every one of `noRow`'s options at
           // once, such as D6.5.4's Fail still Pending Fix. Each such row is
           // refused on its own, named by its `namedBy` cells, such as
-          // "FR023:1, 2. Dimensional Accuracy".
+          // "FR023:1, 2. Dimensional Accuracy". With `when`, only while
+          // another select holds an option, such as D6.6's Change Order
+          // Required rows while its Change Order question answers No.
           z.strictObject({
             field: fieldKey,
             noRow: z.record(fieldKey, z.string().min(1)),
             namedBy: z.array(fieldKey).min(1),
+            when: submitWhenAnswer.optional(),
             message: z.string().min(1),
           }),
           // At least one row of the table holds the option in that select

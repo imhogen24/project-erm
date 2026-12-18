@@ -18,6 +18,8 @@ import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import { transmittedInvoiceFills } from "@/server/payments/transmitted-invoice"
 import { BANK_STATEMENT_LOG } from "@/lib/bank-statement-log"
 import { bankLogFills } from "@/server/payments/bank-statement-log"
+import { REVISED_TDP } from "@/lib/revised-tdp"
+import { revisedTdpFills } from "@/server/review/revised-tdp"
 
 // What the system fills into the [bracketed] names of a tool's fixed text,
 // read live from the project, in the payment milestone `cycle` shown for a
@@ -59,6 +61,10 @@ export async function systemFillsOf(
 
     case ARCHIVE: {
       return await archiveFills(database, projectId)
+    }
+
+    case REVISED_TDP: {
+      return await revisedTdpFills(database, projectId, cycle)
     }
 
     default: {

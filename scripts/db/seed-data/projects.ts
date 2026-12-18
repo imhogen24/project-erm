@@ -1126,6 +1126,21 @@ const revisionTicketsSigned = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose AE signed D6.8 with the four files of v2.0, which
+// locked it: D6.7 locked with both tickets Done.
+export const REVISED_TDP_SIGNED_PROJECT = `${DEV_PROJECT}D6.8 Signed (Tier 1)`
+
+const revisedTdpSigned = tier1Stage(
+  REVISED_TDP_SIGNED_PROJECT,
+  "active",
+  "2026-12-19T10:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const revisionLogSigned = tier1Stage(
   REVISION_LOG_SIGNED_PROJECT,
   "active",
@@ -1264,6 +1279,7 @@ export const projects: readonly SeedProject[] = [
   revisionLogSigned,
   scopeAssessmentSubmitted,
   revisionTicketsSigned,
+  revisedTdpSigned,
 ]
 
 export function seedProjectNamed(name: string) {

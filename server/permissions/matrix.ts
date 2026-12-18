@@ -306,6 +306,17 @@ export const permissionMatrix = {
   "D6.5": { PM: "RW", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
   "D6.6": { PM: "RW", LE: "RA", AE: "RO", LD: "RO", CR: "RO" },
   "D6.7": { PM: "RW", LE: "RO", AE: "RO", LD: "RW", CR: "RO" },
+  // The AE signs and submits D6.8, which locks it; the LE and HE approve
+  // the package in D6.9. The client reads it without the internal-only row.
+  "D6.8": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RA",
+    AE: "RW",
+    LD: "RO",
+    HE: "RA",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

@@ -246,6 +246,8 @@ import { revisionLogStart } from "@/server/review/revision-log"
 import { SCOPE_ASSESSMENT } from "@/lib/scope-assessment"
 import { scopeAssessmentStart } from "@/server/review/scope-assessment"
 import { REVISION_TICKETS } from "@/lib/revision-tickets"
+import { REVISED_TDP } from "@/lib/revised-tdp"
+import { revisedTdpStart } from "@/server/review/revised-tdp"
 import { revisionTicketsStart } from "@/server/review/revision-tickets"
 import {
   asColumnWriter,
@@ -550,6 +552,11 @@ async function startOf(
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
+    }
+
+    case REVISED_TDP: {
+      // SAFETY: the start is built for this tool's own fields.
+      return revisedTdpStart(cycle) as FormValues
     }
 
     case CLIENT_FEEDBACK: {

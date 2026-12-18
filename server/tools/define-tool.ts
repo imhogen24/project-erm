@@ -830,6 +830,11 @@ const column = z.discriminatedUnion("type", [
     // This select can only be picked after another column in the same row has
     // a value; clearing that column clears this one.
     dependsOn: fieldKey.optional(),
+    // A select of the project's people whose pick is told in the app as soon
+    // as a save puts them in a row, such as D6.7's Assigned Engineer, told
+    // which ticket is theirs (server/records/picked.ts). Nobody is told of
+    // their own pick, or again while the row keeps them.
+    tellsPicked: z.literal(true).optional(),
   }),
   checklist.extend(columnRequired),
   instruction.extend(columnRequired),
@@ -2265,6 +2270,18 @@ const toolDefinition = z
     // else the matrix lets write it may only sign the signatures they are
     // named on.
     writers: z.array(z.enum(roles)).min(1).optional(),
+    // Roles outside `writers` that change only some `columns` of one table
+    // `field` of a started draft, such as D6.7's LD, who keeps each ticket's
+    // Status while the PM owns the rest. They add and remove no rows, and
+    // every other value keeps what the writers saved (server/records/
+    // column-writers.ts). The matrix must let them write the tool.
+    columnWriters: z
+      .strictObject({
+        roles: z.array(z.enum(roles)).min(1),
+        field: fieldKey,
+        columns: z.array(fieldKey).min(1),
+      })
+      .optional(),
     // The only roles that approve the record, such as the HE on D6.5.4,
     // where the matrix gives the LE RA too: anyone else with RA only reads.
     approvers: z.array(z.enum(roles)).min(1).optional(),
@@ -2505,6 +2522,18 @@ const toolDefinition = z
     }
 
     for (const problem of answerConditionProblems(value.fields)) {
+      context.addIssue({ code: "custom", path: ["fields"], message: problem })
+    }
+
+    for (const problem of columnWriterProblems(value)) {
+      context.addIssue({
+        code: "custom",
+        path: ["columnWriters"],
+        message: problem,
+      })
+    }
+
+    for (const problem of tellsPickedProblems(value.fields)) {
       context.addIssue({ code: "custom", path: ["fields"], message: problem })
     }
 
@@ -3033,6 +3062,57 @@ function repeatProblems(
 }
 
 type Fills = Record<string, "system" | { field: string }>
+
+// Column writers change columns of one table the `writers` own: the table
+// and its columns exist, the columns are ones the form writes, and the
+// roles are not among the writers, who already change everything.
+function columnWriterProblems(value: {
+  writers?: readonly string[]
+  columnWriters?: { roles: string[]; field: string; columns: string[] }
+  fields: FieldOutput[]
+}): string[] {
+  const rule = value.columnWriters
+
+  if (!rule) {
+    return []
+  }
+
+  const table = value.fields.find((each) => each.key === rule.field)
+
+  if (table?.type !== "table") {
+    return [`${rule.field} is not a table of this tool`]
+  }
+
+  return [
+    ...(value.writers
+      ? rule.roles
+          .filter((role) => value.writers!.includes(role))
+          .map((role) => `${role} already writes every field`)
+      : ["Column writers need the tool to name its writers"]),
+    ...rule.columns.flatMap((key) => {
+      const column = table.columns.find((each) => each.key === key)
+
+      return column && isWritten(column)
+        ? []
+        : [`${key} is not a column of ${rule.field} the form writes`]
+    }),
+  ]
+}
+
+// A told pick names people, so it lists them.
+function tellsPickedProblems(fields: FieldOutput[]): string[] {
+  return fields.flatMap((field) =>
+    field.type === "table"
+      ? field.columns.flatMap((column) =>
+          column.type === "select" &&
+          column.tellsPicked &&
+          !column.optionsFromPeople
+            ? [`${field.key}.${column.key} tells its pick but lists no people`]
+            : []
+        )
+      : []
+  )
+}
 
 // Each signature signed in turn is a signature field of the tool, named once,
 // and the approving one is among them. Signing in turn after a submit needs

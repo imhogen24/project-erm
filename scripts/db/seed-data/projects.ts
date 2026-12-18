@@ -1111,6 +1111,21 @@ const scopeAssessmentSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose PM signed D6.7 once the LD marked both tickets
+// Done, which locked it: D6.6 locked with the sheet's three changes.
+export const REVISION_TICKETS_SIGNED_PROJECT = `${DEV_PROJECT}D6.7 Signed (Tier 1)`
+
+const revisionTicketsSigned = tier1Stage(
+  REVISION_TICKETS_SIGNED_PROJECT,
+  "active",
+  "2026-12-18T10:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const revisionLogSigned = tier1Stage(
   REVISION_LOG_SIGNED_PROJECT,
   "active",
@@ -1248,6 +1263,7 @@ export const projects: readonly SeedProject[] = [
   feedbackSigned,
   revisionLogSigned,
   scopeAssessmentSubmitted,
+  revisionTicketsSigned,
 ]
 
 export function seedProjectNamed(name: string) {

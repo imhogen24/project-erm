@@ -53,6 +53,7 @@ import {
   FEEDBACK_SIGNED_PROJECT,
   REVISION_LOG_SIGNED_PROJECT,
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+  REVISION_TICKETS_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -871,6 +872,18 @@ export const previews: Preview[] = [
     loginAs: "LE",
     path: (id) => `/projects/${id}/tools/D6.6`,
     expect: `On ${SCOPE_ASSESSMENT_SUBMITTED_PROJECT}, the PM submitted D6.6 with the sheet's three changes, one Change Order Required. The LE reads it and signs, which locks it and fills in the Date, or sends it back to the PM with a reason. The AE, LD and CR read it; the client never sees it. The PDF shows the metadata with the totals, the table, the 3.0 and 4.0 answers and the signature.`,
+  },
+  {
+    screen: "D6.7 Engineering Revision Tickets, as the PM (RDP-288)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.7`,
+    expect: `On ${testProjectName("Tier_1", "D6.7")}, where D6.6 is locked, D6.7 sits after it in the Client feedback folder as "D6.7 · Round 1". 1.0 shows the PM, the day it was started, the round's D6.6 to open, the project and client, and Total Allocated Hours. 2.0 starts on one Pending ticket per D6.6 change marked Execute Revision or Execute Scope Reduction, numbered REV-01, REV-02, with the change and D6.6's hours. Pick Fiifi Acquah as an Assigned Engineer and save: he is told in the app which ticket is his. Removing a ticket asks first and renumbers the rest. Sign and Submit while a ticket is not Done: it is refused, naming the ticket.`,
+  },
+  {
+    screen: "D6.7 Engineering Revision Tickets, as the LD (RDP-288)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.7`,
+    expect: `On ${testProjectName("Tier_1", "D6.7")}, once the PM has saved D6.7, the LD sees the tickets with only Status to change: every other cell reads as set, there is no Add row, no Remove and no Submit. Set each ticket to In Progress, then Done; it saves by itself. On ${REVISION_TICKETS_SIGNED_PROJECT}, the PM signed D6.7 with both tickets Done and both 3.0 answers Yes, which locked it. The LE, AE and CR read it; the client never sees it. The PDF shows the metadata with the total hours, the tickets, the 3.0 answers and the signature.`,
   },
   {
     screen: "D6.4 Client Feedback Form, as the client (RDP-285)",

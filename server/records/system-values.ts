@@ -102,6 +102,8 @@ import { REVISION_LOG } from "@/lib/revision-log"
 import { revisionLogValues } from "@/server/review/revision-log"
 import { SCOPE_ASSESSMENT } from "@/lib/scope-assessment"
 import { scopeAssessmentValues } from "@/server/review/scope-assessment"
+import { REVISION_TICKETS } from "@/lib/revision-tickets"
+import { revisionTicketsValues } from "@/server/review/revision-tickets"
 
 // The record a tool's system values are worked out for. A tool with no record
 // yet is "notStarted".
@@ -414,6 +416,10 @@ async function workedOut(
 
     case SCOPE_ASSESSMENT: {
       return await scopeAssessmentValues(database, projectId, payload)
+    }
+
+    case REVISION_TICKETS: {
+      return await revisionTicketsValues(database, projectId, record)
     }
 
     case CLIENT_FEEDBACK: {

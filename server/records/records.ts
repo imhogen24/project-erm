@@ -74,6 +74,8 @@ import { applySendBack } from "./send-back"
 import { answersSendBack } from "@/lib/send-back"
 import { fillText, placeholdersIn } from "@/lib/placeholders"
 import { submittedValues } from "./submitted-values"
+import { columnsWrittenBy, withWrittenColumns } from "./column-writers"
+import { tellPicked } from "./picked"
 import { decisionValues, heldDecision, withoutDecision } from "./decision"
 import { heldIssued, issuedValues } from "./issued"
 import { datedKeys, datedOnSave } from "./dated-on-save"
@@ -304,6 +306,8 @@ export async function createRecordIn(
     },
     [stateChange(null, "draft"), ...payloadChanges({}, record!.payload)]
   )
+
+  await tellPicked(transaction, actor, record!, undefined, record!.payload)
 
   return record!
 }
@@ -897,6 +901,8 @@ async function writeDraft(
 
   await writeAudit(transaction, entry, payloadChanges(before, next))
 
+  await tellPicked(transaction, actor, current, current.payload, payload)
+
   if (edited && !keeps) {
     await writeAudit(
       transaction,
@@ -983,6 +989,12 @@ export async function saveDraft(
     }
   }
 
+  const columnWriter = await columnWriterOf(database, actor, input)
+
+  if (columnWriter) {
+    return saveColumns(database, actor, input, columnWriter)
+  }
+
   await assertMay(database, actor, input.projectId, input.toolId, "write")
 
   const expected = input.expectedUpdatedAt
@@ -1048,6 +1060,101 @@ export async function saveDraft(
     }
 
     return writeDraft(transaction, actor, current, values)
+  })
+}
+
+// The tool's column writers when the person is one, such as D6.7's LD.
+async function columnWriterOf(
+  database: Pick<Database, "select">,
+  actor: string,
+  input: Pick<DraftSave, "projectId" | "toolId">
+) {
+  if (actor === systemActor || !tools.getTool(input.toolId)?.columnWriters) {
+    return undefined
+  }
+
+  return columnsWrittenBy(
+    input.toolId,
+    await rolesOn(database, actor, input.projectId)
+  )
+}
+
+// Saves a column writer's changes to the columns they keep, such as the
+// LD's ticket statuses on D6.7: only on a draft a writer started, and
+// nothing else on it changes (column-writers.ts). Refused with
+// StaleRecordError, as a writer's save is, when the record changed since
+// the screen opened.
+async function saveColumns(
+  database: Database,
+  actor: string,
+  input: DraftSave,
+  rule: NonNullable<ToolDefinition["columnWriters"]>
+): Promise<ToolRecord> {
+  if (await haltedFor(database, input.projectId, input.toolId)) {
+    throw new PermissionDeniedError(
+      `Work is halted on this project, so ${input.toolId} cannot be changed`
+    )
+  }
+
+  const existing = await liveRecord(database, input)
+  const expected = input.expectedUpdatedAt
+
+  if (!existing) {
+    throw new PermissionDeniedError(
+      `${input.toolId} must be started by its writers first`
+    )
+  }
+
+  if (!expected) {
+    throw await staleError(database, actor, existing)
+  }
+
+  const sent = assertValid(input.toolId, input.values, { forSubmit: false })
+
+  return database.transaction(async (transaction) => {
+    await assertProjectActive(transaction, existing.projectId)
+
+    const current = await lockRecord(transaction, existing.id)
+
+    if (current.updatedAt.getTime() !== expected.getTime()) {
+      throw await staleError(transaction, actor, current)
+    }
+
+    if (current.state !== "draft") {
+      throw new RecordNotEditableError(
+        `A ${current.state} record cannot be edited`
+      )
+    }
+
+    const payload = withWrittenColumns(
+      current.toolId,
+      rule,
+      current.payload,
+      sent
+    )
+
+    if (payload === current.payload) {
+      return current
+    }
+
+    const [updated] = await transaction
+      .update(toolRecords)
+      .set({ payload, updatedAt: nextUpdatedAt(current) })
+      .where(eq(toolRecords.id, current.id))
+      .returning(columns)
+
+    await writeAudit(
+      transaction,
+      {
+        recordId: current.id,
+        projectId: current.projectId,
+        actor,
+        action: "updated",
+      },
+      payloadChanges(current.payload, payload)
+    )
+
+    return updated!
   })
 }
 

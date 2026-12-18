@@ -189,6 +189,7 @@ import {
   FEEDBACK_SIGNED_PROJECT,
   REVISION_LOG_SIGNED_PROJECT,
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+  REVISION_TICKETS_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2935,6 +2936,7 @@ const lateDesignProjects = [
     "D6.4",
     "D6.5",
     "D6.6",
+    "D6.7",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2955,6 +2957,7 @@ const lateDesignProjects = [
   FEEDBACK_SIGNED_PROJECT,
   REVISION_LOG_SIGNED_PROJECT,
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+  REVISION_TICKETS_SIGNED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4433,6 +4436,43 @@ function stageD66() {
   })
 }
 
+// D6.6 as the LE signed it the day after the PM submitted it, which locked
+// it.
+function stageD66Signed() {
+  return {
+    ...stageD66(),
+    leSignature: { signedBy: "role:LE", signedAt: "2027-05-01T10:00:00.000Z" },
+  }
+}
+
+// D6.7 as the PM signed it once the LD marked both tickets Done: one per
+// change D6.6 marked for execution, with D6.6's hours.
+function stageD67() {
+  return payloadOf({
+    tickets: [
+      {
+        change: "Abort the mobile application part of the project brief",
+        engineer: "Fiifi Acquah",
+        cadTool: "Other",
+        task: "Remove all mobile UI/UX and API tasks from the engineering backlog.",
+        hours: -40,
+        status: "Done",
+      },
+      {
+        change: "Change control panel color to safety yellow",
+        engineer: "Nii Lamptey",
+        cadTool: "AutoCAD",
+        task: "Update BOM color spec to Safety Yellow (RAL 1028).",
+        hours: 0.5,
+        status: "Done",
+      },
+    ],
+    allDone: "Yes",
+    filesSaved: "Yes",
+    pmSignature: { signedBy: "role:PM", signedAt: "2027-05-08T10:00:00.000Z" },
+  })
+}
+
 // D6.4 as the client signed it two days after D6.3 locked: the
 // sheet's sample request and a second, lower one.
 function stageD64() {
@@ -4651,7 +4691,8 @@ function designLocked(name: string) {
     name === MINUTES_SIGNED_PROJECT ||
     name === FEEDBACK_SIGNED_PROJECT ||
     name === REVISION_LOG_SIGNED_PROJECT ||
-    name === SCOPE_ASSESSMENT_SUBMITTED_PROJECT
+    name === SCOPE_ASSESSMENT_SUBMITTED_PROJECT ||
+    name === REVISION_TICKETS_SIGNED_PROJECT
   ) {
     return designStages.length
   }
@@ -4694,6 +4735,7 @@ function designLocked(name: string) {
     "D6.4",
     "D6.5",
     "D6.6",
+    "D6.7",
   ]
 
   const at = tested.findIndex(
@@ -5442,6 +5484,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5533,6 +5577,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5565,6 +5611,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5595,6 +5643,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5623,6 +5673,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5649,6 +5701,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5682,6 +5736,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5704,6 +5760,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5724,6 +5782,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5742,6 +5802,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5758,6 +5820,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5772,6 +5836,8 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_LOG_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.6"),
         SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5789,6 +5855,29 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 134,
               payload: stageD66(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "D6.7"),
+        REVISION_TICKETS_SIGNED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "D6.6",
+              state: "locked",
+              day: 135,
+              payload: stageD66Signed(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === REVISION_TICKETS_SIGNED_PROJECT
+        ? [
+            {
+              toolId: "D6.7",
+              state: "locked",
+              day: 140,
+              payload: stageD67(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6854,6 +6943,10 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [
     SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
     tier1Records(SCOPE_ASSESSMENT_SUBMITTED_PROJECT),
+  ],
+  [
+    REVISION_TICKETS_SIGNED_PROJECT,
+    tier1Records(REVISION_TICKETS_SIGNED_PROJECT),
   ],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],

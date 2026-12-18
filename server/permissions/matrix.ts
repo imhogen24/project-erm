@@ -305,6 +305,7 @@ export const permissionMatrix = {
   // The PM signs and submits D6.5, which locks it; the client never sees it.
   "D6.5": { PM: "RW", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
   "D6.6": { PM: "RW", LE: "RA", AE: "RO", LD: "RO", CR: "RO" },
+  "D6.7": { PM: "RW", LE: "RO", AE: "RO", LD: "RW", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

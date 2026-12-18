@@ -4,6 +4,12 @@ import { migrate } from "drizzle-orm/node-postgres/migrator"
 
 import { createDatabase } from "./db"
 import { migrationsSchema, migrationsTable } from "./db/migration-history"
+import {
+  databaseNameOf,
+  maintenanceUrl,
+  testWorkers,
+  workerDatabaseUrl,
+} from "./db/test-workers"
 import { createLocalWebsiteTables } from "./db/website/local"
 
 export default async function setup() {
@@ -38,4 +44,22 @@ export default async function setup() {
   await createLocalWebsiteTables(database)
 
   await database.pool.end()
+
+  // One copy of the migrated test database per worker, made fresh each run
+  // from the test database as a template.
+  const server = createDatabase(maintenanceUrl(url))
+  const template = databaseNameOf(url)
+
+  try {
+    for (let worker = 1; worker <= testWorkers; worker += 1) {
+      const name = databaseNameOf(workerDatabaseUrl(url, worker))
+
+      await server.pool.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+      await server.pool.query(
+        `CREATE DATABASE "${name}" TEMPLATE "${template}"`
+      )
+    }
+  } finally {
+    await server.pool.end()
+  }
 }

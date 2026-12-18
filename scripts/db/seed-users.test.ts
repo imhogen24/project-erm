@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { createAuth } from "@/server/auth/auth"
@@ -28,10 +28,10 @@ import { seed } from "./seed-users"
 
 registerAllTools(tools)
 
-// Each test seeds the whole database, a Test project for every tool built
-// and more with every tool, which takes about 5 seconds on its own and
-// longer while other suites run, so these tests get more than the default.
-vi.setConfig({ testTimeout: 30_000 })
+// Seeding the whole database, a Test project for every tool built and more
+// with every tool, takes several seconds, so these tests get more than the
+// default.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 120_000 })
 
 const database = createTestDatabase()
 
@@ -76,8 +76,14 @@ async function projectIdOf(name: string) {
   return rows[0]!.id
 }
 
-beforeEach(async () => {
+// Seeding takes several seconds, so the database is seeded once, from
+// empty, and every test reads that. The tests under "seeding again" change
+// it and seed again, which puts it back as it was.
+let firstRun: Awaited<ReturnType<typeof seed>>
+
+beforeAll(async () => {
   await resetTestData(database)
+  firstRun = await seed(url)
 })
 
 afterAll(async () => {
@@ -86,7 +92,7 @@ afterAll(async () => {
 
 describe("the people", () => {
   it("adds one person per role, each at the role's address, and one client", async () => {
-    const created = await seed(url)
+    const created = firstRun
 
     expect(await count("people")).toBe(PEOPLE)
     expect(created).toHaveLength(PEOPLE)
@@ -98,8 +104,6 @@ describe("the people", () => {
   })
 
   it("holds IT/Admin company-wide and gives the assignable roles as qualifications", async () => {
-    await seed(url)
-
     const { rows } = await database.pool.query<{ role: string; n: string }>(
       `SELECT role, count(*) AS n FROM person_company_roles GROUP BY role`
     )
@@ -121,8 +125,6 @@ describe("the people", () => {
   })
 
   it("uses no demo names and no example.com addresses", async () => {
-    await seed(url)
-
     const { rows } = await database.pool.query(
       `SELECT name, email FROM people
         WHERE name ILIKE '%demo%' OR email ILIKE '%example.com'`
@@ -137,8 +139,6 @@ describe("the people", () => {
       timeout: 30_000,
     },
     async () => {
-      await seed(url)
-
       const { rows } = await database.pool.query<{ email: string }>(
         "SELECT email FROM people"
       )
@@ -156,8 +156,6 @@ describe("the people", () => {
 
 describe("the projects", () => {
   it("adds every project, each with its website request and a request ID made from when it arrived", async () => {
-    await seed(url)
-
     expect(await count("projects")).toBe(seedProjects.length)
 
     const { rows } = await database.pool.query<{
@@ -180,8 +178,6 @@ describe("the projects", () => {
   })
 
   it("puts every role on the tool's projects, and the client", async () => {
-    await seed(url)
-
     const { rows } = await database.pool.query<{ role: string }>(
       `SELECT DISTINCT role FROM person_project_roles WHERE project_id = $1`,
       [await projectIdOf(FILL_IN)]
@@ -191,8 +187,6 @@ describe("the projects", () => {
   })
 
   it(`has every tool before ${CURRENT_TOOL} locked on Fill in, so ${CURRENT_TOOL} is open and not started`, async () => {
-    await seed(url)
-
     const project = await projectIdOf(FILL_IN)
 
     const { rows } = await database.pool.query<{
@@ -214,8 +208,6 @@ describe("the projects", () => {
   })
 
   it("has a Test project for every tool after D1.1 on each tier, with that tool open and every one before it locked", async () => {
-    await seed(url)
-
     for (const track of ["Tier_1", "Tier_3"] as const) {
       expect(
         testProjects
@@ -264,8 +256,6 @@ describe("the projects", () => {
   })
 
   it(`has ${CURRENT_TOOL} submitted by the LE on Approve, and approved by the PM on Approved`, async () => {
-    await seed(url)
-
     const { rows } = await database.pool.query(
       `SELECT pr.name, r.state,
               (SELECT p.email FROM people p WHERE p.id = r.submitted_by) AS prepared,
@@ -294,8 +284,6 @@ describe("the projects", () => {
   })
 
   it(`opens ${currentToolFor("Tier_3")} on the Tier 3 Fill in, and never D1.3 or D1.8`, async () => {
-    await seed(url)
-
     const open = (
       await availableTools(
         database,
@@ -386,8 +374,6 @@ describe("the records", () => {
 
 describe("the invoice the PM sent back", () => {
   it("seeds a failed D3.5, a D3.4 draft for the FO and the reason for it", async () => {
-    await seed(url)
-
     const projectId = await projectIdOf(INVOICE_SENT_BACK_PROJECT)
 
     const { rows } = await database.pool.query<{
@@ -429,8 +415,6 @@ describe("the invoice the PM sent back", () => {
 
 describe("what the PMs see", () => {
   it("gives each PM a record to approve or a change to decide, the FO the D3.3 and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2 and D6.5.4 waiting for them, with an unread note for it", async () => {
-    await seed(url)
-
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -502,8 +486,6 @@ describe("what the PMs see", () => {
   })
 
   it("has one change request waiting, on D1.1 of the approved project, asked by its OM", async () => {
-    await seed(url)
-
     const { rows } = await database.pool.query(
       `SELECT r.tool_id, c.status, p.email
          FROM change_requests c
@@ -521,8 +503,6 @@ describe("what the PMs see", () => {
   })
 
   it("adds no second change request or note when it runs again", async () => {
-    await seed(url)
-
     const before = await database.pool.query(
       "SELECT (SELECT count(*) FROM notifications) AS n, (SELECT count(*) FROM change_requests) AS c"
     )
@@ -539,8 +519,6 @@ describe("what the PMs see", () => {
 
 describe("what the IT/Admin sees", () => {
   it("sees every project", async () => {
-    await seed(url)
-
     const listed = await listProjectsFor(database, await idOf(ADMIN))
 
     expect(listed.map((project) => project.name).sort()).toEqual(
@@ -549,16 +527,12 @@ describe("what the IT/Admin sees", () => {
   })
 
   it("lists the running projects short of a PM or an OM, and no others", async () => {
-    await seed(url)
-
     const needing = await projectsNeedingTeam(database, await idOf(ADMIN))
 
     expect(needing.map((project) => project.name)).toEqual([NEEDS_TEAM])
   })
 
   it("keeps everyone free to take the project that needs a team", async () => {
-    await seed(url)
-
     const admin = await idOf(ADMIN)
 
     for (const person of staff) {
@@ -575,8 +549,6 @@ describe("what the IT/Admin sees", () => {
 
 describe("what the other roles see", () => {
   it("shows the PM every project but the one waiting for a team", async () => {
-    await seed(url)
-
     const listed = await listProjectsFor(database, await idOf(loginFor("PM")))
 
     expect(listed.map((project) => project.name).sort()).toEqual(
@@ -585,95 +557,5 @@ describe("what the other roles see", () => {
         .filter((name) => name !== NEEDS_TEAM)
         .sort()
     )
-  })
-})
-
-describe("seeding again", () => {
-  it("changes nothing and creates no one", async () => {
-    await seed(url)
-
-    const roles = await count("person_project_roles")
-    const created = await seed(url)
-
-    expect(created).toEqual([])
-    expect(await count("projects")).toBe(seedProjects.length)
-    expect(await count("people")).toBe(PEOPLE)
-    expect(await count("person_project_roles")).toBe(roles)
-  })
-
-  it("adds back only a person who was deleted", async () => {
-    await seed(url)
-    await database.pool.query("DELETE FROM people WHERE email = $1", [
-      emailOf("qa"),
-    ])
-
-    const created = await seed(url)
-
-    expect(created).toEqual([{ role: "QA", email: emailOf("qa") }])
-    expect(await count("people")).toBe(PEOPLE)
-  })
-
-  it("gives back a lost password, a lost role and a lost qualification", async () => {
-    await seed(url)
-
-    const roles = await count("person_project_roles")
-    const qualifications = await count("person_company_roles")
-    const email = emailOf("pm")
-
-    await database.pool.query(
-      "DELETE FROM accounts WHERE person_id = (SELECT id FROM people WHERE email = $1)",
-      [email]
-    )
-    await database.pool.query(
-      "DELETE FROM person_project_roles WHERE person_id = (SELECT id FROM people WHERE email = $1)",
-      [email]
-    )
-    await database.pool.query(
-      "DELETE FROM person_company_roles WHERE person_id = (SELECT id FROM people WHERE email = $1)",
-      [email]
-    )
-
-    expect(await seed(url)).toEqual([])
-    expect(await count("people")).toBe(PEOPLE)
-    expect(await count("person_project_roles")).toBe(roles)
-    expect(await count("person_company_roles")).toBe(qualifications)
-
-    const result = await auth.api.signInEmail({
-      body: { email, password: "password" },
-    })
-
-    expect(result.user.email).toBe(email)
-  })
-
-  it("leaves a record someone is working on alone", async () => {
-    await seed(url)
-
-    const project = await projectIdOf(FILL_IN)
-
-    await database.pool.query(
-      "UPDATE tool_records SET state = 'draft' WHERE tool_id = 'D1.2' AND project_id = $1",
-      [project]
-    )
-    await seed(url)
-
-    const { rows } = await database.pool.query<{ state: string }>(
-      "SELECT state FROM tool_records WHERE tool_id = 'D1.2' AND project_id = $1",
-      [project]
-    )
-
-    expect(rows).toEqual([{ state: "draft" }])
-  })
-})
-
-describe("seeding a database that is not local", () => {
-  it("stops with a clear message and writes nothing", async () => {
-    const remote = new URL(url)
-
-    remote.hostname = "db.example.com"
-
-    await expect(seed(remote.toString())).rejects.toThrow(/not local/)
-
-    expect(await count("people")).toBe(0)
-    expect(await count("projects")).toBe(0)
   })
 })

@@ -65,15 +65,17 @@ jobs:
       - run: bun run test
 
   # The browser tests run on pull requests only: main gets the same code the
-  # pull request already passed. They are split across four machines, each
+  # pull request already passed. They are split across twelve machines, each
   # with its own database, so the groups cannot touch each other's data.
+  # Twelve, with the five other jobs, stays inside the 20 jobs GitHub runs at
+  # once for a free account.
   e2e:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     services:
       postgres:
         image: postgres:17
@@ -106,7 +108,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install chromium
-      - run: bun run test:e2e --shard=${{ matrix.shard }}/4
+      - run: bun run test:e2e --shard=${{ matrix.shard }}/12
 
   # The one browser test that needs a production build, kept apart so the
   # other groups do not wait for the build.

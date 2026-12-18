@@ -331,6 +331,7 @@ export const permissionMatrix = {
   // The HE prepares D6.10 and sends it; the client accepts and signs, or
   // asks for further revisions; the HE countersigns. The PM and CR read it.
   "D6.10": { Client: "RW", PM: "RO", HE: "RW", CR: "RO" },
+  "D6.11": { PM: "RA", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",
@@ -478,13 +479,15 @@ export const extraApprovers = new Map<string, readonly Role[]>([
 // signs and submits D2.3 (RA), the FO D2.4 and the HE D2.5, which locks it,
 // since nobody else approves it. The PM, as Head of Finance, writes D3.5
 // (RA), and its `writers` leaves the FO only reading it. The PM prepares and
-// signs D4.5 (RA), and its `writers` leaves the LE only reading it.
+// signs D4.5 (RA), and its `writers` leaves the LE only reading it. The PM
+// fills in, signs and submits D6.11 (RA), which locks it.
 export const extraWriters = new Map<string, readonly Role[]>([
   ["D2.3", ["PM"]],
   ["D2.4", ["FO"]],
   ["D2.5", ["HE"]],
   ["D3.5", ["PM"]],
   ["D4.5", ["PM"]],
+  ["D6.11", ["PM"]],
 ])
 
 // The roles that fill a tool in: those the matrix gives RW, and those named

@@ -59,6 +59,7 @@ import {
   REVISION_QA_SUBMITTED_PROJECT,
   ACCEPTANCE_SENT_PROJECT,
   ACCEPTANCE_REVISIONS_PROJECT,
+  PHASE_CLOSED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -921,6 +922,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D6.9`,
     expect: `On ${REVISION_QA_SUBMITTED_PROJECT}, the LD submitted D6.9 with every check Pass and Yes; the bell says it waits for you. Read it without editing and press Sign on Head of Engineering Signature: Date fills in and D6.9 reads Locked. Or Send back with a reason: it goes back to the LD as a draft. The LE, PM, AE, CR and client read D6.9 without editing and cannot sign; anyone else does not see it. The PDF shows the metadata, the checklist with Pass in green and Fail in red, the 3.0 answer and the HE's signature.`,
+  },
+  {
+    screen: "D6.11 Project Phase Closure Notice, as the PM (RDP-292)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.11`,
+    expect: `On ${testProjectName("Tier_1", "D6.11")}, the client accepted round 1's D6.10. D6.11 sits last in the Client feedback folder, once, with no round. 1.0 shows you as Project Manager, the project's name, Closure Date filling in when you sign, and Client Sign-off Ref with a preview of the accepted D6.10. 2.0 lists the sheet's three tasks, the first for the Lead Engineer, each starting Pending; Add row adds another. 3.0 asks for the fabrication start date, the shop floor budget in GHS and the handover answer; 4.0 for the closure answer and your signature. Sign and Submit with a task Pending: refused, naming the task; with a No: refused. With every task Done and both Yes, D6.11 locks, the Closure Date and Date fill in, and the LE, AE, LD and CR are told Workbook 6 is closed.`,
+  },
+  {
+    screen: "D6.11 Project Phase Closure Notice, as the LE (RDP-292)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D6.11`,
+    expect: `On ${PHASE_CLOSED_PROJECT}, the PM signed D6.11. The LE reads it, Locked: every task Done, fabrication starting 7 Jun 2027 on a GHS 85,000 budget, both answers Yes, signed 20 May 2027, with the Closure Date the same day. Every Workbook 6 tool is locked. The AE, LD and CR read it too; the client does not see it. The PDF shows every section.`,
   },
   {
     screen: "D6.10 Delivery & Acceptance Form, as the HE (RDP-291)",

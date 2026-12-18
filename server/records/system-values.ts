@@ -100,6 +100,8 @@ import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
 import { clientFeedbackValues } from "@/server/review/client-feedback"
 import { REVISION_LOG } from "@/lib/revision-log"
 import { revisionLogValues } from "@/server/review/revision-log"
+import { PHASE_CLOSURE } from "@/lib/phase-closure"
+import { phaseClosureValues } from "@/server/review/phase-closure"
 import { SCOPE_ASSESSMENT } from "@/lib/scope-assessment"
 import { scopeAssessmentValues } from "@/server/review/scope-assessment"
 import { REVISION_TICKETS } from "@/lib/revision-tickets"
@@ -414,6 +416,10 @@ async function workedOut(
 
     case PRESENTATION_NOTES: {
       return presentationNotesValues(payload)
+    }
+
+    case PHASE_CLOSURE: {
+      return await phaseClosureValues(database, projectId, payload)
     }
 
     case REVISION_LOG: {

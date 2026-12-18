@@ -4,6 +4,7 @@ import path from "node:path"
 import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 import { revisedFiles } from "@/lib/revised-tdp"
 import { revisionChecks } from "@/lib/revision-qa"
+import { closingTasks } from "@/lib/phase-closure"
 import { declarationTerms, termKeys } from "@/lib/acceptance-form"
 import { MEETING_WHEN, presentationScriptFor } from "@/lib/presentation-invite"
 import { fillText } from "@/lib/placeholders"
@@ -198,6 +199,7 @@ import {
   REVISION_QA_SUBMITTED_PROJECT,
   ACCEPTANCE_SENT_PROJECT,
   ACCEPTANCE_REVISIONS_PROJECT,
+  PHASE_CLOSED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2948,6 +2950,7 @@ const lateDesignProjects = [
     "D6.8",
     "D6.9",
     "D6.10",
+    "D6.11",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2974,6 +2977,7 @@ const lateDesignProjects = [
   REVISION_QA_SUBMITTED_PROJECT,
   ACCEPTANCE_SENT_PROJECT,
   ACCEPTANCE_REVISIONS_PROJECT,
+  PHASE_CLOSED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4575,6 +4579,36 @@ function stageD610Revisions() {
   })
 }
 
+// Round 1's D6.10 as the client accepted it and the HE countersigned it,
+// saved in the vault: the CAD lock.
+function stageD610Accepted() {
+  return payloadOf({
+    ...stageD610Sent(),
+    decision: "Accept and sign",
+    clientSignature: {
+      signedBy: "role:Client",
+      signedAt: "2027-05-18T12:00:00.000Z",
+    },
+    clientSignedDate: "2027-05-18",
+    vaultSaved: "Yes",
+    heSignature: { signedBy: "role:HE", signedAt: "2027-05-19T09:00:00.000Z" },
+    heSignedDate: "2027-05-19",
+  })
+}
+
+// D6.11 as the PM signed it the day after D6.10 locked: every task Done,
+// the fabrication start and budget set, and both answers Yes.
+function stageD611() {
+  return payloadOf({
+    tasks: closingTasks.map((row) => ({ ...row, status: "Done" })),
+    fabricationStart: "2027-06-07",
+    shopFloorBudget: 85000,
+    handedOver: "Yes",
+    phaseClosed: "Yes",
+    pmSignature: { signedBy: "role:PM", signedAt: "2027-05-20T00:30:00.000Z" },
+  })
+}
+
 // D6.4 as the client signed it two days after D6.3 locked: the
 // sheet's sample request and a second, lower one.
 function stageD64() {
@@ -4799,7 +4833,8 @@ function designLocked(name: string) {
     name === REVISION_QA_SENT_BACK_PROJECT ||
     name === REVISION_QA_SUBMITTED_PROJECT ||
     name === ACCEPTANCE_SENT_PROJECT ||
-    name === ACCEPTANCE_REVISIONS_PROJECT
+    name === ACCEPTANCE_REVISIONS_PROJECT ||
+    name === PHASE_CLOSED_PROJECT
   ) {
     return designStages.length
   }
@@ -4846,6 +4881,7 @@ function designLocked(name: string) {
     "D6.8",
     "D6.9",
     "D6.10",
+    "D6.11",
   ]
 
   const at = tested.findIndex(
@@ -5604,6 +5640,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5705,6 +5743,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5747,6 +5787,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5787,6 +5829,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5825,6 +5869,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5861,6 +5907,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5904,6 +5952,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5936,6 +5986,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5966,6 +6018,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5994,6 +6048,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6020,6 +6076,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6044,6 +6102,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6075,6 +6135,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6095,6 +6157,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6112,6 +6176,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6152,6 +6218,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.10"),
         ACCEPTANCE_SENT_PROJECT,
         ACCEPTANCE_REVISIONS_PROJECT,
+        testProjectName("Tier_1", "D6.11"),
+        PHASE_CLOSED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6179,6 +6247,28 @@ function teamRecords(name: string): SeedRecord[] {
               state: "locked",
               day: 150,
               payload: stageD610Revisions(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([testProjectName("Tier_1", "D6.11"), PHASE_CLOSED_PROJECT].includes(
+        name
+      )
+        ? [
+            {
+              toolId: "D6.10",
+              state: "locked",
+              day: 150,
+              payload: stageD610Accepted(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === PHASE_CLOSED_PROJECT
+        ? [
+            {
+              toolId: "D6.11",
+              state: "locked",
+              day: 151,
+              payload: stageD611(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -7254,6 +7344,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [REVISION_QA_SUBMITTED_PROJECT, tier1Records(REVISION_QA_SUBMITTED_PROJECT)],
   [ACCEPTANCE_SENT_PROJECT, tier1Records(ACCEPTANCE_SENT_PROJECT)],
   [ACCEPTANCE_REVISIONS_PROJECT, tier1Records(ACCEPTANCE_REVISIONS_PROJECT)],
+  [PHASE_CLOSED_PROJECT, tier1Records(PHASE_CLOSED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

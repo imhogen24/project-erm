@@ -1088,6 +1088,20 @@ const table = z
       })
     }
 
+    // The client's table leaves internal fixed rows out, so a rule that
+    // names a fixed row by its place would point at the wrong one.
+    if (
+      value.internalRows &&
+      (value.setOnSign || value.setOnLock || value.notNeeded || value.pickOne)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["internalRows"],
+        message:
+          "A table with internal rows names no fixed row by its place (setOnSign, setOnLock, notNeeded, pickOne)",
+      })
+    }
+
     if (value.onlyFixedRows && !value.fixedRows) {
       context.addIssue({
         code: "custom",

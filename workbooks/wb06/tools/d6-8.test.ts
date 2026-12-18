@@ -416,6 +416,29 @@ describe("D6.8 revised technical data package", () => {
     ).toThrow("nope is not a column of this table")
   })
 
+  it("refuses internal rows on a table that names a fixed row by its place", () => {
+    expect(() =>
+      defineTool({
+        id: "X1",
+        name: "Example",
+        workbook: "wb06",
+        fields: [
+          {
+            key: "rows",
+            label: "Rows",
+            type: "table",
+            fixedRows: [{ note: "Secret" }, { note: "Open" }],
+            internalRows: { column: "note", is: ["Secret"] },
+            notNeeded: [
+              { row: 1, when: { tool: "D6.1", field: "sentTo", is: "x" } },
+            ],
+            columns: [{ key: "note", label: "Note", type: "text" }],
+          },
+        ],
+      })
+    ).toThrow("names no fixed row by its place")
+  })
+
   it("prints every section in the PDF", async () => {
     const record = await save(await filled())
 

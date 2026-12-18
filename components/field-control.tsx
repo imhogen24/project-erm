@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { shownDay } from "@/lib/shown-day"
 import { firstWordOf } from "@/lib/emphasis"
 import { initialsOf } from "@/lib/initials"
 import type { Column, Field, FieldValue } from "@/lib/tool-definition"
@@ -173,7 +174,7 @@ export function FieldControl({
         readOnly
         // Nothing to type, so not a tab stop; its label still names it.
         tabIndex={-1}
-        value={text}
+        value={cell.type === "date" ? shownDay(text) : text}
         placeholder={placeholder ?? "-"}
         className={`${controlClass} system-input ${inputClassName}`}
       />
@@ -327,11 +328,11 @@ export function FieldControl({
     case "currency":
     case "percentage":
       return (
-        <div className="relative">
+        <div className="unit-field relative">
           {cell.type === "currency" && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground"
+              className="unit-mark pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground"
             >
               GHS
             </span>
@@ -348,7 +349,7 @@ export function FieldControl({
           {cell.type === "percentage" && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
+              className="unit-mark pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground"
             >
               %
             </span>

@@ -174,13 +174,46 @@ class Route {
   }
 
   // A repeating tool waits for the other repeating tools of its own cycle.
-  // Anything else waits for cycle 1, so WB04 opens on the first payment.
+  // Anything else waits for the live round of rounds with no fixed count,
+  // so D6.11 waits for the D6.10 of the round the client did not send back,
+  // and for cycle 1 otherwise, so WB04 opens on the first payment.
   private cycleFor(
     waiting: ToolRule | undefined,
     toolId: string,
     cycle: number
   ) {
-    return waiting?.repeats && this.repeats(toolId) ? cycle : 1
+    if (!this.repeats(toolId)) {
+      return 1
+    }
+
+    return waiting?.repeats ? cycle : (this.liveRound(toolId) ?? 1)
+  }
+
+  // In rounds with no fixed count, the first round whose `again` does not
+  // hold: the round still running, or the one that ended the rounds.
+  private liveRound(toolId: string): number | undefined {
+    const cycles = this.maps.find((map) =>
+      map.tools.some((rule) => rule.tool === toolId && rule.repeats)
+    )?.cycles
+
+    if (!cycles || !("openEnded" in cycles)) {
+      return undefined
+    }
+
+    const { again } = cycles
+    let round = 1
+
+    while (again) {
+      const record = this.locked(again.tool, round)
+
+      if (!record || !isOneOf(again.oneOf, record.payload[again.field])) {
+        break
+      }
+
+      round += 1
+    }
+
+    return round
   }
 
   private named(toolId: string, cycle: number) {

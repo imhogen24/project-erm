@@ -19,6 +19,8 @@ import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
 import { presentationOnSubmit } from "@/server/review/presentation-digest"
 import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
 import { clientFeedbackOnSubmit } from "@/server/review/client-feedback"
+import { PHASE_CLOSURE } from "@/lib/phase-closure"
+import { phaseClosureOnSubmit } from "@/server/review/phase-closure"
 
 import type { FieldError } from "./validate"
 
@@ -41,6 +43,10 @@ export async function submittedValues(
 
     case CLIENT_FEEDBACK: {
       return clientFeedbackOnSubmit(transaction, record.projectId, record.cycle)
+    }
+
+    case PHASE_CLOSURE: {
+      return phaseClosureOnSubmit(transaction, record.projectId)
     }
 
     case PRESENTATION_INVITE: {

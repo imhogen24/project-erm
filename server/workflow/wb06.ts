@@ -1,4 +1,4 @@
-import { REQUEST_REVISIONS } from "@/lib/acceptance-form"
+import { ACCEPT, REQUEST_REVISIONS } from "@/lib/acceptance-form"
 
 import type { WorkbookMap } from "./map"
 
@@ -21,7 +21,9 @@ import type { WorkbookMap } from "./map"
 // (D6.9's `sendsBackTo`), and D6.9 reopens once D6.8 locks again; then
 // D6.10, the HE's acceptance form, once the round's D6.9 locks. A D6.10
 // locked with the client asking for further revisions starts the next
-// round at D6.1 (`again`); one the client signs ends the rounds.
+// round at D6.1 (`again`); one the client signs ends the rounds. D6.11,
+// the PM's closure notice, opens once, after the D6.10 of the round the
+// client accepted, and closes the workbook.
 export const wb06: WorkbookMap = {
   workbook: "wb06",
   opens: { after: { all: ["P6.2"] }, tracks: ["Tier_1"] },
@@ -93,6 +95,17 @@ export const wb06: WorkbookMap = {
       tool: "D6.10",
       after: { all: ["D6.9"] },
       repeats: true,
+      folder: "client-feedback",
+    },
+    {
+      tool: "D6.11",
+      after: { all: ["D6.10"] },
+      when: {
+        tool: "D6.10",
+        field: "decision",
+        oneOf: [ACCEPT],
+        note: "This tool opens once the client accepts the design on D6.10.",
+      },
       folder: "client-feedback",
     },
   ],

@@ -1153,6 +1153,34 @@
   color: transparent;
 }
 
+/* A currency or percentage on a read-only record: its input loses its
+   padding above, so its GHS or % sits beside the amount, not over it
+   (FieldControl's unit-field). */
+.page-sheet [data-final="true"] .unit-field:has(input:disabled) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.page-sheet [data-final="true"] .unit-field:has(input:disabled) .unit-mark {
+  position: static;
+  order: 0;
+}
+
+.page-sheet [data-final="true"] .unit-field:has(input:disabled) input {
+  order: 1;
+  width: auto;
+  flex: 1;
+}
+
+.page-sheet
+  [data-final="true"]
+  .unit-field:has(input:disabled)
+  .unit-mark:last-child {
+  order: 2;
+  flex: none;
+}
+
 /* A name with its first word in bold (FirstWordInput) on a read-only record:
    the bold copy is the only one drawn, as plain text that wraps in its cell,
    and the input under it stays for its label but takes no room. */

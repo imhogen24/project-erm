@@ -35,6 +35,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field"
+import { shownDay } from "@/lib/shown-day"
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
 import {
@@ -946,6 +947,8 @@ export function ToolForm({
               >
                 Open
               </a>
+            ) : field.type === "date" ? (
+              shownDay(shown)
             ) : (
               shown
             )}

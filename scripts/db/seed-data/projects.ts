@@ -1190,6 +1190,21 @@ const acceptanceSent = tier1Stage(
 // D6.10, which locked it: round 2's D6.1 is open for the PM.
 export const ACCEPTANCE_REVISIONS_PROJECT = `${DEV_PROJECT}D6.10 Round 2 (Tier 1)`
 
+// A Tier 1 project whose client accepted round 1's D6.10 and whose PM
+// signed D6.11, which locked it and closed Workbook 6.
+export const PHASE_CLOSED_PROJECT = `${DEV_PROJECT}D6.11 Signed (Tier 1)`
+
+const phaseClosed = tier1Stage(
+  PHASE_CLOSED_PROJECT,
+  "active",
+  "2026-12-19T15:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const acceptanceRevisions = tier1Stage(
   ACCEPTANCE_REVISIONS_PROJECT,
   "active",
@@ -1344,6 +1359,7 @@ export const projects: readonly SeedProject[] = [
   revisionQaSubmitted,
   acceptanceSent,
   acceptanceRevisions,
+  phaseClosed,
 ]
 
 export function seedProjectNamed(name: string) {

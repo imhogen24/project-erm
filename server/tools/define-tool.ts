@@ -58,12 +58,15 @@ const cellBase = {
   // project has a locked record of the `locked` tool, such as D2.10's
   // financial re-check, which only a negotiated contract (D2.9 locked)
   // needs; or this record's select `field` holds `is`, such as D2.11's
-  // signatures, given in the app only for Digital Signature. A table cell
-  // ignores it.
+  // signatures, given in the app only for Digital Signature; or, with
+  // `isNot`, while it holds anything but that option, such as D6.10's
+  // signatures, which a form the client sent back for revisions never asks
+  // for. A table cell ignores it.
   onlyWhen: z
     .union([
       z.strictObject({ locked: z.string().min(1) }),
       z.strictObject({ field: fieldKey, is: z.string().min(1) }),
+      z.strictObject({ field: fieldKey, isNot: z.string().min(1) }),
     ])
     .optional(),
   // Lays a section's fields out as a table: the fields with the same `row`
@@ -117,6 +120,19 @@ const signature = z.object({
   // A system-filled field that keeps when its signer first opened the
   // record once it was their turn to sign, such as D2.11's Date Viewed.
   viewedAs: fieldKey.optional(),
+  // Answers the record must hold before it is signed, each a select of the
+  // record holding an option, with what to say until then, such as D6.10's
+  // vault question answered Yes before the Head of Engineering countersigns.
+  signWhen: z
+    .array(
+      z.strictObject({
+        field: fieldKey,
+        is: z.string().min(1),
+        message: z.string().min(1),
+      })
+    )
+    .min(1)
+    .optional(),
 })
 
 // Where a select's people come from, read each time the record is shown:
@@ -2683,6 +2699,22 @@ const toolDefinition = z
       }
     }
 
+    for (const entry of value.fields) {
+      const needs = "signWhen" in entry ? (entry.signWhen ?? []) : []
+
+      for (const need of needs) {
+        const named = value.fields.find((each) => each.key === need.field)
+
+        if (named?.type !== "select" || !named.options.includes(need.is)) {
+          context.addIssue({
+            code: "custom",
+            path: ["fields"],
+            message: `${entry.key} is signed when ${need.field} holds "${need.is}", which is not one of its options`,
+          })
+        }
+      }
+    }
+
     const heard = announced?.when
 
     if (heard) {
@@ -3228,7 +3260,11 @@ function answerConditionProblems(fields: FieldOutput[]) {
 
   return fields.flatMap((entry) => [
     ...(entry.onlyWhen && "field" in entry.onlyWhen
-      ? answers(entry.onlyWhen.field, entry.onlyWhen.is, entry.key)
+      ? answers(
+          entry.onlyWhen.field,
+          "is" in entry.onlyWhen ? entry.onlyWhen.is : entry.onlyWhen.isNot,
+          entry.key
+        )
       : []),
     ...(entry.type === "table" && entry.readOnlyWhen
       ? answers(entry.readOnlyWhen.field, entry.readOnlyWhen.is, entry.key)

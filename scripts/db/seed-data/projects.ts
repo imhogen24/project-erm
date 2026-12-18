@@ -1171,6 +1171,36 @@ const revisionQaSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose HE sent D6.10 to the client: it waits for the
+// client to accept and sign, or to ask for further revisions.
+export const ACCEPTANCE_SENT_PROJECT = `${DEV_PROJECT}D6.10 Sent (Tier 1)`
+
+const acceptanceSent = tier1Stage(
+  ACCEPTANCE_SENT_PROJECT,
+  "active",
+  "2026-12-19T13:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// A Tier 1 project whose client asked for further revisions on round 1's
+// D6.10, which locked it: round 2's D6.1 is open for the PM.
+export const ACCEPTANCE_REVISIONS_PROJECT = `${DEV_PROJECT}D6.10 Round 2 (Tier 1)`
+
+const acceptanceRevisions = tier1Stage(
+  ACCEPTANCE_REVISIONS_PROJECT,
+  "active",
+  "2026-12-19T14:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const revisionLogSigned = tier1Stage(
   REVISION_LOG_SIGNED_PROJECT,
   "active",
@@ -1312,6 +1342,8 @@ export const projects: readonly SeedProject[] = [
   revisedTdpSigned,
   revisionQaSentBack,
   revisionQaSubmitted,
+  acceptanceSent,
+  acceptanceRevisions,
 ]
 
 export function seedProjectNamed(name: string) {

@@ -4,6 +4,7 @@ import path from "node:path"
 import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 import { revisedFiles } from "@/lib/revised-tdp"
 import { revisionChecks } from "@/lib/revision-qa"
+import { declarationTerms, termKeys } from "@/lib/acceptance-form"
 import { MEETING_WHEN, presentationScriptFor } from "@/lib/presentation-invite"
 import { fillText } from "@/lib/placeholders"
 import { closureAssignee, closureTasks } from "@/lib/presentation-notes"
@@ -195,6 +196,8 @@ import {
   REVISED_TDP_SIGNED_PROJECT,
   REVISION_QA_SENT_BACK_PROJECT,
   REVISION_QA_SUBMITTED_PROJECT,
+  ACCEPTANCE_SENT_PROJECT,
+  ACCEPTANCE_REVISIONS_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2944,6 +2947,7 @@ const lateDesignProjects = [
     "D6.7",
     "D6.8",
     "D6.9",
+    "D6.10",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2968,6 +2972,8 @@ const lateDesignProjects = [
   REVISED_TDP_SIGNED_PROJECT,
   REVISION_QA_SENT_BACK_PROJECT,
   REVISION_QA_SUBMITTED_PROJECT,
+  ACCEPTANCE_SENT_PROJECT,
+  ACCEPTANCE_REVISIONS_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4537,6 +4543,38 @@ function stageD69(failed: number[] = []) {
   })
 }
 
+// D6.9 as the HE signed it: every check Pass and Yes.
+function stageD69Signed() {
+  return payloadOf({
+    ...stageD69(),
+    heSignature: { signedBy: "role:HE", signedAt: "2027-05-17T10:00:00.000Z" },
+  })
+}
+
+// D6.10 as the HE sent it to the client: the client's contact as the
+// signatory and the sheet's terms on D6.8's v2.0.
+function stageD610Sent() {
+  const terms = declarationTerms("v2.0")
+
+  return payloadOf({
+    signatory: client.name,
+    ...Object.fromEntries(termKeys.map((key, index) => [key, terms[index]!])),
+    dateDispatched: "2027-05-18",
+    dispatchConfirmed: "2027-05-18T09:00:00.000Z",
+  })
+}
+
+// Round 1's D6.10 as the client sent it back: further revisions asked for,
+// with the reason, and no signatures.
+function stageD610Revisions() {
+  return payloadOf({
+    ...stageD610Sent(),
+    decision: "Request further revisions",
+    revisionReason:
+      "The hopper still clashes with the frame when the carriage is fully back.",
+  })
+}
+
 // D6.4 as the client signed it two days after D6.3 locked: the
 // sheet's sample request and a second, lower one.
 function stageD64() {
@@ -4759,7 +4797,9 @@ function designLocked(name: string) {
     name === REVISION_TICKETS_SIGNED_PROJECT ||
     name === REVISED_TDP_SIGNED_PROJECT ||
     name === REVISION_QA_SENT_BACK_PROJECT ||
-    name === REVISION_QA_SUBMITTED_PROJECT
+    name === REVISION_QA_SUBMITTED_PROJECT ||
+    name === ACCEPTANCE_SENT_PROJECT ||
+    name === ACCEPTANCE_REVISIONS_PROJECT
   ) {
     return designStages.length
   }
@@ -4805,6 +4845,7 @@ function designLocked(name: string) {
     "D6.7",
     "D6.8",
     "D6.9",
+    "D6.10",
   ]
 
   const at = tested.findIndex(
@@ -5560,6 +5601,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5658,6 +5702,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5697,6 +5744,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5734,6 +5784,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5769,6 +5822,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5802,6 +5858,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5842,6 +5901,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5871,6 +5933,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5898,6 +5963,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5923,6 +5991,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5946,6 +6017,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5967,6 +6041,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5995,6 +6072,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6012,6 +6092,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SENT_BACK_PROJECT,
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6026,6 +6109,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISED_TDP_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.9"),
         REVISION_QA_SUBMITTED_PROJECT,
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6059,6 +6145,40 @@ function teamRecords(name: string): SeedRecord[] {
               state: "submitted",
               day: 147,
               payload: stageD69(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "D6.10"),
+        ACCEPTANCE_SENT_PROJECT,
+        ACCEPTANCE_REVISIONS_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "D6.9",
+              state: "locked",
+              day: 147,
+              payload: stageD69Signed(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === ACCEPTANCE_SENT_PROJECT
+        ? [
+            {
+              toolId: "D6.10",
+              state: "draft",
+              day: 149,
+              payload: stageD610Sent(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === ACCEPTANCE_REVISIONS_PROJECT
+        ? [
+            {
+              toolId: "D6.10",
+              state: "locked",
+              day: 150,
+              payload: stageD610Revisions(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -7132,6 +7252,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [REVISED_TDP_SIGNED_PROJECT, tier1Records(REVISED_TDP_SIGNED_PROJECT)],
   [REVISION_QA_SENT_BACK_PROJECT, tier1Records(REVISION_QA_SENT_BACK_PROJECT)],
   [REVISION_QA_SUBMITTED_PROJECT, tier1Records(REVISION_QA_SUBMITTED_PROJECT)],
+  [ACCEPTANCE_SENT_PROJECT, tier1Records(ACCEPTANCE_SENT_PROJECT)],
+  [ACCEPTANCE_REVISIONS_PROJECT, tier1Records(ACCEPTANCE_REVISIONS_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

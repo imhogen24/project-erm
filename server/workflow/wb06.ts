@@ -1,3 +1,5 @@
+import { REQUEST_REVISIONS } from "@/lib/acceptance-form"
+
 import type { WorkbookMap } from "./map"
 
 // Drafting and detailing opens once P6.2, Workbook 5's last tool, is
@@ -16,8 +18,10 @@ import type { WorkbookMap } from "./map"
 // the PM's revision tickets, once the round's D6.6 locks, D6.8, the
 // AE's revised package, once the round's D6.7 locks, and D6.9, the LD's QA
 // sign-off, once the round's D6.8 locks; a Fail there sends D6.8 back
-// (D6.9's `sendsBackTo`), and D6.9 reopens once D6.8 locks again. A later round
-// starts again at D6.1, once D6.10 asks for it (set when D6.10 is built).
+// (D6.9's `sendsBackTo`), and D6.9 reopens once D6.8 locks again; then
+// D6.10, the HE's acceptance form, once the round's D6.9 locks. A D6.10
+// locked with the client asking for further revisions starts the next
+// round at D6.1 (`again`); one the client signs ends the rounds.
 export const wb06: WorkbookMap = {
   workbook: "wb06",
   opens: { after: { all: ["P6.2"] }, tracks: ["Tier_1"] },
@@ -85,6 +89,20 @@ export const wb06: WorkbookMap = {
       repeats: true,
       folder: "client-feedback",
     },
+    {
+      tool: "D6.10",
+      after: { all: ["D6.9"] },
+      repeats: true,
+      folder: "client-feedback",
+    },
   ],
-  cycles: { openEnded: true, named: "Round" },
+  cycles: {
+    openEnded: true,
+    again: {
+      tool: "D6.10",
+      field: "decision",
+      oneOf: [REQUEST_REVISIONS],
+    },
+    named: "Round",
+  },
 }

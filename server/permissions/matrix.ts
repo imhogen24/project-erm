@@ -328,6 +328,9 @@ export const permissionMatrix = {
     HE: "RA",
     CR: "RO",
   },
+  // The HE prepares D6.10 and sends it; the client accepts and signs, or
+  // asks for further revisions; the HE countersigns. The PM and CR read it.
+  "D6.10": { Client: "RW", PM: "RO", HE: "RW", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

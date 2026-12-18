@@ -107,6 +107,8 @@ import { REVISED_TDP } from "@/lib/revised-tdp"
 import { REVISION_QA } from "@/lib/revision-qa"
 import { revisedTdpValues } from "@/server/review/revised-tdp"
 import { revisionQaValues } from "@/server/review/revision-qa"
+import { ACCEPTANCE_FORM } from "@/lib/acceptance-form"
+import { acceptanceFormValues } from "@/server/review/acceptance-form"
 import { revisionTicketsValues } from "@/server/review/revision-tickets"
 
 // The record a tool's system values are worked out for. A tool with no record
@@ -432,6 +434,10 @@ async function workedOut(
 
     case REVISION_QA: {
       return await revisionQaValues(database, projectId, record)
+    }
+
+    case ACCEPTANCE_FORM: {
+      return await acceptanceFormValues(database, projectId, record, cycle)
     }
 
     case CLIENT_FEEDBACK: {

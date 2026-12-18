@@ -1482,6 +1482,18 @@ export async function signField(
       )
     }
 
+    // The answers the signature waits for, such as D6.10's vault question
+    // answered Yes before the HE countersigns.
+    const unmet = (field.signWhen ?? []).filter(
+      (need) => current.payload[need.field] !== need.is
+    )
+
+    if (unmet.length > 0) {
+      throw new ValidationError(
+        unmet.map((need) => ({ field: need.field, message: need.message }))
+      )
+    }
+
     const payload = setBySigning(current.toolId, fieldKey, {
       ...current.payload,
       [fieldKey]: { signedBy: actor, signedAt: new Date().toISOString() },

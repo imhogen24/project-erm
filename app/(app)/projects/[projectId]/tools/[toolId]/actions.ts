@@ -25,6 +25,10 @@ import { sendTransmittedInvoice } from "@/server/payments/transmitted-invoice"
 import { sendPaymentReceipt } from "@/server/payments/payment-receipt"
 import { sendDeliveryTransmittal } from "@/server/review/delivery-transmittal"
 import {
+  requestFurtherRevisions,
+  sendAcceptanceForm,
+} from "@/server/review/acceptance-form"
+import {
   PresentationNotReadyError,
   sendPresentationInvite,
 } from "@/server/review/presentation-invite"
@@ -475,6 +479,79 @@ export async function sendDeliveryTransmittalAction(values: {
       throw error
     }
   })
+}
+
+// The HE's Send to client on D6.10: the acceptance form, which then waits
+// for the client's signature. What stops it comes back in words.
+export async function sendAcceptanceFormAction(values: {
+  recordId: string
+}): Promise<RecordResult> {
+  const parsed = recordInput.safeParse(values)
+
+  if (!parsed.success) {
+    return { status: "error", message: "Check the form and try again." }
+  }
+
+  const input = parsed.data
+
+  return attempt(async (actor) => {
+    try {
+      return done(
+        await sendAcceptanceForm(getDatabase(), actor, input.recordId)
+      )
+    } catch (error) {
+      if (error instanceof SendNotReadyError) {
+        return { status: "error", message: error.message }
+      }
+
+      throw error
+    }
+  })
+}
+
+const revisionsInput = z.object({
+  recordId: z.uuid(),
+  reason: z.string().max(4000),
+})
+
+// The client's Request further revisions on D6.10, with the reason, which
+// locks it and starts the next review round.
+export async function requestFurtherRevisionsAction(values: {
+  recordId: string
+  reason: string
+}): Promise<{ status: "done" } | { status: "error"; message: string }> {
+  const parsed = revisionsInput.safeParse(values)
+
+  if (!parsed.success) {
+    return { status: "error", message: "Check the reason and try again." }
+  }
+
+  const input = parsed.data
+
+  const result = await attempt(async (actor) =>
+    done(
+      await requestFurtherRevisions(
+        getDatabase(),
+        actor,
+        input.recordId,
+        input.reason
+      )
+    )
+  )
+
+  if (result.status === "done") {
+    return { status: "done" }
+  }
+
+  return {
+    status: "error",
+    message:
+      result.status === "invalid"
+        ? result.errors.map((error) => error.message).join(" ")
+        : result.status === "error"
+          ? result.message
+          : "Reload the page and try again.",
+  }
 }
 
 // The PM's Send invite on D6.2: the presentation's calendar invite to the

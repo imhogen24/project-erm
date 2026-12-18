@@ -1066,9 +1066,41 @@ const table = z
         needs: z.array(fieldKey).min(1).optional(),
       })
       .optional(),
+    // IMHOGEN's own rows: a row whose `column` holds one of `is`, such as
+    // D6.8's Native CAD Assembly (Internal Only), is never given to the
+    // client, from the server, the form or the PDF; a fixed row that names
+    // one is left out with its saved row. Staff see every row.
+    internalRows: z
+      .strictObject({
+        column: fieldKey,
+        is: z.array(z.string().min(1)).min(1),
+      })
+      .optional(),
   })
   .superRefine((value, context) => {
     const keys = value.columns.map((entry) => entry.key)
+
+    if (value.internalRows && !keys.includes(value.internalRows.column)) {
+      context.addIssue({
+        code: "custom",
+        path: ["internalRows", "column"],
+        message: `${value.internalRows.column} is not a column of this table`,
+      })
+    }
+
+    // The client's table leaves internal fixed rows out, so a rule that
+    // names a fixed row by its place would point at the wrong one.
+    if (
+      value.internalRows &&
+      (value.setOnSign || value.setOnLock || value.notNeeded || value.pickOne)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["internalRows"],
+        message:
+          "A table with internal rows names no fixed row by its place (setOnSign, setOnLock, notNeeded, pickOne)",
+      })
+    }
 
     if (value.onlyFixedRows && !value.fixedRows) {
       context.addIssue({

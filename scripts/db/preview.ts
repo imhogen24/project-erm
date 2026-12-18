@@ -54,6 +54,7 @@ import {
   REVISION_LOG_SIGNED_PROJECT,
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
   REVISION_TICKETS_SIGNED_PROJECT,
+  REVISED_TDP_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -884,6 +885,19 @@ export const previews: Preview[] = [
     loginAs: "LD",
     path: (id) => `/projects/${id}/tools/D6.7`,
     expect: `On ${testProjectName("Tier_1", "D6.7")}, once the PM has saved D6.7, the LD sees the tickets with only Status to change: every other cell reads as set, there is no Add row, no Remove and no Submit. Set each ticket to In Progress, then Done; it saves by itself. On ${REVISION_TICKETS_SIGNED_PROJECT}, the PM signed D6.7 with both tickets Done and both 3.0 answers Yes, which locked it. The LE, AE and CR read it; the client never sees it. The PDF shows the metadata with the total hours, the tickets, the 3.0 answers and the signature.`,
+  },
+  {
+    screen: "D6.8 Revised Technical Data Package, as the AE (RDP-289)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/D6.8`,
+    expect: `On ${testProjectName("Tier_1", "D6.8")}, where D6.7 is locked, D6.8 sits after it in the Client feedback folder as "D6.8 · Round 1". 1.0 shows the AE as Compiled By, today's date, New Package Version starting on v2.0 (it can be changed) and Previous Package v1.0. 2.0 starts on the sheet's four files, numbered 2.1 to 2.4, each on v2.0; their descriptions cannot be changed or removed, and Add row adds more. 3.0 asks whether all older v1.0 files are in the Archive folder. Sign and Submit while a file is missing or an answer is No: it is refused, naming the row or the question. On ${REVISED_TDP_SIGNED_PROJECT}, the AE signed D6.8 with all four files, which locked it; the PM, LE, LD, HE and CR read every row. The PDF shows the metadata, the files with their versions, both answers and the signature.`,
+  },
+  {
+    screen: "D6.8 Revised Technical Data Package, as the client (RDP-289)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D6.8`,
+    expect: `On ${REVISED_TDP_SIGNED_PROJECT}, the client reads the locked D6.8 with three files: the Native CAD Assembly (Internal Only) row is not there, on screen or in the PDF.`,
   },
   {
     screen: "D6.4 Client Feedback Form, as the client (RDP-285)",

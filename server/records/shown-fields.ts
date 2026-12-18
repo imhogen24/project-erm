@@ -22,8 +22,32 @@ export async function readsAsClient(
 
 type Field = ToolDefinition["fields"][number]
 
+type TableField = Extract<Field, { type: "table" }>
+
+const cellText = z.string().catch("")
+
+// Whether a row is one of IMHOGEN's own (`internalRows`), by its cell.
+function isInternalRow(rule: TableField["internalRows"], cell: string) {
+  return Boolean(rule?.is.includes(cell))
+}
+
+// The places of a table's fixed rows the client never gets.
+function internalFixedRows(field: TableField): Set<number> {
+  return new Set(
+    (field.fixedRows ?? []).flatMap((row, index) =>
+      isInternalRow(
+        field.internalRows,
+        row[field.internalRows?.column ?? ""] ?? ""
+      )
+        ? [index]
+        : []
+    )
+  )
+}
+
 // A table without the columns the client never gets, nor their values in its
-// fixed rows. Any other field, or a table with none, is the same field.
+// fixed rows, nor the fixed rows the client never gets. Any other field, or
+// a table with none, is the same field.
 function withoutInternalColumns(field: Field): Field {
   if (field.type !== "table") {
     return field
@@ -35,26 +59,57 @@ function withoutInternalColumns(field: Field): Field {
       .map((column) => column.key)
   )
 
-  if (hidden.size === 0) {
+  const hiddenRows = internalFixedRows(field)
+
+  if (hidden.size === 0 && hiddenRows.size === 0) {
     return field
+  }
+
+  // What is set by a fixed row's place, kept for the rows still shown, so a
+  // hint, note, preview or option never moves onto the next row.
+  const kept = <T>(list: readonly T[] | undefined) => {
+    const shown = list?.filter((_, index) => !hiddenRows.has(index))
+
+    return shown && shown.length > 0 ? shown : undefined
   }
 
   return {
     ...field,
-    columns: field.columns.filter((column) => !hidden.has(column.key)),
-    ...(field.fixedRows && {
-      fixedRows: field.fixedRows.map((row) =>
-        Object.fromEntries(
-          Object.entries(row).filter(([key]) => !hidden.has(key))
-        )
+    columns: field.columns
+      .filter((column) => !hidden.has(column.key))
+      .map((column) =>
+        hiddenRows.size === 0
+          ? column
+          : {
+              ...column,
+              ...("placeholders" in column && {
+                placeholders: kept(column.placeholders),
+              }),
+              ...("rowPreviews" in column && {
+                rowPreviews: kept(column.rowPreviews),
+              }),
+              ...("rowOptions" in column && {
+                rowOptions: kept(column.rowOptions),
+              }),
+            }
       ),
+    ...(field.fixedRowNotes && { fixedRowNotes: kept(field.fixedRowNotes) }),
+    ...(field.fixedRows && {
+      fixedRows: field.fixedRows
+        .filter((_, index) => !hiddenRows.has(index))
+        .map((row) =>
+          Object.fromEntries(
+            Object.entries(row).filter(([key]) => !hidden.has(key))
+          )
+        ),
     }),
   }
 }
 
 // The tool as one reader's form and PDF show it: never the fields the system
 // keeps for its own steps, and for the client, none of IMHOGEN's own fields
-// or table columns (`internalOnly`).
+// or table columns (`internalOnly`), nor the fixed rows it never gets
+// (`internalRows`).
 export function toolAsShown(
   tool: ToolDefinition,
   reader: { client: boolean }
@@ -70,11 +125,12 @@ export function toolAsShown(
   return same ? tool : { ...tool, fields }
 }
 
-// The tool's fields the client never gets, and for each table, the columns
-// the client never gets.
+// The tool's fields the client never gets, for each table, the columns the
+// client never gets, and each table with rows the client never gets.
 function internalParts(toolId: string) {
   const fields = new Set<string>()
   const columns = new Map<string, Set<string>>()
+  const rowTables = new Map<string, TableField>()
 
   for (const field of tools.getTool(toolId)?.fields ?? []) {
     if (field.internalOnly) {
@@ -85,17 +141,22 @@ function internalParts(toolId: string) {
       if (hidden.length > 0) {
         columns.set(field.key, new Set(hidden.map((column) => column.key)))
       }
+
+      if (field.internalRows) {
+        rowTables.set(field.key, field)
+      }
     }
   }
 
-  return { fields, columns }
+  return { fields, columns, rowTables }
 }
 
-// Whether the tool has any field or table column the client never gets.
+// Whether the tool has any field, table column or table row the client never
+// gets.
 export function hasInternalFields(toolId: string): boolean {
-  const { fields, columns } = internalParts(toolId)
+  const { fields, columns, rowTables } = internalParts(toolId)
 
-  return fields.size > 0 || columns.size > 0
+  return fields.size > 0 || columns.size > 0 || rowTables.size > 0
 }
 
 const row = z.record(z.string(), z.unknown())
@@ -114,15 +175,32 @@ function withoutColumns(value: JsonValue, hidden: Set<string>): JsonValue {
   )
 }
 
-// The payload without the values of the tool's fields and table columns the
-// client never gets.
+// A table's rows without those the client never gets, by the cell that
+// names them. A fixed row's saved row always holds its fixed cell (the
+// server refuses one that does not), so filtering by the cell alone covers
+// it, and filtering twice changes nothing.
+function withoutRows(rows: JsonValue[], field: TableField): JsonValue[] {
+  const column = field.internalRows!.column
+
+  return rows.filter((cells) => {
+    const parsed = row.safeParse(cells)
+
+    return !(
+      parsed.success &&
+      isInternalRow(field.internalRows, cellText.parse(parsed.data[column]))
+    )
+  })
+}
+
+// The payload without the values of the tool's fields, table columns and
+// table rows the client never gets.
 export function withoutInternalValues(
   toolId: string,
   payload: JsonObject
 ): JsonObject {
-  const { fields, columns } = internalParts(toolId)
+  const { fields, columns, rowTables } = internalParts(toolId)
 
-  if (fields.size === 0 && columns.size === 0) {
+  if (fields.size === 0 && columns.size === 0 && rowTables.size === 0) {
     return payload
   }
 
@@ -134,11 +212,15 @@ export function withoutInternalValues(
     }
 
     const hidden = columns.get(key)
+    const rowTable = rowTables.get(key)
+
+    const rows =
+      rowTable && Array.isArray(value) ? withoutRows(value, rowTable) : value
 
     shown[key] =
-      hidden && Array.isArray(value)
-        ? value.map((cells) => withoutColumns(cells, hidden))
-        : value
+      hidden && Array.isArray(rows)
+        ? rows.map((cells) => withoutColumns(cells, hidden))
+        : rows
   }
 
   return shown

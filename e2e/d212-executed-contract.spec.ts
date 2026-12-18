@@ -153,7 +153,7 @@ test("D2.12 shows who signed, the value and the advance, and starts on the files
 
   const page = await open(browser, ca.email, project.id)
 
-  await expect(page.locator("#dateExecuted")).toHaveText("2026-12-06")
+  await expect(page.locator("#dateExecuted")).toHaveText("6 Dec 2026")
   await expect(page.locator("#clientSignatory")).toHaveText("Kwaku Ampofo")
   await expect(page.locator("#imhogenSignatory")).toHaveText(
     "Kwesi Appiah, Head of Engineering"
@@ -192,7 +192,7 @@ test("signed on paper, D2.12 starts on Physical Scan with no files", async ({
   const { project, ca } = await setUp(true)
   const page = await open(browser, ca.email, project.id)
 
-  await expect(page.locator("#dateExecuted")).toHaveText("2026-12-08")
+  await expect(page.locator("#dateExecuted")).toHaveText("8 Dec 2026")
   await expect(
     page.getByRole("combobox", { name: "Document Platform Used" })
   ).toHaveText("Physical Scan")

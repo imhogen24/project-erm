@@ -1,0 +1,12 @@
+import type { WorkbookMap } from "./map"
+
+// Procurement opens on both tiers once the design is done: after D6.11, the
+// PM's phase closure notice, on Tier 1, and after T3.D4.8a on Tier 3, which
+// skips Workbooks 5 and 6. Each tool waits only for the tool the other
+// track never has, so `any` holds on each track by its own tool. D7.1, the
+// AE's bill of materials, opens with the workbook.
+export const wb07: WorkbookMap = {
+  workbook: "wb07",
+  opens: { after: { any: ["D6.11", "T3.D4.8a"] } },
+  tools: [{ tool: "D7.1" }],
+}

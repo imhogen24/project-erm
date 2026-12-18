@@ -175,7 +175,11 @@ export async function getDocumentControl(
   } else if (approved && record.approvedBy) {
     checkedBy = actedBy(assigned, names, record.approvedBy, approvers)
   } else {
-    checkedBy = onlyHolder(assigned, ["PM"]) ?? null
+    // Until then, the one who will check it: the PM where the PM approves,
+    // otherwise the approving role's holder, such as the LE on D7.1.
+    checkedBy =
+      onlyHolder(assigned, approvers.includes("PM") ? ["PM"] : approvers) ??
+      null
   }
 
   // Every state move of the record, oldest first. A review is a move out of

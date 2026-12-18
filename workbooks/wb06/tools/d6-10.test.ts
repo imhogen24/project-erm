@@ -216,11 +216,11 @@ describe("D6.10 delivery & acceptance form", () => {
     expect(await d610Open()).toEqual([])
   })
 
-  it("lets the HE write it; the client, PM and CR read it; nobody else sees it", async () => {
+  it("lets the HE write it; the client, PM, LE, AE and CR read it; nobody else sees it", async () => {
     expect(await can(database, head, projectId, "D6.10", "write")).toBe(true)
     expect(await can(database, client, projectId, "D6.10", "read")).toBe(true)
 
-    for (const role of ["PM", "CR"] as const) {
+    for (const role of ["PM", "LE", "AE", "CR"] as const) {
       const reader = await addPerson(`Reader ${role}`, [role])
 
       expect(await can(database, reader, projectId, "D6.10", "read")).toBe(true)

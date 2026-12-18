@@ -85,7 +85,11 @@ function cellSchema(cell: Field | Column): z.ZodType {
     case "longText":
       return z.string({ error: "Must be text" })
     case "number":
-      return z.number({ error: "Must be a number" })
+      return "positive" in cell && cell.positive
+        ? z
+            .number({ error: "Must be a number" })
+            .gt(0, { error: "Must be more than 0" })
+        : z.number({ error: "Must be a number" })
     case "currency":
       return z.number({ error: "Must be an amount" })
     case "percentage":
@@ -850,6 +854,60 @@ function repeatedValues(
     })
 }
 
+// At submit, the tool's columns that must differ across tables, such as
+// D7.1's Part Number: each row holding a value a row of another of those
+// tables holds too, read trimmed and in any case, names the other rows.
+// Repeats within one table are the column's own `unique`.
+function repeatedAcross(tool: ToolDefinition, payload: JsonObject) {
+  return (tool.uniqueAcross ?? []).flatMap((rule) => {
+    const cells = rule.tables.flatMap((key) => {
+      const table = tool.fields.find((field) => field.key === key)
+
+      if (table?.type !== "table") {
+        return []
+      }
+
+      return objectRows(payload[key]).map((row, index) => ({
+        table,
+        index,
+        name: rowNameOf(table, row, index) ?? `Row ${index + 1}`,
+        value: z
+          .string()
+          .catch("")
+          .parse(row[rule.column])
+          .trim()
+          .toLowerCase(),
+      }))
+    })
+
+    return cells.flatMap((cell): FieldError[] => {
+      const others = cells.filter(
+        (other) =>
+          cell.value !== "" &&
+          other.value === cell.value &&
+          other.table.key !== cell.table.key
+      )
+
+      if (others.length === 0) {
+        return []
+      }
+
+      const label =
+        cell.table.columns.find((column) => column.key === rule.column)
+          ?.label ?? rule.column
+
+      return [
+        {
+          field: cell.table.key,
+          row: cell.index,
+          column: rule.column,
+          message: `${cell.name}: the same ${label} as ${others.map((other) => other.name).join(", ")}`,
+        },
+      ]
+    })
+  })
+}
+
 // A table's rows as saved, each a row of JSON cells, or none.
 const jsonRows = z.array(z.record(z.string(), z.json())).catch([])
 
@@ -1050,6 +1108,10 @@ export function validateRecord(
         ...repeatedValues(field, payload[field.key])
       )
     }
+  }
+
+  if (options.forSubmit && !options.review) {
+    errors.push(...repeatedAcross(tool, payload))
   }
 
   return errors.length === 0 ? { ok: true, payload } : { ok: false, errors }

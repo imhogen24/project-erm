@@ -545,6 +545,39 @@ describe("defineTool, tier variants", () => {
     ).toThrow()
   })
 
+  it("keeps a column unique across tables only on a unique text column each table has", () => {
+    type PartColumn = {
+      type: "text" | "number"
+      unique?: true
+      key?: string
+    }
+
+    const parts = (key: string, column: PartColumn) => ({
+      key,
+      label: key,
+      type: "table" as const,
+      columns: [{ key: "partNumber", label: "Part Number", ...column }],
+    })
+
+    const bom =
+      (column: PartColumn, second = column) =>
+      () =>
+        defineTool({
+          id: "D7.1",
+          name: "Bill of Materials",
+          workbook: "wb07",
+          uniqueAcross: [{ tables: ["raw", "bought"], column: "partNumber" }],
+          fields: [parts("raw", column), parts("bought", second)],
+        })
+
+    expect(bom({ type: "text", unique: true })).not.toThrow()
+    expect(bom({ type: "text" })).toThrow(/unique text column/)
+    expect(bom({ type: "number", unique: true })).toThrow(/unique text column/)
+    expect(
+      bom({ type: "text", unique: true }, { type: "text", key: "other" })
+    ).toThrow(/unique text column/)
+  })
+
   it("refuses a tool that replaces itself", () => {
     expect(() =>
       defineTool({

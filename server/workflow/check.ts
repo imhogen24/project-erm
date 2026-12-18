@@ -32,13 +32,25 @@ function checkRequirement(
       broken.push(`${who} waits for ${name}, which does not exist`)
     } else if (catalog.get(name)?.living) {
       broken.push(`${who} waits for ${name}, a living record that never locks`)
-    } else {
+    } else if (!("any" in requirement)) {
       for (const track of tracks) {
         if (!catalog.onTrack(name, track)) {
           broken.push(
             `${who} waits for ${name}, which ${track} projects do not use`
           )
         }
+      }
+    }
+  }
+
+  // Any one of the tools will do, so each track needs one it uses, such as
+  // Workbook 7 after D6.11 on Tier 1 and after T3.D4.8a on Tier 3.
+  if ("any" in requirement && names.every((name) => catalog.get(name))) {
+    for (const track of tracks) {
+      if (!names.some((name) => catalog.onTrack(name, track))) {
+        broken.push(
+          `${who} waits for any of ${names.join(", ")}, none of which ${track} projects use`
+        )
       }
     }
   }

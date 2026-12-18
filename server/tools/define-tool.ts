@@ -105,6 +105,8 @@ const plain = z.object({
     "time",
     "fileLink",
   ]),
+  // A number that must be more than 0, such as D7.1's Quantity Required.
+  positive: z.literal(true).optional(),
 })
 
 // Records who signed and when. It is written only by signing, never in the
@@ -2210,6 +2212,18 @@ const toolDefinition = z
     // such as a reply that is no longer Pending. With `column`, `field` is a
     // table and every one of its rows must hold the option in that select
     // column, such as each task Done.
+    // A text column several tables share whose values must differ across
+    // them, checked at submit, such as D7.1's Part Number across its raw
+    // materials and its bought-in parts. Each table's column is `unique`,
+    // which keeps them apart within the table.
+    uniqueAcross: z
+      .array(
+        z.strictObject({
+          tables: z.array(fieldKey).min(2),
+          column: fieldKey,
+        })
+      )
+      .optional(),
     submitWhen: z
       .array(
         z.union([
@@ -2517,6 +2531,29 @@ const toolDefinition = z
       new Set(value.fields.map((entry) => entry.key)).size ===
       value.fields.length,
     { message: "Two fields cannot share a key" }
+  )
+  .refine(
+    (value) =>
+      (value.uniqueAcross ?? []).every((rule) =>
+        rule.tables.every((key) => {
+          const table = value.fields.find((entry) => entry.key === key)
+
+          return (
+            table?.type === "table" &&
+            table.columns.some(
+              (column) =>
+                column.key === rule.column &&
+                column.type === "text" &&
+                "unique" in column &&
+                column.unique === true
+            )
+          )
+        })
+      ),
+    {
+      message:
+        "Values unique across tables are a unique text column every one of those tables has",
+    }
   )
   .refine((value) => !(value.replaces && value.tier === "both"), {
     message: "Only a tool for one tier can replace another",

@@ -1092,6 +1092,21 @@ export const MINUTES_SIGNED_PROJECT = `${DEV_PROJECT}D6.3 Signed (Tier 1)`
 // revision requests, which locked it: active, so its round can go on.
 export const FEEDBACK_SIGNED_PROJECT = `${DEV_PROJECT}D6.4 Signed (Tier 1)`
 
+// A Tier 1 project whose PM signed and submitted D6.5 with the sheet's
+// three sample revisions, which locked it: active, so its round can go on.
+export const REVISION_LOG_SIGNED_PROJECT = `${DEV_PROJECT}D6.5 Signed (Tier 1)`
+
+const revisionLogSigned = tier1Stage(
+  REVISION_LOG_SIGNED_PROJECT,
+  "active",
+  "2026-12-17T09:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const feedbackSigned = tier1Stage(
   FEEDBACK_SIGNED_PROJECT,
   "active",
@@ -1216,6 +1231,7 @@ export const projects: readonly SeedProject[] = [
   presentationSent,
   minutesSigned,
   feedbackSigned,
+  revisionLogSigned,
 ]
 
 export function seedProjectNamed(name: string) {

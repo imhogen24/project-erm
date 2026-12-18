@@ -187,6 +187,7 @@ import {
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
   FEEDBACK_SIGNED_PROJECT,
+  REVISION_LOG_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2931,6 +2932,7 @@ const lateDesignProjects = [
     "D6.2",
     "D6.3",
     "D6.4",
+    "D6.5",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2949,6 +2951,7 @@ const lateDesignProjects = [
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
   FEEDBACK_SIGNED_PROJECT,
+  REVISION_LOG_SIGNED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4364,6 +4367,36 @@ function stageD61(projectName: string) {
 // D6.3 as the PM signed it after the presentation on 20 Apr 2027: the
 // sheet's two sample comments, minor tweaks, no showstoppers, and both
 // closing tasks Done.
+// D6.5 as the PM signed it two days after D6.4 locked: the sheet's three
+// sample revisions, all transferred.
+function stageD65() {
+  return payloadOf({
+    revisions: [
+      {
+        source: "D6.4 Form",
+        change: "Increase heating chamber volume by 15%",
+        status: "Pending",
+        notes: "Requires major CAD rework",
+      },
+      {
+        source: "Scope Revision Sheet",
+        change: "Abort the mobile application part of the project brief",
+        status: "Aborted",
+        notes:
+          "Will remove all mobile UI/UX and API tasks from the engineering backlog.",
+      },
+      {
+        source: "D6.3 Meeting",
+        change: "Change control panel color to safety yellow",
+        status: "Approved",
+        notes: "Simple BOM update",
+      },
+    ],
+    allTransferred: "Yes",
+    pmSignature: { signedBy: "role:PM", signedAt: "2027-04-29T10:00:00.000Z" },
+  })
+}
+
 // D6.4 as the client signed it two days after D6.3 locked: the
 // sheet's sample request and a second, lower one.
 function stageD64() {
@@ -4580,7 +4613,8 @@ function designLocked(name: string) {
     name === DELIVERY_SENT_PROJECT ||
     name === PRESENTATION_SENT_PROJECT ||
     name === MINUTES_SIGNED_PROJECT ||
-    name === FEEDBACK_SIGNED_PROJECT
+    name === FEEDBACK_SIGNED_PROJECT ||
+    name === REVISION_LOG_SIGNED_PROJECT
   ) {
     return designStages.length
   }
@@ -4621,6 +4655,7 @@ function designLocked(name: string) {
     "D6.2",
     "D6.3",
     "D6.4",
+    "D6.5",
   ]
 
   const at = tested.findIndex(
@@ -5365,6 +5400,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5452,6 +5489,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5480,6 +5519,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5506,6 +5547,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5530,6 +5573,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5552,6 +5597,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5581,6 +5628,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5599,6 +5648,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5615,6 +5666,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5629,6 +5682,8 @@ function teamRecords(name: string): SeedRecord[] {
         MINUTES_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.4"),
         FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5639,13 +5694,27 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === FEEDBACK_SIGNED_PROJECT
+      ...([
+        FEEDBACK_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.5"),
+        REVISION_LOG_SIGNED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.4",
               state: "locked",
               day: 132,
               payload: stageD64(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === REVISION_LOG_SIGNED_PROJECT
+        ? [
+            {
+              toolId: "D6.5",
+              state: "locked",
+              day: 133,
+              payload: stageD65(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -6707,6 +6776,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [PRESENTATION_SENT_PROJECT, tier1Records(PRESENTATION_SENT_PROJECT)],
   [MINUTES_SIGNED_PROJECT, tier1Records(MINUTES_SIGNED_PROJECT)],
   [FEEDBACK_SIGNED_PROJECT, tier1Records(FEEDBACK_SIGNED_PROJECT)],
+  [REVISION_LOG_SIGNED_PROJECT, tier1Records(REVISION_LOG_SIGNED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

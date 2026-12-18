@@ -51,6 +51,7 @@ import {
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
   FEEDBACK_SIGNED_PROJECT,
+  REVISION_LOG_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -845,6 +846,18 @@ export const previews: Preview[] = [
     email: client.email,
     path: (id) => `/projects/${id}/tools/D6.1`,
     expect: `On ${DELIVERY_SENT_PROJECT}, the PM sent D6.1. The client reads it as the email: the script, with the general arrangement drawing and the renders to open or download. Log in as the PM on the same project: TDP Access Confirmed reads "Yes, 19 Apr 2027". The LE and CR read the sheet; the PDF shows the metadata, the files, the script and the tracking.`,
+  },
+  {
+    screen: "D6.5 Master Revision Log, as the PM (RDP-286)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D6.5`,
+    expect: `On ${testProjectName("Tier_1", "D6.5")}, where D6.4 is locked, D6.5 sits after it in the Client feedback folder as "D6.5 · Round 1". It opens on one row per D6.3 comment (Source "D6.3 Meeting"), then one per D6.4 request ("D6.4 Form"), each Pending, numbered 2.1, 2.2. 1.0 shows the PM, the project and client, Total Revisions Logged and Open Revisions, which follow the rows once saved. Add a "Scope Revision Sheet" row and set statuses; removing a row asks first. Submit with the 3.0 answer No is refused, naming it; Yes and signed, it locks.`,
+  },
+  {
+    screen: "D6.5 Master Revision Log, as the LE (RDP-286)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D6.5`,
+    expect: `On ${REVISION_LOG_SIGNED_PROJECT}, the PM signed D6.5 with the sheet's three revisions: Pending, Aborted and Approved, so 3 logged and 1 open. The LE reads it; the AE, LD and CR do too, and the client never sees it. The PDF shows the totals, the tracker and the signature.`,
   },
   {
     screen: "D6.4 Client Feedback Form, as the client (RDP-285)",

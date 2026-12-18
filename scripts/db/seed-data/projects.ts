@@ -1141,6 +1141,36 @@ const revisedTdpSigned = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose LD submitted D6.9 with a check Fail, which locked
+// it and sent D6.8 back to the AE as a draft.
+export const REVISION_QA_SENT_BACK_PROJECT = `${DEV_PROJECT}D6.9 Sent Back (Tier 1)`
+
+const revisionQaSentBack = tier1Stage(
+  REVISION_QA_SENT_BACK_PROJECT,
+  "active",
+  "2026-12-19T11:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// A Tier 1 project whose LD submitted D6.9 with every check Pass and Yes:
+// it waits for the HE's signature.
+export const REVISION_QA_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.9 Submitted (Tier 1)`
+
+const revisionQaSubmitted = tier1Stage(
+  REVISION_QA_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-19T12:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const revisionLogSigned = tier1Stage(
   REVISION_LOG_SIGNED_PROJECT,
   "active",
@@ -1280,6 +1310,8 @@ export const projects: readonly SeedProject[] = [
   scopeAssessmentSubmitted,
   revisionTicketsSigned,
   revisedTdpSigned,
+  revisionQaSentBack,
+  revisionQaSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

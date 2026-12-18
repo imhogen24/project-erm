@@ -104,7 +104,9 @@ import { SCOPE_ASSESSMENT } from "@/lib/scope-assessment"
 import { scopeAssessmentValues } from "@/server/review/scope-assessment"
 import { REVISION_TICKETS } from "@/lib/revision-tickets"
 import { REVISED_TDP } from "@/lib/revised-tdp"
+import { REVISION_QA } from "@/lib/revision-qa"
 import { revisedTdpValues } from "@/server/review/revised-tdp"
+import { revisionQaValues } from "@/server/review/revision-qa"
 import { revisionTicketsValues } from "@/server/review/revision-tickets"
 
 // The record a tool's system values are worked out for. A tool with no record
@@ -426,6 +428,10 @@ async function workedOut(
 
     case REVISED_TDP: {
       return await revisedTdpValues(database, projectId, record, writer, cycle)
+    }
+
+    case REVISION_QA: {
+      return await revisionQaValues(database, projectId, record)
     }
 
     case CLIENT_FEEDBACK: {

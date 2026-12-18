@@ -55,6 +55,8 @@ import {
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
   REVISION_TICKETS_SIGNED_PROJECT,
   REVISED_TDP_SIGNED_PROJECT,
+  REVISION_QA_SENT_BACK_PROJECT,
+  REVISION_QA_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -898,6 +900,25 @@ export const previews: Preview[] = [
     email: client.email,
     path: (id) => `/projects/${id}/tools/D6.8`,
     expect: `On ${REVISED_TDP_SIGNED_PROJECT}, the client reads the locked D6.8 with three files: the Native CAD Assembly (Internal Only) row is not there, on screen or in the PDF.`,
+  },
+  {
+    screen: "D6.9 Revision QA Sign-off, as the LD (RDP-290)",
+    loginAs: "LD",
+    path: (id) => `/projects/${id}/tools/D6.9`,
+    expect: `On ${testProjectName("Tier_1", "D6.9")}, where D6.8 is locked, D6.9 sits after it in the Client feedback folder as "D6.9 · Round 1". 1.0 shows the HE as Reviewing Officer, today's date, the project's name and Reference TDP, a preview of the round's D6.8. 2.0 starts on the sheet's four checks, numbered 2.1 to 2.4; their wording cannot be changed or removed, and Add row adds more. Status offers Pass in green and Fail in red. Mark a check Fail with no comment and Submit: it is refused, asking what failed. Answer Yes with a Fail, or No with every check Pass: it is refused. Mark a check Fail with a comment, answer No and Submit (the button reads Submit): D6.9 locks and says it was sent back to D6.8, and the AE is told in the app and by email. Or mark every check Pass, answer Yes and Submit for approval: the HE is asked to sign.`,
+  },
+  {
+    screen:
+      "D6.9 Revision QA Sign-off, a Fail sends D6.8 back, as the AE (RDP-290)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/D6.8`,
+    expect: `On ${REVISION_QA_SENT_BACK_PROJECT}, the LD's D6.9 failed 2.2 (the hinge bracket clashes with the lid) and answered No, which locked it and sent D6.8 back: D6.8 is a draft again with the package as it was and the AE's signature cleared. Sign and Submit D6.8 again: it locks and D6.9 opens again for the LD for a fresh check, the failed one kept in its history. (A live send-back on the D6.9 test project also shows its reason on D6.8: "D6.9 sent it back: No. 2.x: <comment>".)`,
+  },
+  {
+    screen: "D6.9 Revision QA Sign-off, as the HE (RDP-290)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D6.9`,
+    expect: `On ${REVISION_QA_SUBMITTED_PROJECT}, the LD submitted D6.9 with every check Pass and Yes; the bell says it waits for you. Read it without editing and press Sign on Head of Engineering Signature: Date fills in and D6.9 reads Locked. Or Send back with a reason: it goes back to the LD as a draft. The LE, PM, AE, CR and client read D6.9 without editing and cannot sign; anyone else does not see it. The PDF shows the metadata, the checklist with Pass in green and Fail in red, the 3.0 answer and the HE's signature.`,
   },
   {
     screen: "D6.4 Client Feedback Form, as the client (RDP-285)",

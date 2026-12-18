@@ -73,6 +73,7 @@ import {
   stalePicks,
 } from "@/lib/people-columns"
 import { fieldFills, fillFields, type Fills } from "@/lib/placeholders"
+import { sendsBackOnSubmit } from "@/lib/send-back"
 import { shownFromSources, shownFromValues } from "@/lib/shown-from"
 import { shownFields } from "@/lib/skippable"
 import type {
@@ -583,6 +584,18 @@ export function ToolForm({
     control: form.control,
     name: tool.skippable?.switch ?? "",
     disabled: !tool.skippable,
+  })
+
+  // The answer a review's writer sends the work back with on submit, such
+  // as D6.9's No, so Submit is named for what it does as it is picked.
+  const sendsBackOn = tool.sendsBackTo?.onSubmit
+    ? tool.sendsBackTo.field
+    : undefined
+
+  const sendBackAnswer = useWatch({
+    control: form.control,
+    name: sendsBackOn ?? "",
+    disabled: !sendsBackOn,
   })
 
   // The fields a diagram is drawn from, such as P3a.1's operands, so it
@@ -1467,7 +1480,11 @@ export function ToolForm({
         <SheetActions message={said}>
           {!readOnly && submits && (
             <ActionButton type="submit" disabled={pending}>
-              {tool.locksOnSubmit ? "Submit" : "Submit for approval"}
+              {tool.locksOnSubmit ||
+              (sendsBackOn !== undefined &&
+                sendsBackOnSubmit(tool, { [sendsBackOn]: sendBackAnswer }))
+                ? "Submit"
+                : "Submit for approval"}
             </ActionButton>
           )}
           {extraActions}

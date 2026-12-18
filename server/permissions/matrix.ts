@@ -306,14 +306,25 @@ export const permissionMatrix = {
   "D6.5": { PM: "RW", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
   "D6.6": { PM: "RW", LE: "RA", AE: "RO", LD: "RO", CR: "RO" },
   "D6.7": { PM: "RW", LE: "RO", AE: "RO", LD: "RW", CR: "RO" },
-  // The AE signs and submits D6.8, which locks it; the LE and HE approve
-  // the package in D6.9. The client reads it without the internal-only row.
+  // The AE signs and submits D6.8, which locks it; the LD checks the
+  // package in D6.9. The client reads it without the internal-only row.
   "D6.8": {
     Client: "RO",
     PM: "RO",
     LE: "RA",
     AE: "RW",
     LD: "RO",
+    HE: "RA",
+    CR: "RO",
+  },
+  // The LD checks D6.9 and submits it; a Fail sends D6.8 back to the AE.
+  // The HE signs an all-Pass check, which approves it; the LE reads it.
+  "D6.9": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RA",
+    AE: "RO",
+    LD: "RW",
     HE: "RA",
     CR: "RO",
   },

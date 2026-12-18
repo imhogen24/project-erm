@@ -2344,6 +2344,11 @@ const toolDefinition = z
         explainedBy: z
           .strictObject({ field: fieldKey, column: fieldKey })
           .optional(),
+        // The writer's submit with the answer locks the record at once,
+        // as this iteration, and sends the work back, with no approver,
+        // such as D6.9's Lead Draftsman with a check Fail. Any other answer
+        // goes to the approver as usual.
+        onSubmit: z.literal(true).optional(),
       })
       .optional(),
     // Once the record locks, the people holding the `notifies` roles on the

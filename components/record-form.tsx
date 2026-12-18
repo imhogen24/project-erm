@@ -21,7 +21,7 @@ import type {
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@/lib/concept-grid"
 import type { Fills } from "@/lib/placeholders"
-import { answersSendBack } from "@/lib/send-back"
+import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
 import { useAutosave } from "@/lib/use-autosave"
 
 type Result =
@@ -351,7 +351,11 @@ export function RecordForm({
                   values: sendable(tool, held),
                   expectedUpdatedAt: record.updatedAt,
                 }),
-              tool.locksOnSubmit ? "Submitted and locked." : "Submitted."
+              sendsBackOnSubmit(tool, held)
+                ? `Locked, and sent back to ${tool.sendsBackTo?.tools.join(" and ")}.`
+                : tool.locksOnSubmit
+                  ? "Submitted and locked."
+                  : "Submitted."
             )
           }}
           onSign={(fieldKey, held) => {

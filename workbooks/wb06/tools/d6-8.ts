@@ -20,8 +20,8 @@ const routing = "4.0 Routing"
 // files, each on that version (server/review/revised-tdp.ts). The AE
 // uploads each file, confirms the previous package's files are archived,
 // signs and submits, which locks D6.8. The client reads it without the
-// Native CAD Assembly row (`internalRows`); the LE and HE approve the
-// package in D6.9.
+// Native CAD Assembly row (`internalRows`); the LD checks the
+// package in D6.9, where a Fail sends D6.8 back to the AE.
 export const d68 = defineTool({
   id: REVISED_TDP,
   name: "Revised Technical Data Package",

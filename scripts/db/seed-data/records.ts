@@ -3,6 +3,7 @@ import { statSync } from "node:fs"
 import path from "node:path"
 import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 import { revisedFiles } from "@/lib/revised-tdp"
+import { revisionChecks } from "@/lib/revision-qa"
 import { MEETING_WHEN, presentationScriptFor } from "@/lib/presentation-invite"
 import { fillText } from "@/lib/placeholders"
 import { closureAssignee, closureTasks } from "@/lib/presentation-notes"
@@ -192,6 +193,8 @@ import {
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
   REVISION_TICKETS_SIGNED_PROJECT,
   REVISED_TDP_SIGNED_PROJECT,
+  REVISION_QA_SENT_BACK_PROJECT,
+  REVISION_QA_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2940,6 +2943,7 @@ const lateDesignProjects = [
     "D6.6",
     "D6.7",
     "D6.8",
+    "D6.9",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -2962,6 +2966,8 @@ const lateDesignProjects = [
   SCOPE_ASSESSMENT_SUBMITTED_PROJECT,
   REVISION_TICKETS_SIGNED_PROJECT,
   REVISED_TDP_SIGNED_PROJECT,
+  REVISION_QA_SENT_BACK_PROJECT,
+  REVISION_QA_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4504,6 +4510,33 @@ function stageD68() {
   })
 }
 
+// D6.8 as D6.9 sent it back to the AE: the same package, the AE's
+// signature cleared.
+function stageD68SentBack() {
+  return payloadOf(
+    Object.fromEntries(
+      Object.entries(stageD68()).filter(([key]) => key !== "aeSignature")
+    )
+  )
+}
+
+// D6.9 as the LD checked the round's D6.8: every check Pass and Yes, or,
+// with `failed`, those checks Fail with a comment and No.
+function stageD69(failed: number[] = []) {
+  return payloadOf({
+    checklist: revisionChecks.map((row, index) =>
+      failed.includes(index)
+        ? {
+            ...row,
+            status: "Fail",
+            comments: "The hinge bracket now clashes with the lid at 90°",
+          }
+        : { ...row, status: "Pass", comments: "Checked against D6.7" }
+    ),
+    readyForLock: failed.length > 0 ? "No" : "Yes",
+  })
+}
+
 // D6.4 as the client signed it two days after D6.3 locked: the
 // sheet's sample request and a second, lower one.
 function stageD64() {
@@ -4724,7 +4757,9 @@ function designLocked(name: string) {
     name === REVISION_LOG_SIGNED_PROJECT ||
     name === SCOPE_ASSESSMENT_SUBMITTED_PROJECT ||
     name === REVISION_TICKETS_SIGNED_PROJECT ||
-    name === REVISED_TDP_SIGNED_PROJECT
+    name === REVISED_TDP_SIGNED_PROJECT ||
+    name === REVISION_QA_SENT_BACK_PROJECT ||
+    name === REVISION_QA_SUBMITTED_PROJECT
   ) {
     return designStages.length
   }
@@ -4769,6 +4804,7 @@ function designLocked(name: string) {
     "D6.6",
     "D6.7",
     "D6.8",
+    "D6.9",
   ]
 
   const at = tested.findIndex(
@@ -5521,6 +5557,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5616,6 +5655,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5652,6 +5694,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5686,6 +5731,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5718,6 +5766,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5748,6 +5799,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5785,6 +5839,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5811,6 +5868,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5835,6 +5895,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5857,6 +5920,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5877,6 +5943,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5895,6 +5964,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5920,6 +5992,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5934,6 +6009,9 @@ function teamRecords(name: string): SeedRecord[] {
         REVISION_TICKETS_SIGNED_PROJECT,
         testProjectName("Tier_1", "D6.8"),
         REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SENT_BACK_PROJECT,
+        REVISION_QA_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -5944,13 +6022,43 @@ function teamRecords(name: string): SeedRecord[] {
             } satisfies SeedRecord,
           ]
         : []),
-      ...(name === REVISED_TDP_SIGNED_PROJECT
+      ...([
+        REVISED_TDP_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D6.9"),
+        REVISION_QA_SUBMITTED_PROJECT,
+      ].includes(name)
         ? [
             {
               toolId: "D6.8",
               state: "locked",
               day: 145,
               payload: stageD68(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === REVISION_QA_SENT_BACK_PROJECT
+        ? [
+            {
+              toolId: "D6.9",
+              state: "locked",
+              day: 147,
+              payload: stageD69([1]),
+            } satisfies SeedRecord,
+            {
+              toolId: "D6.8",
+              state: "draft",
+              day: 148,
+              payload: stageD68SentBack(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === REVISION_QA_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "D6.9",
+              state: "submitted",
+              day: 147,
+              payload: stageD69(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -7022,6 +7130,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
     tier1Records(REVISION_TICKETS_SIGNED_PROJECT),
   ],
   [REVISED_TDP_SIGNED_PROJECT, tier1Records(REVISED_TDP_SIGNED_PROJECT)],
+  [REVISION_QA_SENT_BACK_PROJECT, tier1Records(REVISION_QA_SENT_BACK_PROJECT)],
+  [REVISION_QA_SUBMITTED_PROJECT, tier1Records(REVISION_QA_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

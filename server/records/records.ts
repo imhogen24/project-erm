@@ -71,7 +71,7 @@ import {
   withoutInternalValues,
 } from "./shown-fields"
 import { applySendBack } from "./send-back"
-import { answersSendBack } from "@/lib/send-back"
+import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
 import { fillText, placeholdersIn } from "@/lib/placeholders"
 import { submittedValues } from "./submitted-values"
 import { columnsWrittenBy, withWrittenColumns } from "./column-writers"
@@ -575,9 +575,18 @@ async function move(
 
   // A tool signed in turn is approved by a signature, and locked by the
   // last one, so the signatures after the approving one wait for the lock.
+  // A review its writer sends back on submit, such as D6.9 with a check
+  // Fail, locks with no approver, so nobody signs it.
   const signedInTurn = turnsOf(current.toolId) !== undefined
+  const reviewTool = tools.getTool(current.toolId)
 
-  if (to === "approved" || (to === "locked" && signedInTurn)) {
+  const sentBackOnSubmit =
+    reviewTool !== undefined && sendsBackOnSubmit(reviewTool, current.payload)
+
+  if (
+    !sentBackOnSubmit &&
+    (to === "approved" || (to === "locked" && signedInTurn))
+  ) {
     const unsigned = unsignedFields(current.toolId, current.payload, {
       forApproval: to === "approved",
       off: await fieldsOff(
@@ -754,9 +763,17 @@ export async function transitionRecord(
     const outbox: PendingEmail[] = []
     const result = await move(transaction, actor, current, to, outbox)
 
+    const tool = tools.getTool(record.toolId)
+
     // A tool with no approver locks as it is submitted, in the same
     // transaction, so the tools after it open and nobody is asked to approve.
-    if (to === "submitted" && tools.getTool(record.toolId)?.locksOnSubmit) {
+    // So does a review its writer sends back on submit, such as D6.9 with a
+    // check Fail, which reopens the work it reviews as it locks.
+    if (
+      to === "submitted" &&
+      tool &&
+      (tool.locksOnSubmit || sendsBackOnSubmit(tool, result.payload))
+    ) {
       const approved = await move(
         transaction,
         actor,

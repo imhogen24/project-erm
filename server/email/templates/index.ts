@@ -19,6 +19,7 @@ import {
   packageTransmittal,
   type PackageTransmittalData,
 } from "./package-transmittal"
+import { formWaiting, type FormWaitingData } from "./form-waiting"
 import { paymentOverdue, type PaymentOverdueData } from "./payment-overdue"
 import { sentBack, type SentBackData } from "./sent-back"
 import { lockAnnounced, type LockAnnouncedData } from "./lock-announced"
@@ -57,6 +58,7 @@ export type EmailDataByKind = {
   receipt_transmittal: ContractTransmittalData
   // D6.1's Technical Data Package to the client, with several files.
   package_transmittal: PackageTransmittalData
+  form_waiting: FormWaitingData
   invoice_reminder: InvoiceReminderData
   bank_check_reminder: BankCheckReminderData
   payment_overdue: PaymentOverdueData
@@ -88,6 +90,7 @@ const templates: Templates = {
   invoice_transmittal: contractTransmittal,
   receipt_transmittal: contractTransmittal,
   package_transmittal: packageTransmittal,
+  form_waiting: formWaiting,
   invoice_reminder: invoiceReminder,
   bank_check_reminder: bankCheckReminder,
   payment_overdue: paymentOverdue,

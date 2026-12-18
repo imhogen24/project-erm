@@ -300,6 +300,8 @@ export const permissionMatrix = {
     LO: "RO",
     CR: "RO",
   },
+  // The client fills in, signs and submits D6.4, which locks it.
+  "D6.4": { Client: "RW", PM: "RO", LE: "RO", LO: "RO", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

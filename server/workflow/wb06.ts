@@ -10,7 +10,8 @@ import type { WorkbookMap } from "./map"
 // folder and runs in rounds: D6.1, the package sent to the client, opens
 // round 1 once D6.5.4 locks, then D6.2, the presentation invite, once the
 // round's D6.1 locks, and D6.3, the presentation's minutes, once the round's
-// D6.2 locks. A later round starts again at D6.1, once D6.10
+// D6.2 locks, and D6.4, the client's feedback form, once the round's D6.3
+// locks. A later round starts again at D6.1, once D6.10
 // asks for it (set when D6.10 is built).
 export const wb06: WorkbookMap = {
   workbook: "wb06",
@@ -40,6 +41,12 @@ export const wb06: WorkbookMap = {
     {
       tool: "D6.3",
       after: { all: ["D6.2"] },
+      repeats: true,
+      folder: "client-feedback",
+    },
+    {
+      tool: "D6.4",
+      after: { all: ["D6.3"] },
       repeats: true,
       folder: "client-feedback",
     },

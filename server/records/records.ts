@@ -667,12 +667,14 @@ async function move(
       )
     }
 
-    await notifyToolsOpened(
-      transaction,
-      actor,
-      current.projectId,
-      openBefore,
-      await openToolsIn(transaction, current.projectId)
+    outbox.push(
+      ...(await notifyToolsOpened(
+        transaction,
+        actor,
+        current.projectId,
+        openBefore,
+        await openToolsIn(transaction, current.projectId)
+      ))
     )
 
     outbox.push(...(await announceLock(transaction, actor, moved!)))

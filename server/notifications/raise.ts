@@ -65,6 +65,15 @@ export type PendingEmail =
       reason: string
     }
   | {
+      kind: "form_waiting"
+      key: string
+      to: string
+      projectId: string
+      path: string
+      recordTitle: string
+      projectName: string
+    }
+  | {
       kind: "lock_announced"
       key: string
       to: string
@@ -513,14 +522,17 @@ function rolesWith(toolId: string, access: Access): Role[] {
 }
 
 // Everyone who writes a tool that a lock has just opened, one notification per
-// tool. A tool that was already open before the lock is not named again.
+// tool. A tool that was already open before the lock is not named again. The
+// client is told only of a tool that `tellsClientOnOpen`, such as D6.4, in
+// the app and by email; the emails to send once the transaction commits
+// come back.
 export async function notifyToolsOpened(
   transaction: Transaction,
   actor: string,
   projectId: string,
   before: readonly OpenTool[],
   after: readonly OpenTool[]
-): Promise<void> {
+): Promise<PendingEmail[]> {
   const opened = after.filter(
     (tool) =>
       !before.some(
@@ -529,17 +541,22 @@ export async function notifyToolsOpened(
   )
 
   if (opened.length === 0) {
-    return
+    return []
   }
 
   const name = await projectName(transaction, projectId)
+  const emails: PendingEmail[] = []
 
   for (const tool of opened) {
+    const writes = writingRoles(tool.toolId)
+
     const writers = await holdersOf(
       transaction,
       projectId,
-      writingRoles(tool.toolId).filter((role) => role !== "Client")
+      writes.filter((role) => role !== "Client")
     )
+
+    const path = toolPath(projectId, tool.toolId)
 
     await notify(transaction, {
       personIds: others(actor, writers),
@@ -547,9 +564,43 @@ export async function notifyToolsOpened(
       title: `${tool.toolId} is open`,
       text: `${toolName(tool.toolId)} on ${name} can be started`,
       projectId,
-      path: toolPath(projectId, tool.toolId),
+      path,
     })
+
+    if (
+      !getTool(tool.toolId)?.tellsClientOnOpen ||
+      !writes.includes("Client")
+    ) {
+      continue
+    }
+
+    const clients = await holdersOf(transaction, projectId, ["Client"])
+
+    const written = await notify(transaction, {
+      personIds: others(actor, clients),
+      kind: "tool_open",
+      title: `${tool.toolId} is waiting for you`,
+      text: `${toolName(tool.toolId)} on ${name} is ready to fill in`,
+      projectId,
+      path,
+    })
+
+    const addresses = await addressesOf(transaction, written)
+
+    emails.push(
+      ...written.map((row) => ({
+        kind: "form_waiting" as const,
+        key: row.id,
+        to: addresses.get(row.personId)!,
+        projectId,
+        path,
+        recordTitle: `${tool.toolId} ${toolName(tool.toolId)} on ${name}`,
+        projectName: name,
+      }))
+    )
   }
+
+  return emails
 }
 
 // The people who write a review, when the work it sent back has been revised
@@ -684,6 +735,26 @@ export async function sendNotificationEmails(
             },
             projectId: email.projectId,
             recordId: email.recordId,
+            key: email.key,
+          },
+          transport
+        )
+
+        continue
+      }
+
+      if (email.kind === "form_waiting") {
+        await sendEmail(
+          database,
+          {
+            to: email.to,
+            kind: email.kind,
+            data: {
+              recordTitle: email.recordTitle,
+              projectName: email.projectName,
+              link,
+            },
+            projectId: email.projectId,
             key: email.key,
           },
           transport

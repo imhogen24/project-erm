@@ -17,6 +17,8 @@ import { lockedBaselineOnSubmit } from "@/server/team/locked-baseline"
 
 import { PRESENTATION_INVITE } from "@/lib/presentation-invite"
 import { presentationOnSubmit } from "@/server/review/presentation-digest"
+import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
+import { clientFeedbackOnSubmit } from "@/server/review/client-feedback"
 
 import type { FieldError } from "./validate"
 
@@ -35,6 +37,10 @@ export async function submittedValues(
   switch (record.toolId) {
     case COST_ESTIMATION: {
       return costOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case CLIENT_FEEDBACK: {
+      return clientFeedbackOnSubmit(transaction, record.projectId, record.cycle)
     }
 
     case PRESENTATION_INVITE: {

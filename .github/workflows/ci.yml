@@ -65,7 +65,7 @@ jobs:
       - run: bun run test
 
   # The browser tests run on pull requests only: main gets the same code the
-  # pull request already passed. They are split across four machines, each
+  # pull request already passed. They are split across eight machines, each
   # with its own database, so the groups cannot touch each other's data.
   e2e:
     if: github.event_name == 'pull_request'
@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     services:
       postgres:
         image: postgres:17
@@ -106,7 +106,15 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install chromium
-      - run: bun run test:e2e --shard=${{ matrix.shard }}/4
+      # The pages `next dev` compiled on this group's last run. Turbopack
+      # checks each file it kept against the code, so only what changed
+      # compiles again.
+      - uses: actions/cache@v4
+        with:
+          path: .next/dev/cache
+          key: turbopack-dev-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: turbopack-dev-${{ matrix.shard }}-
+      - run: bun run test:e2e --shard=${{ matrix.shard }}/8
 
   # The one browser test that needs a production build, kept apart so the
   # other groups do not wait for the build.

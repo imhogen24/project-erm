@@ -1601,6 +1601,48 @@ const ncrDecided = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with the NCR decided as REWORK and its D9.6 rework order
+// submitted by the WS and waiting on the QA's red tag, signed by the QA too
+// and waiting on the LE, or approved, which started D9.4's Run 2.
+export const REWORK_SUBMITTED_PROJECT = `${DEV_PROJECT}D9.6 Rework Waiting on the QA (Tier 1)`
+
+export const REWORK_TAGGED_PROJECT = `${DEV_PROJECT}D9.6 Rework Waiting on the LE (Tier 1)`
+
+export const REWORK_APPROVED_PROJECT = `${DEV_PROJECT}D9.6 Rework Approved (Tier 1)`
+
+const reworkSubmitted = tier1Stage(
+  REWORK_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-14T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const reworkTagged = tier1Stage(
+  REWORK_TAGGED_PROJECT,
+  "active",
+  "2027-01-15T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const reworkApproved = tier1Stage(
+  REWORK_APPROVED_PROJECT,
+  "active",
+  "2027-01-16T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1797,6 +1839,9 @@ export const projects: readonly SeedProject[] = [
   loadFailed,
   ncrSubmitted,
   ncrDecided,
+  reworkSubmitted,
+  reworkTagged,
+  reworkApproved,
 ]
 
 export function seedProjectNamed(name: string) {

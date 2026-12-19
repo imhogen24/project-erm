@@ -12,6 +12,7 @@ import {
   intakeSubmissions,
   people,
   personCompanyRoles,
+  workCells,
   personProjectRoles,
   projects,
   recordComments,
@@ -23,6 +24,8 @@ import {
 } from "@/db/schema"
 
 import { allTools } from "@/workbooks"
+
+import { seedWorkCells } from "./seed-data/work-cells"
 
 import {
   seededInvoice,
@@ -900,6 +903,21 @@ export async function seed(url: string): Promise<SeedUser[]> {
 
     // After every project, because the notifications point at their records.
     await addNotifications(database, teams, ids)
+
+    // The machines, each on its project by name, kept by the seeded WS.
+    await database
+      .insert(workCells)
+      .values(
+        seedWorkCells.map((cell) => ({
+          name: cell.name,
+          status: cell.status,
+          projectId: cell.project
+            ? (teams.get(cell.project)?.projectId ?? null)
+            : null,
+          updatedBy: ids.get("ws")!,
+        }))
+      )
+      .onConflictDoNothing()
 
     return created
   } finally {

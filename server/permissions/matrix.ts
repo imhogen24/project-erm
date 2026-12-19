@@ -387,6 +387,9 @@ export const permissionMatrix = {
     WS: "RW",
     CR: "RO",
   },
+  // D8, the Master Fabrication Database: the company-wide fabrication page
+  // (/fabrication), read by company role, its machines kept by the WS.
+  D8: { PM: "RO", PO: "RO", WS: "RW", CR: "RO" },
   "D8.5": { PM: "RO", LE: "RO", IO: "RO", WS: "RW", QA: "RA", CR: "RO" },
   "D8.6": {
     Client: "RO",

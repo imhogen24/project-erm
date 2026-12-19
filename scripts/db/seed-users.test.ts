@@ -103,7 +103,7 @@ describe("the people", () => {
     ])
   })
 
-  it("holds IT/Admin company-wide and gives the assignable roles as qualifications", async () => {
+  it("holds IT/Admin company-wide and gives the assignable roles, and the fabrication page's, as qualifications", async () => {
     const { rows } = await database.pool.query<{ role: string; n: string }>(
       `SELECT role, count(*) AS n FROM person_company_roles GROUP BY role`
     )
@@ -121,6 +121,9 @@ describe("the people", () => {
       AE: 1,
       HE: 1,
       LD: 1,
+      PO: 1,
+      WS: 1,
+      CR: 1,
     })
   })
 

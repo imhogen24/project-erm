@@ -25,3 +25,5 @@ export * from "./access_log"
 export * from "./files"
 
 export * from "./counters"
+
+export * from "./fabrication"

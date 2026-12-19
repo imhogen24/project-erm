@@ -40,6 +40,8 @@ export const staff: readonly Staff[] = [
 // A qualification says the person can be assigned the role on any project. It
 // gives no access to a project by itself. IT/Admin is held company-wide and is
 // access to every project.
+// The PO, WS and CR hold theirs so the fabrication page (D8), opened by
+// company role, opens for them.
 export const qualifiedRoles: readonly Role[] = [
   "OM",
   "PM",
@@ -48,6 +50,9 @@ export const qualifiedRoles: readonly Role[] = [
   "LE",
   "AE",
   "LD",
+  "PO",
+  "WS",
+  "CR",
 ]
 
 export function holdsCompanyWide(role: Role) {

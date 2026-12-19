@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject, JsonValue } from "@/db/schema"
 import { rowNumber } from "@/lib/fixed-rows"
-import type { RowSignature } from "@/lib/row-signature"
+import { sameRow, type RowSignature } from "@/lib/row-signature"
 import type {
   Column,
   SignatureField,
@@ -141,9 +141,9 @@ export function rowSignatureLabel(toolId: string, cell: RowSignature) {
   return `${column?.label ?? "Signature"}, row ${row}`
 }
 
-// The rows not signed yet, each with the name its row picks to sign it,
-// such as D8.3's technicians still to sign: of every table with a signature
-// in its rows, or only of the `field` table.
+// The rows not signed yet by the person each picks to sign it, with that
+// name, such as D8.3's technicians still to sign: of every table with such
+// a signature in its rows, or only of the `field` table.
 export function unsignedRows(
   toolId: string,
   payload: JsonObject,
@@ -154,7 +154,7 @@ export function unsignedRows(
     .flatMap(({ table, columns }) =>
       rowsOf(payload, table.key).flatMap((row, index) =>
         columns.flatMap((column) =>
-          isSignedCell(row[column.key])
+          column.signedByColumn === undefined || isSignedCell(row[column.key])
             ? []
             : [
                 {
@@ -171,6 +171,92 @@ export function unsignedRows(
         )
       )
     )
+}
+
+// Whether a row's answer lets its sign-off be given, such as D8.1's task
+// marked Done (`signableWhen`); a sign-off with no such answer, on any row.
+export function signOffOpen(column: SignatureColumn, row: JsonObject) {
+  const when = column.signableWhen
+
+  return when === undefined || row[when.column] === when.is
+}
+
+// The sign-offs a role gives on the draft that are due and not given yet,
+// such as the Workshop Supervisor's on each of D8.1's tasks marked Done:
+// submitting needs them all.
+export function signOffsDue(
+  toolId: string,
+  payload: JsonObject
+): RowSignature[] {
+  return rowSignatureTables(toolId).flatMap(({ table, columns }) =>
+    rowsOf(payload, table.key).flatMap((row, index) =>
+      columns.flatMap((column) =>
+        column.signedBy === undefined ||
+        isSignedCell(row[column.key]) ||
+        !signOffOpen(column, row)
+          ? []
+          : [{ field: table.key, row: index, column: column.key }]
+      )
+    )
+  )
+}
+
+// The draft's tables as `next` writes them, with each sign-off a role gave
+// kept on its row while that row is unchanged, wherever it now sits, such as
+// D8.1's finished tasks while the Workshop Supervisor adds and edits others.
+// A row changed since it was signed loses its sign-off.
+export function withKeptSignOffs(
+  toolId: string,
+  stored: JsonObject,
+  next: JsonObject
+): JsonObject {
+  const tables = rowSignatureTables(toolId).flatMap(({ table, columns }) => {
+    const signOffs = columns.filter((column) => column.signedBy !== undefined)
+
+    return signOffs.length > 0 && next[table.key] !== undefined
+      ? [{ table, columns, signOffs }]
+      : []
+  })
+
+  return {
+    ...next,
+    ...Object.fromEntries(
+      tables.map(({ table, columns, signOffs }) => {
+        const leaving = columns.map((column) => column.key)
+
+        const signedRows = rowsOf(stored, table.key).filter((row) =>
+          signOffs.some((column) => isSignedCell(row[column.key]))
+        )
+
+        const taken = new Set<number>()
+
+        const rows = rowsOf(next, table.key).map((row) => {
+          const at = signedRows.findIndex(
+            (held, index) => !taken.has(index) && sameRow(held, row, leaving)
+          )
+
+          if (at === -1) {
+            return row
+          }
+
+          taken.add(at)
+
+          return {
+            ...row,
+            ...Object.fromEntries(
+              signOffs.flatMap((column) =>
+                isSignedCell(signedRows[at]![column.key])
+                  ? [[column.key, signedRows[at]![column.key]!]]
+                  : []
+              )
+            ),
+          }
+        })
+
+        return [table.key, rows]
+      })
+    ),
+  }
 }
 
 export function signatureField(

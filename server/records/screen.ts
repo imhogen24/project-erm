@@ -41,6 +41,7 @@ import {
   signatureFields,
   turnsOf,
   turnsOpen,
+  signOffsDue,
   unsignedRows,
   type RowSignature,
 } from "./signatures"
@@ -132,13 +133,30 @@ function signableNow(
 
 // The rows a person may sign now: on a submitted record, each row not
 // signed yet that picks them by `name`, such as a technician's own row of
-// D8.3.
+// D8.3; on a draft, each sign-off due of a role they hold, such as the
+// Workshop Supervisor's on D8.1's tasks marked Done.
 async function rowsSignableNow(
   database: Database,
   actor: string,
   toolId: string,
-  record: { state: RecordState; payload: JsonObject }
+  record: { state: RecordState; payload: JsonObject },
+  held: readonly Role[]
 ): Promise<RowSignature[]> {
+  if (record.state === "draft") {
+    const columns = rowSignatureTables(toolId).flatMap(({ table, columns }) =>
+      columns.map((column) => ({ field: table.key, column }))
+    )
+
+    return signOffsDue(toolId, record.payload).filter((cell) =>
+      columns.some(
+        ({ field, column }) =>
+          field === cell.field &&
+          column.key === cell.column &&
+          (column.signedBy ?? []).some((role) => held.includes(role))
+      )
+    )
+  }
+
   if (record.state !== "submitted") {
     return []
   }
@@ -432,7 +450,7 @@ export async function getRecordScreen(
         mayRequestChange(held, toolId),
       sign: active ? signableNow(toolId, record, held, actor) : [],
       signRows: active
-        ? await rowsSignableNow(database, actor, toolId, record)
+        ? await rowsSignableNow(database, actor, toolId, record, held)
         : [],
     },
     control: await getDocumentControl(database, actor, record.id),

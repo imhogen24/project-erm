@@ -30,6 +30,9 @@ type Options = {
   recordId?: string
   updatedAt?: string
   save: (input: SaveInput) => Promise<SaveResult>
+  // Called once everything typed is saved, such as to fetch the record
+  // again for what only the server writes, such as a row's sign-off.
+  onSaved?: () => void
 }
 
 // How long after the last edit a save goes, and how long after a dropped
@@ -53,16 +56,29 @@ export function useAutosave({
   recordId: savedRecordId,
   updatedAt: savedUpdatedAt,
   save,
+  onSaved,
 }: Options) {
   const [recordId, setRecordId] = useState(savedRecordId)
   const [updatedAt, setUpdatedAt] = useState(savedUpdatedAt)
   const [seen, setSeen] = useState({ id: savedRecordId, at: savedUpdatedAt })
 
-  // The page hands a newer record after a refresh.
+  // The page hands a newer record after a refresh. A refresh read before a
+  // later save landed hands an older copy of the same record, which never
+  // replaces the newer one this screen saved, or the next save is stale.
   if (seen.id !== savedRecordId || seen.at !== savedUpdatedAt) {
     setSeen({ id: savedRecordId, at: savedUpdatedAt })
-    setRecordId(savedRecordId)
-    setUpdatedAt(savedUpdatedAt)
+
+    const older =
+      savedRecordId !== undefined &&
+      savedRecordId === recordId &&
+      savedUpdatedAt !== undefined &&
+      updatedAt !== undefined &&
+      Date.parse(savedUpdatedAt) < Date.parse(updatedAt)
+
+    if (!older) {
+      setRecordId(savedRecordId)
+      setUpdatedAt(savedUpdatedAt)
+    }
   }
 
   const [saving, setSaving] = useState<
@@ -158,6 +174,7 @@ export function useAutosave({
           if (!next && newest.current === sent) {
             dirty.current = false
             setUnsaved(false)
+            onSaved?.()
           }
         } else if (result.status === "stale") {
           setStale(true)

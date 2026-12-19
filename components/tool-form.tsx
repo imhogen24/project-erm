@@ -87,10 +87,11 @@ import type {
   FieldValue,
   FormValues,
   TableField,
+  TableRow,
   ToolDefinition,
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@/lib/concept-grid"
-import type { RowSignature } from "@/lib/row-signature"
+import { sameRow, type RowSignature } from "@/lib/row-signature"
 
 type Props = {
   tool: ToolDefinition
@@ -446,6 +447,31 @@ function toRows(field: TableField, rows: RawRow[]) {
         return value === undefined ? [] : [[column.key, value]]
       })
     )
+  })
+}
+
+// The saved row behind each row on screen while that row is as saved, so
+// a row's signature, such as a D8.1 task's sign-off, shows and is given only
+// there; a row edited since shows none until it is saved and comes back.
+function savedBehind(
+  field: TableField,
+  live: RawRow[],
+  value: FieldValue | undefined
+): (TableRow | undefined)[] {
+  const signatures = field.columns.flatMap((column) =>
+    column.type === "signature" ? [column.key] : []
+  )
+
+  if (signatures.length === 0) {
+    return []
+  }
+
+  const saved = rowsSchema.safeParse(value).data ?? []
+
+  return toRows(field, live).map((row, index) => {
+    const held = saved[index]
+
+    return held && sameRow(row, held, signatures) ? held : undefined
   })
 }
 
@@ -1223,7 +1249,11 @@ export function ToolForm({
                   fills={fills}
                   recordId={recordId}
                   disabled={shut(field.key)}
-                  saved={rowsSchema.safeParse(values[field.key]).data}
+                  saved={savedBehind(
+                    field,
+                    Array.isArray(control.value) ? control.value : [],
+                    values[field.key]
+                  )}
                   signable={signableRows.filter(
                     (cell) => cell.field === field.key
                   )}

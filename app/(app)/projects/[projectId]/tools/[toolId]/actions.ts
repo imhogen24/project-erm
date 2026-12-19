@@ -97,9 +97,11 @@ const signRowInput = z.object({
   field: z.string().min(1),
   row: z.number().int().min(0),
   column: z.string().min(1),
-  // The submission the screen shows, so a log submitted again since is
-  // refused rather than signed unseen.
-  submittedAt: z.iso.datetime(),
+  // The record the screen shows: its submission, none before the first, so
+  // a log submitted again since is refused rather than signed unseen; and
+  // its save, so a draft's row is signed off only as the screen shows it.
+  submittedAt: z.iso.datetime().nullable(),
+  updatedAt: z.iso.datetime(),
 })
 
 const retryInput = z.object({ recordId: z.uuid(), sentTo: z.string() })
@@ -279,7 +281,8 @@ export async function signRowAction(values: {
   field: string
   row: number
   column: string
-  submittedAt?: string
+  submittedAt: string | null
+  updatedAt: string
 }): Promise<RecordResult> {
   const parsed = signRowInput.safeParse(values)
 
@@ -287,10 +290,15 @@ export async function signRowAction(values: {
     return { status: "error", message: "Reload and try again." }
   }
 
-  const { recordId, submittedAt, ...cell } = parsed.data
+  const { recordId, submittedAt, updatedAt, ...cell } = parsed.data
 
   return attempt(async (actor) =>
-    done(await signRow(getDatabase(), actor, recordId, cell, { submittedAt }))
+    done(
+      await signRow(getDatabase(), actor, recordId, cell, {
+        submittedAt,
+        updatedAt,
+      })
+    )
   )
 }
 

@@ -875,7 +875,8 @@ export async function recordContent(
   const liveColumns = await liveColumnOptionsOf(
     database,
     record.projectId,
-    tool.id
+    tool.id,
+    record.payload
   )
 
   const shownTool = toolAsShown(tool, { client })

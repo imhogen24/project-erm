@@ -43,6 +43,9 @@ export const notificationKinds = [
   // A locked record told the people it names what it decided, such as
   // D3.10's next phase may start.
   "lock_announced",
+  // A submitted record told the people it names what it reports, such as
+  // D8.1's breakdown that held up the shift.
+  "submit_announced",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

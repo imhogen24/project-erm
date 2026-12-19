@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm"
+import { and, desc, eq, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 
 import { drawingValue } from "@/lib/drawing-value"
@@ -201,19 +201,64 @@ export function firstFree(live: Map<string, LiveOptions>): JsonObject {
 type TableField = Extract<Field, { type: "table" }>
 
 // Where a table column's options, or a table's `covers` rule, read rows from.
-type RowSource = { tool: string; field: string; column: string }
+type RowSource = {
+  tool: string
+  field: string
+  column: string
+  matchedOn?: string
+}
+
+// The locked record of `tool` whose `key` field holds `value`, such as the
+// D8.3 of one shift, by its date. Empty when there is none.
+async function lockedPayloadMatching(
+  database: Reader,
+  projectId: string,
+  tool: string,
+  key: string,
+  value: string
+): Promise<JsonObject> {
+  const [record] = await database
+    .select({ payload: toolRecords.payload })
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        eq(toolRecords.toolId, tool),
+        eq(toolRecords.state, "locked"),
+        sql`${toolRecords.payload}->>${key} = ${value}`
+      )
+    )
+    .orderBy(desc(toolRecords.cycle))
+    .limit(1)
+
+  return record?.payload ?? {}
+}
 
 // Each non-empty value of `column` in the project's locked `field` of
-// `tool`, in its order, once each, such as P1.2's life phases.
+// `tool`, in its order, once each, such as P1.2's life phases. With
+// `matchedOn`, of the locked record whose field of that name holds what
+// `payload`'s does, such as the same shift's D8.3, and none while `payload`
+// holds nothing there.
 export async function namedRows(
   database: Reader,
   projectId: string,
-  from: RowSource
+  from: RowSource,
+  payload: JsonObject = {}
 ): Promise<string[]> {
-  const payload = await lockedPayload(database, projectId, from.tool)
+  const key = from.matchedOn
+  const value = key === undefined ? "" : text.parse(payload[key]).trim()
+
+  if (key !== undefined && value === "") {
+    return []
+  }
+
+  const source =
+    key === undefined
+      ? await lockedPayload(database, projectId, from.tool)
+      : await lockedPayloadMatching(database, projectId, from.tool, key, value)
 
   const named = rows
-    .parse(payload[from.field])
+    .parse(source[from.field])
     .map((row) => text.parse(row[from.column]).trim())
     .filter((name) => name !== "")
 
@@ -365,11 +410,13 @@ function tablesOf(toolId: string): TableField[] {
 }
 
 // The options of each table column of the tool that takes them from another
-// tool's table, read live, by table and then column key.
+// tool's table, read live, by table and then column key. `payload` is the
+// record's, for a column read from the record that matches it (`matchedOn`).
 export async function liveColumnOptionsOf(
   database: Reader,
   projectId: string,
-  toolId: string
+  toolId: string,
+  payload: JsonObject = {}
 ): Promise<Map<string, Map<string, string[]>>> {
   const result = new Map<string, Map<string, string[]>>()
 
@@ -380,7 +427,7 @@ export async function liveColumnOptionsOf(
           ? (await describedRows(database, projectId, column.optionsFrom)).map(
               (row) => row.option
             )
-          : await namedRows(database, projectId, column.optionsFrom)
+          : await namedRows(database, projectId, column.optionsFrom, payload)
 
         const columns = result.get(table.key) ?? new Map<string, string[]>()
 
@@ -403,7 +450,8 @@ async function unmetInTables(
   const live = await liveColumnOptionsOf(
     database,
     record.projectId,
-    record.toolId
+    record.toolId,
+    record.payload
   )
 
   const errors: FieldError[] = []
@@ -451,7 +499,7 @@ async function unmetInTables(
       )
 
       const missing = (
-        await namedRows(database, record.projectId, allOf)
+        await namedRows(database, record.projectId, allOf, record.payload)
       ).filter((name) => !picked.has(name))
 
       if (missing.length > 0) {

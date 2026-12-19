@@ -819,6 +819,17 @@ const scoreGrid = z
     }
   })
 
+// What a record tells the people holding the `notifies` roles on the
+// project, in the app and by email, each `[key]` in `message` filled from
+// that field of the record.
+const announcement = z.strictObject({
+  notifies: z.array(z.enum(roles)).min(1),
+  message: z.string().min(1),
+  // Only when the record's select `field` holds `is`, such as D3.11's halt
+  // answered Yes.
+  when: z.strictObject({ field: fieldKey, is: z.string().min(1) }).optional(),
+})
+
 const column = z.discriminatedUnion("type", [
   plain.extend({
     ...columnRequired,
@@ -827,12 +838,23 @@ const column = z.discriminatedUnion("type", [
     // D6.5.2a's component pictures.
     picture: z.literal(true).optional(),
   }),
-  // A signature in each row, such as D8.3's Technician Signature. It is
-  // signed by the person the row picks in `signedByColumn`, a select of
-  // people of the same table, such as the row's technician, and nobody
-  // else, once the record is submitted (signRow in
-  // server/records/records.ts).
-  signature.extend({ ...columnRequired, signedByColumn: fieldKey }),
+  // A signature in each row, given with Sign in the row (signRow in
+  // server/records/records.ts). Either the person the row picks in
+  // `signedByColumn`, a select of people of the same table, signs it once
+  // the record is submitted, such as each technician's own row of D8.3; or
+  // a holder of a `signedBy` role signs it off while the record is a draft,
+  // such as the Workshop Supervisor's sign-off of each finished task on
+  // D8.1. Such a sign-off is given only on a row whose select `column`
+  // holds `is` (`signableWhen`), such as a task marked Done; submitting
+  // needs every such row signed; and it stays while its row is unchanged,
+  // whatever else is edited.
+  signature.extend({
+    ...columnRequired,
+    signedByColumn: fieldKey.optional(),
+    signableWhen: z
+      .strictObject({ column: fieldKey, is: z.string().min(1) })
+      .optional(),
+  }),
   select.extend({
     ...columnRequired,
     // A row holding one of these options is a warning, shown in red, such
@@ -845,7 +867,10 @@ const column = z.discriminatedUnion("type", [
     // several tools' tables, each named by its ID and description, such as
     // P1.6's Source Requirement from P1.3, P1.4 and P1.5; a
     // picked ID then opens its tool as a PDF. Submitting checks each pick
-    // against the project's rows (server/records/options-from.ts).
+    // against the project's rows (server/records/options-from.ts). With
+    // `matchedOn`, the rows are those of `tool`'s locked record whose
+    // `matchedOn` field holds what this record's does, such as D8.1's
+    // technicians from the same shift's D8.3.
     optionsFrom: z
       .union([
         z.strictObject({
@@ -853,6 +878,7 @@ const column = z.discriminatedUnion("type", [
           field: fieldKey,
           column: fieldKey,
           unique: z.literal(true).optional(),
+          matchedOn: fieldKey.optional(),
         }),
         z.array(describedSource).min(1),
       ])
@@ -1379,20 +1405,11 @@ const table = z
 
     value.columns.forEach((entry, index) => {
       if (entry.type === "signature") {
-        const signer = value.columns.find(
-          (each) => each.key === entry.signedByColumn
-        )
-
-        // Required, so every row names someone who can sign it.
-        if (
-          signer?.type !== "select" ||
-          !signer.optionsFromPeople ||
-          !signer.required
-        ) {
+        for (const problem of rowSignatureProblems(entry, value.columns)) {
           context.addIssue({
             code: "custom",
-            path: ["columns", index, "signedByColumn"],
-            message: `${entry.signedByColumn} is not a required select of people in this table`,
+            path: ["columns", index, problem.path],
+            message: problem.message,
           })
         }
       }
@@ -2574,17 +2591,10 @@ const toolDefinition = z
     // project are told `message`, in the app and by email, each `[key]` in
     // it filled from that field of the locked record, such as D3.10's
     // "[phaseAuthorized] may start".
-    announcesOnLock: z
-      .strictObject({
-        notifies: z.array(z.enum(roles)).min(1),
-        message: z.string().min(1),
-        // Only when the locked record's select `field` holds `is`, such as
-        // D3.11's halt answered Yes.
-        when: z
-          .strictObject({ field: fieldKey, is: z.string().min(1) })
-          .optional(),
-      })
-      .optional(),
+    announcesOnLock: announcement.optional(),
+    // The same, told as the record is submitted, such as the PM on D8.1
+    // when a breakdown or shortage held up the shift.
+    announcesOnSubmit: announcement.optional(),
     // The approver's decision, written on the record in the same step:
     // approving sets the select `field` to `approve`, sending back to
     // `sendBack`, and `by` to the approver's name and `receivedOn` to the day
@@ -2947,15 +2957,31 @@ const toolDefinition = z
       context.addIssue({ code: "custom", path: ["fills"], message: problem })
     }
 
-    const announced = value.announcesOnLock
+    for (const moment of ["announcesOnLock", "announcesOnSubmit"] as const) {
+      const announced = value[moment]
 
-    for (const key of announced ? placeholdersIn(announced.message) : []) {
-      if (!value.fields.some((entry) => entry.key === key)) {
-        context.addIssue({
-          code: "custom",
-          path: ["announcesOnLock", "message"],
-          message: `[${key}] is not a field of this tool`,
-        })
+      for (const key of announced ? placeholdersIn(announced.message) : []) {
+        if (!value.fields.some((entry) => entry.key === key)) {
+          context.addIssue({
+            code: "custom",
+            path: [moment, "message"],
+            message: `[${key}] is not a field of this tool`,
+          })
+        }
+      }
+
+      const heard = announced?.when
+
+      if (heard) {
+        const named = value.fields.find((entry) => entry.key === heard.field)
+
+        if (named?.type !== "select" || !named.options.includes(heard.is)) {
+          context.addIssue({
+            code: "custom",
+            path: [moment, "when"],
+            message: `${heard.field} is not a select with the option "${heard.is}"`,
+          })
+        }
       }
     }
 
@@ -2972,20 +2998,6 @@ const toolDefinition = z
             message: `${entry.key} is signed when ${need.field} holds "${need.is}", which is not one of its options`,
           })
         }
-      }
-    }
-
-    const heard = announced?.when
-
-    if (heard) {
-      const named = value.fields.find((entry) => entry.key === heard.field)
-
-      if (named?.type !== "select" || !named.options.includes(heard.is)) {
-        context.addIssue({
-          code: "custom",
-          path: ["announcesOnLock", "when"],
-          message: `${heard.field} is not a select with the option "${heard.is}"`,
-        })
       }
     }
 
@@ -3542,6 +3554,68 @@ function signInTurnProblems(value: {
 // A tool locked by its rows' signatures names a table with a signature
 // column. It is submitted, and nobody approves it or signs it in turn, so
 // nothing else locks it.
+// What is wrong with a table's signature column: it is signed either by
+// the person its row picks, in a required select of people of the table
+// (`signedByColumn`), or by a role (`signedBy`), and only a role's sign-off
+// waits on an answer of its row (`signableWhen`), a select of the table
+// with that option.
+function rowSignatureProblems(
+  entry: Extract<Column, { type: "signature" }>,
+  columns: readonly Column[]
+): { path: string; message: string }[] {
+  const byRole = entry.signedBy !== undefined
+
+  if (byRole === (entry.signedByColumn !== undefined)) {
+    return [
+      {
+        path: "signedByColumn",
+        message:
+          "A signature in a row is signed either by the person its row picks (signedByColumn) or by a role (signedBy)",
+      },
+    ]
+  }
+
+  const when = entry.signableWhen
+
+  if (when) {
+    const watched = columns.find((each) => each.key === when.column)
+
+    return !byRole
+      ? [
+          {
+            path: "signableWhen",
+            message: "Only a sign-off by a role waits on an answer of its row",
+          },
+        ]
+      : watched?.type === "select" && watched.options.includes(when.is)
+        ? []
+        : [
+            {
+              path: "signableWhen",
+              message: `${when.column} is not a select of this table with the option "${when.is}"`,
+            },
+          ]
+  }
+
+  if (byRole) {
+    return []
+  }
+
+  const signer = columns.find((each) => each.key === entry.signedByColumn)
+
+  // Required, so every row names someone who can sign it.
+  return signer?.type === "select" &&
+    signer.optionsFromPeople &&
+    signer.required
+    ? []
+    : [
+        {
+          path: "signedByColumn",
+          message: `${entry.signedByColumn} is not a required select of people in this table`,
+        },
+      ]
+}
+
 function rowsSignedProblems(value: {
   fields: FieldOutput[]
   locksWhenRowsSigned?: string
@@ -3561,12 +3635,19 @@ function rowsSignedProblems(value: {
 
   // Required, so a submitted record has a row to sign, or nothing could
   // ever lock it.
+  // A row signed by its own person, since a role's sign-off is given on the
+  // draft, before anything could lock.
   return [
     ...(table?.type === "table" &&
     table.required &&
-    table.columns.some((column) => column.type === "signature")
+    table.columns.some(
+      (column) =>
+        column.type === "signature" && column.signedByColumn !== undefined
+    )
       ? []
-      : [`${key} is not a required table with a signature column`]),
+      : [
+          `${key} is not a required table with a signature its rows' people sign`,
+        ]),
     ...(value.locksOnSubmit ||
     value.withoutSubmit ||
     value.living ||

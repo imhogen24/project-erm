@@ -365,6 +365,17 @@ export const permissionMatrix = {
   // The T's RA is their own row's signature, not an approval: nobody
   // approves D8.3 (`locksWhenRowsSigned`).
   "D8.3": { PM: "RO", LE: "RO", IO: "RO", WS: "RW", T: "RA", CR: "RO" },
+  "D8.1": {
+    PM: "RO",
+    LE: "RA",
+    AE: "RO",
+    LD: "RO",
+    HE: "RO",
+    PO: "RO",
+    IO: "RO",
+    WS: "RW",
+    CR: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

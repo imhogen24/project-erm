@@ -38,13 +38,14 @@ import {
   notifyRowSignaturesNeeded,
   notifySentBack,
   notifySignatureNeeded,
+  notifySubmitAnnounced,
   notifyToolsOpened,
   sendNotificationEmails,
   type PendingEmail,
 } from "@/server/notifications/raise"
 import { assertProjectActive } from "@/server/projects/projects"
 import { systemActor } from "@/server/system/system"
-import type { ToolDefinition } from "@/server/tools/define-tool"
+import type { TableField, ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 import {
   ToolNotAvailableError,
@@ -77,6 +78,7 @@ import {
 import { applySendBack } from "./send-back"
 import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
 import { fillText, placeholdersIn } from "@/lib/placeholders"
+import { shownDay } from "@/lib/shown-day"
 import { submittedValues } from "./submitted-values"
 import { columnsWrittenBy, withWrittenColumns } from "./column-writers"
 import { tellPicked } from "./picked"
@@ -103,10 +105,14 @@ import {
   turnsOf,
   turnsOpen,
   unsignedFields,
+  signOffOpen,
+  signOffsDue,
   unsignedRows,
+  withKeptSignOffs,
   withRowSignatures,
   withoutSignatures,
   type RowSignature,
+  type SignatureColumn,
 } from "./signatures"
 import { ValidationError, assertValid } from "./validate"
 
@@ -532,6 +538,11 @@ async function submitChecks(transaction: Transaction, current: ToolRecord) {
       { ...current.payload, ...worked.values },
       await rowsNotNeeded(transaction, current.projectId, current.toolId)
     ),
+    // Each row's sign-off due on the draft, such as D8.1's tasks marked Done.
+    ...signOffsDue(current.toolId, current.payload).map((cell) => ({
+      ...cell,
+      message: "Must be signed",
+    })),
   ]
 
   if (unmet.length > 0) {
@@ -733,6 +744,10 @@ async function move(
     outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
   }
 
+  if (submitting) {
+    outbox.push(...(await announceSubmit(transaction, actor, moved!)))
+  }
+
   return moved!
 }
 
@@ -805,6 +820,36 @@ async function startOnLock(
   return outbox
 }
 
+// What a tool's announcement says of the record, each [key] filled from
+// it, a date as people read it, such as "21 Jun 2027"; or nothing when the
+// record's answer does not call for it (`when`).
+function announced(
+  record: ToolRecord,
+  announcement: ToolDefinition["announcesOnLock"]
+): string | undefined {
+  if (
+    !announcement ||
+    (announcement.when &&
+      record.payload[announcement.when.field] !== announcement.when.is)
+  ) {
+    return undefined
+  }
+
+  const fields = tools.getTool(record.toolId)?.fields ?? []
+
+  const fills = Object.fromEntries(
+    placeholdersIn(announcement.message).map((key) => {
+      const value = String(record.payload[key] ?? "")
+
+      const isDate = fields.find((field) => field.key === key)?.type === "date"
+
+      return [key, isDate ? shownDay(value) : value]
+    })
+  )
+
+  return fillText(announcement.message, fills)
+}
+
 // The tool's `announcesOnLock`, once its record locks: the roles it names
 // told its message, each [key] filled from the locked record.
 async function announceLock(
@@ -812,30 +857,39 @@ async function announceLock(
   actor: string,
   record: ToolRecord
 ): Promise<PendingEmail[]> {
-  const announced = tools.getTool(record.toolId)?.announcesOnLock
+  const announcement = tools.getTool(record.toolId)?.announcesOnLock
+  const message = announced(record, announcement)
 
-  if (
-    !announced ||
-    (announced.when &&
-      record.payload[announced.when.field] !== announced.when.is)
-  ) {
-    return []
-  }
+  return announcement && message
+    ? notifyLockAnnounced(
+        transaction,
+        actor,
+        record,
+        announcement.notifies,
+        message
+      )
+    : []
+}
 
-  const fills = Object.fromEntries(
-    placeholdersIn(announced.message).map((key) => [
-      key,
-      String(record.payload[key] ?? ""),
-    ])
-  )
+// The tool's `announcesOnSubmit`, as its record is submitted, such as the
+// PM told of the breakdown that held up D8.1's shift.
+async function announceSubmit(
+  transaction: Transaction,
+  actor: string,
+  record: ToolRecord
+): Promise<PendingEmail[]> {
+  const announcement = tools.getTool(record.toolId)?.announcesOnSubmit
+  const message = announced(record, announcement)
 
-  return notifyLockAnnounced(
-    transaction,
-    actor,
-    record,
-    announced.notifies,
-    fillText(announced.message, fills)
-  )
+  return announcement && message
+    ? notifySubmitAnnounced(
+        transaction,
+        actor,
+        record,
+        announcement.notifies,
+        message
+      )
+    : []
 }
 
 // The record is locked while it is checked and moved, so two simultaneous
@@ -968,7 +1022,10 @@ async function applyApprovedChange(
 
 // Saves checked values over a draft the caller has locked. A signature vouches
 // for the values it was given on, so editing any other field clears every
-// signature, with its own audit lines. Saving the same values changes nothing.
+// signature, with its own audit lines, but a sign-off a role gave on a row,
+// such as D8.1's finished task, vouches for its row alone, so it stays
+// while that row is unchanged (withKeptSignOffs). Saving the same values
+// changes nothing.
 async function writeDraft(
   transaction: Transaction,
   actor: string,
@@ -1017,7 +1074,7 @@ async function writeDraft(
 
   const payload =
     edited && !keeps
-      ? next
+      ? withKeptSignOffs(current.toolId, current.payload, next)
       : withRowSignatures({ ...next, ...signatures }, rowSignatures)
 
   if (isDeepStrictEqual(payload, current.payload)) {
@@ -1041,11 +1098,18 @@ async function writeDraft(
 
   await tellPicked(transaction, actor, current, current.payload, payload)
 
-  if (edited && !keeps) {
+  const held = { ...signatures, ...rowSignatures }
+
+  const remaining = {
+    ...signaturesOf(current.toolId, payload),
+    ...rowSignaturesOf(current.toolId, payload),
+  }
+
+  if (edited && !keeps && !isDeepStrictEqual(held, remaining)) {
     await writeAudit(
       transaction,
       { ...entry, reason: "Signatures cleared: the record was edited" },
-      payloadChanges({ ...signatures, ...rowSignatures }, {})
+      payloadChanges(held, remaining)
     )
   }
 
@@ -1673,15 +1737,17 @@ export async function signField(
   return signed
 }
 
-// Signs one row of a table each row of which its own person signs, such as
-// a technician's row of D8.3's attendance: only the person the row picks
-// (`signedByColumn`), matched by name, who must read the tool; only once the
-// record is submitted; and each row once. The last row of the tool's
-// `locksWhenRowsSigned` table signed locks the record: nobody approves it.
-// With `submittedAt`, the submission the screen showed, a record withdrawn
-// and submitted again since is refused with StaleRecordError, so nobody
-// signs rows they have not seen. Another row signed in between is no change
-// to theirs.
+// Signs one row's signature, given with Sign in the row. A row its own
+// person signs, such as a technician's row of D8.3's attendance: only the
+// person the row picks (`signedByColumn`), matched by name, who must read
+// the tool; only once the record is submitted; and each row once. The last
+// row of the tool's `locksWhenRowsSigned` table signed locks the record:
+// nobody approves it. With `submittedAt`, the submission the screen showed,
+// a record withdrawn and submitted again since is refused with
+// StaleRecordError, so nobody signs rows they have not seen. Another row
+// signed in between is no change to theirs. A sign-off a role gives on the
+// draft, such as D8.1's finished task, is signOff's, checked against the
+// screen's `updatedAt`.
 export async function signRow(
   database: Database,
   actor: string,
@@ -1689,16 +1755,23 @@ export async function signRow(
   cell: RowSignature,
   {
     submittedAt,
+    updatedAt,
     transport,
-  }: { submittedAt?: string; transport?: Transport } = {}
+  }: {
+    submittedAt?: string | null
+    updatedAt?: string
+    transport?: Transport
+  } = {}
 ): Promise<ToolRecord> {
   const record = await loadRecord(database, recordId)
 
-  const column = rowSignatureTables(record.toolId)
-    .find(({ table }) => table.key === cell.field)
-    ?.columns.find((each) => each.key === cell.column)
+  const table = rowSignatureTables(record.toolId).find(
+    ({ table: each }) => each.key === cell.field
+  )
 
-  if (!column) {
+  const column = table?.columns.find((each) => each.key === cell.column)
+
+  if (!table || !column) {
     throw new ValidationError([
       { field: cell.field, message: "Not a signature column of this tool" },
     ])
@@ -1710,6 +1783,15 @@ export async function signRow(
     throw new PermissionDeniedError(
       `Work is halted on this project, so ${record.toolId} cannot be signed`
     )
+  }
+
+  if (column.signedBy !== undefined) {
+    return signOff(database, actor, record, {
+      cell,
+      column,
+      table: table.table,
+      updatedAt,
+    })
   }
 
   const [person] = await database
@@ -1727,7 +1809,7 @@ export async function signRow(
 
     if (
       submittedAt !== undefined &&
-      current.submittedAt?.toISOString() !== submittedAt
+      (current.submittedAt?.toISOString() ?? null) !== submittedAt
     ) {
       throw await staleError(transaction, actor, current)
     }
@@ -1757,7 +1839,11 @@ export async function signRow(
       throw new InvalidTransitionError(`${label} is already signed`)
     }
 
-    const signer = z.string().trim().catch("").parse(row[column.signedByColumn])
+    const signer = z
+      .string()
+      .trim()
+      .catch("")
+      .parse(row[column.signedByColumn ?? ""])
 
     if (!person || signer !== person.name) {
       throw new PermissionDeniedError(
@@ -1833,6 +1919,121 @@ export async function signRow(
   await sendNotificationEmails(database, outbox, transport)
 
   return signed
+}
+
+// Signs off one row of a draft for a role, such as the Workshop
+// Supervisor's sign-off of a D8.1 task marked Done: only a holder of one of
+// the column's `signedBy` roles, only while the record is a draft, only on a
+// row whose answer lets it (`signableWhen`), and each row once. With
+// `updatedAt`, the record the screen showed, a draft saved since is refused
+// with StaleRecordError, so nobody signs off a row they have not seen.
+async function signOff(
+  database: Database,
+  actor: string,
+  record: ToolRecord,
+  {
+    cell,
+    column,
+    table,
+    updatedAt,
+  }: {
+    cell: RowSignature
+    column: SignatureColumn
+    table: TableField
+    updatedAt?: string
+  }
+): Promise<ToolRecord> {
+  const label = rowSignatureLabel(record.toolId, cell)
+  const signers = column.signedBy ?? []
+  const held = await rolesOn(database, actor, record.projectId)
+
+  if (!signers.some((role) => held.includes(role))) {
+    throw new PermissionDeniedError(
+      `Only ${signers.join(", ")} may sign ${label}`
+    )
+  }
+
+  return database.transaction(async (transaction) => {
+    await assertProjectActive(transaction, record.projectId)
+
+    const current = await lockRecord(transaction, record.id)
+
+    if (current.state !== "draft") {
+      throw new RecordNotEditableError(
+        `${label} is signed while the record is a draft`
+      )
+    }
+
+    if (
+      updatedAt !== undefined &&
+      current.updatedAt.getTime() !== new Date(updatedAt).getTime()
+    ) {
+      throw await staleError(transaction, actor, current)
+    }
+
+    const rows = rowsOf(current.payload, cell.field)
+    const row = rows[cell.row]
+
+    if (!row) {
+      throw new ValidationError([
+        { field: cell.field, message: `${label} is not on the record` },
+      ])
+    }
+
+    if (isSignedCell(row[cell.column])) {
+      throw new InvalidTransitionError(`${label} is already signed`)
+    }
+
+    if (!signOffOpen(column, row)) {
+      const when = column.signableWhen!
+
+      const watched =
+        table.columns.find((each) => each.key === when.column)?.label ??
+        when.column
+
+      throw new ValidationError([
+        {
+          ...cell,
+          message: `Signed once ${watched} is ${when.is}`,
+        },
+      ])
+    }
+
+    const payload = {
+      ...current.payload,
+      [cell.field]: rows.map((each, index) =>
+        index === cell.row
+          ? {
+              ...each,
+              [cell.column]: {
+                signedBy: actor,
+                signedAt: new Date().toISOString(),
+              },
+            }
+          : each
+      ),
+    }
+
+    const [updated] = await transaction
+      .update(toolRecords)
+      .set({ payload, updatedAt: nextUpdatedAt(current) })
+      .where(eq(toolRecords.id, record.id))
+      .returning(columns)
+
+    await writeAudit(
+      transaction,
+      {
+        recordId: record.id,
+        projectId: current.projectId,
+        actor,
+        action: "updated",
+        reason: "Signed",
+      },
+      payloadChanges(current.payload, payload)
+    )
+
+    return updated!
+  })
 }
 
 // Approves a submitted record and locks it in one transaction, since the next

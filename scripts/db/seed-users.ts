@@ -550,15 +550,18 @@ function rowSignersOf(record: SeedRecord) {
 
   const rows = tableRows.catch([]).parse(record.payload[table.key])
 
-  return table.columns.flatMap((column) =>
-    column.type === "signature"
-      ? rows.flatMap((row) =>
+  return table.columns.flatMap((column) => {
+    const signerColumn =
+      column.type === "signature" ? column.signedByColumn : undefined
+
+    return signerColumn === undefined
+      ? []
+      : rows.flatMap((row) =>
           signed.safeParse(row[column.key]).success
             ? []
-            : [z.string().catch("").parse(row[column.signedByColumn])]
+            : [z.string().catch("").parse(row[signerColumn])]
         )
-      : []
-  )
+  })
 }
 
 // What the bells show, unread: the approver's note for every record waiting

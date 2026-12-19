@@ -108,8 +108,10 @@ import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
+import { JOB_PROCESS } from "@/lib/job-process"
 import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
 import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
+import { jobProcessValues } from "@/server/fabrication/job-process"
 import { safetyBriefingValues } from "@/server/fabrication/safety-briefing"
 import { toolingChecklistValues } from "@/server/fabrication/tooling-checklist"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
@@ -458,6 +460,10 @@ async function workedOut(
 
     case SAFETY_BRIEFING: {
       return safetyBriefingValues(payload)
+    }
+
+    case JOB_PROCESS: {
+      return await jobProcessValues(database, projectId, payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

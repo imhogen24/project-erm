@@ -9,7 +9,9 @@ import type { WorkbookMap } from "./map"
 // locks, after which the PO raises as many as needed (its `manyRecords`);
 // D7.4, the PO's vendor comparisons, once any RFQ locks, one per category;
 // D7.5, the purchase orders, once any comparison locks, each started by
-// the app as its comparison locks (its `startsOnLock`).
+// the app as its comparison locks (its `startsOnLock`); D7.6, the incoming
+// inspections, once any order is sent, the first of each started as its
+// order locks and each follow-up as a delivery locks short.
 export const wb07: WorkbookMap = {
   workbook: "wb07",
   opens: { after: { any: ["D6.11", "T3.D4.8a"] } },
@@ -19,5 +21,6 @@ export const wb07: WorkbookMap = {
     { tool: "D7.3", after: { all: ["D7.2"] } },
     { tool: "D7.4", after: { all: ["D7.3"] } },
     { tool: "D7.5", after: { all: ["D7.4"] } },
+    { tool: "D7.6", after: { all: ["D7.5"] } },
   ],
 }

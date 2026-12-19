@@ -2368,8 +2368,11 @@ const toolDefinition = z
     // With `startsOnLock`, nobody raises one: the app starts it, for the
     // same row, when a record of `needsLocked` locks, such as D7.5's order
     // when its category's D7.4 comparison locks, so the page has no New
-    // (server/records/started-on-lock.ts). It needs `needsLocked` and
-    // `onePerRow`, so one lock starts one record.
+    // (`startOnLock` in server/records/records.ts). It needs `needsLocked`
+    // and `onePerRow`, so one lock starts one record, or `repeatsOnLock`:
+    // then each record of the tool that locks starts the next for the same
+    // row while its start still holds something, such as D7.6's follow-up
+    // delivery for what an order still owes (server/records/start-of.ts).
     manyRecords: z
       .strictObject({
         noun: z.string().min(1),
@@ -2383,17 +2386,23 @@ const toolDefinition = z
         onePerRow: z.literal(true).optional(),
         needsLocked: z.string().min(1).optional(),
         startsOnLock: z.literal(true).optional(),
+        repeatsOnLock: z.literal(true).optional(),
       })
       .refine(
         (value) =>
           !value.startsOnLock ||
-          (value.needsLocked !== undefined && value.onePerRow === true),
+          (value.needsLocked !== undefined &&
+            (value.onePerRow === true || value.repeatsOnLock === true)),
         {
           message:
-            "A record started on another's lock needs needsLocked and onePerRow",
+            "A record started on another's lock needs needsLocked, and onePerRow or repeatsOnLock",
           path: ["startsOnLock"],
         }
       )
+      .refine((value) => !value.repeatsOnLock || value.startsOnLock, {
+        message: "Only a record the app starts on a lock repeats on its own",
+        path: ["repeatsOnLock"],
+      })
       .optional(),
     // Submitting while the select `field` holds `is` locks the record, then
     // reopens it straight away as the next iteration, empty but for the

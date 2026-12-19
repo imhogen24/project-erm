@@ -209,6 +209,8 @@ import {
   VENDOR_SELECTION_SUBMITTED_PROJECT,
   PURCHASE_ORDER_SUBMITTED_PROJECT,
   PURCHASE_ORDER_SIGNED_PROJECT,
+  INSPECTION_SUBMITTED_PROJECT,
+  INSPECTION_FOLLOW_UP_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2967,6 +2969,7 @@ const lateDesignProjects = [
     "D7.3",
     "D7.4",
     "D7.5",
+    "D7.6",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -3000,6 +3003,8 @@ const lateDesignProjects = [
   VENDOR_SELECTION_SUBMITTED_PROJECT,
   PURCHASE_ORDER_SUBMITTED_PROJECT,
   PURCHASE_ORDER_SIGNED_PROJECT,
+  INSPECTION_SUBMITTED_PROJECT,
+  INSPECTION_FOLLOW_UP_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -4861,8 +4866,11 @@ export const seededPo = { period: "26", value: 1 }
 // D7.5's order to Tema Metals Ltd, as the app started it when D7.4 locked:
 // the vendor, its RFQ's delivery location and items and its payment terms.
 // Submitted, the PO priced the lines to the GHS 16,200 quote with the VAT
-// and gave the delivery date; approved, the FO answered Yes and signed.
-function purchaseOrder(state: "draft" | "submitted" | "approved"): SeedRecord {
+// and gave the delivery date; approved, the FO answered Yes and signed;
+// locked, the PO sent it to the vendor, which started D7.6's delivery.
+function purchaseOrder(
+  state: "draft" | "submitted" | "approved" | "locked"
+): SeedRecord {
   const items = [
     [
       "Main Frame Tubing - Stainless Steel 304 - 40mm x 40mm x 2mm",
@@ -4910,13 +4918,101 @@ function purchaseOrder(state: "draft" | "submitted" | "approved"): SeedRecord {
         specialInstructions:
           "Deliver to the workshop gate between 8am and 4pm; call Kofi on arrival.",
       }),
-      ...(state === "approved" && {
+      ...((state === "approved" || state === "locked") && {
         fundsReleased: "Yes",
         foSignature: {
           signedBy: "role:FO",
           signedAt: "2027-06-02T11:00:00.000Z",
         },
       }),
+      ...(state === "locked" && {
+        dispatchSignature: {
+          signedBy: "role:PO",
+          signedAt: "2027-06-02T14:30:00.000Z",
+        },
+      }),
+    }),
+  }
+}
+
+const deliveredTubing =
+  "Main Frame Tubing - Stainless Steel 304 - 40mm x 40mm x 2mm"
+
+const deliveredSheet =
+  "Hopper Sheet - Stainless Steel 304 - 1250mm x 2500mm x 1.5mm"
+
+// D7.6's first delivery against the order, as the app started it when the
+// order was sent. Submitted, the IO logged waybill WB-4471 with all 12 m of
+// tubing and both sheets; locked, QA passed the tubing, rejected the
+// sheets as dented, told the vendor and signed.
+function delivery(state: "draft" | "submitted" | "locked"): SeedRecord {
+  const logged = state !== "draft"
+
+  return {
+    toolId: "D7.6",
+    cycle: 1,
+    state,
+    day: 163,
+    payload: payloadOf({
+      category: "Raw Materials (Steel, Plastics)",
+      items: logged
+        ? [
+            {
+              sn: "2.1",
+              description: deliveredTubing,
+              qtyOrdered: 12,
+              qtyReceived: 12,
+            },
+            {
+              sn: "2.2",
+              description: deliveredSheet,
+              qtyOrdered: 2,
+              qtyReceived: 2,
+            },
+          ]
+        : [{ sn: "2.1" }, { sn: "2.2" }],
+      ...(logged && {
+        waybillNumber: "WB-4471",
+        dateReceived: "2027-06-14",
+      }),
+      ...(state === "locked" && {
+        inspection: [
+          {
+            sn: "2.1",
+            visualCondition: "Good",
+            specMatch: "Yes",
+            qaStatus: "PASS",
+          },
+          {
+            sn: "2.2",
+            visualCondition: "Damaged Item",
+            specMatch: "No",
+            qaStatus: "REJECT",
+            notes: "Both sheets dented along one edge in transit.",
+          },
+        ],
+        discrepancy: "Yes",
+        vendorNotified: "Yes",
+        handover: "Yes",
+        qaSignature: {
+          signedBy: "role:QA",
+          signedAt: "2027-06-14T15:00:00.000Z",
+        },
+      }),
+    }),
+  }
+}
+
+// The follow-up delivery the rejected sheets started, waiting for the IO.
+function followUpDelivery(): SeedRecord {
+  return {
+    toolId: "D7.6",
+    cycle: 2,
+    state: "draft",
+    day: 164,
+    payload: payloadOf({
+      category: "Raw Materials (Steel, Plastics)",
+      items: [{ sn: "2.2" }],
     }),
   }
 }
@@ -5236,7 +5332,9 @@ function designLocked(name: string) {
     name === RFQS_SIGNED_PROJECT ||
     name === VENDOR_SELECTION_SUBMITTED_PROJECT ||
     name === PURCHASE_ORDER_SUBMITTED_PROJECT ||
-    name === PURCHASE_ORDER_SIGNED_PROJECT
+    name === PURCHASE_ORDER_SIGNED_PROJECT ||
+    name === INSPECTION_SUBMITTED_PROJECT ||
+    name === INSPECTION_FOLLOW_UP_PROJECT
   ) {
     return designStages.length
   }
@@ -5289,6 +5387,7 @@ function designLocked(name: string) {
     "D7.3",
     "D7.4",
     "D7.5",
+    "D7.6",
   ]
 
   const at = tested.findIndex(
@@ -6060,6 +6159,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6174,6 +6276,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6229,6 +6334,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6282,6 +6390,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6333,6 +6444,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6382,6 +6496,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6438,6 +6555,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6483,6 +6603,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6526,6 +6649,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6567,6 +6693,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6606,6 +6735,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6643,6 +6775,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6687,6 +6822,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6720,6 +6858,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6750,6 +6891,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6803,6 +6947,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6847,6 +6994,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6870,6 +7020,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6900,6 +7053,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6928,6 +7084,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6945,6 +7104,9 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D7.5"),
         PURCHASE_ORDER_SUBMITTED_PROJECT,
         PURCHASE_ORDER_SIGNED_PROJECT,
+        testProjectName("Tier_1", "D7.6"),
+        INSPECTION_SUBMITTED_PROJECT,
+        INSPECTION_FOLLOW_UP_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -6959,6 +7121,20 @@ function teamRecords(name: string): SeedRecord[] {
         : []),
       ...(name === PURCHASE_ORDER_SIGNED_PROJECT
         ? [comparison("locked"), purchaseOrder("approved")]
+        : []),
+      ...(name === testProjectName("Tier_1", "D7.6")
+        ? [comparison("locked"), purchaseOrder("locked"), delivery("draft")]
+        : []),
+      ...(name === INSPECTION_SUBMITTED_PROJECT
+        ? [comparison("locked"), purchaseOrder("locked"), delivery("submitted")]
+        : []),
+      ...(name === INSPECTION_FOLLOW_UP_PROJECT
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            followUpDelivery(),
+          ]
         : []),
     ]
   }
@@ -7569,7 +7745,8 @@ function billingCycle(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D7.2") ||
     name === testProjectName("Tier_3", "D7.3") ||
     name === testProjectName("Tier_3", "D7.4") ||
-    name === testProjectName("Tier_3", "D7.5")
+    name === testProjectName("Tier_3", "D7.5") ||
+    name === testProjectName("Tier_3", "D7.6")
   ) {
     return [
       approved,
@@ -7839,6 +8016,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.3"),
       testProjectName("Tier_3", "D7.4"),
       testProjectName("Tier_3", "D7.5"),
+      testProjectName("Tier_3", "D7.6"),
     ].includes(name)
       ? [
           {
@@ -7854,6 +8032,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.3"),
       testProjectName("Tier_3", "D7.4"),
       testProjectName("Tier_3", "D7.5"),
+      testProjectName("Tier_3", "D7.6"),
     ].includes(name)
       ? [
           {
@@ -7868,6 +8047,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.3"),
       testProjectName("Tier_3", "D7.4"),
       testProjectName("Tier_3", "D7.5"),
+      testProjectName("Tier_3", "D7.6"),
     ].includes(name)
       ? [
           {
@@ -7881,11 +8061,15 @@ function tier3Records(name: string): SeedRecord[] {
     ...([
       testProjectName("Tier_3", "D7.4"),
       testProjectName("Tier_3", "D7.5"),
+      testProjectName("Tier_3", "D7.6"),
     ].includes(name)
       ? signedRfqs()
       : []),
     ...(name === testProjectName("Tier_3", "D7.5")
       ? [comparison("locked"), purchaseOrder("draft")]
+      : []),
+    ...(name === testProjectName("Tier_3", "D7.6")
+      ? [comparison("locked"), purchaseOrder("locked"), delivery("draft")]
       : []),
   ]
 }
@@ -8113,6 +8297,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
     tier1Records(PURCHASE_ORDER_SUBMITTED_PROJECT),
   ],
   [PURCHASE_ORDER_SIGNED_PROJECT, tier1Records(PURCHASE_ORDER_SIGNED_PROJECT)],
+  [INSPECTION_SUBMITTED_PROJECT, tier1Records(INSPECTION_SUBMITTED_PROJECT)],
+  [INSPECTION_FOLLOW_UP_PROJECT, tier1Records(INSPECTION_FOLLOW_UP_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

@@ -106,7 +106,9 @@ import { PROCUREMENT_LIST } from "@/lib/procurement-list"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
+import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
+import { incomingInspectionValues } from "@/server/procurement/incoming-inspection"
 import { vendorSelectionValues } from "@/server/procurement/vendor-selection"
 import { requestForQuotationValues } from "@/server/procurement/request-for-quotation"
 import { procurementListValues } from "@/server/procurement/procurement-list"
@@ -434,6 +436,10 @@ async function workedOut(
 
     case PURCHASE_ORDER: {
       return await purchaseOrderValues(database, projectId, record, writer)
+    }
+
+    case INCOMING_INSPECTION: {
+      return await incomingInspectionValues(database, projectId, record)
     }
 
     case REQUEST_FOR_QUOTATION: {

@@ -156,6 +156,15 @@ function checkMap(
       )
     }
 
+    if (
+      rule.everyRecordOf !== undefined &&
+      !catalog.get(rule.everyRecordOf)?.manyRecords
+    ) {
+      broken.push(
+        `${rule.tool} waits for every record of ${rule.everyRecordOf}, which does not hold many records`
+      )
+    }
+
     if (rule.repeats && !map.cycles) {
       broken.push(
         `${rule.tool} repeats, but ${map.workbook} does not say how many cycles there are`

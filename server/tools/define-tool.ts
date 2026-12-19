@@ -1081,7 +1081,8 @@ const table = z
     // (`manyRecords`), one per locked record raised for the same row as
     // this record, the row kept in `field` of both, in the order they were
     // raised, such as D7.4's vendors, one per locked D7.3 RFQ of the
-    // category. Each system cell takes the record's field of the same key,
+    // category. On a tool of one record, one per locked record of the tool,
+    // whatever its `field`, such as D7.7's deliveries. Each system cell takes the record's field of the same key,
     // and a pdfPreview column shows that record's PDF
     // (server/records/record-rows.ts).
     rowsFrom: z
@@ -2792,8 +2793,14 @@ const toolDefinition = z
       }
 
       // Rows read from another tool's records match them on a field this
-      // record keeps too, such as D7.4's category.
-      if (own?.records && (!own.tool || !source || source.type === "table")) {
+      // record keeps too, such as D7.4's category, on a tool of many
+      // records. A tool of one record reads every locked record.
+      if (
+        own?.records &&
+        (!own.tool ||
+          (value.manyRecords !== undefined &&
+            (!source || source.type === "table")))
+      ) {
         context.addIssue({
           code: "custom",
           path: ["fields", fieldIndex, "rowsFrom", "records"],

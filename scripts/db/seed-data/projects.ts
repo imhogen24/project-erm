@@ -1311,6 +1311,22 @@ const inspectionFollowUp = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same project once every order has a locked delivery: the IO
+// allocated the passed stock in D7.7, listed the sheets still owed, signed
+// and submitted it, which waits for the LO to approve.
+export const LEDGER_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.7 Ledger Submitted (Tier 1)`
+
+const ledgerSubmitted = tier1Stage(
+  LEDGER_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-27T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1489,6 +1505,7 @@ export const projects: readonly SeedProject[] = [
   purchaseOrderSigned,
   inspectionSubmitted,
   inspectionFollowUp,
+  ledgerSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

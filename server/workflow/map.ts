@@ -41,6 +41,11 @@ export type ToolRule = Opening & {
   // tool is closed. Nothing waits for such a tool, so a cycle can finish
   // without one.
   byJob?: string
+  // A tool of many records that must have a locked record for every row
+  // its `manyRecords.from` lists, besides the rule's own `after`, such as
+  // D7.7 once every D7.2 category has a locked D7.6 delivery. A locked
+  // `after` alone counts any one record.
+  everyRecordOf?: string
   // The folder of the map's `folders` the tool sits in, in the side tree,
   // such as P3a.1 in "P3a". It changes nothing about when the tool opens.
   folder?: string

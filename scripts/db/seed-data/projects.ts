@@ -1715,6 +1715,21 @@ const deliverySubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same with D9.8 signed by the PM: delivery is cleared, so the quality
+// page (D9) shows it with its clearance date.
+export const DELIVERY_CLEARED_PROJECT = `${DEV_PROJECT}D9.8 Delivery Cleared (Tier 1)`
+
+const deliveryCleared = tier1Stage(
+  DELIVERY_CLEARED_PROJECT,
+  "active",
+  "2027-01-22T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1919,6 +1934,7 @@ export const projects: readonly SeedProject[] = [
   releaseSubmitted,
   releaseLeSigned,
   deliverySubmitted,
+  deliveryCleared,
 ]
 
 export function seedProjectNamed(name: string) {

@@ -92,6 +92,7 @@ import {
   RELEASE_SUBMITTED_PROJECT,
   RELEASE_LE_SIGNED_PROJECT,
   DELIVERY_SUBMITTED_PROJECT,
+  DELIVERY_CLEARED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -968,6 +969,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D9 Master QA Database, as the QA (RDP-316)",
+    loginAs: "QA",
+    path: () => "/quality",
+    expect: `The sidebar's Work group has Quality under Your projects (on a phone, Quality in the top bar). It opens "Master QA database": Projects in QA lists every active project whose D8.6 is locked and whose D9.8 isn't, or was locked in the last 30 days, projects with an open NCR first. Each row has its Project ID linking to the project, its name over its client, the latest run of D9.2, D9.3 and D9.4 (Passed, Waived, Failed in red, or In progress, with the run number, "-" before Run 1), its NCRs as "open / total" with the open count in red, its D9.7 certificate (Not started, In progress, or Signed with the date) and the day D9.8 cleared delivery. ${RELEASE_OPEN_PROJECT} shows Failed on D9.3 and 1 open NCR, near the top; ${RELEASE_READY_PROJECT} shows Waived, Passed, Passed; ${QA_LOCKED_PROJECT} shows D9.2 In progress; ${DELIVERY_CLEARED_PROJECT} shows its certificate Signed and its clearance date.`,
+  },
+  {
+    screen: "D9 Master QA Database, as the PM (RDP-316)",
+    loginAs: "PM",
+    path: () => "/quality",
+    expect: `The same list, read only. CR (cr@imhogen.test) reads it the same way. Anyone else, such as the WS, has no Quality link and gets "Page not found" at /quality.`,
   },
   {
     screen: "D9.8 Delivery Authorization Notice, as the QA (RDP-315)",

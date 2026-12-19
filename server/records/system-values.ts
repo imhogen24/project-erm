@@ -121,6 +121,8 @@ import { loadFunctionTestValues } from "@/server/quality/load-function-test"
 import { NCR } from "@/lib/ncr"
 import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkValues } from "@/server/quality/rework"
+import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
+import { releaseValues } from "@/server/quality/release"
 import { ncrValues, raisedNcrNumbers } from "@/server/quality/ncrs"
 import { visualInspectionValues } from "@/server/quality/visual-inspection"
 import { JOB_PROCESS } from "@/lib/job-process"
@@ -521,6 +523,10 @@ async function workedOut(
 
     case REWORK_ORDER: {
       return reworkValues(payload)
+    }
+
+    case RELEASE_CERTIFICATE: {
+      return await releaseValues(database, projectId, record)
     }
 
     case REQUEST_FOR_QUOTATION: {

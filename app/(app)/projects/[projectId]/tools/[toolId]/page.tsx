@@ -231,6 +231,8 @@ import { previewStates } from "@/server/pdf/previews"
 import { ncrPreviewSources } from "@/server/quality/ncrs"
 import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkPreviewSources } from "@/server/quality/rework"
+import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
+import { releasePreviewSources } from "@/server/quality/release"
 import { getRecordScreen } from "@/server/records/screen"
 import {
   conceptGridOptionsOf,
@@ -1857,6 +1859,10 @@ export default async function Page({
       // A D9.6 rework order opens the NCR it fixes.
       ...(toolId === REWORK_ORDER
         ? reworkPreviewSources(view.record?.payload)
+        : []),
+      // D9.7 opens each inspection's latest run and each NCR.
+      ...(toolId === RELEASE_CERTIFICATE
+        ? releasePreviewSources({ ...view.record?.payload, ...system })
         : []),
     ]
   )

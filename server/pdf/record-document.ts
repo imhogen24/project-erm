@@ -394,9 +394,16 @@ function cellText(
   const fixed = fixedValue(field, index, column.key)
 
   // A row's PDF preview is named, as a preview field is, in a preview
-  // column or in place of another column's input (rowPreviews).
+  // column or in place of another column's input (rowPreviews). A row the
+  // app fills names it itself, such as D9.7's "D9.3 · Run 2".
   if (column.type === "pdfPreview") {
-    return fixed === undefined ? EMPTY : sourceName({ tool: fixed }, track)
+    const named = scalar.safeParse(row[column.key])
+
+    return fixed !== undefined
+      ? sourceName({ tool: fixed }, track)
+      : named.success && named.data !== ""
+        ? named.data
+        : EMPTY
   }
 
   const preview = column.rowPreviews?.[index]

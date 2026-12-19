@@ -50,5 +50,10 @@ export function sourceName(source: PreviewSource, track?: ServiceTrack) {
   const id = (track && shownSource(source, track)) ?? source.tool
   const tool = tools.getTool(id)
 
+  // One run of an inspection is named by its run, such as "D9.3 · Run 2".
+  if (tool?.manyRecords?.runs && "cycle" in source && source.cycle) {
+    return `${tool.id} · Run ${source.cycle}`
+  }
+
   return tool ? `${tool.id} ${tool.name}` : id
 }

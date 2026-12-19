@@ -44,6 +44,8 @@ import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
 import { loadFunctionTestProblems } from "@/server/quality/load-function-test"
 import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkProblems } from "@/server/quality/rework"
+import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
+import { releaseOnSubmit } from "@/server/quality/release"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -89,6 +91,10 @@ export async function submittedValues(
 
     case REWORK_ORDER: {
       return { values: {}, errors: reworkProblems(record.payload) }
+    }
+
+    case RELEASE_CERTIFICATE: {
+      return releaseOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case DIMENSIONAL_AUDIT: {

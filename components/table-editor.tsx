@@ -532,9 +532,11 @@ export function TableEditor({
 
                 // A row read from another tool's record shows that record's
                 // PDF, such as a D7.4 vendor's RFQ (`rowsFrom` with
-                // `records`).
+                // `records`), as does a row the app fills, such as a D9.7
+                // inspection's latest run.
                 const recordPreview =
-                  column.type === "pdfPreview" && field.rowsFrom?.records
+                  column.type === "pdfPreview" &&
+                  (field.rowsFrom?.records || field.systemFilled)
                     ? previews[previewCellKey(field.key, rowIndex, column.key)]
                         ?.name
                     : undefined

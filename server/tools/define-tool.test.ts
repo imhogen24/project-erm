@@ -2028,3 +2028,52 @@ describe("defineTool, announcements", () => {
     ).toThrow("roadblocks is not a select with the option")
   })
 })
+
+describe("defineTool, a review answered by an earlier signer", () => {
+  const notice = (reviewedBy: string) => ({
+    id: "D8.6",
+    name: "Fabrication Completion Notice",
+    workbook: "wb08",
+    signInTurn: {
+      order: ["qaSignature", "leSignature"],
+      approves: "leSignature",
+      reviewedBy,
+    },
+    reviewFields: ["rework"],
+    fields: [
+      {
+        key: "rework",
+        label: "Rework resolved?",
+        type: "select" as const,
+        options: ["Pending", "Done"],
+      },
+      {
+        key: "qaSignature",
+        label: "QA Officer Signature",
+        type: "signature" as const,
+        signedBy: ["QA" as const],
+      },
+      {
+        key: "leSignature",
+        label: "Head of Operations Signature",
+        type: "signature" as const,
+        signedBy: ["LE" as const],
+      },
+    ],
+  })
+
+  it("takes a signature signed before the approving one", () => {
+    expect(defineTool(notice("qaSignature")).signInTurn).toMatchObject({
+      reviewedBy: "qaSignature",
+    })
+  })
+
+  it("refuses one signed after it, or not in turn", () => {
+    expect(() => defineTool(notice("leSignature"))).toThrow(
+      /not a signature signed in turn before leSignature/
+    )
+    expect(() => defineTool(notice("rework"))).toThrow(
+      /not a signature signed in turn before leSignature/
+    )
+  })
+})

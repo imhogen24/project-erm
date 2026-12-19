@@ -109,6 +109,8 @@ import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
 import { IN_PROCESS_QC } from "@/lib/in-process-qc"
+import { COMPLETION_NOTICE } from "@/lib/completion-notice"
+import { completionValues } from "@/server/fabrication/completion"
 import { JOB_PROCESS } from "@/lib/job-process"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
@@ -476,6 +478,10 @@ async function workedOut(
 
     case IN_PROCESS_QC: {
       return inProcessQcValues(payload)
+    }
+
+    case COMPLETION_NOTICE: {
+      return await completionValues(database, projectId, record, writer)
     }
 
     case REQUEST_FOR_QUOTATION: {

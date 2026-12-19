@@ -75,6 +75,8 @@ import {
   BATCH_HELD_PROJECT,
   TRAVELER_SUBMITTED_PROJECT,
   INSPECTIONS_PROJECT,
+  COMPLETION_READY_PROJECT,
+  COMPLETION_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -949,6 +951,19 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D8.6 Fabrication Completion Notice, as the WS (RDP-306)",
+    loginAs: "WS",
+    path: (id) => `/projects/${id}/tools/D8.6`,
+    expect: `On ${COMPLETION_READY_PROJECT}, both batches' D8.4 travelers are locked and the Main Chassis Frame's latest D8.5 cleared it. D8.6 shows 1.0's Shop Floor Supervisor (you) and Project Name, then "2.0 Final visual & administrative verification: Supervisor" with three fixed rows, each Pending, and "2.0 Final visual & administrative verification: QA Officer" with the rework row, greyed. Mark the three rows Done, give the machine's location and a testing start date, answer 4.0 Yes, Sign as Supervisor and Submit for approval. A start date before today is refused under it. On ${testProjectName("Tier_1", "D8.6")}, D8.6 opens the same with one batch; ${testProjectName("Tier_3", "D8.6")} works the same on Tier 3. The Client, PM, AE, LD, HE, PO, IO and CR read D8.6; everyone else does not see it.`,
+  },
+  {
+    screen:
+      "D8.6 Fabrication Completion Notice, the QA Officer then the Lead Engineer signing (RDP-306)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D8.6`,
+    expect: `On ${COMPLETION_SUBMITTED_PROJECT}, the bell holds "D8.6 is waiting for your approval". D8.6 is Submitted with the WS's rows Done, Testing Bay 2 and 5 Jul 2027, and the Supervisor's signature. Only the QA Officer row is yours: mark it Done and Sign; signing with it Pending is refused under the table. The LE (le@imhogen.test) then has the Head of Operations Signature: signing locks D8.6 and tells the PM and the WS that fabrication is complete, with the machine's location and testing start date.`,
   },
   {
     screen: "D8.5 In-Process QC Log, as the WS (RDP-305)",

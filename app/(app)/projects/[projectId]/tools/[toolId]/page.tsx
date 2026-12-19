@@ -267,6 +267,7 @@ import {
   asColumnWriter,
   columnsWrittenBy,
 } from "@/server/records/column-writers"
+import { reviewingTurn } from "@/server/records/signatures"
 import { haltedFor } from "@/server/permissions/work-halted"
 import { presentationNotesStart } from "@/server/review/presentation-notes"
 import {
@@ -1752,14 +1753,12 @@ export default async function Page({
   ) : undefined
 
   // Fields only the approver fills, such as D4.2's conflict check: the
-  // approver whose signature approves answers them while the record is
+  // approver whose signature approves (or the earlier signer `reviewedBy`
+  // names, such as D8.6's QA Officer) answers them while the record is
   // submitted, and nothing else; the writer sees them but cannot change them.
   const reviewed = tool.reviewFields ?? []
 
-  const approving =
-    tool.signInTurn && "approves" in tool.signInTurn
-      ? tool.signInTurn.approves
-      : undefined
+  const approving = reviewingTurn(toolId)
 
   // A review with no approving signature, decided by a select, such as
   // P2.1's Overall Decision, or by Approve, such as P3a.1's Review

@@ -404,6 +404,17 @@ export function approvingTurn(toolId: string): string | undefined {
   return turns && "approves" in turns ? turns.approves : undefined
 }
 
+// The signature signed in turn whose signer answers the tool's
+// `reviewFields`, and must before signing: the approving one, or the
+// earlier one `reviewedBy` names, such as D8.6's QA Officer's.
+export function reviewingTurn(toolId: string): string | undefined {
+  const turns = turnsOf(toolId)
+
+  return turns && "approves" in turns
+    ? (turns.reviewedBy ?? turns.approves)
+    : undefined
+}
+
 // Whether a field shown only while one of this record's answers holds, such
 // as D2.11's signatures for Digital Signature, or while it does not, such as
 // D6.10's signatures once the client asks for revisions, is shown. A field shown only

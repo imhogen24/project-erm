@@ -180,6 +180,19 @@ export function approverOf(toolId: string): Role {
     return writerOf(toolId)
   }
 
+  // A review answered by an earlier signer, such as D8.6's QA Officer, is
+  // theirs first.
+  const turns = tool?.signInTurn
+
+  const reviewer =
+    turns && "reviewedBy" in turns && turns.reviewedBy
+      ? tool.fields.find((field) => field.key === turns.reviewedBy)
+      : undefined
+
+  if (reviewer && "signedBy" in reviewer && reviewer.signedBy?.[0]) {
+    return reviewer.signedBy[0]
+  }
+
   // A tool that names its approvers, such as D6.5.4's HE, is approved by
   // them, though the matrix gives other roles RA too.
   return (
@@ -1427,6 +1440,38 @@ const inspections = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same project with two batches through fabrication: the Main
+// Chassis Frame's traveler locked, held by its first D8.5 and cleared by
+// the second, and the Hopper Assembly's traveler locked with no check
+// needed. D8.6 is the Workshop Supervisor's to close.
+export const COMPLETION_READY_PROJECT = `${DEV_PROJECT}D8.6 Ready to close (Tier 1)`
+
+const completionReady = tier1Stage(
+  COMPLETION_READY_PROJECT,
+  "active",
+  "2027-01-03T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same, with D8.6 submitted and signed by the Workshop Supervisor,
+// waiting for the QA Officer, then the Lead Engineer.
+export const COMPLETION_SUBMITTED_PROJECT = `${DEV_PROJECT}D8.6 Submitted (Tier 1)`
+
+const completionSubmitted = tier1Stage(
+  COMPLETION_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-04T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1612,6 +1657,8 @@ export const projects: readonly SeedProject[] = [
   batchHeld,
   travelerSubmitted,
   inspections,
+  completionReady,
+  completionSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

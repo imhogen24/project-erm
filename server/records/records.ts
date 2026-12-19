@@ -48,6 +48,7 @@ import {
   applyHardStop,
   assertAvailable,
   openToolsIn,
+  type OpenTool,
 } from "@/server/workflow/workflow"
 
 import {
@@ -78,7 +79,8 @@ import { columnsWrittenBy, withWrittenColumns } from "./column-writers"
 import { tellPicked } from "./picked"
 import { decisionValues, heldDecision, withoutDecision } from "./decision"
 import { heldIssued, issuedValues } from "./issued"
-import { heldRaised, raisedValues } from "./raised"
+import { heldRaised, raisedOptions, raisedValues } from "./raised"
+import { startOf } from "./start-of"
 import { datedKeys, datedOnSave } from "./dated-on-save"
 import { figuresOnLock } from "./figures-on-lock"
 import { announceWorkResumed } from "./work-resumed"
@@ -269,6 +271,16 @@ export async function createRecordIn(
   input: NewRecord
 ): Promise<ToolRecord> {
   await assertMay(transaction, actor, input.projectId, input.toolId, "write")
+
+  // A record the app starts on another's lock, such as D7.5's order when
+  // D7.4 locks, is never started by a person.
+  const many = tools.getTool(input.toolId)?.manyRecords
+
+  if (many?.startsOnLock && actor !== systemActor) {
+    throw new ToolNotAvailableError(
+      `${input.toolId} records start when ${many.needsLocked} locks`
+    )
+  }
 
   // A new record is a draft, so required fields are not checked yet.
   const payload = assertValid(input.toolId, input.payload ?? {}, {
@@ -692,21 +704,77 @@ async function move(
       )
     }
 
+    const openAfter = await openToolsIn(transaction, current.projectId)
+
     outbox.push(
       ...(await notifyToolsOpened(
         transaction,
         actor,
         current.projectId,
         openBefore,
-        await openToolsIn(transaction, current.projectId)
+        openAfter
       ))
     )
+
+    outbox.push(...(await startOnLock(transaction, moved!, openAfter)))
 
     outbox.push(...(await announceLock(transaction, actor, moved!)))
     outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
   }
 
   return moved!
+}
+
+// The records the lock of `record` starts (`startsOnLock`), such as D7.5's
+// order when its category's D7.4 comparison locks: one of each tool that
+// starts on this tool's lock, raised by the app for the same row, while the
+// workflow has that tool open and the row has no record of it yet. Returns
+// the emails their start raises.
+async function startOnLock(
+  transaction: Transaction,
+  record: ToolRecord,
+  open: readonly OpenTool[]
+): Promise<PendingEmail[]> {
+  const field = tools.getTool(record.toolId)?.manyRecords?.field
+
+  const raisedFor = z
+    .string()
+    .min(1)
+    .optional()
+    .catch(undefined)
+    .parse(field ? record.payload[field] : undefined)
+
+  if (raisedFor === undefined) {
+    return []
+  }
+
+  const outbox: PendingEmail[] = []
+
+  for (const tool of tools.listTools()) {
+    const many = tool.manyRecords
+
+    if (
+      !many?.startsOnLock ||
+      many.needsLocked !== record.toolId ||
+      !open.some((each) => each.toolId === tool.id) ||
+      !(await raisedOptions(transaction, record.projectId, tool.id)).includes(
+        raisedFor
+      )
+    ) {
+      continue
+    }
+
+    const started = await createRecordIn(transaction, systemActor, {
+      projectId: record.projectId,
+      toolId: tool.id,
+      payload: await startOf(transaction, record.projectId, tool.id, raisedFor),
+      raisedFor,
+    })
+
+    outbox.push(...(await askOnStart(transaction, systemActor, started)))
+  }
+
+  return outbox
 }
 
 // The tool's `announcesOnLock`, once its record locks: the roles it names

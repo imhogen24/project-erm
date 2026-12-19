@@ -228,7 +228,11 @@ describe("the projects", () => {
 
       // A tool only an app job opens, such as D3.11, is never open to
       // start: its project holds the empty draft the job opened instead.
-      const byJob = opensByJob(toolId)
+      // So does a tool whose records the app starts when another locks,
+      // such as D7.5's order once D7.4 locks.
+      const byJob =
+        opensByJob(toolId) ||
+        tools.getTool(toolId)?.manyRecords?.startsOnLock === true
 
       const earlier = byJob
         ? rows.filter((row) => row.tool_id !== toolId)
@@ -414,7 +418,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, the FO the D3.3 and D7.2, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9 and D7.4 waiting for them, and the LE the D6.6 and D7.1, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9 and D7.4 waiting for them, and the LE the D6.6 and D7.1, with an unread note for it", async () => {
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -427,7 +431,8 @@ describe("what the PMs see", () => {
     )
 
     expect(rows).toEqual([
-      // D3.3, and D7.2 over budget, each waiting for the FO.
+      // D3.3, D7.2 over budget, and D7.5's order, each waiting for the FO.
+      { email: loginFor("FO"), kind: "approval_needed" },
       { email: loginFor("FO"), kind: "approval_needed" },
       { email: loginFor("FO"), kind: "approval_needed" },
       // P3a.1, submitted with the sample's diagram and waiting for the HE.

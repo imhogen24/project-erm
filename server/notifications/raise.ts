@@ -597,7 +597,8 @@ export async function notifyRaised(
   transaction: Transaction,
   actor: string,
   record: RecordRef,
-  message: string
+  message: string,
+  title = `${record.toolId} was raised`
 ): Promise<void> {
   const writers = await holdersOf(
     transaction,
@@ -610,7 +611,7 @@ export async function notifyRaised(
   await notify(transaction, {
     personIds: others(actor, writers),
     kind: "tool_open",
-    title: `${record.toolId} was raised`,
+    title,
     text: `${toolName(record.toolId)} on ${name}: ${message}`,
     projectId: record.projectId,
     recordId: record.id,

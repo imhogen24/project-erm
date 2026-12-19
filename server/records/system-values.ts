@@ -119,6 +119,8 @@ import { dimensionalAuditValues } from "@/server/quality/dimensional-audit"
 import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
 import { loadFunctionTestValues } from "@/server/quality/load-function-test"
 import { NCR } from "@/lib/ncr"
+import { REWORK_ORDER } from "@/lib/rework-order"
+import { reworkValues } from "@/server/quality/rework"
 import { ncrValues, raisedNcrNumbers } from "@/server/quality/ncrs"
 import { visualInspectionValues } from "@/server/quality/visual-inspection"
 import { JOB_PROCESS } from "@/lib/job-process"
@@ -515,6 +517,10 @@ async function workedOut(
 
     case NCR: {
       return await ncrValues(database, projectId, payload)
+    }
+
+    case REWORK_ORDER: {
+      return reworkValues(payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

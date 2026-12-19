@@ -42,6 +42,8 @@ import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
 import { dimensionalAuditOnSubmit } from "@/server/quality/dimensional-audit"
 import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
 import { loadFunctionTestProblems } from "@/server/quality/load-function-test"
+import { REWORK_ORDER } from "@/lib/rework-order"
+import { reworkProblems } from "@/server/quality/rework"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -83,6 +85,10 @@ export async function submittedValues(
 
     case LOAD_FUNCTION_TEST: {
       return { values: {}, errors: loadFunctionTestProblems(record.payload) }
+    }
+
+    case REWORK_ORDER: {
+      return { values: {}, errors: reworkProblems(record.payload) }
     }
 
     case DIMENSIONAL_AUDIT: {

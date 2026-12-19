@@ -568,6 +568,28 @@ function rowSignersOf(record: SeedRecord) {
   })
 }
 
+// Whom a submitted record waits on: for one signed in turn, the role of its
+// first signature not given yet, such as D9.6's QA before its LE; else the
+// tool's approver.
+function waitingOn(record: SeedRecord): Role {
+  const tool = allTools.find((each) => each.id === record.toolId)
+  const turns = tool?.signInTurn
+
+  if (turns && "approves" in turns && !turns.reviewedBy) {
+    const next = turns.order.find(
+      (key) => !signed.safeParse(record.payload[key]).success
+    )
+
+    const field = tool.fields.find((each) => each.key === next)
+
+    if (field?.type === "signature" && field.signedBy?.[0]) {
+      return field.signedBy[0]
+    }
+  }
+
+  return approverOf(record.toolId)
+}
+
 // What the bells show, unread: the approver's note for every record waiting
 // for their approval, and the PM's for every change request waiting for their
 // decision; and the PM's older notes, already read. Each is only added when the person has no
@@ -598,7 +620,7 @@ async function addNotifications(
     const records = projectRecords.get(project.name) ?? []
 
     records.forEach((record, index) => {
-      const approver = holderOf(entry.team, approverOf(record.toolId))
+      const approver = holderOf(entry.team, waitingOn(record))
 
       const rowSigned = allTools.some(
         (tool) => tool.id === record.toolId && tool.locksWhenRowsSigned

@@ -7,6 +7,7 @@ import {
   toolRecords,
   type JsonObject,
   type JsonValue,
+  type Role,
 } from "@/db/schema"
 import { DIMENSIONAL_AUDIT, FAIL as AUDIT_FAIL } from "@/lib/dimensional-audit"
 import { FAIL as TEST_FAIL, LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
@@ -145,18 +146,20 @@ export function failedLines(
 
 const signer = z.object({ signedBy: z.string() }).optional().catch(undefined)
 
-// Who signed the run as the QA Officer, by name, or the project's QA when
-// the signature names no one the app knows.
-async function signedQa(
+// Who signed the record as `role`, by name, or the project's holder of the
+// role when the signature names no one the app knows, such as the QA who
+// signed a run or the LE who signed an NCR.
+export async function signedAs(
   database: Reader,
   projectId: string,
   toolId: string,
-  payload: JsonObject
+  payload: JsonObject,
+  role: Role
 ): Promise<string | null> {
   const key = tools
     .getTool(toolId)
     ?.fields.find(
-      (field) => field.type === "signature" && field.signedBy?.includes("QA")
+      (field) => field.type === "signature" && field.signedBy?.includes(role)
     )?.key
 
   const id = key ? signer.parse(payload[key])?.signedBy : undefined
@@ -169,7 +172,7 @@ async function signedQa(
           .where(eq(people.id, id))
       : []
 
-  return person?.name ?? (await holderOf(database, projectId, "QA"))
+  return person?.name ?? (await holderOf(database, projectId, role))
 }
 
 // The lines of a run that passed, as FailedLine's `line`: a row given a
@@ -207,11 +210,12 @@ export async function ncrStarts(
     return []
   }
 
-  const raisedBy = await signedQa(
+  const raisedBy = await signedAs(
     database,
     run.projectId,
     run.toolId,
-    run.payload
+    run.payload,
+    "QA"
   )
 
   const tool = tools.getTool(run.toolId)

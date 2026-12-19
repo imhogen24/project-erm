@@ -130,7 +130,9 @@ import {
 import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
 import { NCR } from "@/lib/ncr"
+import { REWORK_ORDER, YES } from "@/lib/rework-order"
 import { ncrStarts } from "@/server/quality/ncrs"
+import { failedToolOf, reworkStart } from "@/server/quality/rework"
 import { latestRun, nextRunStart } from "@/server/quality/runs"
 
 export { ProjectNotActiveError } from "@/server/projects/projects"
@@ -789,6 +791,8 @@ async function move(
       ))
     )
     await raiseNcrs(transaction, moved!)
+    await raiseReworkOrder(transaction, moved!)
+    outbox.push(...(await retestAfterRework(transaction, moved!)))
 
     outbox.push(...(await announceLock(transaction, actor, moved!)))
     outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
@@ -930,6 +934,70 @@ async function raiseNcrs(transaction: Transaction, run: ToolRecord) {
   }
 }
 
+// The D9.6 rework order a D9.5 NCR starts as it locks with a fix decision,
+// and the Workshop Supervisor told of it.
+async function raiseReworkOrder(transaction: Transaction, ncr: ToolRecord) {
+  if (ncr.toolId !== NCR) {
+    return
+  }
+
+  const start = await reworkStart(transaction, ncr)
+
+  if (!start) {
+    return
+  }
+
+  const order = await createRecordIn(transaction, systemActor, {
+    projectId: ncr.projectId,
+    toolId: REWORK_ORDER,
+    payload: start.payload,
+    systemValues: start.systemValues,
+  })
+
+  await notifyRaised(
+    transaction,
+    systemActor,
+    order,
+    `fix the part ${String(start.systemValues.ncrNumber)} names, then sign off and submit`
+  )
+}
+
+// The next run of the inspection a D9.6 rework order sends the part back
+// to, as it locks with 4.0 Yes, and the QA Officer told of it. A run of
+// that inspection still open re-checks the line instead.
+async function retestAfterRework(
+  transaction: Transaction,
+  order: ToolRecord
+): Promise<PendingEmail[]> {
+  if (order.toolId !== REWORK_ORDER || order.payload.readyForTesting !== YES) {
+    return []
+  }
+
+  const toolId = await failedToolOf(transaction, order.projectId, order.payload)
+
+  const started =
+    toolId &&
+    (await startNextRun(transaction, order.projectId, toolId, {
+      unlessOpen: true,
+    }))
+
+  if (!started) {
+    return []
+  }
+
+  const { record, emails } = started
+
+  await notifyRaised(
+    transaction,
+    systemActor,
+    record,
+    `Run ${record.cycle} is open to check the part ${String(order.payload.ncrNumber)} reworked`,
+    `${toolId} Run ${record.cycle} is open`
+  )
+
+  return emails
+}
+
 // Starts the next run of an inspection, such as D9.2's Run 2 once a rework
 // order for one of its NCRs locks, on the last run's answers for the QA
 // Officer to check again, and tells them. Refused while a run is still
@@ -938,7 +1006,22 @@ export async function startNextRun(
   transaction: Transaction,
   projectId: string,
   toolId: string
-): Promise<{ record: ToolRecord; emails: PendingEmail[] }> {
+): Promise<{ record: ToolRecord; emails: PendingEmail[] }>
+// With `unlessOpen`, a run still open is left to re-check the line instead,
+// decided under the same lock, so two rework orders locking at once start
+// one run between them.
+export async function startNextRun(
+  transaction: Transaction,
+  projectId: string,
+  toolId: string,
+  options: { unlessOpen: true }
+): Promise<{ record: ToolRecord; emails: PendingEmail[] } | undefined>
+export async function startNextRun(
+  transaction: Transaction,
+  projectId: string,
+  toolId: string,
+  options?: { unlessOpen: true }
+): Promise<{ record: ToolRecord; emails: PendingEmail[] } | undefined> {
   // Two rework orders locking at once wait on each other here, so only one
   // starts the run; the other finds it open. The lock records being created
   // take does not wait on it.
@@ -952,6 +1035,10 @@ export async function startNextRun(
 
   if (!tools.getTool(toolId)?.manyRecords?.runs) {
     throw new ToolNotAvailableError(`${toolId} does not run in runs`)
+  }
+
+  if (last?.state !== "locked" && options?.unlessOpen && last) {
+    return undefined
   }
 
   if (last?.state !== "locked") {

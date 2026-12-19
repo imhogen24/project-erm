@@ -52,6 +52,13 @@ export function roleAllows(
       return access !== undefined
     }
 
+    // A tool locked by its rows' signatures, such as D8.3, is approved by
+    // nobody: the RA of whoever signs a row, such as the technician, lets
+    // them sign only their own row (signRow).
+    if (action === "approve" && tools.getTool(toolId)?.locksWhenRowsSigned) {
+      return false
+    }
+
     // A tool that names its approvers lets nobody else approve it, such
     // as D6.5.4's HE, though the matrix gives the LE RA too.
     const approvers = tools.getTool(toolId)?.approvers

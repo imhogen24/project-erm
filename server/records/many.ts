@@ -26,6 +26,9 @@ export type RecordList = {
   // A new record is raised for any free day picked from a calendar, such
   // as D8.2's shift, so `raisable` lists nothing.
   picksDay: boolean
+  // A new record is raised for a day, from the days `raisable` lists, such
+  // as D8.3's shifts with a locked D8.2.
+  listsDays: boolean
 }
 
 const shown = z.union([z.string(), z.number()]).catch("")
@@ -130,6 +133,7 @@ export async function recordListOf(
     groups,
     raisable: mayRaise ? options : null,
     picksDay,
+    listsDays: many.picked !== undefined && !picksDay,
   }
 }
 

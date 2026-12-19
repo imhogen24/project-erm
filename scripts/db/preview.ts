@@ -70,6 +70,7 @@ import {
   INSPECTION_FOLLOW_UP_PROJECT,
   LEDGER_SUBMITTED_PROJECT,
   SHIFT_CHECKED_PROJECT,
+  BRIEFING_SIGNING_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -944,6 +945,19 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D8.3 Safety Briefing & PPE Log, as the WS (RDP-302)",
+    loginAs: "WS",
+    path: (id) => `/projects/${id}/tools/D8.3`,
+    expect: `On ${testProjectName("Tier_1", "D8.3")}, the 21 Jun 2027 shift's D8.2 checklist is locked, so D8.3 opens on its list of shifts, empty for now, with New Shift. New Shift lists only the days with a locked D8.2, shown as 21 Jun 2027; Start Shift opens the new log: 1.0 shows the day as Shift and you as Lead Supervisor / HSE Officer, and 2.0 starts on one empty row. Pick a technician (Joseph Kuffour or Akwasi Frimpong, the project's technicians), give their task, and answer each piece of gear Yes, No or N/A: a No turns the whole row red. A technician can be listed only once. Their Technician Signature cell reads "Not signed yet", with no Sign for you. Answer 3.0, sign and press Submit for signatures: the log waits for the technicians, with no Approve or Send back for anyone, and the shift is gone from New Shift. ${testProjectName("Tier_3", "D8.3")} works the same on Tier 3. The PM, LE, IO and CR read D8.3; everyone else does not see it.`,
+  },
+  {
+    screen:
+      "D8.3 Safety Briefing & PPE Log, a technician signing their row (RDP-302)",
+    loginAs: "T",
+    path: (id) => `/projects/${id}/tools/D8.3?cycle=1`,
+    expect: `On ${BRIEFING_SIGNING_PROJECT}, the bell holds "D8.3 is waiting for your signature", and the dashboard lists D8.3 under signatures waiting. The 21 Jun 2027 shift's log is Submitted: Daniel Amoako as Lead Supervisor / HSE Officer, Hot work and sparks at the bandsaw, Akwasi Frimpong's row 2.1 signed "Signed by Akwasi Frimpong on 21 Jun 2027, 06:42", and your row 2.2 red for Steel Toe Boots No, with "Not signed yet" and Sign. Nothing else can be changed, and there is no Approve. Sign: the log locks, the list shows the shift Locked, and the Workshop Supervisor (ws@imhogen.test) is told every technician signed. Akwasi Frimpong (tech2@imhogen.test) sees no Sign, since his row is signed. The PDF prints each signer and the time.`,
   },
   {
     screen: "D8.2 Tooling & Setup Checklist, as the WS (RDP-301)",

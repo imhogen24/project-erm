@@ -21,6 +21,7 @@ import type {
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@/lib/concept-grid"
 import type { Fills } from "@/lib/placeholders"
+import type { RowSignature } from "@/lib/row-signature"
 import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
 import { useAutosave } from "@/lib/use-autosave"
 
@@ -58,6 +59,14 @@ type Props = {
   canWrite: boolean
   canApprove: boolean
   signable: readonly string[]
+  // The rows this person may sign now, each their own, such as a
+  // technician's row of a submitted D8.3, and the step that signs one, on
+  // the submission shown (`submittedAt`).
+  signableRows?: readonly RowSignature[]
+  signRow?: (
+    values: RowSignature & { recordId: string; submittedAt?: string }
+  ) => Promise<Result>
+  submittedAt?: string
   save: (values: Save) => Promise<Result>
   submit: (values: Save) => Promise<Result>
   sign: (values: { recordId: string; fieldKey: string }) => Promise<Result>
@@ -135,6 +144,9 @@ export function RecordForm({
   canWrite,
   canApprove,
   signable,
+  signableRows = [],
+  signRow,
+  submittedAt,
   save,
   submit,
   sign,
@@ -252,6 +264,16 @@ export function RecordForm({
           pending={pending}
           recordId={recordId}
           signable={signable}
+          signableRows={signRow ? signableRows : []}
+          onSignRow={(cell) =>
+            run(
+              async (record) =>
+                record.recordId && signRow
+                  ? signRow({ recordId: record.recordId, ...cell, submittedAt })
+                  : { status: "error", message: "Reload and try again." },
+              "Signed."
+            )
+          }
           message={sheet.footLine}
           submits={!tool.withoutSubmit && !reviewing}
           heldBack={heldBack}

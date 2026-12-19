@@ -22,6 +22,8 @@ import {
   type Role,
 } from "@/db/schema"
 
+import { allTools } from "@/workbooks"
+
 import {
   seededInvoice,
   seededReceipt,
@@ -31,6 +33,7 @@ import {
   projectComments,
   projectFiles,
   projectRecords,
+  type SeedRecord,
 } from "./seed-data/records"
 import {
   emailOf,
@@ -185,12 +188,19 @@ function holderOf(team: Team, role: Role) {
 
 // A seeded record names people by role ("role:OM"), since their ids are only
 // known once they are added: an attendee, or who signed. This puts in the
-// person holding that role on the project, with their name.
+// person holding that role on the project, with their name. A signature can
+// name one person by their handle instead ("handle:tech2"), such as the
+// second technician signing their row of D8.3.
 const attendee = z.object({ personId: z.string() }).passthrough()
 
 const signed = z.object({ signedBy: z.string(), signedAt: z.string() })
 
+const tableRows = z.array(z.record(z.string(), z.json()))
+
 type Holders = Map<Role, { id: string; name: string }>
+
+// Each seeded person's id, by their handle.
+type Handles = ReadonlyMap<string, string>
 
 function holderNamed(reference: string, holders: Holders) {
   const role = roles.find((held) => `role:${held}` === reference)
@@ -198,26 +208,66 @@ function holderNamed(reference: string, holders: Holders) {
   return role ? holders.get(role) : undefined
 }
 
-function withTeamIds(payload: JsonObject, holders: Holders): JsonObject {
+function signerOf(reference: string, holders: Holders, handles: Handles) {
+  return reference.startsWith("handle:")
+    ? handles.get(reference.slice("handle:".length))
+    : holderNamed(reference, holders)?.id
+}
+
+// A signature with its signer's id in place of the reference, or the cell
+// as it is.
+function withSignerId(
+  value: JsonObject[string],
+  holders: Holders,
+  handles: Handles
+): JsonObject[string] {
+  const signature = signed.safeParse(value)
+
+  if (!signature.success) {
+    return value
+  }
+
+  return {
+    ...signature.data,
+    signedBy:
+      signerOf(signature.data.signedBy, holders, handles) ??
+      signature.data.signedBy,
+  }
+}
+
+function withTeamIds(
+  payload: JsonObject,
+  holders: Holders,
+  handles: Handles
+): JsonObject {
   return Object.fromEntries(
     Object.entries(payload).map(([key, value]) => {
-      const signature = signed.safeParse(value)
-
-      if (signature.success) {
-        const signer = holderNamed(signature.data.signedBy, holders)
-
-        return [
-          key,
-          {
-            ...signature.data,
-            signedBy: signer?.id ?? signature.data.signedBy,
-          },
-        ]
+      if (signed.safeParse(value).success) {
+        return [key, withSignerId(value, holders, handles)]
       }
 
       const attendees = z.array(attendee).safeParse(value)
 
-      if (key !== "imhogenAttendees" || !attendees.success) {
+      // A table's rows, each signed by the person it names.
+      if (key !== "imhogenAttendees") {
+        const rows = tableRows.safeParse(value)
+
+        return rows.success
+          ? [
+              key,
+              rows.data.map((row) =>
+                Object.fromEntries(
+                  Object.entries(row).map(([column, cell]) => [
+                    column,
+                    withSignerId(cell, holders, handles),
+                  ])
+                )
+              ),
+            ]
+          : [key, value]
+      }
+
+      if (!attendees.success) {
         return [key, value]
       }
 
@@ -244,7 +294,8 @@ async function addRecords(
   database: Database,
   project: SeedProject,
   projectId: string,
-  team: Team
+  team: Team,
+  handles: Handles
 ) {
   const received = Date.parse(project.received)
   const recordIds = new Map<string, string>()
@@ -321,7 +372,7 @@ async function addRecords(
             toolId: record.toolId,
             cycle: record.cycle ?? 1,
             state: record.state,
-            payload: withTeamIds(record.payload, holders),
+            payload: withTeamIds(record.payload, holders, handles),
             createdAt: started,
             updatedAt: approvedOn ? approved : submitted,
             submittedBy:
@@ -470,11 +521,44 @@ async function addComments(
 
 type Note = {
   personId: string
-  kind: "approval_needed" | "change_waiting" | "assigned" | "tool_open"
+  kind:
+    | "approval_needed"
+    | "change_waiting"
+    | "assigned"
+    | "tool_open"
+    | "signature_needed"
   title: string
   path: string
   createdAt: Date
   read: boolean
+  // The record a signature is waiting on, so signing it marks the note read.
+  record?: { projectId: string; toolId: string; cycle: number }
+}
+
+// The people a submitted record locked by its rows' signatures waits on,
+// such as D8.3's technicians: the person each unsigned row names.
+function rowSignersOf(record: SeedRecord) {
+  const tool = allTools.find((each) => each.id === record.toolId)
+
+  const table = tool?.fields.find(
+    (field) => field.key === tool.locksWhenRowsSigned
+  )
+
+  if (table?.type !== "table") {
+    return []
+  }
+
+  const rows = tableRows.catch([]).parse(record.payload[table.key])
+
+  return table.columns.flatMap((column) =>
+    column.type === "signature"
+      ? rows.flatMap((row) =>
+          signed.safeParse(row[column.key]).success
+            ? []
+            : [z.string().catch("").parse(row[column.signedByColumn])]
+        )
+      : []
+  )
 }
 
 // What the bells show, unread: the approver's note for every record waiting
@@ -485,10 +569,15 @@ type Note = {
 // deleted, so this only ever adds.
 async function addNotifications(
   database: Database,
-  teams: Map<string, { projectId: string; team: Team }>
+  teams: Map<string, { projectId: string; team: Team }>,
+  handles: Handles
 ) {
   const now = Date.now()
   const notes: Note[] = []
+
+  const byName = new Map(
+    staff.map((person) => [person.name, handles.get(person.handle)])
+  )
 
   for (const project of seedProjects) {
     const entry = teams.get(project.name)
@@ -503,6 +592,36 @@ async function addNotifications(
 
     records.forEach((record, index) => {
       const approver = holderOf(entry.team, approverOf(record.toolId))
+
+      const rowSigned = allTools.some(
+        (tool) => tool.id === record.toolId && tool.locksWhenRowsSigned
+      )
+
+      // Nobody approves a record locked by its rows' signatures: each
+      // person a row names is asked to sign it instead.
+      if (record.state === "submitted" && rowSigned) {
+        for (const signer of rowSignersOf(record)) {
+          const personId = byName.get(signer)
+
+          if (personId) {
+            notes.push({
+              personId,
+              kind: "signature_needed",
+              title: `${record.toolId} is waiting for your signature on ${project.name}`,
+              path: `${base}/tools/${record.toolId}?cycle=${record.cycle ?? 1}`,
+              createdAt: new Date(now - (20 + index * 45) * 60 * 1000),
+              read: false,
+              record: {
+                projectId: entry.projectId,
+                toolId: record.toolId,
+                cycle: record.cycle ?? 1,
+              },
+            })
+          }
+        }
+
+        return
+      }
 
       if (record.state === "submitted" && approver) {
         notes.push({
@@ -549,9 +668,22 @@ async function addNotifications(
   }
 
   for (const note of notes) {
+    const [record] = note.record
+      ? await database
+          .select({ id: toolRecords.id })
+          .from(toolRecords)
+          .where(
+            and(
+              eq(toolRecords.projectId, note.record.projectId),
+              eq(toolRecords.toolId, note.record.toolId),
+              eq(toolRecords.cycle, note.record.cycle)
+            )
+          )
+      : []
+
     await database.pool.query(
-      `INSERT INTO notifications (person_id, kind, title, path, created_at, read_at)
-       SELECT $1::uuid, $2::notification_kind, $3::text, $4::text, $5::timestamptz, $6::timestamptz
+      `INSERT INTO notifications (person_id, kind, title, path, created_at, read_at, project_id, record_id)
+       SELECT $1::uuid, $2::notification_kind, $3::text, $4::text, $5::timestamptz, $6::timestamptz, $7::uuid, $8::uuid
        WHERE NOT EXISTS (
          SELECT 1 FROM notifications WHERE person_id = $1::uuid AND title = $3::text
        )`,
@@ -562,6 +694,8 @@ async function addNotifications(
         note.path,
         note.createdAt,
         note.read ? note.createdAt : null,
+        note.record?.projectId ?? null,
+        record?.id ?? null,
       ]
     )
   }
@@ -758,11 +892,11 @@ export async function seed(url: string): Promise<SeedUser[]> {
       }
 
       teams.set(project.name, { projectId, team })
-      await addRecords(database, project, projectId, team)
+      await addRecords(database, project, projectId, team, ids)
     }
 
     // After every project, because the notifications point at their records.
-    await addNotifications(database, teams)
+    await addNotifications(database, teams, ids)
 
     return created
   } finally {

@@ -163,6 +163,7 @@ describe("a tool with no record yet", () => {
         write: true,
         approve: false,
         sign: ["leadSignature"],
+        signRows: [],
         withdraw: false,
         requestChange: false,
       },
@@ -175,6 +176,7 @@ describe("a tool with no record yet", () => {
       write: false,
       approve: false,
       sign: [],
+      signRows: [],
       withdraw: false,
       requestChange: false,
     })
@@ -206,6 +208,7 @@ describe("a draft", () => {
       write: true,
       approve: false,
       sign: ["leadSignature"],
+      signRows: [],
       withdraw: false,
       requestChange: false,
     })
@@ -259,6 +262,7 @@ describe("a submitted record", () => {
       write: false,
       approve: true,
       sign: [],
+      signRows: [],
       withdraw: false,
       requestChange: false,
     })
@@ -304,6 +308,7 @@ describe("a locked record", () => {
       write: false,
       approve: false,
       sign: [],
+      signRows: [],
       withdraw: false,
       requestChange: false,
     })
@@ -355,6 +360,7 @@ describe("a project that is not active", () => {
       write: false,
       approve: false,
       sign: [],
+      signRows: [],
       withdraw: false,
       requestChange: false,
     })

@@ -827,9 +827,17 @@ const column = z.discriminatedUnion("type", [
     // D6.5.2a's component pictures.
     picture: z.literal(true).optional(),
   }),
-  signature.extend(columnRequired),
+  // A signature in each row, such as D8.3's Technician Signature. It is
+  // signed by the person the row picks in `signedByColumn`, a select of
+  // people of the same table, such as the row's technician, and nobody
+  // else, once the record is submitted (signRow in
+  // server/records/records.ts).
+  signature.extend({ ...columnRequired, signedByColumn: fieldKey }),
   select.extend({
     ...columnRequired,
+    // A row holding one of these options is a warning, shown in red, such
+    // as D8.3's protective gear answered No. Allowed, only shown.
+    warnsOn: z.array(z.string().min(1)).min(1).optional(),
     // The options are the rows of another tool's table, each named by its
     // `column` alone, read from the project's locked record of `tool` each
     // time the record is shown, instead of `options`, which stays empty,
@@ -1365,6 +1373,43 @@ const table = z
           path: ["columns", index, "requiredUnless"],
           message:
             "A column needed unless another holds a value is one the form writes, and not always required",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      if (entry.type === "signature") {
+        const signer = value.columns.find(
+          (each) => each.key === entry.signedByColumn
+        )
+
+        // Required, so every row names someone who can sign it.
+        if (
+          signer?.type !== "select" ||
+          !signer.optionsFromPeople ||
+          !signer.required
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "signedByColumn"],
+            message: `${entry.signedByColumn} is not a required select of people in this table`,
+          })
+        }
+      }
+
+      if (entry.type !== "select" || !entry.warnsOn) {
+        return
+      }
+
+      const unknown = entry.warnsOn.filter(
+        (option) => !entry.options.includes(option)
+      )
+
+      if (unknown.length > 0) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "warnsOn"],
+          message: `${unknown.join(", ")} is not an option of ${entry.key}`,
         })
       }
     })
@@ -2467,6 +2512,11 @@ const toolDefinition = z
         }),
       ])
       .optional(),
+    // A table whose rows are each signed once the record is submitted, in
+    // its signature column, by the person the row picks, such as D8.3's
+    // attendance, each row by its technician. Nobody approves the record:
+    // the last row signed locks it.
+    locksWhenRowsSigned: fieldKey.optional(),
     // The only roles that save the form, such as the CA on D2.11. Anyone
     // else the matrix lets write it may only sign the signatures they are
     // named on.
@@ -2753,6 +2803,14 @@ const toolDefinition = z
       context.addIssue({
         code: "custom",
         path: ["signInTurn"],
+        message: problem,
+      })
+    }
+
+    for (const problem of rowsSignedProblems(value)) {
+      context.addIssue({
+        code: "custom",
+        path: ["locksWhenRowsSigned"],
         message: problem,
       })
     }
@@ -3477,6 +3535,46 @@ function signInTurnProblems(value: {
       : [`${turns.approves} is not one of the signatures signed in turn`]),
     ...(value.locksOnSubmit || value.withoutSubmit
       ? ["A tool signed in turn is submitted, then approved by a signature"]
+      : []),
+  ]
+}
+
+// A tool locked by its rows' signatures names a table with a signature
+// column. It is submitted, and nobody approves it or signs it in turn, so
+// nothing else locks it.
+function rowsSignedProblems(value: {
+  fields: FieldOutput[]
+  locksWhenRowsSigned?: string
+  locksOnSubmit?: boolean
+  withoutSubmit?: boolean
+  living?: boolean
+  signInTurn?: unknown
+  repeatsWhile?: unknown
+}) {
+  const key = value.locksWhenRowsSigned
+
+  if (key === undefined) {
+    return []
+  }
+
+  const table = value.fields.find((entry) => entry.key === key)
+
+  // Required, so a submitted record has a row to sign, or nothing could
+  // ever lock it.
+  return [
+    ...(table?.type === "table" &&
+    table.required &&
+    table.columns.some((column) => column.type === "signature")
+      ? []
+      : [`${key} is not a required table with a signature column`]),
+    ...(value.locksOnSubmit ||
+    value.withoutSubmit ||
+    value.living ||
+    value.signInTurn ||
+    value.repeatsWhile
+      ? [
+          "A tool locked by its rows' signatures is submitted, and nothing else locks it",
+        ]
       : []),
   ]
 }

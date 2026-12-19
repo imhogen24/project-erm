@@ -90,6 +90,7 @@ import type {
   ToolDefinition,
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@/lib/concept-grid"
+import type { RowSignature } from "@/lib/row-signature"
 
 type Props = {
   tool: ToolDefinition
@@ -110,6 +111,10 @@ type Props = {
   signable?: readonly string[]
   // Signing hands over what is on screen too, so it can be saved first.
   onSign?: (key: string, values: FormValues) => void
+  // The rows' signatures this person may give now, such as a technician's
+  // own row of a submitted D8.3, and what Sign on a row does.
+  signableRows?: readonly RowSignature[]
+  onSignRow?: (cell: RowSignature) => void
   // Set while something is being sent, so a button is not pressed twice.
   pending?: boolean
   // The saved record, so a stored file link can be opened through it.
@@ -251,6 +256,8 @@ const savedCell = z.union([
   z.boolean(),
   z.null(),
   z.record(z.string(), z.boolean()),
+  // A row's signature, such as a technician's on D8.3.
+  z.strictObject({ signedBy: z.string(), signedAt: z.string() }),
   // A drawing cell's two files, such as P4.5b's organ structure.
   drawingValue,
   // A list cell's items, such as P4.1a's options (lib/list-cell.ts).
@@ -523,6 +530,8 @@ export function ToolForm({
   readOnly = false,
   signable = [],
   onSign,
+  signableRows = [],
+  onSignRow,
   pending = false,
   recordId,
   message: said,
@@ -1179,12 +1188,14 @@ export function ToolForm({
 
     if (field.type === "table") {
       // A PDF preview or a canvas's View in a row opens on a locked record
-      // too, so such a table disables its own inputs instead. A list column
-      // may hold a drawing, such as P4.1a's option pictures.
+      // too, and a row's Sign on a record its signer only reads, so such a
+      // table disables its own inputs instead. A list column may hold a
+      // drawing, such as P4.1a's option pictures.
       const previews = field.columns.some(
         (column) =>
           column.type === "pdfPreview" ||
           column.type === "drawing" ||
+          column.type === "signature" ||
           (column.type === "fileLink" && column.picture) ||
           (column.type === "select" && Array.isArray(column.optionsFrom)) ||
           (column.type === "list" &&
@@ -1212,6 +1223,16 @@ export function ToolForm({
                   fills={fills}
                   recordId={recordId}
                   disabled={shut(field.key)}
+                  saved={rowsSchema.safeParse(values[field.key]).data}
+                  signable={signableRows.filter(
+                    (cell) => cell.field === field.key
+                  )}
+                  onSign={
+                    onSignRow &&
+                    ((row, column) =>
+                      onSignRow({ field: field.key, row, column }))
+                  }
+                  pending={pending}
                   errors={errors.filter(
                     (error) =>
                       error.field === field.key &&
@@ -1494,7 +1515,11 @@ export function ToolForm({
               (sendsBackOn !== undefined &&
                 sendsBackOnSubmit(tool, { [sendsBackOn]: sendBackAnswer }))
                 ? "Submit"
-                : "Submit for approval"}
+                : // Nobody approves a tool its rows' signatures lock, such
+                  // as D8.3: submitting asks each person a row names.
+                  tool.locksWhenRowsSigned
+                  ? "Submit for signatures"
+                  : "Submit for approval"}
             </ActionButton>
           )}
           {extraActions}

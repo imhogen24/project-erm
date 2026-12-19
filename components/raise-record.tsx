@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { shownDay } from "@/lib/shown-day"
 
 type Raise = (values: {
   projectId: string
@@ -34,7 +35,9 @@ type Raise = (values: {
 
 // New RFQ, or the New button of any tool of many records: asks which row
 // of the earlier tool the record is for, such as a D7.2 category, or with
-// `picksDay` which day, such as D8.2's shift, raises it and opens it.
+// `picksDay` which day, such as D8.2's shift, or with `listsDays` which of
+// the days listed, such as D8.3's shifts with a locked D8.2, raises it and
+// opens it.
 export function RaiseRecord({
   projectId,
   toolId,
@@ -42,6 +45,7 @@ export function RaiseRecord({
   label,
   options,
   picksDay = false,
+  listsDays = false,
   raise,
 }: {
   projectId: string
@@ -52,8 +56,13 @@ export function RaiseRecord({
   options: string[]
   // Any free day picked from a calendar, in place of `options`.
   picksDay?: boolean
+  // `options` are days, each shown as the date picker shows one.
+  listsDays?: boolean
   raise: Raise
 }) {
+  // A record raised for a day is started, as a shift is.
+  const forDay = picksDay || listsDays
+
   const router = useRouter()
   const id = useId()
   const [open, setOpen] = useState(false)
@@ -103,7 +112,7 @@ export function RaiseRecord({
           <DialogTitle>New {noun}</DialogTitle>
           <DialogDescription>
             The {label.toLowerCase()} cannot be changed once the {noun} is
-            {picksDay ? " started." : " raised."}
+            {forDay ? " started." : " raised."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
@@ -140,7 +149,7 @@ export function RaiseRecord({
               <SelectContent>
                 {options.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {option}
+                    {listsDays ? shownDay(option) : option}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -159,10 +168,10 @@ export function RaiseRecord({
         <DialogFooter>
           <Button onClick={submit} disabled={pending}>
             {pending
-              ? picksDay
+              ? forDay
                 ? "Starting…"
                 : "Raising…"
-              : `${picksDay ? "Start" : "Raise"} ${noun}`}
+              : `${forDay ? "Start" : "Raise"} ${noun}`}
           </Button>
         </DialogFooter>
       </DialogContent>

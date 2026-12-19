@@ -80,8 +80,12 @@ export function kindOf(column: Column): ColumnKind {
       return "long"
     case "drawing":
       return "canvas"
+    // A row's signature, such as D8.3's Technician Signature, holds who
+    // signed, or its Sign button beside "Not signed yet", as a document
+    // holds its name and View.
     case "pdfPreview":
     case "fileLink":
+    case "signature":
       return "document"
     case "list":
       return "cards"

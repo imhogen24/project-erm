@@ -149,6 +149,21 @@ function day(text: string) {
   return Number.isNaN(when.getTime()) ? text : dayFormat.format(when)
 }
 
+const timeFormat = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+})
+
+// A day and the time on it, such as "21 Jun 2027, 06:42".
+function dayAndTime(text: string) {
+  const when = new Date(text)
+
+  return Number.isNaN(when.getTime())
+    ? text
+    : `${dayFormat.format(when)}, ${timeFormat.format(when)}`
+}
+
 function ghs(total: number) {
   return `GHS ${money.format(total)}`
 }
@@ -210,11 +225,15 @@ export function textOf(
   track?: ServiceTrack
 ): string {
   switch (cell.type) {
+    // A row's signature, such as a technician's on D8.3, names its time
+    // too: each is signed at the start of a shift.
     case "signature": {
       const signed = signature.safeParse(answer)
 
+      const when = "signedByColumn" in cell ? dayAndTime : day
+
       return signed.success
-        ? `Signed by ${signed.data.signedBy} on ${day(signed.data.signedAt)}`
+        ? `Signed by ${signed.data.signedBy} on ${when(signed.data.signedAt)}`
         : "Not signed"
     }
 

@@ -1,7 +1,13 @@
 import { z } from "zod"
 
-import type { JsonObject } from "@/db/schema"
-import type { SignatureField } from "@/server/tools/define-tool"
+import type { JsonObject, JsonValue } from "@/db/schema"
+import { rowNumber } from "@/lib/fixed-rows"
+import type { RowSignature } from "@/lib/row-signature"
+import type {
+  Column,
+  SignatureField,
+  TableField,
+} from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 
 import type { FieldError } from "./validate"
@@ -9,12 +15,162 @@ import type { FieldError } from "./validate"
 // What signing writes into a signature field: the person and an ISO time.
 const signed = z.object({ signedBy: z.string(), signedAt: z.string() })
 
-// The tool's signature fields. A signature in a table column is not signed
-// field by field, so it is not one of these.
+const tableRows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
+
+// The tool's signature fields. A signature in a table column is signed row
+// by row (rowSignaturesOf), so it is not one of these.
 export function signatureFields(toolId: string): SignatureField[] {
   return (tools.getTool(toolId)?.fields ?? []).filter(
     (field): field is SignatureField => field.type === "signature"
   )
+}
+
+export type SignatureColumn = Extract<Column, { type: "signature" }>
+
+// The tool's tables that hold a signature in each row, such as D8.3's
+// attendance, each with its signature columns.
+export function rowSignatureTables(
+  toolId: string
+): { table: TableField; columns: SignatureColumn[] }[] {
+  return (tools.getTool(toolId)?.fields ?? []).flatMap((field) => {
+    if (field.type !== "table") {
+      return []
+    }
+
+    const columns = field.columns.filter(
+      (column): column is SignatureColumn => column.type === "signature"
+    )
+
+    return columns.length > 0 ? [{ table: field, columns }] : []
+  })
+}
+
+export type { RowSignature }
+
+// The rows of a table as the payload holds them.
+export function rowsOf(payload: JsonObject, field: string): JsonObject[] {
+  return tableRows.parse(payload[field] ?? [])
+}
+
+export function isSignedCell(value: JsonValue | undefined) {
+  return signed.safeParse(value).success
+}
+
+// The rows' signatures the payload holds, table by table and row by row,
+// each row holding only its signature cells, such as D8.3's technicians'.
+export function rowSignaturesOf(
+  toolId: string,
+  payload: JsonObject
+): JsonObject {
+  return Object.fromEntries(
+    rowSignatureTables(toolId).flatMap(({ table, columns }) => {
+      const rows = rowsOf(payload, table.key).map((row) =>
+        Object.fromEntries(
+          columns.flatMap((column) =>
+            isSignedCell(row[column.key])
+              ? [[column.key, row[column.key]!]]
+              : []
+          )
+        )
+      )
+
+      return rows.some((row) => Object.keys(row).length > 0)
+        ? [[table.key, rows]]
+        : []
+    })
+  )
+}
+
+// The payload with the rows' signatures put back into their rows, as
+// rowSignaturesOf took them out.
+export function withRowSignatures(
+  payload: JsonObject,
+  rowSignatures: JsonObject
+): JsonObject {
+  return {
+    ...payload,
+    ...Object.fromEntries(
+      Object.entries(rowSignatures).map(([key, signatures]) => [
+        key,
+        rowsOf(payload, key).map((row, index) => ({
+          ...row,
+          ...tableRows.parse(signatures)[index],
+        })),
+      ])
+    ),
+  }
+}
+
+// The payload without the rows' signatures, as a person may write it.
+function withoutRowSignatures(toolId: string, payload: JsonObject) {
+  const tables = rowSignatureTables(toolId).filter(
+    ({ table }) => payload[table.key] !== undefined
+  )
+
+  return {
+    ...payload,
+    ...Object.fromEntries(
+      tables.map(({ table, columns }) => [
+        table.key,
+        rowsOf(payload, table.key).map((row) =>
+          Object.fromEntries(
+            Object.entries(row).filter(
+              ([key]) => !columns.some((column) => column.key === key)
+            )
+          )
+        ),
+      ])
+    ),
+  }
+}
+
+// A row's signature as a person reads it, by the table's numbered column,
+// such as "Technician Signature, row 2.1".
+export function rowSignatureLabel(toolId: string, cell: RowSignature) {
+  const found = rowSignatureTables(toolId).find(
+    ({ table }) => table.key === cell.field
+  )
+
+  const column = found?.columns.find((each) => each.key === cell.column)
+
+  const numbered = found?.table.columns.find((each) => each.numbered)
+
+  const row =
+    (numbered && rowNumber(numbered, cell.row)) || String(cell.row + 1)
+
+  return `${column?.label ?? "Signature"}, row ${row}`
+}
+
+// The rows not signed yet, each with the name its row picks to sign it,
+// such as D8.3's technicians still to sign: of every table with a signature
+// in its rows, or only of the `field` table.
+export function unsignedRows(
+  toolId: string,
+  payload: JsonObject,
+  field?: string
+): (RowSignature & { signer: string })[] {
+  return rowSignatureTables(toolId)
+    .filter(({ table }) => field === undefined || table.key === field)
+    .flatMap(({ table, columns }) =>
+      rowsOf(payload, table.key).flatMap((row, index) =>
+        columns.flatMap((column) =>
+          isSignedCell(row[column.key])
+            ? []
+            : [
+                {
+                  field: table.key,
+                  row: index,
+                  column: column.key,
+                  signer: z
+                    .string()
+                    .trim()
+                    .catch("")
+                    .parse(row[column.signedByColumn]),
+                },
+              ]
+        )
+      )
+    )
 }
 
 export function signatureField(
@@ -33,7 +189,8 @@ export function signaturesOf(toolId: string, payload: JsonObject): JsonObject {
   )
 }
 
-// The payload without its signatures, as a person may write it.
+// The payload without its signatures, a row's signature too, as a person
+// may write it.
 export function withoutSignatures(
   toolId: string,
   payload: JsonObject
@@ -41,7 +198,9 @@ export function withoutSignatures(
   const keys = new Set(signatureFields(toolId).map((field) => field.key))
 
   return Object.fromEntries(
-    Object.entries(payload).filter(([key]) => !keys.has(key))
+    Object.entries(withoutRowSignatures(toolId, payload)).filter(
+      ([key]) => !keys.has(key)
+    )
   )
 }
 

@@ -35,6 +35,7 @@ import { ToolSheet } from "@/components/tool-sheet"
 import { TriageScreen } from "@/components/triage-screen"
 import { clientFilesPayload } from "@/lib/client-files"
 import { renamedTool } from "@/lib/renamed-tools"
+import { plural } from "@/lib/plural"
 import { triagePayload } from "@/lib/triage"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
@@ -999,6 +1000,7 @@ export default async function Page({
                     options={list.raisable}
                     picksDay={list.picksDay}
                     listsDays={list.listsDays}
+                    picksName={list.picksName}
                     raise={raiseRecordAction}
                   />
                 )
@@ -2196,7 +2198,7 @@ export default async function Page({
                 href={`/projects/${projectId}/tools/${toolId}`}
                 className="border-y"
               >
-                {`All ${many.noun}s`}
+                {`All ${plural(many.noun)}`}
               </BackLink>
             )}
             <CycleList

@@ -1789,6 +1789,102 @@ describe("defineTool, rows each signed by the person they name", () => {
       ])
     ).toThrow("Only a sign-off by a role waits on an answer of its row")
   })
+
+  it("waits a sign-off on columns of the table being filled in", () => {
+    expect(
+      workOrder([
+        technician,
+        status,
+        { ...signOff, signableWhen: { filled: ["technician", "status"] } },
+      ]).fields[0]
+    ).toMatchObject({ columns: [{}, {}, { signedBy: ["WS"] }] })
+    expect(() =>
+      workOrder([
+        technician,
+        status,
+        { ...signOff, signableWhen: { filled: ["completedOn"] } },
+      ])
+    ).toThrow("completedOn is not a column of this table")
+  })
+
+  it("freezes a signed row only on a table of fixed rows alone", () => {
+    const freezing = {
+      ...signOff,
+      inOrder: true as const,
+      freezesRow: true as const,
+    }
+
+    expect(() => workOrder([technician, status, freezing])).toThrow(
+      "Only a table of fixed rows alone keeps a signed row as it was"
+    )
+
+    const traveler = defineTool({
+      id: "D8.4",
+      name: "Fabrication Routing Traveler",
+      workbook: "wb08",
+      fields: [
+        {
+          key: "stages",
+          label: "Stages",
+          type: "table",
+          onlyFixedRows: true,
+          fixedRows: [{ stage: "1. Cut" }, { stage: "2. Weld" }],
+          columns: [
+            { key: "stage", label: "Stage", type: "text" },
+            technician,
+            status,
+            freezing,
+          ],
+        },
+      ],
+    })
+
+    expect(traveler.fields[0]).toMatchObject({
+      columns: [{}, {}, {}, { inOrder: true, freezesRow: true }],
+    })
+  })
+})
+
+describe("defineTool, a record raised for a typed name", () => {
+  const batch = {
+    id: "D8.4",
+    name: "Fabrication Routing Traveler",
+    workbook: "wb08",
+    fields: [
+      {
+        key: "batchName",
+        label: "Batch / Assembly Name",
+        type: "text" as const,
+        systemFilled: true,
+      },
+    ],
+  }
+
+  it("keeps the name in a system-filled text and waits on no other tool", () => {
+    expect(
+      defineTool({
+        ...batch,
+        manyRecords: {
+          noun: "Batch",
+          field: "batchName",
+          picked: "text",
+          listed: ["batchName"],
+        },
+      }).manyRecords
+    ).toMatchObject({ picked: "text" })
+    expect(() =>
+      defineTool({
+        ...batch,
+        manyRecords: {
+          noun: "Batch",
+          field: "batchName",
+          picked: "text",
+          needsLocked: "D7.7",
+          listed: ["batchName"],
+        },
+      })
+    ).toThrow("A typed name waits on no other tool's record")
+  })
 })
 
 describe("defineTool, announcements", () => {

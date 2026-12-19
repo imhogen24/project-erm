@@ -142,6 +142,37 @@ async function pickedDay(
   return parsed.data
 }
 
+// The name a new record raised for a typed name is for, such as D8.4's
+// batch: trimmed, and not one the tool already has, whatever its case.
+async function typedName(
+  transaction: Pick<Transaction, "select">,
+  projectId: string,
+  toolId: string,
+  typed: string | undefined
+): Promise<string> {
+  const many = tools.getTool(toolId)!.manyRecords!
+  const name = (typed ?? "").trim()
+
+  if (name === "") {
+    throw new ValidationError([
+      { field: many.field, message: `Name the new ${many.noun}` },
+    ])
+  }
+
+  const taken = await rowsRaised(transaction, projectId, toolId, false)
+
+  if ([...taken].some((each) => each.toLowerCase() === name.toLowerCase())) {
+    throw new ValidationError([
+      {
+        field: many.field,
+        message: `There is already a ${many.noun} named ${name}`,
+      },
+    ])
+  }
+
+  return name
+}
+
 // The row a new record of a tool of many records is raised for, kept in its
 // own field, such as D7.3's category. Refused when the tool needs one and
 // it is not one of the earlier tool's rows; a tool of one record takes none.
@@ -161,6 +192,12 @@ export async function raisedValues(
     }
 
     return {}
+  }
+
+  if (many.picked === "text") {
+    return {
+      [many.field]: await typedName(transaction, projectId, toolId, raisedFor),
+    }
   }
 
   if (many.picked) {

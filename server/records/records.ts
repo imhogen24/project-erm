@@ -69,6 +69,7 @@ import { keepReadOnly } from "./read-only"
 import { keepReviewed, reviewKeys, unmetReview, withReview } from "./review"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
+import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { joinRoster } from "@/server/team/team-assignment"
 import {
   hasInternalFields,
@@ -106,8 +107,10 @@ import {
   turnsOpen,
   unsignedFields,
   signOffOpen,
+  signOffWaits,
   signOffsDue,
   unsignedRows,
+  withFrozenRows,
   withKeptSignOffs,
   withRowSignatures,
   withoutSignatures,
@@ -115,6 +118,10 @@ import {
   type SignatureColumn,
 } from "./signatures"
 import { ValidationError, assertValid } from "./validate"
+import {
+  coatingClearedError,
+  routingTravelerOnSubmit,
+} from "@/server/fabrication/batch-qc"
 
 export { ProjectNotActiveError } from "@/server/projects/projects"
 
@@ -1057,10 +1064,12 @@ async function writeDraft(
     delete kept[key]
   }
 
-  const next = {
+  // A row signed off in a column that freezes it stays as signed, so the
+  // edit check and the audit see only what is stored.
+  const next = withFrozenRows(current.toolId, current.payload, {
     ...kept,
     ...datedOnSave(current.toolId, current.payload, kept),
-  }
+  })
 
   const edited = !isDeepStrictEqual(
     withoutInherited(current.toolId, before),
@@ -1987,16 +1996,35 @@ async function signOff(
     if (!signOffOpen(column, row)) {
       const when = column.signableWhen!
 
-      const watched =
-        table.columns.find((each) => each.key === when.column)?.label ??
-        when.column
+      const labelOf = (key: string) =>
+        table.columns.find((each) => each.key === key)?.label ?? key
 
       throw new ValidationError([
         {
           ...cell,
-          message: `Signed once ${watched} is ${when.is}`,
+          message:
+            "filled" in when
+              ? `Signed once ${new Intl.ListFormat("en-GB").format(when.filled.map(labelOf))} ${when.filled.length > 1 ? "are" : "is"} filled in`
+              : `Signed once ${labelOf(when.column)} is ${when.is}`,
         },
       ])
+    }
+
+    // Such as D8.4's stage before the one above it is signed off, or its
+    // coat before a locked D8.5 clears the batch.
+    const waits =
+      signOffWaits(current.toolId, current.payload, cell) ??
+      (current.toolId === ROUTING_TRAVELER
+        ? await coatingClearedError(
+            transaction,
+            current.projectId,
+            current.payload,
+            cell.row
+          )
+        : undefined)
+
+    if (waits) {
+      throw new ValidationError([{ ...cell, message: waits }])
     }
 
     const payload = {
@@ -2106,6 +2134,20 @@ export async function approveRecord(
     // A review decided by a select approves only on its approving answer.
     if (tool?.reviewDecides) {
       assertDecided(tool, current.payload, "approve")
+    }
+
+    // A D8.4 batch held by a D8.5 locked since it was submitted is not
+    // approved until a later inspection clears it.
+    if (current.toolId === ROUTING_TRAVELER) {
+      const { errors } = await routingTravelerOnSubmit(
+        transaction,
+        current.projectId,
+        current.payload
+      )
+
+      if (errors.length > 0) {
+        throw new ValidationError(errors)
+      }
     }
 
     const approved = await move(transaction, actor, current, "approved", outbox)

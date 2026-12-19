@@ -3,6 +3,7 @@ import { statSync } from "node:fs"
 import path from "node:path"
 import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
 import { revisedFiles } from "@/lib/revised-tdp"
+import { stages as travelerStages } from "@/lib/routing-traveler"
 import { revisionChecks } from "@/lib/revision-qa"
 import { closingTasks } from "@/lib/phase-closure"
 import { digitalAssets, technicalBaseline } from "@/lib/drafting-assignment"
@@ -215,6 +216,8 @@ import {
   SHIFT_CHECKED_PROJECT,
   BRIEFING_SIGNING_PROJECT,
   WORK_ORDER_SUBMITTED_PROJECT,
+  BATCH_HELD_PROJECT,
+  TRAVELER_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2978,6 +2981,7 @@ const lateDesignProjects = [
     "D8.2",
     "D8.3",
     "D8.1",
+    "D8.4",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -3017,6 +3021,8 @@ const lateDesignProjects = [
   SHIFT_CHECKED_PROJECT,
   BRIEFING_SIGNING_PROJECT,
   WORK_ORDER_SUBMITTED_PROJECT,
+  BATCH_HELD_PROJECT,
+  TRAVELER_SUBMITTED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -5303,6 +5309,63 @@ function jobProcess(): SeedRecord {
   }
 }
 
+// D8.4's traveler for the Main Chassis Frame. As a draft, the Workshop
+// Supervisor signed off stages 1 to 4 over four days, stage 5 is finished
+// and waits for its sign-off, and the batch needs a D8.5 check before the
+// coat, which no locked D8.5 has cleared, so stage 6 waits. Submitted,
+// every stage is signed off, no check was needed, the assembly is
+// complete and the WS signed it.
+function routingTraveler(state: "draft" | "submitted"): SeedRecord {
+  const submitted = state === "submitted"
+
+  const finished = [
+    ["Joseph Kuffour", "2027-06-21"],
+    ["Joseph Kuffour", "2027-06-22"],
+    ["Akwasi Frimpong", "2027-06-23"],
+    ["Akwasi Frimpong", "2027-06-24"],
+    ["Joseph Kuffour", "2027-06-25"],
+    ["Akwasi Frimpong", "2027-06-28"],
+  ] as const
+
+  return {
+    toolId: "D8.4",
+    state,
+    day: 170,
+    payload: payloadOf({
+      batchName: "Main Chassis Frame",
+      issuedBy: "Daniel Amoako",
+      dateIssued: "2027-06-21",
+      stages: travelerStages.map(({ stage, process, tools }, index) => {
+        const [technician, completedOn] = finished[index]!
+        const signs = submitted || index < 4
+
+        return {
+          stage,
+          process,
+          tools,
+          technician,
+          completedOn,
+          ...(signs && {
+            signOff: {
+              signedBy: "role:WS",
+              signedAt: `${completedOn}T16:00:00.000Z`,
+            },
+          }),
+        }
+      }),
+      qcRequired: submitted ? "No" : "Yes",
+      ...(!submitted && { qcAttached: "No" }),
+      ...(submitted && {
+        complete: "Yes",
+        wsSignature: {
+          signedBy: "role:WS",
+          signedAt: "2027-06-28T17:00:00.000Z",
+        },
+      }),
+    }),
+  }
+}
+
 // The same record for the next day's shift, 22 Jun 2027, as its second.
 function nextShift(record: SeedRecord): SeedRecord {
   return {
@@ -5640,7 +5703,9 @@ function designLocked(name: string) {
     name === LEDGER_SUBMITTED_PROJECT ||
     name === SHIFT_CHECKED_PROJECT ||
     name === BRIEFING_SIGNING_PROJECT ||
-    name === WORK_ORDER_SUBMITTED_PROJECT
+    name === WORK_ORDER_SUBMITTED_PROJECT ||
+    name === BATCH_HELD_PROJECT ||
+    name === TRAVELER_SUBMITTED_PROJECT
   ) {
     return designStages.length
   }
@@ -5698,6 +5763,7 @@ function designLocked(name: string) {
     "D8.2",
     "D8.3",
     "D8.1",
+    "D8.4",
   ]
 
   const at = tested.findIndex(
@@ -6474,12 +6540,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6599,12 +6668,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6665,12 +6737,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6729,12 +6804,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6791,12 +6869,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6851,12 +6932,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6918,12 +7002,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6974,12 +7061,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7028,12 +7118,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7080,12 +7173,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7130,12 +7226,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7178,12 +7277,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7233,12 +7335,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7277,12 +7382,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7318,12 +7426,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7382,12 +7493,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7437,12 +7551,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7471,12 +7588,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7512,12 +7632,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7551,12 +7674,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7579,12 +7705,15 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.2"),
         testProjectName("Tier_1", "D8.3"),
         testProjectName("Tier_1", "D8.1"),
+        testProjectName("Tier_1", "D8.4"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
         SHIFT_CHECKED_PROJECT,
         BRIEFING_SIGNING_PROJECT,
         WORK_ORDER_SUBMITTED_PROJECT,
+        BATCH_HELD_PROJECT,
+        TRAVELER_SUBMITTED_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -7699,6 +7828,36 @@ function teamRecords(name: string): SeedRecord[] {
             nextShift(shiftChecklist()),
             nextShift(safetyBriefing("locked")),
             jobProcess(),
+          ]
+        : []),
+      // Workbook 8 open, so the WS can start a batch's traveler.
+      ...(name === testProjectName("Tier_1", "D8.4")
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+          ]
+        : []),
+      ...(name === BATCH_HELD_PROJECT
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+            routingTraveler("draft"),
+          ]
+        : []),
+      ...(name === TRAVELER_SUBMITTED_PROJECT
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+            routingTraveler("submitted"),
           ]
         : []),
     ]
@@ -8315,7 +8474,8 @@ function billingCycle(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D7.7") ||
     name === testProjectName("Tier_3", "D8.2") ||
     name === testProjectName("Tier_3", "D8.3") ||
-    name === testProjectName("Tier_3", "D8.1")
+    name === testProjectName("Tier_3", "D8.1") ||
+    name === testProjectName("Tier_3", "D8.4")
   ) {
     return [
       approved,
@@ -8590,6 +8750,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.2"),
       testProjectName("Tier_3", "D8.3"),
       testProjectName("Tier_3", "D8.1"),
+      testProjectName("Tier_3", "D8.4"),
     ].includes(name)
       ? [
           {
@@ -8610,6 +8771,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.2"),
       testProjectName("Tier_3", "D8.3"),
       testProjectName("Tier_3", "D8.1"),
+      testProjectName("Tier_3", "D8.4"),
     ].includes(name)
       ? [
           {
@@ -8629,6 +8791,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.2"),
       testProjectName("Tier_3", "D8.3"),
       testProjectName("Tier_3", "D8.1"),
+      testProjectName("Tier_3", "D8.4"),
     ].includes(name)
       ? [
           {
@@ -8647,6 +8810,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.2"),
       testProjectName("Tier_3", "D8.3"),
       testProjectName("Tier_3", "D8.1"),
+      testProjectName("Tier_3", "D8.4"),
     ].includes(name)
       ? signedRfqs()
       : []),
@@ -8681,6 +8845,15 @@ function tier3Records(name: string): SeedRecord[] {
           ...ordersDeliveredInFull(),
           inventoryLedger("locked"),
           shiftChecklist(),
+        ]
+      : []),
+    ...(name === testProjectName("Tier_3", "D8.4")
+      ? [
+          comparison("locked"),
+          purchaseOrder("locked"),
+          delivery("locked"),
+          ...ordersDeliveredInFull(),
+          inventoryLedger("locked"),
         ]
       : []),
     ...(name === testProjectName("Tier_3", "D8.1")
@@ -8926,6 +9099,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [SHIFT_CHECKED_PROJECT, tier1Records(SHIFT_CHECKED_PROJECT)],
   [BRIEFING_SIGNING_PROJECT, tier1Records(BRIEFING_SIGNING_PROJECT)],
   [WORK_ORDER_SUBMITTED_PROJECT, tier1Records(WORK_ORDER_SUBMITTED_PROJECT)],
+  [BATCH_HELD_PROJECT, tier1Records(BATCH_HELD_PROJECT)],
+  [TRAVELER_SUBMITTED_PROJECT, tier1Records(TRAVELER_SUBMITTED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

@@ -10,6 +10,7 @@ import {
 import { StateBadge } from "@/components/state-badge"
 import { Button } from "@/components/ui/button"
 import { widthsOf } from "@/lib/column-widths"
+import { plural } from "@/lib/plural"
 import type { RecordGroup } from "@/lib/record-list"
 
 // The records of a tool of many records, such as D7.3's RFQs, one box per
@@ -34,7 +35,7 @@ export function RecordList({
     return (
       <EmptyState
         drawing="gear"
-        title={`No ${noun}s yet`}
+        title={`No ${plural(noun)} yet`}
         description={
           startedBy
             ? `Each ${noun} starts on its own when a ${startedBy} record locks.`
@@ -55,10 +56,12 @@ export function RecordList({
   return (
     <div className="@container flex flex-col gap-6">
       {groups.map((group) => (
-        <TableBox key={group.raisedFor} title={group.raisedFor || `${noun}s`}>
+        <TableBox key={group.raisedFor} title={group.raisedFor || plural(noun)}>
           <DataTable
             label={
-              group.raisedFor ? `${noun}s for ${group.raisedFor}` : `${noun}s`
+              group.raisedFor
+                ? `${plural(noun)} for ${group.raisedFor}`
+                : plural(noun)
             }
             columns={[...labels, "Status", "Record"]}
             widths={widths}

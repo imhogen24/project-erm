@@ -1377,6 +1377,39 @@ const workOrderSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same project with a D8.4 traveler for the Main Chassis Frame batch,
+// a draft: stages 1 to 4 signed off by the Workshop Supervisor, stage 5
+// finished and waiting for its sign-off, and stage 6 held because the
+// batch needs a D8.5 check before the coat that no locked D8.5 clears yet.
+export const BATCH_HELD_PROJECT = `${DEV_PROJECT}D8.4 Batch Held for QC (Tier 1)`
+
+const batchHeld = tier1Stage(
+  BATCH_HELD_PROJECT,
+  "active",
+  "2026-12-31T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same project with the Main Chassis Frame's traveler submitted: all
+// six stages signed off, the batch complete and signed by the Workshop
+// Supervisor. It waits for the Lead Engineer.
+export const TRAVELER_SUBMITTED_PROJECT = `${DEV_PROJECT}D8.4 Traveler Submitted (Tier 1)`
+
+const travelerSubmitted = tier1Stage(
+  TRAVELER_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-01T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1559,6 +1592,8 @@ export const projects: readonly SeedProject[] = [
   shiftChecked,
   briefingSigning,
   workOrderSubmitted,
+  batchHeld,
+  travelerSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

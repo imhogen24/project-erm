@@ -420,7 +420,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9 and D7.4 waiting for them, the LE the D6.6, D7.1 and D8.1, QA the D7.6, the LO the D7.7 and the technician his row of D8.3, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9 and D7.4 waiting for them, the LE the D6.6, D7.1, D8.1 and D8.4, QA the D7.6, the LO the D7.7 and the technician his row of D8.3, with an unread note for it", async () => {
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -487,7 +487,9 @@ describe("what the PMs see", () => {
       })),
       // D6.6 with the sheet's three changes, and D7.1 with its parts list,
       // each waiting for the LE's signature, and D8.1's work order for the
-      // 21 Jun 2027 shift, waiting for the LE's approval.
+      // 21 Jun 2027 shift, and D8.4's traveler for the Main Chassis Frame,
+      // each waiting for the LE's approval.
+      { email: loginFor("LE"), kind: "approval_needed" },
       { email: loginFor("LE"), kind: "approval_needed" },
       { email: loginFor("LE"), kind: "approval_needed" },
       { email: loginFor("LE"), kind: "approval_needed" },

@@ -7,6 +7,7 @@ import { z } from "zod"
 import {
   FieldControl,
   flagsOf,
+  isSignature,
   signatureText,
   textOf,
   type RawCell,
@@ -37,6 +38,7 @@ import { useState } from "react"
 import { tableLayout } from "@/lib/column-widths"
 import { drawingOfText } from "@/lib/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
+import { shownDay } from "@/lib/shown-day"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
@@ -808,7 +810,16 @@ export function TableEditor({
                   )
                 }
 
-                if (shownOnly) {
+                // A row signed off in a column that freezes it, such as
+                // D8.4's stage, reads as saved and is no longer edited.
+                const frozen = columns.some(
+                  (each) =>
+                    each.type === "signature" &&
+                    each.freezesRow === true &&
+                    isSignature(saved[rowIndex]?.[each.key])
+                )
+
+                if (shownOnly || frozen) {
                   return (
                     <div
                       key={column.key}
@@ -1184,7 +1195,14 @@ function shownText(column: Column, value: RawCell | undefined) {
     return "Yes"
   }
 
-  return value === false ? "No" : (textOf(value) ?? "")
+  if (value === false) {
+    return "No"
+  }
+
+  const text = textOf(value) ?? ""
+
+  // A day reads as the date picker shows one, such as 21 Jun 2027.
+  return column.type === "date" ? shownDay(text) : text
 }
 
 // A picture cell, such as D6.5.2a's Image, whose preview opens on a locked

@@ -7,6 +7,8 @@ import type { WorkbookMap } from "./map"
 // briefing, opens once any D8.2 locks, and the WS starts one for each
 // shift whose D8.2 is locked (its `needsLocked`). D8.1, the shift's work
 // order, opens once any D8.3 locks, one for each shift whose D8.3 is.
+// D8.4, the routing traveler, opens with the workbook too, and the WS starts
+// one per batch, named as they type it.
 export const wb08: WorkbookMap = {
   workbook: "wb08",
   opens: { after: { all: ["D7.7"] } },
@@ -14,5 +16,6 @@ export const wb08: WorkbookMap = {
     { tool: "D8.2" },
     { tool: "D8.3", after: { all: ["D8.2"] } },
     { tool: "D8.1", after: { all: ["D8.3"] } },
+    { tool: "D8.4" },
   ],
 }

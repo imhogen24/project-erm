@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject, JsonValue } from "@/db/schema"
 import { rowNumber } from "@/lib/fixed-rows"
+import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { sameRow, type RowSignature } from "@/lib/row-signature"
 import type {
   Column,
@@ -11,6 +12,7 @@ import type {
 import { tools } from "@/server/tools/registry"
 
 import type { FieldError } from "./validate"
+import { coatingHeld } from "@/server/fabrication/batch-qc"
 
 // What signing writes into a signature field: the person and an ISO time.
 const signed = z.object({ signedBy: z.string(), signedAt: z.string() })
@@ -173,12 +175,106 @@ export function unsignedRows(
     )
 }
 
-// Whether a row's answer lets its sign-off be given, such as D8.1's task
-// marked Done (`signableWhen`); a sign-off with no such answer, on any row.
+// Whether a row's answers let its sign-off be given (`signableWhen`), such
+// as D8.1's task marked Done, or D8.4's stage with its technician and date
+// filled in; a sign-off with no such answers, on any row.
 export function signOffOpen(column: SignatureColumn, row: JsonObject) {
   const when = column.signableWhen
 
-  return when === undefined || row[when.column] === when.is
+  if (when === undefined) {
+    return true
+  }
+
+  return "filled" in when
+    ? when.filled.every((key) => {
+        const value = row[key]
+
+        return value !== undefined && value !== null && value !== ""
+      })
+    : row[when.column] === when.is
+}
+
+// Why a sign-off due on a row cannot be given yet, beyond its own answers:
+// with `inOrder`, the row above it is not signed off, such as D8.4's
+// stage 3 before stage 2; or a tool holds it, such as D8.4's coat until QC
+// clears the batch. Undefined when it can be given now.
+export function signOffWaits(
+  toolId: string,
+  payload: JsonObject,
+  cell: RowSignature
+): string | undefined {
+  const found = rowSignatureTables(toolId).find(
+    ({ table }) => table.key === cell.field
+  )
+
+  const column = found?.columns.find((each) => each.key === cell.column)
+
+  if (column?.inOrder && cell.row > 0) {
+    const above = rowsOf(payload, cell.field)[cell.row - 1]
+
+    if (!isSignedCell(above?.[cell.column])) {
+      return `Sign off ${rowSignatureLabel(toolId, { ...cell, row: cell.row - 1 })} first`
+    }
+  }
+
+  return toolId === ROUTING_TRAVELER
+    ? coatingHeld(payload, cell.row)
+    : undefined
+}
+
+// The sign-offs that can be given now: those due whose row is not waiting
+// on another (signOffWaits).
+export function signOffsOpenNow(
+  toolId: string,
+  payload: JsonObject
+): RowSignature[] {
+  return signOffsDue(toolId, payload).filter(
+    (cell) => signOffWaits(toolId, payload, cell) === undefined
+  )
+}
+
+// The draft's tables as `next` writes them, with each row signed off in a
+// column that freezes it (`freezesRow`) kept as it was signed, such as
+// D8.4's stages: a table of fixed rows only, so each row keeps its place,
+// even when `next` leaves the table out or sends fewer rows. A kept row
+// comes without its signatures, as `next` does, and withKeptSignOffs gives
+// them back since the row is unchanged.
+export function withFrozenRows(
+  toolId: string,
+  stored: JsonObject,
+  next: JsonObject
+): JsonObject {
+  const tables = rowSignatureTables(toolId).flatMap(({ table, columns }) => {
+    const held = rowsOf(stored, table.key)
+
+    const frozen = held.map((row) =>
+      columns.some(
+        (column) => column.freezesRow === true && isSignedCell(row[column.key])
+      )
+    )
+
+    if (!frozen.includes(true)) {
+      return []
+    }
+
+    const sent = rowsOf(next, table.key)
+
+    const length = Math.max(sent.length, frozen.lastIndexOf(true) + 1)
+
+    const rows = Array.from({ length }, (_, index) =>
+      frozen[index]
+        ? Object.fromEntries(
+            Object.entries(held[index]!).filter(
+              ([key]) => !columns.some((column) => column.key === key)
+            )
+          )
+        : (sent[index] ?? {})
+    )
+
+    return [[table.key, rows] as const]
+  })
+
+  return { ...next, ...Object.fromEntries(tables) }
 }
 
 // The sign-offs a role gives on the draft that are due and not given yet,

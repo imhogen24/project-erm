@@ -109,9 +109,11 @@ import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
 import { JOB_PROCESS } from "@/lib/job-process"
+import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
 import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
 import { jobProcessValues } from "@/server/fabrication/job-process"
+import { routingTravelerValues } from "@/server/fabrication/routing-traveler"
 import { safetyBriefingValues } from "@/server/fabrication/safety-briefing"
 import { toolingChecklistValues } from "@/server/fabrication/tooling-checklist"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
@@ -464,6 +466,10 @@ async function workedOut(
 
     case JOB_PROCESS: {
       return await jobProcessValues(database, projectId, payload)
+    }
+
+    case ROUTING_TRAVELER: {
+      return routingTravelerValues(payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

@@ -72,6 +72,8 @@ import {
   SHIFT_CHECKED_PROJECT,
   BRIEFING_SIGNING_PROJECT,
   WORK_ORDER_SUBMITTED_PROJECT,
+  BATCH_HELD_PROJECT,
+  TRAVELER_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -946,6 +948,19 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D8.4 Fabrication Routing Traveler, as the WS (RDP-304)",
+    loginAs: "WS",
+    path: (id) => `/projects/${id}/tools/D8.4`,
+    expect: `On ${testProjectName("Tier_1", "D8.4")}, D7.7 is locked, so D8.4 opens on its list of batches, empty for now, with New Batch. New Batch asks for the Batch / Assembly Name; type Main Chassis Frame and Start Batch: the traveler opens with you as Traveler Issued By, today as Date Issued, the drawing package under Ref Drawing #, and 2.0's six stages, each with its process and tools filled in. Starting a second batch with the same name, in any case, is refused. Give stage 1 a technician (Joseph Kuffour or Akwasi Frimpong) and a Date Completed: once it saves, Sign shows in its Supervisor Sign-off cell; stage 2 shows none until stage 1 is signed. A signed stage can no longer be changed. Answer 3.0 Yes and its second question appears: while it is not Yes, stage 6 shows no Sign; once it is Yes, signing stage 6 is refused until a locked D8.5 clears the batch. Back on the list, the batch shows how many stages are signed, such as 1 of 6 signed. On ${BATCH_HELD_PROJECT}, the Main Chassis Frame draft has stages 1 to 4 signed and read only, Sign on stage 5, and stage 6 waiting for QC. ${testProjectName("Tier_3", "D8.4")} works the same on Tier 3. The PM, LE, AE, LD, HE, PO, IO and CR read D8.4; everyone else does not see it.`,
+  },
+  {
+    screen:
+      "D8.4 Fabrication Routing Traveler, the LE approving a batch (RDP-304)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D8.4?cycle=1`,
+    expect: `On ${TRAVELER_SUBMITTED_PROJECT}, the bell holds "D8.4 is waiting for your approval". The Main Chassis Frame's traveler is Submitted: Daniel Amoako as Traveler Issued By, the six stages each with its technician, Date Completed and "Signed by Daniel Amoako" with the day and time, 3.0 No, 4.0 Yes and the Workshop Supervisor's signature. Approve: it locks and the Workshop Supervisor (ws@imhogen.test) is told. Or Send back with a reason. The list shows the batch with 6 of 6 signed. The PDF prints each stage's sign-off with its time.`,
   },
   {
     screen: "D8.1 Job Process Sheet, as the WS (RDP-303)",

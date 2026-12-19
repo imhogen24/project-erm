@@ -57,7 +57,12 @@ export function checklistFlags(value: FieldValue | RawValue | undefined) {
   return flagsOf(value) ?? {}
 }
 
-export function signatureText(value: FieldValue | RawValue | undefined) {
+// Who signed and on which day, or, `withTime`, at what time too, such as a
+// technician's row of D8.3, signed at the start of a shift.
+export function signatureText(
+  value: FieldValue | RawValue | undefined,
+  { withTime = false }: { withTime?: boolean } = {}
+) {
   const signature = signed.safeParse(value).data
 
   if (!signature) {
@@ -77,7 +82,15 @@ export function signatureText(value: FieldValue | RawValue | undefined) {
     timeZone: "UTC",
   })
 
-  return `Signed by ${signature.signedBy} on ${day}`
+  const time = when.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  })
+
+  return withTime
+    ? `Signed by ${signature.signedBy} on ${day}, ${time}`
+    : `Signed by ${signature.signedBy} on ${day}`
 }
 
 // Pressing the chosen option of a list again lets it go, like a checkbox. The
@@ -261,11 +274,14 @@ export function FieldControl({
             title={initials ? text : cell.optionNames?.[text]}
           >
             {/* A pick of codes shows the code it holds, such as "M"; its
-                list names each in full, "Material (M)". */}
+                list names each in full, "Material (M)". A saved pick no
+                longer among the options, such as a supervisor who no longer
+                holds the role, still shows as it was saved. */}
             <SelectValue placeholder={placeholder ?? "Choose an option"}>
               {initials
                 ? initialsOf(text)
-                : cell.optionNames && text !== ""
+                : text !== "" &&
+                    (cell.optionNames || !cell.options.includes(text))
                   ? text
                   : undefined}
             </SelectValue>

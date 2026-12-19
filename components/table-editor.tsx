@@ -7,6 +7,7 @@ import { z } from "zod"
 import {
   FieldControl,
   flagsOf,
+  signatureText,
   textOf,
   type RawCell,
   type RawRow,
@@ -18,6 +19,7 @@ import { FileCell } from "@/components/file-cell"
 import { ListCell } from "@/components/list-cell"
 import { MultiPickCell } from "@/components/multi-pick-cell"
 import { PdfPreviewField, usePreviews } from "@/components/pdf-preview-field"
+import { ActionButton } from "@/components/sheet-actions"
 import { Button } from "@/components/ui/button"
 import { TextCell } from "@/components/text-cell"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -46,6 +48,7 @@ import type {
   Column,
   FieldError as ToolFieldError,
   TableField,
+  TableRow,
 } from "@/lib/tool-definition"
 
 type Props = {
@@ -63,6 +66,17 @@ type Props = {
   // The person may not change the table. Its PDF previews still open, so the
   // inputs are disabled here rather than by the box around the table.
   disabled?: boolean
+  // The rows as saved. A row's signature, such as a technician's on D8.3,
+  // is written only by the server, so it shows from here: the rows being
+  // typed hold the copy the form opened with.
+  saved?: readonly TableRow[]
+  // The rows' signatures this person may give now, each their own, such as
+  // a technician's row of D8.3, and what Sign does. Sign stays usable on a
+  // record the person only reads.
+  signable?: readonly { row: number; column: string }[]
+  onSign?: (row: number, column: string) => void
+  // Set while something is being sent, so Sign is not pressed twice.
+  pending?: boolean
 }
 
 const readOnlyTypes = ["instruction", "staticList", "signature"]
@@ -122,6 +136,10 @@ export function TableEditor({
   errors,
   recordId,
   disabled = false,
+  saved = [],
+  signable = [],
+  onSign,
+  pending = false,
 }: Props) {
   const columns = field.columns
   const [removing, setRemoving] = useState<number | null>(null)
@@ -395,6 +413,16 @@ export function TableEditor({
     return [{ label: column.showUnpicked, options: left }]
   })
 
+  // A row is a warning while a select of it holds one of its `warnsOn`
+  // answers, such as D8.3's gear answered No.
+  function warns(row: RawRow) {
+    return columns.some(
+      (column) =>
+        column.type === "select" &&
+        column.warnsOn?.includes(textOf(row[column.key]) ?? "") === true
+    )
+  }
+
   // The values the table opened with size its columns (tableLayout), so
   // typing never moves them.
   const [opened] = useState(() => openingValues(columns, field, rows))
@@ -451,7 +479,10 @@ export function TableEditor({
             <div
               key={rowIndex}
               role="row"
-              className={`grid p-4 not-last:border-b not-last:border-foreground/20 @md:p-0 ${rowGrid}`}
+              // A row whose select holds a warning answer, such as D8.3's
+              // gear answered No, reads red.
+              data-warns={warns(row) || undefined}
+              className={`grid p-4 not-last:border-b not-last:border-foreground/20 @md:p-0 ${rowGrid} ${warns(row) ? "warn-row" : ""}`}
             >
               {columns.map((column, columnIndex) => {
                 const id = `${field.key}-${rowIndex}-${column.key}`
@@ -709,6 +740,62 @@ export function TableEditor({
                           {message}
                         </p>
                       )}
+                    </div>
+                  )
+                }
+
+                // A signature in the row, such as D8.3's Technician
+                // Signature: who signed and when, and Sign for the person
+                // the row names once it is theirs to give.
+                if (column.type === "signature") {
+                  const mine =
+                    onSign !== undefined &&
+                    signable.some(
+                      (each) =>
+                        each.row === rowIndex && each.column === column.key
+                    )
+
+                  // The saved row's signature, while that row still names
+                  // the same person: a row removed or moved on a draft never
+                  // shows another's.
+                  const savedRow = saved[rowIndex]
+
+                  const signature =
+                    savedRow &&
+                    textOf(savedRow[column.signedByColumn]) ===
+                      textOf(row[column.signedByColumn])
+                      ? savedRow[column.key]
+                      : undefined
+
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-2 @md:last:border-r-0"
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <span className="flex flex-wrap items-center justify-between gap-3 text-base">
+                        <span
+                          id={id}
+                          className="min-w-0 [overflow-wrap:anywhere]"
+                        >
+                          {signatureText(signature, { withTime: true })}
+                        </span>
+                        {mine && (
+                          <ActionButton
+                            variant="secondary"
+                            aria-label={`Sign ${column.label}, row ${rowIndex + 1}`}
+                            className="bg-foreground/10 hover:bg-foreground/20"
+                            disabled={pending}
+                            onClick={() => onSign(rowIndex, column.key)}
+                          >
+                            Sign
+                          </ActionButton>
+                        )}
+                      </span>
                     </div>
                   )
                 }

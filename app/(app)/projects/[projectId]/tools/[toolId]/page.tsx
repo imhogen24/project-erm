@@ -311,6 +311,7 @@ import {
   sendCalendarInviteAction,
   sendMeetingTimesAction,
   signFieldAction,
+  signRowAction,
   submitRecordAction,
   withdrawRecordAction,
   resubmitClientRequestAction,
@@ -997,6 +998,7 @@ export default async function Page({
                     label={raisedLabel}
                     options={list.raisable}
                     picksDay={list.picksDay}
+                    listsDays={list.listsDays}
                     raise={raiseRecordAction}
                   />
                 )
@@ -2055,6 +2057,9 @@ export default async function Page({
         reviewing={reviewing || columnWriter !== undefined}
         canApprove={view.can.approve}
         signable={view.can.sign}
+        signableRows={view.can.signRows}
+        signRow={signRowAction}
+        submittedAt={view.record?.submittedAt?.toISOString()}
         save={saveDraftAction}
         submit={submitRecordAction}
         sign={signFieldAction}

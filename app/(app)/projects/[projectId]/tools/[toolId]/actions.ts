@@ -70,6 +70,7 @@ import {
   saveDraft,
   sendBackRecord,
   signField,
+  signRow,
   submitRecord,
   withdrawRecord,
   type ToolRecord,
@@ -90,6 +91,16 @@ const saveInput = z.object({
 const recordInput = z.object({ recordId: z.uuid() })
 
 const signInput = z.object({ recordId: z.uuid(), fieldKey: z.string().min(1) })
+
+const signRowInput = z.object({
+  recordId: z.uuid(),
+  field: z.string().min(1),
+  row: z.number().int().min(0),
+  column: z.string().min(1),
+  // The submission the screen shows, so a log submitted again since is
+  // refused rather than signed unseen.
+  submittedAt: z.iso.datetime(),
+})
 
 const retryInput = z.object({ recordId: z.uuid(), sentTo: z.string() })
 
@@ -258,6 +269,28 @@ export async function signFieldAction(values: {
 
   return attempt(async (actor) =>
     done(await signField(getDatabase(), actor, input.recordId, input.fieldKey))
+  )
+}
+
+// A person signs their own row of a table each row of which its own person
+// signs, such as a technician's row of D8.3.
+export async function signRowAction(values: {
+  recordId: string
+  field: string
+  row: number
+  column: string
+  submittedAt?: string
+}): Promise<RecordResult> {
+  const parsed = signRowInput.safeParse(values)
+
+  if (!parsed.success) {
+    return { status: "error", message: "Reload and try again." }
+  }
+
+  const { recordId, submittedAt, ...cell } = parsed.data
+
+  return attempt(async (actor) =>
+    done(await signRow(getDatabase(), actor, recordId, cell, { submittedAt }))
   )
 }
 

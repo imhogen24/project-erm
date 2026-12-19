@@ -3,9 +3,11 @@ import type { WorkbookMap } from "./map"
 // Fabrication opens on both tiers once D7.7, the IO's inventory ledger and
 // handover, locks. D8.2, the Workshop Supervisor's tooling and setup
 // checklist, opens with the workbook, and the WS starts one per shift (its
-// `manyRecords`, raised for a picked day).
+// `manyRecords`, raised for a picked day). D8.3, the shift's safety
+// briefing, opens once any D8.2 locks, and the WS starts one for each
+// shift whose D8.2 is locked (its `needsLocked`).
 export const wb08: WorkbookMap = {
   workbook: "wb08",
   opens: { after: { all: ["D7.7"] } },
-  tools: [{ tool: "D8.2" }],
+  tools: [{ tool: "D8.2" }, { tool: "D8.3", after: { all: ["D8.2"] } }],
 }

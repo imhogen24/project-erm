@@ -11,8 +11,10 @@ export function emailOf(handle: string, domain = STAFF_DOMAIN) {
 }
 
 // IMHOGEN's own people: one per role, each signing in with the role's own
-// address (om@imhogen.test is the Onboarding Manager). Everyone signs in with
-// the same password.
+// address (om@imhogen.test is the Onboarding Manager), and a second
+// technician, so a shift's safety briefing (D8.3) lists two to sign it. The
+// first holder of a role is the one a project's records name. Everyone signs
+// in with the same password.
 export const staff: readonly Staff[] = [
   { handle: "itadmin", name: "Kofi Mensah", role: "IT/Admin" },
   { handle: "om", name: "Kwabena Asante", role: "OM" },
@@ -27,6 +29,7 @@ export const staff: readonly Staff[] = [
   { handle: "io", name: "Rebecca Ankrah", role: "IO" },
   { handle: "ws", name: "Daniel Amoako", role: "WS" },
   { handle: "tech", name: "Joseph Kuffour", role: "T" },
+  { handle: "tech2", name: "Akwasi Frimpong", role: "T" },
   { handle: "qa", name: "Mavis Hammond", role: "QA" },
   { handle: "lfe", name: "Prince Ayivor", role: "LFE" },
   { handle: "lo", name: "Comfort Nyarko", role: "LO" },

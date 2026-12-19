@@ -35,7 +35,7 @@ for (const tool of allTools) {
   }
 }
 
-// A later shift tool that waits for each shift's locked D8.2, as D8.3 will.
+// A later shift tool that waits for each shift's locked D8.2, as D8.3 does.
 const briefing = defineTool({
   id: "T8.BRIEFING",
   name: "Shift briefing",

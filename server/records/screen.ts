@@ -36,9 +36,13 @@ import { getRecord } from "./records"
 import {
   approvingTurn,
   nextTurn,
+  rowSignatureTables,
+  rowsOf,
   signatureFields,
   turnsOf,
   turnsOpen,
+  unsignedRows,
+  type RowSignature,
 } from "./signatures"
 import { UnknownToolError } from "./validate"
 
@@ -56,13 +60,23 @@ export type RecordScreen = {
   cycle: number
   // The record the tool has, with its payload as the screen shows it: inherited
   // values filled in and each signature carrying the signer's name.
-  record: { id: string; updatedAt: Date; payload: JsonObject } | null
+  // When it was last submitted too, so a row is signed only on the
+  // submission the screen shows (signRow).
+  record: {
+    id: string
+    updatedAt: Date
+    submittedAt: Date | null
+    payload: JsonObject
+  } | null
   // Set when the tool has no record and the workflow has not opened it.
   waiting: { missing: string[]; waitingOn: string[] } | null
   can: {
     write: boolean
     approve: boolean
     sign: string[]
+    // The rows this person may sign now, each their own, such as a
+    // technician's row of a submitted D8.3.
+    signRows: RowSignature[]
     // Only the person who submitted the record, while it waits for approval.
     withdraw: boolean
     // A writer of a locked record that has no change request open.
@@ -116,8 +130,38 @@ function signableNow(
     .map((field) => field.key)
 }
 
+// The rows a person may sign now: on a submitted record, each row not
+// signed yet that picks them by `name`, such as a technician's own row of
+// D8.3.
+async function rowsSignableNow(
+  database: Database,
+  actor: string,
+  toolId: string,
+  record: { state: RecordState; payload: JsonObject }
+): Promise<RowSignature[]> {
+  if (record.state !== "submitted") {
+    return []
+  }
+
+  const unsigned = unsignedRows(toolId, record.payload)
+
+  if (unsigned.length === 0) {
+    return []
+  }
+
+  const [person] = await database
+    .select({ name: people.name })
+    .from(people)
+    .where(eq(people.id, actor))
+
+  return unsigned
+    .filter((row) => person !== undefined && row.signer === person.name)
+    .map(({ field, row, column }) => ({ field, row, column }))
+}
+
 // The signatures of the payload with the signer's name in place of their id,
-// since the screen shows who signed, not a person's key.
+// since the screen shows who signed, not a person's key. A row's signature,
+// such as a technician's on D8.3, too.
 export async function withSignerNames(
   database: Database,
   toolId: string,
@@ -131,7 +175,19 @@ export async function withSignerNames(
     return value.success ? [{ key: field.key, ...value.data }] : []
   })
 
-  if (signatures.length === 0) {
+  const tables = rowSignatureTables(toolId)
+
+  const rowSigners = tables.flatMap(({ table, columns }) =>
+    rowsOf(payload, table.key).flatMap((row) =>
+      columns.flatMap((column) => {
+        const value = signed.safeParse(row[column.key])
+
+        return value.success ? [value.data.signedBy] : []
+      })
+    )
+  )
+
+  if (signatures.length === 0 && rowSigners.length === 0) {
     return payload
   }
 
@@ -143,22 +199,38 @@ export async function withSignerNames(
         .where(
           inArray(
             people.id,
-            signatures.map((each) => each.signedBy).filter(isUuid)
+            [...signatures.map((each) => each.signedBy), ...rowSigners].filter(
+              isUuid
+            )
           )
         )
     ).map((person) => [person.id, person.name])
   )
 
+  const named = (value: z.output<typeof signed>) => ({
+    signedBy: names.get(value.signedBy) ?? value.signedBy,
+    signedAt: value.signedAt,
+  })
+
   return {
     ...payload,
+    ...Object.fromEntries(signatures.map((each) => [each.key, named(each)])),
     ...Object.fromEntries(
-      signatures.map((each) => [
-        each.key,
-        {
-          signedBy: names.get(each.signedBy) ?? each.signedBy,
-          signedAt: each.signedAt,
-        },
-      ])
+      tables
+        .filter(({ table }) => payload[table.key] !== undefined)
+        .map(({ table, columns }) => [
+          table.key,
+          rowsOf(payload, table.key).map((row) => ({
+            ...row,
+            ...Object.fromEntries(
+              columns.flatMap((column) => {
+                const value = signed.safeParse(row[column.key])
+
+                return value.success ? [[column.key, named(value.data)]] : []
+              })
+            ),
+          })),
+        ])
     ),
   }
 }
@@ -297,6 +369,7 @@ export async function getRecordScreen(
                 actor
               )
             : [],
+        signRows: [],
         withdraw: false,
         requestChange: false,
       },
@@ -332,7 +405,12 @@ export async function getRecordScreen(
     toolName: tool.name,
     state: record.state === "void" ? "notStarted" : record.state,
     cycle: record.cycle,
-    record: { id: record.id, updatedAt: record.updatedAt, payload },
+    record: {
+      id: record.id,
+      updatedAt: record.updatedAt,
+      submittedAt: record.submittedAt,
+      payload,
+    },
     waiting: null,
     can: {
       write:
@@ -353,6 +431,9 @@ export async function getRecordScreen(
         !openRequest &&
         mayRequestChange(held, toolId),
       sign: active ? signableNow(toolId, record, held, actor) : [],
+      signRows: active
+        ? await rowsSignableNow(database, actor, toolId, record)
+        : [],
     },
     control: await getDocumentControl(database, actor, record.id),
     changeRequested: openRequest?.status === "requested",

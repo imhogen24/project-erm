@@ -1343,6 +1343,22 @@ const shiftChecked = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same project with that shift's D8.3 safety briefing submitted by the
+// Workshop Supervisor: one technician signed his row, and the log waits for
+// the other's signature, which locks it.
+export const BRIEFING_SIGNING_PROJECT = `${DEV_PROJECT}D8.3 Briefing Signing (Tier 1)`
+
+const briefingSigning = tier1Stage(
+  BRIEFING_SIGNING_PROJECT,
+  "active",
+  "2026-12-29T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1523,6 +1539,7 @@ export const projects: readonly SeedProject[] = [
   inspectionFollowUp,
   ledgerSubmitted,
   shiftChecked,
+  briefingSigning,
 ]
 
 export function seedProjectNamed(name: string) {

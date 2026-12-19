@@ -314,6 +314,115 @@ export async function notifySignatureNeeded(
   }))
 }
 
+// Each person a row picks to sign it, such as each technician named on a
+// submitted D8.3, told in the app and by email which row waits for their
+// signature, linking to the record. A pick is matched by name among the
+// project's people who may read the tool, and nobody is told of their own
+// action. The emails to send once the transaction commits come back.
+export async function notifyRowSignaturesNeeded(
+  transaction: Transaction,
+  actor: string,
+  record: RecordRef & { cycle: number },
+  rows: readonly { signer: string; label: string }[]
+): Promise<PendingEmail[]> {
+  const names = [...new Set(rows.map((row) => row.signer))].filter(
+    (signer) => signer !== ""
+  )
+
+  if (names.length === 0) {
+    return []
+  }
+
+  const onProject = await transaction
+    .select({
+      id: people.id,
+      name: people.name,
+      role: personProjectRoles.role,
+    })
+    .from(personProjectRoles)
+    .innerJoin(people, eq(people.id, personProjectRoles.personId))
+    .where(
+      and(
+        eq(personProjectRoles.projectId, record.projectId),
+        inArray(people.name, names)
+      )
+    )
+
+  const readers = onProject.filter((person) =>
+    roleAllows([person.role], record.toolId, "read")
+  )
+
+  const name = await projectName(transaction, record.projectId)
+
+  const path = getTool(record.toolId)?.manyRecords
+    ? `${toolPath(record.projectId, record.toolId)}?cycle=${record.cycle}`
+    : toolPath(record.projectId, record.toolId)
+
+  const emails: PendingEmail[] = []
+
+  for (const row of rows) {
+    const personIds = others(actor, [
+      ...new Set(
+        readers
+          .filter((person) => person.name === row.signer)
+          .map((person) => person.id)
+      ),
+    ])
+
+    if (personIds.length === 0) {
+      continue
+    }
+
+    const written = await notify(transaction, {
+      personIds,
+      kind: "signature_needed",
+      title: `${record.toolId} is waiting for your signature`,
+      text: `${row.label} on ${toolName(record.toolId)}, ${name}`,
+      projectId: record.projectId,
+      recordId: record.id,
+      path,
+    })
+
+    const addresses = await addressesOf(transaction, written)
+
+    emails.push(
+      ...written.map((each) => ({
+        kind: "signature_needed" as const,
+        key: each.id,
+        to: addresses.get(each.personId)!,
+        projectId: record.projectId,
+        recordId: record.id,
+        path,
+        recordTitle: `${record.toolId} ${toolName(record.toolId)} on ${name}`,
+        signature: row.label,
+      }))
+    )
+  }
+
+  return emails
+}
+
+// Marks read one person's unread "waiting for your signature" notifications
+// of the record, once they gave it, such as a technician's own row of D8.3,
+// while the others still wait for theirs.
+export async function clearSignatureNeededFor(
+  transaction: Transaction,
+  recordId: string,
+  personId: string
+): Promise<void> {
+  await transaction
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.recordId, recordId),
+        eq(notifications.personId, personId),
+        eq(notifications.kind, "signature_needed"),
+        isNull(notifications.readAt)
+      )
+    )
+}
+
 // Marks read the record's unread "waiting for your signature" notifications,
 // once the signature they asked for is given or the record goes back.
 export async function clearSignatureNeeded(

@@ -1632,3 +1632,93 @@ describe("defineTool, a plan's following dates, picks of other rows and worked-o
     }
   })
 })
+
+describe("defineTool, rows each signed by the person they name", () => {
+  type Column = Extract<
+    ToolInput["fields"][number],
+    { type: "table" }
+  >["columns"][number]
+
+  const technician: Column = {
+    key: "technician",
+    label: "Technician",
+    type: "select",
+    required: true,
+    options: [],
+    optionsFromPeople: { from: "project", roles: ["T"] },
+  }
+
+  const gloves: Column = {
+    key: "gloves",
+    label: "Gloves",
+    type: "select",
+    options: ["Yes", "No"],
+    warnsOn: ["No"],
+  }
+
+  const signed = (signedByColumn = "technician"): Column => ({
+    key: "technicianSignature",
+    label: "Technician Signature",
+    type: "signature",
+    signedByColumn,
+  })
+
+  function tool(
+    columns: Column[],
+    extra: Partial<ToolInput> = {},
+    required = true
+  ) {
+    return defineTool({
+      id: "D8.3",
+      name: "Safety Briefing & PPE Log",
+      workbook: "wb08",
+      locksWhenRowsSigned: "attendance",
+      fields: [
+        {
+          key: "attendance",
+          label: "Attendance",
+          type: "table",
+          required,
+          columns,
+        },
+      ],
+      ...extra,
+    })
+  }
+
+  it("takes a row's signature by the person its select of people picks, and answers that warn", () => {
+    const defined = tool([technician, gloves, signed()])
+
+    expect(defined.locksWhenRowsSigned).toBe("attendance")
+  })
+
+  it("refuses a signer that is not a required select of people in the table", () => {
+    expect(() => tool([technician, gloves, signed("gloves")])).toThrow(
+      "gloves is not a required select of people in this table"
+    )
+    expect(() => tool([technician, signed("supervisor")])).toThrow(
+      "supervisor is not a required select of people in this table"
+    )
+    expect(() =>
+      tool([{ ...technician, required: undefined }, signed()])
+    ).toThrow("technician is not a required select of people in this table")
+  })
+
+  it("refuses a warning answer that is not one of the options", () => {
+    expect(() =>
+      tool([technician, { ...gloves, warnsOn: ["Maybe"] }, signed()])
+    ).toThrow("Maybe is not an option of gloves")
+  })
+
+  it("locks only on a required table with a row signature, and by nothing else", () => {
+    expect(() => tool([technician, gloves])).toThrow(
+      "attendance is not a required table with a signature column"
+    )
+    expect(() => tool([technician, signed()], {}, false)).toThrow(
+      "attendance is not a required table with a signature column"
+    )
+    expect(() => tool([technician, signed()], { locksOnSubmit: true })).toThrow(
+      "A tool locked by its rows' signatures is submitted, and nothing else locks it"
+    )
+  })
+})

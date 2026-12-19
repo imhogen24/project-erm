@@ -108,7 +108,9 @@ import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
+import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
 import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
+import { safetyBriefingValues } from "@/server/fabrication/safety-briefing"
 import { toolingChecklistValues } from "@/server/fabrication/tooling-checklist"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
 import { incomingInspectionValues } from "@/server/procurement/incoming-inspection"
@@ -452,6 +454,10 @@ async function workedOut(
 
     case TOOLING_CHECKLIST: {
       return toolingChecklistValues(payload)
+    }
+
+    case SAFETY_BRIEFING: {
+      return safetyBriefingValues(payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

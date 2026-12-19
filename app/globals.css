@@ -892,6 +892,12 @@
     background: color-mix(in oklab, var(--destructive) 12%, transparent);
   }
 
+  /* A table row a select marks as a warning, such as D8.3's gear answered
+     No (`warnsOn`, TableEditor). */
+  .warn-row {
+    background: color-mix(in oklab, var(--destructive) 12%, transparent);
+  }
+
   /* An answer the client changed the last time they sent D1.1 again. */
   .changed-answer {
     background: var(--surface-note);

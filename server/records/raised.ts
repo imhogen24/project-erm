@@ -53,7 +53,8 @@ export async function raisedOptions(
 ): Promise<string[]> {
   const many = tools.getTool(toolId)?.manyRecords
 
-  if (!many) {
+  // A run is started by the app, never raised for anything.
+  if (!many || many.runs) {
     return []
   }
 
@@ -198,6 +199,11 @@ export async function raisedValues(
       ])
     }
 
+    return {}
+  }
+
+  // A run is numbered when it is created, not raised for anything.
+  if (many.runs) {
     return {}
   }
 

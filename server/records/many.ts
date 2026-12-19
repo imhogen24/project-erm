@@ -10,6 +10,7 @@ import {
   roleAllows,
   rolesOn,
 } from "@/server/permissions/permissions"
+import { runResult } from "@/server/quality/runs"
 import { tools } from "@/server/tools/registry"
 import { toolStatus } from "@/server/workflow/workflow"
 
@@ -128,7 +129,7 @@ export async function recordListOf(
 
   for (const record of ordered) {
     const raisedFor =
-      many.picked || many.of
+      many.picked || many.of || many.runs
         ? ""
         : String(shown.parse(record.payload[many.field]))
 
@@ -139,10 +140,24 @@ export async function recordListOf(
       {
         cycle: record.cycle,
         state: record.state === "void" ? "draft" : record.state,
-        values: many.listed.map((key) => ({
-          label: fieldOf(key)?.label ?? key,
-          value: valueOf(key, record.payload),
-        })),
+        values: [
+          ...many.listed.map((key) => ({
+            label: fieldOf(key)?.label ?? key,
+            value: valueOf(key, record.payload),
+          })),
+          // A run says what it came to once locked: Passed or Failed.
+          ...(many.runs
+            ? [
+                {
+                  label: "Result",
+                  value:
+                    record.state === "locked"
+                      ? (runResult(toolId, record.payload) ?? "")
+                      : "",
+                },
+              ]
+            : []),
+        ],
       },
     ])
   }
@@ -155,9 +170,11 @@ export async function recordListOf(
 
   const picksName = many.picked === "text"
 
-  // A record the app starts on another's lock is never raised by hand.
+  // A record the app starts on another's lock, or a run, is never raised
+  // by hand.
   const mayRaise =
     !many.startsOnLock &&
+    !many.runs &&
     roleAllows(held, toolId, "write") &&
     status.missing.length === 0 &&
     (picksDay || picksName || options.length > 0)

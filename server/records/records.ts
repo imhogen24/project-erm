@@ -9,6 +9,7 @@ import {
   auditLog,
   changeRequests,
   people,
+  projects,
   recordStates,
   toolRecords,
   type JsonObject,
@@ -127,6 +128,7 @@ import {
 } from "@/server/fabrication/batch-qc"
 import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
+import { latestRun, nextRunStart } from "@/server/quality/runs"
 
 export { ProjectNotActiveError } from "@/server/projects/projects"
 
@@ -311,6 +313,14 @@ export async function createRecordIn(
     )
   }
 
+  // Nor is a run of an inspection, such as D9.2's: the app starts Run 1
+  // when the tool opens, and each later run after rework.
+  if (many?.runs && actor !== systemActor) {
+    throw new ToolNotAvailableError(
+      `${input.toolId} runs are started by the app`
+    )
+  }
+
   // A new record is a draft, so required fields are not checked yet.
   const payload = assertValid(input.toolId, input.payload ?? {}, {
     forSubmit: false,
@@ -332,6 +342,11 @@ export async function createRecordIn(
     input.toolId,
     input.raisedFor
   )
+
+  // A run is numbered by its cycle: Run 1, Run 2.
+  if (many?.runs) {
+    raised[many.field] = cycle
+  }
 
   // A number the record is given, such as D3.4's invoice number, is taken
   // here, so a record that cannot be created never uses one up.
@@ -751,6 +766,14 @@ async function move(
     )
 
     outbox.push(...(await startOnLock(transaction, moved!, openAfter)))
+    outbox.push(
+      ...(await startRunsOnOpen(
+        transaction,
+        current.projectId,
+        openBefore,
+        openAfter
+      ))
+    )
 
     outbox.push(...(await announceLock(transaction, actor, moved!)))
     outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
@@ -835,6 +858,81 @@ async function startOnLock(
   }
 
   return outbox
+}
+
+// Run 1 of each inspection this lock opens, such as D9.2's once D9.1
+// locks, started by the app for the QA Officer, who is told.
+async function startRunsOnOpen(
+  transaction: Transaction,
+  projectId: string,
+  before: readonly OpenTool[],
+  after: readonly OpenTool[]
+): Promise<PendingEmail[]> {
+  const outbox: PendingEmail[] = []
+
+  for (const open of after) {
+    if (
+      !tools.getTool(open.toolId)?.manyRecords?.runs ||
+      before.some((each) => each.toolId === open.toolId) ||
+      (await latestRun(transaction, projectId, open.toolId))
+    ) {
+      continue
+    }
+
+    const started = await createRecordIn(transaction, systemActor, {
+      projectId,
+      toolId: open.toolId,
+      payload: await startOf(transaction, projectId, open.toolId, ""),
+    })
+
+    outbox.push(...(await askOnStart(transaction, systemActor, started)))
+  }
+
+  return outbox
+}
+
+// Starts the next run of an inspection, such as D9.2's Run 2 once a rework
+// order for one of its NCRs locks, on the last run's answers for the QA
+// Officer to check again, and tells them. Refused while a run is still
+// open, or before any has locked.
+export async function startNextRun(
+  transaction: Transaction,
+  projectId: string,
+  toolId: string
+): Promise<{ record: ToolRecord; emails: PendingEmail[] }> {
+  // Two rework orders locking at once wait on each other here, so only one
+  // starts the run; the other finds it open. The lock records being created
+  // take does not wait on it.
+  await transaction
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .for("no key update")
+
+  const last = await latestRun(transaction, projectId, toolId)
+
+  if (!tools.getTool(toolId)?.manyRecords?.runs) {
+    throw new ToolNotAvailableError(`${toolId} does not run in runs`)
+  }
+
+  if (last?.state !== "locked") {
+    throw new ToolNotAvailableError(
+      last
+        ? `Run ${last.cycle} of ${toolId} is still open`
+        : `${toolId} has no locked run yet`
+    )
+  }
+
+  const record = await createRecordIn(transaction, systemActor, {
+    projectId,
+    toolId,
+    payload: nextRunStart(toolId, last.payload),
+  })
+
+  return {
+    record,
+    emails: await askOnStart(transaction, systemActor, record),
+  }
 }
 
 // What a tool's announcement says of the record, each [key] filled from

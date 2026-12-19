@@ -2477,6 +2477,20 @@ const toolDefinition = z
         // shift, or for a name they type, such as D8.4's batch, unique in
         // the project.
         picked: z.enum(["date", "text"]).optional(),
+        // The records are runs of one inspection, numbered 1, 2, 3 in
+        // `field`, such as D9.2's visual inspection: the app starts Run 1
+        // when the tool opens, and each later run after rework
+        // (server/quality/runs.ts). A locked run failed when any row of
+        // the table `failsWhen` names holds the option, else it passed.
+        runs: z
+          .strictObject({
+            failsWhen: z.strictObject({
+              field: fieldKey,
+              column: fieldKey,
+              is: z.string().min(1),
+            }),
+          })
+          .optional(),
         listed: z.array(fieldKey).min(1),
         onePerRow: z.literal(true).optional(),
         needsLocked: z.string().min(1).optional(),
@@ -2504,13 +2518,26 @@ const toolDefinition = z
       })
       .refine(
         (value) =>
-          [value.from, value.picked, value.of].filter(
+          [value.from, value.picked, value.of, value.runs].filter(
             (each) => each !== undefined
           ).length === 1,
         {
           message:
-            "A record is raised for a row of another tool (from), a picked day or name (picked) or another tool's record (of), one of them",
+            "A record is raised for a row of another tool (from), a picked day or name (picked), another tool's record (of), or is a run (runs), one of them",
           path: ["from"],
+        }
+      )
+      .refine(
+        (value) =>
+          !value.runs ||
+          (!value.onePerRow &&
+            !value.startsOnLock &&
+            !value.repeatsOnLock &&
+            !value.needsLocked),
+        {
+          message:
+            "Runs start when the tool opens and after rework, on nothing else",
+          path: ["runs"],
         }
       )
       .refine(
@@ -3453,17 +3480,37 @@ type FieldOutput = z.output<typeof field>
 // text of its own, and lists fields it has.
 function manyRecordsProblems(
   fields: FieldOutput[],
-  many: { field: string; listed: string[]; picked?: "date" | "text" }
+  many: {
+    field: string
+    listed: string[]
+    picked?: "date" | "text"
+    runs?: { failsWhen: { field: string; column: string; is: string } }
+  }
 ): string[] {
   const kept = fields.find((entry) => entry.key === many.field)
-  // A record raised for a picked day keeps it in a date, any other its row
-  // in a text.
-  const type = many.picked ?? "text"
+  // A record raised for a picked day keeps it in a date, a run its number,
+  // any other its row in a text.
+  const type = many.runs ? "number" : (many.picked ?? "text")
+
+  const fails = many.runs?.failsWhen
+
+  const failing = fields.find((entry) => entry.key === fails?.field)
+
+  const column =
+    failing?.type === "table"
+      ? failing.columns.find((entry) => entry.key === fails?.column)
+      : undefined
 
   return [
     ...(kept?.type === type && kept.systemFilled
       ? []
       : [`${many.field} is not a system-filled ${type} field of this tool`]),
+    ...(fails &&
+    (column?.type !== "select" || !column.options.includes(fails.is))
+      ? [
+          `A run fails when ${fails.field}.${fails.column} holds "${fails.is}", which is not one of its options`,
+        ]
+      : []),
     ...many.listed.flatMap((key) =>
       fields.some((entry) => entry.key === key)
         ? []

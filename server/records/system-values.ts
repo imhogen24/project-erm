@@ -113,6 +113,8 @@ import { COMPLETION_NOTICE } from "@/lib/completion-notice"
 import { completionValues } from "@/server/fabrication/completion"
 import { QA_CHECKLIST } from "@/lib/qa-checklist"
 import { qaChecklistValues } from "@/server/testing/qa-checklist"
+import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
+import { visualInspectionValues } from "@/server/quality/visual-inspection"
 import { JOB_PROCESS } from "@/lib/job-process"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
@@ -488,6 +490,10 @@ async function workedOut(
 
     case QA_CHECKLIST: {
       return await qaChecklistValues(database, projectId, payload)
+    }
+
+    case VISUAL_INSPECTION: {
+      return visualInspectionValues(payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

@@ -10,6 +10,8 @@ import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import type { Transaction } from "@/server/audit/audit"
 import { inProcessQcStart } from "@/server/fabrication/in-process-qc"
+import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
+import { visualInspectionStart } from "@/server/quality/visual-inspection"
 import { jobProcessStart } from "@/server/fabrication/job-process"
 import { routingTravelerStart } from "@/server/fabrication/routing-traveler"
 import { safetyBriefingStart } from "@/server/fabrication/safety-briefing"
@@ -52,6 +54,10 @@ export async function startOf(
 
     case IN_PROCESS_QC: {
       return inProcessQcStart()
+    }
+
+    case VISUAL_INSPECTION: {
+      return visualInspectionStart(database, projectId)
     }
 
     case REQUEST_FOR_QUOTATION: {

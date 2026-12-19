@@ -232,10 +232,12 @@ describe("the projects", () => {
       // A tool only an app job opens, such as D3.11, is never open to
       // start: its project holds the empty draft the job opened instead.
       // So does a tool whose records the app starts when another locks,
-      // such as D7.5's order once D7.4 locks.
+      // such as D7.5's order once D7.4 locks, or an inspection's Run 1,
+      // such as D9.2's once D9.1 locks.
       const byJob =
         opensByJob(toolId) ||
-        tools.getTool(toolId)?.manyRecords?.startsOnLock === true
+        tools.getTool(toolId)?.manyRecords?.startsOnLock === true ||
+        tools.getTool(toolId)?.manyRecords?.runs !== undefined
 
       const earlier = byJob
         ? rows.filter((row) => row.tool_id !== toolId)

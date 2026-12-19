@@ -257,7 +257,9 @@ import { REVISED_TDP } from "@/lib/revised-tdp"
 import { revisedTdpStart } from "@/server/review/revised-tdp"
 import { ACCEPTANCE_FORM } from "@/lib/acceptance-form"
 import { acceptanceFormStart } from "@/server/review/acceptance-form"
+import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
 import { PROCUREMENT_LIST } from "@/lib/procurement-list"
+import { inventoryLedgerStart } from "@/server/procurement/inventory-ledger"
 import { procurementListStart } from "@/server/procurement/procurement-list"
 import { revisionTicketsStart } from "@/server/review/revision-tickets"
 import {
@@ -576,6 +578,13 @@ async function startOf(
     case PROCUREMENT_LIST: {
       // SAFETY: the start is built for this tool's own fields.
       return procurementListStart() as FormValues
+    }
+
+    case INVENTORY_LEDGER: {
+      const start = await inventoryLedgerStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
     }
 
     case ACCEPTANCE_FORM: {

@@ -20,7 +20,8 @@ const shown = z.union([z.string(), z.number().transform(String)]).catch("")
 const cell = z.union([z.string(), z.number(), z.boolean()]).catch("")
 
 // The tables of the tool whose rows are another tool's records
-// (`rowsFrom` with `records`), such as D7.4's vendors.
+// (`rowsFrom` with `records`), such as D7.4's vendors or D7.7's
+// deliveries.
 function recordTables(toolId: string) {
   return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
     field.type === "table" && field.rowsFrom?.records && field.rowsFrom.tool
@@ -49,9 +50,13 @@ export async function recordRows(
 ): Promise<RecordRow[]> {
   const found = recordTables(toolId).find((each) => each.table.key === tableKey)
 
+  // A tool of one record reads every locked record, such as D7.7's
+  // deliveries; a tool of many, those raised for its own row.
+  const many = tools.getTool(toolId)?.manyRecords !== undefined
+
   const raisedFor = found ? shown.parse(payload[found.by]) : ""
 
-  if (!found || raisedFor === "") {
+  if (!found || (many && raisedFor === "")) {
     return []
   }
 
@@ -70,7 +75,9 @@ export async function recordRows(
   const copied = found.table.columns.filter((column) => column.systemFilled)
 
   return records
-    .filter((record) => shown.parse(record.payload[found.by]) === raisedFor)
+    .filter(
+      (record) => !many || shown.parse(record.payload[found.by]) === raisedFor
+    )
     .map((record) => ({
       cycle: record.cycle,
       row: Object.fromEntries(
@@ -172,6 +179,7 @@ export async function recordRowPreviews(
             eq(toolRecords.state, "locked")
           )
         )
+        .orderBy(asc(toolRecords.cycle))
 
       const cycles = new Map(
         records.map((record) => [
@@ -180,8 +188,14 @@ export async function recordRowPreviews(
         ])
       )
 
+      // A tool of one record shows every locked record in turn, so its
+      // rows match them by place, as two deliveries may share a waybill.
+      const many = tools.getTool(toolId)?.manyRecords !== undefined
+
       return shownRows.flatMap((row, index) => {
-        const cycle = cycles.get(shown.parse(row[keyedBy]))
+        const cycle = many
+          ? cycles.get(shown.parse(row[keyedBy]))
+          : records[index]?.cycle
 
         return cycle === undefined
           ? []

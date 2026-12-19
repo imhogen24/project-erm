@@ -68,6 +68,7 @@ import {
   PURCHASE_ORDER_SIGNED_PROJECT,
   INSPECTION_SUBMITTED_PROJECT,
   INSPECTION_FOLLOW_UP_PROJECT,
+  LEDGER_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -942,6 +943,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D7.7 Updated Inventory Ledger & Handover, as the IO (RDP-299)",
+    loginAs: "IO",
+    path: (id) => `/projects/${id}/tools/D7.7`,
+    expect: `On ${testProjectName("Tier_1", "D7.7")}, every D7.2 category's order has a locked delivery, so D7.7 opens empty for you. 1.0 shows you as Inventory Officer, today as the Allocation Date, the project's name, Current Project Phase Procurement, and Reference Inspection lists the four locked deliveries, each with View for its D7.6 PDF. 2.0 starts with the stock that passed (12 Meters of Main Frame Tubing, the sensors, the gear motor and the bolt kit), with Bin/Storage Ref empty; 3.0 starts with the 2 Hopper Sheets still owed. Signing is refused until both 4.0 questions are Yes; Submit is refused unsigned, or while a stock row has no bin or a shortage row no date or impact. Fill them, sign and submit: it goes to the Logistics Officer. ${testProjectName("Tier_3", "D7.7")} works the same on Tier 3. While a category has no locked delivery, as on ${INSPECTION_SUBMITTED_PROJECT}, D7.7 stays closed.`,
+  },
+  {
+    screen: "D7.7 Updated Inventory Ledger & Handover, as the LO (RDP-299)",
+    loginAs: "LO",
+    path: (id) => `/projects/${id}/tools/D7.7`,
+    expect: `On ${LEDGER_SUBMITTED_PROJECT}, D7.7 is Submitted and reads without editing: Staging Location Bay 3, Fabrication Hall, five stock rows with their bins, one shortage (2 Hopper Sheets, expected 24 Jun 2027, High impact), both 4.0 answers Yes and the Inventory Officer's signature. Approve locks it: Current Project Phase reads Handover to Fabrication, and the PM, LE, PO, QA and CR are told Workbook 7 is closed. Send back returns it to the IO with your reason. The PDF shows the metadata, both tables, 4.0, the signature and your approval. The PM, LE, PO, QA and CR read it; everyone else does not see D7.7.`,
   },
   {
     screen: "D7.6 Incoming Inspection Report, as the IO (RDP-298)",

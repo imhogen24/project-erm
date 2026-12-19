@@ -179,6 +179,54 @@ class Route {
     )
   }
 
+  // The rows of a tool of many records' `manyRecords.from` that have no
+  // locked record of it yet, such as the D7.2 categories with no locked
+  // D7.6 delivery. Every row while the source is not locked.
+  private rowsWithoutRecord(toolId: string): string[] {
+    const many = this.catalog.get(toolId)?.manyRecords
+
+    if (!many) {
+      return []
+    }
+
+    const { from } = many
+
+    const rows = z
+      .array(z.record(z.string(), z.unknown()))
+      .catch([])
+      .parse(this.locked(from.tool, 1)?.payload[from.field])
+      .map((row) => z.string().trim().catch("").parse(row[from.column]))
+      .filter(Boolean)
+
+    const done = new Set(
+      this.records
+        .filter(
+          (record) => record.toolId === toolId && record.state === "locked"
+        )
+        .map((record) =>
+          z.string().trim().catch("").parse(record.payload[many.field])
+        )
+    )
+
+    return rows.length === 0
+      ? [from.tool]
+      : [...new Set(rows)].filter((row) => !done.has(row))
+  }
+
+  private unmetEvery(rule: ToolRule): string[] {
+    if (!rule.everyRecordOf) {
+      return []
+    }
+
+    const missing = this.rowsWithoutRecord(rule.everyRecordOf)
+
+    return missing.length === 0
+      ? []
+      : [
+          `${rule.everyRecordOf} has no locked record yet for ${missing.join(", ")}`,
+        ]
+  }
+
   private started(toolId: string, cycle: number) {
     return this.records.some(
       (record) => record.toolId === toolId && record.cycle === cycle
@@ -501,7 +549,7 @@ class Route {
     const waits = !(opensEveryTool(this.project.name) && !map.opens)
 
     if (waits && rule) {
-      missing.push(...this.unmetOpenings(rule, at))
+      missing.push(...this.unmetOpenings(rule, at), ...this.unmetEvery(rule))
     }
 
     if (rule?.byJob && !byJob) {
@@ -587,12 +635,18 @@ class Route {
             this.possible(rule, opening, cycle)
           )
 
+    const every =
+      rule?.everyRecordOf && this.unmetEvery(rule).length > 0
+        ? [rule.everyRecordOf]
+        : []
+
     return [
       ...new Set([
         ...(map?.opens ? waiting(map.opens.after) : []),
         ...openings.flatMap((opening) =>
           opening.after ? waiting(opening.after, rule) : []
         ),
+        ...every,
       ]),
     ]
   }

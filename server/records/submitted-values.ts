@@ -25,8 +25,10 @@ import { procurementListOnSubmit } from "@/server/procurement/procurement-list"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
+import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
 import { purchaseOrderOnSubmit } from "@/server/procurement/purchase-order"
 import { incomingInspectionOnSubmit } from "@/server/procurement/incoming-inspection"
+import { inventoryLedgerOnSubmit } from "@/server/procurement/inventory-ledger"
 import { vendorSelectionOnSubmit } from "@/server/procurement/vendor-selection"
 import { phaseClosureOnSubmit } from "@/server/review/phase-closure"
 
@@ -55,6 +57,10 @@ export async function submittedValues(
 
     case PHASE_CLOSURE: {
       return phaseClosureOnSubmit(transaction, record.projectId)
+    }
+
+    case INVENTORY_LEDGER: {
+      return inventoryLedgerOnSubmit(transaction, record.projectId)
     }
 
     case PROCUREMENT_LIST: {

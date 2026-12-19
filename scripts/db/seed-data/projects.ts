@@ -1501,6 +1501,34 @@ const qaLocked = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with D9.1 locked and D9.2's Run 1 locked by the QA Officer:
+// failed, the weld spatter left on the hopper, or passed.
+export const VISUAL_FAILED_PROJECT = `${DEV_PROJECT}D9.2 Run 1 Failed (Tier 1)`
+
+const visualFailed = tier1Stage(
+  VISUAL_FAILED_PROJECT,
+  "active",
+  "2027-01-07T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+export const VISUAL_PASSED_PROJECT = `${DEV_PROJECT}D9.2 Run 1 Passed (Tier 1)`
+
+const visualPassed = tier1Stage(
+  VISUAL_PASSED_PROJECT,
+  "active",
+  "2027-01-08T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1690,6 +1718,8 @@ export const projects: readonly SeedProject[] = [
   completionSubmitted,
   qaPrep,
   qaLocked,
+  visualFailed,
+  visualPassed,
 ]
 
 export function seedProjectNamed(name: string) {

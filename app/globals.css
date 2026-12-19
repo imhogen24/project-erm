@@ -1159,6 +1159,12 @@
   color: transparent;
 }
 
+/* A time on a read-only record reads as text too, so its clock goes: the
+   input has lost the padding the icon sat in (TimeInput). */
+.page-sheet [data-final="true"] .time-field:has(input:disabled) .time-icon {
+  display: none;
+}
+
 /* A currency or percentage on a read-only record: its input loses its
    padding above, so its GHS or % sits beside the amount, not over it
    (FieldControl's unit-field). */

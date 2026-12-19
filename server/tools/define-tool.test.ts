@@ -2123,3 +2123,78 @@ describe("defineTool, a signature waiting on a table's column", () => {
     )
   })
 })
+
+describe("defineTool, an inspection run in runs", () => {
+  type Many = {
+    picked?: "date"
+    startsOnLock?: true
+    needsLocked?: string
+    onePerRow?: true
+    runs?: { failsWhen: { field: string; column: string; is: string } }
+  }
+
+  const inspection = (many: Many, runType: "number" | "text" = "number") => ({
+    id: "D9.2",
+    name: "Visual Inspection Log",
+    workbook: "wb09",
+    manyRecords: {
+      noun: "Run",
+      field: "run",
+      runs: { failsWhen: { field: "checks", column: "result", is: "Fail" } },
+      listed: ["run"],
+      ...many,
+    },
+    fields: [
+      {
+        key: "run",
+        label: "Run",
+        type: runType,
+        systemFilled: true,
+      },
+      {
+        key: "checks",
+        label: "2.0 Surface quality checklist",
+        type: "table" as const,
+        columns: [
+          {
+            key: "result",
+            label: "Pass/Fail",
+            type: "select" as const,
+            options: ["Pass", "Fail"],
+          },
+          { key: "notes", label: "Notes", type: "text" as const },
+        ],
+      },
+    ],
+  })
+
+  it("takes a system-filled number for the run and a select column it fails on", () => {
+    expect(defineTool(inspection({})).manyRecords?.runs).toEqual({
+      failsWhen: { field: "checks", column: "result", is: "Fail" },
+    })
+  })
+
+  it("refuses runs raised for anything else, or started on another tool's lock", () => {
+    expect(() => defineTool(inspection({ picked: "date" }))).toThrow(
+      /one of them/
+    )
+    expect(() =>
+      defineTool(
+        inspection({ startsOnLock: true, needsLocked: "D9.1", onePerRow: true })
+      )
+    ).toThrow(/Runs start when the tool opens and after rework/)
+  })
+
+  it("refuses a run kept in text, or failing on a column that is not a select", () => {
+    expect(() => defineTool(inspection({}, "text"))).toThrow(
+      /run is not a system-filled number field/
+    )
+    expect(() =>
+      defineTool(
+        inspection({
+          runs: { failsWhen: { field: "checks", column: "notes", is: "Fail" } },
+        })
+      )
+    ).toThrow(/A run fails when checks\.notes holds/)
+  })
+})

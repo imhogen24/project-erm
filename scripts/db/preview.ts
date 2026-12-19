@@ -83,6 +83,7 @@ import {
   VISUAL_PASSED_PROJECT,
   AUDIT_SUBMITTED_PROJECT,
   AUDIT_PASSED_PROJECT,
+  LOAD_FAILED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -957,6 +958,19 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D9.4 Load & Function Test Report, as the QA (RDP-311)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D9.4`,
+    expect: `On ${testProjectName("Tier_1", "D9.4")}, D9.3's Run 1 is locked and D9.4 opens on its list of runs: Run 1, started by the app. Open it: 1.0 starts on you as Lead QA / Test Engineer and today, with the Reference Pr-Set opening P1.6's PDF (on ${testProjectName("Tier_3", "D9.4")}, the T3.D1.15a Drafting SOW & Quote). Add a moving part to 2.0 (a FAIL needs its Notes) and a load line to 3.0: marking PASS a line whose measured deflection is above its maximum is refused on Submit. 4.0 can't be Yes with a FAIL line, and the NCR answer is N/A when all pass and Yes when one fails. Sign and Submit sends the run to the Lead Engineer.`,
+  },
+  {
+    screen:
+      "D9.4 Load & Function Test Report, approved with a failed load line (RDP-311)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D9.4`,
+    expect: `On ${LOAD_FAILED_PROJECT}, Run 1 is listed as Failed: the Main Base Frame bent 0.8 mm against 0.5 mm allowed, and the run was signed by the test engineer and approved by you. On ${testProjectName("Tier_1", "D9.4")}, once the QA submits a run, sign Lead Engineer Approval to lock it or send it back. The PM, IO, WS, T and CR read D9.4.`,
   },
   {
     screen: "D9.3 Dimensional Audit Report, as the QA (RDP-310)",

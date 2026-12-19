@@ -40,6 +40,8 @@ import { completionOnSubmit } from "@/server/fabrication/completion"
 import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
 import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
 import { dimensionalAuditOnSubmit } from "@/server/quality/dimensional-audit"
+import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
+import { loadFunctionTestProblems } from "@/server/quality/load-function-test"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -77,6 +79,10 @@ export async function submittedValues(
         record.projectId,
         record.payload
       )
+    }
+
+    case LOAD_FUNCTION_TEST: {
+      return { values: {}, errors: loadFunctionTestProblems(record.payload) }
     }
 
     case DIMENSIONAL_AUDIT: {

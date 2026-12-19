@@ -1558,6 +1558,21 @@ const auditPassed = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with D9.3's Run 1 passed and D9.4's Run 1 approved by the LE
+// with the base frame bending past its maximum.
+export const LOAD_FAILED_PROJECT = `${DEV_PROJECT}D9.4 Run 1 Failed (Tier 1)`
+
+const loadFailed = tier1Stage(
+  LOAD_FAILED_PROJECT,
+  "active",
+  "2027-01-11T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1751,6 +1766,7 @@ export const projects: readonly SeedProject[] = [
   visualPassed,
   auditSubmitted,
   auditPassed,
+  loadFailed,
 ]
 
 export function seedProjectNamed(name: string) {

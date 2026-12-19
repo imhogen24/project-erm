@@ -378,9 +378,13 @@ const pdfPreview = z.object({
     // `cycle` names one record of a tool of many records, such as the D7.3
     // RFQ a D7.4 vendor row came from. The app sets it; a definition never
     // does.
+    // `tier3` names the tool Tier 3 shows instead, where the track has no
+    // such tool, such as D9.4's Pr-Set: P1.6 on Tier 1, T3.D1.15a on Tier 3
+    // (shownSource in server/pdf/preview-source.ts).
     z.strictObject({
       tool: z.string().min(1),
       cycle: z.number().int().min(1).optional(),
+      tier3: z.string().min(1).optional(),
     }),
     z.strictObject({ file: storedPdfName, title: z.string().min(1) }),
     // A PDF uploaded to a file field of the project's record of another
@@ -2485,15 +2489,20 @@ const toolDefinition = z
         // The records are runs of one inspection, numbered 1, 2, 3 in
         // `field`, such as D9.2's visual inspection: the app starts Run 1
         // when the tool opens, and each later run after rework
-        // (server/quality/runs.ts). A locked run failed when any row of
-        // the table `failsWhen` names holds the option, else it passed.
+        // (server/quality/runs.ts). A locked run failed when any row of a
+        // table `failsWhen` names holds its option, such as D9.4's
+        // functional and load tests, else it passed.
         runs: z
           .strictObject({
-            failsWhen: z.strictObject({
-              field: fieldKey,
-              column: fieldKey,
-              is: z.string().min(1),
-            }),
+            failsWhen: z
+              .array(
+                z.strictObject({
+                  field: fieldKey,
+                  column: fieldKey,
+                  is: z.string().min(1),
+                })
+              )
+              .min(1),
           })
           .optional(),
         listed: z.array(fieldKey).min(1),
@@ -3489,7 +3498,7 @@ function manyRecordsProblems(
     field: string
     listed: string[]
     picked?: "date" | "text"
-    runs?: { failsWhen: { field: string; column: string; is: string } }
+    runs?: { failsWhen: { field: string; column: string; is: string }[] }
   }
 ): string[] {
   const kept = fields.find((entry) => entry.key === many.field)
@@ -3497,25 +3506,25 @@ function manyRecordsProblems(
   // any other its row in a text.
   const type = many.runs ? "number" : (many.picked ?? "text")
 
-  const fails = many.runs?.failsWhen
+  const unknown = (many.runs?.failsWhen ?? []).filter((fails) => {
+    const table = fields.find((entry) => entry.key === fails.field)
 
-  const failing = fields.find((entry) => entry.key === fails?.field)
+    const column =
+      table?.type === "table"
+        ? table.columns.find((entry) => entry.key === fails.column)
+        : undefined
 
-  const column =
-    failing?.type === "table"
-      ? failing.columns.find((entry) => entry.key === fails?.column)
-      : undefined
+    return column?.type !== "select" || !column.options.includes(fails.is)
+  })
 
   return [
     ...(kept?.type === type && kept.systemFilled
       ? []
       : [`${many.field} is not a system-filled ${type} field of this tool`]),
-    ...(fails &&
-    (column?.type !== "select" || !column.options.includes(fails.is))
-      ? [
-          `A run fails when ${fails.field}.${fails.column} holds "${fails.is}", which is not one of its options`,
-        ]
-      : []),
+    ...unknown.map(
+      (fails) =>
+        `A run fails when ${fails.field}.${fails.column} holds "${fails.is}", which is not one of its options`
+    ),
     ...many.listed.flatMap((key) =>
       fields.some((entry) => entry.key === key)
         ? []

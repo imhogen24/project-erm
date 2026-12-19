@@ -116,6 +116,8 @@ import { qaChecklistValues } from "@/server/testing/qa-checklist"
 import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
 import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
 import { dimensionalAuditValues } from "@/server/quality/dimensional-audit"
+import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
+import { loadFunctionTestValues } from "@/server/quality/load-function-test"
 import { visualInspectionValues } from "@/server/quality/visual-inspection"
 import { JOB_PROCESS } from "@/lib/job-process"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
@@ -500,6 +502,10 @@ async function workedOut(
 
     case DIMENSIONAL_AUDIT: {
       return dimensionalAuditValues(payload)
+    }
+
+    case LOAD_FUNCTION_TEST: {
+      return loadFunctionTestValues(payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

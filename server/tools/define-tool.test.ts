@@ -2184,7 +2184,7 @@ describe("defineTool, an inspection run in runs", () => {
       defineTool(
         inspection({ startsOnLock: true, needsLocked: "D9.1", onePerRow: true })
       )
-    ).toThrow(/Runs start when the tool opens and after rework/)
+    ).toThrow(/Runs and records the app raises start as the app says/)
   })
 
   it("refuses a run kept in text, or failing on a column that is not a select", () => {

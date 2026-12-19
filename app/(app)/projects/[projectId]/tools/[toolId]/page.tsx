@@ -228,6 +228,7 @@ import {
 import { fieldsOff, withoutFieldsOff } from "@/server/records/only-when"
 import { systemFillsOf } from "@/server/records/fills"
 import { previewStates } from "@/server/pdf/previews"
+import { ncrPreviewSources } from "@/server/quality/ncrs"
 import { getRecordScreen } from "@/server/records/screen"
 import {
   conceptGridOptionsOf,
@@ -1849,6 +1850,8 @@ export default async function Page({
     [
       ...(await pickPreviewSources(getDatabase(), projectId, toolId)),
       ...(await recordRowPreviews(getDatabase(), projectId, toolId, system)),
+      // A D9.5 NCR opens the inspection run it came from.
+      ...ncrPreviewSources(toolId, view.record?.payload),
     ]
   )
 

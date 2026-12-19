@@ -1406,7 +1406,9 @@ export function ToolForm({
         <TableBox title={heading}>
           {empty ? (
             <p className="fixed-cell p-4 text-sm">
-              No {only.label.toLowerCase()} yet
+              {only.label.trim().endsWith("?")
+                ? "Not answered yet"
+                : `No ${only.label.toLowerCase()} yet`}
             </p>
           ) : (
             <fieldset

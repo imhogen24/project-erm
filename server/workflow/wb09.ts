@@ -7,7 +7,8 @@ import type { WorkbookMap } from "./map"
 // D9.1 locks, with Run 1 the app starts (its `manyRecords.runs`); D9.3,
 // the dimensional audit, once D9.2's first run locks, passed or failed,
 // as the audits carry on while any rework is done; D9.4, the load and
-// function tests, the same way once D9.3's first run locks.
+// function tests, the same way once D9.3's first run locks. D9.5 holds the
+// NCRs the app raises as a run of any of them locks with failed lines.
 export const wb09: WorkbookMap = {
   workbook: "wb09",
   opens: { after: { all: ["D8.6"] } },
@@ -16,5 +17,6 @@ export const wb09: WorkbookMap = {
     { tool: "D9.2", after: { all: ["D9.1"] } },
     { tool: "D9.3", after: { all: ["D9.2"] } },
     { tool: "D9.4", after: { all: ["D9.3"] } },
+    { tool: "D9.5", after: { any: ["D9.2", "D9.3", "D9.4"] } },
   ],
 }

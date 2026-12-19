@@ -32,6 +32,7 @@ import {
   seededReceipt,
   seededRfq,
   seededPo,
+  seededNcr,
   projectChangeRequests,
   projectComments,
   projectFiles,
@@ -840,6 +841,7 @@ export async function seed(url: string): Promise<SeedUser[]> {
       ["receipt", seededReceipt],
       ["rfq", seededRfq],
       ["po", seededPo],
+      ["ncr", seededNcr],
     ] as const) {
       await database
         .insert(counters)

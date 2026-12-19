@@ -129,7 +129,7 @@ export async function recordListOf(
 
   for (const record of ordered) {
     const raisedFor =
-      many.picked || many.of || many.runs
+      many.picked || many.of || many.runs || many.byApp
         ? ""
         : String(shown.parse(record.payload[many.field]))
 
@@ -175,6 +175,7 @@ export async function recordListOf(
   const mayRaise =
     !many.startsOnLock &&
     !many.runs &&
+    !many.byApp &&
     roleAllows(held, toolId, "write") &&
     status.missing.length === 0 &&
     (picksDay || picksName || options.length > 0)

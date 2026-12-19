@@ -1573,6 +1573,34 @@ const loadFailed = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with the NCR D9.4's failed base frame raised: submitted by the
+// QA and waiting on the LE, or decided REWORK and locked.
+export const NCR_SUBMITTED_PROJECT = `${DEV_PROJECT}D9.5 NCR Waiting on the LE (Tier 1)`
+
+export const NCR_DECIDED_PROJECT = `${DEV_PROJECT}D9.5 NCR Decided as Rework (Tier 1)`
+
+const ncrSubmitted = tier1Stage(
+  NCR_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-12T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const ncrDecided = tier1Stage(
+  NCR_DECIDED_PROJECT,
+  "active",
+  "2027-01-13T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1767,6 +1795,8 @@ export const projects: readonly SeedProject[] = [
   auditSubmitted,
   auditPassed,
   loadFailed,
+  ncrSubmitted,
+  ncrDecided,
 ]
 
 export function seedProjectNamed(name: string) {

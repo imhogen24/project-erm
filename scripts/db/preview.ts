@@ -84,6 +84,8 @@ import {
   AUDIT_SUBMITTED_PROJECT,
   AUDIT_PASSED_PROJECT,
   LOAD_FAILED_PROJECT,
+  NCR_DECIDED_PROJECT,
+  NCR_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -958,6 +960,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D9.5 Non-Conformance Report, as the QA (RDP-312)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D9.5`,
+    expect: `On ${testProjectName("Tier_1", "D9.5")}, D9.4's Run 1 is locked with the Main Base Frame failing, and D9.5 lists the NCR the app raised for it, IMHO-NCR-26-001, with no New button. Open it: the number, Project / Client Name and Failed Test Ref (D9.4 · Run 1 · Item 3.1) are filled in, Failed Run opens that run's PDF, and the item and defect start from the failed line, with you as Raised By and today's date. Pick a Severity Level: CRITICAL or MAJOR can't be submitted until the red "DO NOT USE" tag is Yes. Submit sends it to the Lead Engineer. On ${VISUAL_FAILED_PROJECT} the NCR comes from D9.2's weld spatter instead.`,
+  },
+  {
+    screen: "D9.5 Non-Conformance Report, as the LE (RDP-312)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D9.5`,
+    expect: `On ${NCR_SUBMITTED_PROJECT}, the NCR for the Main Base Frame waits for you, MAJOR with the red tag on. Write why it failed and pick a decision: REWORK, REPAIR or SCRAP & REBUILD need the D9.6 routing answered Yes, USE AS-IS needs it No. Sign Lead Engineer Signature to lock it (the Date fills in and the PM is told the decision), or send it back to the QA. On ${NCR_DECIDED_PROJECT}, it is locked as REWORK. The PM, AE, LD, IO, WS, T and CR read D9.5.`,
   },
   {
     screen: "D9.4 Load & Function Test Report, as the QA (RDP-311)",

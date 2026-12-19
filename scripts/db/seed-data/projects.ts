@@ -1472,6 +1472,35 @@ const completionSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with D8.6 locked and Workbook 9 open: the QA Officer's D9.1
+// is a draft with the calipers failing, so it cannot be signed yet.
+export const QA_PREP_PROJECT = `${DEV_PROJECT}D9.1 Prep with a Fail (Tier 1)`
+
+const qaPrep = tier1Stage(
+  QA_PREP_PROJECT,
+  "active",
+  "2027-01-05T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same, with D9.1 signed by the QA Officer and locked.
+export const QA_LOCKED_PROJECT = `${DEV_PROJECT}D9.1 Locked (Tier 1)`
+
+const qaLocked = tier1Stage(
+  QA_LOCKED_PROJECT,
+  "active",
+  "2027-01-06T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1659,6 +1688,8 @@ export const projects: readonly SeedProject[] = [
   inspections,
   completionReady,
   completionSubmitted,
+  qaPrep,
+  qaLocked,
 ]
 
 export function seedProjectNamed(name: string) {

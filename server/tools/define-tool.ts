@@ -132,6 +132,9 @@ const signature = z.object({
     .array(
       z.strictObject({
         field: fieldKey,
+        // With `column`, every row of the table must hold the option, as
+        // D9.1's five checks Pass before the QA Officer signs.
+        column: fieldKey.optional(),
         is: z.string().min(1),
         message: z.string().min(1),
       })
@@ -3046,11 +3049,18 @@ const toolDefinition = z
       for (const need of needs) {
         const named = value.fields.find((each) => each.key === need.field)
 
-        if (named?.type !== "select" || !named.options.includes(need.is)) {
+        const select =
+          need.column === undefined
+            ? named
+            : named?.type === "table"
+              ? named.columns.find((column) => column.key === need.column)
+              : undefined
+
+        if (select?.type !== "select" || !select.options.includes(need.is)) {
           context.addIssue({
             code: "custom",
             path: ["fields"],
-            message: `${entry.key} is signed when ${need.field} holds "${need.is}", which is not one of its options`,
+            message: `${entry.key} is signed when ${need.column ? `${need.field}.${need.column}` : need.field} holds "${need.is}", which is not one of its options`,
           })
         }
       }

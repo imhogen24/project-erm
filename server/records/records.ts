@@ -1743,14 +1743,19 @@ export async function signField(
 
     // The answers the signature waits for, such as D6.10's vault question
     // answered Yes before the HE countersigns.
-    const unmet = (field.signWhen ?? []).filter(
-      (need) => current.payload[need.field] !== need.is
-    )
+    // A table's column needs the option on every row, such as D9.1's checks
+    // all Pass, naming the rows short of it.
+    const unmet = field.signWhen
+      ? unmetSubmitRules(
+          current.toolId,
+          current.payload,
+          new Map(),
+          field.signWhen
+        )
+      : []
 
     if (unmet.length > 0) {
-      throw new ValidationError(
-        unmet.map((need) => ({ field: need.field, message: need.message }))
-      )
+      throw new ValidationError(unmet)
     }
 
     const payload = setBySigning(current.toolId, fieldKey, {

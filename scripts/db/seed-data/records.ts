@@ -10,6 +10,11 @@ import {
   qaChecks,
   supervisorChecks,
 } from "@/lib/completion-notice"
+import {
+  FAIL as QA_FAIL,
+  PASS as QA_PASS,
+  prepChecks,
+} from "@/lib/qa-checklist"
 import { stages as travelerStages } from "@/lib/routing-traveler"
 import { revisionChecks } from "@/lib/revision-qa"
 import { closingTasks } from "@/lib/phase-closure"
@@ -228,6 +233,8 @@ import {
   INSPECTIONS_PROJECT,
   COMPLETION_READY_PROJECT,
   COMPLETION_SUBMITTED_PROJECT,
+  QA_PREP_PROJECT,
+  QA_LOCKED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2994,6 +3001,7 @@ const lateDesignProjects = [
     "D8.4",
     "D8.5",
     "D8.6",
+    "D9.1",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -3038,6 +3046,8 @@ const lateDesignProjects = [
   INSPECTIONS_PROJECT,
   COMPLETION_READY_PROJECT,
   COMPLETION_SUBMITTED_PROJECT,
+  QA_PREP_PROJECT,
+  QA_LOCKED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -5494,6 +5504,61 @@ function completionNotice(): SeedRecord {
   }
 }
 
+// D8.6 as the Lead Engineer locked it: every row Done, the QA Officer's
+// and the LE's signatures, a day after the WS submitted it.
+function lockedNotice(): SeedRecord {
+  const notice = completionNotice()
+
+  return {
+    ...notice,
+    state: "locked",
+    day: notice.day + 1,
+    payload: {
+      ...notice.payload,
+      qaChecks: qaChecks.map((row) => ({ ...row, status: CHECK_DONE })),
+      qaSignature: {
+        signedBy: "role:QA",
+        signedAt: "2027-07-01T10:00:00.000Z",
+      },
+      leSignature: {
+        signedBy: "role:LE",
+        signedAt: "2027-07-01T15:00:00.000Z",
+      },
+    },
+  }
+}
+
+// D9.1 as the QA Officer prepared testing: a draft with the calipers
+// failing, out for calibration, or every item Pass, signed and locked.
+function qaChecklist(state: "draft" | "locked"): SeedRecord {
+  const locked = state === "locked"
+
+  const answers: JsonObject = {
+    qaOfficer: "Mavis Hammond",
+    prepDate: "2027-07-02",
+    unitLocation: "Testing Bay 2",
+    leadEngineer: "Efua Mensah",
+    checks: prepChecks.map((row, index) => ({
+      ...row,
+      status: !locked && index === 2 ? QA_FAIL : QA_PASS,
+      notes:
+        !locked && index === 2
+          ? "Outside micrometer out for calibration until 6 Jul"
+          : "",
+    })),
+    latestRevisions: "Yes",
+  }
+
+  if (locked) {
+    answers.qaSignature = {
+      signedBy: "role:QA",
+      signedAt: "2027-07-02T14:00:00.000Z",
+    }
+  }
+
+  return { toolId: "D9.1", state, day: 183, payload: payloadOf(answers) }
+}
+
 // The same record for the next day's shift, 22 Jun 2027, as its second.
 function nextShift(record: SeedRecord): SeedRecord {
   return {
@@ -5836,7 +5901,9 @@ function designLocked(name: string) {
     name === TRAVELER_SUBMITTED_PROJECT ||
     name === INSPECTIONS_PROJECT ||
     name === COMPLETION_READY_PROJECT ||
-    name === COMPLETION_SUBMITTED_PROJECT
+    name === COMPLETION_SUBMITTED_PROJECT ||
+    name === QA_PREP_PROJECT ||
+    name === QA_LOCKED_PROJECT
   ) {
     return designStages.length
   }
@@ -5897,6 +5964,7 @@ function designLocked(name: string) {
     "D8.4",
     "D8.5",
     "D8.6",
+    "D9.1",
   ]
 
   const at = tested.findIndex(
@@ -6676,6 +6744,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -6687,6 +6756,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6809,6 +6880,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -6820,6 +6892,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6883,6 +6957,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -6894,6 +6969,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6955,6 +7032,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -6966,6 +7044,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7025,6 +7105,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7036,6 +7117,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7093,6 +7176,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7104,6 +7188,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7168,6 +7254,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7179,6 +7266,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7232,6 +7321,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7243,6 +7333,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7294,6 +7386,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7305,6 +7398,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7354,6 +7449,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7365,6 +7461,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7412,6 +7510,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7423,6 +7522,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7468,6 +7569,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7479,6 +7581,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7531,6 +7635,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7542,6 +7647,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7583,6 +7690,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7594,6 +7702,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7632,6 +7742,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7643,6 +7754,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7704,6 +7817,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7715,6 +7829,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7767,6 +7883,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7778,6 +7895,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7809,6 +7928,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7820,6 +7940,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7858,6 +7980,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7869,6 +7992,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7905,6 +8030,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7916,6 +8042,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7941,6 +8069,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D8.4"),
         testProjectName("Tier_1", "D8.5"),
         testProjectName("Tier_1", "D8.6"),
+        testProjectName("Tier_1", "D9.1"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7952,6 +8081,8 @@ function teamRecords(name: string): SeedRecord[] {
         INSPECTIONS_PROJECT,
         COMPLETION_READY_PROJECT,
         COMPLETION_SUBMITTED_PROJECT,
+        QA_PREP_PROJECT,
+        QA_LOCKED_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -8124,6 +8255,36 @@ function teamRecords(name: string): SeedRecord[] {
             inventoryLedger("locked"),
             routingTraveler("locked"),
             inspection(1, "cleared"),
+          ]
+        : []),
+      // Fabrication closed: D8.6 locked, so Workbook 9 opens.
+      ...(name === testProjectName("Tier_1", "D9.1")
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+            routingTraveler("locked"),
+            inspection(1, "cleared"),
+            lockedNotice(),
+          ]
+        : []),
+      // Fabrication closed, D8.6 locked: D9.1 drafted by the QA Officer
+      // with the calipers failing, or signed and locked.
+      ...(name === QA_PREP_PROJECT || name === QA_LOCKED_PROJECT
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+            routingTraveler("locked"),
+            secondBatch(),
+            inspection(1, "held"),
+            inspection(2, "cleared"),
+            lockedNotice(),
+            qaChecklist(name === QA_LOCKED_PROJECT ? "locked" : "draft"),
           ]
         : []),
       ...(name === COMPLETION_READY_PROJECT ||
@@ -8770,7 +8931,8 @@ function billingCycle(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D8.1") ||
     name === testProjectName("Tier_3", "D8.4") ||
     name === testProjectName("Tier_3", "D8.5") ||
-    name === testProjectName("Tier_3", "D8.6")
+    name === testProjectName("Tier_3", "D8.6") ||
+    name === testProjectName("Tier_3", "D9.1")
   ) {
     return [
       approved,
@@ -9048,6 +9210,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.4"),
       testProjectName("Tier_3", "D8.5"),
       testProjectName("Tier_3", "D8.6"),
+      testProjectName("Tier_3", "D9.1"),
     ].includes(name)
       ? [
           {
@@ -9071,6 +9234,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.4"),
       testProjectName("Tier_3", "D8.5"),
       testProjectName("Tier_3", "D8.6"),
+      testProjectName("Tier_3", "D9.1"),
     ].includes(name)
       ? [
           {
@@ -9093,6 +9257,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.4"),
       testProjectName("Tier_3", "D8.5"),
       testProjectName("Tier_3", "D8.6"),
+      testProjectName("Tier_3", "D9.1"),
     ].includes(name)
       ? [
           {
@@ -9114,6 +9279,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D8.4"),
       testProjectName("Tier_3", "D8.5"),
       testProjectName("Tier_3", "D8.6"),
+      testProjectName("Tier_3", "D9.1"),
     ].includes(name)
       ? signedRfqs()
       : []),
@@ -9169,6 +9335,19 @@ function tier3Records(name: string): SeedRecord[] {
           inventoryLedger("locked"),
           routingTraveler("locked"),
           inspection(1, "cleared"),
+        ]
+      : []),
+    // Fabrication closed: D8.6 locked, so Workbook 9 opens.
+    ...(name === testProjectName("Tier_3", "D9.1")
+      ? [
+          comparison("locked"),
+          purchaseOrder("locked"),
+          delivery("locked"),
+          ...ordersDeliveredInFull(),
+          inventoryLedger("locked"),
+          routingTraveler("locked"),
+          inspection(1, "cleared"),
+          lockedNotice(),
         ]
       : []),
     ...(name === testProjectName("Tier_3", "D8.4")
@@ -9428,6 +9607,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [INSPECTIONS_PROJECT, tier1Records(INSPECTIONS_PROJECT)],
   [COMPLETION_READY_PROJECT, tier1Records(COMPLETION_READY_PROJECT)],
   [COMPLETION_SUBMITTED_PROJECT, tier1Records(COMPLETION_SUBMITTED_PROJECT)],
+  [QA_PREP_PROJECT, tier1Records(QA_PREP_PROJECT)],
+  [QA_LOCKED_PROJECT, tier1Records(QA_LOCKED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

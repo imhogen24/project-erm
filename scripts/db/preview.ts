@@ -77,6 +77,8 @@ import {
   INSPECTIONS_PROJECT,
   COMPLETION_READY_PROJECT,
   COMPLETION_SUBMITTED_PROJECT,
+  QA_PREP_PROJECT,
+  QA_LOCKED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -951,6 +953,12 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D9.1 QA Testing Checklist, as the QA (RDP-308)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D9.1`,
+    expect: `On ${testProjectName("Tier_1", "D9.1")}, D8.6 is locked and the side tree has Quality assurance and testing with D9.1 open. 1.0 starts on you as Assigned QA Officer, today as Date of Prep, Testing Bay 2 (D8.6's location) as Physical Location of Unit and the project's Lead Engineer; Fabrication Notice Ref opens D8.6 as a PDF, and Project Name is the system's. 2.0 has the five items with their reference locations, each to mark Pass or Fail; a Fail needs a QA note. Answer 3.0, Sign and Submit: signing or submitting with a Fail row or 3.0 at No is refused, naming the rows. With every item Pass and Yes, signing and submitting locks D9.1, sets the Date, and tells the PM and the LE that testing has started. On ${QA_PREP_PROJECT}, D9.1 is a draft with the calipers failing, so Sign is refused until it is marked Pass; ${QA_LOCKED_PROJECT} has it signed and locked. ${testProjectName("Tier_3", "D9.1")} works the same on Tier 3. The PM, LE, IO, WS, T and CR read D9.1; everyone else does not see it.`,
   },
   {
     screen: "D8 Master Fabrication Database, as the WS (RDP-307)",

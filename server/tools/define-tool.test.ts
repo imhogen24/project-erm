@@ -2077,3 +2077,49 @@ describe("defineTool, a review answered by an earlier signer", () => {
     )
   })
 })
+
+describe("defineTool, a signature waiting on a table's column", () => {
+  const checklist = (column: string, is: string) => ({
+    id: "D9.1",
+    name: "QA Testing Checklist",
+    workbook: "wb09",
+    fields: [
+      {
+        key: "checks",
+        label: "2.0 Document & equipment verification",
+        type: "table" as const,
+        columns: [
+          { key: "item", label: "Required Item", type: "text" as const },
+          {
+            key: "status",
+            label: "Verification Status",
+            type: "select" as const,
+            options: ["Pass", "Fail"],
+          },
+        ],
+      },
+      {
+        key: "qaSignature",
+        label: "QA Officer Signature",
+        type: "signature" as const,
+        signedBy: ["QA" as const],
+        signWhen: [
+          { field: "checks", column, is, message: "Every item must Pass" },
+        ],
+      },
+    ],
+  })
+
+  it("takes a select column and one of its options", () => {
+    expect(() => defineTool(checklist("status", "Pass"))).not.toThrow()
+  })
+
+  it("refuses a column that is not a select, or an option it lacks", () => {
+    expect(() => defineTool(checklist("item", "Pass"))).toThrow(
+      /qaSignature is signed when checks\.item holds \\?"Pass/
+    )
+    expect(() => defineTool(checklist("status", "Done"))).toThrow(
+      /qaSignature is signed when checks\.status holds \\?"Done/
+    )
+  })
+})

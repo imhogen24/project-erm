@@ -59,15 +59,18 @@ export type RecordScreen = {
   toolName: string
   state: ScreenState
   cycle: number
-  // The record the tool has, with its payload as the screen shows it: inherited
-  // values filled in and each signature carrying the signer's name.
-  // When it was last submitted too, so a row is signed only on the
+  // The record the tool has, with inherited values filled in. `payload` is
+  // as stored, each signature holding the signer's id, for the server code
+  // the page hands it to, such as the values the system fills; `shown` is
+  // the same with each signature carrying the signer's name, for the form
+  // alone. When it was last submitted too, so a row is signed only on the
   // submission the screen shows (signRow).
   record: {
     id: string
     updatedAt: Date
     submittedAt: Date | null
     payload: JsonObject
+    shown: JsonObject
   } | null
   // Set when the tool has no record and the workflow has not opened it.
   waiting: { missing: string[]; waitingOn: string[] } | null
@@ -399,7 +402,7 @@ export async function getRecordScreen(
 
   const record = await getRecord(database, actor, newest)
 
-  const payload = await withSignerNames(database, toolId, record.payload)
+  const shown = await withSignerNames(database, toolId, record.payload)
 
   // A request still open on a locked record is shown on the project page; a
   // second one is refused.
@@ -427,7 +430,8 @@ export async function getRecordScreen(
       id: record.id,
       updatedAt: record.updatedAt,
       submittedAt: record.submittedAt,
-      payload,
+      payload: record.payload,
+      shown,
     },
     waiting: null,
     can: {

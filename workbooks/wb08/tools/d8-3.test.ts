@@ -434,7 +434,7 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
 
     const shown = await getRecordScreen(database, ws, projectId, "D8.3", 1)
 
-    expect(shown.record?.payload.attendance).toEqual([
+    expect(shown.record?.shown.attendance).toEqual([
       expect.objectContaining({
         technicianSignature: expect.objectContaining({
           signedBy: "Joseph Kuffour",
@@ -488,7 +488,7 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
     await signRow(database, joseph, record.id, { ...signature, row: 0 })
 
     const shown = await getRecordScreen(database, ws, projectId, "D8.3", 1)
-    const payload = shown.record!.payload
+    const payload = shown.record!.shown
 
     const sections = sectionsOf(d83, {
       ...payload,

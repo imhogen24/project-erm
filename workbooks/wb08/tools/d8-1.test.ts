@@ -347,7 +347,7 @@ describe("D8.1 Job Process Sheet", () => {
 
     const shown = await getRecordScreen(database, le, projectId, "D8.1", 1)
 
-    expect(rowsOf(shown.record!.payload)[0]).toMatchObject({
+    expect(rowsOf(shown.record!.shown)[0]).toMatchObject({
       signOff: { signedBy: "Kwame Boateng" },
     })
   })
@@ -464,7 +464,7 @@ describe("D8.1 Job Process Sheet", () => {
     await submitted()
 
     const shown = await getRecordScreen(database, le, projectId, "D8.1", 1)
-    const payload = shown.record!.payload
+    const payload = shown.record!.shown
 
     const sections = sectionsOf(d81, {
       ...payload,

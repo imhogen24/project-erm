@@ -1041,9 +1041,11 @@ export default async function Page({
 
   const hasRecord = view.record !== null
 
+  // The form shows each signature with the signer's name; everything else on
+  // this page reads the record as stored, with ids (view.record.payload).
   // SAFETY: a saved payload was checked against the tool's definition when it
   // was written, so each value has the type its field holds.
-  const values = (view.record?.payload ?? {}) as FormValues
+  const values = (view.record?.shown ?? {}) as FormValues
 
   // D1.1 is the client's web form. Everyone who may read it sees the answers.
   // The client changes it only after a change request was approved, when it

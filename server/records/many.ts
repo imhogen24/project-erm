@@ -4,6 +4,7 @@ import { z } from "zod"
 import type { Database } from "@/db"
 import { toolRecords } from "@/db/schema"
 import type { ListedRecord, RecordGroup } from "@/lib/record-list"
+import { shownDay } from "@/lib/shown-day"
 import {
   assertCan,
   roleAllows,
@@ -22,6 +23,9 @@ export type RecordList = {
   groups: RecordGroup[]
   // What a new record can be raised for, when the person may raise one now.
   raisable: string[] | null
+  // A new record is raised for any free day picked from a calendar, such
+  // as D8.2's shift, so `raisable` lists nothing.
+  picksDay: boolean
 }
 
 const shown = z.union([z.string(), z.number()]).catch("")
@@ -61,21 +65,38 @@ export async function recordListOf(
         )
       )
       .orderBy(asc(toolRecords.cycle)),
-    namedRows(database, projectId, many.from),
+    many.from ? namedRows(database, projectId, many.from) : [],
     raisedOptions(database, projectId, toolId),
     rolesOn(database, actor, projectId),
     toolStatus(database, projectId, toolId),
   ])
 
-  const labelOf = (key: string) =>
-    definition.fields.find((field) => field.key === key)?.label ?? key
+  const fieldOf = (key: string) =>
+    definition.fields.find((field) => field.key === key)
+
+  // A day reads as the date picker shows one, such as 20 May 2027.
+  const valueOf = (key: string, text: string) =>
+    fieldOf(key)?.type === "date" ? shownDay(text) : text
+
+  // Records raised for a picked day, such as D8.2's shifts, sit in one
+  // list, the newest day first.
+  const ordered = many.picked
+    ? records.toSorted((first, second) =>
+        String(shown.parse(second.payload[many.field])).localeCompare(
+          String(shown.parse(first.payload[many.field]))
+        )
+      )
+    : records
 
   // Each record under the row it was raised for, in the earlier tool's
   // order, then a row no longer there; the query read them void-free.
   const byRow = new Map<string, ListedRecord[]>(rows.map((row) => [row, []]))
 
-  for (const record of records) {
-    const raisedFor = String(shown.parse(record.payload[many.field]))
+  for (const record of ordered) {
+    const raisedFor = many.picked
+      ? ""
+      : String(shown.parse(record.payload[many.field]))
+
     const inGroup = byRow.get(raisedFor) ?? []
 
     byRow.set(raisedFor, [
@@ -84,8 +105,8 @@ export async function recordListOf(
         cycle: record.cycle,
         state: record.state === "void" ? "draft" : record.state,
         values: many.listed.map((key) => ({
-          label: labelOf(key),
-          value: String(shown.parse(record.payload[key])),
+          label: fieldOf(key)?.label ?? key,
+          value: valueOf(key, String(shown.parse(record.payload[key]))),
         })),
       },
     ])
@@ -95,32 +116,41 @@ export async function recordListOf(
     listed.length > 0 ? [{ raisedFor, records: listed }] : []
   )
 
+  const picksDay = many.picked !== undefined && !many.needsLocked
+
   // A record the app starts on another's lock is never raised by hand.
   const mayRaise =
     !many.startsOnLock &&
     roleAllows(held, toolId, "write") &&
     status.missing.length === 0 &&
-    options.length > 0
+    (picksDay || options.length > 0)
 
-  return { noun: many.noun, groups, raisable: mayRaise ? options : null }
+  return {
+    noun: many.noun,
+    groups,
+    raisable: mayRaise ? options : null,
+    picksDay,
+  }
 }
 
 // Raises a new record of a tool of many records for one of the earlier
 // tool's rows, such as an RFQ for a D7.2 category, in the next free cycle,
 // with its start and its number. Returns the cycle that addresses it. A
 // tool whose records the app starts on another's lock (`startsOnLock`),
-// such as D7.5, is refused by createRecord.
+// such as D7.5, is refused by createRecord. `writer` is the name of the
+// person raising it, which a start may name, such as D8.2's supervisor.
 export async function raiseRecord(
   database: Database,
   actor: string,
   projectId: string,
   toolId: string,
-  raisedFor: string
+  raisedFor: string,
+  writer?: string
 ): Promise<number> {
   const record = await createRecord(database, actor, {
     projectId,
     toolId,
-    payload: await startOf(database, projectId, toolId, raisedFor),
+    payload: await startOf(database, projectId, toolId, raisedFor, writer),
     raisedFor,
   })
 

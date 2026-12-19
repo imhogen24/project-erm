@@ -34,6 +34,7 @@ import { wb04 } from "./wb04"
 import { wb05 } from "./wb05"
 import { wb06 } from "./wb06"
 import { wb07 } from "./wb07"
+import { wb08 } from "./wb08"
 
 export { WorkflowMapError } from "./check"
 
@@ -48,6 +49,7 @@ export const workflowMaps: readonly WorkbookMap[] = [
   wb05,
   wb06,
   wb07,
+  wb08,
 ]
 
 let active: readonly WorkbookMap[] = workflowMaps
@@ -181,15 +183,16 @@ class Route {
 
   // The rows of a tool of many records' `manyRecords.from` that have no
   // locked record of it yet, such as the D7.2 categories with no locked
-  // D7.6 delivery. Every row while the source is not locked.
+  // D7.6 delivery. Every row while the source is not locked. A tool whose
+  // records are raised for a picked day has no rows to wait for, which the
+  // map check refuses (server/workflow/check.ts).
   private rowsWithoutRecord(toolId: string): string[] {
     const many = this.catalog.get(toolId)?.manyRecords
+    const from = many?.from
 
-    if (!many) {
+    if (!many || !from) {
       return []
     }
-
-    const { from } = many
 
     const rows = z
       .array(z.record(z.string(), z.unknown()))

@@ -984,7 +984,8 @@ export async function raiseRecordAction(values: {
       session.user.id,
       input.data.projectId,
       input.data.toolId,
-      input.data.raisedFor
+      input.data.raisedFor,
+      session.user.name
     )
 
     revalidatePath("/projects/[projectId]", "page")

@@ -74,6 +74,68 @@ describe("a tool of many records", () => {
   })
 })
 
+describe("a tool of many records raised for a picked day", () => {
+  const shift = {
+    key: "shiftDate",
+    label: "Shift",
+    type: "date",
+    systemFilled: true,
+  } as const
+
+  const picked = {
+    noun: "Shift",
+    field: "shiftDate",
+    picked: "date" as const,
+    listed: ["shiftDate"],
+  }
+
+  it("keeps the day in a system-filled date", () => {
+    const tool = defineTool({
+      id: "D8.2",
+      name: "Checklist",
+      workbook: "wb08",
+      manyRecords: picked,
+      fields: [shift],
+    })
+
+    expect(tool.manyRecords?.picked).toBe("date")
+  })
+
+  it("refuses a day kept in a text, or a row and a day at once", () => {
+    expect(() =>
+      defineTool({
+        id: "D8.2",
+        name: "Checklist",
+        workbook: "wb08",
+        manyRecords: picked,
+        fields: [{ ...shift, type: "text" }],
+      })
+    ).toThrow(/not a system-filled date/)
+
+    expect(() =>
+      defineTool({
+        id: "D8.2",
+        name: "Checklist",
+        workbook: "wb08",
+        manyRecords: { ...picked, from },
+        fields: [shift],
+      })
+    ).toThrow(/never both/)
+  })
+
+  it("refuses one record per row or a start on another's lock, which a day never takes", () => {
+    expect(() =>
+      defineTool({
+        id: "D8.2",
+        name: "Checklist",
+        workbook: "wb08",
+        manyRecords: { ...picked, onePerRow: true },
+        fields: [shift],
+      })
+    ).toThrow(/picked day takes one record already/)
+  })
+})
+
 describe("a cell started from the row picked", () => {
   it("reads a select of other tools' rows", () => {
     expect(() =>

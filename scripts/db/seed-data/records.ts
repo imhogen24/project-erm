@@ -212,6 +212,7 @@ import {
   INSPECTION_SUBMITTED_PROJECT,
   INSPECTION_FOLLOW_UP_PROJECT,
   LEDGER_SUBMITTED_PROJECT,
+  SHIFT_CHECKED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -2972,6 +2973,7 @@ const lateDesignProjects = [
     "D7.5",
     "D7.6",
     "D7.7",
+    "D8.2",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -3008,6 +3010,7 @@ const lateDesignProjects = [
   INSPECTION_SUBMITTED_PROJECT,
   INSPECTION_FOLLOW_UP_PROJECT,
   LEDGER_SUBMITTED_PROJECT,
+  SHIFT_CHECKED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -5103,11 +5106,14 @@ function ordersDeliveredInFull(): SeedRecord[] {
 
 // D7.7's ledger once the steel arrived: the IO put the passed tubing in a
 // bin, listed the two rejected sheets as still owed, answered 4.0 Yes,
-// signed and submitted it. It waits for the LO to approve.
-function inventoryLedger(): SeedRecord {
+// signed and submitted it. It waits for the LO to approve, or, locked, the
+// LO approved it, which opened Workbook 8.
+function inventoryLedger(
+  state: "submitted" | "locked" = "submitted"
+): SeedRecord {
   return {
     toolId: "D7.7",
-    state: "submitted",
+    state,
     day: 165,
     payload: payloadOf({
       stagingLocation: "Bay 3, Fabrication Hall",
@@ -5144,6 +5150,47 @@ function inventoryLedger(): SeedRecord {
       ioSignature: {
         signedBy: "role:IO",
         signedAt: "2027-06-15T10:00:00.000Z",
+      },
+    }),
+  }
+}
+
+// D8.2's checklist for the first shift after the handover: the Workshop
+// Supervisor found the bandsaw blade cracked and replaced it, passed every
+// other check, answered 3.0 Yes, signed and submitted it, which locked it.
+function shiftChecklist(): SeedRecord {
+  const checks = [
+    ["Welding Stations", "Shielding gas levels sufficient (>20%)?", "Pass"],
+    ["Welding Stations", "Wire feed smooth and tip clean?", "Pass"],
+    [
+      "Cutting (Bandsaw/Grinders)",
+      "Blades/Discs sharp and free of cracks?",
+      "Fail",
+    ],
+    ["Measurement Tools", "Calipers/Squares zeroed and calibrated?", "Pass"],
+    ["Fixtures & Jigs", "Jigs clear of debris and clamps functioning?", "N/A"],
+  ] as const
+
+  return {
+    toolId: "D8.2",
+    state: "locked",
+    day: 168,
+    payload: payloadOf({
+      shiftDate: "2027-06-21",
+      supervisor: "Daniel Amoako",
+      cellArea: "Heavy Welding Bay 1",
+      checks: checks.map(([category, check, status]) => ({
+        category,
+        check,
+        status,
+        correctiveAction:
+          status === "Fail" ? "Replaced the cracked bandsaw blade" : "",
+        checkedBy: "DA",
+      })),
+      authorized: "Yes",
+      wsSignature: {
+        signedBy: "role:WS",
+        signedAt: "2027-06-21T06:30:00.000Z",
       },
     }),
   }
@@ -5467,7 +5514,8 @@ function designLocked(name: string) {
     name === PURCHASE_ORDER_SIGNED_PROJECT ||
     name === INSPECTION_SUBMITTED_PROJECT ||
     name === INSPECTION_FOLLOW_UP_PROJECT ||
-    name === LEDGER_SUBMITTED_PROJECT
+    name === LEDGER_SUBMITTED_PROJECT ||
+    name === SHIFT_CHECKED_PROJECT
   ) {
     return designStages.length
   }
@@ -5522,6 +5570,7 @@ function designLocked(name: string) {
     "D7.5",
     "D7.6",
     "D7.7",
+    "D8.2",
   ]
 
   const at = tested.findIndex(
@@ -6295,9 +6344,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6414,9 +6465,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6474,9 +6527,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6532,9 +6587,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6588,9 +6645,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6642,9 +6701,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6703,9 +6764,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6753,9 +6816,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6801,9 +6866,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6847,9 +6914,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6891,9 +6960,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6933,9 +7004,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -6982,9 +7055,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7020,9 +7095,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7055,9 +7132,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7113,9 +7192,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7162,9 +7243,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7190,9 +7273,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7225,9 +7310,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7258,9 +7345,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7280,9 +7369,11 @@ function teamRecords(name: string): SeedRecord[] {
         PURCHASE_ORDER_SIGNED_PROJECT,
         testProjectName("Tier_1", "D7.6"),
         testProjectName("Tier_1", "D7.7"),
+        testProjectName("Tier_1", "D8.2"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
+        SHIFT_CHECKED_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -7327,6 +7418,25 @@ function teamRecords(name: string): SeedRecord[] {
             delivery("locked"),
             ...ordersDeliveredInFull(),
             inventoryLedger(),
+          ]
+        : []),
+      ...(name === testProjectName("Tier_1", "D8.2")
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+          ]
+        : []),
+      ...(name === SHIFT_CHECKED_PROJECT
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+            shiftChecklist(),
           ]
         : []),
     ]
@@ -7940,7 +8050,8 @@ function billingCycle(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D7.4") ||
     name === testProjectName("Tier_3", "D7.5") ||
     name === testProjectName("Tier_3", "D7.6") ||
-    name === testProjectName("Tier_3", "D7.7")
+    name === testProjectName("Tier_3", "D7.7") ||
+    name === testProjectName("Tier_3", "D8.2")
   ) {
     return [
       approved,
@@ -8212,6 +8323,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.5"),
       testProjectName("Tier_3", "D7.6"),
       testProjectName("Tier_3", "D7.7"),
+      testProjectName("Tier_3", "D8.2"),
     ].includes(name)
       ? [
           {
@@ -8229,6 +8341,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.5"),
       testProjectName("Tier_3", "D7.6"),
       testProjectName("Tier_3", "D7.7"),
+      testProjectName("Tier_3", "D8.2"),
     ].includes(name)
       ? [
           {
@@ -8245,6 +8358,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.5"),
       testProjectName("Tier_3", "D7.6"),
       testProjectName("Tier_3", "D7.7"),
+      testProjectName("Tier_3", "D8.2"),
     ].includes(name)
       ? [
           {
@@ -8260,6 +8374,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D7.5"),
       testProjectName("Tier_3", "D7.6"),
       testProjectName("Tier_3", "D7.7"),
+      testProjectName("Tier_3", "D8.2"),
     ].includes(name)
       ? signedRfqs()
       : []),
@@ -8275,6 +8390,15 @@ function tier3Records(name: string): SeedRecord[] {
           purchaseOrder("locked"),
           delivery("locked"),
           ...ordersDeliveredInFull(),
+        ]
+      : []),
+    ...(name === testProjectName("Tier_3", "D8.2")
+      ? [
+          comparison("locked"),
+          purchaseOrder("locked"),
+          delivery("locked"),
+          ...ordersDeliveredInFull(),
+          inventoryLedger("locked"),
         ]
       : []),
   ]
@@ -8506,6 +8630,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [INSPECTION_SUBMITTED_PROJECT, tier1Records(INSPECTION_SUBMITTED_PROJECT)],
   [INSPECTION_FOLLOW_UP_PROJECT, tier1Records(INSPECTION_FOLLOW_UP_PROJECT)],
   [LEDGER_SUBMITTED_PROJECT, tier1Records(LEDGER_SUBMITTED_PROJECT)],
+  [SHIFT_CHECKED_PROJECT, tier1Records(SHIFT_CHECKED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

@@ -13,7 +13,8 @@ import { widthsOf } from "@/lib/column-widths"
 import type { RecordGroup } from "@/lib/record-list"
 
 // The records of a tool of many records, such as D7.3's RFQs, one box per
-// row of the earlier tool they were raised for (a D7.2 category), each
+// row of the earlier tool they were raised for (a D7.2 category), or one box
+// of them all for records raised for a picked day (D8.2's shifts), each
 // record a row with its listed values, its state and Open.
 export function RecordList({
   href,
@@ -54,9 +55,11 @@ export function RecordList({
   return (
     <div className="@container flex flex-col gap-6">
       {groups.map((group) => (
-        <TableBox key={group.raisedFor} title={group.raisedFor}>
+        <TableBox key={group.raisedFor} title={group.raisedFor || `${noun}s`}>
           <DataTable
-            label={`${noun}s for ${group.raisedFor}`}
+            label={
+              group.raisedFor ? `${noun}s for ${group.raisedFor}` : `${noun}s`
+            }
             columns={[...labels, "Status", "Record"]}
             widths={widths}
           >

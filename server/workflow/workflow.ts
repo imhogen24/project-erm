@@ -35,6 +35,7 @@ import { wb05 } from "./wb05"
 import { wb06 } from "./wb06"
 import { wb07 } from "./wb07"
 import { wb08 } from "./wb08"
+import { wb09 } from "./wb09"
 
 export { WorkflowMapError } from "./check"
 
@@ -50,6 +51,7 @@ export const workflowMaps: readonly WorkbookMap[] = [
   wb06,
   wb07,
   wb08,
+  wb09,
 ]
 
 let active: readonly WorkbookMap[] = workflowMaps

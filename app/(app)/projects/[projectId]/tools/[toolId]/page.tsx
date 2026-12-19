@@ -140,6 +140,8 @@ import {
   signatureMissing,
   signatureStart,
 } from "@/server/contract/signature-contract"
+import { QA_CHECKLIST } from "@/lib/qa-checklist"
+import { qaChecklistStart } from "@/server/testing/qa-checklist"
 import { finalContractStart } from "@/server/contract/final-contract"
 import { negotiationNotesStart } from "@/server/contract/negotiation-notes"
 import {
@@ -725,6 +727,17 @@ async function startOf(
 
     case FINAL_CONTRACT: {
       const start = await finalContractStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case QA_CHECKLIST: {
+      const start = await qaChecklistStart(
+        getDatabase(),
+        projectId,
+        writer.name
+      )
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

@@ -697,15 +697,22 @@ describe("checking the map", () => {
   })
 
   it("accepts the real opening rules of WB02 to WB06", () => {
-    // Only the opening rules: WB02's to WB08's tool order, WB02's hard
+    // Only the opening rules: WB02's to WB09's tool order, WB02's hard
     // stop and WB03's cycles name tools this file's short route leaves out,
     // and are checked against the real tools in workbooks/index.test.ts.
     const later = workflowMaps
       .filter((map) => map.workbook !== "wb01")
       .map((map) =>
-        ["wb02", "wb03", "wb04", "wb05", "wb06", "wb07", "wb08"].includes(
-          map.workbook
-        )
+        [
+          "wb02",
+          "wb03",
+          "wb04",
+          "wb05",
+          "wb06",
+          "wb07",
+          "wb08",
+          "wb09",
+        ].includes(map.workbook)
           ? { ...map, tools: [], stops: [], cycles: undefined }
           : map
       )

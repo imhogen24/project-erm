@@ -25,7 +25,7 @@ const shortNames: Record<Workbook, string> = {
   wb06: "Client review",
   wb07: "Procurement",
   wb08: "Fabrication",
-  wb09: "Quality control",
+  wb09: "Quality assurance and testing",
   wb10: "Documentation",
   wb11: "Delivery",
   wb12: "Post-delivery support",

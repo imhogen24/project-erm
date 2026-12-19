@@ -25,6 +25,7 @@ import {
 import {
   seededInvoice,
   seededReceipt,
+  seededRfq,
   projectChangeRequests,
   projectComments,
   projectFiles,
@@ -688,13 +689,14 @@ export async function seed(url: string): Promise<SeedUser[]> {
       }
     }
 
-    // The running invoice and receipt counts go past the seeded invoice and
-    // receipt, so the next one takes the number after it. Done before any
+    // The running invoice, receipt and RFQ counts go past the seeded invoice,
+    // receipt and RFQs, so the next one takes the number after it. Done before any
     // record goes in, so a seed that fails part way never leaves a seeded
     // number the count could give again.
     for (const [name, seeded] of [
       ["invoice", seededInvoice],
       ["receipt", seededReceipt],
+      ["rfq", seededRfq],
     ] as const) {
       await database
         .insert(counters)

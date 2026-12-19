@@ -519,15 +519,23 @@ const columnRequired = {
   // `take` names what to take from the source: "firstName" takes the
   // description of the first picked described option; a `map` takes the
   // value it gives the source's option, such as D6.5.4's Issue Status
-  // starting Closed on a Pass and Pending Fix on a Fail.
+  // starting Closed on a Pass and Pending Fix on a Fail; `picked` takes
+  // the named columns of the other tool's row the source picks, joined with
+  // " - " (those it has), such as D7.3's quantity from the D7.1 part picked.
+  // The page turns `picked` into a `map` read live (pickedMapsOf in
+  // server/records/options-from.ts).
   startsFrom: z
     .strictObject({
       column: fieldKey,
       take: z.union([
         z.literal("firstName"),
         z.strictObject({
-          map: z.record(z.string().min(1), z.string().min(1)),
+          map: z.record(
+            z.string().min(1),
+            z.union([z.string().min(1), z.number()])
+          ),
         }),
+        z.strictObject({ picked: z.array(fieldKey).min(1) }),
       ]),
     })
     .optional(),
@@ -1638,11 +1646,29 @@ const table = z
         })
       }
 
+      const started =
+        "startsFrom" in entry && entry.startsFrom ? entry.startsFrom : undefined
+
+      if (started && started.take !== "firstName" && "picked" in started.take) {
+        const source = value.columns.find((each) => each.key === started.column)
+
+        if (
+          source?.type !== "select" ||
+          !Array.isArray(source.optionsFrom) ||
+          source.multiple
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "startsFrom"],
+            message:
+              "A picked start reads a select column of one pick from other tools' rows",
+          })
+        }
+      }
+
       const mapped =
-        "startsFrom" in entry &&
-        entry.startsFrom &&
-        entry.startsFrom.take !== "firstName"
-          ? { column: entry.startsFrom.column, take: entry.startsFrom.take }
+        started && started.take !== "firstName" && "map" in started.take
+          ? { column: started.column, take: started.take }
           : undefined
 
       if (mapped) {
@@ -1654,7 +1680,7 @@ const table = z
           ([from, to]) =>
             source?.type === "select" &&
             source.options.includes(from) &&
-            (options === undefined || options.includes(to))
+            (options === undefined || options.includes(String(to)))
         )
 
         if (!fits) {
@@ -2312,6 +2338,27 @@ const toolDefinition = z
         fields: z.array(fieldKey).min(1),
       })
       .optional(),
+    // The tool holds many records per project side by side, each raised for
+    // one row of an earlier tool's locked table and with its own workflow,
+    // such as D7.3's RFQs, one per vendor for a D7.2 buying category. Its
+    // page lists them grouped by that row, with a New button (`noun`, such
+    // as "RFQ") that asks which row and starts a record. `field` is the
+    // system-filled text the row is kept in, set when the record is raised
+    // and never changed; `from` is the table and column it is picked from.
+    // The list shows each record's `listed` fields. Each record is a cycle
+    // of the tool, addressed as ?cycle=N (server/records/many.ts).
+    manyRecords: z
+      .strictObject({
+        noun: z.string().min(1),
+        field: fieldKey,
+        from: z.strictObject({
+          tool: z.string().min(1),
+          field: fieldKey,
+          column: fieldKey,
+        }),
+        listed: z.array(fieldKey).min(1),
+      })
+      .optional(),
     // Submitting while the select `field` holds `is` locks the record, then
     // reopens it straight away as the next iteration, empty but for the
     // read-only table `keepsIn`, which gains the locked entry as its first
@@ -2333,7 +2380,10 @@ const toolDefinition = z
     // is submitted, and signing `approves` is the approval, so the tool has
     // no Approve button. With `from`, they are signed while the record is
     // still a draft, once the system fills that field, such as D2.11's
-    // contract once it is sent; nobody approves it.
+    // contract once it is sent; nobody approves it. With `checked`, a
+    // signature on the draft is refused with the errors a submit would give,
+    // so the writer signs, and locks, only a complete record, such as
+    // D7.3's RFQ without a vendor name.
     signInTurn: z
       .union([
         z.strictObject({
@@ -2343,6 +2393,7 @@ const toolDefinition = z
         z.strictObject({
           order: z.array(fieldKey).min(1),
           from: fieldKey,
+          checked: z.literal(true).optional(),
         }),
       ])
       .optional(),
@@ -3091,6 +3142,18 @@ const toolDefinition = z
       }
     }
 
+    const many = value.manyRecords
+
+    if (many) {
+      for (const problem of manyRecordsProblems(value.fields, many)) {
+        context.addIssue({
+          code: "custom",
+          path: ["manyRecords"],
+          message: problem,
+        })
+      }
+    }
+
     const repeat = value.repeatsWhile
 
     if (repeat) {
@@ -3163,6 +3226,26 @@ const toolDefinition = z
   })
 
 type FieldOutput = z.output<typeof field>
+
+// A tool of many records keeps the row each is raised for in a system-filled
+// text of its own, and lists fields it has.
+function manyRecordsProblems(
+  fields: FieldOutput[],
+  many: { field: string; listed: string[] }
+): string[] {
+  const kept = fields.find((entry) => entry.key === many.field)
+
+  return [
+    ...(kept?.type === "text" && kept.systemFilled
+      ? []
+      : [`${many.field} is not a system-filled text field of this tool`]),
+    ...many.listed.flatMap((key) =>
+      fields.some((entry) => entry.key === key)
+        ? []
+        : [`${key} is not a field of this tool`]
+    ),
+  ]
+}
 
 // A tool that repeats locks on submit, on an option of one of its selects,
 // and keeps each entry in a read-only table whose columns are its fields.

@@ -103,6 +103,8 @@ import { revisionLogValues } from "@/server/review/revision-log"
 import { PHASE_CLOSURE } from "@/lib/phase-closure"
 import { BILL_OF_MATERIALS } from "@/lib/bill-of-materials"
 import { PROCUREMENT_LIST } from "@/lib/procurement-list"
+import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
+import { requestForQuotationValues } from "@/server/procurement/request-for-quotation"
 import { procurementListValues } from "@/server/procurement/procurement-list"
 import { billOfMaterialsValues } from "@/server/procurement/bill-of-materials"
 import { phaseClosureValues } from "@/server/review/phase-closure"
@@ -420,6 +422,10 @@ async function workedOut(
 
     case PRESENTATION_NOTES: {
       return presentationNotesValues(payload)
+    }
+
+    case REQUEST_FOR_QUOTATION: {
+      return await requestForQuotationValues(database, record, writer)
     }
 
     case PROCUREMENT_LIST: {

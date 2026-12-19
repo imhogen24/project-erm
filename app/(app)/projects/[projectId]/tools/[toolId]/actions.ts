@@ -74,6 +74,7 @@ import {
   withdrawRecord,
   type ToolRecord,
 } from "@/server/records/records"
+import { raiseRecord } from "@/server/records/many"
 import type { FieldError } from "@/server/records/validate"
 
 const saveInput = z.object({
@@ -949,4 +950,61 @@ export async function readyForMeetingAction(values: {
   return agendaStep((actor) =>
     readyForMeeting(getDatabase(), actor, parsed.data.recordId)
   )
+}
+
+const raiseInput = z.object({
+  projectId: z.uuid(),
+  toolId: z.string().min(1),
+  raisedFor: z.string().min(1),
+})
+
+export type RaiseResult =
+  { status: "raised"; cycle: number } | { status: "error"; message: string }
+
+// Raises a new record of a tool of many records, such as an RFQ for one
+// D7.2 category, and gives the cycle the screen opens it at.
+export async function raiseRecordAction(values: {
+  projectId: string
+  toolId: string
+  raisedFor: string
+}): Promise<RaiseResult> {
+  const input = raiseInput.safeParse(values)
+
+  if (!input.success) {
+    return { status: "error", message: "Choose what to raise it for." }
+  }
+
+  const session = await requireSession()
+
+  ensureToolsRegistered()
+
+  try {
+    const cycle = await raiseRecord(
+      getDatabase(),
+      session.user.id,
+      input.data.projectId,
+      input.data.toolId,
+      input.data.raisedFor
+    )
+
+    revalidatePath("/projects/[projectId]", "page")
+    revalidatePath("/projects/[projectId]/tools/[toolId]", "page")
+
+    return { status: "raised", cycle }
+  } catch (error) {
+    const known = error instanceof Error ? refusal(error) : undefined
+
+    if (known?.status === "invalid") {
+      return {
+        status: "error",
+        message: known.errors.map((each) => each.message).join(" "),
+      }
+    }
+
+    if (known?.status === "error") {
+      return known
+    }
+
+    throw error
+  }
 }

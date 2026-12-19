@@ -62,6 +62,7 @@ import {
   PHASE_CLOSED_PROJECT,
   BOM_SUBMITTED_PROJECT,
   PROCUREMENT_SUBMITTED_PROJECT,
+  RFQS_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -924,6 +925,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D6.9`,
     expect: `On ${REVISION_QA_SUBMITTED_PROJECT}, the LD submitted D6.9 with every check Pass and Yes; the bell says it waits for you. Read it without editing and press Sign on Head of Engineering Signature: Date fills in and D6.9 reads Locked. Or Send back with a reason: it goes back to the LD as a draft. The LE, PM, AE, CR and client read D6.9 without editing and cannot sign; anyone else does not see it. The PDF shows the metadata, the checklist with Pass in green and Fail in red, the 3.0 answer and the HE's signature.`,
+  },
+  {
+    screen: "D7.3 Request for Quotation, as the PO (RDP-295)",
+    loginAs: "PO",
+    path: (id) => `/projects/${id}/tools/D7.3`,
+    expect: `On ${testProjectName("Tier_1", "D7.3")}, D7.2 is locked, so Procurement shows D7.3 open, and it opens on the list of RFQs: none yet, and a New RFQ button. Press it, pick a category from D7.2's four (such as Raw Materials (Steel, Plastics)) and Raise RFQ: the RFQ opens with All RFQs above it. 1.0 shows the category, the next RFQ number (such as IMHO-RFQ26-004), you as Issued By, Target Delivery Location IMHOGEN HQ, Kumasi; 4.0 starts on the sheet's four terms, each editable. In 3.0 pick a D7.1 part, such as RM-001: Main Frame Tubing: its description and specification, Quantity 12 and UOM Meters fill in, and can be changed. Vendor Unit Price, Vendor Total Price and Lead Time stay blank and cannot be typed in. Sign on Procurement Officer Signature with no vendor, dates or item: it is refused and names them. Fill them and Sign: Date Issued and Date fill in, and the RFQ reads Locked; its PDF has the items with the price columns empty for the vendor. Back on All RFQs, raise two more for the same category and one for another: each gets its own number, and the list groups them by category with the number, vendor and status. On ${RFQS_SIGNED_PROJECT}, three locked RFQs for Raw Materials (Steel, Plastics) are listed, one each for Kumasi Steel Works, Tema Metals Ltd and Accra Steel Supply. ${testProjectName("Tier_3", "D7.3")} works the same on Tier 3.`,
+  },
+  {
+    screen: "D7.3 Request for Quotation, as the PM (RDP-295)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D7.3`,
+    expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
   },
   {
     screen: "D7.2 Procurement List & Budget Allocation, as the PO (RDP-294)",

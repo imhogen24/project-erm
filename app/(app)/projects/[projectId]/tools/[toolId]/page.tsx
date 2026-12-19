@@ -12,6 +12,11 @@ import { EmptyState } from "@/components/empty-state"
 import { MeetingChoice } from "@/components/meeting-choice"
 import { MeetingProposalScreen } from "@/components/meeting-proposal-screen"
 import { MobileBar } from "@/components/mobile-bar"
+import { BackLink } from "@/components/back-link"
+import { PageSheet } from "@/components/page-sheet"
+import { RaiseRecord } from "@/components/raise-record"
+import { RecordList } from "@/components/record-list"
+import { recordListOf } from "@/server/records/many"
 import { PdfPreviews } from "@/components/pdf-preview-field"
 import { RecordComments } from "@/components/record-comments"
 import { RecordForm } from "@/components/record-form"
@@ -225,6 +230,7 @@ import {
   conceptGridOptionsOf,
   firstFree,
   liveColumnOptionsOf,
+  pickedMapsOf,
   liveOptionsOf,
   pickPreviewSources,
 } from "@/server/records/options-from"
@@ -317,6 +323,7 @@ import {
   sendNegotiationInviteAction,
   sendKickoffInviteAction,
   retryAcknowledgementAction,
+  raiseRecordAction,
 } from "./actions"
 import { requestChangeAction } from "../../actions"
 
@@ -937,6 +944,65 @@ export default async function Page({
     }
   }
 
+  // A tool of many records, such as D7.3, opens on its list of records,
+  // grouped by what each was raised for, with New to raise another; a
+  // record opens at its cycle.
+  const many = tool.manyRecords
+
+  if (many && (cycle === undefined || !view.record)) {
+    const list = await recordListOf(
+      getDatabase(),
+      session.user.id,
+      projectId,
+      toolId
+    )
+
+    const raisedLabel =
+      tool.fields.find((field) => field.key === many.field)?.label ?? "Row"
+
+    return (
+      <>
+        <MobileBar className="xl:hidden" canInvite={canInvite} />
+        <div className="drafting-grid min-h-svh py-[var(--inset)]">
+          <AppSidebar
+            name={session.user.name}
+            canInvite={canInvite}
+            project={overview ? projectNav(overview) : undefined}
+          />
+          <main className="table-wide table-home">
+            <BackLink
+              href={`/projects/${projectId}`}
+              className="mb-3 border-y bg-background"
+            >
+              {view.project.name}
+            </BackLink>
+            <PageSheet
+              title={`${tool.id} ${tool.name}`}
+              actions={
+                list.raisable && (
+                  <RaiseRecord
+                    projectId={projectId}
+                    toolId={toolId}
+                    noun={list.noun}
+                    label={raisedLabel}
+                    options={list.raisable}
+                    raise={raiseRecordAction}
+                  />
+                )
+              }
+            >
+              <RecordList
+                href={`/projects/${projectId}/tools/${toolId}`}
+                noun={list.noun}
+                groups={list.groups}
+              />
+            </PageSheet>
+          </main>
+        </div>
+      </>
+    )
+  }
+
   // D1.1 marks what the client changed the last time they sent it again,
   // until the next change request is approved. Whoever reached this screen
   // may read D1.1.
@@ -1405,6 +1471,38 @@ export default async function Page({
               columns: field.columns.map((column) =>
                 column.type === "select" && columns.has(column.key)
                   ? { ...column, options: columns.get(column.key)! }
+                  : column
+              ),
+            }
+          : field
+      }),
+    }
+  }
+
+  // A cell that starts from the other tool's row its row picks, such as
+  // D7.3's Quantity from the D7.1 part, gets what each option gives it.
+  const pickedMaps = await pickedMapsOf(getDatabase(), projectId, toolId)
+
+  if (pickedMaps.size > 0) {
+    sheetTool = {
+      ...sheetTool,
+      fields: sheetTool.fields.map((field) => {
+        const maps = pickedMaps.get(field.key)
+
+        return field.type === "table" && maps
+          ? {
+              ...field,
+              columns: field.columns.map((column) =>
+                "startsFrom" in column &&
+                column.startsFrom &&
+                maps.has(column.key)
+                  ? {
+                      ...column,
+                      startsFrom: {
+                        ...column.startsFrom,
+                        take: { map: maps.get(column.key)! },
+                      },
+                    }
                   : column
               ),
             }
@@ -2067,6 +2165,14 @@ export default async function Page({
                     ].map((label) => ({ label, value: "-" })),
             }}
           >
+            {many && (
+              <BackLink
+                href={`/projects/${projectId}/tools/${toolId}`}
+                className="border-y"
+              >
+                {`All ${many.noun}s`}
+              </BackLink>
+            )}
             <CycleList
               toolId={view.toolId}
               href={`/projects/${projectId}/tools/${toolId}`}

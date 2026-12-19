@@ -25,7 +25,11 @@ import {
 } from "@/server/permissions/permissions"
 import { haltedFor } from "@/server/permissions/work-halted"
 import { tools } from "@/server/tools/registry"
-import { repeatsPerCycle, toolStatus } from "@/server/workflow/workflow"
+import {
+  addressedByCycle,
+  repeatsPerCycle,
+  toolStatus,
+} from "@/server/workflow/workflow"
 
 import { cyclesOf, type CycleEntry } from "./cycles"
 import { getRecord } from "./records"
@@ -259,7 +263,7 @@ export async function getRecordScreen(
   const cycles = next ? await cyclesOf(database, projectId, toolId, next) : []
 
   const newest =
-    repeating && cycle !== undefined
+    addressedByCycle(toolId) && cycle !== undefined
       ? await cycleRecordId(database, projectId, toolId, cycle)
       : next?.missing.length === 0
         ? undefined

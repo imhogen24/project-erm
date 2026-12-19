@@ -220,6 +220,11 @@ export async function namedRows(
   return [...new Set(named)]
 }
 
+// A row of another tool's table, as the record holds it.
+type SourceRow = z.output<typeof rows>[number]
+
+type DescribedRow = { id: string; option: string; tool: string; row: SourceRow }
+
 // Each row of several tools' tables, in their order, as an option named by
 // its ID and description, such as "SR-005: The system shall…", with the tool
 // it came from. The ID is the row's `column`, or its number when that column
@@ -229,8 +234,8 @@ export async function describedRows(
   database: Reader,
   projectId: string,
   sources: DescribedSource[]
-): Promise<{ id: string; option: string; tool: string }[]> {
-  const found: { id: string; option: string; tool: string }[] = []
+): Promise<DescribedRow[]> {
+  const found: DescribedRow[] = []
 
   for (const source of sources) {
     const table = tools
@@ -265,12 +270,92 @@ export async function describedRows(
           id,
           option,
           tool: source.tool,
+          row,
         })
       }
     })
   }
 
   return found
+}
+
+const pickedText = z.union([z.string(), z.number().transform(String)]).catch("")
+
+// The value a `picked` start takes from a source row: its one named column
+// as held when that is a number, such as a quantity, or else the named
+// columns it has as text, joined with " - ", such as a part's description
+// and specification.
+export function pickedValue(
+  row: SourceRow,
+  columns: string[]
+): string | number {
+  const number =
+    columns.length === 1 ? z.number().safeParse(row[columns[0]!]) : undefined
+
+  if (number?.success) {
+    return number.data
+  }
+
+  return columns
+    .flatMap((key) => {
+      const text = pickedText.parse(row[key]).trim()
+
+      return text === "" ? [] : [text]
+    })
+    .join(" - ")
+}
+
+type PickedMaps = Map<string, Map<string, Record<string, string | number>>>
+
+// For each table column of the tool that starts from the row another of its
+// columns picks (`startsFrom` with `picked`), what each option gives it,
+// read live, by table and then column key: such as D7.3's Quantity, 12 for
+// the D7.1 part "RM-01: Mild steel tube".
+export async function pickedMapsOf(
+  database: Reader,
+  projectId: string,
+  toolId: string
+): Promise<PickedMaps> {
+  const result: PickedMaps = new Map()
+
+  for (const table of tablesOf(toolId)) {
+    for (const column of table.columns) {
+      const started = "startsFrom" in column ? column.startsFrom : undefined
+
+      if (
+        !started ||
+        started.take === "firstName" ||
+        !("picked" in started.take)
+      ) {
+        continue
+      }
+
+      const take = started.take
+
+      const source = table.columns.find((each) => each.key === started.column)
+
+      if (source?.type !== "select" || !Array.isArray(source.optionsFrom)) {
+        continue
+      }
+
+      const found = await describedRows(database, projectId, source.optionsFrom)
+
+      const map = Object.fromEntries(
+        found.flatMap((each) => {
+          const value = pickedValue(each.row, take.picked)
+
+          return value === "" ? [] : [[each.option, value] as const]
+        })
+      )
+
+      const columns = result.get(table.key) ?? new Map()
+
+      columns.set(column.key, map)
+      result.set(table.key, columns)
+    }
+  }
+
+  return result
 }
 
 function tablesOf(toolId: string): TableField[] {

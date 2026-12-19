@@ -13,6 +13,7 @@ export type Sequence = {
 export const sequences = {
   invoice: { prefix: "IMHO-INV", digits: 3 },
   receipt: { prefix: "IMHO-REC", digits: 3 },
+  rfq: { prefix: "IMHO-RFQ", digits: 3 },
 } satisfies Record<string, Sequence>
 
 export type SequenceName = keyof typeof sequences

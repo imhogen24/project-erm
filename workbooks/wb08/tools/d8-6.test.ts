@@ -9,6 +9,7 @@ import {
 } from "@/db/testing"
 import { qaChecks, supervisorChecks } from "@/lib/completion-notice"
 import { completionValues } from "@/server/fabrication/completion"
+import { addWorkCell, workCellList } from "@/server/fabrication/hub"
 import { listNotifications } from "@/server/notifications/notifications"
 import { can } from "@/server/permissions/permissions"
 import {
@@ -291,6 +292,16 @@ describe("D8.6 Fabrication Completion Notice", () => {
       120
     )
 
+    await database.pool.query(
+      "INSERT INTO person_company_roles (person_id, role) VALUES ($1, 'WS') ON CONFLICT DO NOTHING",
+      [ws]
+    )
+    await addWorkCell(database, ws, {
+      name: "Heavy Welding Bay 1",
+      status: "in_use",
+      projectId,
+    })
+
     const draft = await signedDraft()
     const sent = await submitRecord(database, ws, draft.id)
 
@@ -377,6 +388,15 @@ describe("D8.6 Fabrication Completion Notice", () => {
         })
       )
     }
+
+    // The project leaves fabrication: its machine goes Idle.
+    expect(await workCellList(database)).toEqual([
+      expect.objectContaining({
+        name: "Heavy Welding Bay 1",
+        status: "idle",
+        projectId: null,
+      }),
+    ])
 
     expect(
       (

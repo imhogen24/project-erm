@@ -5,6 +5,7 @@ import Link from "next/link"
 import { CountBadge } from "@/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SignOutButton } from "@/components/sign-out-button"
+import { seesFabrication } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
 import { cn } from "@/lib/utils"
@@ -21,6 +22,24 @@ async function TeamWaiting() {
       one="project needs a team"
       many="projects need a team"
     />
+  )
+}
+
+// Fabrication, for the people whose company roles open the page (D8).
+async function FabricationLink() {
+  const session = await requireSession()
+
+  if (!(await seesFabrication(session.user.id))) {
+    return null
+  }
+
+  return (
+    <Link
+      href="/fabrication"
+      className="text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10"
+    >
+      Fabrication
+    </Link>
   )
 }
 
@@ -50,6 +69,7 @@ export function MobileBar({
         />
       </Link>
       <div className="flex items-center gap-4">
+        <FabricationLink />
         {canInvite && (
           <>
             <Link

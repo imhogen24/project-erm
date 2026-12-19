@@ -1,5 +1,6 @@
 import {
   ArrowLeftIcon,
+  FactoryIcon,
   FolderSimpleIcon,
   UserPlusIcon,
   UsersThreeIcon,
@@ -16,7 +17,7 @@ import { SidebarProjects } from "@/components/sidebar-projects"
 import { SidebarToggle } from "@/components/sidebar-toggle"
 import { UserMenu } from "@/components/user-menu"
 import type { ProjectNav } from "@/lib/project-nav"
-import { isItAdmin } from "@/lib/roles"
+import { isItAdmin, seesFabrication } from "@/lib/roles"
 import { loadSidebarList } from "@/lib/sidebar-list"
 import { cn } from "@/lib/utils"
 import { requireSession } from "@/lib/session"
@@ -30,7 +31,7 @@ type Props = {
   projectActions?: ReactNode
   // Which page the person is on, outside a project, and whether to offer the
   // IT/Admin pages: invite people and assign staff.
-  current?: "projects" | "invites" | "team"
+  current?: "projects" | "invites" | "team" | "fabrication"
   canInvite?: boolean
 }
 
@@ -73,6 +74,7 @@ export async function AppSidebar({
 }: Props) {
   const session = await requireSession()
   const admin = await isItAdmin(session.user.id)
+  const fabrication = await seesFabrication(session.user.id)
   const list = project ? undefined : await loadSidebarList()
   const hasProjects = (list?.rows.length ?? 0) > 0
 
@@ -147,6 +149,15 @@ export async function AppSidebar({
                   >
                     Your projects
                   </NavLink>
+                  {fabrication && (
+                    <NavLink
+                      href="/fabrication"
+                      icon={<FactoryIcon aria-hidden className="nav-icon" />}
+                      active={current === "fabrication"}
+                    >
+                      Fabrication
+                    </NavLink>
+                  )}
                 </div>
                 {canInvite && (
                   <div

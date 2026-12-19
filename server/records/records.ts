@@ -126,6 +126,7 @@ import {
   routingTravelerOnSubmit,
 } from "@/server/fabrication/batch-qc"
 import { completionSignErrors } from "@/server/fabrication/completion"
+import { freeWorkCells } from "@/server/fabrication/hub"
 
 export { ProjectNotActiveError } from "@/server/projects/projects"
 
@@ -753,6 +754,11 @@ async function move(
 
     outbox.push(...(await announceLock(transaction, actor, moved!)))
     outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
+
+    // The project leaves fabrication: its machines go Idle.
+    if (moved!.toolId === COMPLETION_NOTICE) {
+      await freeWorkCells(transaction, actor, moved!.projectId)
+    }
   }
 
   if (submitting) {

@@ -953,6 +953,18 @@ export const previews: Preview[] = [
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
   },
   {
+    screen: "D8 Master Fabrication Database, as the WS (RDP-307)",
+    loginAs: "WS",
+    path: () => "/fabrication",
+    expect: `The sidebar's Work group has Fabrication under Your projects (on a phone, Fabrication in the top bar). It opens "Master fabrication database": Active shop floor builds lists every active project whose D7.7 is locked and D8.6 is not, oldest first, each with its Project ID linking to the project, its name over its client, and the Supervisor on its latest D8.1 (${WORK_ORDER_SUBMITTED_PROJECT} shows Daniel Amoako; one with no D8.1 shows "-"). QC inspections lists the same projects with their locked D8.5 count (${INSPECTIONS_PROJECT} shows 2). Machines and work cells lists Heavy Welding Bay 1 (In Use, ${INSPECTIONS_PROJECT}), CNC Plasma Table (In Use, ${WORK_ORDER_SUBMITTED_PROJECT}) and Press Brake 2 (Idle, None). Rename one and leave the box, or pick a status or project: each saves as you go. Setting Idle clears the project; setting In Use waits for a project, marked to pick. Add machine opens a dialog (Machine / Work Cell, Current Status, Assigned Project); a name already listed, in any case, is refused there. The bin asks "Remove Press Brake 2?" first. When a project's D8.6 locks, its machines go Idle and it leaves both lists.`,
+  },
+  {
+    screen: "D8 Master Fabrication Database, as the PM (RDP-307)",
+    loginAs: "PM",
+    path: () => "/fabrication",
+    expect: `The same three lists, read only: the machines show their status and project as text, with no Add machine and no bin. The PO (po@imhogen.test) and CR (cr@imhogen.test) read it the same way. Anyone else, such as the LE, has no Fabrication link and gets "Page not found" at /fabrication.`,
+  },
+  {
     screen: "D8.6 Fabrication Completion Notice, as the WS (RDP-306)",
     loginAs: "WS",
     path: (id) => `/projects/${id}/tools/D8.6`,

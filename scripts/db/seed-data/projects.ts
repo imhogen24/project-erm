@@ -1529,6 +1529,35 @@ const visualPassed = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with D9.2's Run 1 passed and D9.3's Run 1 measured by the QA
+// Officer: submitted with the hopper width out of tolerance, waiting on the
+// LE, or approved with every line PASS.
+export const AUDIT_SUBMITTED_PROJECT = `${DEV_PROJECT}D9.3 Run 1 Waiting on the LE (Tier 1)`
+
+const auditSubmitted = tier1Stage(
+  AUDIT_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-09T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+export const AUDIT_PASSED_PROJECT = `${DEV_PROJECT}D9.3 Run 1 Passed (Tier 1)`
+
+const auditPassed = tier1Stage(
+  AUDIT_PASSED_PROJECT,
+  "active",
+  "2027-01-10T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1720,6 +1749,8 @@ export const projects: readonly SeedProject[] = [
   qaLocked,
   visualFailed,
   visualPassed,
+  auditSubmitted,
+  auditPassed,
 ]
 
 export function seedProjectNamed(name: string) {

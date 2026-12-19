@@ -38,6 +38,8 @@ import { routingTravelerOnSubmit } from "@/server/fabrication/batch-qc"
 import { COMPLETION_NOTICE } from "@/lib/completion-notice"
 import { completionOnSubmit } from "@/server/fabrication/completion"
 import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
+import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
+import { dimensionalAuditOnSubmit } from "@/server/quality/dimensional-audit"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -75,6 +77,10 @@ export async function submittedValues(
         record.projectId,
         record.payload
       )
+    }
+
+    case DIMENSIONAL_AUDIT: {
+      return dimensionalAuditOnSubmit(record.payload)
     }
 
     case VISUAL_INSPECTION: {

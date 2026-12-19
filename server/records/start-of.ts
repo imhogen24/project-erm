@@ -11,6 +11,8 @@ import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import type { Transaction } from "@/server/audit/audit"
 import { inProcessQcStart } from "@/server/fabrication/in-process-qc"
 import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
+import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
+import { dimensionalAuditStart } from "@/server/quality/dimensional-audit"
 import { visualInspectionStart } from "@/server/quality/visual-inspection"
 import { jobProcessStart } from "@/server/fabrication/job-process"
 import { routingTravelerStart } from "@/server/fabrication/routing-traveler"
@@ -58,6 +60,10 @@ export async function startOf(
 
     case VISUAL_INSPECTION: {
       return visualInspectionStart(database, projectId)
+    }
+
+    case DIMENSIONAL_AUDIT: {
+      return dimensionalAuditStart(database, projectId)
     }
 
     case REQUEST_FOR_QUOTATION: {

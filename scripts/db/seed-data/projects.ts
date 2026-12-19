@@ -1643,6 +1643,63 @@ const reworkApproved = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose three inspections all cleared, D9.2's weld spatter
+// waived by an NCR locked as USE AS-IS, so the QA can issue D9.7, the
+// release certificate; the same with it submitted and waiting on the LE, or
+// signed by the LE and waiting on the HE. And one whose D9.3 run failed with
+// its NCR still open, so the certificate can't be submitted.
+export const RELEASE_READY_PROJECT = `${DEV_PROJECT}D9.7 Certificate Ready to Submit (Tier 1)`
+
+export const RELEASE_OPEN_PROJECT = `${DEV_PROJECT}D9.7 Certificate With D9.3 Open (Tier 1)`
+
+export const RELEASE_SUBMITTED_PROJECT = `${DEV_PROJECT}D9.7 Certificate Waiting on the LE (Tier 1)`
+
+export const RELEASE_LE_SIGNED_PROJECT = `${DEV_PROJECT}D9.7 Certificate Waiting on the HE (Tier 1)`
+
+const releaseReady = tier1Stage(
+  RELEASE_READY_PROJECT,
+  "active",
+  "2027-01-17T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const releaseOpen = tier1Stage(
+  RELEASE_OPEN_PROJECT,
+  "active",
+  "2027-01-18T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const releaseSubmitted = tier1Stage(
+  RELEASE_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-19T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+const releaseLeSigned = tier1Stage(
+  RELEASE_LE_SIGNED_PROJECT,
+  "active",
+  "2027-01-20T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1842,6 +1899,10 @@ export const projects: readonly SeedProject[] = [
   reworkSubmitted,
   reworkTagged,
   reworkApproved,
+  releaseReady,
+  releaseOpen,
+  releaseSubmitted,
+  releaseLeSigned,
 ]
 
 export function seedProjectNamed(name: string) {

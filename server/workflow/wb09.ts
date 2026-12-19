@@ -20,5 +20,6 @@ export const wb09: WorkbookMap = {
     { tool: "D9.4", after: { all: ["D9.3"] } },
     { tool: "D9.5", after: { any: ["D9.2", "D9.3", "D9.4"] } },
     { tool: "D9.6", after: { all: ["D9.5"] } },
+    { tool: "D9.7", after: { all: ["D9.4"] } },
   ],
 }

@@ -237,8 +237,12 @@ describe("a draft", () => {
 
     const view = await screen(lead)
 
-    expect(view.record?.payload.leadSignature).toMatchObject({
+    expect(view.record?.shown.leadSignature).toMatchObject({
       signedBy: "Lea",
+    })
+    // Server code reads the record as stored, with the signer's id.
+    expect(view.record?.payload.leadSignature).toMatchObject({
+      signedBy: lead,
     })
     expect(view.can.sign).toEqual([])
   })

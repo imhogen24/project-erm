@@ -28,7 +28,7 @@ import {
 } from "@/server/permissions/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 import { currentRecordId, cycleRecordId } from "@/server/records/screen"
-import { repeatsPerCycle } from "@/server/workflow/workflow"
+import { addressedByCycle, repeatsPerCycle } from "@/server/workflow/workflow"
 import {
   cellPreviewSource,
   storedPdfName,
@@ -60,7 +60,7 @@ async function shownRecordId(
   toolId: string,
   cycle: number | undefined
 ) {
-  return cycle !== undefined && repeatsPerCycle(toolId)
+  return cycle !== undefined && addressedByCycle(toolId)
     ? await cycleRecordId(database, projectId, toolId, cycle)
     : await currentRecordId(database, projectId, toolId)
 }

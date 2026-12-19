@@ -252,7 +252,10 @@ export function TableEditor({
 
           const oldText = z.string().safeParse(row[key])
           const newText = z.string().safeParse(value)
-          const currentText = z.string().safeParse(row[column.key])
+
+          const currentValue = z
+            .union([z.string(), z.number()])
+            .safeParse(row[column.key])
 
           const oldDerived = startedValue(
             column.startsFrom,
@@ -266,10 +269,12 @@ export function TableEditor({
             options
           )
 
-          const current = currentText.success ? currentText.data : ""
+          // A number the start gives, such as D7.3's Quantity, is held as
+          // the form holds a typed number: as its text.
+          const current = currentValue.success ? String(currentValue.data) : ""
 
-          if (current === "" || current === oldDerived) {
-            next[column.key] = newDerived
+          if (current === "" || current === String(oldDerived)) {
+            next[column.key] = String(newDerived)
           }
         }
 

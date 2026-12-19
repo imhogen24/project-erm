@@ -86,6 +86,18 @@ export function repeatsPerCycle(toolId: string): boolean {
   )
 }
 
+// Whether the tool holds many records per project side by side, each
+// addressed by its cycle, such as D7.3's RFQs (`manyRecords`).
+export function hasManyRecords(toolId: string): boolean {
+  return tools.getTool(toolId)?.manyRecords !== undefined
+}
+
+// Whether a record of the tool is addressed by its cycle, as ?cycle=N: a
+// tool run once per cycle, or one of many records.
+export function addressedByCycle(toolId: string): boolean {
+  return repeatsPerCycle(toolId) || hasManyRecords(toolId)
+}
+
 // What each cycle of the tool is called before a pick names it, such as
 // "Round" for WB06's review rounds; "Cycle" by default.
 export function cycleWordOf(toolId: string): string {
@@ -430,10 +442,13 @@ class Route {
     const map = this.maps.find((entry) => entry.workbook === tool.workbook)
     const rule = map?.tools.find((entry) => entry.tool === toolId)
     const repeating = rule?.repeats === true
+    // A tool of many records, such as D7.3, starts a record in any cycle
+    // its rule holds for; nothing ties one cycle to the one before.
+    const many = tool.manyRecords !== undefined
 
     let at = cycle ?? 1
 
-    if (cycle === undefined && repeating) {
+    if (cycle === undefined && (repeating || many)) {
       while (this.started(toolId, at)) {
         at++
       }
@@ -473,7 +488,7 @@ class Route {
       missing.push(`${toolId} has no rule in the ${map.workbook} map`)
     }
 
-    if (!repeating && at !== 1) {
+    if (!repeating && !many && at !== 1) {
       missing.push(`${toolId} does not repeat, so it only has cycle 1`)
     }
 
@@ -495,7 +510,7 @@ class Route {
 
     if (!again && this.started(toolId, at)) {
       missing.push(
-        repeating
+        repeating || many
           ? `${toolId} already has a record in cycle ${at}`
           : `${toolId} already has a record`
       )

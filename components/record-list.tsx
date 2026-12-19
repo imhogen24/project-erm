@@ -1,0 +1,90 @@
+import Link from "next/link"
+
+import { EmptyState } from "@/components/empty-state"
+import {
+  DataCell,
+  DataRow,
+  DataTable,
+  TableBox,
+} from "@/components/sheet-table"
+import { StateBadge } from "@/components/state-badge"
+import { Button } from "@/components/ui/button"
+import { widthsOf } from "@/lib/column-widths"
+import type { RecordGroup } from "@/lib/record-list"
+
+// The records of a tool of many records, such as D7.3's RFQs, one box per
+// row of the earlier tool they were raised for (a D7.2 category), each
+// record a row with its listed values, its state and Open.
+export function RecordList({
+  href,
+  noun,
+  groups,
+}: {
+  // The tool's address; a record opens at ?cycle=N.
+  href: string
+  noun: string
+  groups: RecordGroup[]
+}) {
+  if (groups.length === 0) {
+    return (
+      <EmptyState
+        drawing="gear"
+        title={`No ${noun}s yet`}
+        description={`Press New ${noun} to raise the first one.`}
+      />
+    )
+  }
+
+  const labels = groups[0]!.records[0]!.values.map((each) => each.label)
+
+  const widths = widthsOf([
+    ...labels.map(() => "text" as const),
+    "short",
+    "short",
+  ])
+
+  return (
+    <div className="@container flex flex-col gap-6">
+      {groups.map((group) => (
+        <TableBox key={group.raisedFor} title={group.raisedFor}>
+          <DataTable
+            label={`${noun}s for ${group.raisedFor}`}
+            columns={[...labels, "Status", "Record"]}
+            widths={widths}
+          >
+            {group.records.map((record) => (
+              <DataRow key={record.cycle}>
+                {record.values.map((each) => (
+                  <DataCell key={each.label} label={each.label}>
+                    <span className="text-base [overflow-wrap:anywhere]">
+                      {each.value || "-"}
+                    </span>
+                  </DataCell>
+                ))}
+                <DataCell label="Status">
+                  <span>
+                    <StateBadge state={record.state} />
+                  </span>
+                </DataCell>
+                <DataCell label="Record">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-9 w-fit px-3 text-sm"
+                  >
+                    <Link href={`${href}?cycle=${record.cycle}`}>
+                      Open
+                      <span className="sr-only">
+                        {` ${record.values[0]?.value || `${noun} ${record.cycle}`}`}
+                      </span>
+                    </Link>
+                  </Button>
+                </DataCell>
+              </DataRow>
+            ))}
+          </DataTable>
+        </TableBox>
+      ))}
+    </div>
+  )
+}

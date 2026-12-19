@@ -78,6 +78,7 @@ import { columnsWrittenBy, withWrittenColumns } from "./column-writers"
 import { tellPicked } from "./picked"
 import { decisionValues, heldDecision, withoutDecision } from "./decision"
 import { heldIssued, issuedValues } from "./issued"
+import { heldRaised, raisedValues } from "./raised"
 import { datedKeys, datedOnSave } from "./dated-on-save"
 import { figuresOnLock } from "./figures-on-lock"
 import { announceWorkResumed } from "./work-resumed"
@@ -162,6 +163,9 @@ type NewRecord = {
   // The app job opening a tool only it opens, such as D3.11. Only the
   // system actor's create counts as one.
   byJob?: true
+  // The earlier tool's row a record of a tool of many records is raised
+  // for, such as D7.3's D7.2 category (server/records/raised.ts).
+  raisedFor?: string
 }
 
 // `expectedUpdatedAt` is the `updatedAt` of the record the screen opened, or
@@ -281,6 +285,13 @@ export async function createRecordIn(
     input.byJob === true && actor === systemActor
   )
 
+  const raised = await raisedValues(
+    transaction,
+    input.projectId,
+    input.toolId,
+    input.raisedFor
+  )
+
   // A number the record is given, such as D3.4's invoice number, is taken
   // here, so a record that cannot be created never uses one up.
   const [record] = await transaction
@@ -291,6 +302,7 @@ export async function createRecordIn(
       cycle,
       payload: {
         ...payload,
+        ...raised,
         ...(await issuedValues(transaction, input.toolId)),
       },
     })
@@ -876,6 +888,7 @@ async function writeDraft(
     ),
     ...heldDecision(current.toolId, current.payload),
     ...heldIssued(current.toolId, current.payload),
+    ...heldRaised(current.toolId, current.payload),
   }
 
   for (const key of datedKeys(current.toolId)) {
@@ -1466,6 +1479,12 @@ export async function signField(
 
     if (inTurn) {
       assertTurn(current, fieldKey, actor)
+
+      // A draft signed in turn with `checked` must be what a submit would
+      // take, such as D7.3's RFQ with its vendor, dates and an item.
+      if (turns && "from" in turns && turns.checked) {
+        await assertSubmittable(transaction, current)
+      }
 
       // The approver's own answers must be given before they approve.
       const unanswered =

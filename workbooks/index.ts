@@ -106,6 +106,7 @@ import { d610 } from "./wb06/tools/d6-10"
 import { d611 } from "./wb06/tools/d6-11"
 import { d71 } from "./wb07/tools/d7-1"
 import { d72 } from "./wb07/tools/d7-2"
+import { d73 } from "./wb07/tools/d7-3"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -213,6 +214,7 @@ export const allTools = [
   d611,
   d71,
   d72,
+  d73,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

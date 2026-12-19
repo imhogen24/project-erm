@@ -1221,6 +1221,21 @@ const procurementSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose PO raised three RFQs at D7.3 for D7.2's raw
+// materials, one per steel supplier, and signed each, which locked them.
+export const RFQS_SIGNED_PROJECT = `${DEV_PROJECT}D7.3 RFQs Signed (Tier 1)`
+
+const rfqsSigned = tier1Stage(
+  RFQS_SIGNED_PROJECT,
+  "active",
+  "2026-12-21T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1393,6 +1408,7 @@ export const projects: readonly SeedProject[] = [
   phaseClosed,
   bomSubmitted,
   procurementSubmitted,
+  rfqsSigned,
 ]
 
 export function seedProjectNamed(name: string) {

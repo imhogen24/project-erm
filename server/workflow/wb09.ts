@@ -4,9 +4,15 @@ import type { WorkbookMap } from "./map"
 // Fabrication Completion Notice, locks. D9.1, the QA Officer's testing
 // checklist, opens with it; a Fail row or a No keeps it from locking, so
 // the tools after it stay closed. D9.2, the visual inspection, opens once
-// D9.1 locks, with Run 1 the app starts (its `manyRecords.runs`).
+// D9.1 locks, with Run 1 the app starts (its `manyRecords.runs`); D9.3,
+// the dimensional audit, once D9.2's first run locks, passed or failed,
+// as the audits carry on while any rework is done.
 export const wb09: WorkbookMap = {
   workbook: "wb09",
   opens: { after: { all: ["D8.6"] } },
-  tools: [{ tool: "D9.1" }, { tool: "D9.2", after: { all: ["D9.1"] } }],
+  tools: [
+    { tool: "D9.1" },
+    { tool: "D9.2", after: { all: ["D9.1"] } },
+    { tool: "D9.3", after: { all: ["D9.2"] } },
+  ],
 }

@@ -482,7 +482,8 @@ const columnRequired = {
   // column, the end minus the start, such as P2.2's Duration (Days). Or
   // the row's `difference` column less its `less` column, a system text
   // column empty unless both read as numbers, a trailing % allowed, such as
-  // P2.2's Variance (lib/computed-columns.ts). Or `joined`, a system text
+  // P2.2's Variance, `signed` to show a + before a rise, such as D9.3's
+  // "+1.5" (lib/computed-columns.ts). Or `joined`, a system text
   // column built from its parts in order: a `column` of the row, a `field`
   // of the tool outside the table, or `text` between them, such as D6.5.1's
   // file name "MSL-FB-100-A00 Base Frame". It stays empty while any
@@ -496,7 +497,11 @@ const columnRequired = {
       z.strictObject({ times: fieldKey, by: fieldKey }),
       z.strictObject({ weekdaysFrom: fieldKey, to: fieldKey }),
       z.strictObject({ daysFrom: fieldKey, to: fieldKey }),
-      z.strictObject({ difference: fieldKey, less: fieldKey }),
+      z.strictObject({
+        difference: fieldKey,
+        less: fieldKey,
+        signed: z.literal(true).optional(),
+      }),
       z.strictObject({
         joined: z
           .array(

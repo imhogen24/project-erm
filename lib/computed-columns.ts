@@ -134,11 +134,12 @@ const typedNumber = z
   .catch(null)
 
 // One typed number less another, such as "90 %" for "100%" less "10%", to
-// two places, with a % when either has one. Empty unless both read as
-// numbers.
+// two places, with a % when either has one, and a + before a rise when
+// `signed`, such as "+1.5". Empty unless both read as numbers.
 export function differenceText(
   of: JsonValue | undefined,
-  less: JsonValue | undefined
+  less: JsonValue | undefined,
+  signed = false
 ): string {
   const left = typedNumber.parse(of)
   const right = typedNumber.parse(less)
@@ -149,7 +150,9 @@ export function differenceText(
 
   const difference = Math.round((left.number - right.number) * 100) / 100
 
-  return left.percent || right.percent ? `${difference} %` : String(difference)
+  const shown = signed && difference > 0 ? `+${difference}` : String(difference)
+
+  return left.percent || right.percent ? `${shown} %` : shown
 }
 
 // A number of days as the sheet writes it, such as "15 Days" or "1 Day".
@@ -235,7 +238,13 @@ type Rule =
     }
   | { key: string; kind: "weekdays"; weekdaysFrom: string; to: string }
   | { key: string; kind: "days"; daysFrom: string; to: string }
-  | { key: string; kind: "difference"; difference: string; less: string }
+  | {
+      key: string
+      kind: "difference"
+      difference: string
+      less: string
+      signed?: true
+    }
   | {
       key: string
       kind: "amount"
@@ -358,7 +367,11 @@ export function computedCells(
         }
 
         if (column.kind === "difference") {
-          const text = differenceText(row[column.difference], row[column.less])
+          const text = differenceText(
+            row[column.difference],
+            row[column.less],
+            column.signed
+          )
 
           next[column.key] = as === "stored" && text === "" ? null : text
 

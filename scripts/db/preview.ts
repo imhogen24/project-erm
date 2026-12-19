@@ -81,6 +81,8 @@ import {
   QA_LOCKED_PROJECT,
   VISUAL_FAILED_PROJECT,
   VISUAL_PASSED_PROJECT,
+  AUDIT_SUBMITTED_PROJECT,
+  AUDIT_PASSED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -955,6 +957,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D9.3 Dimensional Audit Report, as the QA (RDP-310)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D9.3`,
+    expect: `On ${testProjectName("Tier_1", "D9.3")}, D9.2's Run 1 is locked and D9.3 opens on its list of runs: Run 1, started by the app, with no New button. Open it: 1.0 starts on you as QA Officer, with the drawing package's PDF and the measurement tools to type. Add lines to 2.0: as Nominal and Actual are filled, Variance shows their difference with its sign, such as +1.5. 3.0 refuses Yes while a line is FAIL; the NCR numbers stay empty until NCRs are raised. Sign and Submit sends the run to the Lead Engineer. ${AUDIT_PASSED_PROJECT} has Run 1 approved and listed as Passed. ${testProjectName("Tier_3", "D9.3")} works the same on Tier 3.`,
+  },
+  {
+    screen: "D9.3 Dimensional Audit Report, as the LE (RDP-310)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D9.3?cycle=1`,
+    expect: `On ${AUDIT_SUBMITTED_PROJECT}, Run 1 is submitted by the QA Officer with the Hopper Mouth Width at +2.5, FAIL, and 3.0 No. Sign as Lead Engineer Approval to lock it, and the runs list shows it as Failed; or send it back with a comment, which returns it to the QA. The PM, IO, WS, T and CR read D9.3.`,
   },
   {
     screen: "D9.2 Visual Inspection Log, as the QA (RDP-309)",

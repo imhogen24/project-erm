@@ -16,22 +16,58 @@ function columnSource(column: TableField["columns"][number]): Source | null {
     : null
 }
 
+// Where a select field, outside any table, takes its names from a column of
+// one of the record's tables, such as D7.4's Selected Vendor from 2.0.
+function fieldSource(field: Field): Source | null {
+  return field.type === "select" && field.optionsFromPeople?.from === "column"
+    ? field.optionsFromPeople
+    : null
+}
+
 // The fields whose cells such selects list, so the form follows them as
 // they are typed.
 export function peopleColumnSources(fields: readonly Field[]): string[] {
   return [
     ...new Set(
-      fields.flatMap((field) =>
-        field.type === "table"
-          ? field.columns.flatMap((column) => {
-              const source = columnSource(column)
+      fields.flatMap((field) => {
+        if (field.type !== "table") {
+          const source = fieldSource(field)
 
-              return source ? [source.field] : []
-            })
-          : []
-      )
+          return source ? [source.field] : []
+        }
+
+        return field.columns.flatMap((column) => {
+          const source = columnSource(column)
+
+          return source ? [source.field] : []
+        })
+      })
     ),
   ]
+}
+
+// A select field of a "column" source listing the names `values` hold there
+// now, before its own options, such as D7.4's vendors. Any other field as
+// it is.
+export function withNamesHeld<Value>(
+  field: Field,
+  values: Readonly<Record<string, Value>>
+): Field {
+  const source = fieldSource(field)
+
+  if (!source || field.type !== "select") {
+    return field
+  }
+
+  const names = namesIn(values, source)
+
+  return {
+    ...field,
+    options: [
+      ...names.filter((each) => !field.options.includes(each)),
+      ...field.options,
+    ],
+  }
 }
 
 // The names `column` of the `field` table holds, in order, each once.

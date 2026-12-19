@@ -372,7 +372,13 @@ const pdfPreview = z.object({
   ...cellBase,
   type: z.literal("pdfPreview"),
   source: z.union([
-    z.strictObject({ tool: z.string().min(1) }),
+    // `cycle` names one record of a tool of many records, such as the D7.3
+    // RFQ a D7.4 vendor row came from. The app sets it; a definition never
+    // does.
+    z.strictObject({
+      tool: z.string().min(1),
+      cycle: z.number().int().min(1).optional(),
+    }),
     z.strictObject({ file: storedPdfName, title: z.string().min(1) }),
     // A PDF uploaded to a file field of the project's record of another
     // tool, such as D2.12's executed contract.
@@ -1071,12 +1077,20 @@ const table = z
     // person adds and removes, such as D4.7's attendees beyond D4.3's
     // roster. Such a row holds no key, and the person types its system
     // columns too; it is stored as it is.
+    // With `records`, the rows are the records of a tool of many records
+    // (`manyRecords`), one per locked record raised for the same row as
+    // this record, the row kept in `field` of both, in the order they were
+    // raised, such as D7.4's vendors, one per locked D7.3 RFQ of the
+    // category. Each system cell takes the record's field of the same key,
+    // and a pdfPreview column shows that record's PDF
+    // (server/records/record-rows.ts).
     rowsFrom: z
       .strictObject({
         tool: z.string().min(1).optional(),
         field: fieldKey,
         keyedBy: fieldKey,
         addRows: z.boolean().optional(),
+        records: z.literal(true).optional(),
       })
       .optional(),
     // Read only, as `readOnly`, while the record's select `field` holds
@@ -2347,6 +2361,10 @@ const toolDefinition = z
     // and never changed; `from` is the table and column it is picked from.
     // The list shows each record's `listed` fields. Each record is a cycle
     // of the tool, addressed as ?cycle=N (server/records/many.ts).
+    // With `onePerRow`, a row takes one record at most, such as D7.4's one
+    // comparison per category. With `needsLocked`, a row can be picked only
+    // once that other tool of many records has a locked record raised for
+    // it, such as a category with a locked D7.3 RFQ (server/records/raised.ts).
     manyRecords: z
       .strictObject({
         noun: z.string().min(1),
@@ -2357,6 +2375,8 @@ const toolDefinition = z
           column: fieldKey,
         }),
         listed: z.array(fieldKey).min(1),
+        onePerRow: z.literal(true).optional(),
+        needsLocked: z.string().min(1).optional(),
       })
       .optional(),
     // Submitting while the select `field` holds `is` locks the record, then
@@ -2743,6 +2763,17 @@ const toolDefinition = z
           path: ["fields", fieldIndex, "rowsFrom", "addRows"],
           message:
             "Only rows read from another tool are followed by added ones",
+        })
+      }
+
+      // Rows read from another tool's records match them on a field this
+      // record keeps too, such as D7.4's category.
+      if (own?.records && (!own.tool || !source || source.type === "table")) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", fieldIndex, "rowsFrom", "records"],
+          message:
+            "Rows read from another tool's records match them on a field of this tool",
         })
       }
 

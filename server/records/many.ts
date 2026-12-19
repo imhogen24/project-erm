@@ -10,12 +10,15 @@ import {
   roleAllows,
   rolesOn,
 } from "@/server/permissions/permissions"
+import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import { requestForQuotationStart } from "@/server/procurement/request-for-quotation"
+import { vendorSelectionStart } from "@/server/procurement/vendor-selection"
 import { tools } from "@/server/tools/registry"
 import { toolStatus } from "@/server/workflow/workflow"
 
-import { createRecord } from "./records"
+import { namedRows } from "./options-from"
 import { raisedOptions } from "./raised"
+import { createRecord } from "./records"
 
 export type RecordList = {
   noun: string
@@ -27,9 +30,22 @@ export type RecordList = {
 const shown = z.union([z.string(), z.number()]).catch("")
 
 // What a new record of the tool starts on besides the row it is raised for,
-// such as D7.3's delivery location and standard terms.
-function startOf(toolId: string): JsonObject {
-  return toolId === REQUEST_FOR_QUOTATION ? requestForQuotationStart() : {}
+// such as D7.3's delivery location and standard terms, or D7.4's target
+// item, the category.
+function startOf(toolId: string, raisedFor: string): JsonObject {
+  switch (toolId) {
+    case REQUEST_FOR_QUOTATION: {
+      return requestForQuotationStart()
+    }
+
+    case VENDOR_SELECTION: {
+      return vendorSelectionStart(raisedFor)
+    }
+
+    default: {
+      return {}
+    }
+  }
 }
 
 // The project's records of a tool of many records, grouped by the row each
@@ -51,7 +67,7 @@ export async function recordListOf(
 
   await assertCan(database, actor, projectId, toolId, "read")
 
-  const [records, options, held, status] = await Promise.all([
+  const [records, rows, options, held, status] = await Promise.all([
     database
       .select({
         cycle: toolRecords.cycle,
@@ -67,6 +83,7 @@ export async function recordListOf(
         )
       )
       .orderBy(asc(toolRecords.cycle)),
+    namedRows(database, projectId, many.from),
     raisedOptions(database, projectId, toolId),
     rolesOn(database, actor, projectId),
     toolStatus(database, projectId, toolId),
@@ -77,9 +94,7 @@ export async function recordListOf(
 
   // Each record under the row it was raised for, in the earlier tool's
   // order, then a row no longer there; the query read them void-free.
-  const byRow = new Map<string, ListedRecord[]>(
-    options.map((option) => [option, []])
-  )
+  const byRow = new Map<string, ListedRecord[]>(rows.map((row) => [row, []]))
 
   for (const record of records) {
     const raisedFor = String(shown.parse(record.payload[many.field]))
@@ -123,7 +138,7 @@ export async function raiseRecord(
   const record = await createRecord(database, actor, {
     projectId,
     toolId,
-    payload: startOf(toolId),
+    payload: startOf(toolId, raisedFor),
     raisedFor,
   })
 

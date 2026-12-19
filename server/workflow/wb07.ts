@@ -6,7 +6,8 @@ import type { WorkbookMap } from "./map"
 // track never has, so `any` holds on each track by its own tool. D7.1, the
 // AE's bill of materials, opens with the workbook; D7.2, the PO's buying
 // plan, once D7.1 locks; D7.3, the PO's requests for quotation, once D7.2
-// locks, after which the PO raises as many as needed (its `manyRecords`).
+// locks, after which the PO raises as many as needed (its `manyRecords`);
+// D7.4, the PO's vendor comparisons, once any RFQ locks, one per category.
 export const wb07: WorkbookMap = {
   workbook: "wb07",
   opens: { after: { any: ["D6.11", "T3.D4.8a"] } },
@@ -14,5 +15,6 @@ export const wb07: WorkbookMap = {
     { tool: "D7.1" },
     { tool: "D7.2", after: { all: ["D7.1"] } },
     { tool: "D7.3", after: { all: ["D7.2"] } },
+    { tool: "D7.4", after: { all: ["D7.3"] } },
   ],
 }

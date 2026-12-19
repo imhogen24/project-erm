@@ -71,6 +71,7 @@ import { hasLiveValues, liveValues } from "@/lib/live-values"
 import {
   peopleColumnSources,
   withColumnPeople,
+  withNamesHeld,
   stalePicks,
 } from "@/lib/people-columns"
 import { fieldFills, fillFields, type Fills } from "@/lib/placeholders"
@@ -1003,7 +1004,7 @@ export function ToolForm({
         render={({ field: control }) => (
           <Field data-invalid={Boolean(message)}>
             <FieldControl
-              cell={field}
+              cell={withNamesHeld(field, values)}
               id={field.key}
               value={
                 readOnlyTypes.includes(field.type)

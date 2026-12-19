@@ -104,6 +104,8 @@ import { PHASE_CLOSURE } from "@/lib/phase-closure"
 import { BILL_OF_MATERIALS } from "@/lib/bill-of-materials"
 import { PROCUREMENT_LIST } from "@/lib/procurement-list"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
+import { VENDOR_SELECTION } from "@/lib/vendor-selection"
+import { vendorSelectionValues } from "@/server/procurement/vendor-selection"
 import { requestForQuotationValues } from "@/server/procurement/request-for-quotation"
 import { procurementListValues } from "@/server/procurement/procurement-list"
 import { billOfMaterialsValues } from "@/server/procurement/bill-of-materials"
@@ -422,6 +424,10 @@ async function workedOut(
 
     case PRESENTATION_NOTES: {
       return presentationNotesValues(payload)
+    }
+
+    case VENDOR_SELECTION: {
+      return await vendorSelectionValues(database, projectId, record, writer)
     }
 
     case REQUEST_FOR_QUOTATION: {

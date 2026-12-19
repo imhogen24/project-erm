@@ -2,23 +2,20 @@ import { and, asc, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
 import type { Database } from "@/db"
-import { toolRecords, type JsonObject } from "@/db/schema"
+import { toolRecords } from "@/db/schema"
 import type { ListedRecord, RecordGroup } from "@/lib/record-list"
-import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
 import {
   assertCan,
   roleAllows,
   rolesOn,
 } from "@/server/permissions/permissions"
-import { VENDOR_SELECTION } from "@/lib/vendor-selection"
-import { requestForQuotationStart } from "@/server/procurement/request-for-quotation"
-import { vendorSelectionStart } from "@/server/procurement/vendor-selection"
 import { tools } from "@/server/tools/registry"
 import { toolStatus } from "@/server/workflow/workflow"
 
 import { namedRows } from "./options-from"
 import { raisedOptions } from "./raised"
 import { createRecord } from "./records"
+import { startOf } from "./start-of"
 
 export type RecordList = {
   noun: string
@@ -28,25 +25,6 @@ export type RecordList = {
 }
 
 const shown = z.union([z.string(), z.number()]).catch("")
-
-// What a new record of the tool starts on besides the row it is raised for,
-// such as D7.3's delivery location and standard terms, or D7.4's target
-// item, the category.
-function startOf(toolId: string, raisedFor: string): JsonObject {
-  switch (toolId) {
-    case REQUEST_FOR_QUOTATION: {
-      return requestForQuotationStart()
-    }
-
-    case VENDOR_SELECTION: {
-      return vendorSelectionStart(raisedFor)
-    }
-
-    default: {
-      return {}
-    }
-  }
-}
 
 // The project's records of a tool of many records, grouped by the row each
 // was raised for: the earlier tool's rows first, in their order, then any
@@ -117,7 +95,9 @@ export async function recordListOf(
     listed.length > 0 ? [{ raisedFor, records: listed }] : []
   )
 
+  // A record the app starts on another's lock is never raised by hand.
   const mayRaise =
+    !many.startsOnLock &&
     roleAllows(held, toolId, "write") &&
     status.missing.length === 0 &&
     options.length > 0
@@ -127,7 +107,9 @@ export async function recordListOf(
 
 // Raises a new record of a tool of many records for one of the earlier
 // tool's rows, such as an RFQ for a D7.2 category, in the next free cycle,
-// with its start and its number. Returns the cycle that addresses it.
+// with its start and its number. Returns the cycle that addresses it. A
+// tool whose records the app starts on another's lock (`startsOnLock`),
+// such as D7.5, is refused by createRecord.
 export async function raiseRecord(
   database: Database,
   actor: string,
@@ -138,7 +120,7 @@ export async function raiseRecord(
   const record = await createRecord(database, actor, {
     projectId,
     toolId,
-    payload: startOf(toolId, raisedFor),
+    payload: await startOf(database, projectId, toolId, raisedFor),
     raisedFor,
   })
 

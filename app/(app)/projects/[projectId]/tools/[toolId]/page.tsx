@@ -996,6 +996,7 @@ export default async function Page({
                 href={`/projects/${projectId}/tools/${toolId}`}
                 noun={list.noun}
                 groups={list.groups}
+                startedBy={many.startsOnLock ? many.needsLocked : undefined}
               />
             </PageSheet>
           </main>

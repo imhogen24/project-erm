@@ -3,12 +3,14 @@ import { BANK_STATEMENT_LOG, bankLogCells } from "@/lib/bank-statement-log"
 import { COST_ESTIMATION, costCells } from "@/lib/cost-estimation"
 import { DRAFT_INVOICE, invoiceCells } from "@/lib/draft-invoice"
 import { T3_QUOTE, quoteCells } from "@/lib/project-brief"
+import { PURCHASE_ORDER, orderCells } from "@/lib/purchase-order"
 
 export function hasLiveValues(toolId: string) {
   return (
     toolId === COST_ESTIMATION ||
     toolId === T3_QUOTE ||
     toolId === DRAFT_INVOICE ||
+    toolId === PURCHASE_ORDER ||
     toolId === BANK_STATEMENT_LOG
   )
 }
@@ -35,6 +37,10 @@ export function liveValues(
 
     case BANK_STATEMENT_LOG: {
       return bankLogCells(values)
+    }
+
+    case PURCHASE_ORDER: {
+      return orderCells(values)
     }
 
     default: {

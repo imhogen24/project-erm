@@ -19,18 +19,26 @@ export function RecordList({
   href,
   noun,
   groups,
+  startedBy,
 }: {
   // The tool's address; a record opens at ?cycle=N.
   href: string
   noun: string
   groups: RecordGroup[]
+  // The tool whose lock starts each record, such as D7.4 for D7.5's
+  // orders, which nobody raises by hand.
+  startedBy?: string
 }) {
   if (groups.length === 0) {
     return (
       <EmptyState
         drawing="gear"
         title={`No ${noun}s yet`}
-        description={`Press New ${noun} to raise the first one.`}
+        description={
+          startedBy
+            ? `Each ${noun} starts on its own when a ${startedBy} record locks.`
+            : `Press New ${noun} to raise the first one.`
+        }
       />
     )
   }

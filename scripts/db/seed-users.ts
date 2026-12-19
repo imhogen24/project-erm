@@ -26,6 +26,7 @@ import {
   seededInvoice,
   seededReceipt,
   seededRfq,
+  seededPo,
   projectChangeRequests,
   projectComments,
   projectFiles,
@@ -313,6 +314,7 @@ async function addRecords(
           const submitted = new Date(started.getTime() + 3 * HOUR)
           const approved = new Date(submitted.getTime() + 5 * HOUR)
           const done = record.state === "locked"
+          const approvedOn = done || record.state === "approved"
 
           return {
             projectId,
@@ -321,18 +323,18 @@ async function addRecords(
             state: record.state,
             payload: withTeamIds(record.payload, holders),
             createdAt: started,
-            updatedAt: done ? approved : submitted,
+            updatedAt: approvedOn ? approved : submitted,
             submittedBy:
               record.state === "draft"
                 ? null
                 : (holderOf(team, writerOf(record.toolId)) ??
                   holderOf(team, "OM")),
             submittedAt: record.state === "draft" ? null : submitted,
-            approvedBy: done
+            approvedBy: approvedOn
               ? (holderOf(team, approverOf(record.toolId)) ??
                 holderOf(team, "PM"))
               : null,
-            approvedAt: done ? approved : null,
+            approvedAt: approvedOn ? approved : null,
             lockedAt: done ? approved : null,
           }
         })
@@ -689,14 +691,15 @@ export async function seed(url: string): Promise<SeedUser[]> {
       }
     }
 
-    // The running invoice, receipt and RFQ counts go past the seeded invoice,
-    // receipt and RFQs, so the next one takes the number after it. Done before any
+    // The running invoice, receipt, RFQ and order counts go past the seeded
+    // invoice, receipt, RFQs and orders, so the next one takes the number after it. Done before any
     // record goes in, so a seed that fails part way never leaves a seeded
     // number the count could give again.
     for (const [name, seeded] of [
       ["invoice", seededInvoice],
       ["receipt", seededReceipt],
       ["rfq", seededRfq],
+      ["po", seededPo],
     ] as const) {
       await database
         .insert(counters)

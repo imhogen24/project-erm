@@ -64,6 +64,8 @@ import {
   PROCUREMENT_SUBMITTED_PROJECT,
   RFQS_SIGNED_PROJECT,
   VENDOR_SELECTION_SUBMITTED_PROJECT,
+  PURCHASE_ORDER_SUBMITTED_PROJECT,
+  PURCHASE_ORDER_SIGNED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -938,6 +940,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D7.5 Approved Purchase Order, as the PO (RDP-297)",
+    loginAs: "PO",
+    path: (id) => `/projects/${id}/tools/D7.5`,
+    expect: `On ${testProjectName("Tier_1", "D7.5")}, D7.4 is locked with Tema Metals Ltd picked, so D7.5 opens on the list of orders with one Draft under Raw Materials (Steel, Plastics): IMHO-PO26-001 to Tema Metals Ltd, and no New order button; the app started it when D7.4 locked. Open it: 1.0 shows the PO Number, you as Issued By, Tema Metals Ltd as Vendor Name and IMHOGEN HQ, Kumasi as Delivery Address; 2.0 starts on the RFQ's two items (2.1 Main Frame Tubing, RM-001, 12 Meters; 2.2 Hopper Sheet, RM-002, 2 Sheets) with Unit Price empty; Approved quote (D7.4) reads GHS 16,200.00; 3.0's Approved Payment Terms read 30 days after delivery. Type unit prices of 1,000 and 2,500: each Total Price, the Subtotal and the Grand Total add up as you type, Over the approved quote by turns red with GHS 800.00, and Submit is refused. Price them at 950 and 2,100 with a VAT/Tax of 600 and an Expected Delivery Date: Grand Total reads GHS 16,200.00 and Submit sends it to the FO. On ${PURCHASE_ORDER_SIGNED_PROJECT}, the FO has signed: Date Issued is filled in, download the PDF, then sign Has the PO been emailed to the vendor as a locked PDF?: Dispatch Time fills in and the order reads Locked. ${testProjectName("Tier_3", "D7.5")} works the same on Tier 3.`,
+  },
+  {
+    screen: "D7.5 Approved Purchase Order, as the FO (RDP-297)",
+    loginAs: "FO",
+    path: (id) => `/projects/${id}/tools/D7.5`,
+    expect: `On ${PURCHASE_ORDER_SUBMITTED_PROJECT}, D7.5 lists IMHO-PO26-001 to Tema Metals Ltd, Submitted, with a Grand Total of GHS 16,200.00. Open it: the priced lines, Subtotal GHS 15,600.00, VAT/Tax 600, Grand Total GHS 16,200.00 against the GHS 16,200.00 approved quote, all read only. Signing Finance Signature is refused until you answer Has Finance approved the release of funds for this PO? Yes; then it signs, Date Issued fills in and the order waits for the PO to send it. Or send it back to the PO with a reason. The PM, HE and CR read it without editing; the LE, AE and everyone else do not see D7.5.`,
   },
   {
     screen: "D7.4 Vendor Selection Matrix, as the PO (RDP-296)",

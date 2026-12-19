@@ -23,6 +23,8 @@ import { PHASE_CLOSURE } from "@/lib/phase-closure"
 import { PROCUREMENT_LIST } from "@/lib/procurement-list"
 import { procurementListOnSubmit } from "@/server/procurement/procurement-list"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
+import { PURCHASE_ORDER } from "@/lib/purchase-order"
+import { purchaseOrderOnSubmit } from "@/server/procurement/purchase-order"
 import { vendorSelectionOnSubmit } from "@/server/procurement/vendor-selection"
 import { phaseClosureOnSubmit } from "@/server/review/phase-closure"
 
@@ -63,6 +65,14 @@ export async function submittedValues(
 
     case VENDOR_SELECTION: {
       return vendorSelectionOnSubmit(
+        transaction,
+        record.projectId,
+        record.payload
+      )
+    }
+
+    case PURCHASE_ORDER: {
+      return purchaseOrderOnSubmit(
         transaction,
         record.projectId,
         record.payload

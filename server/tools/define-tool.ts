@@ -2365,6 +2365,11 @@ const toolDefinition = z
     // comparison per category. With `needsLocked`, a row can be picked only
     // once that other tool of many records has a locked record raised for
     // it, such as a category with a locked D7.3 RFQ (server/records/raised.ts).
+    // With `startsOnLock`, nobody raises one: the app starts it, for the
+    // same row, when a record of `needsLocked` locks, such as D7.5's order
+    // when its category's D7.4 comparison locks, so the page has no New
+    // (server/records/started-on-lock.ts). It needs `needsLocked` and
+    // `onePerRow`, so one lock starts one record.
     manyRecords: z
       .strictObject({
         noun: z.string().min(1),
@@ -2377,7 +2382,18 @@ const toolDefinition = z
         listed: z.array(fieldKey).min(1),
         onePerRow: z.literal(true).optional(),
         needsLocked: z.string().min(1).optional(),
+        startsOnLock: z.literal(true).optional(),
       })
+      .refine(
+        (value) =>
+          !value.startsOnLock ||
+          (value.needsLocked !== undefined && value.onePerRow === true),
+        {
+          message:
+            "A record started on another's lock needs needsLocked and onePerRow",
+          path: ["startsOnLock"],
+        }
+      )
       .optional(),
     // Submitting while the select `field` holds `is` locks the record, then
     // reopens it straight away as the next iteration, empty but for the

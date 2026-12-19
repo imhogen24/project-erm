@@ -46,6 +46,8 @@ import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkProblems } from "@/server/quality/rework"
 import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releaseOnSubmit } from "@/server/quality/release"
+import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
+import { deliveryProblems } from "@/server/quality/delivery"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -91,6 +93,10 @@ export async function submittedValues(
 
     case REWORK_ORDER: {
       return { values: {}, errors: reworkProblems(record.payload) }
+    }
+
+    case DELIVERY_AUTHORIZATION: {
+      return { values: {}, errors: deliveryProblems(record.payload) }
     }
 
     case RELEASE_CERTIFICATE: {

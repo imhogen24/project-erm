@@ -1700,6 +1700,21 @@ const releaseLeSigned = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same, with D9.7 locked and D9.8 submitted by the QA, waiting on the PM
+// to sign the unit out for delivery.
+export const DELIVERY_SUBMITTED_PROJECT = `${DEV_PROJECT}D9.8 Delivery Waiting on the PM (Tier 1)`
+
+const deliverySubmitted = tier1Stage(
+  DELIVERY_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-21T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1903,6 +1918,7 @@ export const projects: readonly SeedProject[] = [
   releaseOpen,
   releaseSubmitted,
   releaseLeSigned,
+  deliverySubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

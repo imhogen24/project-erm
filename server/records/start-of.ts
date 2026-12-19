@@ -2,12 +2,14 @@ import type { JsonObject } from "@/db/schema"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
+import { IN_PROCESS_QC } from "@/lib/in-process-qc"
 import { JOB_PROCESS } from "@/lib/job-process"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
 import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import type { Transaction } from "@/server/audit/audit"
+import { inProcessQcStart } from "@/server/fabrication/in-process-qc"
 import { jobProcessStart } from "@/server/fabrication/job-process"
 import { routingTravelerStart } from "@/server/fabrication/routing-traveler"
 import { safetyBriefingStart } from "@/server/fabrication/safety-briefing"
@@ -46,6 +48,10 @@ export async function startOf(
 
     case ROUTING_TRAVELER: {
       return routingTravelerStart(writer)
+    }
+
+    case IN_PROCESS_QC: {
+      return inProcessQcStart()
     }
 
     case REQUEST_FOR_QUOTATION: {

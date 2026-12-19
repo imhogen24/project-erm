@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
 import { serialOf } from "@/lib/fixed-rows"
+import { IN_PROCESS_QC, qcProblems } from "@/lib/in-process-qc"
 import {
   INCOMING_INSPECTION,
   inspectionProblems,
@@ -107,9 +108,22 @@ const answered = z.union([
 ])
 
 // What a tool's own review rules ask of the approver beyond its fields,
-// such as D7.6's inspection of each item received. None for most tools.
+// such as D7.6's inspection of each item received, or D8.5's batch never
+// cleared with a point failed. None for most tools.
 function toolReviewProblems(toolId: string, payload: JsonObject): FieldError[] {
-  return toolId === INCOMING_INSPECTION ? inspectionProblems(payload) : []
+  switch (toolId) {
+    case INCOMING_INSPECTION: {
+      return inspectionProblems(payload)
+    }
+
+    case IN_PROCESS_QC: {
+      return qcProblems({ ...payload, ...ownRows(toolId, payload) })
+    }
+
+    default: {
+      return []
+    }
+  }
 }
 
 // What stops the approver signing: an approver's field left unanswered, such

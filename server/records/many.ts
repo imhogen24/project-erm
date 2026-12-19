@@ -108,7 +108,9 @@ export async function recordListOf(
 
   // Records raised for a picked day, such as D8.2's shifts, sit in one
   // list, the newest day first; those raised for a typed name, such as
-  // D8.4's batches, in one list too, in the order they were started.
+  // D8.4's batches, in one list too, in the order they were started; and
+  // those raised for another tool's record, such as D8.5's inspections,
+  // in one list, the newest first.
   const ordered =
     many.picked === "date"
       ? records.toSorted((first, second) =>
@@ -116,16 +118,19 @@ export async function recordListOf(
             String(shown.parse(first.payload[many.field]))
           )
         )
-      : records
+      : many.of
+        ? records.toReversed()
+        : records
 
   // Each record under the row it was raised for, in the earlier tool's
   // order, then a row no longer there; the query read them void-free.
   const byRow = new Map<string, ListedRecord[]>(rows.map((row) => [row, []]))
 
   for (const record of ordered) {
-    const raisedFor = many.picked
-      ? ""
-      : String(shown.parse(record.payload[many.field]))
+    const raisedFor =
+      many.picked || many.of
+        ? ""
+        : String(shown.parse(record.payload[many.field]))
 
     const inGroup = byRow.get(raisedFor) ?? []
 

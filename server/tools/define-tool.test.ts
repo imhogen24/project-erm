@@ -1845,6 +1845,101 @@ describe("defineTool, rows each signed by the person they name", () => {
   })
 })
 
+describe("defineTool, an inspection of another tool's record", () => {
+  const inspection = {
+    id: "D8.5",
+    name: "In-Process QC Log",
+    workbook: "wb08",
+    fields: [
+      {
+        key: "batchName",
+        label: "Batch",
+        type: "text" as const,
+        systemFilled: true,
+      },
+      {
+        key: "cleared",
+        label: "Cleared?",
+        type: "select" as const,
+        options: ["Yes", "No"],
+      },
+      {
+        key: "points",
+        label: "Points",
+        type: "table" as const,
+        columns: [
+          { key: "parameter", label: "Parameter", type: "text" as const },
+          { key: "measured", label: "Measured", type: "text" as const },
+        ],
+      },
+    ],
+  }
+
+  it("is raised for any of another tool's records, by hand", () => {
+    expect(
+      defineTool({
+        ...inspection,
+        manyRecords: {
+          noun: "Inspection",
+          field: "batchName",
+          of: "D8.4",
+          listed: ["batchName"],
+        },
+      }).manyRecords
+    ).toMatchObject({ of: "D8.4" })
+    expect(() =>
+      defineTool({
+        ...inspection,
+        manyRecords: {
+          noun: "Inspection",
+          field: "batchName",
+          of: "D8.4",
+          picked: "text",
+          listed: ["batchName"],
+        },
+      })
+    ).toThrow("one of them")
+    expect(() =>
+      defineTool({
+        ...inspection,
+        manyRecords: {
+          noun: "Inspection",
+          field: "batchName",
+          of: "D8.4",
+          onePerRow: true,
+          listed: ["batchName"],
+        },
+      })
+    ).toThrow("is raised by hand")
+  })
+
+  it("announces each answer on lock", () => {
+    const defined = defineTool({
+      ...inspection,
+      announcesOnLock: [
+        {
+          notifies: ["WS"],
+          message: "[batchName] cleared",
+          when: { field: "cleared", is: "Yes" },
+        },
+        {
+          notifies: ["WS", "LE"],
+          message: "[batchName] held",
+          when: { field: "cleared", is: "No" },
+        },
+      ],
+    })
+
+    expect([defined.announcesOnLock].flat()).toHaveLength(2)
+    expect(() =>
+      defineTool({
+        ...inspection,
+        announcesOnLock: [{ notifies: ["WS"], message: "[gauge] read" }],
+      })
+    ).toThrow("[gauge] is not a field of this tool")
+  })
+})
+
 describe("defineTool, a record raised for a typed name", () => {
   const batch = {
     id: "D8.4",

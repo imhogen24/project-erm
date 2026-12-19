@@ -92,8 +92,9 @@ export async function recordRows(
 
 // Each PDF preview field of a tool of many records that shows another tool
 // of many records kept by the same field, such as D7.6's order: that
-// tool's locked record raised for the same row, such as the category's
-// D7.5 order. `values` are the record's values as shown.
+// tool's latest locked record raised for the same row, such as the
+// category's D7.5 order, or the D8.5 inspection that last decided a D8.4
+// batch. `values` are the record's values as shown.
 async function sameRowPreviews(
   database: Reader,
   projectId: string,
@@ -132,7 +133,7 @@ async function sameRowPreviews(
         )
         .orderBy(asc(toolRecords.cycle))
 
-      const record = records.find(
+      const record = records.findLast(
         (each) => shown.parse(each.payload[by]) === raisedFor
       )
 

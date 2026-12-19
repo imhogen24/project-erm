@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm"
+import { and, asc, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
@@ -35,6 +35,7 @@ async function rowsRaised(
         locked ? eq(toolRecords.state, "locked") : ne(toolRecords.state, "void")
       )
     )
+    .orderBy(asc(toolRecords.cycle))
 
   return new Set(records.map((record) => raisedFor.parse(record.payload[key])))
 }
@@ -54,6 +55,12 @@ export async function raisedOptions(
 
   if (!many) {
     return []
+  }
+
+  // Any record of the other tool, such as each of D8.4's batches for a
+  // D8.5 inspection, in the order they were started.
+  if (many.of) {
+    return [...(await rowsRaised(database, projectId, many.of, false))]
   }
 
   if (!many.from) {
@@ -212,7 +219,9 @@ export async function raisedValues(
     throw new ValidationError([
       {
         field: many.field,
-        message: `Choose one of the ${many.from?.tool} rows for the new ${many.noun}`,
+        message: many.of
+          ? `Choose one of the ${many.of} records for the new ${many.noun}`
+          : `Choose one of the ${many.from?.tool} rows for the new ${many.noun}`,
       },
     ])
   }

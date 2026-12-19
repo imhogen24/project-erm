@@ -74,6 +74,7 @@ import {
   WORK_ORDER_SUBMITTED_PROJECT,
   BATCH_HELD_PROJECT,
   TRAVELER_SUBMITTED_PROJECT,
+  INSPECTIONS_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -948,6 +949,19 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D8.5 In-Process QC Log, as the WS (RDP-305)",
+    loginAs: "WS",
+    path: (id) => `/projects/${id}/tools/D8.5`,
+    expect: `On ${testProjectName("Tier_1", "D8.5")}, the Main Chassis Frame has a D8.4 traveler, so D8.5 opens on its list of inspections, empty for now, with New Inspection. New Inspection lists the project's D8.4 batches; pick Main Chassis Frame and Raise Inspection: it opens with today as Inspection Date and 2.0's four starting points. Name the QA Officer (Mavis Hammond), give each point its Tolerance / Spec in "2.0 Critical inspection points: to check" and add rows if needed; "2.0 Critical inspection points: QA inspection" below follows those rows and is greyed, as are 3.0 and 4.0. Submit for approval. On ${INSPECTIONS_PROJECT}, the list shows three inspections of the Main Chassis Frame, newest first: one Submitted, one locked with Result Cleared, one locked with Result Held. ${testProjectName("Tier_3", "D8.5")} works the same on Tier 3. The PM, LE, IO and CR read D8.5; everyone else does not see it.`,
+  },
+  {
+    screen:
+      "D8.5 In-Process QC Log, the QA Officer inspecting a batch (RDP-305)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D8.5?cycle=3`,
+    expect: `On ${INSPECTIONS_PROJECT}, the bell holds "D8.5 is waiting for your approval". The third inspection of the Main Chassis Frame is Submitted with the four points and their tolerances greyed. In "2.0 Critical inspection points: QA inspection", one row per point, write each Actual Measured Value, pick a Status (FAIL and REWORK rows read red) and a QA Note on any row not PASS; no row can be added or removed. Answer 3.0 and 4.0 and Sign: answering 4.0 Yes with a FAIL row, or with a REWORK row and no rework described in 3.0, is refused under 4.0. Signing locks it: Yes tells the Workshop Supervisor the batch is cleared; No tells the Workshop Supervisor and the Lead Engineer it is held. Inspections 1 (Held) and 2 (Cleared) show the sheet's example answers, signed by Mavis Hammond.`,
   },
   {
     screen: "D8.4 Fabrication Routing Traveler, as the WS (RDP-304)",

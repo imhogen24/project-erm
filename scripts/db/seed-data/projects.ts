@@ -1410,6 +1410,23 @@ const travelerSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same project with D8.5 inspections of the Main Chassis Frame: the
+// first locked and held, a weld marked REWORK; a second locked and
+// cleared after the rework; and a third submitted by the Workshop
+// Supervisor, waiting for the QA Officer.
+export const INSPECTIONS_PROJECT = `${DEV_PROJECT}D8.5 Inspections (Tier 1)`
+
+const inspections = tier1Stage(
+  INSPECTIONS_PROJECT,
+  "active",
+  "2027-01-02T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1594,6 +1611,7 @@ export const projects: readonly SeedProject[] = [
   workOrderSubmitted,
   batchHeld,
   travelerSubmitted,
+  inspections,
 ]
 
 export function seedProjectNamed(name: string) {

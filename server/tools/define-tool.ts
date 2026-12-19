@@ -2505,6 +2505,10 @@ const toolDefinition = z
               .min(1),
           })
           .optional(),
+        // The records are raised by the app alone, each keyed by its
+        // issued number in `field`, such as a D9.5 NCR for each failed
+        // line of a locked inspection run (server/quality/ncrs.ts).
+        byApp: z.literal(true).optional(),
         listed: z.array(fieldKey).min(1),
         onePerRow: z.literal(true).optional(),
         needsLocked: z.string().min(1).optional(),
@@ -2532,25 +2536,25 @@ const toolDefinition = z
       })
       .refine(
         (value) =>
-          [value.from, value.picked, value.of, value.runs].filter(
+          [value.from, value.picked, value.of, value.runs, value.byApp].filter(
             (each) => each !== undefined
           ).length === 1,
         {
           message:
-            "A record is raised for a row of another tool (from), a picked day or name (picked), another tool's record (of), or is a run (runs), one of them",
+            "A record is raised for a row of another tool (from), a picked day or name (picked), another tool's record (of), is a run (runs), or is raised by the app (byApp), one of them",
           path: ["from"],
         }
       )
       .refine(
         (value) =>
-          !value.runs ||
+          (!value.runs && !value.byApp) ||
           (!value.onePerRow &&
             !value.startsOnLock &&
             !value.repeatsOnLock &&
             !value.needsLocked),
         {
           message:
-            "Runs start when the tool opens and after rework, on nothing else",
+            "Runs and records the app raises start as the app says, on nothing else",
           path: ["runs"],
         }
       )
@@ -2735,6 +2739,9 @@ const toolDefinition = z
           field: fieldKey,
           column: fieldKey.optional(),
           is: z.string().min(1),
+          // Only while another select holds an option, such as D9.5's
+          // routing Yes for each fix the LE decides.
+          when: submitWhenAnswer.optional(),
           message: z.string().min(1),
         })
       )

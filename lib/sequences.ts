@@ -15,6 +15,8 @@ export const sequences = {
   receipt: { prefix: "IMHO-REC", digits: 3 },
   rfq: { prefix: "IMHO-RFQ", digits: 3 },
   po: { prefix: "IMHO-PO", digits: 3 },
+  // A D9.5 NCR, such as IMHO-NCR-26-012.
+  ncr: { prefix: "IMHO-NCR-", digits: 3 },
 } satisfies Record<string, Sequence>
 
 export type SequenceName = keyof typeof sequences

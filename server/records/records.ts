@@ -38,6 +38,7 @@ import {
   notifyLockAnnounced,
   notifyRowSignaturesNeeded,
   notifySentBack,
+  notifyRaised,
   notifySignatureNeeded,
   notifySubmitAnnounced,
   notifyToolsOpened,
@@ -128,6 +129,8 @@ import {
 } from "@/server/fabrication/batch-qc"
 import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
+import { NCR } from "@/lib/ncr"
+import { ncrStarts } from "@/server/quality/ncrs"
 import { latestRun, nextRunStart } from "@/server/quality/runs"
 
 export { ProjectNotActiveError } from "@/server/projects/projects"
@@ -199,6 +202,9 @@ type NewRecord = {
   // The earlier tool's row a record of a tool of many records is raised
   // for, such as D7.3's D7.2 category (server/records/raised.ts).
   raisedFor?: string
+  // What the system fills on a record the app raises, such as the
+  // inspection line a D9.5 NCR came from. Only the system actor's count.
+  systemValues?: JsonObject
 }
 
 // `expectedUpdatedAt` is the `updatedAt` of the record the screen opened, or
@@ -321,6 +327,13 @@ export async function createRecordIn(
     )
   }
 
+  // Nor is a record the app alone raises, such as a D9.5 NCR.
+  if (many?.byApp && actor !== systemActor) {
+    throw new ToolNotAvailableError(
+      `${input.toolId} records are raised by the app`
+    )
+  }
+
   // A new record is a draft, so required fields are not checked yet.
   const payload = assertValid(input.toolId, input.payload ?? {}, {
     forSubmit: false,
@@ -358,6 +371,7 @@ export async function createRecordIn(
       cycle,
       payload: {
         ...payload,
+        ...(actor === systemActor ? input.systemValues : undefined),
         ...raised,
         ...(await issuedValues(transaction, input.toolId)),
       },
@@ -774,6 +788,7 @@ async function move(
         openAfter
       ))
     )
+    await raiseNcrs(transaction, moved!)
 
     outbox.push(...(await announceLock(transaction, actor, moved!)))
     outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
@@ -889,6 +904,30 @@ async function startRunsOnOpen(
   }
 
   return outbox
+}
+
+// One D9.5 NCR for each failed line of an inspection run as it locks, each
+// numbered and filled from its line, and the QA Officer told of each.
+async function raiseNcrs(transaction: Transaction, run: ToolRecord) {
+  if (!tools.getTool(run.toolId)?.manyRecords?.runs) {
+    return
+  }
+
+  for (const start of await ncrStarts(transaction, run)) {
+    const ncr = await createRecordIn(transaction, systemActor, {
+      projectId: run.projectId,
+      toolId: NCR,
+      payload: start.payload,
+      systemValues: start.systemValues,
+    })
+
+    await notifyRaised(
+      transaction,
+      systemActor,
+      ncr,
+      `${String(ncr.payload.ncrNumber)} raised from ${String(start.systemValues.failedRef)}: describe the defect and submit it`
+    )
+  }
 }
 
 // Starts the next run of an inspection, such as D9.2's Run 2 once a rework

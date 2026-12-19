@@ -118,6 +118,8 @@ import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
 import { dimensionalAuditValues } from "@/server/quality/dimensional-audit"
 import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
 import { loadFunctionTestValues } from "@/server/quality/load-function-test"
+import { NCR } from "@/lib/ncr"
+import { ncrValues, raisedNcrNumbers } from "@/server/quality/ncrs"
 import { visualInspectionValues } from "@/server/quality/visual-inspection"
 import { JOB_PROCESS } from "@/lib/job-process"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
@@ -501,11 +503,18 @@ async function workedOut(
     }
 
     case DIMENSIONAL_AUDIT: {
-      return dimensionalAuditValues(payload)
+      return {
+        ...dimensionalAuditValues(payload),
+        ...(await raisedNcrNumbers(database, projectId, toolId, cycle)),
+      }
     }
 
     case LOAD_FUNCTION_TEST: {
       return loadFunctionTestValues(payload)
+    }
+
+    case NCR: {
+      return await ncrValues(database, projectId, payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

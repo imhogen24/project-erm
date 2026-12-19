@@ -1272,6 +1272,15 @@
   display: none;
 }
 
+/* Unanswered, it shows nothing, as an empty text field does: never
+   "Choose an option". */
+.page-sheet
+  [data-final="true"]
+  .select-trigger:disabled[data-placeholder]
+  > [data-slot="select-value"] {
+  visibility: hidden;
+}
+
 /* A date that can no longer be changed reads as the date, with no box, icon
    or "Pick a date". */
 .page-sheet [data-final="true"] .date-trigger:disabled {

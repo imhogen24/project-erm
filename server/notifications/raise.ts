@@ -590,6 +590,34 @@ async function announce(
   }))
 }
 
+// A record the app raised for someone to complete, such as each D9.5 NCR a
+// failed inspection run raises, told in the app to the roles that write
+// the tool.
+export async function notifyRaised(
+  transaction: Transaction,
+  actor: string,
+  record: RecordRef,
+  message: string
+): Promise<void> {
+  const writers = await holdersOf(
+    transaction,
+    record.projectId,
+    writingRoles(record.toolId).filter((role) => role !== "Client")
+  )
+
+  const name = await projectName(transaction, record.projectId)
+
+  await notify(transaction, {
+    personIds: others(actor, writers),
+    kind: "tool_open",
+    title: `${record.toolId} was raised`,
+    text: `${toolName(record.toolId)} on ${name}: ${message}`,
+    projectId: record.projectId,
+    recordId: record.id,
+    path: toolPath(record.projectId, record.toolId),
+  })
+}
+
 // Where a comment sits on its tool's page.
 function commentPath(record: RecordRef, commentId: string): string {
   return `${toolPath(record.projectId, record.toolId)}#comment-${commentId}`

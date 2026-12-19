@@ -13,6 +13,7 @@ import {
 import { differenceText } from "@/lib/computed-columns"
 import { FAIL as AUDIT_FAIL, PASS as AUDIT_PASS } from "@/lib/dimensional-audit"
 import { FAIL as LOAD_FAIL, PASS as LOAD_PASS } from "@/lib/load-function-test"
+import { MAJOR, REWORK as NCR_REWORK } from "@/lib/ncr"
 import {
   FAIL as VISUAL_FAIL,
   NOT_APPLICABLE,
@@ -249,6 +250,8 @@ import {
   AUDIT_SUBMITTED_PROJECT,
   AUDIT_PASSED_PROJECT,
   LOAD_FAILED_PROJECT,
+  NCR_SUBMITTED_PROJECT,
+  NCR_DECIDED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -3019,6 +3022,7 @@ const lateDesignProjects = [
     "D9.2",
     "D9.3",
     "D9.4",
+    "D9.5",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -3070,6 +3074,8 @@ const lateDesignProjects = [
   AUDIT_SUBMITTED_PROJECT,
   AUDIT_PASSED_PROJECT,
   LOAD_FAILED_PROJECT,
+  NCR_SUBMITTED_PROJECT,
+  NCR_DECIDED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -5768,6 +5774,82 @@ function loadRun(cycle: number, state: "draft" | "locked"): SeedRecord {
   }
 }
 
+// The running count the seeded NCRs' numbers take, kept past them as the
+// orders' is, so the next NCR raised takes the number after.
+export const seededNcr = { period: "26", value: 1 }
+
+// D9.5's NCR, as the app raised it from the failed line of a locked run:
+// D9.2's weld spatter, or D9.4's base frame bending past its maximum.
+// Submitted, the QA gave it MAJOR with the red tag on; locked, the LE gave
+// the root cause, decided REWORK routed to a D9.6 and signed.
+function ncr(
+  from: "D9.2" | "D9.4",
+  state: "draft" | "submitted" | "locked"
+): SeedRecord {
+  const line =
+    from === "D9.2"
+      ? {
+          day: 184,
+          dateRaised: "2027-07-03",
+          phase: "D9.2 Visual Inspection Log",
+          failedRef: "D9.2 · Run 1 · Item 2.2",
+          item: "Weld Spatter & Slag Removal",
+          description:
+            "Defect at Underside of the hopper weld seam; severity Med; corrective action: Chip and grind the spatter smooth",
+        }
+      : {
+          day: 186,
+          dateRaised: "2027-07-05",
+          phase: "D9.4 Load & Function Test Report",
+          failedRef: "D9.4 · Run 1 · Item 3.1",
+          item: "Main Base Frame",
+          description:
+            "Deflected 0.8 mm under 500 kg static load, 0.5 mm allowed",
+        }
+
+  const { day, ...raised } = line
+
+  const started: JsonObject = {
+    ...raised,
+    ncrNumber: formatNumber(sequences.ncr, seededNcr.period, 1),
+    raisedBy: "Mavis Hammond",
+    failedTool: from,
+    failedCycle: 1,
+    failedLine: from === "D9.2" ? `2|${raised.item}` : `3|${raised.item}`,
+  }
+
+  if (state === "draft") {
+    return { toolId: "D9.5", cycle: 1, state, day, payload: started }
+  }
+
+  const submitted: JsonObject = {
+    ...started,
+    severity: MAJOR,
+    redTag: "Yes",
+  }
+
+  return {
+    toolId: "D9.5",
+    cycle: 1,
+    state,
+    day,
+    payload:
+      state === "submitted"
+        ? submitted
+        : {
+            ...submitted,
+            rootCause:
+              "The base frame's cross member was cut from 2 mm tube, not the 3 mm the drawing gives",
+            decision: NCR_REWORK,
+            routed: "Yes",
+            leSignature: {
+              signedBy: "role:LE",
+              signedAt: "2027-07-06T10:00:00.000Z",
+            },
+          },
+  }
+}
+
 // The same record for the next day's shift, 22 Jun 2027, as its second.
 function nextShift(record: SeedRecord): SeedRecord {
   return {
@@ -6117,7 +6199,9 @@ function designLocked(name: string) {
     name === VISUAL_PASSED_PROJECT ||
     name === AUDIT_SUBMITTED_PROJECT ||
     name === AUDIT_PASSED_PROJECT ||
-    name === LOAD_FAILED_PROJECT
+    name === LOAD_FAILED_PROJECT ||
+    name === NCR_SUBMITTED_PROJECT ||
+    name === NCR_DECIDED_PROJECT
   ) {
     return designStages.length
   }
@@ -6182,6 +6266,7 @@ function designLocked(name: string) {
     "D9.2",
     "D9.3",
     "D9.4",
+    "D9.5",
   ]
 
   const at = tested.findIndex(
@@ -6965,6 +7050,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -6983,6 +7069,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7109,6 +7197,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7127,6 +7216,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7194,6 +7285,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7212,6 +7304,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7277,6 +7371,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7295,6 +7390,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7358,6 +7455,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7376,6 +7474,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7437,6 +7537,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7455,6 +7556,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7523,6 +7626,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7541,6 +7645,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7598,6 +7704,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7616,6 +7723,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7671,6 +7780,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7689,6 +7799,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7742,6 +7854,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7760,6 +7873,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7811,6 +7926,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7829,6 +7945,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7878,6 +7996,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7896,6 +8015,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7952,6 +8073,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -7970,6 +8092,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8015,6 +8139,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8033,6 +8158,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8075,6 +8202,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8093,6 +8221,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8158,6 +8288,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8176,6 +8307,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8232,6 +8365,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8250,6 +8384,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8285,6 +8421,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8303,6 +8440,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8345,6 +8484,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8363,6 +8503,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8403,6 +8545,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8421,6 +8564,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8450,6 +8595,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D9.2"),
         testProjectName("Tier_1", "D9.3"),
         testProjectName("Tier_1", "D9.4"),
+        testProjectName("Tier_1", "D9.5"),
         INSPECTION_SUBMITTED_PROJECT,
         INSPECTION_FOLLOW_UP_PROJECT,
         LEDGER_SUBMITTED_PROJECT,
@@ -8468,6 +8614,8 @@ function teamRecords(name: string): SeedRecord[] {
         AUDIT_SUBMITTED_PROJECT,
         AUDIT_PASSED_PROJECT,
         LOAD_FAILED_PROJECT,
+        NCR_SUBMITTED_PROJECT,
+        NCR_DECIDED_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -8703,6 +8851,25 @@ function teamRecords(name: string): SeedRecord[] {
             loadRun(1, "draft"),
           ]
         : []),
+      // D9.4's Run 1 locked with the base frame failing, so the app raised
+      // its NCR.
+      ...(name === testProjectName("Tier_1", "D9.5")
+        ? [
+            comparison("locked"),
+            purchaseOrder("locked"),
+            delivery("locked"),
+            ...ordersDeliveredInFull(),
+            inventoryLedger("locked"),
+            routingTraveler("locked"),
+            inspection(1, "cleared"),
+            lockedNotice(),
+            qaChecklist("locked"),
+            visualRun(1, "locked"),
+            auditRun(1, "locked"),
+            loadRun(1, "locked"),
+            ncr("D9.4", "draft"),
+          ]
+        : []),
       // Fabrication closed, D8.6 locked: D9.1 drafted by the QA Officer
       // with the calipers failing, or signed and locked.
       ...(name === QA_PREP_PROJECT ||
@@ -8711,7 +8878,9 @@ function teamRecords(name: string): SeedRecord[] {
       name === VISUAL_PASSED_PROJECT ||
       name === AUDIT_SUBMITTED_PROJECT ||
       name === AUDIT_PASSED_PROJECT ||
-      name === LOAD_FAILED_PROJECT
+      name === LOAD_FAILED_PROJECT ||
+      name === NCR_SUBMITTED_PROJECT ||
+      name === NCR_DECIDED_PROJECT
         ? [
             comparison("locked"),
             purchaseOrder("locked"),
@@ -8726,23 +8895,37 @@ function teamRecords(name: string): SeedRecord[] {
             qaChecklist(name === QA_PREP_PROJECT ? "draft" : "locked"),
             ...(name === QA_LOCKED_PROJECT ? [visualRun(1, "draft")] : []),
             ...(name === VISUAL_FAILED_PROJECT
-              ? [visualRun(1, "locked", "Med")]
+              ? [visualRun(1, "locked", "Med"), ncr("D9.2", "draft")]
               : []),
             ...(name === VISUAL_PASSED_PROJECT ||
             name === AUDIT_SUBMITTED_PROJECT ||
             name === AUDIT_PASSED_PROJECT ||
-            name === LOAD_FAILED_PROJECT
+            name === LOAD_FAILED_PROJECT ||
+            name === NCR_SUBMITTED_PROJECT ||
+            name === NCR_DECIDED_PROJECT
               ? [visualRun(1, "locked")]
               : []),
             ...(name === VISUAL_PASSED_PROJECT ? [auditRun(1, "draft")] : []),
             ...(name === AUDIT_SUBMITTED_PROJECT
               ? [auditRun(1, "submitted")]
               : []),
-            ...(name === AUDIT_PASSED_PROJECT || name === LOAD_FAILED_PROJECT
+            ...(name === AUDIT_PASSED_PROJECT ||
+            name === LOAD_FAILED_PROJECT ||
+            name === NCR_SUBMITTED_PROJECT ||
+            name === NCR_DECIDED_PROJECT
               ? [auditRun(1, "locked")]
               : []),
             ...(name === AUDIT_PASSED_PROJECT ? [loadRun(1, "draft")] : []),
-            ...(name === LOAD_FAILED_PROJECT ? [loadRun(1, "locked")] : []),
+            ...(name === LOAD_FAILED_PROJECT ||
+            name === NCR_SUBMITTED_PROJECT ||
+            name === NCR_DECIDED_PROJECT
+              ? [loadRun(1, "locked")]
+              : []),
+            ...(name === LOAD_FAILED_PROJECT ? [ncr("D9.4", "draft")] : []),
+            ...(name === NCR_SUBMITTED_PROJECT
+              ? [ncr("D9.4", "submitted")]
+              : []),
+            ...(name === NCR_DECIDED_PROJECT ? [ncr("D9.4", "locked")] : []),
           ]
         : []),
       ...(name === COMPLETION_READY_PROJECT ||
@@ -9393,7 +9576,8 @@ function billingCycle(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D9.1") ||
     name === testProjectName("Tier_3", "D9.2") ||
     name === testProjectName("Tier_3", "D9.3") ||
-    name === testProjectName("Tier_3", "D9.4")
+    name === testProjectName("Tier_3", "D9.4") ||
+    name === testProjectName("Tier_3", "D9.5")
   ) {
     return [
       approved,
@@ -9675,6 +9859,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D9.2"),
       testProjectName("Tier_3", "D9.3"),
       testProjectName("Tier_3", "D9.4"),
+      testProjectName("Tier_3", "D9.5"),
     ].includes(name)
       ? [
           {
@@ -9702,6 +9887,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D9.2"),
       testProjectName("Tier_3", "D9.3"),
       testProjectName("Tier_3", "D9.4"),
+      testProjectName("Tier_3", "D9.5"),
     ].includes(name)
       ? [
           {
@@ -9728,6 +9914,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D9.2"),
       testProjectName("Tier_3", "D9.3"),
       testProjectName("Tier_3", "D9.4"),
+      testProjectName("Tier_3", "D9.5"),
     ].includes(name)
       ? [
           {
@@ -9753,6 +9940,7 @@ function tier3Records(name: string): SeedRecord[] {
       testProjectName("Tier_3", "D9.2"),
       testProjectName("Tier_3", "D9.3"),
       testProjectName("Tier_3", "D9.4"),
+      testProjectName("Tier_3", "D9.5"),
     ].includes(name)
       ? signedRfqs()
       : []),
@@ -9871,6 +10059,25 @@ function tier3Records(name: string): SeedRecord[] {
           loadRun(1, "draft"),
         ]
       : []),
+    // D9.4's Run 1 locked with the base frame failing, so the app raised
+    // its NCR.
+    ...(name === testProjectName("Tier_3", "D9.5")
+      ? [
+          comparison("locked"),
+          purchaseOrder("locked"),
+          delivery("locked"),
+          ...ordersDeliveredInFull(),
+          inventoryLedger("locked"),
+          routingTraveler("locked"),
+          inspection(1, "cleared"),
+          lockedNotice(),
+          qaChecklist("locked"),
+          visualRun(1, "locked"),
+          auditRun(1, "locked"),
+          loadRun(1, "locked"),
+          ncr("D9.4", "draft"),
+        ]
+      : []),
     ...(name === testProjectName("Tier_3", "D8.4")
       ? [
           comparison("locked"),
@@ -9968,6 +10175,7 @@ function testRecords(project: SeedProject, toolId: string): SeedRecord[] {
     opensByJob(toolId) ||
     allTools.find((tool) => tool.id === toolId)?.manyRecords?.runs !==
       undefined ||
+    allTools.find((tool) => tool.id === toolId)?.manyRecords?.byApp === true ||
     allTools.find((tool) => tool.id === toolId)?.manyRecords?.startsOnLock ===
       true
 
@@ -10137,6 +10345,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [AUDIT_SUBMITTED_PROJECT, tier1Records(AUDIT_SUBMITTED_PROJECT)],
   [AUDIT_PASSED_PROJECT, tier1Records(AUDIT_PASSED_PROJECT)],
   [LOAD_FAILED_PROJECT, tier1Records(LOAD_FAILED_PROJECT)],
+  [NCR_SUBMITTED_PROJECT, tier1Records(NCR_SUBMITTED_PROJECT)],
+  [NCR_DECIDED_PROJECT, tier1Records(NCR_DECIDED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

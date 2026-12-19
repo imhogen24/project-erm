@@ -260,6 +260,7 @@ import {
   RELEASE_SUBMITTED_PROJECT,
   RELEASE_LE_SIGNED_PROJECT,
   DELIVERY_SUBMITTED_PROJECT,
+  DELIVERY_CLEARED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -3095,6 +3096,7 @@ const lateDesignProjects = [
   RELEASE_SUBMITTED_PROJECT,
   RELEASE_LE_SIGNED_PROJECT,
   DELIVERY_SUBMITTED_PROJECT,
+  DELIVERY_CLEARED_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -5877,8 +5879,8 @@ function release(
 
 // D9.8's delivery notice, open once D9.7 locked, filled in by the QA with
 // the certificate on the machine and the machine crated, and submitted,
-// waiting on the PM's signature.
-function deliveryNotice(state: "submitted"): SeedRecord {
+// waiting on the PM's signature, or signed by the PM, locked.
+function deliveryNotice(state: "submitted" | "locked"): SeedRecord {
   return {
     toolId: "D9.8",
     cycle: 1,
@@ -5894,6 +5896,12 @@ function deliveryNotice(state: "submitted"): SeedRecord {
       location: "Kumasi Meat Market, Stall 14, Adum",
       transport: "Requires forklift at destination; Keep dry",
       phaseClosed: "Yes",
+      ...(state === "locked" && {
+        pmSignature: {
+          signedBy: "role:PM",
+          signedAt: "2027-07-10T09:00:00.000Z",
+        },
+      }),
     },
   }
 }
@@ -6416,7 +6424,8 @@ function designLocked(name: string) {
     name === RELEASE_OPEN_PROJECT ||
     name === RELEASE_SUBMITTED_PROJECT ||
     name === RELEASE_LE_SIGNED_PROJECT ||
-    name === DELIVERY_SUBMITTED_PROJECT
+    name === DELIVERY_SUBMITTED_PROJECT ||
+    name === DELIVERY_CLEARED_PROJECT
   ) {
     return designStages.length
   }
@@ -7300,6 +7309,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7458,6 +7468,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7557,6 +7568,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7654,6 +7666,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7749,6 +7762,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7842,6 +7856,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7942,6 +7957,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8031,6 +8047,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8118,6 +8135,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8203,6 +8221,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8286,6 +8305,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8367,6 +8387,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8455,6 +8476,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8532,6 +8554,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8606,6 +8629,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8703,6 +8727,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8791,6 +8816,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8858,6 +8884,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8932,6 +8959,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9004,6 +9032,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9065,6 +9094,7 @@ function teamRecords(name: string): SeedRecord[] {
         RELEASE_SUBMITTED_PROJECT,
         RELEASE_LE_SIGNED_PROJECT,
         DELIVERY_SUBMITTED_PROJECT,
+        DELIVERY_CLEARED_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -9394,7 +9424,8 @@ function teamRecords(name: string): SeedRecord[] {
       name === RELEASE_OPEN_PROJECT ||
       name === RELEASE_SUBMITTED_PROJECT ||
       name === RELEASE_LE_SIGNED_PROJECT ||
-      name === DELIVERY_SUBMITTED_PROJECT
+      name === DELIVERY_SUBMITTED_PROJECT ||
+      name === DELIVERY_CLEARED_PROJECT
         ? [
             comparison("locked"),
             purchaseOrder("locked"),
@@ -9414,7 +9445,8 @@ function teamRecords(name: string): SeedRecord[] {
             ...(name === RELEASE_READY_PROJECT ||
             name === RELEASE_SUBMITTED_PROJECT ||
             name === RELEASE_LE_SIGNED_PROJECT ||
-            name === DELIVERY_SUBMITTED_PROJECT
+            name === DELIVERY_SUBMITTED_PROJECT ||
+            name === DELIVERY_CLEARED_PROJECT
               ? [
                   visualRun(1, "locked", "Med"),
                   ncr("D9.2", "locked", USE_AS_IS),
@@ -9441,6 +9473,9 @@ function teamRecords(name: string): SeedRecord[] {
               : []),
             ...(name === DELIVERY_SUBMITTED_PROJECT
               ? [release("locked"), deliveryNotice("submitted")]
+              : []),
+            ...(name === DELIVERY_CLEARED_PROJECT
+              ? [release("locked"), deliveryNotice("locked")]
               : []),
             ...(name === VISUAL_PASSED_PROJECT ||
             name === AUDIT_SUBMITTED_PROJECT ||
@@ -10992,6 +11027,7 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [RELEASE_SUBMITTED_PROJECT, tier1Records(RELEASE_SUBMITTED_PROJECT)],
   [RELEASE_LE_SIGNED_PROJECT, tier1Records(RELEASE_LE_SIGNED_PROJECT)],
   [DELIVERY_SUBMITTED_PROJECT, tier1Records(DELIVERY_SUBMITTED_PROJECT)],
+  [DELIVERY_CLEARED_PROJECT, tier1Records(DELIVERY_CLEARED_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

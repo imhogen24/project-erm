@@ -5,7 +5,7 @@ import Link from "next/link"
 import { CountBadge } from "@/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SignOutButton } from "@/components/sign-out-button"
-import { seesFabrication } from "@/lib/roles"
+import { seesFabrication, seesQuality } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
 import { cn } from "@/lib/utils"
@@ -43,6 +43,24 @@ async function FabricationLink() {
   )
 }
 
+// Quality, for the people whose company roles open the page (D9).
+async function QualityLink() {
+  const session = await requireSession()
+
+  if (!(await seesQuality(session.user.id))) {
+    return null
+  }
+
+  return (
+    <Link
+      href="/quality"
+      className="text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10"
+    >
+      Quality
+    </Link>
+  )
+}
+
 // The slim top bar for screens too narrow for the title bar or the sidebar.
 export function MobileBar({
   className,
@@ -70,6 +88,7 @@ export function MobileBar({
       </Link>
       <div className="flex items-center gap-4">
         <FabricationLink />
+        <QualityLink />
         {canInvite && (
           <>
             <Link

@@ -1711,14 +1711,129 @@ describe("defineTool, rows each signed by the person they name", () => {
   })
 
   it("locks only on a required table with a row signature, and by nothing else", () => {
-    expect(() => tool([technician, gloves])).toThrow(
-      "attendance is not a required table with a signature column"
-    )
-    expect(() => tool([technician, signed()], {}, false)).toThrow(
-      "attendance is not a required table with a signature column"
-    )
+    const refused =
+      "attendance is not a required table with a signature its rows' people sign"
+
+    expect(() => tool([technician, gloves])).toThrow(refused)
+    expect(() => tool([technician, signed()], {}, false)).toThrow(refused)
+    expect(() =>
+      tool([technician, { ...signOff, key: "technicianSignature" }])
+    ).toThrow(refused)
     expect(() => tool([technician, signed()], { locksOnSubmit: true })).toThrow(
       "A tool locked by its rows' signatures is submitted, and nothing else locks it"
     )
+  })
+
+  const status: Column = {
+    key: "status",
+    label: "Status",
+    type: "select",
+    options: ["Pending", "Done"],
+  }
+
+  const signOff: Column = {
+    key: "signOff",
+    label: "Supervisor Sign-off",
+    type: "signature",
+    signedBy: ["WS"],
+    signableWhen: { column: "status", is: "Done" },
+  }
+
+  function workOrder(columns: Column[]) {
+    return defineTool({
+      id: "D8.1",
+      name: "Job Process Sheet",
+      workbook: "wb08",
+      fields: [{ key: "tasks", label: "Tasks", type: "table", columns }],
+    })
+  }
+
+  it("takes a sign-off by a role on a row whose answer allows it", () => {
+    const defined = workOrder([technician, status, signOff])
+
+    expect(defined.fields[0]).toMatchObject({
+      columns: [{}, {}, { signedBy: ["WS"] }],
+    })
+  })
+
+  it("signs a row by its person or by a role, never both or neither", () => {
+    const both = { ...signOff, signedByColumn: "technician" }
+    const neither = { ...signOff, signedBy: undefined, signableWhen: undefined }
+
+    const message =
+      "A signature in a row is signed either by the person its row picks (signedByColumn) or by a role (signedBy)"
+
+    expect(() => workOrder([technician, status, both])).toThrow(message)
+    expect(() => workOrder([technician, status, neither])).toThrow(message)
+  })
+
+  it("waits only a role's sign-off on an option of a select of the table", () => {
+    expect(() =>
+      workOrder([
+        technician,
+        status,
+        { ...signOff, signableWhen: { column: "status", is: "Finished" } },
+      ])
+    ).toThrow("status is not a select of this table with the option")
+    expect(() =>
+      workOrder([
+        technician,
+        status,
+        {
+          key: "technicianSignature",
+          label: "Technician Signature",
+          type: "signature",
+          signedByColumn: "technician",
+          signableWhen: { column: "status", is: "Done" },
+        },
+      ])
+    ).toThrow("Only a sign-off by a role waits on an answer of its row")
+  })
+})
+
+describe("defineTool, announcements", () => {
+  function tool(extra: Partial<ToolInput>) {
+    return defineTool({
+      id: "D8.1",
+      name: "Job Process Sheet",
+      workbook: "wb08",
+      fields: [
+        {
+          key: "roadblocks",
+          label: "Roadblocks",
+          type: "select",
+          options: ["Yes", "No"],
+        },
+        { key: "notes", label: "Notes", type: "longText" },
+      ],
+      ...extra,
+    })
+  }
+
+  it("tells roles on submit what the record says, filled from its fields", () => {
+    const defined = tool({
+      announcesOnSubmit: {
+        notifies: ["PM"],
+        message: "Held up: [notes]",
+        when: { field: "roadblocks", is: "Yes" },
+      },
+    })
+
+    expect(defined.announcesOnSubmit?.notifies).toEqual(["PM"])
+  })
+
+  it("refuses a name or an answer the tool does not have", () => {
+    expect(() =>
+      tool({ announcesOnSubmit: { notifies: ["PM"], message: "[missing]" } })
+    ).toThrow("[missing] is not a field of this tool")
+    expect(() =>
+      tool({
+        announcesOnSubmit: {
+          notifies: ["PM"],
+          message: "Held up",
+          when: { field: "roadblocks", is: "Maybe" },
+        },
+      })
+    ).toThrow("roadblocks is not a select with the option")
   })
 })

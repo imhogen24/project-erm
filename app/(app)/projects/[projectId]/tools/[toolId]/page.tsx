@@ -1466,11 +1466,14 @@ export default async function Page({
   }
 
   // A table column whose options are another tool's rows, such as
-  // P1.3's Source from P1.2's life phases, offers the project's rows.
+  // P1.3's Source from P1.2's life phases, offers the project's rows; or
+  // the rows of the record that matches this one, such as D8.1's
+  // technicians from the same shift's D8.3.
   const liveColumns = await liveColumnOptionsOf(
     getDatabase(),
     projectId,
-    toolId
+    toolId,
+    view.record?.payload
   )
 
   if (liveColumns.size > 0) {
@@ -2059,7 +2062,7 @@ export default async function Page({
         signable={view.can.sign}
         signableRows={view.can.signRows}
         signRow={signRowAction}
-        submittedAt={view.record?.submittedAt?.toISOString()}
+        submittedAt={view.record?.submittedAt?.toISOString() ?? null}
         save={saveDraftAction}
         submit={submitRecordAction}
         sign={signFieldAction}

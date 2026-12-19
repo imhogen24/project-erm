@@ -125,6 +125,12 @@ const sampleData: EmailDataByKind = {
     message: "Phase 3: Prototype Fabrication may start",
     link: "https://erm.example.com/l",
   },
+  submit_announced: {
+    recordTitle: "D8.1 Job Process Sheet on Boiler",
+    message:
+      "A machine breakdown or material shortage held up the shift of 21 Jun 2027: The MIG welder's wire feed jammed",
+    link: "https://erm.example.com/u",
+  },
   sent_back: {
     recordTitle: "D2.8 Negotiation Meeting Invite on Boiler",
     reason: "D2.9 sent it back: Deadlock - Escalate",
@@ -392,7 +398,7 @@ describe("sendEmail", () => {
 })
 
 describe("templates", () => {
-  it("covers the nine staff kinds and the twelve client kinds", () => {
+  it("covers the ten staff kinds and the twelve client kinds", () => {
     expect([...emailKinds].sort()).toEqual([
       "acknowledgement",
       "approval_needed",
@@ -414,6 +420,7 @@ describe("templates", () => {
       "signature_needed",
       "signature_overdue",
       "signature_reminder",
+      "submit_announced",
       "transmittal_follow_up",
       "verify_email",
     ])

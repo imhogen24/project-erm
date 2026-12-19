@@ -59,14 +59,19 @@ type Props = {
   canWrite: boolean
   canApprove: boolean
   signable: readonly string[]
-  // The rows this person may sign now, each their own, such as a
-  // technician's row of a submitted D8.3, and the step that signs one, on
-  // the submission shown (`submittedAt`).
+  // The rows this person may sign now, such as a technician's row of a
+  // submitted D8.3 or the WS's sign-off of a D8.1 task, and the step that
+  // signs one, on the record shown: its submission (`submittedAt`, none
+  // before the first) and its save (`updatedAt`).
   signableRows?: readonly RowSignature[]
   signRow?: (
-    values: RowSignature & { recordId: string; submittedAt?: string }
+    values: RowSignature & {
+      recordId: string
+      submittedAt: string | null
+      updatedAt: string
+    }
   ) => Promise<Result>
-  submittedAt?: string
+  submittedAt?: string | null
   save: (values: Save) => Promise<Result>
   submit: (values: Save) => Promise<Result>
   sign: (values: { recordId: string; fieldKey: string }) => Promise<Result>
@@ -176,6 +181,15 @@ export function RecordForm({
 
   // Every change is saved a moment after typing stops; a dropped connection
   // is tried again, and leaving asks first while anything typed is not saved.
+  // A table with a signature in its rows, such as D8.1's tasks, is fetched
+  // again once saved: an edited row loses its sign-off, which only the
+  // server says.
+  const signedRows = tool.fields.some(
+    (field) =>
+      field.type === "table" &&
+      field.columns.some((column) => column.type === "signature")
+  )
+
   const sheet = useAutosave({
     projectId,
     toolId: tool.id,
@@ -183,6 +197,7 @@ export function RecordForm({
     recordId: savedRecordId,
     updatedAt: savedUpdatedAt,
     save,
+    onSaved: signedRows ? () => router.refresh() : undefined,
   })
 
   // The newest values typed, so a step saves them first.
@@ -268,8 +283,13 @@ export function RecordForm({
           onSignRow={(cell) =>
             run(
               async (record) =>
-                record.recordId && signRow
-                  ? signRow({ recordId: record.recordId, ...cell, submittedAt })
+                record.recordId && record.updatedAt && signRow
+                  ? signRow({
+                      recordId: record.recordId,
+                      ...cell,
+                      submittedAt: submittedAt ?? null,
+                      updatedAt: record.updatedAt,
+                    })
                   : { status: "error", message: "Reload and try again." },
               "Signed."
             )

@@ -111,6 +111,7 @@ import { d74 } from "./wb07/tools/d7-4"
 import { d75 } from "./wb07/tools/d7-5"
 import { d76 } from "./wb07/tools/d7-6"
 import { d77 } from "./wb07/tools/d7-7"
+import { d81 } from "./wb08/tools/d8-1"
 import { d82 } from "./wb08/tools/d8-2"
 import { d83 } from "./wb08/tools/d8-3"
 
@@ -227,6 +228,7 @@ export const allTools = [
   d77,
   d82,
   d83,
+  d81,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

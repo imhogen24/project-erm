@@ -2,10 +2,12 @@ import type { JsonObject } from "@/db/schema"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
+import { JOB_PROCESS } from "@/lib/job-process"
 import { SAFETY_BRIEFING } from "@/lib/safety-briefing"
 import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import type { Transaction } from "@/server/audit/audit"
+import { jobProcessStart } from "@/server/fabrication/job-process"
 import { safetyBriefingStart } from "@/server/fabrication/safety-briefing"
 import { toolingChecklistStart } from "@/server/fabrication/tooling-checklist"
 import { incomingInspectionStart } from "@/server/procurement/incoming-inspection"
@@ -34,6 +36,10 @@ export async function startOf(
 
     case SAFETY_BRIEFING: {
       return safetyBriefingStart(writer)
+    }
+
+    case JOB_PROCESS: {
+      return jobProcessStart(writer)
     }
 
     case REQUEST_FOR_QUOTATION: {

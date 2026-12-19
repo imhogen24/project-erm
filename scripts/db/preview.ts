@@ -71,6 +71,7 @@ import {
   LEDGER_SUBMITTED_PROJECT,
   SHIFT_CHECKED_PROJECT,
   BRIEFING_SIGNING_PROJECT,
+  WORK_ORDER_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -945,6 +946,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D8.1 Job Process Sheet, as the WS (RDP-303)",
+    loginAs: "WS",
+    path: (id) => `/projects/${id}/tools/D8.1`,
+    expect: `On ${testProjectName("Tier_1", "D8.1")}, the 21 and 22 Jun 2027 shifts' D8.3 briefings are locked, so D8.1 opens on its list of shifts, empty for now, with New Shift. New Shift lists only the days with a locked D8.3, newest first; Start Shift opens the shift's work order: 1.0 shows you as Supervisor, the project's name and the day as Date of Work, and 2.0 starts on one task, Pending. Assigned Technician / Welder lists only the technicians briefed on that shift's D8.3 (Joseph Kuffour and Akwasi Frimpong). Fill a task in and set it Done: once it saves, Sign shows in its Supervisor Sign-off cell, and signing shows "Signed by" you with the day and time. Add or change another task and the sign-off stays; change the signed task and its sign-off goes, with Sign back. A Pending task has no Sign. Answer 3.0 Yes and Details / Escalation Notes appears. Submit is refused while a Done task is not signed off, 4.0 is No, or 3.0 is Yes with no details; answer them, sign and press Submit for approval: the Lead Engineer (le@imhogen.test) is asked to approve, and on a 3.0 Yes the PM (pm@imhogen.test) is told of the breakdown. ${testProjectName("Tier_3", "D8.1")} works the same on Tier 3. The PM, AE, LD, HE, PO, IO and CR read D8.1; everyone else does not see it.`,
+  },
+  {
+    screen: "D8.1 Job Process Sheet, the LE approving a shift (RDP-303)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D8.1?cycle=1`,
+    expect: `On ${WORK_ORDER_SUBMITTED_PROJECT}, the bell holds "D8.1 is waiting for your approval". The 21 Jun 2027 shift's work order is Submitted: Daniel Amoako as Supervisor, the target, task 2.1 (cut RHS, Joseph Kuffour) Done and signed "Signed by Daniel Amoako on 21 Jun 2027, 10:15", task 2.2 (MIG weld the base frame, Akwasi Frimpong) Pending and not signed, 3.0 Yes with the jammed wire feed in Details / Escalation Notes, 4.0 Yes and the Workshop Supervisor's signature. Approve: it locks and the Workshop Supervisor (ws@imhogen.test) is told. Or Send back with a reason: it goes back to the WS as a draft, task 2.1 still signed off. As the WS on the same project, New Shift offers 22 Jun 2027, the next briefed shift. The PDF prints each task's sign-off with its time.`,
   },
   {
     screen: "D8.3 Safety Briefing & PPE Log, as the WS (RDP-302)",

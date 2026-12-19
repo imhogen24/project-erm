@@ -74,7 +74,7 @@ export type PendingEmail =
       projectName: string
     }
   | {
-      kind: "lock_announced"
+      kind: "lock_announced" | "submit_announced"
       key: string
       to: string
       projectId: string
@@ -519,6 +519,44 @@ export async function notifyLockAnnounced(
   told: readonly Role[],
   message: string
 ): Promise<PendingEmail[]> {
+  return announce(transaction, actor, record, told, {
+    kind: "lock_announced",
+    title: `${record.toolId} is approved`,
+    message,
+  })
+}
+
+// The same, told as the record is submitted, such as the PM told of the
+// breakdown that held up D8.1's shift.
+export async function notifySubmitAnnounced(
+  transaction: Transaction,
+  actor: string,
+  record: RecordRef,
+  told: readonly Role[],
+  message: string
+): Promise<PendingEmail[]> {
+  return announce(transaction, actor, record, told, {
+    kind: "submit_announced",
+    title: `${record.toolId} was submitted`,
+    message,
+  })
+}
+
+async function announce(
+  transaction: Transaction,
+  actor: string,
+  record: RecordRef,
+  told: readonly Role[],
+  {
+    kind,
+    title,
+    message,
+  }: {
+    kind: "lock_announced" | "submit_announced"
+    title: string
+    message: string
+  }
+): Promise<PendingEmail[]> {
   const holders = await holdersOf(
     transaction,
     record.projectId,
@@ -530,8 +568,8 @@ export async function notifyLockAnnounced(
 
   const written = await notify(transaction, {
     personIds: others(actor, holders),
-    kind: "lock_announced",
-    title: `${record.toolId} is approved`,
+    kind,
+    title,
     text: `${toolName(record.toolId)} on ${name}: ${message}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -541,7 +579,7 @@ export async function notifyLockAnnounced(
   const addresses = await addressesOf(transaction, written)
 
   return written.map((row) => ({
-    kind: "lock_announced",
+    kind,
     key: row.id,
     to: addresses.get(row.personId)!,
     projectId: record.projectId,
@@ -872,7 +910,10 @@ export async function sendNotificationEmails(
         continue
       }
 
-      if (email.kind === "lock_announced") {
+      if (
+        email.kind === "lock_announced" ||
+        email.kind === "submit_announced"
+      ) {
         await sendEmail(
           database,
           {

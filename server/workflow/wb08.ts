@@ -5,9 +5,14 @@ import type { WorkbookMap } from "./map"
 // checklist, opens with the workbook, and the WS starts one per shift (its
 // `manyRecords`, raised for a picked day). D8.3, the shift's safety
 // briefing, opens once any D8.2 locks, and the WS starts one for each
-// shift whose D8.2 is locked (its `needsLocked`).
+// shift whose D8.2 is locked (its `needsLocked`). D8.1, the shift's work
+// order, opens once any D8.3 locks, one for each shift whose D8.3 is.
 export const wb08: WorkbookMap = {
   workbook: "wb08",
   opens: { after: { all: ["D7.7"] } },
-  tools: [{ tool: "D8.2" }, { tool: "D8.3", after: { all: ["D8.2"] } }],
+  tools: [
+    { tool: "D8.2" },
+    { tool: "D8.3", after: { all: ["D8.2"] } },
+    { tool: "D8.1", after: { all: ["D8.3"] } },
+  ],
 }

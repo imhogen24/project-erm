@@ -218,19 +218,22 @@ function plainText(
 
 // One answer as text, by the type of the field or column that holds it.
 // `track` is the project's, so a PDF preview names the tool it shows there.
+// `inRow` is true for a table's cell.
 export function textOf(
   cell: Field | Column,
   answer: Answer,
   names: ReadonlyMap<string, string> = new Map(),
-  track?: ServiceTrack
+  track?: ServiceTrack,
+  inRow = false
 ): string {
   switch (cell.type) {
-    // A row's signature, such as a technician's on D8.3, names its time
-    // too: each is signed at the start of a shift.
+    // A row's signature, such as a technician's on D8.3 or the Workshop
+    // Supervisor's sign-off of a D8.1 task, names its time too: several are
+    // given in one shift.
     case "signature": {
       const signed = signature.safeParse(answer)
 
-      const when = "signedByColumn" in cell ? dayAndTime : day
+      const when = inRow ? dayAndTime : day
 
       return signed.success
         ? `Signed by ${signed.data.signedBy} on ${when(signed.data.signedAt)}`
@@ -403,7 +406,7 @@ function cellText(
   }
 
   return fixed === undefined
-    ? textOf(column, row[column.key], names)
+    ? textOf(column, row[column.key], names, undefined, true)
     : fillText(fixed, fills)
 }
 

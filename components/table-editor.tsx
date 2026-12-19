@@ -66,10 +66,12 @@ type Props = {
   // The person may not change the table. Its PDF previews still open, so the
   // inputs are disabled here rather than by the box around the table.
   disabled?: boolean
-  // The rows as saved. A row's signature, such as a technician's on D8.3,
-  // is written only by the server, so it shows from here: the rows being
-  // typed hold the copy the form opened with.
-  saved?: readonly TableRow[]
+  // The saved row behind each row while that row is as saved, else
+  // nothing. A row's signature, such as a technician's on D8.3 or a D8.1
+  // task's sign-off, is written only by the server, so it shows from here,
+  // and only on a row not changed since: the rows being typed hold the copy
+  // the form opened with.
+  saved?: readonly (TableRow | undefined)[]
   // The rows' signatures this person may give now, each their own, such as
   // a technician's row of D8.3, and what Sign does. Sign stays usable on a
   // record the person only reads.
@@ -745,27 +747,21 @@ export function TableEditor({
                 }
 
                 // A signature in the row, such as D8.3's Technician
-                // Signature: who signed and when, and Sign for the person
-                // the row names once it is theirs to give.
+                // Signature or D8.1's Supervisor Sign-off: who signed and
+                // when, and Sign for the person whose it is to give, only
+                // on a row as saved, so nobody signs what is not saved yet.
                 if (column.type === "signature") {
+                  const savedRow = saved[rowIndex]
+
                   const mine =
                     onSign !== undefined &&
+                    savedRow !== undefined &&
                     signable.some(
                       (each) =>
                         each.row === rowIndex && each.column === column.key
                     )
 
-                  // The saved row's signature, while that row still names
-                  // the same person: a row removed or moved on a draft never
-                  // shows another's.
-                  const savedRow = saved[rowIndex]
-
-                  const signature =
-                    savedRow &&
-                    textOf(savedRow[column.signedByColumn]) ===
-                      textOf(row[column.signedByColumn])
-                      ? savedRow[column.key]
-                      : undefined
+                  const signature = savedRow?.[column.key]
 
                   return (
                     <div
@@ -788,6 +784,9 @@ export function TableEditor({
                           <ActionButton
                             variant="secondary"
                             aria-label={`Sign ${column.label}, row ${rowIndex + 1}`}
+                            aria-describedby={
+                              message ? `${id}-error` : undefined
+                            }
                             className="bg-foreground/10 hover:bg-foreground/20"
                             disabled={pending}
                             onClick={() => onSign(rowIndex, column.key)}
@@ -796,6 +795,15 @@ export function TableEditor({
                           </ActionButton>
                         )}
                       </span>
+                      {message && (
+                        <p
+                          id={`${id}-error`}
+                          role="alert"
+                          className="pb-1 text-sm text-destructive"
+                        >
+                          {message}
+                        </p>
+                      )}
                     </div>
                   )
                 }

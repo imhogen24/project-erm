@@ -83,11 +83,65 @@ export async function recordRows(
     }))
 }
 
+// Each PDF preview field of a tool of many records that shows another tool
+// of many records kept by the same field, such as D7.6's order: that
+// tool's locked record raised for the same row, such as the category's
+// D7.5 order. `values` are the record's values as shown.
+async function sameRowPreviews(
+  database: Reader,
+  projectId: string,
+  toolId: string,
+  values: JsonObject
+): Promise<[string, PreviewSource][]> {
+  const tool = tools.getTool(toolId)
+  const by = tool?.manyRecords?.field
+  const raisedFor = by ? shown.parse(values[by]) : ""
+
+  if (!tool || !by || raisedFor === "") {
+    return []
+  }
+
+  const found = await Promise.all(
+    tool.fields.map(async (field): Promise<[string, PreviewSource][]> => {
+      if (
+        field.type !== "pdfPreview" ||
+        !("tool" in field.source) ||
+        tools.getTool(field.source.tool)?.manyRecords?.field !== by
+      ) {
+        return []
+      }
+
+      const source = field.source.tool
+
+      const records = await database
+        .select({ cycle: toolRecords.cycle, payload: toolRecords.payload })
+        .from(toolRecords)
+        .where(
+          and(
+            eq(toolRecords.projectId, projectId),
+            eq(toolRecords.toolId, source),
+            eq(toolRecords.state, "locked")
+          )
+        )
+        .orderBy(asc(toolRecords.cycle))
+
+      const record = records.find(
+        (each) => shown.parse(each.payload[by]) === raisedFor
+      )
+
+      return record ? [[field.key, { tool: source, cycle: record.cycle }]] : []
+    })
+  )
+
+  return found.flat()
+}
+
 // The PDF preview of each row read from another tool's records, by its
 // cell's key: that record's PDF, such as the D7.3 RFQ a D7.4 vendor came
 // from. `values` are the record's values as shown; each row is matched to
 // its record by its key, such as the RFQ Number, so a row kept as it was
-// submitted opens the RFQ it names.
+// submitted opens the RFQ it names. With them, each preview field that
+// shows the record of another such tool raised for the same row.
 export async function recordRowPreviews(
   database: Reader,
   projectId: string,
@@ -139,5 +193,8 @@ export async function recordRowPreviews(
     })
   )
 
-  return found.flat()
+  return [
+    ...found.flat(),
+    ...(await sameRowPreviews(database, projectId, toolId, values)),
+  ]
 }

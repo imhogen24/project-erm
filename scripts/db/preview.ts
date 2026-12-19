@@ -66,6 +66,8 @@ import {
   VENDOR_SELECTION_SUBMITTED_PROJECT,
   PURCHASE_ORDER_SUBMITTED_PROJECT,
   PURCHASE_ORDER_SIGNED_PROJECT,
+  INSPECTION_SUBMITTED_PROJECT,
+  INSPECTION_FOLLOW_UP_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -940,6 +942,24 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D7.6 Incoming Inspection Report, as the IO (RDP-298)",
+    loginAs: "IO",
+    path: (id) => `/projects/${id}/tools/D7.6`,
+    expect: `On ${testProjectName("Tier_1", "D7.6")}, the D7.5 order IMHO-PO26-001 was sent, so D7.6 opens on the list of deliveries with one Draft under Raw Materials (Steel, Plastics) and no New delivery button; the app started it when the order was sent. Open it: 1.0 shows the project's QA Officer, Reference PO Number IMHO-PO26-001 and the order's PDF; 2.0's received table has one row per order line (2.1 Main Frame Tubing, 12 ordered; 2.2 Hopper Sheet, 2 ordered) with Qty Received empty, and no Add row. Submit is refused until the Vendor Delivery/Waybill # and every Qty Received (0 or more) are given; then it goes to QA and Date Received fills in. ${testProjectName("Tier_3", "D7.6")} works the same on Tier 3.`,
+  },
+  {
+    screen: "D7.6 Incoming Inspection Report, as QA (RDP-298)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D7.6`,
+    expect: `On ${INSPECTION_SUBMITTED_PROJECT}, D7.6 lists delivery WB-4471, Submitted. Open it: the IO's received table reads only (12 m of tubing and 2 sheets, all received); you fill the QA inspection table beside it with Visual Condition, Spec Match? and QA Status for each line, then 3.0 and 4.0. Reject 2.2 without a reason, or leave 3.0 at No with it rejected, and signing QA Officer Signature is refused, naming the cell. Pass 2.1, reject 2.2 with a reason, answer 3.0 Yes, the vendor question Yes and 4.0 Yes, then sign: the delivery locks, Date fills in, and a follow-up delivery for the 2 sheets starts for the IO. The PDF shows PASS in green and REJECT in red.`,
+  },
+  {
+    screen: "D7.6 Incoming Inspection Report, as the PM (RDP-298)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D7.6`,
+    expect: `On ${INSPECTION_FOLLOW_UP_PROJECT}, D7.6 lists two deliveries under Raw Materials (Steel, Plastics): WB-4471, Locked, where QA passed the tubing and rejected the dented sheets, and a Draft follow-up that holds only 2.2 Hopper Sheet with 2 ordered, waiting for the IO. Both read without editing. The LE, PO and CR read them the same way; the FO, AE and everyone else do not see D7.6.`,
   },
   {
     screen: "D7.5 Approved Purchase Order, as the PO (RDP-297)",

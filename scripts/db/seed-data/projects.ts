@@ -1281,6 +1281,36 @@ const purchaseOrderSigned = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose PO sent the D7.5 order, which started D7.6's
+// delivery; the IO logged it and submitted it to QA.
+export const INSPECTION_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.6 Inspection Submitted (Tier 1)`
+
+const inspectionSubmitted = tier1Stage(
+  INSPECTION_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-25T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same delivery once QA rejected the sheets and signed: a follow-up
+// delivery for them waits for the IO.
+export const INSPECTION_FOLLOW_UP_PROJECT = `${DEV_PROJECT}D7.6 Follow-up Delivery (Tier 1)`
+
+const inspectionFollowUp = tier1Stage(
+  INSPECTION_FOLLOW_UP_PROJECT,
+  "active",
+  "2026-12-26T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1457,6 +1487,8 @@ export const projects: readonly SeedProject[] = [
   vendorSelectionSubmitted,
   purchaseOrderSubmitted,
   purchaseOrderSigned,
+  inspectionSubmitted,
+  inspectionFollowUp,
 ]
 
 export function seedProjectNamed(name: string) {

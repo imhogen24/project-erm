@@ -728,8 +728,10 @@ async function move(
 // The records the lock of `record` starts (`startsOnLock`), such as D7.5's
 // order when its category's D7.4 comparison locks: one of each tool that
 // starts on this tool's lock, raised by the app for the same row, while the
-// workflow has that tool open and the row has no record of it yet. Returns
-// the emails their start raises.
+// workflow has that tool open and the row can take a record of it. A tool
+// that repeats on its own lock (`repeatsOnLock`), such as D7.6's delivery
+// locked short, starts its next record only while that start holds
+// something. Returns the emails their start raises.
 async function startOnLock(
   transaction: Transaction,
   record: ToolRecord,
@@ -753,9 +755,13 @@ async function startOnLock(
   for (const tool of tools.listTools()) {
     const many = tool.manyRecords
 
+    // A tool that repeats on its own lock, such as D7.6's follow-up
+    // delivery, starts the next only while its start holds something.
+    const repeats = many?.repeatsOnLock === true && tool.id === record.toolId
+
     if (
       !many?.startsOnLock ||
-      many.needsLocked !== record.toolId ||
+      (many.needsLocked !== record.toolId && !repeats) ||
       !open.some((each) => each.toolId === tool.id) ||
       !(await raisedOptions(transaction, record.projectId, tool.id)).includes(
         raisedFor
@@ -764,10 +770,21 @@ async function startOnLock(
       continue
     }
 
+    const start = await startOf(
+      transaction,
+      record.projectId,
+      tool.id,
+      raisedFor
+    )
+
+    if (repeats && Object.keys(start).length === 0) {
+      continue
+    }
+
     const started = await createRecordIn(transaction, systemActor, {
       projectId: record.projectId,
       toolId: tool.id,
-      payload: await startOf(transaction, record.projectId, tool.id, raisedFor),
+      payload: start,
       raisedFor,
     })
 

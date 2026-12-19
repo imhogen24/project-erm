@@ -2,6 +2,10 @@ import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
 import { serialOf } from "@/lib/fixed-rows"
+import {
+  INCOMING_INSPECTION,
+  inspectionProblems,
+} from "@/lib/incoming-inspection"
 import { tools } from "@/server/tools/registry"
 
 import { unmetSubmitRules } from "./filled-on-lock"
@@ -102,9 +106,16 @@ const answered = z.union([
   z.record(z.string(), z.unknown()),
 ])
 
+// What a tool's own review rules ask of the approver beyond its fields,
+// such as D7.6's inspection of each item received. None for most tools.
+function toolReviewProblems(toolId: string, payload: JsonObject): FieldError[] {
+  return toolId === INCOMING_INSPECTION ? inspectionProblems(payload) : []
+}
+
 // What stops the approver signing: an approver's field left unanswered, such
 // as a 3.0 row of D4.2 with no Yes or No, or a No with no alternative, and
-// any `reviewWhen` rule not met, such as 4.0 answered No.
+// any `reviewWhen` rule not met, such as 4.0 answered No, or a tool's own
+// rule, such as D7.6's rejection without its reason.
 export function unmetReview(toolId: string, payload: JsonObject): FieldError[] {
   const keys = reviewKeys(toolId)
 
@@ -146,6 +157,7 @@ export function unmetReview(toolId: string, payload: JsonObject): FieldError[] {
     ...(checked.ok ? [] : checked.errors),
     ...needed,
     ...unmetSubmitRules(toolId, { ...payload, ...reviewed }, new Map(), rules),
+    ...toolReviewProblems(toolId, payload),
   ]
 
   // A signature on the record is never one of the approver's answers.

@@ -2555,12 +2555,16 @@ const toolDefinition = z
     // contract once it is sent; nobody approves it. With `checked`, a
     // signature on the draft is refused with the errors a submit would give,
     // so the writer signs, and locks, only a complete record, such as
-    // D7.3's RFQ without a vendor name.
+    // D7.3's RFQ without a vendor name. With `reviewedBy`, the signer of
+    // that earlier signature, not the approving one, answers `reviewFields`
+    // and must before they sign, such as D8.6's QA Officer before the Lead
+    // Engineer approves.
     signInTurn: z
       .union([
         z.strictObject({
           order: z.array(fieldKey).min(1),
           approves: fieldKey,
+          reviewedBy: fieldKey.optional(),
         }),
         z.strictObject({
           order: z.array(fieldKey).min(1),
@@ -3548,7 +3552,8 @@ function tellsPickedProblems(fields: FieldOutput[]): string[] {
 function signInTurnProblems(value: {
   fields: FieldOutput[]
   signInTurn?:
-    { order: string[]; approves: string } | { order: string[]; from: string }
+    | { order: string[]; approves: string; reviewedBy?: string }
+    | { order: string[]; from: string }
   locksOnSubmit?: boolean
   withoutSubmit?: boolean
 }) {
@@ -3596,6 +3601,14 @@ function signInTurnProblems(value: {
     ...(turns.order.includes(turns.approves)
       ? []
       : [`${turns.approves} is not one of the signatures signed in turn`]),
+    ...(turns.reviewedBy === undefined ||
+    turns.order
+      .slice(0, turns.order.indexOf(turns.approves))
+      .includes(turns.reviewedBy)
+      ? []
+      : [
+          `${turns.reviewedBy} is not a signature signed in turn before ${turns.approves}`,
+        ]),
     ...(value.locksOnSubmit || value.withoutSubmit
       ? ["A tool signed in turn is submitted, then approved by a signature"]
       : []),

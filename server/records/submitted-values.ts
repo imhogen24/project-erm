@@ -35,6 +35,8 @@ import { phaseClosureOnSubmit } from "@/server/review/phase-closure"
 import type { FieldError } from "./validate"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { routingTravelerOnSubmit } from "@/server/fabrication/batch-qc"
+import { COMPLETION_NOTICE } from "@/lib/completion-notice"
+import { completionOnSubmit } from "@/server/fabrication/completion"
 
 // What a tool works out from its own answers when it is submitted, such as
 // D1.14's totals, stored with the submitted copy so the workflow can read
@@ -71,6 +73,10 @@ export async function submittedValues(
         record.projectId,
         record.payload
       )
+    }
+
+    case COMPLETION_NOTICE: {
+      return completionOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case ROUTING_TRAVELER: {

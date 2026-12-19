@@ -70,6 +70,7 @@ import { keepReviewed, reviewKeys, unmetReview, withReview } from "./review"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
+import { COMPLETION_NOTICE } from "@/lib/completion-notice"
 import { joinRoster } from "@/server/team/team-assignment"
 import {
   hasInternalFields,
@@ -95,6 +96,8 @@ import { withLoggedBy } from "./logged-by"
 import { unmetOptionsFrom } from "./options-from"
 import {
   approvingTurn,
+  isSigned,
+  reviewingTurn,
   isSignedCell,
   nextTurn,
   rowSignatureLabel,
@@ -122,6 +125,7 @@ import {
   coatingClearedError,
   routingTravelerOnSubmit,
 } from "@/server/fabrication/batch-qc"
+import { completionSignErrors } from "@/server/fabrication/completion"
 
 export { ProjectNotActiveError } from "@/server/projects/projects"
 
@@ -1396,9 +1400,13 @@ async function saveReview(
   // Only whoever gives the approving signature answers, such as the HE. A
   // review decided by a select, such as P2.1's, is answered by whoever may
   // approve it.
-  const turn = approvingTurn(record.toolId)
+  const turn = reviewingTurn(record.toolId)
 
   if (turn) {
+    if (isSigned(record.payload, turn)) {
+      throw new RecordNotEditableError("The review is already signed")
+    }
+
     const signers = signatureField(record.toolId, turn)?.signedBy ?? []
     const held = await rolesOn(database, actor, record.projectId)
 
@@ -1699,12 +1707,27 @@ export async function signField(
 
       // The approver's own answers must be given before they approve.
       const unanswered =
-        fieldKey === approvingTurn(current.toolId)
+        fieldKey === reviewingTurn(current.toolId)
           ? unmetReview(current.toolId, current.payload)
           : []
 
       if (unanswered.length > 0) {
         throw new ValidationError(unanswered)
+      }
+
+      // D8.6's QA Officer and Lead Engineer sign only with the rework row
+      // Done, no batch held and every traveler approved.
+      const open =
+        current.toolId === COMPLETION_NOTICE
+          ? await completionSignErrors(
+              transaction,
+              current.projectId,
+              current.payload
+            )
+          : []
+
+      if (open.length > 0) {
+        throw new ValidationError(open)
       }
     } else if (current.state !== "draft" && current.state !== "submitted") {
       throw new RecordNotEditableError(

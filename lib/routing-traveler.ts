@@ -5,11 +5,11 @@ export const ROUTING_TRAVELER = "D8.4"
 
 // D8.5, In-Process QC Log: the QA Officer's check of a batch partway
 // through fabrication. A batch's result is its latest locked inspection,
-// read from the inspection's `batch` (the traveler's name) and whether it
+// read from the inspection's `batchName` (the traveler's name) and whether it
 // is `cleared` to proceed.
 export const IN_PROCESS_QC = "D8.5"
 
-export const QC_BATCH = "batch"
+export const QC_BATCH = "batchName"
 
 export const QC_CLEARED = "cleared"
 

@@ -120,7 +120,7 @@ describe("a tool of many records raised for a picked day", () => {
         manyRecords: { ...picked, from },
         fields: [shift],
       })
-    ).toThrow(/never both/)
+    ).toThrow(/one of them/)
   })
 
   it("refuses one record per row or a start on another's lock, which a day never takes", () => {

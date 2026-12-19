@@ -1,5 +1,11 @@
 import { ACCEPTANCE_FORM } from "@/lib/acceptance-form"
-import { ROUTING_TRAVELER, YES, stages, yesNo } from "@/lib/routing-traveler"
+import {
+  IN_PROCESS_QC,
+  ROUTING_TRAVELER,
+  YES,
+  stages,
+  yesNo,
+} from "@/lib/routing-traveler"
 import { defineTool } from "@/server/tools/define-tool"
 
 const metadata = "1.0 Batch metadata"
@@ -19,7 +25,8 @@ const completion = "4.0 Batch completion"
 // order, and a signed stage can no longer change. While the batch needs a
 // D8.5 check before the coat, stage 6 waits for a locked D8.5 that clears
 // it (server/fabrication/batch-qc.ts), and a held batch cannot be
-// submitted. With every stage signed the WS answers 4.0 Yes, signs and
+// submitted. With the QC log attached, 3.0 opens the batch's latest locked
+// D8.5. With every stage signed the WS answers 4.0 Yes, signs and
 // submits; the Lead Engineer approves, which locks it and tells the WS,
 // or sends it back.
 export const d84 = defineTool({
@@ -141,6 +148,14 @@ export const d84 = defineTool({
       type: "select",
       options: yesNo,
       onlyWhen: { field: "qcRequired", is: YES },
+      section: holdPoints,
+    },
+    {
+      key: "qcLog",
+      label: "D8.5 In-Process QC Log",
+      type: "pdfPreview",
+      source: { tool: IN_PROCESS_QC },
+      onlyWhen: { field: "qcAttached", is: YES },
       section: holdPoints,
     },
     {

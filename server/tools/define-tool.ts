@@ -2466,6 +2466,10 @@ const toolDefinition = z
             column: fieldKey,
           })
           .optional(),
+        // The record is raised for a record of another tool of many
+        // records, by the value it was raised for, such as D8.5's
+        // inspection of one of D8.4's batches; any number for each.
+        of: z.string().min(1).optional(),
         // The record is raised for a day the person picks, such as D8.2's
         // shift, or for a name they type, such as D8.4's batch, unique in
         // the project.
@@ -2495,11 +2499,27 @@ const toolDefinition = z
         message: "A typed name waits on no other tool's record",
         path: ["needsLocked"],
       })
-      .refine((value) => (value.from === undefined) !== !value.picked, {
-        message:
-          "A record is raised for a row of another tool (from) or a picked day (picked), never both",
-        path: ["from"],
-      })
+      .refine(
+        (value) =>
+          [value.from, value.picked, value.of].filter(
+            (each) => each !== undefined
+          ).length === 1,
+        {
+          message:
+            "A record is raised for a row of another tool (from), a picked day or name (picked) or another tool's record (of), one of them",
+          path: ["from"],
+        }
+      )
+      .refine(
+        (value) =>
+          value.of === undefined ||
+          (!value.onePerRow && !value.startsOnLock && !value.needsLocked),
+        {
+          message:
+            "A record raised for another tool's record is raised by hand, any number for each",
+          path: ["of"],
+        }
+      )
       .refine(
         (value) =>
           !value.picked ||
@@ -2610,8 +2630,12 @@ const toolDefinition = z
     // Once the record locks, the people holding the `notifies` roles on the
     // project are told `message`, in the app and by email, each `[key]` in
     // it filled from that field of the locked record, such as D3.10's
-    // "[phaseAuthorized] may start".
-    announcesOnLock: announcement.optional(),
+    // "[phaseAuthorized] may start". Or several, each with its own `when`,
+    // such as D8.5's batch cleared, told the WS, or held, told the WS and
+    // the LE.
+    announcesOnLock: z
+      .union([announcement, z.array(announcement).min(1)])
+      .optional(),
     // The same, told as the record is submitted, such as the PM on D8.1
     // when a breakdown or shortage held up the shift.
     announcesOnSubmit: announcement.optional(),
@@ -2977,10 +3001,17 @@ const toolDefinition = z
       context.addIssue({ code: "custom", path: ["fills"], message: problem })
     }
 
-    for (const moment of ["announcesOnLock", "announcesOnSubmit"] as const) {
-      const announced = value[moment]
+    const announcements = [
+      ...[value.announcesOnLock ?? []]
+        .flat()
+        .map((each) => ["announcesOnLock", each] as const),
+      ...(value.announcesOnSubmit
+        ? [["announcesOnSubmit", value.announcesOnSubmit] as const]
+        : []),
+    ]
 
-      for (const key of announced ? placeholdersIn(announced.message) : []) {
+    for (const [moment, announced] of announcements) {
+      for (const key of placeholdersIn(announced.message)) {
         if (!value.fields.some((entry) => entry.key === key)) {
           context.addIssue({
             code: "custom",

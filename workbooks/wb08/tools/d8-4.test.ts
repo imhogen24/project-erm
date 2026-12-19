@@ -11,6 +11,7 @@ import { stages } from "@/lib/routing-traveler"
 import { listNotifications } from "@/server/notifications/notifications"
 import { can } from "@/server/permissions/permissions"
 import { raiseRecord, recordListOf } from "@/server/records/many"
+import { recordRowPreviews } from "@/server/records/record-rows"
 import {
   approveRecord,
   getRecord,
@@ -327,8 +328,8 @@ describe("D8.4 Fabrication Routing Traveler", () => {
       }),
     ])
 
-    await addLocked("D8.5", { batch: BATCH, cleared: "No" }, 1)
-    await addLocked("D8.5", { batch: "Hopper Assembly", cleared: "Yes" }, 2)
+    await addLocked("D8.5", { batchName: BATCH, cleared: "No" }, 1)
+    await addLocked("D8.5", { batchName: "Hopper Assembly", cleared: "Yes" }, 2)
 
     expect(
       await refusal(signRow(database, ws, id, { ...signOff, row: 5 }))
@@ -338,7 +339,14 @@ describe("D8.4 Fabrication Routing Traveler", () => {
       }),
     ])
 
-    await addLocked("D8.5", { batch: BATCH, cleared: "Yes" }, 3)
+    await addLocked("D8.5", { batchName: BATCH, cleared: "Yes" }, 3)
+
+    // 3.0 opens the batch's latest locked D8.5.
+    expect(
+      await recordRowPreviews(database, projectId, "D8.4", {
+        batchName: BATCH,
+      })
+    ).toEqual([["qcLog", { tool: "D8.5", cycle: 3 }]])
 
     const signed = await signRow(database, ws, id, { ...signOff, row: 5 })
 
@@ -353,7 +361,7 @@ describe("D8.4 Fabrication Routing Traveler", () => {
     await save(done(0, 5), { qcRequired: "No", complete: "Yes" })
     await signStages(id, 6)
     await signField(database, ws, id, "wsSignature")
-    await addLocked("D8.5", { batch: BATCH, cleared: "No" })
+    await addLocked("D8.5", { batchName: BATCH, cleared: "No" })
 
     expect(await refusal(submitRecord(database, ws, id))).toEqual([
       expect.objectContaining({
@@ -405,13 +413,13 @@ describe("D8.4 Fabrication Routing Traveler", () => {
 
     // A D8.5 locked since then that holds the batch stops the approval
     // until a later one clears it.
-    await addLocked("D8.5", { batch: BATCH, cleared: "No" }, 1)
+    await addLocked("D8.5", { batchName: BATCH, cleared: "No" }, 1)
 
     expect(await refusal(approveRecord(database, le, id))).toEqual([
       expect.objectContaining({ field: "qcRequired" }),
     ])
 
-    await addLocked("D8.5", { batch: BATCH, cleared: "Yes" }, 2)
+    await addLocked("D8.5", { batchName: BATCH, cleared: "Yes" }, 2)
 
     const locked = await approveRecord(database, le, id)
 

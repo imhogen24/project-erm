@@ -832,7 +832,7 @@ async function startOnLock(
 // record's answer does not call for it (`when`).
 function announced(
   record: ToolRecord,
-  announcement: ToolDefinition["announcesOnLock"]
+  announcement: ToolDefinition["announcesOnSubmit"]
 ): string | undefined {
   if (
     !announcement ||
@@ -864,18 +864,29 @@ async function announceLock(
   actor: string,
   record: ToolRecord
 ): Promise<PendingEmail[]> {
-  const announcement = tools.getTool(record.toolId)?.announcesOnLock
-  const message = announced(record, announcement)
+  const announcements = [
+    tools.getTool(record.toolId)?.announcesOnLock ?? [],
+  ].flat()
 
-  return announcement && message
-    ? notifyLockAnnounced(
-        transaction,
-        actor,
-        record,
-        announcement.notifies,
-        message
+  const emails: PendingEmail[] = []
+
+  for (const announcement of announcements) {
+    const message = announced(record, announcement)
+
+    if (message) {
+      emails.push(
+        ...(await notifyLockAnnounced(
+          transaction,
+          actor,
+          record,
+          announcement.notifies,
+          message
+        ))
       )
-    : []
+    }
+  }
+
+  return emails
 }
 
 // The tool's `announcesOnSubmit`, as its record is submitted, such as the

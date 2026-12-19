@@ -156,12 +156,20 @@ describe("D7.1 final CAD bill of materials", () => {
     expect(await open()).toEqual([{ toolId: "D7.1", cycle: 1 }])
   })
 
-  it("lets the AE write it and the LE approve it; the client, PM, LD, HE, PO and CR read it", async () => {
+  it("lets the AE write it and the LE approve it; the client, PM, LD, FO, HE, PO and CR read it", async () => {
     expect(await can(database, ae, projectId, "D7.1", "write")).toBe(true)
     expect(await can(database, le, projectId, "D7.1", "approve")).toBe(true)
     expect(await can(database, le, projectId, "D7.1", "write")).toBe(false)
 
-    for (const role of ["Client", "PM", "LD", "HE", "PO", "CR"] as const) {
+    for (const role of [
+      "Client",
+      "PM",
+      "LD",
+      "FO",
+      "HE",
+      "PO",
+      "CR",
+    ] as const) {
       const reader = await addPerson(`Reader ${role}`, [role])
 
       expect(await can(database, reader, projectId, "D7.1", "read")).toBe(true)
@@ -170,9 +178,9 @@ describe("D7.1 final CAD bill of materials", () => {
       )
     }
 
-    const finance = await addPerson("Akosua Darko", ["FO"])
+    const workshop = await addPerson("Yaw Boateng", ["WS"])
 
-    expect(await can(database, finance, projectId, "D7.1", "read")).toBe(false)
+    expect(await can(database, workshop, projectId, "D7.1", "read")).toBe(false)
   })
 
   it("refuses Submit while a part number repeats, across or within the tables, naming the rows", async () => {

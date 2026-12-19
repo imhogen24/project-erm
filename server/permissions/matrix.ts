@@ -334,17 +334,20 @@ export const permissionMatrix = {
   // it accepts (its Reference CAD Lock).
   "D6.10": { Client: "RW", PM: "RO", LE: "RO", AE: "RO", HE: "RW", CR: "RO" },
   "D6.11": { PM: "RA", LE: "RO", AE: "RO", LD: "RO", CR: "RO" },
-  // Workbook 7, Procurement.
+  // Workbook 7, Procurement. The FO reads D7.1 too, as D7.2's Reference BOM
+  // when clearing the buying plan.
   "D7.1": {
     Client: "RO",
     PM: "RO",
     LE: "RA",
     AE: "RW",
     LD: "RO",
+    FO: "RO",
     HE: "RO",
     PO: "RO",
     CR: "RO",
   },
+  "D7.2": { PM: "RO", LE: "RO", AE: "RO", FO: "RA", PO: "RW", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

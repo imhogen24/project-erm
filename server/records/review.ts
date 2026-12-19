@@ -94,6 +94,14 @@ export function withReview(
   return next
 }
 
+const answered = z.union([
+  z.string().trim().min(1),
+  z.number(),
+  z.boolean(),
+  z.array(z.unknown()).min(1),
+  z.record(z.string(), z.unknown()),
+])
+
 // What stops the approver signing: an approver's field left unanswered, such
 // as a 3.0 row of D4.2 with no Yes or No, or a No with no alternative, and
 // any `reviewWhen` rule not met, such as 4.0 answered No.
@@ -122,10 +130,21 @@ export function unmetReview(toolId: string, payload: JsonObject): FieldError[] {
     review: true,
   })
 
-  const rules = tools.getTool(toolId)?.reviewWhen ?? []
+  const tool = tools.getTool(toolId)
+  const rules = tool?.reviewWhen ?? []
+
+  // An approver's answer needed before signing, unless the record holds the
+  // option that spares it, such as D7.2's overrun reason within budget.
+  const needed = (tool?.reviewNeeds ?? []).flatMap((need) =>
+    answered.safeParse(reviewed[need.field]).success ||
+    (need.unless && payload[need.unless.field] === need.unless.is)
+      ? []
+      : [{ field: need.field, message: need.message }]
+  )
 
   const errors = [
     ...(checked.ok ? [] : checked.errors),
+    ...needed,
     ...unmetSubmitRules(toolId, { ...payload, ...reviewed }, new Map(), rules),
   ]
 

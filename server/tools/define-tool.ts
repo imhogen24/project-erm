@@ -107,6 +107,9 @@ const plain = z.object({
   ]),
   // A number that must be more than 0, such as D7.1's Quantity Required.
   positive: z.literal(true).optional(),
+  // A system-filled field that is a warning whenever it holds a value, shown
+  // in red, such as D7.2's budget overrun. Only shown.
+  warns: z.literal(true).optional(),
 })
 
 // Records who signed and when. It is written only by signing, never in the
@@ -2204,6 +2207,21 @@ const toolDefinition = z
         })
       )
       .optional(),
+    // The approver's fields that must hold a value before the approving
+    // signature, `unless` a select holds an option, such as D7.2's overrun
+    // reason, which a plan within budget does not need. Each is one of
+    // `reviewFields`, with what to say until then.
+    reviewNeeds: z
+      .array(
+        z.strictObject({
+          field: fieldKey,
+          message: z.string().min(1),
+          unless: z
+            .strictObject({ field: fieldKey, is: z.string().min(1) })
+            .optional(),
+        })
+      )
+      .optional(),
     // Select fields that must hold one option before the record can be
     // submitted, or, with `when`, only while another select holds an
     // option, such as every check Pass before D3.5 answers Yes (the refusal
@@ -2534,6 +2552,13 @@ const toolDefinition = z
   )
   .refine(
     (value) =>
+      (value.reviewNeeds ?? []).every((need) =>
+        value.reviewFields?.includes(need.field)
+      ),
+    { message: "A field the approver must give is one the approver fills" }
+  )
+  .refine(
+    (value) =>
       (value.uniqueAcross ?? []).every((rule) =>
         rule.tables.every((key) => {
           const table = value.fields.find((entry) => entry.key === key)
@@ -2701,24 +2726,26 @@ const toolDefinition = z
       })
     })
 
-    value.submitNeeds?.forEach((need, index) => {
-      const unless = need.unless
+    for (const rule of ["submitNeeds", "reviewNeeds"] as const) {
+      value[rule]?.forEach((need, index) => {
+        const unless = need.unless
 
-      const select = unless
-        ? value.fields.find((entry) => entry.key === unless.field)
-        : undefined
+        const select = unless
+          ? value.fields.find((entry) => entry.key === unless.field)
+          : undefined
 
-      if (
-        unless &&
-        !(select?.type === "select" && select.options.includes(unless.is))
-      ) {
-        context.addIssue({
-          code: "custom",
-          path: ["submitNeeds", index, "unless"],
-          message: `${unless.field} is not a select with the option "${unless.is}"`,
-        })
-      }
-    })
+        if (
+          unless &&
+          !(select?.type === "select" && select.options.includes(unless.is))
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: [rule, index, "unless"],
+            message: `${unless.field} is not a select with the option "${unless.is}"`,
+          })
+        }
+      })
+    }
 
     for (const problem of fillProblems(value.fields, value.fills ?? {})) {
       context.addIssue({ code: "custom", path: ["fills"], message: problem })

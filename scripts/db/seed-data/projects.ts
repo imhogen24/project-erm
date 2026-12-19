@@ -1205,6 +1205,22 @@ const phaseClosed = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project whose PO submitted D7.2, the buying plan, after D7.1
+// locked: its categories run GHS 3,600 over the budget, and it waits for the
+// FO's overrun reason and signature.
+export const PROCUREMENT_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.2 Submitted (Tier 1)`
+
+const procurementSubmitted = tier1Stage(
+  PROCUREMENT_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-20T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1376,6 +1392,7 @@ export const projects: readonly SeedProject[] = [
   acceptanceRevisions,
   phaseClosed,
   bomSubmitted,
+  procurementSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

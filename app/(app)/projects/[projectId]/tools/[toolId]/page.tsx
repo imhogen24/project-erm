@@ -250,6 +250,8 @@ import { REVISED_TDP } from "@/lib/revised-tdp"
 import { revisedTdpStart } from "@/server/review/revised-tdp"
 import { ACCEPTANCE_FORM } from "@/lib/acceptance-form"
 import { acceptanceFormStart } from "@/server/review/acceptance-form"
+import { PROCUREMENT_LIST } from "@/lib/procurement-list"
+import { procurementListStart } from "@/server/procurement/procurement-list"
 import { revisionTicketsStart } from "@/server/review/revision-tickets"
 import {
   asColumnWriter,
@@ -561,6 +563,11 @@ async function startOf(
     case REVISED_TDP: {
       // SAFETY: the start is built for this tool's own fields.
       return revisedTdpStart(cycle) as FormValues
+    }
+
+    case PROCUREMENT_LIST: {
+      // SAFETY: the start is built for this tool's own fields.
+      return procurementListStart() as FormValues
     }
 
     case ACCEPTANCE_FORM: {

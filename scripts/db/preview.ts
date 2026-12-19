@@ -61,6 +61,7 @@ import {
   ACCEPTANCE_REVISIONS_PROJECT,
   PHASE_CLOSED_PROJECT,
   BOM_SUBMITTED_PROJECT,
+  PROCUREMENT_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -925,6 +926,18 @@ export const previews: Preview[] = [
     expect: `On ${REVISION_QA_SUBMITTED_PROJECT}, the LD submitted D6.9 with every check Pass and Yes; the bell says it waits for you. Read it without editing and press Sign on Head of Engineering Signature: Date fills in and D6.9 reads Locked. Or Send back with a reason: it goes back to the LD as a draft. The LE, PM, AE, CR and client read D6.9 without editing and cannot sign; anyone else does not see it. The PDF shows the metadata, the checklist with Pass in green and Fail in red, the 3.0 answer and the HE's signature.`,
   },
   {
+    screen: "D7.2 Procurement List & Budget Allocation, as the PO (RDP-294)",
+    loginAs: "PO",
+    path: (id) => `/projects/${id}/tools/D7.2`,
+    expect: `On ${testProjectName("Tier_1", "D7.2")}, D7.1 is locked, so Procurement shows D7.2 open. 1.0 shows you as Procurement Officer, today as Date Generated, a preview of the locked D7.1 as Reference BOM, and D4.8's budget, GHS 94,400.00. 2.0 starts on the sheet's four categories, each still to be counted and budgeted; rows can be renamed, removed and added, and the total of category budgets sits under the table. Save with more than GHS 94,400 in all: "Over budget by" turns red with the difference; under it reads Within budget. Two categories with the same name are refused at Submit. Submit tells the FO. On ${testProjectName("Tier_3", "D7.2")} there is no D4.8, so you type the budget, and Submit is refused until you do.`,
+  },
+  {
+    screen: "D7.2 Procurement List & Budget Allocation, as the FO (RDP-294)",
+    loginAs: "FO",
+    path: (id) => `/projects/${id}/tools/D7.2`,
+    expect: `On ${PROCUREMENT_SUBMITTED_PROJECT}, the PO submitted D7.2 at GHS 98,000 against GHS 94,400, so "Over budget by" reads GHS 3,600.00 in red and 4.0 asks for an Overrun reason. Signing is refused until 4.0 reads Yes and the reason is given; then Sign locks D7.2 and fills the Date. Or send it back to the PO with a reason. The PM, LE, AE and CR read it; the PDF shows both tables, the total, the overrun with its reason, and the signature.`,
+  },
+  {
     screen: "D7.1 Final CAD Bill of Materials, as the AE (RDP-293)",
     loginAs: "AE",
     path: (id) => `/projects/${id}/tools/D7.1`,
@@ -934,7 +947,7 @@ export const previews: Preview[] = [
     screen: "D7.1 Final CAD Bill of Materials, as the LE (RDP-293)",
     loginAs: "LE",
     path: (id) => `/projects/${id}/tools/D7.1`,
-    expect: `On ${BOM_SUBMITTED_PROJECT}, the AE submitted D7.1 with three raw materials and three bought-in parts. The LE reads it and presses Sign on Lead Engineer Signature, which approves and locks it, filling the Date; or sends it back to the AE with a reason. The client, PM, LD, HE, PO and CR read it; the PDF shows both tables and the signature.`,
+    expect: `On ${BOM_SUBMITTED_PROJECT}, the AE submitted D7.1 with three raw materials and three bought-in parts. The LE reads it and presses Sign on Lead Engineer Signature, which approves and locks it, filling the Date; or sends it back to the AE with a reason. The client, PM, LD, FO, HE, PO and CR read it; the PDF shows both tables and the signature.`,
   },
   {
     screen: "D6.11 Project Phase Closure Notice, as the PM (RDP-292)",

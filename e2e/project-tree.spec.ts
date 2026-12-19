@@ -80,7 +80,7 @@ test("every workbook is a folder, and one with no tools says so", async ({
     "Client review",
     "Procurement",
     "Fabrication",
-    "Quality control",
+    "Quality assurance and testing",
     "Documentation",
     "Delivery",
     "Post-delivery support",

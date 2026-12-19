@@ -578,6 +578,55 @@ describe("defineTool, tier variants", () => {
     ).toThrow(/unique text column/)
   })
 
+  it("asks before signing only for a field the approver fills", () => {
+    const review = (reviewFields?: [string]) => () =>
+      defineTool({
+        id: "D7.2",
+        name: "Procurement List",
+        workbook: "wb07",
+        signInTurn: { order: ["sign"], approves: "sign" },
+        ...(reviewFields && { reviewFields }),
+        reviewNeeds: [{ field: "reason", message: "Give the reason" }],
+        fields: [
+          { key: "reason", label: "Reason", type: "longText" },
+          {
+            key: "sign",
+            label: "Signature",
+            type: "signature",
+            signedBy: ["FO"],
+          },
+        ],
+      })
+
+    expect(review(["reason"])).not.toThrow()
+    expect(review()).toThrow(/one the approver fills/)
+    expect(() =>
+      defineTool({
+        id: "D7.2",
+        name: "Procurement List",
+        workbook: "wb07",
+        signInTurn: { order: ["sign"], approves: "sign" },
+        reviewFields: ["reason"],
+        reviewNeeds: [
+          {
+            field: "reason",
+            message: "Give the reason",
+            unless: { field: "budegt", is: "No" },
+          },
+        ],
+        fields: [
+          { key: "reason", label: "Reason", type: "longText" },
+          {
+            key: "sign",
+            label: "Signature",
+            type: "signature",
+            signedBy: ["FO"],
+          },
+        ],
+      })
+    ).toThrow(/budegt is not a select/)
+  })
+
   it("refuses a tool that replaces itself", () => {
     expect(() =>
       defineTool({

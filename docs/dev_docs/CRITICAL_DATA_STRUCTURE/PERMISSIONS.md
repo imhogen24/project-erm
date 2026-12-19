@@ -191,7 +191,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | Tool ID | Tool Name | Client | OM | PM | LE | AE | LD | FO | CA | HE | PO | IO | WS | T | QA | LFE | LO | CR | IT/Admin | MKT |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | D7 | Master Procurement Database | - | - | RO | - | - | - | RO | - | - | RW | - | - | - | - | - | - | RO | - | |
-| D7.1 | Final CAD Bill of Materials (BOM) | RO | - | RO | RA | RW | RO | - | - | RO | RO | - | - | - | - | - | - | RO | - | |
+| D7.1 | Final CAD Bill of Materials (BOM) | RO | - | RO | RA | RW | RO | RO | - | RO | RO | - | - | - | - | - | - | RO | - | |
 | D7.2 | Procurement List & Budget Allocation | - | - | RO | RO | RO | - | RA | - | - | RW | - | - | - | - | - | - | RO | - | |
 | D7.3 | Request for Quotation (RFQ) Form | - | - | RO | RO | - | - | RO | - | - | RW | - | - | - | - | - | - | RO | - | |
 | D7.4 | Vendor Selection Matrix | - | - | RO | RO | - | - | RO | - | RA | RW | - | - | - | - | - | - | RO | - | |

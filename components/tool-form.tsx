@@ -922,7 +922,13 @@ export function ToolForm({
           <output
             id={field.key}
             data-empty={shown === ""}
-            className="system-value"
+            className={cn(
+              "system-value",
+              "warns" in field &&
+                field.warns &&
+                shown !== "" &&
+                "text-destructive"
+            )}
           >
             {shown === "" ? (
               (field.systemNote ?? "-")

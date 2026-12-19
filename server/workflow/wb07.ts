@@ -4,9 +4,10 @@ import type { WorkbookMap } from "./map"
 // PM's phase closure notice, on Tier 1, and after T3.D4.8a on Tier 3, which
 // skips Workbooks 5 and 6. Each tool waits only for the tool the other
 // track never has, so `any` holds on each track by its own tool. D7.1, the
-// AE's bill of materials, opens with the workbook.
+// AE's bill of materials, opens with the workbook; D7.2, the PO's buying
+// plan, once D7.1 locks.
 export const wb07: WorkbookMap = {
   workbook: "wb07",
   opens: { after: { any: ["D6.11", "T3.D4.8a"] } },
-  tools: [{ tool: "D7.1" }],
+  tools: [{ tool: "D7.1" }, { tool: "D7.2", after: { all: ["D7.1"] } }],
 }

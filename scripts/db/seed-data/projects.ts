@@ -1327,6 +1327,22 @@ const ledgerSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// The same project once the LO approved D7.7, which opened Workbook 8: the
+// Workshop Supervisor checked the shop floor for one shift in D8.2, signed
+// and submitted it, which locked it.
+export const SHIFT_CHECKED_PROJECT = `${DEV_PROJECT}D8.2 Shift Checked (Tier 1)`
+
+const shiftChecked = tier1Stage(
+  SHIFT_CHECKED_PROJECT,
+  "active",
+  "2026-12-28T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1506,6 +1522,7 @@ export const projects: readonly SeedProject[] = [
   inspectionSubmitted,
   inspectionFollowUp,
   ledgerSubmitted,
+  shiftChecked,
 ]
 
 export function seedProjectNamed(name: string) {

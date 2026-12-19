@@ -996,6 +996,7 @@ export default async function Page({
                     noun={list.noun}
                     label={raisedLabel}
                     options={list.raisable}
+                    picksDay={list.picksDay}
                     raise={raiseRecordAction}
                   />
                 )

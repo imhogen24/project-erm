@@ -361,6 +361,7 @@ export const permissionMatrix = {
     LO: "RA",
     CR: "RO",
   },
+  "D8.2": { PM: "RO", LE: "RO", IO: "RO", WS: "RW", CR: "RO" },
   "P1.0": {
     Client: "RO",
     PM: "RO",

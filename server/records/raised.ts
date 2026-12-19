@@ -56,6 +56,10 @@ export async function raisedOptions(
     return []
   }
 
+  if (!many.from) {
+    return await daysOpen(database, projectId, toolId)
+  }
+
   const [options, needed, taken] = await Promise.all([
     namedRows(database, projectId, many.from),
     many.needsLocked
@@ -67,6 +71,75 @@ export async function raisedOptions(
   return options.filter(
     (option) => (needed?.has(option) ?? true) && !(taken?.has(option) ?? false)
   )
+}
+
+// The days a record raised for a picked day (`picked: "date"`) can be
+// raised for, newest first, when only some can: with `needsLocked`, those
+// that tool has a locked record for and this one has none, such as a shift
+// with a locked D8.2 for D8.3. Empty for a tool where any free day will do,
+// which the person picks from the calendar.
+async function daysOpen(
+  database: Pick<Transaction, "select">,
+  projectId: string,
+  toolId: string
+): Promise<string[]> {
+  const needs = tools.getTool(toolId)?.manyRecords?.needsLocked
+
+  if (!needs) {
+    return []
+  }
+
+  const [needed, taken] = await Promise.all([
+    rowsRaised(database, projectId, needs, true),
+    rowsRaised(database, projectId, toolId, false),
+  ])
+
+  return [...needed]
+    .filter((day) => !taken.has(day))
+    .sort()
+    .reverse()
+}
+
+const day = z.iso.date()
+
+// The day a new record raised for a picked day is for, such as D8.2's
+// shift: a real day, which the tool has no record for yet and, with
+// `needsLocked`, which that tool has a locked record for.
+async function pickedDay(
+  transaction: Pick<Transaction, "select">,
+  projectId: string,
+  toolId: string,
+  picked: string | undefined
+): Promise<string> {
+  const many = tools.getTool(toolId)!.manyRecords!
+
+  const refuse = (message: string) =>
+    new ValidationError([{ field: many.field, message }])
+
+  const parsed = day.safeParse(picked)
+
+  if (!parsed.success) {
+    throw refuse(`Pick the day of the new ${many.noun}`)
+  }
+
+  const [taken, needed] = await Promise.all([
+    rowsRaised(transaction, projectId, toolId, false),
+    many.needsLocked
+      ? rowsRaised(transaction, projectId, many.needsLocked, true)
+      : undefined,
+  ])
+
+  if (taken.has(parsed.data)) {
+    throw refuse(`There is already a ${many.noun} for ${parsed.data}`)
+  }
+
+  if (needed && !needed.has(parsed.data)) {
+    throw refuse(
+      `${many.needsLocked} has no locked record for ${parsed.data} yet`
+    )
+  }
+
+  return parsed.data
 }
 
 // The row a new record of a tool of many records is raised for, kept in its
@@ -90,13 +163,19 @@ export async function raisedValues(
     return {}
   }
 
+  if (many.picked) {
+    return {
+      [many.field]: await pickedDay(transaction, projectId, toolId, raisedFor),
+    }
+  }
+
   const options = await raisedOptions(transaction, projectId, toolId)
 
   if (raisedFor === undefined || !options.includes(raisedFor)) {
     throw new ValidationError([
       {
         field: many.field,
-        message: `Choose one of the ${many.from.tool} rows for the new ${many.noun}`,
+        message: `Choose one of the ${many.from?.tool} rows for the new ${many.noun}`,
       },
     ])
   }

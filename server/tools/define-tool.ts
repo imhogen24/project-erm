@@ -2374,15 +2374,24 @@ const toolDefinition = z
     // then each record of the tool that locks starts the next for the same
     // row while its start still holds something, such as D7.6's follow-up
     // delivery for what an order still owes (server/records/start-of.ts).
+    // With `picked: "date"` in place of `from`, each record is raised for a
+    // day the person picks instead of a row, such as D8.2's checklist for
+    // one shift: `field` is then a system-filled date, a day takes one
+    // record at most, and the list shows the newest day first. With
+    // `needsLocked`, a day can be picked only once that other tool has a
+    // locked record for the same day (server/records/raised.ts).
     manyRecords: z
       .strictObject({
         noun: z.string().min(1),
         field: fieldKey,
-        from: z.strictObject({
-          tool: z.string().min(1),
-          field: fieldKey,
-          column: fieldKey,
-        }),
+        from: z
+          .strictObject({
+            tool: z.string().min(1),
+            field: fieldKey,
+            column: fieldKey,
+          })
+          .optional(),
+        picked: z.literal("date").optional(),
         listed: z.array(fieldKey).min(1),
         onePerRow: z.literal(true).optional(),
         needsLocked: z.string().min(1).optional(),
@@ -2404,6 +2413,21 @@ const toolDefinition = z
         message: "Only a record the app starts on a lock repeats on its own",
         path: ["repeatsOnLock"],
       })
+      .refine((value) => (value.from === undefined) !== !value.picked, {
+        message:
+          "A record is raised for a row of another tool (from) or a picked day (picked), never both",
+        path: ["from"],
+      })
+      .refine(
+        (value) =>
+          !value.picked ||
+          (!value.onePerRow && !value.startsOnLock && !value.repeatsOnLock),
+        {
+          message:
+            "A picked day takes one record already, and nobody but a person picks it",
+          path: ["picked"],
+        }
+      )
       .optional(),
     // Submitting while the select `field` holds `is` locks the record, then
     // reopens it straight away as the next iteration, empty but for the
@@ -3294,14 +3318,17 @@ type FieldOutput = z.output<typeof field>
 // text of its own, and lists fields it has.
 function manyRecordsProblems(
   fields: FieldOutput[],
-  many: { field: string; listed: string[] }
+  many: { field: string; listed: string[]; picked?: "date" }
 ): string[] {
   const kept = fields.find((entry) => entry.key === many.field)
+  // A record raised for a picked day keeps it in a date, any other its row
+  // in a text.
+  const type = many.picked ?? "text"
 
   return [
-    ...(kept?.type === "text" && kept.systemFilled
+    ...(kept?.type === type && kept.systemFilled
       ? []
-      : [`${many.field} is not a system-filled text field of this tool`]),
+      : [`${many.field} is not a system-filled ${type} field of this tool`]),
     ...many.listed.flatMap((key) =>
       fields.some((entry) => entry.key === key)
         ? []

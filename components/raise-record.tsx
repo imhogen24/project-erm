@@ -4,6 +4,7 @@ import { PlusIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
+import { DatePicker } from "@/components/date-picker"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -32,14 +33,15 @@ type Raise = (values: {
 >
 
 // New RFQ, or the New button of any tool of many records: asks which row
-// of the earlier tool the record is for, such as a D7.2 category, raises
-// it and opens it.
+// of the earlier tool the record is for, such as a D7.2 category, or with
+// `picksDay` which day, such as D8.2's shift, raises it and opens it.
 export function RaiseRecord({
   projectId,
   toolId,
   noun,
   label,
   options,
+  picksDay = false,
   raise,
 }: {
   projectId: string
@@ -48,6 +50,8 @@ export function RaiseRecord({
   // What a record is raised for, such as "Category".
   label: string
   options: string[]
+  // Any free day picked from a calendar, in place of `options`.
+  picksDay?: boolean
   raise: Raise
 }) {
   const router = useRouter()
@@ -99,34 +103,49 @@ export function RaiseRecord({
           <DialogTitle>New {noun}</DialogTitle>
           <DialogDescription>
             The {label.toLowerCase()} cannot be changed once the {noun} is
-            raised.
+            {picksDay ? " started." : " raised."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
           <Label htmlFor={id}>{label}</Label>
-          <Select
-            value={picked}
-            onValueChange={(value) => {
-              setPicked(value)
-              setError(null)
-            }}
-          >
-            <SelectTrigger
+          {picksDay ? (
+            <DatePicker
               id={id}
+              value={picked}
+              onChange={(value) => {
+                setPicked(value)
+                setError(null)
+              }}
+              invalid={error !== null}
+              required
+              describedBy={error ? `${id}-error` : undefined}
               className="w-full"
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${id}-error` : undefined}
+            />
+          ) : (
+            <Select
+              value={picked}
+              onValueChange={(value) => {
+                setPicked(value)
+                setError(null)
+              }}
             >
-              <SelectValue placeholder="Choose" />
-            </SelectTrigger>
-            <SelectContent>
-              {options.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {option}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              <SelectTrigger
+                id={id}
+                className="w-full"
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-error` : undefined}
+              >
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                {options.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {error && (
             <p
               id={`${id}-error`}
@@ -139,7 +158,11 @@ export function RaiseRecord({
         </div>
         <DialogFooter>
           <Button onClick={submit} disabled={pending}>
-            {pending ? "Raising…" : `Raise ${noun}`}
+            {pending
+              ? picksDay
+                ? "Starting…"
+                : "Raising…"
+              : `${picksDay ? "Start" : "Raise"} ${noun}`}
           </Button>
         </DialogFooter>
       </DialogContent>

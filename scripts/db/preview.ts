@@ -69,6 +69,7 @@ import {
   INSPECTION_SUBMITTED_PROJECT,
   INSPECTION_FOLLOW_UP_PROJECT,
   LEDGER_SUBMITTED_PROJECT,
+  SHIFT_CHECKED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -943,6 +944,12 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D8.2 Tooling & Setup Checklist, as the WS (RDP-301)",
+    loginAs: "WS",
+    path: (id) => `/projects/${id}/tools/D8.2`,
+    expect: `On ${testProjectName("Tier_1", "D8.2")}, the LO approved D7.7, so Workbook 8 (Fabrication) shows in the side tree with D8.2 open. D8.2 opens on its list of shifts, empty for now, with New Shift. New Shift asks for the Shift's day from a date picker; Start Shift opens the new checklist: 1.0 shows the day as Shift and you as Executing Supervisor, and 2.0 starts on the sheet's five checks (two Welding Stations, Cutting, Measurement Tools, Fixtures & Jigs), which you can change, remove or add to. Each row takes Pass, Fail or N/A, and Checked By fills with your initials when you save. Submit is refused unsigned, while a Fail has no Corrective Action Taken, or while 3.0 is No. Answer every check, give 3.0 Yes, sign and submit: the checklist locks with today as its Date, and the list shows the shift Locked. A second shift for the same day is refused. ${testProjectName("Tier_3", "D8.2")} works the same on Tier 3. On ${SHIFT_CHECKED_PROJECT}, the list shows the 21 Jun 2027 shift Locked: Heavy Welding Bay 1, the bandsaw check Failed with the blade replaced, 3.0 Yes and your signature. The PM, LE, IO and CR read D8.2; everyone else does not see it.`,
   },
   {
     screen: "D7.7 Updated Inventory Ledger & Handover, as the IO (RDP-299)",

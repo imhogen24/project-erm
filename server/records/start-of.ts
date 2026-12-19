@@ -2,8 +2,10 @@ import type { JsonObject } from "@/db/schema"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
+import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import type { Transaction } from "@/server/audit/audit"
+import { toolingChecklistStart } from "@/server/fabrication/tooling-checklist"
 import { incomingInspectionStart } from "@/server/procurement/incoming-inspection"
 import { purchaseOrderStart } from "@/server/procurement/purchase-order"
 import { requestForQuotationStart } from "@/server/procurement/request-for-quotation"
@@ -12,15 +14,22 @@ import { vendorSelectionStart } from "@/server/procurement/vendor-selection"
 // What a new record of a tool of many records starts on besides the row it
 // is raised for, such as D7.3's delivery location and standard terms,
 // D7.4's target item, the category, D7.5's vendor, terms and lines from
-// the category's locked D7.4, or D7.6's lines its order still owes. An
-// empty start of a tool that repeats on its own lock starts none.
+// the category's locked D7.4, D7.6's lines its order still owes, or
+// D8.2's five checks with `writer`, the person raising it, as its
+// supervisor. An empty start of a tool that repeats on its own lock starts
+// none.
 export async function startOf(
   database: Pick<Transaction, "select">,
   projectId: string,
   toolId: string,
-  raisedFor: string
+  raisedFor: string,
+  writer?: string
 ): Promise<JsonObject> {
   switch (toolId) {
+    case TOOLING_CHECKLIST: {
+      return toolingChecklistStart(writer)
+    }
+
     case REQUEST_FOR_QUOTATION: {
       return requestForQuotationStart()
     }

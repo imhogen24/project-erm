@@ -108,6 +108,8 @@ import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
+import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
+import { toolingChecklistValues } from "@/server/fabrication/tooling-checklist"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
 import { incomingInspectionValues } from "@/server/procurement/incoming-inspection"
 import { inventoryLedgerValues } from "@/server/procurement/inventory-ledger"
@@ -446,6 +448,10 @@ async function workedOut(
 
     case INVENTORY_LEDGER: {
       return await inventoryLedgerValues(database, projectId, record)
+    }
+
+    case TOOLING_CHECKLIST: {
+      return toolingChecklistValues(payload)
     }
 
     case REQUEST_FOR_QUOTATION: {

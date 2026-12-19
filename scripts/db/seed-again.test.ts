@@ -70,14 +70,15 @@ describe("seeding again", () => {
   })
 
   it("adds back only a person who was deleted", async () => {
-    // The workshop supervisor, who has signed no seeded record.
+    // The marketing lead, who has signed no seeded record. The workshop
+    // supervisor signs D8.2's checklist.
     await database.pool.query("DELETE FROM people WHERE email = $1", [
-      emailOf("ws"),
+      emailOf("mkt"),
     ])
 
     const created = await seed(url)
 
-    expect(created).toEqual([{ role: "WS", email: emailOf("ws") }])
+    expect(created).toEqual([{ role: "MKT", email: emailOf("mkt") }])
     expect(await count("people")).toBe(PEOPLE)
   })
 

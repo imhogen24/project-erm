@@ -233,6 +233,8 @@ import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkPreviewSources } from "@/server/quality/rework"
 import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releasePreviewSources } from "@/server/quality/release"
+import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
+import { deliveryStart } from "@/server/quality/delivery"
 import { getRecordScreen } from "@/server/records/screen"
 import {
   conceptGridOptionsOf,
@@ -732,6 +734,13 @@ async function startOf(
 
     case FINAL_CONTRACT: {
       const start = await finalContractStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case DELIVERY_AUTHORIZATION: {
+      const start = await deliveryStart(getDatabase(), projectId, writer.name)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues

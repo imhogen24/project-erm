@@ -91,6 +91,7 @@ import {
   RELEASE_OPEN_PROJECT,
   RELEASE_SUBMITTED_PROJECT,
   RELEASE_LE_SIGNED_PROJECT,
+  DELIVERY_SUBMITTED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -967,6 +968,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D9.8 Delivery Authorization Notice, as the QA (RDP-315)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D9.8`,
+    expect: `On ${testProjectName("Tier_1", "D9.8")}, D9.7 is locked and D9.8 opens with you as Issuing QA Officer, today as Notice Date, the project's name, and the project's PM as Receiving PM. Submit is refused while either 2.0 answer or 4.0 is No, or with a Target Delivery / Handover Date in the past. Answer them Yes, give the date and the site, and Submit for approval: the PM is asked to sign. ${testProjectName("Tier_3", "D9.8")} works the same on Tier 3.`,
+  },
+  {
+    screen: "D9.8 Delivery Authorization Notice, as the PM (RDP-315)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D9.8`,
+    expect: `On ${DELIVERY_SUBMITTED_PROJECT}, the notice is Submitted by the QA and waits for you: sign Project Manager Signature to lock it (its Date fills in and the QA is told delivery is authorised), or send it back. The Client, LE, HE, IO, WS, T and CR read D9.8.`,
   },
   {
     screen: "D9.7 Final QA Release Certificate, as the QA (RDP-314)",

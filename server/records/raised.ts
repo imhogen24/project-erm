@@ -1,13 +1,50 @@
-import type { JsonObject } from "@/db/schema"
+import { and, eq, ne } from "drizzle-orm"
+import { z } from "zod"
+
+import { toolRecords, type JsonObject } from "@/db/schema"
 import type { Transaction } from "@/server/audit/audit"
 import { tools } from "@/server/tools/registry"
 
 import { namedRows } from "./options-from"
 import { ValidationError } from "./validate"
 
+const raisedFor = z.union([z.string(), z.number().transform(String)]).catch("")
+
+// The rows the project's records of a tool of many records were raised
+// for, each once: all of them, or with `locked`, only those of locked
+// records. Void records count for none.
+async function rowsRaised(
+  database: Pick<Transaction, "select">,
+  projectId: string,
+  toolId: string,
+  locked: boolean
+): Promise<Set<string>> {
+  const key = tools.getTool(toolId)?.manyRecords?.field
+
+  if (!key) {
+    return new Set()
+  }
+
+  const records = await database
+    .select({ payload: toolRecords.payload })
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        eq(toolRecords.toolId, toolId),
+        locked ? eq(toolRecords.state, "locked") : ne(toolRecords.state, "void")
+      )
+    )
+
+  return new Set(records.map((record) => raisedFor.parse(record.payload[key])))
+}
+
 // What a record of a tool of many records can be raised for: each value of
 // the earlier tool's locked table column, such as D7.2's categories for
-// D7.3. Empty until that tool is locked.
+// D7.3. Empty until that tool is locked. With `needsLocked`, only the rows
+// that tool has a locked record for, and with `onePerRow`, only the rows
+// with no record of this tool yet, such as D7.4's categories with a locked
+// RFQ and no comparison.
 export async function raisedOptions(
   database: Pick<Transaction, "select">,
   projectId: string,
@@ -15,7 +52,21 @@ export async function raisedOptions(
 ): Promise<string[]> {
   const many = tools.getTool(toolId)?.manyRecords
 
-  return many ? namedRows(database, projectId, many.from) : []
+  if (!many) {
+    return []
+  }
+
+  const [options, needed, taken] = await Promise.all([
+    namedRows(database, projectId, many.from),
+    many.needsLocked
+      ? rowsRaised(database, projectId, many.needsLocked, true)
+      : undefined,
+    many.onePerRow ? rowsRaised(database, projectId, toolId, false) : undefined,
+  ])
+
+  return options.filter(
+    (option) => (needed?.has(option) ?? true) && !(taken?.has(option) ?? false)
+  )
 }
 
 // The row a new record of a tool of many records is raised for, kept in its

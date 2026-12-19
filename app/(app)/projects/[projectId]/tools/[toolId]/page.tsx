@@ -234,6 +234,7 @@ import {
   liveOptionsOf,
   pickPreviewSources,
 } from "@/server/records/options-from"
+import { recordRowPreviews } from "@/server/records/record-rows"
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { milestoneValueOptions } from "@/server/payments/billing-trigger"
 import { CycleList } from "@/components/cycle-list"
@@ -1805,14 +1806,18 @@ export default async function Page({
   // A tool run once per milestone shows its own cycle's records, such as
   // D3.4's D3.3.
   // A picked ID of another tool's rows opens that tool, such as P1.6's
-  // SR-005 opening P1.4.
+  // SR-005 opening P1.4, and a row read from another tool's record opens
+  // that record, such as a D7.4 vendor's D7.3 RFQ.
   const previews = await previewStates(
     getDatabase(),
     session.user.id,
     projectId,
     sheetTool,
     view.cycle,
-    await pickPreviewSources(getDatabase(), projectId, toolId)
+    [
+      ...(await pickPreviewSources(getDatabase(), projectId, toolId)),
+      ...(await recordRowPreviews(getDatabase(), projectId, toolId, system)),
+    ]
   )
 
   // An email IMHOGEN sent the client reads as the email itself, once sent:

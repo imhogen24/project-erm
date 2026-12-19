@@ -1,0 +1,143 @@
+import { and, asc, eq } from "drizzle-orm"
+import { z } from "zod"
+
+import { toolRecords, type JsonObject } from "@/db/schema"
+import { previewCellKey } from "@/lib/pdf-preview"
+import type { Transaction } from "@/server/audit/audit"
+import type { PreviewSource } from "@/server/tools/define-tool"
+import { tools } from "@/server/tools/registry"
+
+import { tableRows } from "./sourced-rows"
+
+type Reader = Pick<Transaction, "select">
+
+// A row read from one record of a tool of many records, with the cycle that
+// addresses the record.
+export type RecordRow = { cycle: number; row: JsonObject }
+
+const shown = z.union([z.string(), z.number().transform(String)]).catch("")
+
+const cell = z.union([z.string(), z.number(), z.boolean()]).catch("")
+
+// The tables of the tool whose rows are another tool's records
+// (`rowsFrom` with `records`), such as D7.4's vendors.
+function recordTables(toolId: string) {
+  return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
+    field.type === "table" && field.rowsFrom?.records && field.rowsFrom.tool
+      ? [
+          {
+            table: field,
+            source: field.rowsFrom.tool,
+            by: field.rowsFrom.field,
+          },
+        ]
+      : []
+  )
+}
+
+// The rows of the tool's `table` read from another tool's records, read
+// live: one per locked record of that tool raised for the row this record
+// is, such as D7.4's vendors from the category's locked D7.3 RFQs, in the
+// order they were raised. Each system cell holds the record's field of the
+// same key, such as the RFQ Number and the Vendor.
+export async function recordRows(
+  database: Reader,
+  projectId: string,
+  toolId: string,
+  tableKey: string,
+  payload: JsonObject
+): Promise<RecordRow[]> {
+  const found = recordTables(toolId).find((each) => each.table.key === tableKey)
+
+  const raisedFor = found ? shown.parse(payload[found.by]) : ""
+
+  if (!found || raisedFor === "") {
+    return []
+  }
+
+  const records = await database
+    .select({ cycle: toolRecords.cycle, payload: toolRecords.payload })
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        eq(toolRecords.toolId, found.source),
+        eq(toolRecords.state, "locked")
+      )
+    )
+    .orderBy(asc(toolRecords.cycle))
+
+  const copied = found.table.columns.filter((column) => column.systemFilled)
+
+  return records
+    .filter((record) => shown.parse(record.payload[found.by]) === raisedFor)
+    .map((record) => ({
+      cycle: record.cycle,
+      row: Object.fromEntries(
+        copied.flatMap((column) =>
+          record.payload[column.key] === undefined
+            ? []
+            : [[column.key, cell.parse(record.payload[column.key])]]
+        )
+      ),
+    }))
+}
+
+// The PDF preview of each row read from another tool's records, by its
+// cell's key: that record's PDF, such as the D7.3 RFQ a D7.4 vendor came
+// from. `values` are the record's values as shown; each row is matched to
+// its record by its key, such as the RFQ Number, so a row kept as it was
+// submitted opens the RFQ it names.
+export async function recordRowPreviews(
+  database: Reader,
+  projectId: string,
+  toolId: string,
+  values: JsonObject
+): Promise<[string, PreviewSource][]> {
+  const found = await Promise.all(
+    recordTables(toolId).map(async ({ table, source }) => {
+      const previews = table.columns.filter(
+        (column) => column.type === "pdfPreview"
+      )
+
+      const shownRows = tableRows.parse(values[table.key])
+
+      if (previews.length === 0 || shownRows.length === 0) {
+        return []
+      }
+
+      const keyedBy = table.rowsFrom?.keyedBy ?? ""
+
+      const records = await database
+        .select({ cycle: toolRecords.cycle, payload: toolRecords.payload })
+        .from(toolRecords)
+        .where(
+          and(
+            eq(toolRecords.projectId, projectId),
+            eq(toolRecords.toolId, source),
+            eq(toolRecords.state, "locked")
+          )
+        )
+
+      const cycles = new Map(
+        records.map((record) => [
+          shown.parse(record.payload[keyedBy]),
+          record.cycle,
+        ])
+      )
+
+      return shownRows.flatMap((row, index) => {
+        const cycle = cycles.get(shown.parse(row[keyedBy]))
+
+        return cycle === undefined
+          ? []
+          : previews.map((column): [string, PreviewSource] => [
+              previewCellKey(table.key, index, column.key),
+              { tool: source, cycle },
+            ])
+      })
+    })
+  )
+
+  return found.flat()
+}

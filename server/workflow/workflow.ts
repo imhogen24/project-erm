@@ -166,11 +166,15 @@ class Route {
     return this.project.serviceTrack
   }
 
+  // A tool of many records, such as D7.3, counts as locked once any of its
+  // records is, whatever its cycle.
   private locked(toolId: string, cycle: number) {
+    const any = hasManyRecords(toolId)
+
     return this.records.find(
       (record) =>
         record.toolId === toolId &&
-        record.cycle === cycle &&
+        (any || record.cycle === cycle) &&
         record.state === "locked"
     )
   }

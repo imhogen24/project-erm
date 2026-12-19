@@ -239,7 +239,8 @@ export async function previewStates(
         ? repeatsPerCycle(shown)
         : false
 
-    const at = inCycle ? cycle : undefined
+    // One record of a tool of many records, such as a D7.4 vendor's RFQ.
+    const at = source.cycle ?? (inCycle ? cycle : undefined)
 
     if (!shown || !(await shownRecordId(database, projectId, shown, at))) {
       return { status: "notStarted", name }
@@ -284,7 +285,7 @@ export async function previewStates(
           ? `upload:${source.upload.tool}:${source.upload.field}`
           : "approvedInvoice" in source
             ? "approvedInvoice"
-            : source.tool
+            : `${source.tool}:${source.cycle ?? ""}`
 
     const known = looked.get(key) ?? stateOf(source)
 

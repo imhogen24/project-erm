@@ -63,6 +63,7 @@ import {
   BOM_SUBMITTED_PROJECT,
   PROCUREMENT_SUBMITTED_PROJECT,
   RFQS_SIGNED_PROJECT,
+  VENDOR_SELECTION_SUBMITTED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -937,6 +938,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D7.3`,
     expect: `On ${RFQS_SIGNED_PROJECT}, D7.3 lists three locked RFQs under Raw Materials (Steel, Plastics), numbered IMHO-RFQ26-001 to 003, with no New RFQ button. Open one: it reads without editing, with the vendor, two items, the terms and the PO's signature; its PDF shows the price columns empty. The LE, FO and CR read the RFQs the same way; the AE and everyone else do not see D7.3.`,
+  },
+  {
+    screen: "D7.4 Vendor Selection Matrix, as the PO (RDP-296)",
+    loginAs: "PO",
+    path: (id) => `/projects/${id}/tools/D7.4`,
+    expect: `On ${RFQS_SIGNED_PROJECT}, three RFQs for Raw Materials (Steel, Plastics) are locked, so Procurement shows D7.4 open, and it opens on the list of comparisons: none yet, and a New comparison button. Press it: only Raw Materials (Steel, Plastics) is offered, the one category with a locked RFQ. Raise comparison: it opens with All comparisons above it, you as Procurement Officer, today as Analysis Date and Target Item / Category starting as the category. 2.0 has one row per locked RFQ, IMHO-RFQ26-001 to 003, each with its vendor (Kumasi Steel Works, Tema Metals Ltd, Accra Steel Supply) and View for that RFQ's PDF; no Add row or Remove. Type a total of 18,500 and a lead time for two vendors only: Quotes still needed says to price 1 more vendor in 2.0, and Submit is refused; with only two RFQs locked it says to lock an RFQ to 1 more vendor. Price the third, pick a Selected Vendor (only the three vendors are offered), write the justification and answer 4.0 Yes: Submit sends it to the HE, and the picked vendor's row reads Yes under Selected. Back on All comparisons, the category's comparison is listed with its status and vendor, and New comparison is gone. ${testProjectName("Tier_3", "D7.4")} works the same on Tier 3.`,
+  },
+  {
+    screen: "D7.4 Vendor Selection Matrix, as the HE (RDP-296)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D7.4`,
+    expect: `On ${VENDOR_SELECTION_SUBMITTED_PROJECT}, D7.4 lists one comparison under Raw Materials (Steel, Plastics), Submitted, with Tema Metals Ltd. Open it: the three quotes (GHS 18,500.00, 16,200.00 and 17,900.00) with Tema Metals Ltd marked Yes under Selected, the justification and 4.0 Yes, all read only. Sign on Signature: Date fills in and it reads Locked; its PDF shows the comparison with the Selected column, the justification and your signature. Or send it back to the PO with a reason. The PM, LE, FO and CR read it without editing; the AE and everyone else do not see D7.4.`,
   },
   {
     screen: "D7.2 Procurement List & Budget Allocation, as the PO (RDP-294)",

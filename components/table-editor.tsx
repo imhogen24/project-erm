@@ -495,8 +495,19 @@ export function TableEditor({
                     ? undefined
                     : column.rowPreviews?.[rowIndex] || undefined
 
+                // A row read from another tool's record shows that record's
+                // PDF, such as a D7.4 vendor's RFQ (`rowsFrom` with
+                // `records`).
+                const recordPreview =
+                  column.type === "pdfPreview" && field.rowsFrom?.records
+                    ? previews[previewCellKey(field.key, rowIndex, column.key)]
+                        ?.name
+                    : undefined
+
                 const fixedText =
-                  rowPreview ?? fixedValue(field, rowIndex, column.key)
+                  rowPreview ??
+                  recordPreview ??
+                  fixedValue(field, rowIndex, column.key)
 
                 if (column.type === "pdfPreview" || rowPreview) {
                   return (

@@ -6,7 +6,8 @@ import type { WorkbookMap } from "./map"
 // the tools after it stay closed. D9.2, the visual inspection, opens once
 // D9.1 locks, with Run 1 the app starts (its `manyRecords.runs`); D9.3,
 // the dimensional audit, once D9.2's first run locks, passed or failed,
-// as the audits carry on while any rework is done.
+// as the audits carry on while any rework is done; D9.4, the load and
+// function tests, the same way once D9.3's first run locks.
 export const wb09: WorkbookMap = {
   workbook: "wb09",
   opens: { after: { all: ["D8.6"] } },
@@ -14,5 +15,6 @@ export const wb09: WorkbookMap = {
     { tool: "D9.1" },
     { tool: "D9.2", after: { all: ["D9.1"] } },
     { tool: "D9.3", after: { all: ["D9.2"] } },
+    { tool: "D9.4", after: { all: ["D9.3"] } },
   ],
 }

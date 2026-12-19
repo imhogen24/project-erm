@@ -37,7 +37,7 @@ import {
 } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 
-import { shownTool, sourceName } from "./preview-source"
+import { shownSource, shownTool, sourceName } from "./preview-source"
 import { recordPdf, type RecordPdf } from "./record-pdf"
 
 // The PDFs kept with the app, such as the company SLA. They are never public:
@@ -228,7 +228,7 @@ export async function previewStates(
     }
 
     // A project whose track skips the tool has nothing to show for it.
-    const shown = track ? shownTool(source.tool, track) : undefined
+    const shown = track ? shownSource(source, track) : undefined
 
     if (!roleAllows(held, shown ?? source.tool, "read")) {
       return { status: "noAccess", name }
@@ -285,7 +285,7 @@ export async function previewStates(
           ? `upload:${source.upload.tool}:${source.upload.field}`
           : "approvedInvoice" in source
             ? "approvedInvoice"
-            : `${source.tool}:${source.cycle ?? ""}`
+            : `${source.tool}:${source.cycle ?? ""}:${source.tier3 ?? ""}`
 
     const known = looked.get(key) ?? stateOf(source)
 

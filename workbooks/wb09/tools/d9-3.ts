@@ -31,7 +31,9 @@ export const d93 = defineTool({
   manyRecords: {
     noun: "Run",
     field: "run",
-    runs: { failsWhen: { field: "dimensions", column: "status", is: FAIL } },
+    runs: {
+      failsWhen: [{ field: "dimensions", column: "status", is: FAIL }],
+    },
     listed: ["run", "qaOfficer"],
   },
   submitNeeds: [

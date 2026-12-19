@@ -13,6 +13,8 @@ import { inProcessQcStart } from "@/server/fabrication/in-process-qc"
 import { VISUAL_INSPECTION } from "@/lib/visual-inspection"
 import { DIMENSIONAL_AUDIT } from "@/lib/dimensional-audit"
 import { dimensionalAuditStart } from "@/server/quality/dimensional-audit"
+import { LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
+import { loadFunctionTestStart } from "@/server/quality/load-function-test"
 import { visualInspectionStart } from "@/server/quality/visual-inspection"
 import { jobProcessStart } from "@/server/fabrication/job-process"
 import { routingTravelerStart } from "@/server/fabrication/routing-traveler"
@@ -64,6 +66,10 @@ export async function startOf(
 
     case DIMENSIONAL_AUDIT: {
       return dimensionalAuditStart(database, projectId)
+    }
+
+    case LOAD_FUNCTION_TEST: {
+      return loadFunctionTestStart(database, projectId)
     }
 
     case REQUEST_FOR_QUOTATION: {

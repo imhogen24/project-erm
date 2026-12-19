@@ -2130,7 +2130,7 @@ describe("defineTool, an inspection run in runs", () => {
     startsOnLock?: true
     needsLocked?: string
     onePerRow?: true
-    runs?: { failsWhen: { field: string; column: string; is: string } }
+    runs?: { failsWhen: { field: string; column: string; is: string }[] }
   }
 
   const inspection = (many: Many, runType: "number" | "text" = "number") => ({
@@ -2140,7 +2140,9 @@ describe("defineTool, an inspection run in runs", () => {
     manyRecords: {
       noun: "Run",
       field: "run",
-      runs: { failsWhen: { field: "checks", column: "result", is: "Fail" } },
+      runs: {
+        failsWhen: [{ field: "checks", column: "result", is: "Fail" }],
+      },
       listed: ["run"],
       ...many,
     },
@@ -2170,7 +2172,7 @@ describe("defineTool, an inspection run in runs", () => {
 
   it("takes a system-filled number for the run and a select column it fails on", () => {
     expect(defineTool(inspection({})).manyRecords?.runs).toEqual({
-      failsWhen: { field: "checks", column: "result", is: "Fail" },
+      failsWhen: [{ field: "checks", column: "result", is: "Fail" }],
     })
   })
 
@@ -2192,7 +2194,9 @@ describe("defineTool, an inspection run in runs", () => {
     expect(() =>
       defineTool(
         inspection({
-          runs: { failsWhen: { field: "checks", column: "notes", is: "Fail" } },
+          runs: {
+            failsWhen: [{ field: "checks", column: "notes", is: "Fail" }],
+          },
         })
       )
     ).toThrow(/A run fails when checks\.notes holds/)

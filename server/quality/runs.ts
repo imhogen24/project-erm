@@ -13,19 +13,21 @@ export const FAILED = "Failed"
 
 const rows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
 
-// What a run of an inspection came to: Failed when any row of its
-// `failsWhen` table holds the failing option, such as a D9.2 check marked
+// What a run of an inspection came to: Failed when any row of a
+// `failsWhen` table holds its failing option, such as a D9.2 check marked
 // Fail, else Passed.
 export function runResult(toolId: string, payload: JsonObject) {
-  const fails = tools.getTool(toolId)?.manyRecords?.runs?.failsWhen
+  const failsWhen = tools.getTool(toolId)?.manyRecords?.runs?.failsWhen
 
-  if (!fails) {
+  if (!failsWhen) {
     return undefined
   }
 
-  return rows
-    .parse(payload[fails.field])
-    .some((row) => row[fails.column] === fails.is)
+  return failsWhen.some((fails) =>
+    rows
+      .parse(payload[fails.field])
+      .some((row) => row[fails.column] === fails.is)
+  )
     ? FAILED
     : PASSED
 }

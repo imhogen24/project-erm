@@ -845,15 +845,24 @@ const column = z.discriminatedUnion("type", [
   // a holder of a `signedBy` role signs it off while the record is a draft,
   // such as the Workshop Supervisor's sign-off of each finished task on
   // D8.1. Such a sign-off is given only on a row whose select `column`
-  // holds `is` (`signableWhen`), such as a task marked Done; submitting
-  // needs every such row signed; and it stays while its row is unchanged,
-  // whatever else is edited.
+  // holds `is`, such as a task marked Done, or whose `filled` columns all
+  // hold an answer, such as D8.4's stage with its technician and date
+  // (`signableWhen`); submitting needs every such row signed; and it stays
+  // while its row is unchanged, whatever else is edited. With `inOrder`,
+  // a row is signed off only once the row above it is, such as D8.4's
+  // stages; with `freezesRow`, a signed row of a table of fixed rows can
+  // no longer be changed.
   signature.extend({
     ...columnRequired,
     signedByColumn: fieldKey.optional(),
     signableWhen: z
-      .strictObject({ column: fieldKey, is: z.string().min(1) })
+      .union([
+        z.strictObject({ column: fieldKey, is: z.string().min(1) }),
+        z.strictObject({ filled: z.array(fieldKey).min(1) }),
+      ])
       .optional(),
+    inOrder: z.literal(true).optional(),
+    freezesRow: z.literal(true).optional(),
   }),
   select.extend({
     ...columnRequired,
@@ -1405,7 +1414,11 @@ const table = z
 
     value.columns.forEach((entry, index) => {
       if (entry.type === "signature") {
-        for (const problem of rowSignatureProblems(entry, value.columns)) {
+        for (const problem of rowSignatureProblems(
+          entry,
+          value.columns,
+          value.onlyFixedRows === true && value.fixedRows !== undefined
+        )) {
           context.addIssue({
             code: "custom",
             path: ["columns", index, problem.path],
@@ -2453,7 +2466,10 @@ const toolDefinition = z
             column: fieldKey,
           })
           .optional(),
-        picked: z.literal("date").optional(),
+        // The record is raised for a day the person picks, such as D8.2's
+        // shift, or for a name they type, such as D8.4's batch, unique in
+        // the project.
+        picked: z.enum(["date", "text"]).optional(),
         listed: z.array(fieldKey).min(1),
         onePerRow: z.literal(true).optional(),
         needsLocked: z.string().min(1).optional(),
@@ -2474,6 +2490,10 @@ const toolDefinition = z
       .refine((value) => !value.repeatsOnLock || value.startsOnLock, {
         message: "Only a record the app starts on a lock repeats on its own",
         path: ["repeatsOnLock"],
+      })
+      .refine((value) => value.picked !== "text" || !value.needsLocked, {
+        message: "A typed name waits on no other tool's record",
+        path: ["needsLocked"],
       })
       .refine((value) => (value.from === undefined) !== !value.picked, {
         message:
@@ -3388,7 +3408,7 @@ type FieldOutput = z.output<typeof field>
 // text of its own, and lists fields it has.
 function manyRecordsProblems(
   fields: FieldOutput[],
-  many: { field: string; listed: string[]; picked?: "date" }
+  many: { field: string; listed: string[]; picked?: "date" | "text" }
 ): string[] {
   const kept = fields.find((entry) => entry.key === many.field)
   // A record raised for a picked day keeps it in a date, any other its row
@@ -3561,7 +3581,8 @@ function signInTurnProblems(value: {
 // with that option.
 function rowSignatureProblems(
   entry: Extract<Column, { type: "signature" }>,
-  columns: readonly Column[]
+  columns: readonly Column[],
+  onlyFixedRows: boolean
 ): { path: string; message: string }[] {
   const byRole = entry.signedBy !== undefined
 
@@ -3575,26 +3596,63 @@ function rowSignatureProblems(
     ]
   }
 
+  if (!byRole && (entry.inOrder || entry.freezesRow)) {
+    return [
+      {
+        path: entry.inOrder ? "inOrder" : "freezesRow",
+        message:
+          "Only a sign-off by a role is signed in order or freezes its row",
+      },
+    ]
+  }
+
+  if (entry.freezesRow && !onlyFixedRows) {
+    return [
+      {
+        path: "freezesRow",
+        message:
+          "Only a table of fixed rows alone keeps a signed row as it was",
+      },
+    ]
+  }
+
   const when = entry.signableWhen
 
   if (when) {
-    const watched = columns.find((each) => each.key === when.column)
+    if (!byRole) {
+      return [
+        {
+          path: "signableWhen",
+          message: "Only a sign-off by a role waits on an answer of its row",
+        },
+      ]
+    }
 
-    return !byRole
-      ? [
-          {
-            path: "signableWhen",
-            message: "Only a sign-off by a role waits on an answer of its row",
-          },
-        ]
-      : watched?.type === "select" && watched.options.includes(when.is)
+    if ("filled" in when) {
+      const unknown = when.filled.filter(
+        (key) => !columns.some((each) => each.key === key)
+      )
+
+      return unknown.length === 0
         ? []
         : [
             {
               path: "signableWhen",
-              message: `${when.column} is not a select of this table with the option "${when.is}"`,
+              message: `${unknown.join(", ")} is not a column of this table`,
             },
           ]
+    }
+
+    const watched = columns.find((each) => each.key === when.column)
+
+    return watched?.type === "select" && watched.options.includes(when.is)
+      ? []
+      : [
+          {
+            path: "signableWhen",
+            message: `${when.column} is not a select of this table with the option "${when.is}"`,
+          },
+        ]
   }
 
   if (byRole) {

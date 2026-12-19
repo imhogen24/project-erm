@@ -57,6 +57,11 @@ export function checklistFlags(value: FieldValue | RawValue | undefined) {
   return flagsOf(value) ?? {}
 }
 
+// Whether a cell holds a signature.
+export function isSignature(value: FieldValue | RawValue | undefined) {
+  return signed.safeParse(value).success
+}
+
 // Who signed and on which day, or, `withTime`, at what time too, such as a
 // technician's row of D8.3, signed at the start of a shift.
 export function signatureText(

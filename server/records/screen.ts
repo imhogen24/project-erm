@@ -41,7 +41,7 @@ import {
   signatureFields,
   turnsOf,
   turnsOpen,
-  signOffsDue,
+  signOffsOpenNow,
   unsignedRows,
   type RowSignature,
 } from "./signatures"
@@ -150,7 +150,7 @@ async function rowsSignableNow(
       columns.map((column) => ({ field: table.key, column }))
     )
 
-    return signOffsDue(toolId, record.payload).filter((cell) =>
+    return signOffsOpenNow(toolId, record.payload).filter((cell) =>
       columns.some(
         ({ field, column }) =>
           field === cell.field &&

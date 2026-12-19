@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
   Select,
@@ -35,9 +36,9 @@ type Raise = (values: {
 
 // New RFQ, or the New button of any tool of many records: asks which row
 // of the earlier tool the record is for, such as a D7.2 category, or with
-// `picksDay` which day, such as D8.2's shift, or with `listsDays` which of
-// the days listed, such as D8.3's shifts with a locked D8.2, raises it and
-// opens it.
+// `picksDay` which day, such as D8.2's shift, with `listsDays` which of
+// the days listed, such as D8.3's shifts with a locked D8.2, or with
+// `picksName` the name typed, such as D8.4's batch, raises it and opens it.
 export function RaiseRecord({
   projectId,
   toolId,
@@ -46,6 +47,7 @@ export function RaiseRecord({
   options,
   picksDay = false,
   listsDays = false,
+  picksName = false,
   raise,
 }: {
   projectId: string
@@ -58,10 +60,13 @@ export function RaiseRecord({
   picksDay?: boolean
   // `options` are days, each shown as the date picker shows one.
   listsDays?: boolean
+  // A name typed in, in place of `options`.
+  picksName?: boolean
   raise: Raise
 }) {
-  // A record raised for a day is started, as a shift is.
-  const forDay = picksDay || listsDays
+  // A record raised for a day or a name is started, as a shift or a batch
+  // is.
+  const forDay = picksDay || listsDays || picksName
 
   const router = useRouter()
   const id = useId()
@@ -71,8 +76,12 @@ export function RaiseRecord({
   const [pending, startTransition] = useTransition()
 
   function submit() {
-    if (picked === "") {
-      setError(`Choose a ${label.toLowerCase()} first.`)
+    if (picked.trim() === "") {
+      setError(
+        picksName
+          ? `Type the ${label.toLowerCase()} first.`
+          : `Choose a ${label.toLowerCase()} first.`
+      )
 
       return
     }
@@ -117,7 +126,25 @@ export function RaiseRecord({
         </DialogHeader>
         <div className="flex flex-col gap-2">
           <Label htmlFor={id}>{label}</Label>
-          {picksDay ? (
+          {picksName ? (
+            <Input
+              id={id}
+              value={picked}
+              onChange={(event) => {
+                setPicked(event.target.value)
+                setError(null)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !pending) {
+                  submit()
+                }
+              }}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+              autoComplete="off"
+              required
+            />
+          ) : picksDay ? (
             <DatePicker
               id={id}
               value={picked}

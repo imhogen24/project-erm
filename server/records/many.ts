@@ -2,7 +2,7 @@ import { and, asc, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
 import type { Database } from "@/db"
-import { toolRecords } from "@/db/schema"
+import { toolRecords, type JsonObject } from "@/db/schema"
 import type { ListedRecord, RecordGroup } from "@/lib/record-list"
 import { shownDay } from "@/lib/shown-day"
 import {
@@ -15,6 +15,7 @@ import { toolStatus } from "@/server/workflow/workflow"
 
 import { namedRows } from "./options-from"
 import { raisedOptions } from "./raised"
+import { isSignedCell, rowsOf } from "./signatures"
 import { createRecord } from "./records"
 import { startOf } from "./start-of"
 
@@ -29,6 +30,9 @@ export type RecordList = {
   // A new record is raised for a day, from the days `raisable` lists, such
   // as D8.3's shifts with a locked D8.2.
   listsDays: boolean
+  // A new record is raised for a name the person types, such as D8.4's
+  // batch, so `raisable` lists nothing.
+  picksName: boolean
 }
 
 const shown = z.union([z.string(), z.number()]).catch("")
@@ -77,19 +81,42 @@ export async function recordListOf(
   const fieldOf = (key: string) =>
     definition.fields.find((field) => field.key === key)
 
-  // A day reads as the date picker shows one, such as 20 May 2027.
-  const valueOf = (key: string, text: string) =>
-    fieldOf(key)?.type === "date" ? shownDay(text) : text
+  // A day reads as the date picker shows one, such as 20 May 2027, and a
+  // table with a signature in each row as how many rows are signed, such
+  // as D8.4's "4 of 6 signed".
+  const valueOf = (key: string, payload: JsonObject) => {
+    const field = fieldOf(key)
+
+    if (field?.type === "table") {
+      const signatures = field.columns.filter(
+        (column) => column.type === "signature"
+      )
+
+      const rows = rowsOf(payload, key)
+
+      const signedRows = rows.filter((row) =>
+        signatures.some((column) => isSignedCell(row[column.key]))
+      )
+
+      return `${signedRows.length} of ${rows.length} signed`
+    }
+
+    const text = String(shown.parse(payload[key]))
+
+    return field?.type === "date" ? shownDay(text) : text
+  }
 
   // Records raised for a picked day, such as D8.2's shifts, sit in one
-  // list, the newest day first.
-  const ordered = many.picked
-    ? records.toSorted((first, second) =>
-        String(shown.parse(second.payload[many.field])).localeCompare(
-          String(shown.parse(first.payload[many.field]))
+  // list, the newest day first; those raised for a typed name, such as
+  // D8.4's batches, in one list too, in the order they were started.
+  const ordered =
+    many.picked === "date"
+      ? records.toSorted((first, second) =>
+          String(shown.parse(second.payload[many.field])).localeCompare(
+            String(shown.parse(first.payload[many.field]))
+          )
         )
-      )
-    : records
+      : records
 
   // Each record under the row it was raised for, in the earlier tool's
   // order, then a row no longer there; the query read them void-free.
@@ -109,7 +136,7 @@ export async function recordListOf(
         state: record.state === "void" ? "draft" : record.state,
         values: many.listed.map((key) => ({
           label: fieldOf(key)?.label ?? key,
-          value: valueOf(key, String(shown.parse(record.payload[key]))),
+          value: valueOf(key, record.payload),
         })),
       },
     ])
@@ -119,21 +146,24 @@ export async function recordListOf(
     listed.length > 0 ? [{ raisedFor, records: listed }] : []
   )
 
-  const picksDay = many.picked !== undefined && !many.needsLocked
+  const picksDay = many.picked === "date" && !many.needsLocked
+
+  const picksName = many.picked === "text"
 
   // A record the app starts on another's lock is never raised by hand.
   const mayRaise =
     !many.startsOnLock &&
     roleAllows(held, toolId, "write") &&
     status.missing.length === 0 &&
-    (picksDay || options.length > 0)
+    (picksDay || picksName || options.length > 0)
 
   return {
     noun: many.noun,
     groups,
     raisable: mayRaise ? options : null,
     picksDay,
-    listsDays: many.picked !== undefined && !picksDay,
+    listsDays: many.picked === "date" && !picksDay,
+    picksName,
   }
 }
 

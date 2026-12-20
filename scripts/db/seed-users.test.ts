@@ -438,7 +438,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, D9.8 among them, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9, D7.4, D9.7, D10.2 and D10.4 waiting for them, the LE the D6.6, D7.1, D8.1, D8.4, D9.3, both D9.5, D9.6, D9.7, D10.1 and D10.3, QA the D7.6, D8.5, D8.6 and D9.6, the LO the D7.7 and the technician his row of D8.3, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, D9.8 among them, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9, D7.4, D9.7, D10.2, D10.4 and D10.5 waiting for them, the LE the D6.6, D7.1, D8.1, D8.4, D9.3, both D9.5, D9.6, D9.7, D10.1 and D10.3, QA the D7.6, D8.5, D8.6 and D9.6, the LO the D7.7 and the technician his row of D8.3, with an unread note for it", async () => {
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -499,8 +499,9 @@ describe("what the PMs see", () => {
       // sample's groups, layouts, parts or tree, D6.5.4 with its closed
       // checks, D6.9 with every check Pass, and D7.4 with Tema Metals Ltd
       // picked, D9.7's certificate the LE signed, and D10.2 with every
-      // section Approved, and D10.4 with every step Pass, waiting for the HE.
-      ...Array.from({ length: 12 }, () => ({
+      // section Approved, D10.4 with every step Pass, and D10.5 with its two
+      // library parts, waiting for the HE.
+      ...Array.from({ length: 13 }, () => ({
         email: loginFor("HE"),
         kind: "approval_needed",
       })),

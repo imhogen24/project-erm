@@ -12,6 +12,7 @@ import { DatePicker } from "@/components/date-picker"
 import { PdfPreviewField } from "@/components/pdf-preview-field"
 import { TimeInput } from "@/components/time-input"
 import { Checkbox } from "@/components/ui/checkbox"
+import { MultiPickCell } from "@/components/multi-pick-cell"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -266,6 +267,22 @@ export function FieldControl({
         />
       )
     case "select": {
+      // Several picks, such as D10.5's team members.
+      if (cell.multiple) {
+        return (
+          <MultiPickCell
+            table=""
+            column={cell}
+            id={id}
+            value={text}
+            onChange={onChange}
+            disabled={false}
+            invalid={invalid === true}
+            describedBy={describedBy}
+          />
+        )
+      }
+
       // A pick of a person shown by initials, such as D6.5.1's Modeler,
       // names them in full on hover and in its list.
       const initials =

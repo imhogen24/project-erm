@@ -523,6 +523,17 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RW",
   },
+  // The HE signs the sheet's Head of R&D Signature, so approves it, as on
+  // D10.2.
+  "D10.5": {
+    PM: "RW",
+    LE: "RO",
+    AE: "RO",
+    LD: "RO",
+    HE: "RA",
+    QA: "RO",
+    CR: "RW",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

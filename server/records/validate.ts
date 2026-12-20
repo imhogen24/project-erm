@@ -11,6 +11,7 @@ import { groupTitle, scoreGridOf } from "@/lib/score-grid"
 import { picksOf } from "@/lib/multi-pick"
 import { namesIn } from "@/lib/people-columns"
 import { rowPickOptions } from "@/lib/row-options"
+import { rowPreviewsOf } from "@/lib/pdf-preview"
 import {
   numericTypes,
   type Column,
@@ -731,6 +732,10 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
       })),
     ...required
       .filter(() => !optional.includes(String(row[first])))
+      // A cell shown as a preview is never written (rowPreviews).
+      .filter(
+        (column) => rowPreviewsOf(column.rowPreviews?.[index]).length === 0
+      )
       .filter((column) => blank.safeParse(row[column.key]).success)
       .map((column): FieldError => ({
         field: table.key,

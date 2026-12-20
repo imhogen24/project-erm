@@ -49,7 +49,7 @@ const checklist: Column[] = [
 // the user manual and the maintenance guide and moves it from Pending to
 // Drafted to Approved; with every section Approved they confirm both
 // manuals are complete and submit. The Head of Engineering signs, which
-// approves and locks it and tells the AE and CR that D10.3 is next.
+// approves and locks it, which opens D10.3 for the AE and CR.
 export const d102 = defineTool({
   id: TECHNICAL_AUTHORING,
   name: "Technical Authoring Tracker",
@@ -77,10 +77,6 @@ export const d102 = defineTool({
       message: "Answer Yes once both manuals are complete",
     },
   ],
-  announcesOnLock: {
-    notifies: ["AE", "CR"],
-    message: "The Head of Engineering approved the manuals: D10.3 is next",
-  },
   fields: [
     {
       key: "writer",

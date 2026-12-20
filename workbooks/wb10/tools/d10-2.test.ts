@@ -238,7 +238,9 @@ describe("D10.2 Technical Authoring Tracker", () => {
         (await listNotifications(database, person, { unreadOnly: true })).map(
           (each) => each.text
         )
-      ).toEqual([expect.stringContaining("D10.3 is next")])
+      ).toEqual([
+        "Final Technical Data Package Manifest on Meat Slicer can be started",
+      ])
     }
   })
 })

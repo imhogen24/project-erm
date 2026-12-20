@@ -42,7 +42,7 @@ import { shownDay } from "@/lib/shown-day"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
-import { previewCellKey } from "@/lib/pdf-preview"
+import { previewCellKey, previewKeyAt, rowPreviewsOf } from "@/lib/pdf-preview"
 import { fillText, placeholdersIn, type Fills } from "@/lib/placeholders"
 import { idOfOption, picksOf } from "@/lib/multi-pick"
 import { startedValue } from "@/lib/starts-from"
@@ -528,7 +528,20 @@ export function TableEditor({
                 const rowPreview =
                   column.type === "pdfPreview"
                     ? undefined
-                    : column.rowPreviews?.[rowIndex] || undefined
+                    : rowPreviewsOf(column.rowPreviews?.[rowIndex])[0]
+
+                // Each preview the cell shows: one, or several, such as
+                // D10.3's brief and Pr-Set, the later ones only where the
+                // project has them.
+                const cellKey = previewCellKey(field.key, rowIndex, column.key)
+
+                const shownKeys = rowPreviewsOf(
+                  column.type === "pdfPreview"
+                    ? undefined
+                    : column.rowPreviews?.[rowIndex]
+                )
+                  .map((_, place) => previewKeyAt(cellKey, place))
+                  .filter((key, place) => place === 0 || key in previews)
 
                 // A row read from another tool's record shows that record's
                 // PDF, such as a D7.4 vendor's RFQ (`rowsFrom` with
@@ -565,24 +578,28 @@ export function TableEditor({
                       ) : (
                         // The name at the left and View at the right, so the
                         // buttons of every row line up in one column.
-                        <span className="flex items-center justify-between gap-3 text-base">
-                          <span className="min-w-0 break-words">
-                            {previews[
-                              previewCellKey(field.key, rowIndex, column.key)
-                            ]?.name ?? fixedText}
-                          </span>
-                          <PdfPreviewField
-                            id={id}
-                            field={{
-                              key: previewCellKey(
-                                field.key,
-                                rowIndex,
-                                column.key
-                              ),
-                              label: `${column.label} for ${rowName(rowIndex)}`,
-                            }}
-                          />
-                        </span>
+                        (shownKeys.length > 0 ? shownKeys : [cellKey]).map(
+                          (key, place) => (
+                            <span
+                              key={key}
+                              className="flex items-center justify-between gap-3 text-base"
+                            >
+                              <span className="min-w-0 break-words">
+                                {previews[key]?.name ?? fixedText}
+                              </span>
+                              <PdfPreviewField
+                                id={place === 0 ? id : `${id}-${place + 1}`}
+                                field={{
+                                  key,
+                                  label:
+                                    place === 0
+                                      ? `${column.label} for ${rowName(rowIndex)}`
+                                      : `${previews[key]?.name ?? column.label} for ${rowName(rowIndex)}`,
+                                }}
+                              />
+                            </span>
+                          )
+                        )
                       )}
                     </div>
                   )
@@ -1005,6 +1022,9 @@ export function TableEditor({
                               value={textOf(row[column.key]) ?? ""}
                               recordId={recordId}
                               picture={column.picture}
+                              {...(column.pdfOnly && {
+                                accept: "application/pdf",
+                              })}
                               label={`${column.label}, row ${rowIndex + 1}`}
                               readOnly={disabled}
                               invalid={message !== undefined}

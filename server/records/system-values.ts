@@ -125,6 +125,8 @@ import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releaseValues } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
+import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
+import { packageValues } from "@/server/documentation/technical-data-package"
 import { authoringValues } from "@/server/documentation/technical-authoring"
 import { deliveryValues } from "@/server/quality/delivery"
 import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
@@ -541,6 +543,10 @@ async function workedOut(
 
     case TECHNICAL_AUTHORING: {
       return await authoringValues(database, projectId, payload)
+    }
+
+    case TECHNICAL_DATA_PACKAGE: {
+      return await packageValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

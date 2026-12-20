@@ -24,7 +24,8 @@ import {
 } from "@/lib/score-grid"
 import { fillText, type Fills } from "@/lib/placeholders"
 import { idOfOption, picksOf } from "@/lib/multi-pick"
-import { sourceName } from "@/server/pdf/preview-source"
+import { shownSource, sourceName } from "@/server/pdf/preview-source"
+import { rowPreviewsOf } from "@/lib/pdf-preview"
 import type {
   Column,
   Field,
@@ -406,10 +407,15 @@ function cellText(
         : EMPTY
   }
 
-  const preview = column.rowPreviews?.[index]
+  // Several previews are named one after another, a later one only where
+  // the project's track has it, such as D10.3's brief and Pr-Set.
+  const previewed = rowPreviewsOf(column.rowPreviews?.[index]).filter(
+    (tool, place) =>
+      place === 0 || !track || shownSource({ tool }, track) !== undefined
+  )
 
-  if (preview) {
-    return sourceName({ tool: preview }, track)
+  if (previewed.length > 0) {
+    return previewed.map((tool) => sourceName({ tool }, track)).join(", ")
   }
 
   return fixed === undefined

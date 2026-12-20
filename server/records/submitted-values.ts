@@ -46,11 +46,13 @@ import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkProblems } from "@/server/quality/rework"
 import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { FINAL_BILLING } from "@/lib/final-billing"
 import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
 import { inspectionOnSubmit } from "@/server/delivery/post-transit-inspection"
 import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
 import { acceptanceOnSubmit } from "@/server/delivery/site-acceptance"
 import { handoverOnSubmit } from "@/server/documentation/handover-notice"
+import { billingOnSubmit } from "@/server/delivery/final-billing"
 import { releaseOnSubmit } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { deliveryProblems } from "@/server/quality/delivery"
@@ -117,6 +119,10 @@ export async function submittedValues(
 
     case HANDOVER_NOTICE: {
       return handoverOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case FINAL_BILLING: {
+      return billingOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case POST_TRANSIT_INSPECTION: {

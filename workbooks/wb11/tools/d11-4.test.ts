@@ -42,6 +42,8 @@ let he: string
 
 let pm: string
 
+let fo: string
+
 async function addPerson(name: string, held: Role[]) {
   const { rows } = await database.pool.query<{ id: string }>(
     "INSERT INTO people (name, email) VALUES ($1, $2) RETURNING id",
@@ -125,6 +127,7 @@ beforeEach(async () => {
   client = await addPerson("Ama Mensah", ["Client"])
   he = await addPerson("Kofi Owusu", ["HE"])
   pm = await addPerson("Abena Boateng", ["PM"])
+  fo = await addPerson("Esi Badu", ["FO"])
 
   await database.pool.query(
     "INSERT INTO intake_submissions (request_id, service_track, submission, received_at, project_id) SELECT request_id, service_track, $2, now(), id FROM projects WHERE id = $1",
@@ -220,6 +223,9 @@ describe("D11.4 Final Handover Certificate", () => {
 
     expect(locked.state).toBe("locked")
     expect(await handedOver()).toEqual({ handover: today, warranty: today })
+    expect(await told(fo)).toEqual([
+      "D11.5 is open: Final Billing Authorization on Meat Slicer can be started",
+    ])
     expect(await told(client)).toContainEqual(
       `D11.4 is approved: Final Handover Certificate on Meat Slicer: The machine is handed over to you. Its warranty starts on ${shownDay(today)}.`
     )

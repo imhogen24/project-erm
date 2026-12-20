@@ -1,4 +1,4 @@
-﻿import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Role } from "@/db/schema"
 import {

@@ -1,4 +1,4 @@
-﻿import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "./map"
 
 // Workbook 10 opens on both tiers once D9.8, the Delivery Authorization
 // Notice, locks. D10.1, the As-Built Modification Record, is the first

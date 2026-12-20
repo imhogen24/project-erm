@@ -1,4 +1,4 @@
-﻿import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, personProjectRoles, type JsonObject } from "@/db/schema"

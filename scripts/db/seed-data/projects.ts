@@ -1,4 +1,4 @@
-﻿import {
+import {
   roles,
   type ProjectStatus,
   type Role,
@@ -229,7 +229,7 @@ function tierLabel(track: ServiceTrack) {
 export function toolProjectName(track: ServiceTrack, stage: ToolStage) {
   const tool = currentToolFor(track)
 
-  return `${DEV_PROJECT}${tool} ${tierLabel(track)} Â· ${stageLabel(stage, tool)}`
+  return `${DEV_PROJECT}${tool} ${tierLabel(track)} · ${stageLabel(stage, tool)}`
 }
 
 // Every project has everyone on it, one person per role, so logging in as any
@@ -344,7 +344,7 @@ export const testProjects: readonly {
 )
 
 // A request no one has been assigned to yet, for the IT/Admin to staff.
-export const NEEDS_TEAM = `${DEV_PROJECT}New request Â· Assign a team (IT/Admin)`
+export const NEEDS_TEAM = `${DEV_PROJECT}New request · Assign a team (IT/Admin)`
 
 const needsTeam = tier1Stage(
   NEEDS_TEAM,

@@ -1,4 +1,4 @@
-﻿import { createHash } from "node:crypto"
+import { createHash } from "node:crypto"
 import { statSync } from "node:fs"
 import path from "node:path"
 import { packageScriptFor, startingFiles } from "@/lib/delivery-transmittal"
@@ -618,7 +618,7 @@ function stageD18() {
         category: functional!,
         requirement: "Mill 1 t/h of paddy",
         priority: "Fixed",
-        tolerance: "Â± 10 percent",
+        tolerance: "± 10 percent",
       },
       ...otherSpecs.map((category) => ({ category })),
     ],
@@ -1789,7 +1789,7 @@ function stageP12() {
       "Planning & Design",
       "Size the huller to the mill's daily paddy",
       "Engineers sketch the rubber-roll layout",
-      "Office, 25 Â°C",
+      "Office, 25 °C",
       "Mill tonnage records",
       "Concept drawings",
       "Over-sized motor",
@@ -1807,7 +1807,7 @@ function stageP12() {
       "Manufacturing/Fabrication",
       "Cut, bend and weld the hopper and frame",
       "Welder works the sheet to drawing",
-      "Workshop, 35 Â°C, sparks",
+      "Workshop, 35 °C, sparks",
       "2 mm sheet, angle iron",
       "Welded frame",
       "Distorted welds",
@@ -1834,7 +1834,7 @@ function stageP12() {
       "Installation",
       "Bolt it down and connect power",
       "Electrician wires the motor",
-      "Mill shed, 35 Â°C",
+      "Mill shed, 35 °C",
       "Anchor bolts, cable",
       "Running huller",
       "Wrong motor rotation",
@@ -1843,7 +1843,7 @@ function stageP12() {
       "Operation/Use",
       "Hull paddy into brown rice",
       "Operator feeds the hopper",
-      "Dusty, 35 Â°C, humid",
+      "Dusty, 35 °C, humid",
       "Paddy",
       "Brown rice, husk",
       "Broken grain",
@@ -2128,8 +2128,8 @@ function stageP13() {
 function stageP14() {
   const rows: [string, string, string, string, string, string][] = [
     [
-      "Paddy of 12â€“14% moisture",
-      "Â±1%",
+      "Paddy of 12–14% moisture",
+      "±1%",
       "Actors",
       "Material",
       "Operation/Use",
@@ -2137,7 +2137,7 @@ function stageP14() {
     ],
     [
       "Three-phase grid power",
-      "415 V Â±10%",
+      "415 V ±10%",
       "Actors",
       "Energy",
       "Installation",
@@ -2169,7 +2169,7 @@ function stageP14() {
     ],
     [
       "Husk blown clear of the rice",
-      "â‰¥98% removed",
+      "≥98% removed",
       "Functional & Performance",
       "Functional",
       "Operation/Use",
@@ -2177,7 +2177,7 @@ function stageP14() {
     ],
     [
       "Tonnage shown on a counter",
-      "Â±2%",
+      "±2%",
       "Functional & Performance",
       "Information",
       "Operation/Use",
@@ -2201,7 +2201,7 @@ function stageP14() {
     ],
     [
       "Rubber rolls 250 mm wide",
-      "Â±1 mm",
+      "±1 mm",
       "Physical & Engineering",
       "Geometry",
       "Manufacturing/Fabrication",
@@ -2233,7 +2233,7 @@ function stageP14() {
     ],
     [
       "The huller shall take 1 tonne of paddy an hour",
-      "900â€“1,100 kg/h",
+      "900–1,100 kg/h",
       "Functional & Performance",
       "Performance",
       "Operation/Use",
@@ -2241,7 +2241,7 @@ function stageP14() {
     ],
     [
       "Frame carries 300 kg without bending",
-      "â‰¤2 mm deflection",
+      "≤2 mm deflection",
       "Physical & Engineering",
       "Structural",
       "Operation/Use",
@@ -2249,15 +2249,15 @@ function stageP14() {
     ],
     [
       "Built for under GHS 25,000",
-      "â‰¤GHS 25,000",
+      "≤GHS 25,000",
       "Production & Business",
       "Economic",
       "Planning & Design",
       "S",
     ],
     [
-      "Fits a 3 Ã— 4 m mill shed",
-      "â‰¤2.2 Ã— 1.2 m",
+      "Fits a 3 × 4 m mill shed",
+      "≤2.2 × 1.2 m",
       "External Context",
       "Geometry",
       "Installation",
@@ -2306,8 +2306,8 @@ function stageP15() {
       "F",
     ],
     [
-      "The huller shall run at 40 Â°C and 90% humidity",
-      "Up to 40 Â°C, 90% RH",
+      "The huller shall run at 40 °C and 90% humidity",
+      "Up to 40 °C, 90% RH",
       "Ghana Meteorological Agency",
       "Environmental",
       "Operation/Use",
@@ -2315,7 +2315,7 @@ function stageP15() {
     ],
     [
       "The huller shall stand on an uneven earth floor",
-      "Â±20 mm level",
+      "±20 mm level",
       "Site visit",
       "Environmental",
       "Installation",
@@ -2339,7 +2339,7 @@ function stageP15() {
     ],
     [
       "The huller shall guard every moving part and keep noise under 85 dB(A)",
-      "No gap over 8 mm, â‰¤85 dB(A)",
+      "No gap over 8 mm, ≤85 dB(A)",
       "Factories, Offices and Shops Act",
       "Safety",
       "Operation/Use",
@@ -2363,7 +2363,7 @@ function stageP15() {
     ],
     [
       "The huller shall be run by women as well as men",
-      "Feed height â‰¤1.1 m",
+      "Feed height ≤1.1 m",
       "Owner interview",
       "Cultural",
       "Operation/Use",
@@ -2371,7 +2371,7 @@ function stageP15() {
     ],
     [
       "The huller shall cost under a local import",
-      "â‰¤GHS 25,000",
+      "≤GHS 25,000",
       "Market survey",
       "Economic",
       "Planning & Design",
@@ -2424,7 +2424,7 @@ function stageP16() {
   ][] = [
     [
       "Hulls 1 tonne of paddy an hour",
-      "900â€“1,100",
+      "900–1,100",
       "kg/h",
       "Timed batch weighing",
       "LP-001",
@@ -2444,7 +2444,7 @@ function stageP16() {
     ],
     [
       "Removes the husk from the rice",
-      "â‰¥98",
+      "≥98",
       "%",
       "Weigh husk left in a sample",
       "SR-006",
@@ -2464,7 +2464,7 @@ function stageP16() {
     ],
     [
       "Roll gap set for the paddy",
-      "0.6â€“1.2",
+      "0.6–1.2",
       "mm",
       "Feeler gauge",
       "SR-010",
@@ -2484,7 +2484,7 @@ function stageP16() {
     ],
     [
       "Husk fan clears the husk",
-      "â‰¥4",
+      "≥4",
       "m/s",
       "Anemometer at the outlet",
       "SR-006",
@@ -2514,7 +2514,7 @@ function stageP16() {
     ],
     [
       "Frame deflection under load",
-      "â‰¤2",
+      "≤2",
       "mm",
       "Dial gauge under 300 kg",
       "SR-015",
@@ -2524,7 +2524,7 @@ function stageP16() {
     ],
     [
       "Machine mass",
-      "â‰¤350",
+      "≤350",
       "kg",
       "Weighbridge",
       "LP-005",
@@ -2534,7 +2534,7 @@ function stageP16() {
     ],
     [
       "Noise at the operator",
-      "â‰¤85",
+      "≤85",
       "dB(A)",
       "Sound meter at 1 m",
       "ER-006",
@@ -2544,7 +2544,7 @@ function stageP16() {
     ],
     [
       "Feed height",
-      "â‰¤1.1",
+      "≤1.1",
       "m",
       "Tape measure",
       "ER-009",
@@ -2554,7 +2554,7 @@ function stageP16() {
     ],
     [
       "Guard gap",
-      "â‰¤8",
+      "≤8",
       "mm",
       "Gauge probe",
       "SR-013",
@@ -2564,7 +2564,7 @@ function stageP16() {
     ],
     [
       "Stops on overload",
-      "â‰¤2",
+      "≤2",
       "s",
       "Jam test with a stopwatch",
       "LP-009",
@@ -2574,7 +2574,7 @@ function stageP16() {
     ],
     [
       "Rolls changed by one fitter",
-      "â‰¤30",
+      "≤30",
       "min",
       "Timed roll change",
       "LP-008",
@@ -2604,7 +2604,7 @@ function stageP16() {
     ],
     [
       "Cost to build",
-      "â‰¤25,000",
+      "≤25,000",
       "GHS",
       "Bill of materials",
       "SR-016",
@@ -2624,7 +2624,7 @@ function stageP16() {
     ],
     [
       "Crate width",
-      "â‰¤2.2",
+      "≤2.2",
       "m",
       "Tape measure",
       "LP-005",
@@ -2634,7 +2634,7 @@ function stageP16() {
     ],
     [
       "Crate mass",
-      "â‰¤1,000",
+      "≤1,000",
       "kg",
       "Weighbridge",
       "LP-005",
@@ -2664,7 +2664,7 @@ function stageP16() {
     ],
     [
       "Strips with hand tools",
-      "â‰¤1",
+      "≤1",
       "h",
       "Timed strip-down",
       "LP-010",
@@ -3317,7 +3317,7 @@ function stageP3b1() {
       "Position Meat",
       "Position",
       "mm",
-      "Â±2",
+      "±2",
       "S1",
       "Carriage",
       "Holds the meat in line with the blade",
@@ -3326,7 +3326,7 @@ function stageP3b1() {
       "Set Thickness",
       "Slice thickness",
       "mm",
-      "0â€“20",
+      "0–20",
       "S2",
       "Gauge Plate",
       "Moves out to the slice thickness wanted",
@@ -3344,7 +3344,7 @@ function stageP3b1() {
       "Convert Electrical Energy",
       "Power",
       "W",
-      "220â€“240",
+      "220–240",
       "S3",
       "Electric Motor",
       "Converts electricity into rotation",
@@ -3380,7 +3380,7 @@ function stageP3b1() {
       "Guide Carriage",
       "Straightness",
       "mm",
-      "Â±0.5",
+      "±0.5",
       "S4",
       "Slide Rails",
       "Keep the carriage on a straight path",
@@ -3389,7 +3389,7 @@ function stageP3b1() {
       "Feed Meat",
       "Travel",
       "mm",
-      "0â€“250",
+      "0–250",
       "S3, S4",
       "Linear Slide",
       "Moves the carriage towards the blade",
@@ -3400,7 +3400,7 @@ function stageP3b1() {
       "Slice Meat",
       "Thickness",
       "mm",
-      "1â€“20",
+      "1–20",
       "S5",
       "Circular Blade",
       "Shears the meat into slices",
@@ -3479,7 +3479,7 @@ function stageP3b2() {
         name: "Hold Meat",
         parameters: "Motion of Meat",
         units: "mm",
-        quantities: "Â±1",
+        quantities: "±1",
         linkedFid: "9: Feed Meat",
         operators: "Feed Mechanism",
         operatorsDescription: "Holds meat in place during cutting.",
@@ -3773,7 +3773,7 @@ function stageP44a(name: string) {
   const [scene, image] = topologyPicture
 
   return payloadOf({
-    synthesis: "Synthesis 1 Â· Concept A",
+    synthesis: "Synthesis 1 · Concept A",
     ...(name === TOPOLOGY_SKIPPED_PROJECT
       ? {
           notRequired: true,
@@ -3811,7 +3811,7 @@ function stageP44b() {
   const [scene, image] = iconicPicture
 
   return payloadOf({
-    concept: "Synthesis 1 Â· Concept A",
+    concept: "Synthesis 1 · Concept A",
     key: [
       "A = Slice Thickness",
       "B = Switch",
@@ -3881,7 +3881,7 @@ function stageP45b() {
 
   return payloadOf({
     variants: finalOrganStructureDrawings.map(([scene, image], index) => ({
-      synthesis: `Synthesis ${index + 1} Â· Concept ${"ABC"[index]}`,
+      synthesis: `Synthesis ${index + 1} · Concept ${"ABC"[index]}`,
       decision: index === 0 ? "Selected" : "",
       orgId: String(index + 1),
       organStructure: { scene: `file:${scene.id}`, image: `file:${image.id}` },
@@ -3898,7 +3898,7 @@ function stageP5a1() {
       {
         constructionalGroup: "Meat Holding Assembly",
         requirement:
-          "Securely support meat specimens weighing 0.5â€“5 kg without displacement during slicing.",
+          "Securely support meat specimens weighing 0.5–5 kg without displacement during slicing.",
         relatedFunctions: "FID1",
         name: "Load meat on system",
       },
@@ -3928,10 +3928,10 @@ function stageP5a2() {
       {
         constructionalGroup: "Meat Holding Assembly",
         requirement:
-          "Securely support meat specimens weighing 0.5â€“5 kg without displacement during slicing.",
+          "Securely support meat specimens weighing 0.5–5 kg without displacement during slicing.",
         category: "Functional",
         class: "Structural",
-        tolerances: "Deflection â‰¤ 1 mm",
+        tolerances: "Deflection ≤ 1 mm",
         priority: "F",
         analysisMethod: "Structural analysis (FEA)/Load test",
       },
@@ -3966,8 +3966,8 @@ function stageP5a3() {
     {
       variantTitle: "Horizontal Bench-Top Layout",
       mathematicalModel: [
-        "Blade Speed: N=(2Ï€T/60P)",
-        "Cutting Speed: V=Ï€DN/60",
+        "Blade Speed: N=(2πT/60P)",
+        "Cutting Speed: V=πDN/60",
         "Slice Thickness: t=hb (wood block thickness)",
       ].join("\n"),
     },
@@ -3975,7 +3975,7 @@ function stageP5a3() {
       variantTitle: "Side-Mounted Motor Layout",
       mathematicalModel: [
         "Speed Ratio: Nb=Nm(Dm/Db)",
-        "Cutting Speed: V=Ï€DN/60",
+        "Cutting Speed: V=πDN/60",
         "Slice Thickness: t=hb",
       ].join("\n"),
     },
@@ -3983,7 +3983,7 @@ function stageP5a3() {
       variantTitle: "Direct-Drive Vertical Layout",
       mathematicalModel: [
         "Motor Speed: Nb=Nm",
-        "Cutting Speed: V=Ï€DN/60",
+        "Cutting Speed: V=πDN/60",
         "Slice Thickness: t=hb",
       ].join("\n"),
     },
@@ -3991,7 +3991,7 @@ function stageP5a3() {
       variantTitle: "Worm-Gear Bench Layout",
       mathematicalModel: [
         "Worm Ratio: Nw=Nm/GR",
-        "Cutting Speed: V=Ï€DN/60",
+        "Cutting Speed: V=πDN/60",
         "Slice Thickness: t=hb",
       ].join("\n"),
     },
@@ -4089,7 +4089,7 @@ function stageP5b1() {
 function stageP5b2() {
   const parts = [
     {
-      material: "Mild Steel Square Hollow Section (SHS), (40 Ã— 40 Ã— 3 mm)",
+      material: "Mild Steel Square Hollow Section (SHS), (40 × 40 × 3 mm)",
       materialTreatment:
         "Welded fabrication, ground smooth, anti-corrosion primer, food-grade epoxy paint (non-food-contact surfaces)",
       strengthAnalysisRef:
@@ -4660,7 +4660,7 @@ function stageD69(failed: number[] = []) {
         ? {
             ...row,
             status: "Fail",
-            comments: "The hinge bracket now clashes with the lid at 90Â°",
+            comments: "The hinge bracket now clashes with the lid at 90°",
           }
         : { ...row, status: "Pass", comments: "Checked against D6.7" }
     ),
@@ -4770,7 +4770,7 @@ function stageD71() {
         partNumber: "RM-003",
         description: "Blade Shaft Stock",
         specification: "EN8 Carbon Steel",
-        dimensions: "Ã˜25mm round bar",
+        dimensions: "Ø25mm round bar",
         quantity: 1.5,
         unit: "Meters",
       },
@@ -5455,7 +5455,7 @@ function inspection(
   const day = `2027-06-${String(24 + cycle).padStart(2, "0")}`
 
   const tolerances = [
-    "2000mm Â± 2mm",
+    "2000mm ± 2mm",
     "Max 3mm diff",
     "Continuous; no porosity",
     "Aligns with motor mount",
@@ -5697,11 +5697,11 @@ function auditRun(
     ...started,
     measurementTools: "Digital Caliper, Height Gauge",
     dimensions: [
-      line("Overall Chassis Length", 1500, "Â± 2.0", 1501.5, AUDIT_PASS),
+      line("Overall Chassis Length", 1500, "± 2.0", 1501.5, AUDIT_PASS),
       line(
         "Hopper Mouth Width",
         420,
-        "Â± 1.0",
+        "± 1.0",
         failing ? 422.5 : 420.5,
         failing ? AUDIT_FAIL : AUDIT_PASS
       ),
@@ -5835,7 +5835,7 @@ function release(
       document,
       tool,
       cycle: 1,
-      report: `${tool} Â· Run 1`,
+      report: `${tool} · Run 1`,
       status,
       datePassed,
       initials: "MH",
@@ -5966,16 +5966,16 @@ function ncr(
           day: 185,
           dateRaised: "2027-07-04",
           phase: "D9.3 Dimensional Audit Report",
-          failedRef: "D9.3 Â· Run 1 Â· Item 2.2",
+          failedRef: "D9.3 · Run 1 · Item 2.2",
           item: "Hopper Mouth Width",
-          description: "Measured 422.5 mm, 420 Â± 1.0 allowed",
+          description: "Measured 422.5 mm, 420 ± 1.0 allowed",
         }
       : from === "D9.2"
         ? {
             day: 184,
             dateRaised: "2027-07-03",
             phase: "D9.2 Visual Inspection Log",
-            failedRef: "D9.2 Â· Run 1 Â· Item 2.2",
+            failedRef: "D9.2 · Run 1 · Item 2.2",
             item: "Weld Spatter & Slag Removal",
             description:
               "Defect at Underside of the hopper weld seam; severity Med; corrective action: Chip and grind the spatter smooth",
@@ -5984,7 +5984,7 @@ function ncr(
             day: 186,
             dateRaised: "2027-07-05",
             phase: "D9.4 Load & Function Test Report",
-            failedRef: "D9.4 Â· Run 1 Â· Item 3.1",
+            failedRef: "D9.4 · Run 1 · Item 3.1",
             item: "Main Base Frame",
             description:
               "Deflected 0.8 mm under 500 kg static load, 0.5 mm allowed",

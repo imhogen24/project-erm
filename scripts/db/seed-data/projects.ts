@@ -1745,6 +1745,35 @@ const asBuiltSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D10.1 locked by the LE: D10.2 is open for the LE.
+export const AUTHORING_OPEN_PROJECT = `${DEV_PROJECT}D10.2 Open (Tier 1)`
+
+const authoringOpen = tier1Stage(
+  AUTHORING_OPEN_PROJECT,
+  "active",
+  "2027-01-24T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with every D10.2 section Approved and submitted by the LE: it
+// waits on the Head of Engineering's signature.
+export const AUTHORING_SUBMITTED_PROJECT = `${DEV_PROJECT}D10.2 Waiting on the HE (Tier 1)`
+
+const authoringSubmitted = tier1Stage(
+  AUTHORING_SUBMITTED_PROJECT,
+  "active",
+  "2027-01-25T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -1951,6 +1980,8 @@ export const projects: readonly SeedProject[] = [
   deliverySubmitted,
   deliveryCleared,
   asBuiltSubmitted,
+  authoringOpen,
+  authoringSubmitted,
 ]
 
 export function seedProjectNamed(name: string) {

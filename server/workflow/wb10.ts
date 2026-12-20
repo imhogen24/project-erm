@@ -2,9 +2,9 @@ import type { WorkbookMap } from "./map"
 
 // Workbook 10 opens on both tiers once D9.8, the Delivery Authorization
 // Notice, locks. D10.1, the As-Built Modification Record, is the first
-// tool.
+// tool; D10.2, the Technical Authoring Tracker, follows it.
 export const wb10: WorkbookMap = {
   workbook: "wb10",
   opens: { after: { all: ["D9.8"] } },
-  tools: [{ tool: "D10.1" }],
+  tools: [{ tool: "D10.1" }, { tool: "D10.2", after: { all: ["D10.1"] } }],
 }

@@ -1030,7 +1030,14 @@ export function TableEditor({
                             />
                           ) : (
                             <FieldControl
-                              cell={rowCell(column, rowIndex, rows.length)}
+                              cell={
+                                // On a record the person can't change, a
+                                // text cell reads as wrapping text, so a
+                                // long section name is never cut off.
+                                disabled && opensInPopUp(column)
+                                  ? wrapped(column)
+                                  : rowCell(column, rowIndex, rows.length)
+                              }
                               id={id}
                               value={row[column.key]}
                               onChange={(value) =>
@@ -1049,7 +1056,8 @@ export function TableEditor({
                               // row reads level; a long answer grows as it is
                               // typed.
                               inputClassName={
-                                column.type === "longText"
+                                column.type === "longText" ||
+                                (disabled && opensInPopUp(column))
                                   ? "min-h-12 py-[0.6875rem]"
                                   : ""
                               }
@@ -1172,6 +1180,12 @@ export function TableEditor({
 // A column as one row's cell offers it: a select with the options of its
 // fixed row (rowOptions), such as T3.D4.8a's Created or Pending, or with
 // the table's other rows (optionsFromRows), such as P2.2's Dependency.
+// A text cell shown as a long-text one: a box that wraps and grows to its
+// text rather than a one-line input.
+function wrapped(column: Column): Column {
+  return { key: column.key, label: column.label, type: "longText" }
+}
+
 function rowCell(column: Column, rowIndex: number, rowCount: number): Column {
   const options =
     column.type === "select"

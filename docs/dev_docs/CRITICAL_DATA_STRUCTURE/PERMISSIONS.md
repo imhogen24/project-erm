@@ -237,7 +237,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | D10 | Master Archival Database | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RW | - | |
 | D10.1 | As-Built Modification Record | RO | - | RO | RA | RW | RO | - | - | RO | - | - | - | - | RO | - | - | RW | - | |
-| D10.2 | Technical Authoring Tracker | - | - | RO | RW | RO | RO | - | - | RO | - | - | - | - | RO | - | - | RW | - | |
+| D10.2 | Technical Authoring Tracker | - | - | RO | RW | RO | RO | - | - | RA | - | - | - | - | RO | - | - | RW | - | |
 | D10.3 | Final Technical Data Package (TDP) Manifest | RO | - | RO | RA | RW | RO | - | - | RA | - | - | - | - | RO | - | - | RW | - | |
 | D10.4 | Digital Archiving & Vault Lock Record | - | - | RO | RO | - | - | - | - | RA | - | - | - | - | RO | - | - | RW | - | |
 | D10.5 | R&D Lessons Learned Log | - | - | RW | RO | RO | RO | - | - | RO | - | - | - | - | RO | - | - | RW | - | |

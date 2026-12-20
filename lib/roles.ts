@@ -1,5 +1,6 @@
 import { getDatabase } from "@/server/database"
 import { hubAccessOf } from "@/server/fabrication/hub"
+import { seesDeliveryHub } from "@/server/delivery/delivery-hub"
 import { seesArchiveHub } from "@/server/documentation/archive-hub"
 import { seesQualityHub } from "@/server/quality/hub"
 import { companyRolesOf } from "@/server/permissions/permissions"
@@ -25,4 +26,10 @@ export async function seesQuality(personId: string) {
 // menu offers it.
 export async function seesArchive(personId: string) {
   return seesArchiveHub(getDatabase(), personId)
+}
+
+// Whether the person's company roles open the delivery page (D11), so the
+// menu offers it.
+export async function seesDelivery(personId: string) {
+  return seesDeliveryHub(getDatabase(), personId)
 }

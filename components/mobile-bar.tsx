@@ -6,7 +6,12 @@ import { CountBadge } from "@/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SignOutButton } from "@/components/sign-out-button"
 import { WorkMenu, type WorkPage } from "@/components/work-menu"
-import { seesArchive, seesFabrication, seesQuality } from "@/lib/roles"
+import {
+  seesArchive,
+  seesDelivery,
+  seesFabrication,
+  seesQuality,
+} from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
 import { cn } from "@/lib/utils"
@@ -27,20 +32,22 @@ async function TeamWaiting() {
 }
 
 // The company pages the person's company roles open (D8 Fabrication, D9
-// Quality, D10 Archive), in one Work menu; none, no menu.
+// Quality, D10 Archive, D11 Delivery), in one Work menu; none, no menu.
 async function CompanyPages() {
   const session = await requireSession()
 
-  const [fabrication, quality, archive] = await Promise.all([
+  const [fabrication, quality, archive, delivery] = await Promise.all([
     seesFabrication(session.user.id),
     seesQuality(session.user.id),
     seesArchive(session.user.id),
+    seesDelivery(session.user.id),
   ])
 
   const pages = [
     fabrication && { href: "/fabrication", label: "Fabrication" },
     quality && { href: "/quality", label: "Quality" },
     archive && { href: "/archive", label: "Archive" },
+    delivery && { href: "/delivery", label: "Delivery" },
   ].filter((page): page is WorkPage => Boolean(page))
 
   return pages.length === 0 ? null : <WorkMenu pages={pages} />

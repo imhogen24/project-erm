@@ -131,6 +131,12 @@ const sampleData: EmailDataByKind = {
       "A machine breakdown or material shortage held up the shift of 21 Jun 2027: The MIG welder's wire feed jammed",
     link: "https://erm.example.com/u",
   },
+  row_announced: {
+    recordTitle: "D11.2 Post-Transit Inspection Log on Meat Slicer",
+    message:
+      "Paint & Cosmetic Coating arrived damaged: Scratch on the left panel from a strap. Action required: Touch-up paint on site",
+    link: "https://erm.example.com/u",
+  },
   sent_back: {
     recordTitle: "D2.8 Negotiation Meeting Invite on Boiler",
     reason: "D2.9 sent it back: Deadlock - Escalate",
@@ -416,6 +422,7 @@ describe("templates", () => {
       "package_transmittal",
       "payment_overdue",
       "receipt_transmittal",
+      "row_announced",
       "sent_back",
       "signature_needed",
       "signature_overdue",

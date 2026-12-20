@@ -46,6 +46,8 @@ import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkProblems } from "@/server/quality/rework"
 import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
+import { inspectionOnSubmit } from "@/server/delivery/post-transit-inspection"
 import { handoverOnSubmit } from "@/server/documentation/handover-notice"
 import { releaseOnSubmit } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
@@ -113,6 +115,10 @@ export async function submittedValues(
 
     case HANDOVER_NOTICE: {
       return handoverOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case POST_TRANSIT_INSPECTION: {
+      return inspectionOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case DIMENSIONAL_AUDIT: {

@@ -40,6 +40,7 @@ import {
   notifyRowSignaturesNeeded,
   notifySentBack,
   notifyRaised,
+  notifyRowAnnounced,
   notifySignatureNeeded,
   notifySubmitAnnounced,
   notifyToolsOpened,
@@ -285,6 +286,9 @@ export async function createRecord(
       const created = await createRecordIn(transaction, actor, input)
 
       outbox.push(...(await askOnStart(transaction, actor, created)))
+      outbox.push(
+        ...(await announceRows(transaction, actor, undefined, created))
+      )
 
       return created
     })
@@ -1140,6 +1144,56 @@ async function announceLock(
   return emails
 }
 
+// The tool's `announcesRowOnSave`, as a draft is saved: each row of its
+// table that has come to hold the answer, with every column it needs
+// filled, since the draft was last saved, such as D11.2's point that
+// arrived damaged, told to the PM and the QA with what is wrong and what
+// will be done.
+async function announceRows(
+  transaction: Transaction,
+  actor: string,
+  before: JsonObject | undefined,
+  record: ToolRecord
+): Promise<PendingEmail[]> {
+  const rule = tools.getTool(record.toolId)?.announcesRowOnSave
+
+  if (!rule) {
+    return []
+  }
+
+  const heard = (row: z.infer<typeof tableRows>[number] | undefined) =>
+    row?.[rule.when.column] === rule.when.is &&
+    rule.needs.every((key) => String(row[key] ?? "").trim() !== "")
+
+  const earlier = tableRows.parse(before?.[rule.table])
+  const emails: PendingEmail[] = []
+
+  for (const [index, row] of tableRows
+    .parse(record.payload[rule.table])
+    .entries()) {
+    if (heard(row) && !heard(earlier[index])) {
+      const fills = Object.fromEntries(
+        placeholdersIn(rule.message).map((key) => [
+          key,
+          String(row[key] ?? "").trim(),
+        ])
+      )
+
+      emails.push(
+        ...(await notifyRowAnnounced(
+          transaction,
+          actor,
+          record,
+          rule.notifies,
+          fillText(rule.message, fills)
+        ))
+      )
+    }
+  }
+
+  return emails
+}
+
 // The tool's `announcesOnSubmit`, as its record is submitted, such as the
 // PM told of the breakdown that held up D8.1's shift.
 async function announceSubmit(
@@ -1533,7 +1587,7 @@ export async function saveDraft(
     throw await staleError(database, actor, existing)
   }
 
-  return database.transaction(async (transaction) => {
+  const saved = await database.transaction(async (transaction) => {
     await assertProjectActive(transaction, existing.projectId)
 
     const current = await lockRecord(transaction, existing.id)
@@ -1542,8 +1596,17 @@ export async function saveDraft(
       throw await staleError(transaction, actor, current)
     }
 
-    return writeDraft(transaction, actor, current, values)
+    const written = await writeDraft(transaction, actor, current, values)
+
+    return {
+      written,
+      emails: await announceRows(transaction, actor, current.payload, written),
+    }
   })
+
+  await sendNotificationEmails(database, saved.emails, transport)
+
+  return saved.written
 }
 
 // The tool's column writers when the person is one, such as D6.7's LD.

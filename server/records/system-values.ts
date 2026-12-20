@@ -133,6 +133,8 @@ import { handoverValues } from "@/server/documentation/handover-notice"
 import { lessonsValues } from "@/server/documentation/lessons-learned"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { waybillValues } from "@/server/delivery/dispatch-waybill"
+import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
+import { inspectionValues } from "@/server/delivery/post-transit-inspection"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
 import { authoringValues } from "@/server/documentation/technical-authoring"
@@ -571,6 +573,10 @@ async function workedOut(
 
     case DISPATCH_WAYBILL: {
       return await waybillValues(database, projectId, payload)
+    }
+
+    case POST_TRANSIT_INSPECTION: {
+      return await inspectionValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

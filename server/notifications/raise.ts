@@ -74,7 +74,7 @@ export type PendingEmail =
       projectName: string
     }
   | {
-      kind: "lock_announced" | "submit_announced"
+      kind: "lock_announced" | "submit_announced" | "row_announced"
       key: string
       to: string
       projectId: string
@@ -542,6 +542,22 @@ export async function notifySubmitAnnounced(
   })
 }
 
+// The same, told as a draft is saved with a row they must hear of, such as
+// the PM and the QA told of D11.2's point that arrived damaged.
+export async function notifyRowAnnounced(
+  transaction: Transaction,
+  actor: string,
+  record: RecordRef,
+  told: readonly Role[],
+  message: string
+): Promise<PendingEmail[]> {
+  return announce(transaction, actor, record, told, {
+    kind: "row_announced",
+    title: `${record.toolId} reports a problem`,
+    message,
+  })
+}
+
 async function announce(
   transaction: Transaction,
   actor: string,
@@ -552,7 +568,7 @@ async function announce(
     title,
     message,
   }: {
-    kind: "lock_announced" | "submit_announced"
+    kind: "lock_announced" | "submit_announced" | "row_announced"
     title: string
     message: string
   }
@@ -947,7 +963,8 @@ export async function sendNotificationEmails(
 
       if (
         email.kind === "lock_announced" ||
-        email.kind === "submit_announced"
+        email.kind === "submit_announced" ||
+        email.kind === "row_announced"
       ) {
         await sendEmail(
           database,

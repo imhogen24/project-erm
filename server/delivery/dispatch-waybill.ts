@@ -20,7 +20,8 @@ const contact = z.object({
   phone_number: z.string().optional().catch(undefined),
 })
 
-async function clientOf(database: Reader, projectId: string) {
+// The client's contact and organisation from their request.
+export async function clientOf(database: Reader, projectId: string) {
   const [saved] = await database
     .select({ submission: intakeSubmissions.submission })
     .from(intakeSubmissions)
@@ -57,13 +58,8 @@ export async function waybillStart(
   }
 }
 
-// What D11.1 shows that the system fills: the project and its client, and
-// the day each of the driver and the dispatcher signed.
-export async function waybillValues(
-  database: Reader,
-  projectId: string,
-  payload: JsonObject
-): Promise<JsonObject> {
+// "Project / Client", as D11.1 and the delivery tools after it show it.
+export async function projectClientOf(database: Reader, projectId: string) {
   const [[project], client] = await Promise.all([
     database
       .select({ name: projects.name })
@@ -71,6 +67,18 @@ export async function waybillValues(
       .where(eq(projects.id, projectId)),
     clientOf(database, projectId),
   ])
+
+  return [project?.name, client.organization_name].filter(Boolean).join(" / ")
+}
+
+// What D11.1 shows that the system fills: the project and its client, and
+// the day each of the driver and the dispatcher signed.
+export async function waybillValues(
+  database: Reader,
+  projectId: string,
+  payload: JsonObject
+): Promise<JsonObject> {
+  const projectClient = await projectClientOf(database, projectId)
 
   const driverOn = signedAt
     .parse(payload.driverSignature)
@@ -81,9 +89,7 @@ export async function waybillValues(
     ?.signedAt.slice(0, 10)
 
   return {
-    projectClient: [project?.name, client.organization_name]
-      .filter(Boolean)
-      .join(" / "),
+    projectClient,
     ...(driverOn && { driverSignedDate: driverOn }),
     ...(dispatchedOn && { dispatchSignedDate: dispatchedOn }),
   }

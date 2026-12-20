@@ -2749,6 +2749,21 @@ const toolDefinition = z
     // The same, told as the record is submitted, such as the PM on D8.1
     // when a breakdown or shortage held up the shift.
     announcesOnSubmit: announcement.optional(),
+    // Told as a draft is saved: each row of the `table` that comes to hold
+    // `is` in its select `column`, with every `needs` column filled, tells
+    // the people holding the `notifies` roles `message`, each `[key]` in it
+    // filled from that column of the row, such as D11.2's damaged point
+    // told to the PM and the QA with its description and action. Once per
+    // row until it stops holding `is` or loses a `needs` answer.
+    announcesRowOnSave: z
+      .strictObject({
+        table: fieldKey,
+        when: z.strictObject({ column: fieldKey, is: z.string().min(1) }),
+        needs: z.array(fieldKey).default([]),
+        notifies: z.array(z.enum(roles)).min(1),
+        message: z.string().min(1),
+      })
+      .optional(),
     // The approver's decision, written on the record in the same step:
     // approving sets the select `field` to `approve`, sending back to
     // `sendBack`, and `by` to the approver's name and `receivedOn` to the day
@@ -3171,6 +3186,49 @@ const toolDefinition = z
         ? [["announcesOnSubmit", value.announcesOnSubmit] as const]
         : []),
     ]
+
+    const rowAnnounced = value.announcesRowOnSave
+
+    if (rowAnnounced) {
+      const table = value.fields.find(
+        (entry) => entry.key === rowAnnounced.table
+      )
+
+      const columns = table?.type === "table" ? table.columns : []
+      const keys = columns.map((column) => column.key)
+
+      const select = columns.find(
+        (column) => column.key === rowAnnounced.when.column
+      )
+
+      const problems = [
+        ...(table?.type === "table"
+          ? []
+          : [`${rowAnnounced.table} is not a table of this tool`]),
+        ...(select?.type === "select" &&
+        select.options.includes(rowAnnounced.when.is)
+          ? []
+          : [
+              `${rowAnnounced.when.column} is not a select column with the option "${rowAnnounced.when.is}"`,
+            ]),
+        ...[
+          ...rowAnnounced.needs,
+          ...placeholdersIn(rowAnnounced.message),
+        ].flatMap((key) =>
+          keys.includes(key)
+            ? []
+            : [`${key} is not a column of ${rowAnnounced.table}`]
+        ),
+      ]
+
+      for (const message of problems) {
+        context.addIssue({
+          code: "custom",
+          path: ["announcesRowOnSave"],
+          message,
+        })
+      }
+    }
 
     for (const [moment, announced] of announcements) {
       for (const key of placeholdersIn(announced.message)) {

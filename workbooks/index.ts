@@ -132,6 +132,7 @@ import { d104 } from "./wb10/tools/d10-4"
 import { d105 } from "./wb10/tools/d10-5"
 import { d106 } from "./wb10/tools/d10-6"
 import { dispatchWaybill } from "./wb11/tools/d11-1"
+import { postTransitInspection } from "./wb11/tools/d11-2"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -266,6 +267,7 @@ export const allTools = [
   // D11.1 before D10.6, whose first check waits on its waybill.
   dispatchWaybill,
   d106,
+  postTransitInspection,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

@@ -1921,6 +1921,35 @@ const handoverSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// Two Tier 1 projects handed over: D10.6 locked by the PM, so Workbook 10
+// is complete and the archive page lists them as handed over, the later
+// first.
+export const HANDED_OVER_PROJECT = `${DEV_PROJECT}D10 Handed Over (Tier 1)`
+
+const handedOver = tier1Stage(
+  HANDED_OVER_PROJECT,
+  "active",
+  "2027-02-06T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+export const HANDED_OVER_EARLIER_PROJECT = `${DEV_PROJECT}D10 Handed Over Earlier (Tier 1)`
+
+const handedOverEarlier = tier1Stage(
+  HANDED_OVER_EARLIER_PROJECT,
+  "active",
+  "2027-02-05T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -2139,6 +2168,8 @@ export const projects: readonly SeedProject[] = [
   waybillSigned,
   handoverOpen,
   handoverSubmitted,
+  handedOver,
+  handedOverEarlier,
 ]
 
 export function seedProjectNamed(name: string) {

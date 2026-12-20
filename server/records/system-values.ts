@@ -127,6 +127,8 @@ import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
 import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { VAULT_LOCK } from "@/lib/vault-lock"
+import { LESSONS_LEARNED } from "@/lib/lessons-learned"
+import { lessonsValues } from "@/server/documentation/lessons-learned"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
 import { authoringValues } from "@/server/documentation/technical-authoring"
@@ -553,6 +555,10 @@ async function workedOut(
 
     case VAULT_LOCK: {
       return await vaultValues(database, projectId, payload)
+    }
+
+    case LESSONS_LEARNED: {
+      return await lessonsValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

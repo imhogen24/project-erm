@@ -16,11 +16,12 @@ import {
   pickPreviewKey,
   picksOf,
 } from "@/lib/multi-pick"
-import type { Column } from "@/lib/tool-definition"
+import type { Column, Field } from "@/lib/tool-definition"
 
 type Props = {
+  // The table the cell is in, or "" for a field of its own.
   table: string
-  column: Extract<Column, { type: "select" }>
+  column: Extract<Column | Field, { type: "select" }>
   id: string
   value: string
   onChange: (value: string) => void
@@ -43,7 +44,7 @@ export function MultiPickCell({
   invalid,
   describedBy,
 }: Props) {
-  const described = Array.isArray(column.optionsFrom)
+  const described = "optionsFrom" in column && Array.isArray(column.optionsFrom)
   const picks = picksOf(value)
 
   const valueOf = (option: string) => (described ? idOfOption(option) : option)
@@ -51,11 +52,15 @@ export function MultiPickCell({
   function toggle(option: string, on: boolean) {
     const picked = valueOf(option)
 
+    const known = column.options.map(valueOf)
+
     // Kept in the order of the options, so the cell reads the same way
-    // whichever was picked first.
-    const next = column.options
-      .map(valueOf)
-      .filter((each) => (each === picked ? on : picks.includes(each)))
+    // whichever was picked first. A saved pick no longer among them, such
+    // as someone who no longer holds the role, stays after them.
+    const next = [
+      ...known.filter((each) => (each === picked ? on : picks.includes(each))),
+      ...picks.filter((each) => !known.includes(each)),
+    ]
 
     onChange(joinPicks(next))
   }
@@ -88,7 +93,7 @@ export function MultiPickCell({
                     }}
                   />
                 ) : (
-                  <span className="text-base">{pick}</span>
+                  <span className="text-base text-foreground">{pick}</span>
                 )}
               </li>
             )
@@ -103,7 +108,9 @@ export function MultiPickCell({
             <button
               id={id}
               type="button"
-              className="select-trigger"
+              // A field's picks stay as they are in a form someone only
+              // reads (its fieldset is disabled).
+              className="select-trigger in-[fieldset:disabled]:hidden"
               data-placeholder={picks.length === 0 ? "" : undefined}
               data-invalid={invalid || undefined}
               aria-describedby={describedBy}

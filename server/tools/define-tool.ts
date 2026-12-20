@@ -199,6 +199,9 @@ const select = z.object({
   // "AO" for Ama Owusu, as their avatar shows them: the list names each in
   // full, and the record keeps the full name (lib/initials.ts).
   showsInitials: z.literal(true).optional(),
+  // The field or cell holds several picks, stored as one text, such as
+  // P1.6's "SR-005, ER-006" or D10.5's team members (lib/multi-pick.ts).
+  multiple: z.boolean().optional(),
 })
 
 const noOptions = "A select has options, or takes them from people"
@@ -923,9 +926,6 @@ const column = z.discriminatedUnion("type", [
         z.array(describedSource).min(1),
       ])
       .optional(),
-    // The cell holds several picks, stored as one text, such as
-    // "SR-005, ER-006" (lib/multi-pick.ts).
-    multiple: z.boolean().optional(),
     // A heading shown under the table listing the options of this column that
     // no row has picked, for information only (not a submit rule). Use it on a
     // multiple select, such as P4.5a's "Functions not in any organ".

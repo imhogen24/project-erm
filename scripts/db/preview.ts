@@ -100,6 +100,8 @@ import {
   PACKAGE_SUBMITTED_PROJECT,
   VAULT_OPEN_PROJECT,
   VAULT_SUBMITTED_PROJECT,
+  LESSONS_OPEN_PROJECT,
+  LESSONS_SUBMITTED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -1024,6 +1026,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D10.2`,
     expect: `On ${AUTHORING_SUBMITTED_PROJECT}, the LE submitted the tracker with all seven sections Approved and 4.0 Yes. Sign Head of Engineering Signature to lock it (its Date fills in, and D10.3 opens and the AE and CR are told it can be started), or Send back with a reason. The PM, AE, LD and QA read D10.2; the Client does not see it.`,
+  },
+  {
+    screen: "D10.5 R&D Lessons Learned Log, as the PM (RDP-321)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D10.5`,
+    expect: `On ${LESSONS_OPEN_PROJECT}, D10.4 is locked so D10.5 opens with Lead Engineer on the project's LE (${staffWith("LE").name}) and Project Name filled in. Team Members Present opens a list of the staff with a checkbox each; pick several and they show as picked. 2.0 and 3.0 start empty: Add row numbers them 2.1, 2.2 and 3.1, 3.2. Two assets with the same New Internal Library Part # are refused. Submit is refused while an asset's Extracted & Saved to Library? is No (the message names it) or 4.0 is No; with both tables empty, 4.0 Yes submits. Review Date can't be in the future.`,
+  },
+  {
+    screen: "D10.5 R&D Lessons Learned Log, as the HE (RDP-321)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D10.5`,
+    expect: `On ${LESSONS_SUBMITTED_PROJECT}, the PM submitted the log with three team members, two library parts both saved, one failure and 4.0 Yes. Team Members Present reads as the picked names, with no Choose. Sign Head of R&D Signature to lock it (its Date fills in, and D10.6 opens for CR), or Send back with a reason. The LE, AE, LD and QA read D10.5; the client does not see it.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

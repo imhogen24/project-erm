@@ -393,6 +393,9 @@ export const permissionMatrix = {
   D9: { PM: "RO", QA: "RW", CR: "RO" },
   // The archive page: CR keeps it, the PM reads it; nothing is typed there.
   D10: { PM: "RO", CR: "RW" },
+  // The delivery page: the LO keeps it, the PM and IT/Admin read it;
+  // nothing is typed there.
+  D11: { PM: "RO", LO: "RW", "IT/Admin": "RO" },
   "D8.5": { PM: "RO", LE: "RO", IO: "RO", WS: "RW", QA: "RA", CR: "RO" },
   "D8.6": {
     Client: "RO",

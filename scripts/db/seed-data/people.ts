@@ -41,7 +41,8 @@ export const staff: readonly Staff[] = [
 // gives no access to a project by itself. IT/Admin is held company-wide and is
 // access to every project.
 // The PO, WS and CR hold theirs so the fabrication page (D8), opened by
-// company role, opens for them, and the QA so the quality page (D9) does.
+// company role, opens for them, the QA so the quality page (D9) does, and
+// the LO so the delivery page (D11) does.
 export const qualifiedRoles: readonly Role[] = [
   "OM",
   "PM",
@@ -54,6 +55,7 @@ export const qualifiedRoles: readonly Role[] = [
   "WS",
   "CR",
   "QA",
+  "LO",
 ]
 
 export function holdsCompanyWide(role: Role) {

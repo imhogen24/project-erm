@@ -113,6 +113,8 @@ import {
   CERTIFICATE_OPEN_PROJECT,
   BILLING_OPEN_PROJECT,
   BILLING_SUBMITTED_PROJECT,
+  LATE_DELIVERY_PROJECT,
+  BILLED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1053,6 +1055,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D10.5`,
     expect: `On ${LESSONS_SUBMITTED_PROJECT}, the PM submitted the log with three team members, two library parts both saved, one failure and 4.0 Yes. Team Members Present reads as the picked names, with no Choose. Sign Head of R&D Signature to lock it (its Date fills in, and D10.6 opens for CR), or Send back with a reason. The LE, AE, LD and QA read D10.5; the client does not see it.`,
+  },
+  {
+    screen: "D11 Master Delivery Database, as the LO (RDP-329)",
+    loginAs: "LO",
+    path: () => "/delivery",
+    expect: `The sidebar's Work group has Delivery under Archive (on a phone, the top bar's Work menu lists it too). It opens "Master delivery database": Deliveries lists every project whose D9.8 is locked, the soonest Target Delivery first and those without one after, then those handed over, the latest first. Each row has its Project ID linking to the project's Workbook 11, its name over its client, Dispatched (D11.1's date and time once locked, else "Not dispatched"), D11.1's vehicle over its driver and phone, Target Delivery, Arrival (Intact once D11.2 locks, "Damage being fixed" while a point is Damaged, else "-"), Site Acceptance (Not started, Waiting on client or Accepted), Handed Over and Final Billing ("Authorized" with its day). ${LATE_DELIVERY_PROJECT} is first, its target in red; ${BILLED_PROJECT} is handed over with its final billing authorized. A project leaves the list 30 days after its final billing is authorized.`,
+  },
+  {
+    screen: "D11 Master Delivery Database, as the PM (RDP-329)",
+    loginAs: "PM",
+    path: () => "/delivery",
+    expect: `The same list, read only; IT/Admin reads it too. Anyone else, such as the QA, has no Delivery link and gets "Page not found" at /delivery.`,
   },
   {
     screen: "D10 Master Archival Database, as CR (RDP-323)",

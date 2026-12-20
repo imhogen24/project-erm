@@ -36,7 +36,7 @@ import { closureAssignee, closureTasks } from "@/lib/presentation-notes"
 
 import { z } from "zod"
 
-import type { JsonObject } from "@/db/schema"
+import type { JsonObject, JsonValue } from "@/db/schema"
 
 import {
   DONE as INVOICE_DONE,
@@ -296,6 +296,8 @@ import {
   CERTIFICATE_HE_PROJECT,
   BILLING_OPEN_PROJECT,
   BILLING_SUBMITTED_PROJECT,
+  LATE_DELIVERY_PROJECT,
+  BILLED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -3171,6 +3173,8 @@ const lateDesignProjects = [
   CERTIFICATE_HE_PROJECT,
   BILLING_OPEN_PROJECT,
   BILLING_SUBMITTED_PROJECT,
+  LATE_DELIVERY_PROJECT,
+  BILLED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -6417,12 +6421,13 @@ function handoverCertificate(
 
 // D11.5 as the FO submitted it once the machine was handed over: the
 // contract value as D3.2 holds it, GHS 94,400.00, less the GHS 81,184.00
-// D3.2 shows received. It waits on the HE's signature.
-function finalBilling(): SeedRecord {
+// D3.2 shows received. It waits on the HE's signature; locked, the HE
+// signed and final billing is authorized.
+function finalBilling(state: "submitted" | "locked" = "submitted"): SeedRecord {
   return {
     toolId: "D11.5",
     cycle: 1,
-    state: "submitted",
+    state,
     day: 216,
     payload: {
       projectManager: staffWith("PM").name,
@@ -6434,6 +6439,43 @@ function finalBilling(): SeedRecord {
       invoiceAuthorized: YES,
       paymentTerms: "Net 15 Days",
       phaseClosed: YES,
+      ...(state === "locked" && {
+        heSignature: {
+          signedBy: "role:HE",
+          signedAt: `${dispatchDay()}T20:00:00.000Z`,
+        },
+      }),
+    },
+  }
+}
+
+// D11.1 locked for a machine still on the road: it left six days ago, both
+// signatures given that morning, and was due two days ago, and nothing has
+// arrived.
+function lateWaybill(): SeedRecord {
+  const waybill = dispatchWaybill("locked")
+
+  const daysAgo = (days: number) =>
+    new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+
+  const left = daysAgo(6)
+
+  const signedOn = (signature: JsonValue | undefined, time: string) => ({
+    ...z.record(z.string(), z.json()).catch({}).parse(signature),
+    signedAt: `${left}T${time}:00.000Z`,
+  })
+
+  return {
+    ...waybill,
+    payload: {
+      ...waybill.payload,
+      dispatchDate: left,
+      targetDate: daysAgo(2),
+      driverSignature: signedOn(waybill.payload.driverSignature, "07:20"),
+      dispatcherSignature: signedOn(
+        waybill.payload.dispatcherSignature,
+        "07:40"
+      ),
     },
   }
 }
@@ -7033,6 +7075,8 @@ function designLocked(name: string) {
     name === CERTIFICATE_HE_PROJECT ||
     name === BILLING_OPEN_PROJECT ||
     name === BILLING_SUBMITTED_PROJECT ||
+    name === LATE_DELIVERY_PROJECT ||
+    name === BILLED_PROJECT ||
     name === testProjectName("Tier_1", "D10.6") ||
     name === testProjectName("Tier_1", "D11.2") ||
     name === testProjectName("Tier_1", "D11.3") ||
@@ -7980,6 +8024,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -8186,6 +8232,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -8333,6 +8381,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -8478,6 +8528,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -8621,6 +8673,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -8762,6 +8816,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -8910,6 +8966,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9047,6 +9105,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9182,6 +9242,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9315,6 +9377,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9446,6 +9510,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9575,6 +9641,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9711,6 +9779,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9836,6 +9906,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -9958,6 +10030,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -10103,6 +10177,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -10239,6 +10315,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -10354,6 +10432,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -10476,6 +10556,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -10596,6 +10678,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -10705,6 +10789,8 @@ function teamRecords(name: string): SeedRecord[] {
         CERTIFICATE_HE_PROJECT,
         BILLING_OPEN_PROJECT,
         BILLING_SUBMITTED_PROJECT,
+        LATE_DELIVERY_PROJECT,
+        BILLED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
         HANDED_OVER_PROJECT,
@@ -11066,6 +11152,8 @@ function teamRecords(name: string): SeedRecord[] {
       name === CERTIFICATE_HE_PROJECT ||
       name === BILLING_OPEN_PROJECT ||
       name === BILLING_SUBMITTED_PROJECT ||
+      name === LATE_DELIVERY_PROJECT ||
+      name === BILLED_PROJECT ||
       name === testProjectName("Tier_1", "D10.6") ||
       name === testProjectName("Tier_1", "D11.2") ||
       name === testProjectName("Tier_1", "D11.3") ||
@@ -11122,6 +11210,8 @@ function teamRecords(name: string): SeedRecord[] {
             name === CERTIFICATE_HE_PROJECT ||
             name === BILLING_OPEN_PROJECT ||
             name === BILLING_SUBMITTED_PROJECT ||
+            name === LATE_DELIVERY_PROJECT ||
+            name === BILLED_PROJECT ||
             name === testProjectName("Tier_1", "D10.6") ||
             name === testProjectName("Tier_1", "D11.2") ||
             name === testProjectName("Tier_1", "D11.3") ||
@@ -11313,6 +11403,24 @@ function teamRecords(name: string): SeedRecord[] {
                   ...(name === ACCEPTANCE_SUBMITTED_PROJECT
                     ? [siteAcceptance()]
                     : []),
+                ]
+              : []),
+            // D11.1 locked and the target passed with nothing arrived: the
+            // delivery page shows it overdue.
+            ...(name === LATE_DELIVERY_PROJECT
+              ? [release("locked"), deliveryNotice("locked"), lateWaybill()]
+              : []),
+            // Every Workbook 11 tool locked: handed over and final billing
+            // authorized.
+            ...(name === BILLED_PROJECT
+              ? [
+                  release("locked"),
+                  deliveryNotice("locked"),
+                  dispatchWaybill("locked"),
+                  postTransitInspection("locked"),
+                  siteAcceptance("locked"),
+                  handoverCertificate("locked"),
+                  finalBilling("locked"),
                 ]
               : []),
             // D11.4 locked by the HE, so D11.5 opened for the FO.
@@ -13113,6 +13221,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [CERTIFICATE_HE_PROJECT, tier1Records(CERTIFICATE_HE_PROJECT)],
   [BILLING_OPEN_PROJECT, tier1Records(BILLING_OPEN_PROJECT)],
   [BILLING_SUBMITTED_PROJECT, tier1Records(BILLING_SUBMITTED_PROJECT)],
+  [LATE_DELIVERY_PROJECT, tier1Records(LATE_DELIVERY_PROJECT)],
+  [BILLED_PROJECT, tier1Records(BILLED_PROJECT)],
   [HANDOVER_OPEN_PROJECT, tier1Records(HANDOVER_OPEN_PROJECT)],
   [HANDOVER_SUBMITTED_PROJECT, tier1Records(HANDOVER_SUBMITTED_PROJECT)],
   [HANDED_OVER_PROJECT, tier1Records(HANDED_OVER_PROJECT)],

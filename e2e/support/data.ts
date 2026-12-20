@@ -178,6 +178,16 @@ export async function addRecord(
   return record!.id
 }
 
+// The project handed over on `day`, as D11.4's lock records it.
+export async function handOver(projectId: string, day: string) {
+  await withDatabase((database) =>
+    database
+      .update(projects)
+      .set({ handoverDate: day, warrantyStartDate: day })
+      .where(eq(projects.id, projectId))
+  )
+}
+
 // Waits for the form to be ready before typing, and gives the first page after
 // sign-in time to compile on a cold dev server.
 export async function signIn(page: Page, email: string) {

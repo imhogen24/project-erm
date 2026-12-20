@@ -4,6 +4,7 @@ import {
   FactoryIcon,
   SealCheckIcon,
   FolderSimpleIcon,
+  TruckIcon,
   UserPlusIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -22,6 +23,7 @@ import type { ProjectNav } from "@/lib/project-nav"
 import {
   isItAdmin,
   seesArchive,
+  seesDelivery,
   seesFabrication,
   seesQuality,
 } from "@/lib/roles"
@@ -39,7 +41,13 @@ type Props = {
   // Which page the person is on, outside a project, and whether to offer the
   // IT/Admin pages: invite people and assign staff.
   current?:
-    "projects" | "invites" | "team" | "fabrication" | "quality" | "archive"
+    | "projects"
+    | "invites"
+    | "team"
+    | "fabrication"
+    | "quality"
+    | "archive"
+    | "delivery"
   canInvite?: boolean
 }
 
@@ -85,6 +93,7 @@ export async function AppSidebar({
   const fabrication = await seesFabrication(session.user.id)
   const quality = await seesQuality(session.user.id)
   const archive = await seesArchive(session.user.id)
+  const delivery = await seesDelivery(session.user.id)
   const list = project ? undefined : await loadSidebarList()
   const hasProjects = (list?.rows.length ?? 0) > 0
 
@@ -184,6 +193,15 @@ export async function AppSidebar({
                       active={current === "archive"}
                     >
                       Archive
+                    </NavLink>
+                  )}
+                  {delivery && (
+                    <NavLink
+                      href="/delivery"
+                      icon={<TruckIcon aria-hidden className="nav-icon" />}
+                      active={current === "delivery"}
+                    >
+                      Delivery
                     </NavLink>
                   )}
                 </div>

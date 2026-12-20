@@ -439,7 +439,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, D9.8 among them, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9, D7.4, D9.7, D10.2, D10.4 and D10.5 waiting for them, the LE the D6.6, D7.1, D8.1, D8.4, D9.3, both D9.5, D9.6, D9.7, D10.1 and D10.3, QA the D7.6, D8.5, D8.6, D9.6 and D11.2, the LO the D7.7 and D10.6, the client the D11.3 and D11.4, the HE the D11.4 the client signed and the D11.5, and the technician his row of D8.3, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, D9.8 and D12.1 among them, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9, D7.4, D9.7, D10.2, D10.4 and D10.5 waiting for them, the LE the D6.6, D7.1, D8.1, D8.4, D9.3, both D9.5, D9.6, D9.7, D10.1 and D10.3, QA the D7.6, D8.5, D8.6, D9.6 and D11.2, the LO the D7.7 and D10.6, the client the D11.3 and D11.4, the HE the D11.4 the client signed and the D11.5, and the technician his row of D8.3, with an unread note for it", async () => {
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -548,6 +548,9 @@ describe("what the PMs see", () => {
       // D3.10 for 2.2, submitted and waiting for the PM's signature.
       { email: loginFor("PM"), kind: "approval_needed" },
       // D3.11 for 2.2, submitted and waiting for the PM's signature.
+      { email: loginFor("PM"), kind: "approval_needed" },
+      // D12.1's syllabus, submitted by the LFE and waiting for the PM's
+      // signature.
       { email: loginFor("PM"), kind: "approval_needed" },
       { email: loginFor("PM"), kind: "change_waiting" },
       // D7.6's delivery, logged by the IO and waiting for QA to inspect it,

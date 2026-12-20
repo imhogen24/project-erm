@@ -112,6 +112,9 @@ const plain = z.object({
   warns: z.literal(true).optional(),
   // A date that must not be after today.
   notFuture: z.literal(true).optional(),
+  // At submit, a date that must not be before today, such as D12.1's
+  // Scheduled Date.
+  notPast: z.literal(true).optional(),
   // At submit, a date on or after another date field's, such as D11.1's
   // Target Delivery Date, not before the dispatch date.
   notBefore: fieldKey.optional(),

@@ -153,6 +153,8 @@ import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { FINAL_BILLING } from "@/lib/final-billing"
 import { acceptanceStart } from "@/server/delivery/site-acceptance"
 import { certificateStart } from "@/server/delivery/handover-certificate"
+import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
+import { trainingStart } from "@/server/support/training-syllabus"
 import { billingStart } from "@/server/delivery/final-billing"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
@@ -828,6 +830,11 @@ async function startOf(
     case FINAL_BILLING: {
       // SAFETY: the start is built for this tool's own fields.
       return (await billingStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case TRAINING_SYLLABUS: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await trainingStart(getDatabase(), projectId)) as FormValues
     }
 
     case SIGNATURE_CONTRACT: {

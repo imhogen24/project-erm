@@ -671,6 +671,12 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   // phase's end before its start.
   const ordered = table.columns.filter((column) => column.notBefore)
 
+  const notPast = table.columns.filter(
+    (column) => column.type === "date" && "notPast" in column && column.notPast
+  )
+
+  const today = new Date().toISOString().slice(0, 10)
+
   const depends = table.columns.filter(
     (column) => "dependsOn" in column && column.dependsOn !== undefined
   )
@@ -713,6 +719,18 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         message: named(row, index, message),
       }))
     ),
+    ...notPast
+      .filter((column) => {
+        const day = dayOf.parse(row[column.key])
+
+        return day !== "" && day < today
+      })
+      .map((column): FieldError => ({
+        field: table.key,
+        row: index,
+        column: column.key,
+        message: named(row, index, "The date can't be in the past"),
+      })),
     ...ordered
       .filter((column) => {
         const day = dayOf.parse(row[column.key])
@@ -1158,21 +1176,35 @@ export function validateRecord(
 }
 
 // A date field before the date it must not come before (`notBefore`), such
-// as D11.1's Target Delivery Date before the dispatch date. A date not given
-// yet is Required's to report.
+// as D11.1's Target Delivery Date before the dispatch date, or before today
+// (`notPast`), such as D12.1's Scheduled Date. A date not given yet is
+// Required's to report.
 function outOfOrder(tool: ToolDefinition, payload: JsonObject): FieldError[] {
   const day = z.iso.date().catch("")
 
-  return tool.fields.flatMap((field) => {
-    if (field.type !== "date" || !("notBefore" in field) || !field.notBefore) {
+  const today = new Date().toISOString().slice(0, 10)
+
+  // A field a skipped step keeps is not asked for, so its date is not
+  // checked either.
+  return shownFields(tool, payload).flatMap((field): FieldError[] => {
+    const date = field.type === "date" ? day.parse(payload[field.key]) : ""
+
+    if (date === "") {
       return []
     }
 
-    const date = day.parse(payload[field.key])
+    if ("notPast" in field && field.notPast && date < today) {
+      return [{ field: field.key, message: "The date can't be in the past" }]
+    }
+
+    if (!("notBefore" in field) || !field.notBefore) {
+      return []
+    }
+
     const from = day.parse(payload[field.notBefore])
     const before = tool.fields.find((each) => each.key === field.notBefore)
 
-    return date !== "" && from !== "" && date < from
+    return from !== "" && date < from
       ? [
           {
             field: field.key,

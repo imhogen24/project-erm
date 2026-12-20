@@ -102,7 +102,9 @@ test("tools sit under a heading for their workbook", async ({ page }) => {
   await signIn(page, person.email)
   await page.goto(`/projects/${project.id}`)
 
-  await expect(page.getByRole("heading", { name: "Workbook 1" })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Workbook 1", exact: true })
+  ).toBeVisible()
   await expect(
     page.getByRole("main").getByText("Client Email / Web Form")
   ).toBeVisible()

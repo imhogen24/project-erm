@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { textOf } from "@/components/field-control"
 import { RecordUploads } from "@/components/file-cell"
 import { LeaveGuard } from "@/components/leave-guard"
+import { OnSiteSignaturePad } from "@/components/on-site-signature-pad"
 import {
   SendBackButton,
   SendBackForm,
@@ -21,6 +22,7 @@ import type {
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@/lib/concept-grid"
 import type { Fills } from "@/lib/placeholders"
+import type { OnSiteInput } from "@/lib/on-site-signature"
 import type { RowSignature } from "@/lib/row-signature"
 import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
 import { useAutosave } from "@/lib/use-autosave"
@@ -74,7 +76,17 @@ type Props = {
   submittedAt?: string | null
   save: (values: Save) => Promise<Result>
   submit: (values: Save) => Promise<Result>
-  sign: (values: { recordId: string; fieldKey: string }) => Promise<Result>
+  sign: (values: {
+    recordId: string
+    fieldKey: string
+    onSite?: OnSiteInput & { updatedAt: string }
+  }) => Promise<Result>
+  // Whether a signature given on site may be given now, asked before its
+  // signing pad opens, such as D11.1's driver's on a complete waybill.
+  checkSign?: (values: {
+    recordId: string
+    fieldKey: string
+  }) => Promise<Result>
   approve: (values: { recordId: string }) => Promise<Result>
   // A tool whose approval is sending something, such as D1.4: the button, and
   // what still stops it, said in words. Only given to whoever may send.
@@ -155,6 +167,7 @@ export function RecordForm({
   save,
   submit,
   sign,
+  checkSign,
   approve,
   send,
   sendBack,
@@ -167,6 +180,17 @@ export function RecordForm({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [sendingBack, setSendingBack] = useState(false)
+
+  // The signature being given on site, its pad open, such as D11.1's
+  // driver's, and the name it starts on.
+  // `updatedAt` is the record as checked, so a change made while the pad
+  // is open is refused rather than signed for.
+  const [pad, setPad] = useState<{
+    fieldKey: string
+    label: string
+    startName: string
+    updatedAt: string
+  }>()
 
   // A review decided by a select, such as P2.1's Overall Decision, offers
   // Approve on its approving answer and Send back on any other, as it is
@@ -184,10 +208,13 @@ export function RecordForm({
   // A table with a signature in its rows, such as D8.1's tasks, is fetched
   // again once saved: an edited row loses its sign-off, which only the
   // server says.
+  // A signature given on site, such as D11.1's driver's, is cleared by an
+  // edit, which only the server says, so the same.
   const signedRows = tool.fields.some(
     (field) =>
-      field.type === "table" &&
-      field.columns.some((column) => column.type === "signature")
+      (field.type === "table" &&
+        field.columns.some((column) => column.type === "signature")) ||
+      (field.type === "signature" && field.onSite)
   )
 
   const sheet = useAutosave({
@@ -205,12 +232,24 @@ export function RecordForm({
 
   // Runs a step once what was typed is saved, so the step reads it. When that
   // save fails, the step does not run: it would read an older copy.
+  // With `quiet`, a step that changes nothing, such as the check before a
+  // signing pad opens, says nothing once done. `after` runs once it is done
+  // with the record it gave back, `failed` once it is not.
   function run(
     step: (record: {
       recordId?: string
       updatedAt?: string
     }) => Promise<Result>,
-    saidDone: string
+    saidDone: string,
+    {
+      quiet = false,
+      after,
+      failed,
+    }: {
+      quiet?: boolean
+      after?: (record: { recordId: string; updatedAt: string }) => void
+      failed?: () => void
+    } = {}
   ) {
     sheet.setMessage(undefined)
     sheet.setErrors([])
@@ -231,8 +270,18 @@ export function RecordForm({
 
       const result = await step(sheet.latest.current)
 
+      if (result.status !== "done") {
+        failed?.()
+      }
+
       if (result.status === "done") {
         sheet.setRecord(result)
+        after?.(result)
+
+        if (quiet) {
+          return
+        }
+
         sheet.setMessage(saidDone)
         router.refresh()
 
@@ -405,12 +454,71 @@ export function RecordForm({
             // tool with none yet. The same values go with Submit later, so
             // the signature is not taken for an edit.
             typed.current = sendable(tool, held)
+
+            // One given on site opens its pad once the record can take it;
+            // what stops it shows under the fields.
+            const field = tool.fields.find((each) => each.key === fieldKey)
+
+            if (field?.type === "signature" && field.onSite && checkSign) {
+              run(
+                async (record) =>
+                  record.recordId
+                    ? checkSign({ recordId: record.recordId, fieldKey })
+                    : { status: "error", message: "Reload and try again." },
+                "",
+                {
+                  quiet: true,
+                  after: (record) =>
+                    setPad({
+                      fieldKey,
+                      label: field.label,
+                      startName: field.namedFrom
+                        ? (textOf(held[field.namedFrom]) ?? "")
+                        : "",
+                      updatedAt: record.updatedAt,
+                    }),
+                }
+              )
+
+              return
+            }
+
             run(
               async (record) =>
                 record.recordId
                   ? sign({ recordId: record.recordId, fieldKey })
                   : { status: "error", message: "Reload and try again." },
               "Signed."
+            )
+          }}
+        />
+        <OnSiteSignaturePad
+          label={pad?.label ?? ""}
+          open={pad !== undefined}
+          startName={pad?.startName ?? ""}
+          pending={pending}
+          onCancel={() => setPad(undefined)}
+          onSign={(signed) => {
+            if (!pad) {
+              return
+            }
+
+            const { fieldKey, updatedAt } = pad
+            const close = () => setPad(undefined)
+
+            // The pad stays open, its buttons waiting, until the signature
+            // is in; what stops it then shows on the form.
+            run(
+              async (record) =>
+                record.recordId
+                  ? sign({
+                      recordId: record.recordId,
+                      fieldKey,
+                      onSite: { ...signed, updatedAt },
+                    })
+                  : { status: "error", message: "Reload and try again." },
+              "Signed.",
+              { after: close, failed: close }
             )
           }}
         />

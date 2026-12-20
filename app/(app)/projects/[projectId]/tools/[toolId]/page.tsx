@@ -145,8 +145,10 @@ import { qaChecklistStart } from "@/server/testing/qa-checklist"
 import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
 import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
 import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
+import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
+import { waybillStart } from "@/server/delivery/dispatch-waybill"
 import { packageStart } from "@/server/documentation/technical-data-package"
 import { authoringStart } from "@/server/documentation/technical-authoring"
 import { asBuiltStart } from "@/server/records/as-built-modification"
@@ -322,6 +324,7 @@ import {
   approveRecordAction,
   chooseMeetingTimeAction,
   confirmMeetingAction,
+  checkSignatureAction,
   proposeMeetingTimeAction,
   readyForMeetingAction,
   saveDraftAction,
@@ -785,6 +788,11 @@ async function startOf(
     case LESSONS_LEARNED: {
       // SAFETY: the start is built for this tool's own fields.
       return (await lessonsStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case DISPATCH_WAYBILL: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await waybillStart(getDatabase(), projectId)) as FormValues
     }
 
     case SIGNATURE_CONTRACT: {
@@ -2054,6 +2062,7 @@ export default async function Page({
           save={saveDraftAction}
           submit={submitRecordAction}
           sign={signFieldAction}
+          checkSign={checkSignatureAction}
           approve={approveRecordAction}
           writerAction={writerAction}
         />
@@ -2114,6 +2123,7 @@ export default async function Page({
             save={saveDraftAction}
             submit={submitRecordAction}
             sign={signFieldAction}
+            checkSign={checkSignatureAction}
             approve={approveRecordAction}
             sendBack={sendBackRecordAction}
             writerAction={writerAction}
@@ -2151,6 +2161,7 @@ export default async function Page({
         save={saveDraftAction}
         submit={submitRecordAction}
         sign={signFieldAction}
+        checkSign={checkSignatureAction}
         approve={approveRecordAction}
         send={send}
         sendBack={sendBackRecordAction}

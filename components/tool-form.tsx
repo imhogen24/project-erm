@@ -1050,6 +1050,7 @@ export function ToolForm({
               }
               onChange={control.onChange}
               inputClassName={inputClassName}
+              recordId={recordId}
               required={isBox || !isGroup(field) ? field.required : undefined}
               invalid={Boolean(message)}
               describedBy={message ? errorId : undefined}

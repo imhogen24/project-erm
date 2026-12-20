@@ -1122,10 +1122,36 @@ export function validateRecord(
   }
 
   if (options.forSubmit && !options.review) {
-    errors.push(...repeatedAcross(tool, payload))
+    errors.push(...repeatedAcross(tool, payload), ...outOfOrder(tool, payload))
   }
 
   return errors.length === 0 ? { ok: true, payload } : { ok: false, errors }
+}
+
+// A date field before the date it must not come before (`notBefore`), such
+// as D11.1's Target Delivery Date before the dispatch date. A date not given
+// yet is Required's to report.
+function outOfOrder(tool: ToolDefinition, payload: JsonObject): FieldError[] {
+  const day = z.iso.date().catch("")
+
+  return tool.fields.flatMap((field) => {
+    if (field.type !== "date" || !("notBefore" in field) || !field.notBefore) {
+      return []
+    }
+
+    const date = day.parse(payload[field.key])
+    const from = day.parse(payload[field.notBefore])
+    const before = tool.fields.find((each) => each.key === field.notBefore)
+
+    return date !== "" && from !== "" && date < from
+      ? [
+          {
+            field: field.key,
+            message: `Must be on or after the ${before?.label ?? field.notBefore}`,
+          },
+        ]
+      : []
+  })
 }
 
 export function assertValid(

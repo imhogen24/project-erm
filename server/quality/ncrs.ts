@@ -351,6 +351,8 @@ export async function openNcrs(
     .where(
       and(eq(toolRecords.projectId, projectId), ne(toolRecords.state, "void"))
     )
+    // In the order they were raised, so a list of them always reads the same.
+    .orderBy(asc(toolRecords.cycle))
 
   const passedLater = (ncr: z.output<typeof decided>) =>
     records.some(

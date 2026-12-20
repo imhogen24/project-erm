@@ -557,10 +557,16 @@ async function announce(
     message: string
   }
 ): Promise<PendingEmail[]> {
+  // The client is told only where the tool names them and they read it,
+  // such as D11.1's machine on its way: what the team is told, such as
+  // D2.9's outcome, is otherwise not for them.
   const holders = await holdersOf(
     transaction,
     record.projectId,
-    told.filter((role) => role !== "Client")
+    told.filter(
+      (role) =>
+        role !== "Client" || roleAllows(["Client"], record.toolId, "read")
+    )
   )
 
   const name = await projectName(transaction, record.projectId)

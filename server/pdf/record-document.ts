@@ -5,6 +5,7 @@ import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { drawingOf, type Drawing } from "@/lib/diagrams"
 import { drawingOfValue } from "@/lib/drawing-value"
+import { drawingOfSignature } from "@/lib/on-site-signature"
 import { fileIdOf } from "@/lib/file-reference"
 import { fixedValue, rowNumber, startingFixedRows } from "@/lib/fixed-rows"
 import {
@@ -72,7 +73,15 @@ export type Section =
   // A canvas drawn by hand, such as P3a.3's: its picture's upload ID, or
   // nothing while the canvas is empty. `png` is the picture's bytes, once
   // read for drawing (recordContent in server/pdf/record-pdf.tsx).
-  | { kind: "drawing"; title: string; image?: string; png?: Buffer }
+  // A signature drawn on site, such as D11.1's driver's, is drawn small
+  // (`signature`).
+  | {
+      kind: "drawing"
+      title: string
+      image?: string
+      png?: Buffer
+      signature?: boolean
+    }
   // A concept-synthesis grid: fixed function rows and concept columns A, B, C...
   // Each cell shows the picked option and its picture.
   | {
@@ -839,6 +848,22 @@ export function sectionsOf(
         title: part.label,
         drawing: drawingOf(tool.fields, part, values),
       }
+    }
+
+    // A signature drawn on site, such as D11.1's driver's, prints its
+    // drawing small under who signed.
+    const drawing =
+      !("fields" in part) && part.type === "signature"
+        ? drawingOfSignature(values[part.key])
+        : undefined
+
+    const image = drawing ? fileIdOf(drawing) : undefined
+
+    if (!("fields" in part) && image) {
+      return [
+        groupSection(part, values[part.key], names, fills, track),
+        { kind: "drawing", title: "", image, signature: true },
+      ]
     }
 
     if (!("fields" in part)) {

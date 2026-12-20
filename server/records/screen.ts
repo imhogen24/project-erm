@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, ne } from "drizzle-orm"
 import { z } from "zod"
 
 import { isUuid } from "@/lib/is-uuid"
+import { drawingOfSignature } from "@/lib/on-site-signature"
 import type { Database } from "@/db"
 import {
   changeRequests,
@@ -193,7 +194,15 @@ export async function withSignerNames(
   const signatures = fields.flatMap((field) => {
     const value = signed.safeParse(payload[field.key])
 
-    return value.success ? [{ key: field.key, ...value.data }] : []
+    return value.success
+      ? [
+          {
+            key: field.key,
+            ...value.data,
+            drawing: drawingOfSignature(payload[field.key]),
+          },
+        ]
+      : []
   })
 
   const tables = rowSignatureTables(toolId)
@@ -228,9 +237,14 @@ export async function withSignerNames(
     ).map((person) => [person.id, person.name])
   )
 
-  const named = (value: z.output<typeof signed>) => ({
+  // A signature given on site keeps its drawing, and names the signer as
+  // they typed it.
+  const named = (
+    value: z.output<typeof signed> & { drawing?: string | undefined }
+  ) => ({
     signedBy: names.get(value.signedBy) ?? value.signedBy,
     signedAt: value.signedAt,
+    ...(value.drawing !== undefined && { drawing: value.drawing }),
   })
 
   return {
@@ -247,7 +261,17 @@ export async function withSignerNames(
               columns.flatMap((column) => {
                 const value = signed.safeParse(row[column.key])
 
-                return value.success ? [[column.key, named(value.data)]] : []
+                return value.success
+                  ? [
+                      [
+                        column.key,
+                        named({
+                          ...value.data,
+                          drawing: drawingOfSignature(row[column.key]),
+                        }),
+                      ],
+                    ]
+                  : []
               })
             ),
           })),

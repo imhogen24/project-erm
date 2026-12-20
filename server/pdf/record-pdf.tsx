@@ -182,6 +182,8 @@ const styles = StyleSheet.create({
   note: { marginTop: 18, color: muted, lineHeight },
   // A drawing fitted to the page's width, never taller than most of a page.
   drawing: { width: "100%", maxHeight: 600, objectFit: "contain" },
+  // A signature drawn on site, such as D11.1's driver's.
+  signature: { width: 180, height: 72, objectFit: "contain" },
   // A table with a list cell, such as P4.1a's matrix: each row its heading
   // at the left and its cards wrapping at the right.
   cardRow: {
@@ -688,7 +690,8 @@ function ConceptGridBlock({
 function SectionBlock({ section }: { section: Section }) {
   return (
     <View style={styles.section}>
-      <Heading title={section.title} />
+      {/* A signature's drawing follows its signature with no heading. */}
+      {section.title !== "" && <Heading title={section.title} />}
       {section.kind === "rows" &&
         section.rows.map((row, index) => (
           <View key={index} style={styles.pair} wrap={false}>
@@ -711,7 +714,7 @@ function SectionBlock({ section }: { section: Section }) {
         (section.png ? (
           // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image takes no alt text
           <Image
-            style={styles.drawing}
+            style={section.signature ? styles.signature : styles.drawing}
             src={{ data: section.png, format: "png" }}
           />
         ) : (

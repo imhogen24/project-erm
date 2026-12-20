@@ -45,6 +45,8 @@ import { loadFunctionTestProblems } from "@/server/quality/load-function-test"
 import { REWORK_ORDER } from "@/lib/rework-order"
 import { reworkProblems } from "@/server/quality/rework"
 import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
+import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { handoverOnSubmit } from "@/server/documentation/handover-notice"
 import { releaseOnSubmit } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { deliveryProblems } from "@/server/quality/delivery"
@@ -107,6 +109,10 @@ export async function submittedValues(
 
     case RELEASE_CERTIFICATE: {
       return releaseOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case HANDOVER_NOTICE: {
+      return handoverOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case DIMENSIONAL_AUDIT: {

@@ -10,7 +10,7 @@ import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
 import { groupTitle, scoreGridOf } from "@/lib/score-grid"
 import { picksOf } from "@/lib/multi-pick"
 import { namesIn } from "@/lib/people-columns"
-import { rowPickOptions } from "@/lib/row-options"
+import { rowOptionsAt, rowPickOptions } from "@/lib/row-options"
 import { rowPreviewsOf } from "@/lib/pdf-preview"
 import {
   numericTypes,
@@ -958,6 +958,34 @@ function unpicked(table: TableField, value: JsonObject[string]): FieldError[] {
     }))
 }
 
+// At submit, a fixed row's cell that picks from its own options
+// (`rowOptions`) holds one of them, such as D10.6's Verified or Not
+// verified. An empty cell is Required's to report.
+function unofferedPicks(
+  table: TableField,
+  value: JsonObject[string]
+): FieldError[] {
+  const rows = objectRows(value)
+
+  return table.columns.flatMap((column) =>
+    rows.flatMap((row, index) => {
+      const offered = rowOptionsAt(column, index)
+      const picked = z.string().catch("").parse(row[column.key])
+
+      return offered && picked !== "" && !offered.includes(picked)
+        ? [
+            {
+              field: table.key,
+              row: index,
+              column: column.key,
+              message: `Pick one of: ${offered.join(", ")}`,
+            },
+          ]
+        : []
+    })
+  )
+}
+
 // At submit, a pick of a name or code another table of the record lists
 // (a "column" source), such as D6.5.1's Key D variant from Key A's codes,
 // names one that table holds.
@@ -1115,6 +1143,7 @@ export function validateRecord(
       errors.push(
         ...unansweredCells(field, payload[field.key]),
         ...unpicked(field, payload[field.key]),
+        ...unofferedPicks(field, payload[field.key]),
         ...unheldPicks(tool, field, payload),
         ...repeatedValues(field, payload[field.key])
       )

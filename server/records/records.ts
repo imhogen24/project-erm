@@ -75,6 +75,7 @@ import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { COMPLETION_NOTICE } from "@/lib/completion-notice"
 import { VAULT_LOCK } from "@/lib/vault-lock"
+import { ghs } from "@/lib/cost-estimation"
 import { joinRoster } from "@/server/team/team-assignment"
 import {
   hasInternalFields,
@@ -1072,8 +1073,9 @@ export async function startNextRun(
 }
 
 // What a tool's announcement says of the record, each [key] filled from
-// it, a date as people read it, such as "21 Jun 2027"; or nothing when the
-// record's answer does not call for it (`when`).
+// it, a date as people read it, such as "21 Jun 2027", and an amount in
+// cedis, such as D10.6's "GHS 250,000.00"; or nothing when the record's
+// answer does not call for it (`when`).
 function announced(
   record: ToolRecord,
   announcement: ToolDefinition["announcesOnSubmit"]
@@ -1090,11 +1092,16 @@ function announced(
 
   const fills = Object.fromEntries(
     placeholdersIn(announcement.message).map((key) => {
-      const value = String(record.payload[key] ?? "")
+      const held = record.payload[key]
+      const value = String(held ?? "")
+      const type = fields.find((field) => field.key === key)?.type
+      const money = z.number().safeParse(held)
 
-      const isDate = fields.find((field) => field.key === key)?.type === "date"
+      if (type === "currency" && money.success) {
+        return [key, ghs(money.data)]
+      }
 
-      return [key, isDate ? shownDay(value) : value]
+      return [key, type === "date" ? shownDay(value) : value]
     })
   )
 

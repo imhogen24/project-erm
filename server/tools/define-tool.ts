@@ -615,9 +615,12 @@ const columnRequired = {
   // The options a select column offers in each fixed row, in order, each
   // some of the column's `options`, such as T3.D4.8a's Ready or Missing for
   // the client's data and Created or Pending for the CAD folder. A row with
-  // none, or a row the person adds, offers all of them.
+  // none, an empty entry, or a row the person adds, offers all of them. On
+  // a text column, a fixed row's options make its cell a pick of them, such
+  // as D10.6's Verified or Not verified for the vault row, checked at
+  // submit; its other rows are typed.
   rowOptions: z
-    .array(z.array(z.string().min(1)).min(1))
+    .array(z.array(z.string().min(1)))
     .min(1)
     .optional(),
   // A fixed row's cell that shows a PDF preview in place of the column's
@@ -1645,12 +1648,17 @@ const table = z
           entry.rowOptions
             .flat()
             .every((option) => entry.options.includes(option))
+        ) &&
+        !(
+          entry.type === "text" &&
+          entry.rowOptions.length <= (value.fixedRows?.length ?? 0)
         )
       ) {
         context.addIssue({
           code: "custom",
           path: ["columns", index, "rowOptions"],
-          message: "A row's options are some of its select column's options",
+          message:
+            "A row's options are some of its select column's options, or a text column's fixed row's own",
         })
       }
 

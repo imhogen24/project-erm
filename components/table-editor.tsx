@@ -40,7 +40,7 @@ import { drawingOfText } from "@/lib/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
 import { shownDay } from "@/lib/shown-day"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
-import { rowPickOptions, withoutRow } from "@/lib/row-options"
+import { rowOptionsAt, rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
 import { previewCellKey, previewKeyAt, rowPreviewsOf } from "@/lib/pdf-preview"
 import { fillText, placeholdersIn, type Fills } from "@/lib/placeholders"
@@ -1033,7 +1033,10 @@ export function TableEditor({
                                 setCell(rowIndex, column.key, value)
                               }
                             />
-                          ) : !disabled && opensInPopUp(column) ? (
+                          ) : !disabled &&
+                            opensInPopUp(
+                              rowCell(column, rowIndex, rows.length)
+                            ) ? (
                             <TextCell
                               id={id}
                               value={textOf(row[column.key]) ?? ""}
@@ -1054,7 +1057,10 @@ export function TableEditor({
                                 // On a record the person can't change, a
                                 // text cell reads as wrapping text, so a
                                 // long section name is never cut off.
-                                disabled && opensInPopUp(column)
+                                disabled &&
+                                opensInPopUp(
+                                  rowCell(column, rowIndex, rows.length)
+                                )
                                   ? wrapped(column)
                                   : rowCell(column, rowIndex, rows.length)
                               }
@@ -1199,7 +1205,9 @@ export function TableEditor({
 
 // A column as one row's cell offers it: a select with the options of its
 // fixed row (rowOptions), such as T3.D4.8a's Created or Pending, or with
-// the table's other rows (optionsFromRows), such as P2.2's Dependency.
+// the table's other rows (optionsFromRows), such as P2.2's Dependency. A
+// text column's fixed row with options of its own is a select of them,
+// such as D10.6's Verified or Not verified for the vault row.
 // A text cell shown as a long-text one: a box that wraps and grows to its
 // text rather than a one-line input.
 function wrapped(column: Column): Column {
@@ -1207,10 +1215,21 @@ function wrapped(column: Column): Column {
 }
 
 function rowCell(column: Column, rowIndex: number, rowCount: number): Column {
+  const own = rowOptionsAt(column, rowIndex)
+
+  if (column.type === "text" && own) {
+    return {
+      key: column.key,
+      label: column.label,
+      type: "select",
+      options: own,
+      required: column.required,
+    }
+  }
+
   const options =
     column.type === "select"
-      ? (column.rowOptions?.[rowIndex] ??
-        rowPickOptions(column, rowIndex, rowCount))
+      ? (own ?? rowPickOptions(column, rowIndex, rowCount))
       : undefined
 
   return options && column.type === "select" ? { ...column, options } : column

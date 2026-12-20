@@ -148,6 +148,8 @@ import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
+import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { handoverStart } from "@/server/documentation/handover-notice"
 import { waybillStart } from "@/server/delivery/dispatch-waybill"
 import { packageStart } from "@/server/documentation/technical-data-package"
 import { authoringStart } from "@/server/documentation/technical-authoring"
@@ -788,6 +790,11 @@ async function startOf(
     case LESSONS_LEARNED: {
       // SAFETY: the start is built for this tool's own fields.
       return (await lessonsStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case HANDOVER_NOTICE: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await handoverStart(getDatabase(), projectId)) as FormValues
     }
 
     case DISPATCH_WAYBILL: {

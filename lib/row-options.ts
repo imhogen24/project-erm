@@ -2,6 +2,21 @@ import { z } from "zod"
 
 import type { Column } from "@/lib/tool-definition"
 
+// The options one fixed row of a column offers of its own (`rowOptions`),
+// such as T3.D4.8a's Created or Pending, or D10.6's Verified or Not verified
+// in a text column. Undefined for a row with none, or an empty entry.
+export function rowOptionsAt(
+  column: Column,
+  rowIndex: number
+): string[] | undefined {
+  const own =
+    column.type === "select" || column.type === "text"
+      ? column.rowOptions?.[rowIndex]
+      : undefined
+
+  return own && own.length > 0 ? own : undefined
+}
+
 // What a select listing the other rows of its table (`optionsFromRows`)
 // offers in one row: its own options, such as "None", then every other row
 // by its place after the prefix, such as "Task 1", "Task 2".

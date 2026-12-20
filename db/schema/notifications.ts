@@ -46,6 +46,9 @@ export const notificationKinds = [
   // A submitted record told the people it names what it reports, such as
   // D8.1's breakdown that held up the shift.
   "submit_announced",
+  // A saved draft told the people it names of a row they must hear of, such
+  // as D11.2's point that arrived damaged.
+  "row_announced",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

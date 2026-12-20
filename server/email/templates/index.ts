@@ -24,6 +24,7 @@ import { paymentOverdue, type PaymentOverdueData } from "./payment-overdue"
 import { sentBack, type SentBackData } from "./sent-back"
 import { lockAnnounced, type LockAnnouncedData } from "./lock-announced"
 import { submitAnnounced, type SubmitAnnouncedData } from "./submit-announced"
+import { rowAnnounced, type RowAnnouncedData } from "./row-announced"
 import {
   signatureOverdue,
   type SignatureOverdueData,
@@ -67,6 +68,7 @@ export type EmailDataByKind = {
   sent_back: SentBackData
   lock_announced: LockAnnouncedData
   submit_announced: SubmitAnnouncedData
+  row_announced: RowAnnouncedData
   signature_needed: SignatureNeededData
   signature_reminder: SignatureReminderData
   signature_overdue: SignatureOverdueData
@@ -100,6 +102,7 @@ const templates: Templates = {
   sent_back: sentBack,
   lock_announced: lockAnnounced,
   submit_announced: submitAnnounced,
+  row_announced: rowAnnounced,
   signature_needed: signatureNeeded,
   signature_reminder: signatureReminder,
   signature_overdue: signatureOverdue,

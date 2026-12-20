@@ -146,6 +146,8 @@ import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
 import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
 import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
+import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
+import { inspectionStart } from "@/server/delivery/post-transit-inspection"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
@@ -800,6 +802,11 @@ async function startOf(
     case DISPATCH_WAYBILL: {
       // SAFETY: the start is built for this tool's own fields.
       return (await waybillStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case POST_TRANSIT_INSPECTION: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await inspectionStart(getDatabase(), projectId)) as FormValues
     }
 
     case SIGNATURE_CONTRACT: {

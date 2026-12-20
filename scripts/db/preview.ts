@@ -104,6 +104,8 @@ import {
   LESSONS_SUBMITTED_PROJECT,
   WAYBILL_OPEN_PROJECT,
   WAYBILL_SIGNED_PROJECT,
+  TRANSIT_OPEN_PROJECT,
+  TRANSIT_SUBMITTED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1081,6 +1083,18 @@ export const previews: Preview[] = [
     loginAs: "LO",
     path: (id) => `/projects/${id}/tools/D11.1`,
     expect: `On ${WAYBILL_SIGNED_PROJECT}, the waybill is filled in with three loaded items and the driver, Kwame Asante, has signed on the LO's screen: Driver Signature shows the drawn signature on white with "Signed by Kwame Asante" and its Date. Sign IMHOGEN Dispatcher locks it; the PDF prints the drawn signature. The client (${client.email}), the PM, PO and IT/Admin read it; the IO can edit it before it is signed.`,
+  },
+  {
+    screen: "D11.2 Post-Transit Inspection Log, as the IO (RDP-325)",
+    loginAs: "IO",
+    path: (id) => `/projects/${id}/tools/D11.2`,
+    expect: `On ${TRANSIT_OPEN_PROJECT}, D11.1 is locked so D11.2 opens. Inspecting Field Engineer lists the Field Engineers (${staffWith("LFE").name}), Project / Client Name is filled in and Waybill Reference shows D11.1 with View. 2.0 lists the sheet's four points, 2.1 to 2.4, each reworded freely; Paint & Cosmetic Coating is Damaged in red with its description and action, and the PM and the QA were told of it. A Damaged point needs both; Submit is refused while any point is Damaged or a 3.0 answer is No, and an arrival before D11.1's dispatch date and time is refused. Set the point back to Intact (its description stays) and both answers to Yes, then Submit: the QA is asked to approve.`,
+  },
+  {
+    screen: "D11.2 Post-Transit Inspection Log, as the QA (RDP-325)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D11.2`,
+    expect: `On ${TRANSIT_SUBMITTED_PROJECT}, the IO submitted the log with every point Intact, the scratched paint's description and action kept. Sign Field Engineer Signature (or Send back): it locks, Date fills in, and the Field Engineer (${emailOf(staffWith("LFE").handle)}) is told site acceptance (D11.3) is open. The client (${client.email}), PM, LO and IT/Admin read D11.2.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

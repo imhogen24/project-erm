@@ -1891,6 +1891,35 @@ const waybillSigned = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D11.1 locked by the LO: the machine has left and
+// D11.2 is open for the IO, one point found damaged.
+export const TRANSIT_OPEN_PROJECT = `${DEV_PROJECT}D11.2 Open (Tier 1)`
+
+const transitOpen = tier1Stage(
+  TRANSIT_OPEN_PROJECT,
+  "active",
+  "2027-02-07T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with the damage fixed and D11.2 submitted: it waits on the QA.
+export const TRANSIT_SUBMITTED_PROJECT = `${DEV_PROJECT}D11.2 Waiting on the QA (Tier 1)`
+
+const transitSubmitted = tier1Stage(
+  TRANSIT_SUBMITTED_PROJECT,
+  "active",
+  "2027-02-08T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2166,6 +2195,8 @@ export const projects: readonly SeedProject[] = [
   lessonsSubmitted,
   waybillOpen,
   waybillSigned,
+  transitOpen,
+  transitSubmitted,
   handoverOpen,
   handoverSubmitted,
   handedOver,

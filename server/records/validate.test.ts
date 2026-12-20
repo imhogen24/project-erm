@@ -410,3 +410,63 @@ describe("a table that picks one row", () => {
     ).toBe(true)
   })
 })
+
+describe("a date that must not be in the past", () => {
+  tools.registerTool(
+    defineTool({
+      id: "TEST.NOTPAST",
+      name: "Dates not in the past",
+      workbook: "wb12",
+      fields: [
+        { key: "visit", label: "Visit", type: "date", notPast: true },
+        {
+          key: "sessions",
+          label: "Sessions",
+          type: "table",
+          columns: [
+            { key: "topic", label: "Topic", type: "text" },
+            { key: "day", label: "Day", type: "date", notPast: true },
+          ],
+        },
+      ],
+    })
+  )
+
+  const today = new Date().toISOString().slice(0, 10)
+
+  it("is refused at submit before today, in a field or a table", () => {
+    expect(
+      validateRecord(
+        "TEST.NOTPAST",
+        {
+          visit: "2020-01-01",
+          sessions: [{ topic: "Safety", day: "2020-01-02" }],
+        },
+        { forSubmit: true }
+      )
+    ).toMatchObject({
+      ok: false,
+      errors: [
+        { field: "sessions", row: 0, column: "day" },
+        { field: "visit", message: "The date can't be in the past" },
+      ],
+    })
+  })
+
+  it("takes today, and any date while it is a draft", () => {
+    expect(
+      validateRecord(
+        "TEST.NOTPAST",
+        { visit: today, sessions: [{ topic: "Safety", day: today }] },
+        { forSubmit: true }
+      ).ok
+    ).toBe(true)
+    expect(
+      validateRecord(
+        "TEST.NOTPAST",
+        { visit: "2020-01-01" },
+        { forSubmit: false }
+      ).ok
+    ).toBe(true)
+  })
+})

@@ -140,6 +140,8 @@ import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
 import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { acceptanceValues } from "@/server/delivery/site-acceptance"
 import { certificateValues } from "@/server/delivery/handover-certificate"
+import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
+import { trainingValues } from "@/server/support/training-syllabus"
 import { billingValues } from "@/server/delivery/final-billing"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
@@ -595,6 +597,10 @@ async function workedOut(
 
     case HANDOVER_CERTIFICATE: {
       return await certificateValues(database, projectId, payload)
+    }
+
+    case TRAINING_SYLLABUS: {
+      return await trainingValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

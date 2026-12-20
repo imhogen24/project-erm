@@ -2055,6 +2055,35 @@ const billed = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D10.6 and D11.5 locked: Workbook 12 opened, and
+// D12.1 is open for the LFE.
+export const TRAINING_OPEN_PROJECT = `${DEV_PROJECT}D12.1 Open (Tier 1)`
+
+const trainingOpen = tier1Stage(
+  TRAINING_OPEN_PROJECT,
+  "active",
+  "2027-02-17T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D12.1 submitted by the LFE: it waits on the PM's signature.
+export const TRAINING_SUBMITTED_PROJECT = `${DEV_PROJECT}D12.1 Waiting on the PM (Tier 1)`
+
+const trainingSubmitted = tier1Stage(
+  TRAINING_SUBMITTED_PROJECT,
+  "active",
+  "2027-02-18T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2341,6 +2370,8 @@ export const projects: readonly SeedProject[] = [
   billingSubmitted,
   lateDelivery,
   billed,
+  trainingOpen,
+  trainingSubmitted,
   handoverOpen,
   handoverSubmitted,
   handedOver,

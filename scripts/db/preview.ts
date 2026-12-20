@@ -115,6 +115,8 @@ import {
   BILLING_SUBMITTED_PROJECT,
   LATE_DELIVERY_PROJECT,
   BILLED_PROJECT,
+  TRAINING_OPEN_PROJECT,
+  TRAINING_SUBMITTED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1160,6 +1162,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D11.5`,
     expect: `On ${BILLING_SUBMITTED_PROJECT}, the FO submitted it with an outstanding balance of GHS 13,216.00 and Net 15 Days. Sign Head of Operations Signature: it locks, Date fills in, the FO is told to raise the final invoice with the balance and terms, and the PM that final billing is authorized. Send back with a comment instead returns it to the FO. The PM, LO and IT/Admin read it.`,
+  },
+  {
+    screen: "D12.1 Operator Training Syllabus & Schedule, as the LFE (RDP-330)",
+    loginAs: "LFE",
+    path: (id) => `/projects/${id}/tools/D12.1`,
+    expect: `On ${TRAINING_OPEN_PROJECT}, D10.6 and D11.5 are locked, so Workbook 12 (Post-delivery support) appears in the sidebar and D12.1 is open. Lead Trainer starts on ${staffWith("LFE").name} and Client Site Location on D11.1's address; Reference User Manual shows D10.2 with View. 2.0 starts on Safety & Hazards, Startup & Initialization, Standard Operation and Basic Maintenance, each with its key topics; their names can't be changed or removed, and Add row adds a module you name. Submit is refused with a Scheduled Date in the past or 3.0 No. Submit: the PM is asked to sign.`,
+  },
+  {
+    screen: "D12.1 Operator Training Syllabus & Schedule, as the PM (RDP-330)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D12.1`,
+    expect: `On ${TRAINING_SUBMITTED_PROJECT}, the LFE submitted the training for a week from the seed's run. Sign Project Manager Signature: it locks, Date fills in, and the client (${client.email}) is told the training date and finds the syllabus on their dashboard. Send back with a comment instead returns it to the LFE. The client, LE, QA, LO and IT/Admin read it.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

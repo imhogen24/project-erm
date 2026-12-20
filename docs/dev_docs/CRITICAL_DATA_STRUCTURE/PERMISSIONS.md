@@ -263,7 +263,7 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | Tool ID | Tool Name | Client | OM | PM | LE | AE | LD | FO | CA | HE | PO | IO | WS | T | QA | LFE | LO | CR | IT/Admin | MKT |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | D12 | Master Support & Maintenance Database | - | - | RO | - | - | - | - | - | - | - | - | - | - | - | - | - | RW | - | |
-| D12.1 | Operator Training Syllabus & Schedule | RO | - | RO | RO | - | - | - | - | - | - | - | - | - | RO | RW | RO | - | RO | - |
+| D12.1 | Operator Training Syllabus & Schedule | RO | - | RA | RO | - | - | - | - | - | - | - | - | - | RO | RW | RO | - | RO | - |
 | D12.2 | Operator Competency Log | RO | - | RO | RO | - | - | - | - | - | - | - | - | - | RO | RW | RO | - | RO | - |
 | D12.3 | Post-Delivery Support Tracker | RO | - | RW | RO | - | - | - | - | - | - | - | - | - | RO | RO | RO | - | RO | - |
 | D12.4 | Final Operational Audit Report | RO | - | RO | RA | - | - | - | - | RA | - | - | - | - | RW | RO | RO | - | RO | - |

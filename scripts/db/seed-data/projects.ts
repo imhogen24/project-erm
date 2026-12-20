@@ -1995,6 +1995,35 @@ const certificateHe = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D11.4 countersigned by the HE: the machine is
+// handed over and D11.5 is open for the FO.
+export const BILLING_OPEN_PROJECT = `${DEV_PROJECT}D11.5 Open (Tier 1)`
+
+const billingOpen = tier1Stage(
+  BILLING_OPEN_PROJECT,
+  "active",
+  "2027-02-14T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D11.5 submitted by the FO: it waits on the HE's signature.
+export const BILLING_SUBMITTED_PROJECT = `${DEV_PROJECT}D11.5 Waiting on the HE (Tier 1)`
+
+const billingSubmitted = tier1Stage(
+  BILLING_SUBMITTED_PROJECT,
+  "active",
+  "2027-02-15T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2277,6 +2306,8 @@ export const projects: readonly SeedProject[] = [
   certificateOpen,
   certificateClient,
   certificateHe,
+  billingOpen,
+  billingSubmitted,
   handoverOpen,
   handoverSubmitted,
   handedOver,

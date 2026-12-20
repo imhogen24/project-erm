@@ -491,6 +491,28 @@ function drawingOfRaw(raw: RawValue | undefined) {
   return drawingOfText(textOf(raw))
 }
 
+// What the person has emptied in the form, as null, which `toValues` leaves
+// out, so a value worked out from it, such as D11.5's balance from its
+// contract value, empties at once rather than when the save returns.
+function emptiedOf(
+  tool: ToolDefinition,
+  held: Record<string, RawValue | ConceptGridValue | ScoreGridValue>,
+  typed: FormValues
+): FormValues {
+  return Object.fromEntries(
+    tool.fields
+      .filter(
+        (field) =>
+          !(field.key in typed) &&
+          !readOnlyTypes.includes(field.type) &&
+          !field.inherited &&
+          !field.systemFilled &&
+          held[field.key] === ""
+      )
+      .map((field) => [field.key, null])
+  )
+}
+
 // The inputs hold text, so a number is turned back into a number here. An empty
 // number is null, not zero. The newer types leave out what is empty.
 function toValues(
@@ -658,7 +680,11 @@ export function ToolForm({
     disabled: drawnFrom.length === 0,
   })
 
-  const typed = toValues(tool, form.getValues())
+  const inForm = form.getValues()
+
+  const shown = toValues(tool, inForm)
+
+  const typed = { ...shown, ...emptiedOf(tool, inForm, shown) }
 
   const live = {
     ...liveValues(tool.id, { ...values, ...typed }),
@@ -1485,9 +1511,13 @@ export function ToolForm({
                   wholeLine.includes(field.type) && "@3xl:col-span-2"
                 )}
               >
+                {/* One span, so a long label wraps with its asterisk at
+                    the end of the text. */}
                 <FieldLabel htmlFor={field.key} className="text-sm">
-                  {field.label}
-                  {field.required && <span aria-hidden> *</span>}
+                  <span>
+                    {field.label}
+                    {field.required && <span aria-hidden>{"\u00a0*"}</span>}
+                  </span>
                 </FieldLabel>
                 {field.type === "signature" ? (
                   <div className="flex flex-wrap items-center justify-between gap-3">

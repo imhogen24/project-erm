@@ -19,10 +19,12 @@ import {
   roles,
   toolRecords,
   type JsonObject,
+  type JsonValue,
   type AccountType,
   type Role,
 } from "@/db/schema"
 
+import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { onSiteSigned } from "@/lib/on-site-signature"
 import { allTools } from "@/workbooks"
 
@@ -201,6 +203,11 @@ const attendee = z.object({ personId: z.string() }).passthrough()
 const signed = z.object({ signedBy: z.string(), signedAt: z.string() })
 
 const tableRows = z.array(z.record(z.string(), z.json()))
+
+// The day a seed signature was given, or undefined while it is not.
+function handoverDay(signature: JsonValue | undefined): string | undefined {
+  return signed.safeParse(signature).data?.signedAt.slice(0, 10)
+}
 
 type Holders = Map<Role, { id: string; name: string }>
 
@@ -439,6 +446,25 @@ async function addRecords(
         createdAt: new Date(received + 64 * DAY + 10 * HOUR),
       })
     }
+  }
+
+  // A locked D11.4 handed the machine over, and started its warranty, the
+  // day the client signed, as locking it does in the app. Set on every run,
+  // so a run that stopped after the records went in still sets them.
+  const handedOver = handoverDay(
+    projectRecords
+      .get(project.name)
+      ?.find(
+        (record) =>
+          record.toolId === HANDOVER_CERTIFICATE && record.state === "locked"
+      )?.payload.clientSignature
+  )
+
+  if (handedOver) {
+    await database
+      .update(projects)
+      .set({ handoverDate: handedOver, warrantyStartDate: handedOver })
+      .where(eq(projects.id, projectId))
   }
 
   for (const request of projectChangeRequests.get(project.name) ?? []) {

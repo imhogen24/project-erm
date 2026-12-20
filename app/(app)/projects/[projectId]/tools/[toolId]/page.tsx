@@ -150,8 +150,10 @@ import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
 import { inspectionStart } from "@/server/delivery/post-transit-inspection"
 import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
 import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
+import { FINAL_BILLING } from "@/lib/final-billing"
 import { acceptanceStart } from "@/server/delivery/site-acceptance"
 import { certificateStart } from "@/server/delivery/handover-certificate"
+import { billingStart } from "@/server/delivery/final-billing"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
@@ -821,6 +823,11 @@ async function startOf(
     case HANDOVER_CERTIFICATE: {
       // SAFETY: the start is built for this tool's own fields.
       return (await certificateStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case FINAL_BILLING: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await billingStart(getDatabase(), projectId)) as FormValues
     }
 
     case SIGNATURE_CONTRACT: {

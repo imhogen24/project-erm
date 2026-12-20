@@ -129,6 +129,7 @@ import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { VAULT_LOCK } from "@/lib/vault-lock"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { FINAL_BILLING } from "@/lib/final-billing"
 import { handoverValues } from "@/server/documentation/handover-notice"
 import { lessonsValues } from "@/server/documentation/lessons-learned"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
@@ -139,6 +140,7 @@ import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
 import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { acceptanceValues } from "@/server/delivery/site-acceptance"
 import { certificateValues } from "@/server/delivery/handover-certificate"
+import { billingValues } from "@/server/delivery/final-billing"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
 import { authoringValues } from "@/server/documentation/technical-authoring"
@@ -573,6 +575,10 @@ async function workedOut(
 
     case HANDOVER_NOTICE: {
       return await handoverValues(database, projectId, { state, payload })
+    }
+
+    case FINAL_BILLING: {
+      return await billingValues(database, projectId, { state, payload })
     }
 
     case DISPATCH_WAYBILL: {

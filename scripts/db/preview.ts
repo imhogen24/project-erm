@@ -111,6 +111,8 @@ import {
   CERTIFICATE_CLIENT_PROJECT,
   CERTIFICATE_HE_PROJECT,
   CERTIFICATE_OPEN_PROJECT,
+  BILLING_OPEN_PROJECT,
+  BILLING_SUBMITTED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1132,6 +1134,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D11.4`,
     expect: `On ${CERTIFICATE_HE_PROJECT}, the client signed. Sign IMHOGEN Lead Field Engineer: it locks, both dates show, and the project shows "Handed over" and "Warranty from" the day the client signed (under its card in the sidebar on a wide screen). The client (${client.email}) is told the warranty start date. Send back with a comment instead returns it to the LO. The PM, LE, IO, QA, LFE and IT/Admin read it.`,
+  },
+  {
+    screen: "D11.5 Final Billing Authorization, as the FO (RDP-328)",
+    loginAs: "FO",
+    path: (id) => `/projects/${id}/tools/D11.5`,
+    expect: `On ${BILLING_OPEN_PROJECT}, D11.4 is locked so D11.5 opens, and the project shows its handover and warranty start. Project Manager starts on ${staffWith("PM").name} and Notice Date on today; Client Sign-off Ref shows D11.4 with View. Total Approved Contract Value starts on D3.2's GHS 94,400.00 and Total Payments Received shows D3.2's GHS 81,184.00; change the value and Outstanding Balance follows. Submit is refused while any answer in 3.0 or 4.0 is No. Submit: the HE is asked to sign.`,
+  },
+  {
+    screen: "D11.5 Final Billing Authorization, as the HE (RDP-328)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D11.5`,
+    expect: `On ${BILLING_SUBMITTED_PROJECT}, the FO submitted it with an outstanding balance of GHS 13,216.00 and Net 15 Days. Sign Head of Operations Signature: it locks, Date fills in, the FO is told to raise the final invoice with the balance and terms, and the PM that final billing is authorized. Send back with a comment instead returns it to the FO. The PM, LO and IT/Admin read it.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

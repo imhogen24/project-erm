@@ -897,7 +897,10 @@ const column = z.discriminatedUnion("type", [
   // while its row is unchanged, whatever else is edited. With `inOrder`,
   // a row is signed off only once the row above it is, such as D8.4's
   // stages; with `freezesRow`, a signed row of a table of fixed rows can
-  // no longer be changed.
+  // no longer be changed. With `onSite`, the sign-off is given by someone
+  // without an account on the role holder's screen, such as each operator
+  // on D11.3: they draw it and type their name, which starts on the row's
+  // `namedFrom` text column when it names one.
   signature.extend({
     ...columnRequired,
     signedByColumn: fieldKey.optional(),
@@ -2764,6 +2767,10 @@ const toolDefinition = z
         message: z.string().min(1),
       })
       .optional(),
+    // Beyond whoever submitted it, the people holding these roles are told,
+    // in the app and by email, when the record is sent back, with the
+    // reason, such as the PM when the client sends D11.3 back.
+    sendBackNotifies: z.array(z.enum(roles)).min(1).optional(),
     // The approver's decision, written on the record in the same step:
     // approving sets the select `field` to `approve`, sending back to
     // `sendBack`, and `by` to the approver's name and `receivedOn` to the day
@@ -2785,6 +2792,10 @@ const toolDefinition = z
     // the approving signature needs their required answers, and every rule
     // of `reviewWhen`, written as `submitWhen`'s.
     reviewFields: z.array(fieldKey).min(1).optional(),
+    // Submitting again clears the approver's answers to `reviewFields`, so
+    // each round is answered afresh, such as the client's on D11.3 once the
+    // Field Engineer has shown a feature again.
+    reviewsAfresh: z.literal(true).optional(),
     // The approver's select `field`, one of `reviewFields`, decides the
     // outcome in place of a signature, such as P2.1's Overall Decision:
     // Approve needs it at `approve` and every review answer; Send back needs
@@ -2833,6 +2844,10 @@ const toolDefinition = z
         "Fields the approver fills on a record signed in turn need the signature that approves it",
     }
   )
+  // Only answers the approver gives can be given afresh each round.
+  .refine((value) => !value.reviewsAfresh || value.reviewFields, {
+    message: "Only a tool whose approver fills fields is reviewed afresh",
+  })
   .refine(
     (value) =>
       value.fields.every(
@@ -3886,6 +3901,32 @@ function rowSignatureProblems(
         path: "signedByColumn",
         message:
           "A signature in a row is signed either by the person its row picks (signedByColumn) or by a role (signedBy)",
+      },
+    ]
+  }
+
+  // Given on site, such as each operator's on D11.3, on the screen of the
+  // role that signs it off, the name starting on a text column of the row.
+  if (!byRole && entry.onSite) {
+    return [
+      {
+        path: "onSite",
+        message: "Only a sign-off by a role is given on site",
+      },
+    ]
+  }
+
+  const named = entry.namedFrom
+
+  if (
+    named !== undefined &&
+    (!entry.onSite ||
+      columns.find((each) => each.key === named)?.type !== "text")
+  ) {
+    return [
+      {
+        path: "namedFrom",
+        message: `${entry.key}'s name starts on a text column, and only on site`,
       },
     ]
   }

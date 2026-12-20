@@ -1920,6 +1920,36 @@ const transitSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D11.2 locked by the QA: the machine arrived whole
+// and D11.3 is open for the Field Engineer.
+export const ACCEPTANCE_OPEN_PROJECT = `${DEV_PROJECT}D11.3 Open (Tier 1)`
+
+const acceptanceOpen = tier1Stage(
+  ACCEPTANCE_OPEN_PROJECT,
+  "active",
+  "2027-02-09T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D11.3 submitted, both operators signed on site: it waits
+// on the client.
+export const ACCEPTANCE_SUBMITTED_PROJECT = `${DEV_PROJECT}D11.3 Waiting on the client (Tier 1)`
+
+const acceptanceSubmitted = tier1Stage(
+  ACCEPTANCE_SUBMITTED_PROJECT,
+  "active",
+  "2027-02-10T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2197,6 +2227,8 @@ export const projects: readonly SeedProject[] = [
   waybillSigned,
   transitOpen,
   transitSubmitted,
+  acceptanceOpen,
+  acceptanceSubmitted,
   handoverOpen,
   handoverSubmitted,
   handedOver,

@@ -563,6 +563,18 @@ export const permissionMatrix = {
     LO: "RO",
     "IT/Admin": "RO",
   },
+  // The Field Engineer writes D11.3 and submits it; the client confirms
+  // each feature and signs it, which locks it (extraApprovers).
+  "D11.3": {
+    Client: "RW",
+    PM: "RO",
+    LE: "RO",
+    IO: "RO",
+    QA: "RO",
+    LFE: "RW",
+    LO: "RO",
+    "IT/Admin": "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",
@@ -695,7 +707,9 @@ export function accessRow(
 // docs/WB01_PERMISSIONS/_.md. The PM, as Head of Finance, approves D3.11
 // by signing it, though the matrix has them only read it. The HE fills in
 // D4.2's conflict check and approves it by signing, and approves D4.3 by
-// signing, though the matrix has them only read both.
+// signing, though the matrix has them only read both. The client answers
+// D11.3's acknowledgements and signs it, which approves it, or sends it
+// back, though the matrix has them write it.
 export const extraApprovers = new Map<string, readonly Role[]>([
   ["D1.2", ["PM"]],
   ["D1.4", ["PM"]],
@@ -703,6 +717,7 @@ export const extraApprovers = new Map<string, readonly Role[]>([
   ["D4.2", ["HE"]],
   ["D4.3", ["HE"]],
   ["D4.7", ["PM"]],
+  ["D11.3", ["Client"]],
 ])
 
 // Who writes a tool is decided with the tool too. A review that the matrix

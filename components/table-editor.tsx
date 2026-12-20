@@ -38,6 +38,7 @@ import { useState } from "react"
 import { tableLayout } from "@/lib/column-widths"
 import { drawingOfText } from "@/lib/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
+import { drawingOfSignature } from "@/lib/on-site-signature"
 import { shownDay } from "@/lib/shown-day"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { rowOptionsAt, rowPickOptions, withoutRow } from "@/lib/row-options"
@@ -784,6 +785,12 @@ export function TableEditor({
 
                   const signature = savedRow?.[column.key]
 
+                  // One drawn on site, such as a D11.3 operator's, shows
+                  // its drawing on the white it was drawn on.
+                  const drawing = recordId
+                    ? drawingOfSignature(signature)
+                    : undefined
+
                   return (
                     <div
                       key={column.key}
@@ -794,6 +801,15 @@ export function TableEditor({
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
+                      {drawing && (
+                        <span className="drawing-preview" data-size="signature">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised */}
+                          <img
+                            src={`/api/files/${recordId}?ref=${encodeURIComponent(drawing)}`}
+                            alt={`${column.label}, row ${rowIndex + 1}, as drawn`}
+                          />
+                        </span>
+                      )}
                       <span className="flex flex-wrap items-center justify-between gap-3 text-base">
                         <span
                           id={id}

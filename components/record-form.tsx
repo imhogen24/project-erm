@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
+import { z } from "zod"
 
 import { textOf } from "@/components/field-control"
 import { RecordUploads } from "@/components/file-cell"
@@ -71,6 +72,8 @@ type Props = {
       recordId: string
       submittedAt: string | null
       updatedAt: string
+      // A row signed on site, such as a D11.3 operator's.
+      onSite?: OnSiteInput
     }
   ) => Promise<Result>
   submittedAt?: string | null
@@ -147,6 +150,28 @@ function sendable(tool: ToolDefinition, values: FormValues): FormValues {
 
 const STALE = "Someone else saved this record. Reload to see their changes."
 
+// The signature column of a row signed on site, such as D11.3's Operator
+// Signature, or undefined for one signed in the app.
+function onSiteColumn(tool: ToolDefinition, cell: RowSignature) {
+  const table = tool.fields.find((field) => field.key === cell.field)
+
+  const column =
+    table?.type === "table"
+      ? table.columns.find((each) => each.key === cell.column)
+      : undefined
+
+  return column?.type === "signature" && column.onSite ? column : undefined
+}
+
+const tableRows = z.array(z.record(z.string(), z.unknown()).catch({})).catch([])
+
+const cellText = z.string().catch("")
+
+// The text a row holds in `column`, such as a D11.3 operator's name, or "".
+function rowText(values: FormValues, cell: RowSignature, column: string) {
+  return cellText.parse(tableRows.parse(values[cell.field])[cell.row]?.[column])
+}
+
 // The buttons of the record screen and what they say back. The server decides
 // everything; this only sends, shows what came back, and keeps what was typed
 // when a save is refused.
@@ -182,7 +207,8 @@ export function RecordForm({
   const [sendingBack, setSendingBack] = useState(false)
 
   // The signature being given on site, its pad open, such as D11.1's
-  // driver's, and the name it starts on.
+  // driver's, or a row's, such as a D11.3 operator's (`cell`), and the name
+  // it starts on.
   // `updatedAt` is the record as checked, so a change made while the pad
   // is open is refused rather than signed for.
   const [pad, setPad] = useState<{
@@ -190,6 +216,7 @@ export function RecordForm({
     label: string
     startName: string
     updatedAt: string
+    cell?: RowSignature
   }>()
 
   // A review decided by a select, such as P2.1's Overall Decision, offers
@@ -329,7 +356,38 @@ export function RecordForm({
           recordId={recordId}
           signable={signable}
           signableRows={signRow ? signableRows : []}
-          onSignRow={(cell) =>
+          onSignRow={(cell) => {
+            const column = onSiteColumn(tool, cell)
+
+            // One given on site, such as a D11.3 operator's, opens its pad
+            // once what was typed is saved, the name starting on the row's.
+            if (column) {
+              run(
+                async (record) =>
+                  record.recordId && record.updatedAt
+                    ? {
+                        status: "done",
+                        recordId: record.recordId,
+                        updatedAt: record.updatedAt,
+                      }
+                    : { status: "error", message: "Reload and try again." },
+                "",
+                {
+                  quiet: true,
+                  after: (record) =>
+                    setPad({
+                      fieldKey: cell.field,
+                      label: `${column.label}, row ${cell.row + 1}`,
+                      startName: rowText(values, cell, column.namedFrom ?? ""),
+                      updatedAt: record.updatedAt,
+                      cell,
+                    }),
+                }
+              )
+
+              return
+            }
+
             run(
               async (record) =>
                 record.recordId && record.updatedAt && signRow
@@ -342,7 +400,7 @@ export function RecordForm({
                   : { status: "error", message: "Reload and try again." },
               "Signed."
             )
-          }
+          }}
           message={sheet.footLine}
           submits={!tool.withoutSubmit && !reviewing}
           heldBack={heldBack}
@@ -503,20 +561,35 @@ export function RecordForm({
               return
             }
 
-            const { fieldKey, updatedAt } = pad
+            const { fieldKey, updatedAt, cell } = pad
             const close = () => setPad(undefined)
 
             // The pad stays open, its buttons waiting, until the signature
             // is in; what stops it then shows on the form.
             run(
-              async (record) =>
-                record.recordId
-                  ? sign({
-                      recordId: record.recordId,
-                      fieldKey,
-                      onSite: { ...signed, updatedAt },
-                    })
-                  : { status: "error", message: "Reload and try again." },
+              async (record) => {
+                if (!record.recordId) {
+                  return { status: "error", message: "Reload and try again." }
+                }
+
+                if (cell) {
+                  return signRow
+                    ? signRow({
+                        recordId: record.recordId,
+                        ...cell,
+                        submittedAt: submittedAt ?? null,
+                        updatedAt,
+                        onSite: signed,
+                      })
+                    : { status: "error", message: "Reload and try again." }
+                }
+
+                return sign({
+                  recordId: record.recordId,
+                  fieldKey,
+                  onSite: { ...signed, updatedAt },
+                })
+              },
               "Signed.",
               { after: close, failed: close }
             )

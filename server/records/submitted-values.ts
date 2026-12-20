@@ -48,6 +48,8 @@ import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
 import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
 import { inspectionOnSubmit } from "@/server/delivery/post-transit-inspection"
+import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
+import { acceptanceOnSubmit } from "@/server/delivery/site-acceptance"
 import { handoverOnSubmit } from "@/server/documentation/handover-notice"
 import { releaseOnSubmit } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
@@ -119,6 +121,10 @@ export async function submittedValues(
 
     case POST_TRANSIT_INSPECTION: {
       return inspectionOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case SITE_ACCEPTANCE: {
+      return acceptanceOnSubmit(transaction, record.projectId, record.payload)
     }
 
     case DIMENSIONAL_AUDIT: {

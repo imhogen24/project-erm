@@ -24,7 +24,7 @@ export class FileNotFoundError extends Error {
 
 const storedLink = z.string()
 
-const tableRows = z.array(z.record(z.string(), z.unknown()))
+const tableRows = z.array(z.record(z.string(), z.json()))
 
 function linkIn(value: JsonObject[string] | undefined): string[] {
   const link = storedLink.safeParse(value)
@@ -121,6 +121,11 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
       (column) => column.type === "drawing"
     )
 
+    // A signature drawn on site in each row, such as a D11.3 operator's.
+    const signatureColumns = field.columns.filter(
+      (column) => column.type === "signature" && column.onSite
+    )
+
     return rows.data.flatMap((row) => [
       ...linkColumns.flatMap((column) => {
         const cell = storedLink.safeParse(row[column.key])
@@ -131,6 +136,11 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
         const drawing = drawingValue.safeParse(row[column.key]).data
 
         return drawing ? [drawing.scene, drawing.image] : []
+      }),
+      ...signatureColumns.flatMap((column) => {
+        const drawing = drawingOfSignature(row[column.key])
+
+        return drawing ? [drawing] : []
       }),
       ...listColumns.flatMap((column) =>
         listItems.parse(row[column.key]).flatMap((item) =>

@@ -106,6 +106,8 @@ import {
   WAYBILL_SIGNED_PROJECT,
   TRANSIT_OPEN_PROJECT,
   TRANSIT_SUBMITTED_PROJECT,
+  ACCEPTANCE_OPEN_PROJECT,
+  ACCEPTANCE_SUBMITTED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1095,6 +1097,19 @@ export const previews: Preview[] = [
     loginAs: "QA",
     path: (id) => `/projects/${id}/tools/D11.2`,
     expect: `On ${TRANSIT_SUBMITTED_PROJECT}, the IO submitted the log with every point Intact, the scratched paint's description and action kept. Sign Field Engineer Signature (or Send back): it locks, Date fills in, and the Field Engineer (${emailOf(staffWith("LFE").handle)}) is told site acceptance (D11.3) is open. The client (${client.email}), PM, LO and IT/Admin read D11.2.`,
+  },
+  {
+    screen: "D11.3 Site Acceptance & Training Record, as the LFE (RDP-326)",
+    loginAs: "LFE",
+    path: (id) => `/projects/${id}/tools/D11.3`,
+    expect: `On ${ACCEPTANCE_OPEN_PROJECT}, D11.2 is locked so D11.3 opens. Lead Field Engineer starts on ${staffWith("LFE").name}, Project / Client Name is filled in and Client Representative starts on the client's contact. 2.0 starts on the sheet's four features, reworded freely and with Add row; the client's acknowledgement table below follows it row for row, to be answered by the client. 3.0 shows the operators' acknowledgement, then an operator row: fill in the name, job title, Completed and the date, and Sign opens the pad with the name filled in; the operator draws, Save signature, and the row shows the drawing. Editing that row's name clears it. Sign isn't offered at Requires Re-training, and Submit is refused with an operator unsigned or to retrain, or a walkthrough before D11.2's arrival date. Submit: the client is asked to sign.`,
+  },
+  {
+    screen: "D11.3 Site Acceptance & Training Record, as the client (RDP-326)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D11.3`,
+    expect: `On ${ACCEPTANCE_SUBMITTED_PROJECT}, the project's card on Your projects says a signature waits. The Field Engineer submitted the walkthrough with notes and two operators, each signature drawn on site. Answer Client Acknowledged? for each feature and 4.0: Sign Client Rep Signature is refused until every answer is Yes; Send back with a comment returns it to the Field Engineer (${emailOf(staffWith("LFE").handle)}) and tells the PM. With every answer Yes, Sign locks it, Date fills in, and the Logistics Officer is told the handover certificate (D11.4) is open. The PDF prints both operators' drawn signatures. The PM, LE, IO, QA, LO and IT/Admin read it.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

@@ -561,6 +561,40 @@ function drawingTableSections(
   })
 }
 
+const storedRows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
+
+const signerName = z.object({ signedBy: z.string() }).catch({ signedBy: "" })
+
+// The drawings of a table's signatures given on site, such as each D11.3
+// operator's, row by row, each titled by the column and the name signed.
+function drawnRowSignatures(field: TableField, answer: Answer): Section[] {
+  return storedRows.parse(answer).flatMap((row, index) =>
+    field.columns.flatMap((column): Section[] => {
+      const drawing =
+        column.type === "signature" && column.onSite
+          ? drawingOfSignature(row[column.key])
+          : undefined
+
+      const image = drawing ? fileIdOf(drawing) : undefined
+
+      if (!image) {
+        return []
+      }
+
+      const name = signerName.parse(row[column.key]).signedBy
+
+      return [
+        {
+          kind: "drawing",
+          title: `${column.label}: ${name || `row ${index + 1}`}`,
+          image,
+          signature: true,
+        },
+      ]
+    })
+  )
+}
+
 function tableSection(
   field: TableField,
   answer: Answer,
@@ -738,7 +772,10 @@ const groupTypes = new Set([
   "scoreGrid",
 ])
 
-type Run = { title?: string; fields: Field[] }
+// A run of fields of one section. One that `continues` its section after a
+// signature or a table in it, such as D11.3's Date after the Client Rep
+// Signature, prints no second heading.
+type Run = { title?: string; fields: Field[]; continues?: boolean }
 
 function groupSection(
   field: Field,
@@ -805,7 +842,7 @@ export function sectionsOf(
       !(field.key === skip?.switch && values[field.key] !== true)
   )
 
-  for (const field of printed) {
+  for (const [at, field] of printed.entries()) {
     const last = parts.at(-1)
 
     if (groupTypes.has(field.type)) {
@@ -813,7 +850,13 @@ export function sectionsOf(
     } else if (last && "fields" in last && last.title === field.section) {
       last.fields.push(field)
     } else {
-      parts.push({ title: field.section, fields: [field] })
+      parts.push({
+        title: field.section,
+        fields: [field],
+        continues:
+          field.section !== undefined &&
+          printed[at - 1]?.section === field.section,
+      })
     }
   }
 
@@ -866,13 +909,30 @@ export function sectionsOf(
       ]
     }
 
+    // A table signed on site row by row, such as D11.3's operators, prints
+    // each row's drawing small after the table, under whose it is.
+    if (
+      !("fields" in part) &&
+      part.type === "table" &&
+      part.columns.some(
+        (column) => column.type === "signature" && column.onSite
+      )
+    ) {
+      return [
+        groupSection(part, values[part.key], names, fills, track),
+        ...drawnRowSignatures(part, values[part.key]),
+      ]
+    }
+
     if (!("fields" in part)) {
       return groupSection(part, values[part.key], names, fills, track)
     }
 
     return {
       kind: "rows",
-      title: part.title ?? (index === firstRun ? "Details" : "More details"),
+      title: part.continues
+        ? ""
+        : (part.title ?? (index === firstRun ? "Details" : "More details")),
       rows: part.fields.map((field) => ({
         label: fillText(field.label, fills),
         value: textOf(field, values[field.key], names, track),

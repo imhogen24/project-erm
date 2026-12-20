@@ -110,6 +110,9 @@ const signRowInput = z.object({
   // its save, so a draft's row is signed off only as the screen shows it.
   submittedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
+  // A sign-off given on site, such as a D11.3 operator's: the name typed
+  // and the drawing uploaded.
+  onSite: onSiteInput.optional(),
 })
 
 const retryInput = z.object({ recordId: z.uuid(), sentTo: z.string() })
@@ -314,7 +317,9 @@ export async function checkSignatureAction(values: {
 }
 
 // A person signs their own row of a table each row of which its own person
-// signs, such as a technician's row of D8.3.
+// signs, such as a technician's row of D8.3, or a role signs a row off, such
+// as the WS a D8.1 task, or has it signed on their screen, such as each
+// operator of D11.3.
 export async function signRowAction(values: {
   recordId: string
   field: string
@@ -322,6 +327,7 @@ export async function signRowAction(values: {
   column: string
   submittedAt: string | null
   updatedAt: string
+  onSite?: { name: string; drawing: string }
 }): Promise<RecordResult> {
   const parsed = signRowInput.safeParse(values)
 
@@ -329,13 +335,14 @@ export async function signRowAction(values: {
     return { status: "error", message: "Reload and try again." }
   }
 
-  const { recordId, submittedAt, updatedAt, ...cell } = parsed.data
+  const { recordId, submittedAt, updatedAt, onSite, ...cell } = parsed.data
 
   return attempt(async (actor) =>
     done(
       await signRow(getDatabase(), actor, recordId, cell, {
         submittedAt,
         updatedAt,
+        onSite,
       })
     )
   )

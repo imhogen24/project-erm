@@ -38,6 +38,7 @@ import {
   notifyApprovalNeeded,
   notifyLockAnnounced,
   notifyRowSignaturesNeeded,
+  notifyRolesSentBack,
   notifySentBack,
   notifyRaised,
   notifyRowAnnounced,
@@ -70,7 +71,13 @@ import { rowsNotNeeded } from "./not-needed"
 import { fieldsOff } from "./only-when"
 import { repeatIfAsked } from "./repeat"
 import { keepReadOnly } from "./read-only"
-import { keepReviewed, reviewKeys, unmetReview, withReview } from "./review"
+import {
+  keepReviewed,
+  reviewKeys,
+  unmetReview,
+  withReview,
+  withoutReview,
+} from "./review"
 import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
@@ -666,7 +673,10 @@ async function move(
     const { written, worked } = await submitChecks(transaction, current)
 
     payload = {
-      ...withoutDecision(current.toolId, written),
+      ...withoutReview(
+        current.toolId,
+        withoutDecision(current.toolId, written)
+      ),
       ...(await inheritedValues(transaction, current)),
       ...worked.values,
     }
@@ -2141,6 +2151,37 @@ export async function checkSignature(
   })
 }
 
+// What the pad sent for a signature given on site, such as D11.1's driver's
+// or a D11.3 operator's: the name trimmed, and never blank, whoever calls.
+// Refused for a signature given in the app, and needed for one on site.
+function onSiteGiven(
+  given: OnSiteInput | undefined,
+  onSite: boolean,
+  at: { field: string; row?: number; column?: string }
+): OnSiteInput | undefined {
+  const parsed = given
+    ? onSiteInput.safeParse({ name: given.name, drawing: given.drawing }).data
+    : undefined
+
+  if (given && !parsed) {
+    throw new ValidationError([{ ...at, message: "Type the signer's name" }])
+  }
+
+  if (onSite && !parsed) {
+    throw new ValidationError([
+      { ...at, message: "Draw the signature and type the signer's name" },
+    ])
+  }
+
+  if (!onSite && parsed) {
+    throw new ValidationError([
+      { ...at, message: "Signed by the person signed in" },
+    ])
+  }
+
+  return parsed
+}
+
 // Writes who signed and when into a signature field of a draft or submitted
 // record (signerChecks, assertSignableNow). A tool signed in turn takes its
 // signatures after submit, one after another (assertTurn). A signature given
@@ -2159,31 +2200,7 @@ export async function signField(
   const checks = await signerChecks(database, actor, recordId, fieldKey)
   const { record, field, inTurn } = checks
 
-  // The name trimmed, and never blank, whoever calls.
-  const onSite = given
-    ? onSiteInput.safeParse({ name: given.name, drawing: given.drawing }).data
-    : undefined
-
-  if (given && !onSite) {
-    throw new ValidationError([
-      { field: fieldKey, message: "Type the signer's name" },
-    ])
-  }
-
-  if (field.onSite && !onSite) {
-    throw new ValidationError([
-      {
-        field: fieldKey,
-        message: "Draw the signature and type the signer's name",
-      },
-    ])
-  }
-
-  if (!field.onSite && onSite) {
-    throw new ValidationError([
-      { field: fieldKey, message: "Signed by the person signed in" },
-    ])
-  }
+  const onSite = onSiteGiven(given, field.onSite === true, { field: fieldKey })
 
   if (onSite) {
     await assertOwnDrawing(database, actor, record.projectId, onSite.drawing)
@@ -2271,10 +2288,14 @@ export async function signRow(
     submittedAt,
     updatedAt,
     transport,
+    onSite: given,
   }: {
     submittedAt?: string | null
     updatedAt?: string
     transport?: Transport
+    // A sign-off given on site, such as a D11.3 operator's: the name typed
+    // and the drawing uploaded.
+    onSite?: OnSiteInput
   } = {}
 ): Promise<ToolRecord> {
   const record = await loadRecord(database, recordId)
@@ -2299,12 +2320,15 @@ export async function signRow(
     )
   }
 
+  const onSite = onSiteGiven(given, column.onSite === true, cell)
+
   if (column.signedBy !== undefined) {
     return signOff(database, actor, record, {
       cell,
       column,
       table: table.table,
       updatedAt,
+      onSite,
     })
   }
 
@@ -2450,11 +2474,13 @@ async function signOff(
     column,
     table,
     updatedAt,
+    onSite,
   }: {
     cell: RowSignature
     column: SignatureColumn
     table: TableField
     updatedAt?: string
+    onSite?: OnSiteInput
   }
 ): Promise<ToolRecord> {
   const label = rowSignatureLabel(record.toolId, cell)
@@ -2465,6 +2491,10 @@ async function signOff(
     throw new PermissionDeniedError(
       `Only ${signers.join(", ")} may sign ${label}`
     )
+  }
+
+  if (onSite) {
+    await assertOwnDrawing(database, actor, record.projectId, onSite.drawing)
   }
 
   return database.transaction(async (transaction) => {
@@ -2515,6 +2545,19 @@ async function signOff(
       ])
     }
 
+    // One given on site keeps the name typed and the drawing, and whose
+    // screen it was.
+    const signedAt = new Date().toISOString()
+
+    const given: JsonObject = onSite
+      ? {
+          signedBy: onSite.name,
+          signedAt,
+          drawing: onSite.drawing,
+          heldBy: actor,
+        }
+      : { signedBy: actor, signedAt }
+
     // Such as D8.4's stage before the one above it is signed off, or its
     // coat before a locked D8.5 clears the batch.
     const waits =
@@ -2538,10 +2581,7 @@ async function signOff(
         index === cell.row
           ? {
               ...each,
-              [cell.column]: {
-                signedBy: actor,
-                signedAt: new Date().toISOString(),
-              },
+              [cell.column]: given,
             }
           : each
       ),
@@ -2828,6 +2868,21 @@ export async function sendBackRecord(
 
     await notifySentBack(transaction, actor, current, said)
     await clearSignatureNeeded(transaction, recordId)
+
+    // Such as the PM when the client sends D11.3 back; whoever submitted it
+    // is told above.
+    if (tool?.sendBackNotifies) {
+      outbox.push(
+        ...(await notifyRolesSentBack(
+          transaction,
+          actor,
+          current,
+          tool.sendBackNotifies,
+          said,
+          current.submittedBy
+        ))
+      )
+    }
 
     return returned!
   })

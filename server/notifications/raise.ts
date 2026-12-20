@@ -468,13 +468,16 @@ export async function notifySentBack(
 
 // The people holding these roles on the project, when a review sent work
 // back and they asked to hear of it, such as the HE and PM when D2.9
-// deadlocks and D2.8 opens again. In the app and by email.
+// deadlocks and D2.8 opens again, or the PM when the client sends D11.3
+// back. In the app and by email. `besides` is someone told already, such as
+// whoever submitted the record.
 export async function notifyRolesSentBack(
   transaction: Transaction,
   actor: string,
   record: RecordRef,
   told: readonly Role[],
-  reason: string
+  reason: string,
+  besides?: string | null
 ): Promise<PendingEmail[]> {
   const holders = await holdersOf(
     transaction,
@@ -486,7 +489,7 @@ export async function notifyRolesSentBack(
   const path = toolPath(record.projectId, record.toolId)
 
   const written = await notify(transaction, {
-    personIds: others(actor, holders),
+    personIds: others(actor, holders).filter((person) => person !== besides),
     kind: "sent_back",
     title: `${record.toolId} is open again`,
     text: `${toolName(record.toolId)} on ${name}: ${reason}`,

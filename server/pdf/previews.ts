@@ -17,6 +17,8 @@ import {
 import { rowsNotNeeded } from "@/server/records/not-needed"
 import {
   previewCellKey,
+  previewKeyAt,
+  rowPreviewsOf,
   type PreviewState,
   type PreviewStates,
 } from "@/lib/pdf-preview"
@@ -108,14 +110,10 @@ export function previewSourcesOf(
             ? row[column.key]
             : column.rowPreviews?.[index]
 
-        return named
-          ? [
-              [
-                previewCellKey(field.key, index, column.key),
-                cellPreviewSource(named),
-              ],
-            ]
-          : []
+        return rowPreviewsOf(named).map((each, place) => [
+          previewKeyAt(previewCellKey(field.key, index, column.key), place),
+          cellPreviewSource(each),
+        ])
       })
     )
   })
@@ -170,9 +168,9 @@ export async function previewStates(
   cycle?: number,
   extra: [string, PreviewSource][] = []
 ): Promise<PreviewStates> {
-  const sources = [...previewSourcesOf(tool), ...extra]
+  const named = [...previewSourcesOf(tool), ...extra]
 
-  if (sources.length === 0) {
+  if (named.length === 0) {
     return {}
   }
 
@@ -181,6 +179,16 @@ export async function previewStates(
     trackOf(database, projectId),
     rowsNotNeeded(database, projectId, tool.id),
   ])
+
+  // A cell's later preview of a tool the track skips is left out, such as
+  // D10.3's P1.6 beside the brief on a Tier 3 project.
+  const sources = named.filter(
+    ([key, source]) =>
+      !key.includes("#") ||
+      !("tool" in source) ||
+      !track ||
+      shownSource(source, track) !== undefined
+  )
 
   const notNeeded = (key: string) => {
     const [table, row] = key.split(".")

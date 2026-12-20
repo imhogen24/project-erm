@@ -144,6 +144,8 @@ import { QA_CHECKLIST } from "@/lib/qa-checklist"
 import { qaChecklistStart } from "@/server/testing/qa-checklist"
 import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
 import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
+import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
+import { packageStart } from "@/server/documentation/technical-data-package"
 import { authoringStart } from "@/server/documentation/technical-authoring"
 import { asBuiltStart } from "@/server/records/as-built-modification"
 import { finalContractStart } from "@/server/contract/final-contract"
@@ -771,6 +773,11 @@ async function startOf(
     case TECHNICAL_AUTHORING: {
       // SAFETY: the start is built for this tool's own fields.
       return authoringStart() as FormValues
+    }
+
+    case TECHNICAL_DATA_PACKAGE: {
+      // SAFETY: the start is built for this tool's own fields.
+      return packageStart(writer.name) as FormValues
     }
 
     case SIGNATURE_CONTRACT: {

@@ -88,6 +88,19 @@ export function FileCell({
       return
     }
 
+    // A column that takes only a PDF refuses anything else, even when the
+    // picker was switched to all files. A browser that can't tell a file's
+    // type leaves it empty, so then its name decides.
+    const pdf =
+      chosen.type === "application/pdf" ||
+      (chosen.type === "" && chosen.name.toLowerCase().endsWith(".pdf"))
+
+    if (accept === "application/pdf" && !pdf) {
+      setFailed("Upload a PDF file.")
+
+      return
+    }
+
     setFailed(undefined)
     setProgress(0)
 

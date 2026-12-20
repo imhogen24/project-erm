@@ -610,8 +610,10 @@ const columnRequired = {
     .optional(),
   // A fixed row's cell that shows a PDF preview in place of the column's
   // own input, by the row's place, named as a preview column's fixed row
-  // names it, such as "D1.1" for T3.D4.8a's client files in 2.1. An empty
-  // entry, or a row past the end, keeps the column's input. Never stored.
+  // names it, such as "D1.1" for T3.D4.8a's client files in 2.1. Several
+  // are joined by " + ", such as D10.3's "D1.15 + P1.6"; a later one the
+  // project's track skips is left out. An empty entry, or a row past the
+  // end, keeps the column's input. Never stored, so never required.
   rowPreviews: z.array(z.string()).min(1).optional(),
   // Hint text in the empty cell of each fixed row, in order, such as the
   // sheet's "Governs technical scope", or of each row a table with no fixed
@@ -851,6 +853,8 @@ const column = z.discriminatedUnion("type", [
     // preview that opens large, and as a thumbnail in the PDF, such as
     // D6.5.2a's component pictures.
     picture: z.literal(true).optional(),
+    // A file column that takes only a PDF, such as D10.3's manuals.
+    pdfOnly: z.literal(true).optional(),
     // A text column that offers another tool's rows as picks (type or pick),
     // such as D10.1's component from D6.5.2. The options are suggestions;
     // the person may type their own. Submitting does not require a pick.

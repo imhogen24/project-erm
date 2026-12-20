@@ -24,3 +24,16 @@ export const previewNotes = {
 export function previewCellKey(table: string, row: number, column: string) {
   return `${table}.${row}.${column}`
 }
+
+// The tools a fixed row's cell shows in place of its column's input
+// (`rowPreviews`): none, one such as "D1.1", or several joined by " + ",
+// such as D10.3's "D1.15 + P1.6", the brief and the Pr-Set.
+export function rowPreviewsOf(named: string | undefined): string[] {
+  return (named ?? "").split(" + ").filter((tool) => tool.trim() !== "")
+}
+
+// The key of the preview at `place` among a cell's previews: the cell's own
+// key for the first, then "#2", "#3" after it.
+export function previewKeyAt(cellKey: string, place: number) {
+  return place === 0 ? cellKey : `${cellKey}#${place + 1}`
+}

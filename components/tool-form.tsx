@@ -1220,6 +1220,9 @@ export function ToolForm({
       const previews = field.columns.some(
         (column) =>
           column.type === "pdfPreview" ||
+          // A fixed row's preview in place of the input, such as D10.3's
+          // brief, opens on a record the reader can't change.
+          column.rowPreviews?.some(Boolean) ||
           column.type === "drawing" ||
           column.type === "signature" ||
           (column.type === "fileLink" && column.picture) ||

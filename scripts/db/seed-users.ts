@@ -23,6 +23,7 @@ import {
   type Role,
 } from "@/db/schema"
 
+import { onSiteSigned } from "@/lib/on-site-signature"
 import { allTools } from "@/workbooks"
 
 import { seedWorkCells } from "./seed-data/work-cells"
@@ -231,11 +232,22 @@ function withSignerId(
     return value
   }
 
+  // A signature given on site, such as D11.1's driver's, keeps its drawing
+  // and names the person whose screen it was by role too.
+  const onSite = onSiteSigned.safeParse(value)
+
   return {
     ...signature.data,
     signedBy:
       signerOf(signature.data.signedBy, holders, handles) ??
       signature.data.signedBy,
+    ...(onSite.success && {
+      drawing: onSite.data.drawing,
+      ...(onSite.data.heldBy && {
+        heldBy:
+          signerOf(onSite.data.heldBy, holders, handles) ?? onSite.data.heldBy,
+      }),
+    }),
   }
 }
 

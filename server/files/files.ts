@@ -6,6 +6,7 @@ import { files, type JsonObject } from "@/db/schema"
 import { drawingOfValue, drawingValue } from "@/lib/drawing-value"
 import { fileIdOf } from "@/lib/file-reference"
 import { listItems } from "@/lib/list-cell"
+import { drawingOfSignature } from "@/lib/on-site-signature"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"
 import { tools } from "@/server/tools/registry"
@@ -44,6 +45,13 @@ function storedLinks(toolId: string, payload: JsonObject): string[] {
   return tool.fields.flatMap((field) => {
     if (field.type === "fileLink") {
       return linkIn(payload[field.key])
+    }
+
+    // A signature drawn on site, such as D11.1's driver's.
+    if (field.type === "signature") {
+      const drawing = drawingOfSignature(payload[field.key])
+
+      return drawing ? [drawing] : []
     }
 
     // A drawing's canvas and its picture.

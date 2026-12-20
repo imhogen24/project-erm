@@ -67,6 +67,7 @@ import {
   ToolNotAvailableError,
   ValidationError,
   approveRecord,
+  checkSignature,
   saveDraft,
   sendBackRecord,
   signField,
@@ -75,6 +76,7 @@ import {
   withdrawRecord,
   type ToolRecord,
 } from "@/server/records/records"
+import { onSiteInput } from "@/lib/on-site-signature"
 import { raiseRecord } from "@/server/records/many"
 import type { FieldError } from "@/server/records/validate"
 
@@ -90,7 +92,13 @@ const saveInput = z.object({
 
 const recordInput = z.object({ recordId: z.uuid() })
 
-const signInput = z.object({ recordId: z.uuid(), fieldKey: z.string().min(1) })
+const signInput = z.object({
+  recordId: z.uuid(),
+  fieldKey: z.string().min(1),
+  // A signature given on site, such as D11.1's driver's: the name typed and
+  // the drawing uploaded, for the record as it was when the pad opened.
+  onSite: onSiteInput.extend({ updatedAt: z.iso.datetime() }).optional(),
+})
 
 const signRowInput = z.object({
   recordId: z.uuid(),
@@ -260,6 +268,7 @@ export async function submitRecordAction(
 export async function signFieldAction(values: {
   recordId: string
   fieldKey: string
+  onSite?: { name: string; drawing: string; updatedAt: string }
 }): Promise<RecordResult> {
   const parsed = signInput.safeParse(values)
 
@@ -270,7 +279,37 @@ export async function signFieldAction(values: {
   const input = parsed.data
 
   return attempt(async (actor) =>
-    done(await signField(getDatabase(), actor, input.recordId, input.fieldKey))
+    done(
+      await signField(
+        getDatabase(),
+        actor,
+        input.recordId,
+        input.fieldKey,
+        undefined,
+        input.onSite
+      )
+    )
+  )
+}
+
+// Whether the signature may be given now, before the signing pad opens for
+// one given on site, such as D11.1's driver's. Changes nothing.
+export async function checkSignatureAction(values: {
+  recordId: string
+  fieldKey: string
+}): Promise<RecordResult> {
+  const parsed = signInput.omit({ onSite: true }).safeParse(values)
+
+  if (!parsed.success) {
+    return { status: "error", message: "Check the form and try again." }
+  }
+
+  const input = parsed.data
+
+  return attempt(async (actor) =>
+    done(
+      await checkSignature(getDatabase(), actor, input.recordId, input.fieldKey)
+    )
   )
 }
 

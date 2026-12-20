@@ -8,6 +8,7 @@ import type { Database } from "@/db"
 import {
   auditLog,
   changeRequests,
+  files,
   people,
   projects,
   recordStates,
@@ -132,6 +133,8 @@ import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
 import { lockArchive } from "@/server/documentation/vault-lock"
 import { NCR } from "@/lib/ncr"
+import { fileIdOf } from "@/lib/file-reference"
+import { onSiteInput, type OnSiteInput } from "@/lib/on-site-signature"
 import { REWORK_ORDER, YES } from "@/lib/rework-order"
 import { ncrStarts } from "@/server/quality/ncrs"
 import { failedToolOf, reworkStart } from "@/server/quality/rework"
@@ -1333,10 +1336,20 @@ async function writeDraft(
   const turns = turnsOf(current.toolId)
   const keeps = turns !== undefined && "from" in turns
 
+  // A signature given on site, such as D11.1's driver's, is for the record
+  // as it stood, so any edit clears it, even where the others stay.
+  const standing = edited
+    ? Object.fromEntries(
+        Object.entries(signatures).filter(
+          ([key]) => !signatureField(current.toolId, key)?.onSite
+        )
+      )
+    : signatures
+
   const payload =
     edited && !keeps
       ? withKeptSignOffs(current.toolId, current.payload, next)
-      : withRowSignatures({ ...next, ...signatures }, rowSignatures)
+      : withRowSignatures({ ...next, ...standing }, rowSignatures)
 
   if (isDeepStrictEqual(payload, current.payload)) {
     return current
@@ -1366,7 +1379,7 @@ async function writeDraft(
     ...rowSignaturesOf(current.toolId, payload),
   }
 
-  if (edited && !keeps && !isDeepStrictEqual(held, remaining)) {
+  if (edited && !isDeepStrictEqual(held, remaining)) {
     await writeAudit(
       transaction,
       { ...entry, reason: "Signatures cleared: the record was edited" },
@@ -1873,17 +1886,16 @@ async function afterTurn(
   return move(transaction, actor, approved, "locked", outbox)
 }
 
-// Writes who signed and when into a signature field of a draft or submitted
-// record. Only a person holding one of the roles the field names may sign,
-// whatever access they have to the rest of the record. A tool signed in turn
-// takes its signatures after submit, one after another (assertTurn).
-export async function signField(
+// Who may sign a signature field now, before anything is read under lock:
+// only a person holding one of the roles the field names, whatever access
+// they have to the rest of the record, on a project at work that asks for
+// the field. The approving signature needs the right to approve.
+async function signerChecks(
   database: Database,
   actor: string,
   recordId: string,
-  fieldKey: string,
-  transport?: Transport
-): Promise<ToolRecord> {
+  fieldKey: string
+) {
   const record = await loadRecord(database, recordId)
   const field = signatureField(record.toolId, fieldKey)
 
@@ -1926,6 +1938,187 @@ export async function signField(
     await assertMay(database, actor, record.projectId, record.toolId, "approve")
   }
 
+  return { record, field, turns, inTurn }
+}
+
+// Whether the record, read under lock, may take the signature now: its turn,
+// a complete record where the turns are `checked`, and the answers the
+// signature waits for.
+async function assertSignableNow(
+  transaction: Transaction,
+  current: ToolRecord,
+  {
+    field,
+    fieldKey,
+    actor,
+    turns,
+    inTurn,
+  }: Awaited<ReturnType<typeof signerChecks>> & {
+    fieldKey: string
+    actor: string
+  }
+) {
+  if (inTurn) {
+    assertTurn(current, fieldKey, actor)
+
+    // A draft signed in turn with `checked` must be what a submit would
+    // take, such as D7.3's RFQ with its vendor, dates and an item.
+    if (turns && "from" in turns && turns.checked) {
+      await assertSubmittable(transaction, current)
+    }
+
+    // The approver's own answers must be given before they approve.
+    const unanswered =
+      fieldKey === reviewingTurn(current.toolId)
+        ? unmetReview(current.toolId, current.payload)
+        : []
+
+    if (unanswered.length > 0) {
+      throw new ValidationError(unanswered)
+    }
+
+    // D8.6's QA Officer and Lead Engineer sign only with the rework row
+    // Done, no batch held and every traveler approved.
+    const open =
+      current.toolId === COMPLETION_NOTICE
+        ? await completionSignErrors(
+            transaction,
+            current.projectId,
+            current.payload
+          )
+        : []
+
+    if (open.length > 0) {
+      throw new ValidationError(open)
+    }
+  } else if (current.state !== "draft" && current.state !== "submitted") {
+    throw new RecordNotEditableError(
+      `A ${current.state} record cannot be signed`
+    )
+  }
+
+  // The answers the signature waits for, such as D6.10's vault question
+  // answered Yes before the HE countersigns.
+  // A table's column needs the option on every row, such as D9.1's checks
+  // all Pass, naming the rows short of it.
+  const unmet = field.signWhen
+    ? unmetSubmitRules(
+        current.toolId,
+        current.payload,
+        new Map(),
+        field.signWhen
+      )
+    : []
+
+  if (unmet.length > 0) {
+    throw new ValidationError(unmet)
+  }
+}
+
+// The drawing of a signature given on site must be a picture the person
+// holding the screen uploaded to the project.
+async function assertOwnDrawing(
+  database: Database,
+  actor: string,
+  projectId: string,
+  drawing: string
+) {
+  const id = fileIdOf(drawing)
+
+  const [file] = id
+    ? await database
+        .select({ contentType: files.contentType })
+        .from(files)
+        .where(
+          and(
+            eq(files.id, id),
+            eq(files.projectId, projectId),
+            eq(files.uploadedBy, actor)
+          )
+        )
+    : []
+
+  if (!file?.contentType.startsWith("image/")) {
+    throw new ValidationError([
+      { field: "drawing", message: "Draw the signature again" },
+    ])
+  }
+}
+
+// Whether the person may sign the field now, with the same checks as
+// signing, such as D11.1's driver: the pad opens only for a record that
+// can take the signature. Changes nothing.
+export async function checkSignature(
+  database: Database,
+  actor: string,
+  recordId: string,
+  fieldKey: string
+): Promise<ToolRecord> {
+  const checks = await signerChecks(database, actor, recordId, fieldKey)
+
+  return database.transaction(async (transaction) => {
+    await assertProjectActive(transaction, checks.record.projectId)
+
+    const current = await lockRecord(transaction, recordId)
+
+    await assertSignableNow(transaction, current, {
+      ...checks,
+      fieldKey,
+      actor,
+    })
+
+    return current
+  })
+}
+
+// Writes who signed and when into a signature field of a draft or submitted
+// record (signerChecks, assertSignableNow). A tool signed in turn takes its
+// signatures after submit, one after another (assertTurn). A signature given
+// on site (`onSite`), such as D11.1's driver's, takes the name typed and the
+// drawing uploaded, and keeps whose screen it was. With `updatedAt`, the
+// record its signer was shown, a record changed since is refused with
+// StaleRecordError, so nobody signs for what they have not seen.
+export async function signField(
+  database: Database,
+  actor: string,
+  recordId: string,
+  fieldKey: string,
+  transport?: Transport,
+  given?: OnSiteInput & { updatedAt?: string }
+): Promise<ToolRecord> {
+  const checks = await signerChecks(database, actor, recordId, fieldKey)
+  const { record, field, inTurn } = checks
+
+  // The name trimmed, and never blank, whoever calls.
+  const onSite = given
+    ? onSiteInput.safeParse({ name: given.name, drawing: given.drawing }).data
+    : undefined
+
+  if (given && !onSite) {
+    throw new ValidationError([
+      { field: fieldKey, message: "Type the signer's name" },
+    ])
+  }
+
+  if (field.onSite && !onSite) {
+    throw new ValidationError([
+      {
+        field: fieldKey,
+        message: "Draw the signature and type the signer's name",
+      },
+    ])
+  }
+
+  if (!field.onSite && onSite) {
+    throw new ValidationError([
+      { field: fieldKey, message: "Signed by the person signed in" },
+    ])
+  }
+
+  if (onSite) {
+    await assertOwnDrawing(database, actor, record.projectId, onSite.drawing)
+  }
+
   const outbox: PendingEmail[] = []
 
   const signed = await database.transaction(async (transaction) => {
@@ -1933,65 +2126,31 @@ export async function signField(
 
     const current = await lockRecord(transaction, recordId)
 
-    if (inTurn) {
-      assertTurn(current, fieldKey, actor)
-
-      // A draft signed in turn with `checked` must be what a submit would
-      // take, such as D7.3's RFQ with its vendor, dates and an item.
-      if (turns && "from" in turns && turns.checked) {
-        await assertSubmittable(transaction, current)
-      }
-
-      // The approver's own answers must be given before they approve.
-      const unanswered =
-        fieldKey === reviewingTurn(current.toolId)
-          ? unmetReview(current.toolId, current.payload)
-          : []
-
-      if (unanswered.length > 0) {
-        throw new ValidationError(unanswered)
-      }
-
-      // D8.6's QA Officer and Lead Engineer sign only with the rework row
-      // Done, no batch held and every traveler approved.
-      const open =
-        current.toolId === COMPLETION_NOTICE
-          ? await completionSignErrors(
-              transaction,
-              current.projectId,
-              current.payload
-            )
-          : []
-
-      if (open.length > 0) {
-        throw new ValidationError(open)
-      }
-    } else if (current.state !== "draft" && current.state !== "submitted") {
-      throw new RecordNotEditableError(
-        `A ${current.state} record cannot be signed`
-      )
+    if (
+      given?.updatedAt !== undefined &&
+      current.updatedAt.toISOString() !== given.updatedAt
+    ) {
+      throw await staleError(transaction, actor, current)
     }
 
-    // The answers the signature waits for, such as D6.10's vault question
-    // answered Yes before the HE countersigns.
-    // A table's column needs the option on every row, such as D9.1's checks
-    // all Pass, naming the rows short of it.
-    const unmet = field.signWhen
-      ? unmetSubmitRules(
-          current.toolId,
-          current.payload,
-          new Map(),
-          field.signWhen
-        )
-      : []
+    await assertSignableNow(transaction, current, {
+      ...checks,
+      fieldKey,
+      actor,
+    })
 
-    if (unmet.length > 0) {
-      throw new ValidationError(unmet)
-    }
+    const signedAt = new Date().toISOString()
 
     const payload = setBySigning(current.toolId, fieldKey, {
       ...current.payload,
-      [fieldKey]: { signedBy: actor, signedAt: new Date().toISOString() },
+      [fieldKey]: onSite
+        ? {
+            signedBy: onSite.name,
+            signedAt,
+            drawing: onSite.drawing,
+            heldBy: actor,
+          }
+        : { signedBy: actor, signedAt },
     })
 
     const [updated] = await transaction
@@ -2007,7 +2166,7 @@ export async function signField(
         projectId: current.projectId,
         actor,
         action: "updated",
-        reason: "Signed",
+        reason: onSite ? `Signed on site by ${onSite.name}` : "Signed",
       },
       payloadChanges(current.payload, payload)
     )

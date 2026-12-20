@@ -112,6 +112,9 @@ const plain = z.object({
   warns: z.literal(true).optional(),
   // A date that must not be after today.
   notFuture: z.literal(true).optional(),
+  // At submit, a date on or after another date field's, such as D11.1's
+  // Target Delivery Date, not before the dispatch date.
+  notBefore: fieldKey.optional(),
 })
 
 // Records who signed and when. It is written only by signing, never in the
@@ -121,6 +124,12 @@ const signature = z.object({
   ...cellBase,
   type: z.literal("signature"),
   signedBy: z.array(z.enum(roles)).min(1).optional(),
+  // Signed by someone without an account, such as D11.1's driver, on the
+  // screen of a holder of a `signedBy` role: they draw their signature on a
+  // pad and type their name, which starts on the text field `namedFrom`.
+  // Editing the record afterwards clears it.
+  onSite: z.literal(true).optional(),
+  namedFrom: fieldKey.optional(),
   // Whoever signs it is told, in the app and by email, as soon as the record
   // is started, such as the FO on D2.10, who signs a record they only read.
   askedOnStart: z.boolean().optional(),
@@ -2640,7 +2649,8 @@ const toolDefinition = z
     // is submitted, and signing `approves` is the approval, so the tool has
     // no Approve button. With `from`, they are signed while the record is
     // still a draft, once the system fills that field, such as D2.11's
-    // contract once it is sent; nobody approves it. With `checked`, a
+    // contract once it is sent, or, with `checked`, once the writer fills
+    // it, such as D11.1's Driver Name; nobody approves it. With `checked`, a
     // signature on the draft is refused with the errors a submit would give,
     // so the writer signs, and locks, only a complete record, such as
     // D7.3's RFQ without a vendor name. With `reviewedBy`, the signer of
@@ -2966,6 +2976,55 @@ const toolDefinition = z
 
     for (const problem of answerConditionProblems(value.fields)) {
       context.addIssue({ code: "custom", path: ["fields"], message: problem })
+    }
+
+    // A signature given on site is given on the screen of a role that may
+    // sign it, and its name starts on a text field.
+    for (const field of value.fields) {
+      if (field.type !== "signature") {
+        continue
+      }
+
+      if (field.onSite && !field.signedBy) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields"],
+          message: `${field.key} is signed on site on the screen of a signedBy role`,
+        })
+      }
+
+      const named = field.namedFrom
+
+      if (
+        named !== undefined &&
+        (!field.onSite ||
+          value.fields.find((each) => each.key === named)?.type !== "text")
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields"],
+          message: `${field.key}'s name starts on a text field, and only on site`,
+        })
+      }
+    }
+
+    // A date that must not come before another names a date field.
+    for (const field of value.fields) {
+      const from =
+        field.type === "date" && "notBefore" in field
+          ? field.notBefore
+          : undefined
+
+      if (
+        from !== undefined &&
+        value.fields.find((each) => each.key === from)?.type !== "date"
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields"],
+          message: `${field.key} must not come before a date field, not ${from}`,
+        })
+      }
     }
 
     for (const problem of columnWriterProblems(value)) {
@@ -3671,7 +3730,7 @@ function signInTurnProblems(value: {
   fields: FieldOutput[]
   signInTurn?:
     | { order: string[]; approves: string; reviewedBy?: string }
-    | { order: string[]; from: string }
+    | { order: string[]; from: string; checked?: true }
   locksOnSubmit?: boolean
   withoutSubmit?: boolean
 }) {
@@ -3702,10 +3761,17 @@ function signInTurnProblems(value: {
     const lockFilled =
       from !== undefined && "filledOnLock" in from && from.filledOnLock
 
+    // A `checked` record is signed only once complete, so its signing may
+    // also open on a field the writer fills, such as D11.1's Driver Name.
+    const opens =
+      from !== undefined &&
+      !lockFilled &&
+      (from.systemFilled || turns.checked === true)
+
     return [
       ...strays,
       ...once,
-      ...(from?.systemFilled && !lockFilled
+      ...(opens
         ? []
         : [
             `${turns.from} is not a field the system fills while the record is a draft`,

@@ -13,6 +13,7 @@ import { PdfPreviewField } from "@/components/pdf-preview-field"
 import { TimeInput } from "@/components/time-input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { MultiPickCell } from "@/components/multi-pick-cell"
+import { drawingOfSignature } from "@/lib/on-site-signature"
 import { Input } from "@/components/ui/input"
 import {
   Select,
@@ -158,6 +159,8 @@ type Props = {
   inputClassName?: string
   // Hint text for an empty text field, such as the column it fills.
   placeholder?: string
+  // The saved record, so a signature drawn on site can show its drawing.
+  recordId?: string
 }
 
 // The input for one field or one table cell. The label and the error message
@@ -172,6 +175,7 @@ export function FieldControl({
   required,
   inputClassName = "",
   placeholder,
+  recordId,
 }: Props) {
   const shared = {
     id,
@@ -229,8 +233,27 @@ export function FieldControl({
           ))}
         </ul>
       )
-    case "signature":
-      return <p className={readOnlyBlock}>{signatureText(value)}</p>
+    case "signature": {
+      // One drawn on site, such as D11.1's driver's, shows its drawing on
+      // the white it was drawn on.
+      const drawing = recordId ? drawingOfSignature(value) : undefined
+
+      return drawing ? (
+        <div className="flex flex-col gap-2">
+          <span className="drawing-preview" data-size="signature">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised */}
+            <img
+              src={`/api/files/${recordId}?ref=${encodeURIComponent(drawing)}`}
+              alt={`${cell.label}, as drawn`}
+            />
+          </span>
+          <p className={readOnlyBlock}>{signatureText(value)}</p>
+        </div>
+      ) : (
+        <p className={readOnlyBlock}>{signatureText(value)}</p>
+      )
+    }
+
     case "pdfPreview":
       return <PdfPreviewField field={cell} id={id} />
     // Drawn from the whole record by the form (DiagramField).

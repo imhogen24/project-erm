@@ -1861,6 +1861,36 @@ const lessonsSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D9.8 locked by the PM: Workbook 11 opens, and
+// D11.1 is open for the LO.
+export const WAYBILL_OPEN_PROJECT = `${DEV_PROJECT}D11.1 Open (Tier 1)`
+
+const waybillOpen = tier1Stage(
+  WAYBILL_OPEN_PROJECT,
+  "active",
+  "2027-02-01T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D11.1 filled in, every item loaded and the driver's drawn
+// signature given: it waits for the LO to sign as the dispatcher.
+export const WAYBILL_SIGNED_PROJECT = `${DEV_PROJECT}D11.1 Waiting on the LO (Tier 1)`
+
+const waybillSigned = tier1Stage(
+  WAYBILL_SIGNED_PROJECT,
+  "active",
+  "2027-02-02T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose AE submitted D7.1, the bill of materials, after
 // D6.11 closed Workbook 6: it waits for the LE to sign.
 export const BOM_SUBMITTED_PROJECT = `${DEV_PROJECT}D7.1 Submitted (Tier 1)`
@@ -2075,6 +2105,8 @@ export const projects: readonly SeedProject[] = [
   vaultSubmitted,
   lessonsOpen,
   lessonsSubmitted,
+  waybillOpen,
+  waybillSigned,
 ]
 
 export function seedProjectNamed(name: string) {

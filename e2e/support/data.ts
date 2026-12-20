@@ -388,7 +388,8 @@ export async function addUpload(
   personId: string,
   key: string,
   name: string,
-  projectId?: string
+  projectId?: string,
+  contentType = "application/pdf"
 ) {
   return withDatabase(async (database) => {
     const [file] = await database
@@ -398,7 +399,7 @@ export async function addUpload(
         key,
         name,
         size: 2048,
-        contentType: "application/pdf",
+        contentType,
         uploadedBy: personId,
         projectId,
       })

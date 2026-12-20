@@ -102,6 +102,8 @@ import {
   VAULT_SUBMITTED_PROJECT,
   LESSONS_OPEN_PROJECT,
   LESSONS_SUBMITTED_PROJECT,
+  WAYBILL_OPEN_PROJECT,
+  WAYBILL_SIGNED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -1038,6 +1040,19 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D10.5`,
     expect: `On ${LESSONS_SUBMITTED_PROJECT}, the PM submitted the log with three team members, two library parts both saved, one failure and 4.0 Yes. Team Members Present reads as the picked names, with no Choose. Sign Head of R&D Signature to lock it (its Date fills in, and D10.6 opens for CR), or Send back with a reason. The LE, AE, LD and QA read D10.5; the client does not see it.`,
+  },
+  {
+    screen: "D11.1 Dispatch Schedule & Transport Waybill, as the LO (RDP-324)",
+    loginAs: "LO",
+    path: (id) => `/projects/${id}/tools/D11.1`,
+    expect: `On ${WAYBILL_OPEN_PROJECT}, D9.8 is locked so Workbook 11 opens with D11.1. Dispatch Officer starts on the project's LO (${staffWith("LO").name}), Target Delivery Date and Delivery Address on D9.8's, Client Site Contact on the client's contact name and phone, and Project Name / Client is filled in. Add the cargo (numbered 3.1, 3.2...). Driver Signature shows Sign once Driver Name is typed; Sign first checks the waybill: a missing field, a Target Delivery Date before the Dispatch Date or an item not loaded shows under its field. Once complete it opens a white signing pad with the driver's name: draw, then Save signature. Editing any field afterwards clears the driver's signature. Then Sign IMHOGEN Dispatcher locks the waybill and tells the client and the PM the machine is on its way.`,
+  },
+  {
+    screen:
+      "D11.1 Dispatch Schedule & Transport Waybill, waiting on the LO (RDP-324)",
+    loginAs: "LO",
+    path: (id) => `/projects/${id}/tools/D11.1`,
+    expect: `On ${WAYBILL_SIGNED_PROJECT}, the waybill is filled in with three loaded items and the driver, Kwame Asante, has signed on the LO's screen: Driver Signature shows the drawn signature on white with "Signed by Kwame Asante" and its Date. Sign IMHOGEN Dispatcher locks it; the PDF prints the drawn signature. The client (${client.email}), the PM, PO and IT/Admin read it; the IO can edit it before it is signed.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

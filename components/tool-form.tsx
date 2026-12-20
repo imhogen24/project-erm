@@ -151,6 +151,12 @@ function isGroup(field: ToolField) {
     return !field.section
   }
 
+  // An instruction titled with its section, such as D11.4's "By signing
+  // this document", opens that section's box.
+  if (field.type === "instruction" && field.label === field.section) {
+    return false
+  }
+
   return (
     field.type === "table" ||
     field.type === "checklist" ||
@@ -1026,6 +1032,7 @@ export function ToolForm({
                 accept={
                   field.pdfOnly ? "application/pdf" : "application/pdf,image/*"
                 }
+                readOnly={shut(field.key)}
                 invalid={Boolean(message)}
                 describedBy={message ? errorId : undefined}
                 onChange={control.onChange}
@@ -1456,32 +1463,43 @@ export function ToolForm({
     return (
       <TableBox title={heading}>
         <div className="grid gap-x-6 gap-y-5 p-4 @3xl:grid-cols-2">
-          {fields.map((field) => (
-            // A PDF preview opens, and a signature is given, on a locked
-            // record too.
-            <fieldset
-              key={field.key}
-              disabled={shut(field.key) && !actsWhenLocked.includes(field.type)}
-              data-final={shut(field.key)}
-              className={cn(
-                "flex min-w-0 flex-col gap-2 border-0 p-0",
-                wholeLine.includes(field.type) && "@3xl:col-span-2"
-              )}
-            >
-              <FieldLabel htmlFor={field.key} className="text-sm">
-                {field.label}
-                {field.required && <span aria-hidden> *</span>}
-              </FieldLabel>
-              {field.type === "signature" ? (
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  {input(field)}
-                  {signButton(field)}
-                </div>
-              ) : (
-                input(field)
-              )}
-            </fieldset>
-          ))}
+          {fields.map((field) =>
+            field.type === "instruction" ? (
+              <p
+                key={field.key}
+                className="text-sm text-muted-foreground @3xl:col-span-2"
+              >
+                {field.content}
+              </p>
+            ) : (
+              // A PDF preview opens, and a signature is given, on a locked
+              // record too.
+              <fieldset
+                key={field.key}
+                disabled={
+                  shut(field.key) && !actsWhenLocked.includes(field.type)
+                }
+                data-final={shut(field.key)}
+                className={cn(
+                  "flex min-w-0 flex-col gap-2 border-0 p-0",
+                  wholeLine.includes(field.type) && "@3xl:col-span-2"
+                )}
+              >
+                <FieldLabel htmlFor={field.key} className="text-sm">
+                  {field.label}
+                  {field.required && <span aria-hidden> *</span>}
+                </FieldLabel>
+                {field.type === "signature" ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {input(field)}
+                    {signButton(field)}
+                  </div>
+                ) : (
+                  input(field)
+                )}
+              </fieldset>
+            )
+          )}
         </div>
       </TableBox>
     )

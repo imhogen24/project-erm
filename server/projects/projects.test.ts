@@ -354,6 +354,8 @@ describe("getProjectOverview", () => {
     expect(result).toEqual({
       id: project,
       name: "Project A",
+      handoverDate: null,
+      warrantyStartDate: null,
       requestId: "T1-Project A",
       serviceTrack: "Tier_1",
       status: "active",

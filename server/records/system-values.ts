@@ -136,7 +136,9 @@ import { waybillValues } from "@/server/delivery/dispatch-waybill"
 import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
 import { inspectionValues } from "@/server/delivery/post-transit-inspection"
 import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
+import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { acceptanceValues } from "@/server/delivery/site-acceptance"
+import { certificateValues } from "@/server/delivery/handover-certificate"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
 import { authoringValues } from "@/server/documentation/technical-authoring"
@@ -583,6 +585,10 @@ async function workedOut(
 
     case SITE_ACCEPTANCE: {
       return await acceptanceValues(database, projectId, payload)
+    }
+
+    case HANDOVER_CERTIFICATE: {
+      return await certificateValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

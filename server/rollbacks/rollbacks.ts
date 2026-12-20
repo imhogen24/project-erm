@@ -7,7 +7,9 @@ import {
   workbookRollbacks,
   type RecordState,
 } from "@/db/schema"
-import { stateChange, writeAudit } from "@/server/audit/audit"
+import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
+import { VAULT_LOCK } from "@/lib/vault-lock"
+import { stateChange, writeAudit, type Transaction } from "@/server/audit/audit"
 import { assertHoldsRole } from "@/server/permissions/permissions"
 import { ProjectNotActiveError } from "@/server/projects/projects"
 import { UnknownToolError } from "@/server/records/validate"
@@ -209,6 +211,89 @@ export async function rollBackWorkbook(
       )
     }
 
+    await undoLockFacts(
+      transaction,
+      actor,
+      input.projectId,
+      changes.flatMap((change) =>
+        live.flatMap((record) =>
+          record.id === change.id && change.from === "locked"
+            ? [record.toolId]
+            : []
+        )
+      )
+    )
+
     return rollback!
   })
+}
+
+// What a lock wrote on the project no longer holds once the rollback
+// reopens or voids that record: D10.4's archive lock, and D11.4's handover
+// and warranty start.
+async function undoLockFacts(
+  transaction: Transaction,
+  actor: string,
+  projectId: string,
+  unlocked: readonly string[]
+): Promise<void> {
+  const archive = unlocked.includes(VAULT_LOCK)
+  const handover = unlocked.includes(HANDOVER_CERTIFICATE)
+
+  if (!archive && !handover) {
+    return
+  }
+
+  const [before] = await transaction
+    .select({
+      archiveLockedAt: projects.archiveLockedAt,
+      handoverDate: projects.handoverDate,
+      warrantyStartDate: projects.warrantyStartDate,
+    })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+
+  await transaction
+    .update(projects)
+    .set({
+      ...(archive && { archiveLockedAt: null }),
+      ...(handover && { handoverDate: null, warrantyStartDate: null }),
+    })
+    .where(eq(projects.id, projectId))
+
+  await writeAudit(
+    transaction,
+    {
+      recordId: null,
+      projectId,
+      actor,
+      action: "updated",
+      reason: "The rollback reopened what locked them",
+    },
+    [
+      ...(archive
+        ? [
+            {
+              field: "archiveLockedAt",
+              oldValue: before?.archiveLockedAt?.toISOString() ?? null,
+              newValue: null,
+            },
+          ]
+        : []),
+      ...(handover
+        ? [
+            {
+              field: "handoverDate",
+              oldValue: before?.handoverDate ?? null,
+              newValue: null,
+            },
+            {
+              field: "warrantyStartDate",
+              oldValue: before?.warrantyStartDate ?? null,
+              newValue: null,
+            },
+          ]
+        : []),
+    ]
+  )
 }

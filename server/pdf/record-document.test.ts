@@ -57,6 +57,93 @@ describe("laying out a record", () => {
     ])
   })
 
+  it("prints a section's heading once, on its first run, around its signatures", () => {
+    const signed = defineTool({
+      id: "TEST.SIGNED",
+      name: "Signed",
+      workbook: "wb02",
+      fields: [
+        { key: "a", label: "A", type: "text", section: "1.0 Answers" },
+        {
+          key: "aSign",
+          label: "A Sign",
+          type: "signature",
+          signedBy: ["PM"],
+          section: "1.0 Answers",
+        },
+        { key: "aDate", label: "Date", type: "date", section: "1.0 Answers" },
+        {
+          key: "bSign",
+          label: "B Sign",
+          type: "signature",
+          signedBy: ["PM"],
+          section: "2.0 Signatures",
+        },
+        {
+          key: "bDate",
+          label: "Date",
+          type: "date",
+          section: "2.0 Signatures",
+        },
+        {
+          key: "cSign",
+          label: "C Sign",
+          type: "signature",
+          signedBy: ["HE"],
+          section: "2.0 Signatures",
+        },
+        {
+          key: "cDate",
+          label: "Date",
+          type: "date",
+          section: "2.0 Signatures",
+        },
+      ],
+    })
+
+    expect(
+      sectionsOf(signed, {}).map((section) => [section.kind, section.title])
+    ).toEqual([
+      ["rows", "1.0 Answers"],
+      ["text", "A Sign"],
+      ["rows", ""],
+      ["text", "B Sign"],
+      ["rows", "2.0 Signatures"],
+      ["text", "C Sign"],
+      ["rows", ""],
+    ])
+  })
+
+  it("prints an instruction titled with its section as that section's heading", () => {
+    const declared = defineTool({
+      id: "TEST.DECLARED",
+      name: "Declared",
+      workbook: "wb02",
+      fields: [
+        {
+          key: "intro",
+          label: "2.0 Declaration",
+          type: "instruction",
+          content: "By signing this document",
+          section: "2.0 Declaration",
+        },
+        {
+          key: "term1",
+          label: "Term 1",
+          type: "longText",
+          section: "2.0 Declaration",
+        },
+      ],
+    })
+
+    expect(
+      sectionsOf(declared, {}).map((section) => [section.kind, section.title])
+    ).toEqual([
+      ["text", "2.0 Declaration"],
+      ["rows", ""],
+    ])
+  })
+
   it("shows an empty field as a dash and a missing signature as not signed", () => {
     const [metadata, , , , signature] = sectionsOf(tool, {})
 

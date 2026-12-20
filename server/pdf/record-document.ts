@@ -774,7 +774,7 @@ const groupTypes = new Set([
 
 // A run of fields of one section. One that `continues` its section after a
 // signature or a table in it, such as D11.3's Date after the Client Rep
-// Signature, prints no second heading.
+// Signature, prints no second heading, once an earlier run printed it.
 type Run = { title?: string; fields: Field[]; continues?: boolean }
 
 function groupSection(
@@ -842,21 +842,34 @@ export function sectionsOf(
       !(field.key === skip?.switch && values[field.key] !== true)
   )
 
+  // The sections whose heading has printed. A section that starts with a
+  // signature, such as D11.4's 3.0, takes its heading on its first run.
+  const headed = new Set<string>()
+
   for (const [at, field] of printed.entries()) {
     const last = parts.at(-1)
 
     if (groupTypes.has(field.type)) {
       parts.push(field)
+
+      // A table or an instruction titled with its section, such as D11.4's
+      // "By signing this document", prints that section's heading.
+      if (field.section !== undefined && field.label === field.section) {
+        headed.add(field.section)
+      }
     } else if (last && "fields" in last && last.title === field.section) {
       last.fields.push(field)
     } else {
-      parts.push({
-        title: field.section,
-        fields: [field],
-        continues:
-          field.section !== undefined &&
-          printed[at - 1]?.section === field.section,
-      })
+      const continues =
+        field.section !== undefined &&
+        headed.has(field.section) &&
+        printed[at - 1]?.section === field.section
+
+      if (field.section !== undefined) {
+        headed.add(field.section)
+      }
+
+      parts.push({ title: field.section, fields: [field], continues })
     }
   }
 

@@ -1950,6 +1950,51 @@ const acceptanceSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D11.3 locked by the client: D11.4 is open for the
+// LO.
+export const CERTIFICATE_OPEN_PROJECT = `${DEV_PROJECT}D11.4 Open (Tier 1)`
+
+const certificateOpen = tier1Stage(
+  CERTIFICATE_OPEN_PROJECT,
+  "active",
+  "2027-02-11T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D11.4 submitted by the LO: it waits on the client's
+// signature.
+export const CERTIFICATE_CLIENT_PROJECT = `${DEV_PROJECT}D11.4 Waiting on the client (Tier 1)`
+
+const certificateClient = tier1Stage(
+  CERTIFICATE_CLIENT_PROJECT,
+  "active",
+  "2027-02-12T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D11.4 signed by the client: it waits on the HE's
+// countersignature.
+export const CERTIFICATE_HE_PROJECT = `${DEV_PROJECT}D11.4 Waiting on the HE (Tier 1)`
+
+const certificateHe = tier1Stage(
+  CERTIFICATE_HE_PROJECT,
+  "active",
+  "2027-02-13T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2229,6 +2274,9 @@ export const projects: readonly SeedProject[] = [
   transitSubmitted,
   acceptanceOpen,
   acceptanceSubmitted,
+  certificateOpen,
+  certificateClient,
+  certificateHe,
   handoverOpen,
   handoverSubmitted,
   handedOver,

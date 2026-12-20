@@ -40,12 +40,33 @@ export function ProjectFilters({
   const pathname = usePathname()
   const [pending, startTransition] = useTransition()
   const [query, setQuery] = useState(filters.query)
+  // The search these controls last sent, and the address's last seen: a
+  // new search they didn't send, such as the menu's link back to all
+  // projects, replaces what is typed (as ListSearch does).
+  const [sent, setSent] = useState(filters.query)
+  const [seen, setSeen] = useState(filters.query)
+  // Counts those replacements, each dropping a search still waiting to go.
+  const [replaced, setReplaced] = useState(0)
   const pause = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  if (filters.query !== seen) {
+    setSeen(filters.query)
+
+    if (filters.query !== sent) {
+      setSent(filters.query)
+      setQuery(filters.query)
+      setReplaced(replaced + 1)
+    }
+  }
+
+  useEffect(() => clearTimeout(pause.current), [replaced])
 
   useEffect(() => () => clearTimeout(pause.current), [])
 
   const go = (next: Filters) => {
     const search = filtersQuery(next)
+
+    setSent(next.query.trim())
 
     startTransition(() => {
       router.replace(search ? `${pathname}?${search}` : pathname, {

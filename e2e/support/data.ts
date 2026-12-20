@@ -163,6 +163,7 @@ export async function addRecord(
     payload?: JsonObject
     submittedBy?: string
     submittedAt?: Date
+    lockedAt?: Date
     // The payment milestone cycle of a tool run once per milestone.
     cycle?: number
   } = {}

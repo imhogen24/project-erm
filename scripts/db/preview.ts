@@ -106,6 +106,8 @@ import {
   WAYBILL_SIGNED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
+  HANDED_OVER_PROJECT,
+  HANDED_OVER_EARLIER_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -987,7 +989,7 @@ export const previews: Preview[] = [
     screen: "D9 Master QA Database, as the QA (RDP-316)",
     loginAs: "QA",
     path: () => "/quality",
-    expect: `The sidebar's Work group has Quality under Your projects (on a phone, Quality in the top bar). It opens "Master QA database": Projects in QA lists every active project whose D8.6 is locked and whose D9.8 isn't, or was locked in the last 30 days, projects with an open NCR first. Each row has its Project ID linking to the project, its name over its client, the latest run of D9.2, D9.3 and D9.4 (Passed, Waived, Failed in red, or In progress, with the run number, "-" before Run 1), its NCRs as "open / total" with the open count in red, its D9.7 certificate (Not started, In progress, or Signed with the date) and the day D9.8 cleared delivery. ${RELEASE_OPEN_PROJECT} shows Failed on D9.3 and 1 open NCR, near the top; ${RELEASE_READY_PROJECT} shows Waived, Passed, Passed; ${QA_LOCKED_PROJECT} shows D9.2 In progress; ${DELIVERY_CLEARED_PROJECT} shows its certificate Signed and its clearance date.`,
+    expect: `The sidebar's Work group has Quality under Your projects (on a phone, in the top bar's Work menu). It opens "Master QA database": Projects in QA lists every active project whose D8.6 is locked and whose D9.8 isn't, or was locked in the last 30 days, projects with an open NCR first. Each row has its Project ID linking to the project, its name over its client, the latest run of D9.2, D9.3 and D9.4 (Passed, Waived, Failed in red, or In progress, with the run number, "-" before Run 1), its NCRs as "open / total" with the open count in red, its D9.7 certificate (Not started, In progress, or Signed with the date) and the day D9.8 cleared delivery. ${RELEASE_OPEN_PROJECT} shows Failed on D9.3 and 1 open NCR, near the top; ${RELEASE_READY_PROJECT} shows Waived, Passed, Passed; ${QA_LOCKED_PROJECT} shows D9.2 In progress; ${DELIVERY_CLEARED_PROJECT} shows its certificate Signed and its clearance date.`,
   },
   {
     screen: "D9 Master QA Database, as the PM (RDP-316)",
@@ -1042,6 +1044,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D10.5`,
     expect: `On ${LESSONS_SUBMITTED_PROJECT}, the PM submitted the log with three team members, two library parts both saved, one failure and 4.0 Yes. Team Members Present reads as the picked names, with no Choose. Sign Head of R&D Signature to lock it (its Date fills in, and D10.6 opens for CR), or Send back with a reason. The LE, AE, LD and QA read D10.5; the client does not see it.`,
+  },
+  {
+    screen: "D10 Master Archival Database, as CR (RDP-323)",
+    loginAs: "CR",
+    path: () => "/archive",
+    expect: `The sidebar's Work group has Archive under Quality (on a phone, the top bar's Work menu lists Your projects, Fabrication, Quality and Archive). It opens "Master archival database" with a search box: Projects in documentation lists every project whose D9.8 is locked, those still in documentation first (the longest there first), then those handed over (the latest first). Each row has its Project ID linking to the project's Workbook 10, its name over its client, its Current Step (the first Workbook 10 tool not locked, such as "D10.3 Final Technical Data Package Manifest", or "Handed over"), and the days D10.3 and D10.4 locked, D10.6 handed it over and its warranty ends ("-" until then). ${PACKAGE_OPEN_PROJECT} is on D10.3; ${HANDOVER_SUBMITTED_PROJECT} is on D10.6 with both dates; ${HANDED_OVER_PROJECT} then ${HANDED_OVER_EARLIER_PROJECT} are Handed over with their warranty end. Typing "handed" or a project ID narrows the list; a search with no match says "No projects match the search".`,
+  },
+  {
+    screen: "D10 Master Archival Database, as the PM (RDP-323)",
+    loginAs: "PM",
+    path: () => "/archive",
+    expect: `The same list, read only. Anyone else, such as the QA, has no Archive link and gets "Page not found" at /archive.`,
   },
   {
     screen: "D10.6 Delivery & Handover Notice, as CR (RDP-322)",
@@ -1181,7 +1195,7 @@ export const previews: Preview[] = [
     screen: "D8 Master Fabrication Database, as the WS (RDP-307)",
     loginAs: "WS",
     path: () => "/fabrication",
-    expect: `The sidebar's Work group has Fabrication under Your projects (on a phone, Fabrication in the top bar). It opens "Master fabrication database": Active shop floor builds lists every active project whose D7.7 is locked and D8.6 is not, oldest first, each with its Project ID linking to the project, its name over its client, and the Supervisor on its latest D8.1 (${WORK_ORDER_SUBMITTED_PROJECT} shows Daniel Amoako; one with no D8.1 shows "-"). QC inspections lists the same projects with their locked D8.5 count (${INSPECTIONS_PROJECT} shows 2). Machines and work cells lists Heavy Welding Bay 1 (In Use, ${INSPECTIONS_PROJECT}), CNC Plasma Table (In Use, ${WORK_ORDER_SUBMITTED_PROJECT}) and Press Brake 2 (Idle, None). Rename one and leave the box, or pick a status or project: each saves as you go. Setting Idle clears the project; setting In Use waits for a project, marked to pick. Add machine opens a dialog (Machine / Work Cell, Current Status, Assigned Project); a name already listed, in any case, is refused there. The bin asks "Remove Press Brake 2?" first. When a project's D8.6 locks, its machines go Idle and it leaves both lists.`,
+    expect: `The sidebar's Work group has Fabrication under Your projects (on a phone, in the top bar's Work menu). It opens "Master fabrication database": Active shop floor builds lists every active project whose D7.7 is locked and D8.6 is not, oldest first, each with its Project ID linking to the project, its name over its client, and the Supervisor on its latest D8.1 (${WORK_ORDER_SUBMITTED_PROJECT} shows Daniel Amoako; one with no D8.1 shows "-"). QC inspections lists the same projects with their locked D8.5 count (${INSPECTIONS_PROJECT} shows 2). Machines and work cells lists Heavy Welding Bay 1 (In Use, ${INSPECTIONS_PROJECT}), CNC Plasma Table (In Use, ${WORK_ORDER_SUBMITTED_PROJECT}) and Press Brake 2 (Idle, None). Rename one and leave the box, or pick a status or project: each saves as you go. Setting Idle clears the project; setting In Use waits for a project, marked to pick. Add machine opens a dialog (Machine / Work Cell, Current Status, Assigned Project); a name already listed, in any case, is refused there. The bin asks "Remove Press Brake 2?" first. When a project's D8.6 locks, its machines go Idle and it leaves both lists.`,
   },
   {
     screen: "D8 Master Fabrication Database, as the PM (RDP-307)",

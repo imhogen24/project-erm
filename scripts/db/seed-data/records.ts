@@ -282,6 +282,8 @@ import {
   WAYBILL_SIGNED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
+  HANDED_OVER_PROJECT,
+  HANDED_OVER_EARLIER_PROJECT,
   OVERDUE_LOGGED_PROJECT,
   OVERDUE_SUBMITTED_PROJECT,
   OVERDUE_HALTED_PROJECT,
@@ -3142,6 +3144,8 @@ const lateDesignProjects = [
   WAYBILL_SIGNED_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
+  HANDED_OVER_PROJECT,
+  HANDED_OVER_EARLIER_PROJECT,
 ]
 
 // The pictures a project's P4.1b options, P4.2a concepts and P4.2b
@@ -6239,8 +6243,9 @@ function dispatchWaybill(state: "driverSigned" | "locked"): SeedRecord {
 // package sent and the files vaulted, the contract value as D3.2 holds it
 // and the warranty from the target delivery date, with the balance as
 // submitting works it out: the contract's GHS 94,400.00 less the
-// GHS 81,184.00 D3.2 shows cleared. It waits on the LO.
-function handoverNotice(state: "submitted"): SeedRecord {
+// GHS 81,184.00 D3.2 shows cleared. It waits on the LO; locked, the LO and
+// then the PM signed, and the project is handed over.
+function handoverNotice(state: "submitted" | "locked"): SeedRecord {
   return {
     toolId: "D10.6",
     cycle: 1,
@@ -6269,6 +6274,16 @@ function handoverNotice(state: "submitted"): SeedRecord {
       actionRequired:
         "Issue Final Milestone Invoice and schedule Client Training Session",
       engineeringClosed: YES,
+      ...(state === "locked" && {
+        loSignature: {
+          signedBy: "role:LO",
+          signedAt: "2027-08-11T09:00:00.000Z",
+        },
+        pmSignature: {
+          signedBy: "role:PM",
+          signedAt: "2027-08-12T09:00:00.000Z",
+        },
+      }),
     },
   }
 }
@@ -6812,7 +6827,9 @@ function designLocked(name: string) {
     name === WAYBILL_SIGNED_PROJECT ||
     name === testProjectName("Tier_1", "D10.6") ||
     name === HANDOVER_OPEN_PROJECT ||
-    name === HANDOVER_SUBMITTED_PROJECT
+    name === HANDOVER_SUBMITTED_PROJECT ||
+    name === HANDED_OVER_PROJECT ||
+    name === HANDED_OVER_EARLIER_PROJECT
   ) {
     return designStages.length
   }
@@ -7732,6 +7749,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -7919,6 +7938,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8047,6 +8068,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8173,6 +8196,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8297,6 +8322,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8419,6 +8446,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8548,6 +8577,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8666,6 +8697,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8782,6 +8815,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -8896,6 +8931,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9008,6 +9045,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9118,6 +9157,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9235,6 +9276,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9341,6 +9384,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9444,6 +9489,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9570,6 +9617,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9687,6 +9736,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9783,6 +9834,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9886,6 +9939,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -9987,6 +10042,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? [
             {
@@ -10077,6 +10134,8 @@ function teamRecords(name: string): SeedRecord[] {
         WAYBILL_SIGNED_PROJECT,
         HANDOVER_OPEN_PROJECT,
         HANDOVER_SUBMITTED_PROJECT,
+        HANDED_OVER_PROJECT,
+        HANDED_OVER_EARLIER_PROJECT,
       ].includes(name)
         ? signedRfqs()
         : []),
@@ -10427,7 +10486,9 @@ function teamRecords(name: string): SeedRecord[] {
       name === WAYBILL_SIGNED_PROJECT ||
       name === testProjectName("Tier_1", "D10.6") ||
       name === HANDOVER_OPEN_PROJECT ||
-      name === HANDOVER_SUBMITTED_PROJECT
+      name === HANDOVER_SUBMITTED_PROJECT ||
+      name === HANDED_OVER_PROJECT ||
+      name === HANDED_OVER_EARLIER_PROJECT
         ? [
             comparison("locked"),
             purchaseOrder("locked"),
@@ -10468,7 +10529,9 @@ function teamRecords(name: string): SeedRecord[] {
             name === WAYBILL_SIGNED_PROJECT ||
             name === testProjectName("Tier_1", "D10.6") ||
             name === HANDOVER_OPEN_PROJECT ||
-            name === HANDOVER_SUBMITTED_PROJECT
+            name === HANDOVER_SUBMITTED_PROJECT ||
+            name === HANDED_OVER_PROJECT ||
+            name === HANDED_OVER_EARLIER_PROJECT
               ? [
                   visualRun(1, "locked", "Med"),
                   ncr("D9.2", "locked", USE_AS_IS),
@@ -10510,7 +10573,9 @@ function teamRecords(name: string): SeedRecord[] {
                   ...(name === WAYBILL_SIGNED_PROJECT ||
                   name === testProjectName("Tier_1", "D10.6") ||
                   name === HANDOVER_OPEN_PROJECT ||
-                  name === HANDOVER_SUBMITTED_PROJECT
+                  name === HANDOVER_SUBMITTED_PROJECT ||
+                  name === HANDED_OVER_PROJECT ||
+                  name === HANDED_OVER_EARLIER_PROJECT
                     ? [dispatchWaybill("driverSigned")]
                     : []),
                 ]
@@ -10584,7 +10649,9 @@ function teamRecords(name: string): SeedRecord[] {
             // for CR.
             ...(name === testProjectName("Tier_1", "D10.6") ||
             name === HANDOVER_OPEN_PROJECT ||
-            name === HANDOVER_SUBMITTED_PROJECT
+            name === HANDOVER_SUBMITTED_PROJECT ||
+            name === HANDED_OVER_PROJECT ||
+            name === HANDED_OVER_EARLIER_PROJECT
               ? [
                   release("locked"),
                   deliveryNotice("locked"),
@@ -10596,6 +10663,10 @@ function teamRecords(name: string): SeedRecord[] {
                   dispatchWaybill("locked"),
                   ...(name === HANDOVER_SUBMITTED_PROJECT
                     ? [handoverNotice("submitted")]
+                    : []),
+                  ...(name === HANDED_OVER_PROJECT ||
+                  name === HANDED_OVER_EARLIER_PROJECT
+                    ? [handoverNotice("locked")]
                     : []),
                 ]
               : []),
@@ -12314,6 +12385,8 @@ const recordsOf = new Map<string, SeedRecord[]>([
   [WAYBILL_SIGNED_PROJECT, tier1Records(WAYBILL_SIGNED_PROJECT)],
   [HANDOVER_OPEN_PROJECT, tier1Records(HANDOVER_OPEN_PROJECT)],
   [HANDOVER_SUBMITTED_PROJECT, tier1Records(HANDOVER_SUBMITTED_PROJECT)],
+  [HANDED_OVER_PROJECT, tier1Records(HANDED_OVER_PROJECT)],
+  [HANDED_OVER_EARLIER_PROJECT, tier1Records(HANDED_OVER_EARLIER_PROJECT)],
   [OVERDUE_LOGGED_PROJECT, tier1Records(OVERDUE_LOGGED_PROJECT)],
   [OVERDUE_SUBMITTED_PROJECT, tier1Records(OVERDUE_SUBMITTED_PROJECT)],
   [OVERDUE_HALTED_PROJECT, tier1Records(OVERDUE_HALTED_PROJECT)],

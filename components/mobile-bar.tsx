@@ -5,7 +5,8 @@ import Link from "next/link"
 import { CountBadge } from "@/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SignOutButton } from "@/components/sign-out-button"
-import { seesFabrication, seesQuality } from "@/lib/roles"
+import { WorkMenu, type WorkPage } from "@/components/work-menu"
+import { seesArchive, seesFabrication, seesQuality } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
 import { cn } from "@/lib/utils"
@@ -25,40 +26,24 @@ async function TeamWaiting() {
   )
 }
 
-// Fabrication, for the people whose company roles open the page (D8).
-async function FabricationLink() {
+// The company pages the person's company roles open (D8 Fabrication, D9
+// Quality, D10 Archive), in one Work menu; none, no menu.
+async function CompanyPages() {
   const session = await requireSession()
 
-  if (!(await seesFabrication(session.user.id))) {
-    return null
-  }
+  const [fabrication, quality, archive] = await Promise.all([
+    seesFabrication(session.user.id),
+    seesQuality(session.user.id),
+    seesArchive(session.user.id),
+  ])
 
-  return (
-    <Link
-      href="/fabrication"
-      className="text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10"
-    >
-      Fabrication
-    </Link>
-  )
-}
+  const pages = [
+    fabrication && { href: "/fabrication", label: "Fabrication" },
+    quality && { href: "/quality", label: "Quality" },
+    archive && { href: "/archive", label: "Archive" },
+  ].filter((page): page is WorkPage => Boolean(page))
 
-// Quality, for the people whose company roles open the page (D9).
-async function QualityLink() {
-  const session = await requireSession()
-
-  if (!(await seesQuality(session.user.id))) {
-    return null
-  }
-
-  return (
-    <Link
-      href="/quality"
-      className="text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:bg-primary/10"
-    >
-      Quality
-    </Link>
-  )
+  return pages.length === 0 ? null : <WorkMenu pages={pages} />
 }
 
 // The slim top bar for screens too narrow for the title bar or the sidebar.
@@ -87,8 +72,7 @@ export function MobileBar({
         />
       </Link>
       <div className="flex items-center gap-4">
-        <FabricationLink />
-        <QualityLink />
+        <CompanyPages />
         {canInvite && (
           <>
             <Link

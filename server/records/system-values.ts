@@ -129,9 +129,11 @@ import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { VAULT_LOCK } from "@/lib/vault-lock"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { OPERATOR_TRAINING } from "@/lib/operator-training"
 import { FINAL_BILLING } from "@/lib/final-billing"
 import { handoverValues } from "@/server/documentation/handover-notice"
 import { lessonsValues } from "@/server/documentation/lessons-learned"
+import { operatorTrainingValues } from "@/server/training/operator-training"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { waybillValues } from "@/server/delivery/dispatch-waybill"
 import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
@@ -575,6 +577,10 @@ async function workedOut(
 
     case HANDOVER_NOTICE: {
       return await handoverValues(database, projectId, { state, payload })
+    }
+
+    case OPERATOR_TRAINING: {
+      return await operatorTrainingValues(database, projectId, payload)
     }
 
     case FINAL_BILLING: {

@@ -98,14 +98,30 @@ function cellSchema(cell: Field | Column): z.ZodType {
         .number({ error: percentage })
         .min(0, { error: percentage })
         .max(100, { error: percentage })
-    case "date":
-      return "notFuture" in cell && cell.notFuture
-        ? z.iso
-            .date({ error: "Must be a date (YYYY-MM-DD)" })
-            .refine((value) => value <= new Date().toISOString().slice(0, 10), {
-              message: "The date can't be in the future",
-            })
-        : z.iso.date({ error: "Must be a date (YYYY-MM-DD)" })
+    case "date": {
+      let date = z.iso.date({ error: "Must be a date (YYYY-MM-DD)" })
+
+      if ("notFuture" in cell && cell.notFuture) {
+        date = date.refine(
+          (value) => value <= new Date().toISOString().slice(0, 10),
+          {
+            message: "The date can't be in the future",
+          }
+        )
+      }
+
+      if ("notPast" in cell && cell.notPast) {
+        date = date.refine(
+          (value) => value >= new Date().toISOString().slice(0, 10),
+          {
+            message: "The date can't be in the past",
+          }
+        )
+      }
+
+      return date
+    }
+
     case "time":
       return z.iso.time({ precision: -1, error: "Must be a time (HH:MM)" })
     case "email":

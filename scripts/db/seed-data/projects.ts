@@ -2024,6 +2024,34 @@ const billingSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// D10.6 and D11.5 both locked: Workbook 12 is open and D12.1 is ready for the LFE.
+export const TRAINING_OPEN_PROJECT = `${DEV_PROJECT}D12.1 Open (Tier 1)`
+
+const trainingOpen = tier1Stage(
+  TRAINING_OPEN_PROJECT,
+  "active",
+  "2027-02-17T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+// The same with D12.1 submitted by the LFE, waiting on the PM.
+export const TRAINING_SUBMITTED_PROJECT = `${DEV_PROJECT}D12.1 Waiting on the PM (Tier 1)`
+
+const trainingSubmitted = tier1Stage(
+  TRAINING_SUBMITTED_PROJECT,
+  "active",
+  "2027-02-18T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project whose machine left on D11.1 and is past its target with
 // nothing arrived: the delivery page shows it overdue.
 export const LATE_DELIVERY_PROJECT = `${DEV_PROJECT}D11 Overdue delivery (Tier 1)`
@@ -2339,6 +2367,8 @@ export const projects: readonly SeedProject[] = [
   certificateHe,
   billingOpen,
   billingSubmitted,
+  trainingOpen,
+  trainingSubmitted,
   lateDelivery,
   billed,
   handoverOpen,

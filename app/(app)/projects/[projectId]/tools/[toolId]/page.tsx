@@ -162,6 +162,8 @@ import { waybillStart } from "@/server/delivery/dispatch-waybill"
 import { packageStart } from "@/server/documentation/technical-data-package"
 import { authoringStart } from "@/server/documentation/technical-authoring"
 import { asBuiltStart } from "@/server/records/as-built-modification"
+import { OPERATOR_TRAINING } from "@/lib/operator-training"
+import { operatorTrainingStart } from "@/server/training/operator-training"
 import { finalContractStart } from "@/server/contract/final-contract"
 import { negotiationNotesStart } from "@/server/contract/negotiation-notes"
 import {
@@ -803,6 +805,14 @@ async function startOf(
     case HANDOVER_NOTICE: {
       // SAFETY: the start is built for this tool's own fields.
       return (await handoverStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case OPERATOR_TRAINING: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await operatorTrainingStart(
+        getDatabase(),
+        projectId
+      )) as FormValues
     }
 
     case DISPATCH_WAYBILL: {

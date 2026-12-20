@@ -296,6 +296,8 @@ import {
   CERTIFICATE_HE_PROJECT,
   BILLING_OPEN_PROJECT,
   BILLING_SUBMITTED_PROJECT,
+  TRAINING_OPEN_PROJECT,
+  TRAINING_SUBMITTED_PROJECT,
   LATE_DELIVERY_PROJECT,
   BILLED_PROJECT,
   HANDOVER_OPEN_PROJECT,
@@ -3173,6 +3175,8 @@ const lateDesignProjects = [
   CERTIFICATE_HE_PROJECT,
   BILLING_OPEN_PROJECT,
   BILLING_SUBMITTED_PROJECT,
+  TRAINING_OPEN_PROJECT,
+  TRAINING_SUBMITTED_PROJECT,
   LATE_DELIVERY_PROJECT,
   BILLED_PROJECT,
   HANDOVER_OPEN_PROJECT,
@@ -6480,6 +6484,58 @@ function lateWaybill(): SeedRecord {
   }
 }
 
+// D12.1 as the LFE submitted it: four modules, the client agreed, waiting on the PM.
+function operatorTraining(state: "submitted" | "locked"): SeedRecord {
+  return {
+    toolId: "D12.1",
+    cycle: 1,
+    state,
+    day: 220,
+    payload: {
+      leadTrainer: staffWith("LFE").name,
+      scheduledDate: "2027-08-20",
+      clientSiteLocation: "Kumasi Meat Market, Stall 14, Adum",
+      targetAudience: "Machine Operators & Floor Managers",
+      modules: [
+        {
+          moduleName: "Safety & Hazards",
+          keyTopics: "E-Stops, Pinch Points, PPE Requirements, Lockout/Tagout.",
+          estimatedDuration: "30 Mins",
+          preparationRequired: "Ensure machine is powered off",
+        },
+        {
+          moduleName: "Startup & Initialization",
+          keyTopics:
+            "Pre-start checks, Power-on sequence, Warm-up and safety interlock checks.",
+          estimatedDuration: "20 Mins",
+          preparationRequired: "None",
+        },
+        {
+          moduleName: "Standard Operation",
+          keyTopics:
+            "Loading, Normal run cycle, Monitoring, Unloading and shutdown procedure.",
+          estimatedDuration: "45 Mins",
+          preparationRequired: "Raw material available",
+        },
+        {
+          moduleName: "Basic Maintenance",
+          keyTopics:
+            "Daily cleaning, Lubrication points, Routine wear checks and reporting faults.",
+          estimatedDuration: "25 Mins",
+          preparationRequired: "Cleaning tools ready",
+        },
+      ],
+      clientAgreed: "Yes",
+      ...(state === "locked" && {
+        pmSignature: {
+          signedBy: "role:PM",
+          signedAt: "2027-08-19T09:00:00.000Z",
+        },
+      }),
+    },
+  }
+}
+
 // D10.6 as CR submitted it: the machine dispatched on D11.1's waybill, the
 // package sent and the files vaulted, the contract value as D3.2 holds it
 // and the warranty from the target delivery date, with the balance as
@@ -7077,6 +7133,9 @@ function designLocked(name: string) {
     name === BILLING_SUBMITTED_PROJECT ||
     name === LATE_DELIVERY_PROJECT ||
     name === BILLED_PROJECT ||
+    name === TRAINING_OPEN_PROJECT ||
+    name === TRAINING_SUBMITTED_PROJECT ||
+    name === testProjectName("Tier_1", "D12.1") ||
     name === testProjectName("Tier_1", "D10.6") ||
     name === testProjectName("Tier_1", "D11.2") ||
     name === testProjectName("Tier_1", "D11.3") ||
@@ -11154,6 +11213,9 @@ function teamRecords(name: string): SeedRecord[] {
       name === BILLING_SUBMITTED_PROJECT ||
       name === LATE_DELIVERY_PROJECT ||
       name === BILLED_PROJECT ||
+      name === TRAINING_OPEN_PROJECT ||
+      name === TRAINING_SUBMITTED_PROJECT ||
+      name === testProjectName("Tier_1", "D12.1") ||
       name === testProjectName("Tier_1", "D10.6") ||
       name === testProjectName("Tier_1", "D11.2") ||
       name === testProjectName("Tier_1", "D11.3") ||
@@ -11212,6 +11274,9 @@ function teamRecords(name: string): SeedRecord[] {
             name === BILLING_SUBMITTED_PROJECT ||
             name === LATE_DELIVERY_PROJECT ||
             name === BILLED_PROJECT ||
+            name === TRAINING_OPEN_PROJECT ||
+            name === TRAINING_SUBMITTED_PROJECT ||
+            name === testProjectName("Tier_1", "D12.1") ||
             name === testProjectName("Tier_1", "D10.6") ||
             name === testProjectName("Tier_1", "D11.2") ||
             name === testProjectName("Tier_1", "D11.3") ||
@@ -11412,7 +11477,10 @@ function teamRecords(name: string): SeedRecord[] {
               : []),
             // Every Workbook 11 tool locked: handed over and final billing
             // authorized.
-            ...(name === BILLED_PROJECT
+            ...(name === BILLED_PROJECT ||
+            name === TRAINING_OPEN_PROJECT ||
+            name === TRAINING_SUBMITTED_PROJECT ||
+            name === testProjectName("Tier_1", "D12.1")
               ? [
                   release("locked"),
                   deliveryNotice("locked"),
@@ -11421,6 +11489,22 @@ function teamRecords(name: string): SeedRecord[] {
                   siteAcceptance("locked"),
                   handoverCertificate("locked"),
                   finalBilling("locked"),
+                ]
+              : []),
+            // D10.6 and D11.5 locked: Workbook 12 is open for D12.1.
+            ...(name === TRAINING_OPEN_PROJECT ||
+            name === TRAINING_SUBMITTED_PROJECT ||
+            name === testProjectName("Tier_1", "D12.1")
+              ? [
+                  asBuiltModification("locked"),
+                  technicalAuthoring("locked"),
+                  technicalDataPackage("locked"),
+                  vaultLock("locked"),
+                  lessonsLearned("locked"),
+                  handoverNotice("locked"),
+                  ...(name === TRAINING_SUBMITTED_PROJECT
+                    ? [operatorTraining("submitted")]
+                    : []),
                 ]
               : []),
             // D11.4 locked by the HE, so D11.5 opened for the FO.

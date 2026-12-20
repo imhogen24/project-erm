@@ -94,6 +94,8 @@ import {
   DELIVERY_SUBMITTED_PROJECT,
   DELIVERY_CLEARED_PROJECT,
   AS_BUILT_SUBMITTED_PROJECT,
+  TRAINING_OPEN_PROJECT,
+  TRAINING_SUBMITTED_PROJECT,
   AUTHORING_OPEN_PROJECT,
   AUTHORING_SUBMITTED_PROJECT,
   PACKAGE_OPEN_PROJECT,
@@ -1160,6 +1162,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D11.5`,
     expect: `On ${BILLING_SUBMITTED_PROJECT}, the FO submitted it with an outstanding balance of GHS 13,216.00 and Net 15 Days. Sign Head of Operations Signature: it locks, Date fills in, the FO is told to raise the final invoice with the balance and terms, and the PM that final billing is authorized. Send back with a comment instead returns it to the FO. The PM, LO and IT/Admin read it.`,
+  },
+  {
+    screen: "D12.1 Operator Training Syllabus & Schedule, as the LFE (RDP-330)",
+    loginAs: "LFE",
+    path: (id) => `/projects/${id}/tools/D12.1`,
+    expect: `On ${TRAINING_OPEN_PROJECT}, D10.6 and D11.5 are locked so D12.1 opens. Lead Trainer starts on the project's LFE, Client Site Location starts on D11.1's delivery address, and the four training modules are pre-filled. Submit is refused while the client has not agreed to the syllabus.`,
+  },
+  {
+    screen: "D12.1 Operator Training Syllabus & Schedule, as the PM (RDP-330)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D12.1`,
+    expect: `On ${TRAINING_SUBMITTED_PROJECT}, the LFE submitted the syllabus with the client agreed. The PM can sign to lock it or send it back with a comment.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

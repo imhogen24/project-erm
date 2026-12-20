@@ -110,6 +110,8 @@ const plain = z.object({
   // A system-filled field that is a warning whenever it holds a value, shown
   // in red, such as D7.2's budget overrun. Only shown.
   warns: z.literal(true).optional(),
+  // A date that must not be after today.
+  notFuture: z.literal(true).optional(),
 })
 
 // Records who signed and when. It is written only by signing, never in the
@@ -849,6 +851,19 @@ const column = z.discriminatedUnion("type", [
     // preview that opens large, and as a thumbnail in the PDF, such as
     // D6.5.2a's component pictures.
     picture: z.literal(true).optional(),
+    // A text column that offers another tool's rows as picks (type or pick),
+    // such as D10.1's component from D6.5.2. The options are suggestions;
+    // the person may type their own. Submitting does not require a pick.
+    optionsFrom: z
+      .strictObject({
+        tool: z.string().min(1),
+        field: fieldKey,
+        column: fieldKey,
+      })
+      .optional(),
+    // Suggestions shown for a text column (type or pick). Set by the app
+    // from `optionsFrom`; never written in a definition.
+    suggestions: z.array(z.string().min(1)).optional(),
   }),
   // A signature in each row, given with Sign in the row (signRow in
   // server/records/records.ts). Either the person the row picks in
@@ -1754,16 +1769,23 @@ const table = z
       if (started && started.take !== "firstName" && "picked" in started.take) {
         const source = value.columns.find((each) => each.key === started.column)
 
-        if (
-          source?.type !== "select" ||
-          !Array.isArray(source.optionsFrom) ||
-          source.multiple
-        ) {
+        const selectSource =
+          source?.type === "select" &&
+          Array.isArray(source.optionsFrom) &&
+          !source.multiple
+
+        const textSource =
+          source?.type === "text" &&
+          "optionsFrom" in source &&
+          source.optionsFrom !== undefined &&
+          !Array.isArray(source.optionsFrom)
+
+        if (!selectSource && !textSource) {
           context.addIssue({
             code: "custom",
             path: ["columns", index, "startsFrom"],
             message:
-              "A picked start reads a select column of one pick from other tools' rows",
+              "A picked start reads a select or text column of one pick from another tool's rows",
           })
         }
       }
@@ -1793,6 +1815,20 @@ const table = z
               "A mapped start reads a select column of the table and gives this column's own options",
           })
         }
+      }
+
+      if (
+        "optionsFrom" in entry &&
+        entry.optionsFrom !== undefined &&
+        entry.type !== "select" &&
+        entry.type !== "text"
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "optionsFrom"],
+          message:
+            "Only a select or text column takes options from another tool",
+        })
       }
 
       if (entry.computed && "statusOf" in entry.computed) {

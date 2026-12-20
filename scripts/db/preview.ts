@@ -93,6 +93,7 @@ import {
   RELEASE_LE_SIGNED_PROJECT,
   DELIVERY_SUBMITTED_PROJECT,
   DELIVERY_CLEARED_PROJECT,
+  AS_BUILT_SUBMITTED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -993,6 +994,18 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D9.8`,
     expect: `On ${DELIVERY_SUBMITTED_PROJECT}, the notice is Submitted by the QA and waits for you: sign Project Manager Signature to lock it (its Date fills in and the QA is told delivery is authorised), or send it back. The Client, LE, HE, IO, WS, T and CR read D9.8.`,
+  },
+  {
+    screen: "D10.1 As-Built Modification Record, as the AE (RDP-317)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/D10.1`,
+    expect: `On ${DELIVERY_CLEARED_PROJECT}, D9.8 is locked so D10.1 opens with Executing CAD Engineer starting on the project's AE. 2.0 lets you add a row, pick an Affected Component / Assembly from D6.5.2's parts or type your own, and fills Original D6.10 Specification from that part's Material Spec (you can change it). The log may be left empty when nothing changed. Submit is refused while any 3.0 answer is No. With all three 3.0 answers Yes, Submit sends the record to the LE for approval.`,
+  },
+  {
+    screen: "D10.1 As-Built Modification Record, as the LE (RDP-317)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D10.1`,
+    expect: `On ${AS_BUILT_SUBMITTED_PROJECT}, the AE submitted D10.1 with two modification rows (one picked from D6.5.2) and all 3.0 answers Yes. Read it without editing and sign Lead Engineer Signature to lock it and open D10.2, or Send back with a reason. The Client, PM, LD, HE, QA and CR read D10.1; everyone else does not see it.`,
   },
   {
     screen: "D9.7 Final QA Release Certificate, as the QA (RDP-314)",

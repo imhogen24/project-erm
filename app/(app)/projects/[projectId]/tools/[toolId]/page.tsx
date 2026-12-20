@@ -142,6 +142,8 @@ import {
 } from "@/server/contract/signature-contract"
 import { QA_CHECKLIST } from "@/lib/qa-checklist"
 import { qaChecklistStart } from "@/server/testing/qa-checklist"
+import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
+import { asBuiltStart } from "@/server/records/as-built-modification"
 import { finalContractStart } from "@/server/contract/final-contract"
 import { negotiationNotesStart } from "@/server/contract/negotiation-notes"
 import {
@@ -752,6 +754,13 @@ async function startOf(
         projectId,
         writer.name
       )
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
+    }
+
+    case AS_BUILT_MODIFICATION: {
+      const start = await asBuiltStart(getDatabase(), projectId)
 
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
@@ -1517,11 +1526,26 @@ export default async function Page({
         return field.type === "table" && columns
           ? {
               ...field,
-              columns: field.columns.map((column) =>
-                column.type === "select" && columns.has(column.key)
-                  ? { ...column, options: columns.get(column.key)! }
-                  : column
-              ),
+              columns: field.columns.map((column) => {
+                if (!columns.has(column.key)) {
+                  return column
+                }
+
+                if (column.type === "select") {
+                  return { ...column, options: columns.get(column.key)! }
+                }
+
+                if (column.type === "text") {
+                  // SAFETY: the column is a text column and we only add
+                  // suggestions (an optional string[]), preserving its shape.
+                  return {
+                    ...column,
+                    suggestions: columns.get(column.key)!,
+                  } as typeof column
+                }
+
+                return column
+              }),
             }
           : field
       }),

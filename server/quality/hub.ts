@@ -208,5 +208,9 @@ export async function projectsInQa(
         Number(other.openNcrs > 0) - Number(one.openNcrs > 0) ||
         one.from.getTime() - other.from.getTime()
     )
-    .map(({ from: _from, ...project }) => project)
+    .map(({ from: _from, ...project }) => {
+      void _from
+
+      return project
+    })
 }

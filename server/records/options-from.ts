@@ -379,19 +379,44 @@ export async function pickedMapsOf(
 
       const source = table.columns.find((each) => each.key === started.column)
 
-      if (source?.type !== "select" || !Array.isArray(source.optionsFrom)) {
+      let map: Record<string, string | number> = {}
+
+      if (source?.type === "select" && Array.isArray(source.optionsFrom)) {
+        const found = await describedRows(
+          database,
+          projectId,
+          source.optionsFrom
+        )
+
+        map = Object.fromEntries(
+          found.flatMap((each) => {
+            const value = pickedValue(each.row, take.picked)
+
+            return value === "" ? [] : [[each.option, value] as const]
+          })
+        )
+      } else if (
+        source?.type === "text" &&
+        "optionsFrom" in source &&
+        source.optionsFrom &&
+        !Array.isArray(source.optionsFrom)
+      ) {
+        const from = source.optionsFrom
+        const payload = await lockedPayload(database, projectId, from.tool)
+
+        const sourceRows = rows.parse(payload[from.field])
+
+        map = Object.fromEntries(
+          sourceRows.flatMap((row) => {
+            const key = text.parse(row[from.column]).trim()
+            const value = pickedValue(row, take.picked)
+
+            return key === "" || value === "" ? [] : [[key, value] as const]
+          })
+        )
+      } else {
         continue
       }
-
-      const found = await describedRows(database, projectId, source.optionsFrom)
-
-      const map = Object.fromEntries(
-        found.flatMap((each) => {
-          const value = pickedValue(each.row, take.picked)
-
-          return value === "" ? [] : [[each.option, value] as const]
-        })
-      )
 
       const columns = result.get(table.key) ?? new Map()
 
@@ -434,6 +459,26 @@ export async function liveColumnOptionsOf(
         columns.set(column.key, options)
         result.set(table.key, columns)
       }
+
+      // A text column with optionsFrom offers suggestions (type or pick).
+      if (
+        column.type === "text" &&
+        "optionsFrom" in column &&
+        column.optionsFrom &&
+        !Array.isArray(column.optionsFrom)
+      ) {
+        const options = await namedRows(
+          database,
+          projectId,
+          column.optionsFrom,
+          payload
+        )
+
+        const columns = result.get(table.key) ?? new Map<string, string[]>()
+
+        columns.set(column.key, options)
+        result.set(table.key, columns)
+      }
     }
   }
 
@@ -461,6 +506,12 @@ async function unmetInTables(
 
     for (const [column, options] of live.get(table.key) ?? []) {
       const cell = table.columns.find((each) => each.key === column)
+
+      // A text column with optionsFrom is "type or pick" - custom values
+      // are allowed, so there is nothing to refuse.
+      if (cell?.type === "text") {
+        continue
+      }
 
       const described =
         cell?.type === "select" && Array.isArray(cell.optionsFrom)

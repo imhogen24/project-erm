@@ -393,17 +393,37 @@ export function FieldControl({
     case "text":
     case "number":
     case "email":
-    case "fileLink":
+    case "fileLink": {
+      // SAFETY: suggestions is an optional string[] set on text columns by the
+      // page when another tool's rows supply type-or-pick options.
+      const suggestions =
+        "suggestions" in cell
+          ? (cell as { suggestions?: string[] }).suggestions
+          : undefined
+
+      const listId = suggestions?.length ? `${id}-list` : undefined
+
       return (
-        <Input
-          {...shared}
-          type={inputType[cell.type]}
-          placeholder={cell.type === "fileLink" ? "https://" : placeholder}
-          value={text}
-          onChange={(event) => onChange(event.target.value)}
-          className={`${controlClass} ${inputClassName}`}
-        />
+        <>
+          <Input
+            {...shared}
+            type={inputType[cell.type]}
+            list={listId}
+            placeholder={cell.type === "fileLink" ? "https://" : placeholder}
+            value={text}
+            onChange={(event) => onChange(event.target.value)}
+            className={`${controlClass} ${inputClassName}`}
+          />
+          {listId && suggestions && (
+            <datalist id={listId}>
+              {suggestions.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
+          )}
+        </>
       )
+    }
   }
 }
 

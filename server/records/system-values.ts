@@ -125,6 +125,8 @@ import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releaseValues } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { deliveryValues } from "@/server/quality/delivery"
+import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
+import { asBuiltValues } from "@/server/records/as-built-modification"
 import { ncrValues, raisedNcrNumbers } from "@/server/quality/ncrs"
 import { visualInspectionValues } from "@/server/quality/visual-inspection"
 import { JOB_PROCESS } from "@/lib/job-process"
@@ -529,6 +531,10 @@ async function workedOut(
 
     case DELIVERY_AUTHORIZATION: {
       return await deliveryValues(database, projectId, payload)
+    }
+
+    case AS_BUILT_MODIFICATION: {
+      return await asBuiltValues(payload)
     }
 
     case RELEASE_CERTIFICATE: {

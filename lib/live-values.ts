@@ -1,5 +1,6 @@
 import type { JsonObject } from "@/db/schema"
 import { BANK_STATEMENT_LOG, bankLogCells } from "@/lib/bank-statement-log"
+import { HANDOVER_NOTICE, handoverCells } from "@/lib/handover-notice"
 import { COST_ESTIMATION, costCells } from "@/lib/cost-estimation"
 import { DRAFT_INVOICE, invoiceCells } from "@/lib/draft-invoice"
 import { T3_QUOTE, quoteCells } from "@/lib/project-brief"
@@ -11,7 +12,8 @@ export function hasLiveValues(toolId: string) {
     toolId === T3_QUOTE ||
     toolId === DRAFT_INVOICE ||
     toolId === PURCHASE_ORDER ||
-    toolId === BANK_STATEMENT_LOG
+    toolId === BANK_STATEMENT_LOG ||
+    toolId === HANDOVER_NOTICE
   )
 }
 
@@ -37,6 +39,10 @@ export function liveValues(
 
     case BANK_STATEMENT_LOG: {
       return bankLogCells(values)
+    }
+
+    case HANDOVER_NOTICE: {
+      return handoverCells(values)
     }
 
     case PURCHASE_ORDER: {

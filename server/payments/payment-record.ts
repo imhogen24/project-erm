@@ -1,47 +1,31 @@
-import { and, asc, desc, eq, isNotNull, ne } from "drizzle-orm"
+import { and, asc, eq, isNotNull } from "drizzle-orm"
 import { z } from "zod"
 
 import { projects, toolRecords, type JsonObject } from "@/db/schema"
-import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { ghs } from "@/lib/cost-estimation"
 import { PAYMENT_TERMS } from "@/lib/payment-terms"
 import {
   DEFAULT_WINDOW,
   paymentStatuses,
   shownDate,
-  type MilestoneDates,
 } from "@/lib/payment-record"
-import { RECONCILED_PAYMENT, YES } from "@/lib/reconciled-payment"
-import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import type { Transaction } from "@/server/audit/audit"
 import { contractValueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
 import { dateExecutedOf } from "@/server/contract/executed-contract"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"
-import { cycleRecord } from "@/server/payments/approved-invoice"
+import {
+  advancePaid,
+  clearedOf,
+  cyclesBySn,
+  milestonesPaid,
+  schedule,
+} from "@/server/payments/payment-totals"
 import { paymentWindowDays } from "@/server/payments/transmitted-invoice"
-import { snOf } from "@/server/records/options-from"
 
 type Reader = Pick<Transaction, "select">
 
 const text = z.string().optional().catch(undefined)
-
-const amount = z.number().optional().catch(undefined)
-
-const schedule = z
-  .object({
-    paymentSchedule: z
-      .array(
-        z
-          .object({
-            milestone: z.string().catch(""),
-            amountDue: z.number().nullable().optional().catch(undefined),
-          })
-          .catch({ milestone: "" })
-      )
-      .catch([]),
-  })
-  .catch({ paymentSchedule: [] })
 
 const stored = z
   .object({
@@ -58,88 +42,6 @@ const stored = z
 // The day in Ghana, which keeps UTC, as YYYY-MM-DD.
 function dayOf(at: Date) {
   return at.toISOString().slice(0, 10)
-}
-
-// What one milestone cleared and when: the day and amount, once known.
-type Paid = MilestoneDates & { amount?: number }
-
-// The advance, row 2.1: invoiced on D2.12's Date Issued, cleared on D2.14's
-// Date Payment Cleared, each once its record is locked.
-async function advancePaid(database: Reader, projectId: string): Promise<Paid> {
-  const [executed, initiation] = await Promise.all([
-    lockedPayload(database, projectId, "D2.12"),
-    lockedPayload(database, projectId, "D2.14"),
-  ])
-
-  return {
-    invoiced: text.parse(executed.invoiceDate),
-    cleared: text.parse(initiation.paymentDate),
-  }
-}
-
-// A milestone billed in a payment cycle: invoiced on the day its D3.6 was
-// sent, and cleared on its D3.8's Date Cleared in Bank, for the Actual
-// Amount Cleared, once that is approved with the funds fully accounted for.
-async function cyclePaid(
-  database: Reader,
-  projectId: string,
-  cycle: number
-): Promise<Paid> {
-  const [sent, [reconciled]] = await Promise.all([
-    cycleRecord(database, projectId, TRANSMITTED_INVOICE, cycle),
-    database
-      .select({ state: toolRecords.state, payload: toolRecords.payload })
-      .from(toolRecords)
-      .where(
-        and(
-          eq(toolRecords.projectId, projectId),
-          eq(toolRecords.toolId, RECONCILED_PAYMENT),
-          eq(toolRecords.cycle, cycle),
-          ne(toolRecords.state, "void")
-        )
-      )
-      .orderBy(desc(toolRecords.createdAt))
-      .limit(1),
-  ])
-
-  const paid =
-    reconciled?.state === "locked" && reconciled.payload.fundsAccounted === YES
-
-  return {
-    invoiced:
-      sent?.state === "locked" ? text.parse(sent.payload.dateSent) : undefined,
-    ...(paid && {
-      cleared: text.parse(reconciled.payload.dateCleared),
-      amount: amount.parse(reconciled.payload.actualCleared),
-    }),
-  }
-}
-
-// Which payment cycle bills each of D3.1's milestones, by its SN: the
-// milestone each cycle's D3.3 picked.
-async function cyclesBySn(
-  database: Reader,
-  projectId: string
-): Promise<Map<string, number>> {
-  const triggers = await database
-    .select({ cycle: toolRecords.cycle, payload: toolRecords.payload })
-    .from(toolRecords)
-    .where(
-      and(
-        eq(toolRecords.projectId, projectId),
-        eq(toolRecords.toolId, BILLING_TRIGGER),
-        ne(toolRecords.state, "void")
-      )
-    )
-    .orderBy(asc(toolRecords.cycle))
-
-  return new Map(
-    triggers.flatMap((trigger) => {
-      const sn = snOf(text.parse(trigger.payload.milestone) ?? "")
-
-      return sn ? [[sn, trigger.cycle]] : []
-    })
-  )
 }
 
 // The day D3.2 opened: the day D3.1 was first locked.
@@ -202,24 +104,18 @@ export async function paymentRecordValues(
 
   const milestones = schedule.parse(terms).paymentSchedule
 
+  const paid = await milestonesPaid(
+    database,
+    projectId,
+    milestones.length,
+    advance,
+    cycles
+  )
+
   const saved = new Map(
     stored
       .parse(record?.payload ?? {})
       .paymentSchedule.flatMap((row) => (row.sn ? [[row.sn, row]] : []))
-  )
-
-  const paid = await Promise.all(
-    milestones.map((_, index) => {
-      if (index === 0) {
-        return advance
-      }
-
-      const cycle = cycles.get(`2.${index + 1}`)
-
-      return cycle === undefined
-        ? ({} satisfies Paid)
-        : cyclePaid(database, projectId, cycle)
-    })
   )
 
   const statuses = paymentStatuses(paid, window ?? DEFAULT_WINDOW, today)
@@ -245,11 +141,7 @@ export async function paymentRecordValues(
     }
   })
 
-  const cleared = milestones.reduce((sum, milestone, index) => {
-    const row = paid[index]
-
-    return row?.cleared ? sum + (row.amount ?? milestone.amountDue ?? 0) : sum
-  }, 0)
+  const cleared = clearedOf(milestones, paid)
 
   return {
     ...names,

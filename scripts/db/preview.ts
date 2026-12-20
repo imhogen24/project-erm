@@ -1,7 +1,7 @@
 import type { Role } from "@/db/schema"
 import { DEV_LOCKED, DEV_UNLOCKED } from "@/server/workflow/dev-unlocked"
 
-import { loginFor, staffWith } from "./seed-data/people"
+import { emailOf, loginFor, staffWith } from "./seed-data/people"
 import {
   ACCEPTED_AS_IS_PROJECT,
   CURRENT_TOOL,
@@ -104,6 +104,8 @@ import {
   LESSONS_SUBMITTED_PROJECT,
   WAYBILL_OPEN_PROJECT,
   WAYBILL_SIGNED_PROJECT,
+  HANDOVER_OPEN_PROJECT,
+  HANDOVER_SUBMITTED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -1040,6 +1042,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D10.5`,
     expect: `On ${LESSONS_SUBMITTED_PROJECT}, the PM submitted the log with three team members, two library parts both saved, one failure and 4.0 Yes. Team Members Present reads as the picked names, with no Choose. Sign Head of R&D Signature to lock it (its Date fills in, and D10.6 opens for CR), or Send back with a reason. The LE, AE, LD and QA read D10.5; the client does not see it.`,
+  },
+  {
+    screen: "D10.6 Delivery & Handover Notice, as CR (RDP-322)",
+    loginAs: "CR",
+    path: (id) => `/projects/${id}/tools/D10.6`,
+    expect: `On ${HANDOVER_OPEN_PROJECT}, D10.5 and D11.1 are locked so D10.6 opens. Project Manager starts on the project's PM (${staffWith("PM").name}), Project / Client Name and Receiving Department (Client Relations / Finance) are filled in, and Final Contract Value starts on D3.2's Total Project Value. Outstanding Balance changes as the value is typed: the value less what D3.2 says has cleared. 2.0 starts on the sheet's three checks, each reworded freely: row 1's Reference shows D11.1's waybill, row 2 takes a typed reference, row 3 picks Verified or Not verified. Add row adds a typed check. Submit is refused while a check isn't Yes, row 3 isn't Verified, 4.0 is No, or the Warranty Expiration Date is before its start. On a project whose D11.1 isn't locked, row 1's Yes is refused.`,
+  },
+  {
+    screen: "D10.6 Delivery & Handover Notice, as the LO then the PM (RDP-322)",
+    loginAs: "LO",
+    path: (id) => `/projects/${id}/tools/D10.6`,
+    expect: `On ${HANDOVER_SUBMITTED_PROJECT}, CR submitted the notice with every check Yes, the vault Verified and an Outstanding Balance worked out from D3.2. As the LO, Sign Logistics Officer Signature (or Send back); then the PM (${emailOf(staffWith("PM").handle)}) is told to approve and signs Head of Operations Signature, which locks it: Date fills in, the client is told the documentation handover is complete, and the FO gets the contract value, balance and action required. The client (${client.email}), LE, HE and QA read D10.6.`,
   },
   {
     screen: "D11.1 Dispatch Schedule & Transport Waybill, as the LO (RDP-324)",

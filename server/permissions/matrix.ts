@@ -534,6 +534,17 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RW",
   },
+  // The LO and the PM each sign, the PM's signature (the sheet's Head of
+  // Operations) approving it.
+  "D10.6": {
+    Client: "RO",
+    PM: "RA",
+    LE: "RO",
+    HE: "RO",
+    QA: "RO",
+    LO: "RA",
+    CR: "RW",
+  },
   "D11.1": {
     Client: "RO",
     PM: "RO",

@@ -128,6 +128,8 @@ import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
 import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { VAULT_LOCK } from "@/lib/vault-lock"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
+import { HANDOVER_NOTICE } from "@/lib/handover-notice"
+import { handoverValues } from "@/server/documentation/handover-notice"
 import { lessonsValues } from "@/server/documentation/lessons-learned"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { waybillValues } from "@/server/delivery/dispatch-waybill"
@@ -561,6 +563,10 @@ async function workedOut(
 
     case LESSONS_LEARNED: {
       return await lessonsValues(database, projectId, payload)
+    }
+
+    case HANDOVER_NOTICE: {
+      return await handoverValues(database, projectId, { state, payload })
     }
 
     case DISPATCH_WAYBILL: {

@@ -309,70 +309,81 @@ describe("the projects", () => {
 })
 
 describe("the records", () => {
-  it("are each valid for their tool, as a draft or as the OM submitted it", () => {
-    for (const [name, records] of projectRecords) {
-      for (const record of records) {
-        // Approved is written by the system when the PM approves, so the OM
-        // submitted Reviewed in its place.
-        const submitted = JSON.parse(
-          JSON.stringify(record.payload).replaceAll('"Approved"', '"Reviewed"')
-        )
-
-        // What the system writes, such as D1.4's delivery status, the times
-        // D1.5 sent or the meeting D1.6 copied from D1.5, is never typed, so
-        // it is not checked as typed.
-        for (const field of tools.getTool(record.toolId)?.fields ?? []) {
-          // A review's own answer Approved, such as D2.3's status, is typed.
-          if (field.type === "select" && field.options.includes("Approved")) {
-            submitted[field.key] = record.payload[field.key]
-          }
-
-          // So is a review row's, such as P2.1's Decision: the table is
-          // checked as written.
-          if (
-            field.type === "table" &&
-            field.columns.some(
-              (column) =>
-                column.type === "select" && column.options.includes("Approved")
+  // Every seeded record is checked, which takes longer as the seed grows.
+  it(
+    "are each valid for their tool, as a draft or as the OM submitted it",
+    {
+      timeout: 120_000,
+    },
+    () => {
+      for (const [name, records] of projectRecords) {
+        for (const record of records) {
+          // Approved is written by the system when the PM approves, so the OM
+          // submitted Reviewed in its place.
+          const submitted = JSON.parse(
+            JSON.stringify(record.payload).replaceAll(
+              '"Approved"',
+              '"Reviewed"'
             )
-          ) {
-            submitted[field.key] = structuredClone(record.payload[field.key])
-          }
+          )
 
-          if (
-            field.systemFilled ||
-            field.inherited ||
-            // Written by signing, never typed.
-            field.type === "signature" ||
-            (field.type === "table" && field.readOnly)
-          ) {
-            delete submitted[field.key]
-          }
+          // What the system writes, such as D1.4's delivery status, the times
+          // D1.5 sent or the meeting D1.6 copied from D1.5, is never typed, so
+          // it is not checked as typed.
+          for (const field of tools.getTool(record.toolId)?.fields ?? []) {
+            // A review's own answer Approved, such as D2.3's status, is typed.
+            if (field.type === "select" && field.options.includes("Approved")) {
+              submitted[field.key] = record.payload[field.key]
+            }
 
-          // A row's worked-out total, such as D1.14's, is the system's too,
-          // and a row's signature, such as D8.3's technicians', is written
-          // by signing.
-          if (field.type === "table" && Array.isArray(submitted[field.key])) {
-            for (const column of field.columns) {
-              if (column.systemFilled || column.type === "signature") {
-                for (const row of submitted[field.key]) {
-                  delete row[column.key]
+            // So is a review row's, such as P2.1's Decision: the table is
+            // checked as written.
+            if (
+              field.type === "table" &&
+              field.columns.some(
+                (column) =>
+                  column.type === "select" &&
+                  column.options.includes("Approved")
+              )
+            ) {
+              submitted[field.key] = structuredClone(record.payload[field.key])
+            }
+
+            if (
+              field.systemFilled ||
+              field.inherited ||
+              // Written by signing, never typed.
+              field.type === "signature" ||
+              (field.type === "table" && field.readOnly)
+            ) {
+              delete submitted[field.key]
+            }
+
+            // A row's worked-out total, such as D1.14's, is the system's too,
+            // and a row's signature, such as D8.3's technicians', is written
+            // by signing.
+            if (field.type === "table" && Array.isArray(submitted[field.key])) {
+              for (const column of field.columns) {
+                if (column.systemFilled || column.type === "signature") {
+                  for (const row of submitted[field.key]) {
+                    delete row[column.key]
+                  }
                 }
               }
             }
           }
+
+          const result = validateRecord(record.toolId, submitted, {
+            forSubmit: record.state !== "draft",
+          })
+
+          expect({ name, toolId: record.toolId, ...result }).toMatchObject({
+            ok: true,
+          })
         }
-
-        const result = validateRecord(record.toolId, submitted, {
-          forSubmit: record.state !== "draft",
-        })
-
-        expect({ name, toolId: record.toolId, ...result }).toMatchObject({
-          ok: true,
-        })
       }
     }
-  })
+  )
 
   it("run in order: only the last record of a project is still open", () => {
     for (const records of projectRecords.values()) {
@@ -427,7 +438,7 @@ describe("the invoice the PM sent back", () => {
 })
 
 describe("what the PMs see", () => {
-  it("gives each PM a record to approve or a change to decide, D9.8 among them, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9, D7.4, D9.7 and D10.2 waiting for them, the LE the D6.6, D7.1, D8.1, D8.4, D9.3, both D9.5, D9.6, D9.7, D10.1 and D10.3, QA the D7.6, D8.5, D8.6 and D9.6, the LO the D7.7 and the technician his row of D8.3, with an unread note for it", async () => {
+  it("gives each PM a record to approve or a change to decide, D9.8 among them, the FO the D3.3, D7.2 and D7.5, and the HE the P3a.1, P3a.2, P3a.3, P3b.1, P3b.2, P3b.3, P4.1a, P4.1b, P4.2a, P4.2b, P4.3, both P4.4a, P4.4b, P4.5a, P4.5b, P5a.1, P5a.2, P5a.3, P5a.4, P5a.5, P5b.1, P5b.2, P6.1, P6.2, D6.5.4, D6.9, D7.4, D9.7, D10.2 and D10.4 waiting for them, the LE the D6.6, D7.1, D8.1, D8.4, D9.3, both D9.5, D9.6, D9.7, D10.1 and D10.3, QA the D7.6, D8.5, D8.6 and D9.6, the LO the D7.7 and the technician his row of D8.3, with an unread note for it", async () => {
     const { rows } = await database.pool.query<{
       email: string
       kind: string
@@ -488,8 +499,8 @@ describe("what the PMs see", () => {
       // sample's groups, layouts, parts or tree, D6.5.4 with its closed
       // checks, D6.9 with every check Pass, and D7.4 with Tema Metals Ltd
       // picked, D9.7's certificate the LE signed, and D10.2 with every
-      // section Approved, waiting for the HE.
-      ...Array.from({ length: 11 }, () => ({
+      // section Approved, and D10.4 with every step Pass, waiting for the HE.
+      ...Array.from({ length: 12 }, () => ({
         email: loginFor("HE"),
         kind: "approval_needed",
       })),

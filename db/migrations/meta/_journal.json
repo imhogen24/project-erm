@@ -253,6 +253,13 @@
       "when": 1797703066568,
       "tag": "0035_work_cells",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797756455873,
+      "tag": "0036_archive_locked",
+      "breakpoints": true
     }
   ]
 }

@@ -109,6 +109,9 @@ export const projects = pgTable("projects", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
+  // When the project's CAD archive was locked: set as its D10.4 Digital
+  // Archiving & Vault Lock Record locks (server/documentation/vault-lock.ts).
+  archiveLockedAt: timestamp("archive_locked_at", { withTimezone: true }),
 })
 
 // A person can hold several roles on a project

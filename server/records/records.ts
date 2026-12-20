@@ -73,6 +73,7 @@ import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { COMPLETION_NOTICE } from "@/lib/completion-notice"
+import { VAULT_LOCK } from "@/lib/vault-lock"
 import { joinRoster } from "@/server/team/team-assignment"
 import {
   hasInternalFields,
@@ -129,6 +130,7 @@ import {
 } from "@/server/fabrication/batch-qc"
 import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
+import { lockArchive } from "@/server/documentation/vault-lock"
 import { NCR } from "@/lib/ncr"
 import { REWORK_ORDER, YES } from "@/lib/rework-order"
 import { ncrStarts } from "@/server/quality/ncrs"
@@ -800,6 +802,11 @@ async function move(
     // The project leaves fabrication: its machines go Idle.
     if (moved!.toolId === COMPLETION_NOTICE) {
       await freeWorkCells(transaction, actor, moved!.projectId)
+    }
+
+    // The project's CAD archive is locked (the archive screen).
+    if (moved!.toolId === VAULT_LOCK) {
+      await lockArchive(transaction, actor, moved!.projectId, now)
     }
   }
 

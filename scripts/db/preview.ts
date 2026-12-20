@@ -98,6 +98,8 @@ import {
   AUTHORING_SUBMITTED_PROJECT,
   PACKAGE_OPEN_PROJECT,
   PACKAGE_SUBMITTED_PROJECT,
+  VAULT_OPEN_PROJECT,
+  VAULT_SUBMITTED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -1022,6 +1024,18 @@ export const previews: Preview[] = [
     loginAs: "HE",
     path: (id) => `/projects/${id}/tools/D10.2`,
     expect: `On ${AUTHORING_SUBMITTED_PROJECT}, the LE submitted the tracker with all seven sections Approved and 4.0 Yes. Sign Head of Engineering Signature to lock it (its Date fills in, and D10.3 opens and the AE and CR are told it can be started), or Send back with a reason. The PM, AE, LD and QA read D10.2; the Client does not see it.`,
+  },
+  {
+    screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
+    loginAs: "CR",
+    path: (id) => `/projects/${id}/tools/D10.4`,
+    expect: `On ${VAULT_OPEN_PROJECT}, D10.3 is locked so D10.4 opens. Executing IT / Server Admin lists the IT/Admin staff (${staffWith("IT/Admin").name}), Reference Package shows D10.3 with View, and Project / Machine Name is the project's name. 2.0 lists the four server and PDM steps, each assigned to Admin, with a Status of Pass, Fail or N/A. Submit is refused while a step has no status or is Fail (the message names it), or while 3.0 or 4.0 is No. Date Executed can't be in the future.`,
+  },
+  {
+    screen: "D10.4 Digital Archiving & Vault Lock Record, as the HE (RDP-320)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D10.4`,
+    expect: `On ${VAULT_SUBMITTED_PROJECT}, CR submitted the record with every step Pass and 3.0 and 4.0 Yes. Sign Head of R&D / Engineering Signature to lock it: its Date fills in, the project's archive is recorded as locked with today's date, and the LE is told the CAD is archived and read-only. Or Send back with a reason. The PM, LE and QA read D10.4; the client does not see it.`,
   },
   {
     screen: "D10.3 Final Technical Data Package Manifest, as the AE (RDP-319)",

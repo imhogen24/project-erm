@@ -48,6 +48,8 @@ import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releaseOnSubmit } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { deliveryProblems } from "@/server/quality/delivery"
+import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
+import { authoringProblems } from "@/server/documentation/technical-authoring"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 
 // What a tool works out from its own answers when it is submitted, such as
@@ -97,6 +99,10 @@ export async function submittedValues(
 
     case DELIVERY_AUTHORIZATION: {
       return { values: {}, errors: deliveryProblems(record.payload) }
+    }
+
+    case TECHNICAL_AUTHORING: {
+      return { values: {}, errors: authoringProblems(record.payload) }
     }
 
     case RELEASE_CERTIFICATE: {

@@ -495,6 +495,17 @@ export const permissionMatrix = {
     QA: "RO",
     CR: "RW",
   },
+  // HE raised from PERMISSIONS.md's RO to RA: the sheet asks for the Head
+  // of Engineering's signature, which approves and locks it.
+  "D10.2": {
+    PM: "RO",
+    LE: "RW",
+    AE: "RO",
+    LD: "RO",
+    HE: "RA",
+    QA: "RO",
+    CR: "RW",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

@@ -124,6 +124,8 @@ import { reworkValues } from "@/server/quality/rework"
 import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releaseValues } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
+import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
+import { authoringValues } from "@/server/documentation/technical-authoring"
 import { deliveryValues } from "@/server/quality/delivery"
 import { AS_BUILT_MODIFICATION } from "@/lib/as-built-modification"
 import { asBuiltValues } from "@/server/records/as-built-modification"
@@ -535,6 +537,10 @@ async function workedOut(
 
     case AS_BUILT_MODIFICATION: {
       return await asBuiltValues(payload)
+    }
+
+    case TECHNICAL_AUTHORING: {
+      return await authoringValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

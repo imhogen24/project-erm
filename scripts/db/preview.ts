@@ -94,6 +94,8 @@ import {
   DELIVERY_SUBMITTED_PROJECT,
   DELIVERY_CLEARED_PROJECT,
   AS_BUILT_SUBMITTED_PROJECT,
+  AUTHORING_OPEN_PROJECT,
+  AUTHORING_SUBMITTED_PROJECT,
   REWORK_SUBMITTED_PROJECT,
   REWORK_TAGGED_PROJECT,
   OVERDUE_LOGGED_PROJECT,
@@ -1006,6 +1008,18 @@ export const previews: Preview[] = [
     loginAs: "LE",
     path: (id) => `/projects/${id}/tools/D10.1`,
     expect: `On ${AS_BUILT_SUBMITTED_PROJECT}, the AE submitted D10.1 with two modification rows (one picked from D6.5.2) and all 3.0 answers Yes. Read it without editing and sign Lead Engineer Signature to lock it and open D10.2, or Send back with a reason. The Client, PM, LD, HE, QA and CR read D10.1; everyone else does not see it.`,
+  },
+  {
+    screen: "D10.2 Technical Authoring Tracker, as the LE (RDP-318)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D10.2`,
+    expect: `On ${AUTHORING_OPEN_PROJECT}, D10.1 is locked so D10.2 opens. Project / Machine Name shows the project's name. 2.0 lists 2.1 to 2.4 and 3.0 lists 3.1 to 3.3, each starting on the sheet's section name (you can reword it) and Pending, with no Add row. Pick a Source Expert / Engineer and a Status for each row. Submit is refused while any section isn't Approved (naming its SN), while 4.0 is No, or when the Target Completion Date is before the Drafting Start Date. With every section Approved and 4.0 Yes, Submit sends it to the HE.`,
+  },
+  {
+    screen: "D10.2 Technical Authoring Tracker, as the HE (RDP-318)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D10.2`,
+    expect: `On ${AUTHORING_SUBMITTED_PROJECT}, the LE submitted the tracker with all seven sections Approved and 4.0 Yes. Sign Head of Engineering Signature to lock it (its Date fills in, and the AE and CR are told D10.3 is next), or Send back with a reason. The PM, AE, LD and QA read D10.2; the Client does not see it.`,
   },
   {
     screen: "D9.7 Final QA Release Certificate, as the QA (RDP-314)",

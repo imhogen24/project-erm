@@ -2084,6 +2084,22 @@ const trainingSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// A Tier 1 project with D12.1 locked: D12.2 is open for the LFE, with Kojo
+// Mensah's assessment locked and Akua Boateng's a draft with a task at
+// Needs Retraining.
+export const COMPETENCY_PROJECT = `${DEV_PROJECT}D12.2 Operators being assessed (Tier 1)`
+
+const competency = tier1Stage(
+  COMPETENCY_PROJECT,
+  "active",
+  "2027-02-19T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2372,6 +2388,7 @@ export const projects: readonly SeedProject[] = [
   billed,
   trainingOpen,
   trainingSubmitted,
+  competency,
   handoverOpen,
   handoverSubmitted,
   handedOver,

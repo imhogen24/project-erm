@@ -142,6 +142,8 @@ import { acceptanceValues } from "@/server/delivery/site-acceptance"
 import { certificateValues } from "@/server/delivery/handover-certificate"
 import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
 import { trainingValues } from "@/server/support/training-syllabus"
+import { COMPETENCY_LOG } from "@/lib/competency-log"
+import { competencyValues } from "@/server/support/competency-log"
 import { billingValues } from "@/server/delivery/final-billing"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
@@ -601,6 +603,10 @@ async function workedOut(
 
     case TRAINING_SYLLABUS: {
       return await trainingValues(database, projectId, payload)
+    }
+
+    case COMPETENCY_LOG: {
+      return await competencyValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

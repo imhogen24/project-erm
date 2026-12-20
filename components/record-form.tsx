@@ -530,8 +530,12 @@ export function RecordForm({
                     setPad({
                       fieldKey,
                       label: field.label,
+                      // A name the system keeps out of the form, such as
+                      // D12.2's client contact, starts on the value read.
                       startName: field.namedFrom
-                        ? (textOf(held[field.namedFrom]) ?? "")
+                        ? (textOf(held[field.namedFrom]) ??
+                          textOf(values[field.namedFrom]) ??
+                          "")
                         : "",
                       updatedAt: record.updatedAt,
                     }),

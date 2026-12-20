@@ -193,7 +193,9 @@ export function FileCell({
 
   const uploading = progress !== undefined
 
-  if (picture && (readOnly || !uploads)) {
+  // Nothing uploaded, to someone who can't upload: a dash, as any empty
+  // answer.
+  if (readOnly || (picture && !uploads)) {
     return <span className="flex min-h-12 items-center text-base">-</span>
   }
 

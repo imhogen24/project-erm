@@ -23,9 +23,9 @@ const closure = "4.0 Walkthrough closure"
 // each feature of the machine and trains the client's operators, who sign
 // on the Field Engineer's screen (`onSite` in each row), and submits. The
 // client then confirms each feature and 4.0 on their dashboard
-// (`reviewFields`) and signs, which locks it and tells the Logistics
-// Officer the handover certificate (D11.4) is open; or sends it back with
-// a comment, which the Field Engineer and the PM read.
+// (`reviewFields`) and signs, which locks it and opens the handover
+// certificate (D11.4) for the Logistics Officer; or sends it back with a
+// comment, which the Field Engineer and the PM read.
 export const siteAcceptance = defineTool({
   id: SITE_ACCEPTANCE,
   name: "Site Acceptance & Training Record",
@@ -58,11 +58,6 @@ export const siteAcceptance = defineTool({
     },
   ],
   sendBackNotifies: ["PM"],
-  announcesOnLock: {
-    notifies: ["LO"],
-    message:
-      "The client accepted the site walkthrough and operator training. The handover certificate (D11.4) is open.",
-  },
   fields: [
     {
       key: "leadEngineer",

@@ -428,9 +428,7 @@ describe("D11.3 Site Acceptance & Training Record", () => {
 
     expect(locked.state).toBe("locked")
     expect(await told(lo)).toEqual([
-      expect.stringContaining(
-        "The client accepted the site walkthrough and operator training. The handover certificate (D11.4) is open."
-      ),
+      "D11.4 is open: Final Handover Certificate on Meat Slicer can be started",
     ])
     expect(
       await systemValuesOf(database, projectId, "D11.3", locked)

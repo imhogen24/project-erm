@@ -18,6 +18,7 @@ import { StateBadge } from "@/components/state-badge"
 import { Badge } from "@/components/ui/badge"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
+import { shownDay } from "@/lib/shown-day"
 import { registeredTools } from "@/lib/tools"
 import { ACKNOWLEDGEMENT } from "@/server/acknowledgement/acknowledgement"
 import { projectDelivery } from "@/server/acknowledgement/delivery"
@@ -124,6 +125,20 @@ export default async function Page({
     ])
   }
 
+  // The day the machine was handed over and its warranty starts, once
+  // D11.4 locks: under the title on a narrow screen, under the project's
+  // card in the sidebar on a wide one.
+  const handedOver = (overview.handoverDate || overview.warrantyStartDate) && (
+    <>
+      {overview.handoverDate && (
+        <span>Handed over {shownDay(overview.handoverDate)}</span>
+      )}
+      {overview.warrantyStartDate && (
+        <span>Warranty from {shownDay(overview.warrantyStartDate)}</span>
+      )}
+    </>
+  )
+
   return (
     <>
       <MobileBar className="xl:hidden" canInvite={canInvite} />
@@ -132,9 +147,16 @@ export default async function Page({
           name={session.user.name}
           project={projectNav(overview)}
           projectActions={
-            clientRequest && (
-              <ClientRequestPanel request={clientRequest} inSidebar />
-            )
+            <>
+              {clientRequest && (
+                <ClientRequestPanel request={clientRequest} inSidebar />
+              )}
+              {handedOver && (
+                <div className="flex flex-col gap-1 px-2 pt-1 text-sm text-muted-foreground">
+                  {handedOver}
+                </div>
+              )}
+            </>
           }
         />
         <main className="table-wide table-home">
@@ -149,6 +171,7 @@ export default async function Page({
                   {overview.serviceTrack.replace("_", " ")}
                 </Badge>
                 <span className="tabular-nums">{overview.requestId}</span>
+                {handedOver}
                 {halted && (
                   <span
                     aria-label="Work halted"

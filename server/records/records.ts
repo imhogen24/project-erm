@@ -83,6 +83,7 @@ import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { COMPLETION_NOTICE } from "@/lib/completion-notice"
 import { VAULT_LOCK } from "@/lib/vault-lock"
+import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { ghs } from "@/lib/cost-estimation"
 import { joinRoster } from "@/server/team/team-assignment"
 import {
@@ -141,6 +142,7 @@ import {
 import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
 import { lockArchive } from "@/server/documentation/vault-lock"
+import { lockHandover } from "@/server/delivery/handover-certificate"
 import { NCR } from "@/lib/ncr"
 import { fileIdOf } from "@/lib/file-reference"
 import { onSiteInput, type OnSiteInput } from "@/lib/on-site-signature"
@@ -825,6 +827,11 @@ async function move(
     // The project's CAD archive is locked (the archive screen).
     if (moved!.toolId === VAULT_LOCK) {
       await lockArchive(transaction, actor, moved!.projectId, now)
+    }
+
+    // The machine is handed over, and its warranty starts.
+    if (moved!.toolId === HANDOVER_CERTIFICATE) {
+      outbox.push(...(await lockHandover(transaction, actor, moved!)))
     }
   }
 

@@ -267,6 +267,13 @@
       "when": 1797768684963,
       "tag": "0037_row_announced",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797772883866,
+      "tag": "0038_handover_dates",
+      "breakpoints": true
     }
   ]
 }

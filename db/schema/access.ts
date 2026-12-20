@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
+  date,
   index,
   pgEnum,
   pgTable,
@@ -112,6 +113,11 @@ export const projects = pgTable("projects", {
   // When the project's CAD archive was locked: set as its D10.4 Digital
   // Archiving & Vault Lock Record locks (server/documentation/vault-lock.ts).
   archiveLockedAt: timestamp("archive_locked_at", { withTimezone: true }),
+  // When the machine was handed over and its warranty starts, both the day
+  // the client signed D11.4's Final Handover Certificate: set as it locks
+  // (server/delivery/handover-certificate.ts).
+  handoverDate: date("handover_date", { mode: "string" }),
+  warrantyStartDate: date("warranty_start_date", { mode: "string" }),
 })
 
 // A person can hold several roles on a project

@@ -69,6 +69,10 @@ export type ProjectSummary = Project & { roles: Role[] }
 export type ToolState = Exclude<RecordState, "void"> | "notStarted"
 
 export type ProjectOverview = Project & {
+  // The day the machine was handed over and its warranty starts, once
+  // D11.4 locks, or null before.
+  handoverDate: string | null
+  warrantyStartDate: string | null
   tools: {
     toolId: string
     name: string
@@ -334,7 +338,11 @@ export async function getProjectOverview(
   }
 
   const [project] = await database
-    .select(columns)
+    .select({
+      ...columns,
+      handoverDate: projects.handoverDate,
+      warrantyStartDate: projects.warrantyStartDate,
+    })
     .from(projects)
     .where(eq(projects.id, projectId))
 

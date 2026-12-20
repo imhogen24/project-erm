@@ -575,6 +575,20 @@ export const permissionMatrix = {
     LO: "RO",
     "IT/Admin": "RO",
   },
+  // The Logistics Officer prepares D11.4 (`writers`); the client signs it
+  // first, or sends it back (extraApprovers), and the HE countersigns,
+  // which approves it.
+  "D11.4": {
+    Client: "RW",
+    PM: "RO",
+    LE: "RO",
+    HE: "RA",
+    IO: "RO",
+    QA: "RO",
+    LFE: "RO",
+    LO: "RW",
+    "IT/Admin": "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",
@@ -709,7 +723,8 @@ export function accessRow(
 // D4.2's conflict check and approves it by signing, and approves D4.3 by
 // signing, though the matrix has them only read both. The client answers
 // D11.3's acknowledgements and signs it, which approves it, or sends it
-// back, though the matrix has them write it.
+// back, though the matrix has them write it; they sign D11.4 before the HE
+// countersigns, or send it back.
 export const extraApprovers = new Map<string, readonly Role[]>([
   ["D1.2", ["PM"]],
   ["D1.4", ["PM"]],
@@ -718,6 +733,7 @@ export const extraApprovers = new Map<string, readonly Role[]>([
   ["D4.3", ["HE"]],
   ["D4.7", ["PM"]],
   ["D11.3", ["Client"]],
+  ["D11.4", ["Client"]],
 ])
 
 // Who writes a tool is decided with the tool too. A review that the matrix

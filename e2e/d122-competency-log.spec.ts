@@ -149,7 +149,11 @@ test("the LFE assesses an operator from D11.3, both sign on site once every task
     page.getByRole("button", { name: "Sign Operator Signature" })
   ).toBeVisible({ timeout: 30_000 })
 
+  // Signed only once the edit is saved, so the pad signs what is shown.
+  await expect(page.getByText("✓ Saved")).toBeVisible()
+  await page.waitForLoadState("networkidle")
   await signOnSite(page, "Operator Signature", KOJO)
+  await page.waitForLoadState("networkidle")
   await signOnSite(page, "Client Manager Signature", "Ama Mensah")
 
   await page.getByRole("button", { name: "Submit", exact: true }).click()

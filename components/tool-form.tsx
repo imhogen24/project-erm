@@ -257,8 +257,13 @@ const savedCell = z.union([
   z.boolean(),
   z.null(),
   z.record(z.string(), z.boolean()),
-  // A row's signature, such as a technician's on D8.3.
-  z.strictObject({ signedBy: z.string(), signedAt: z.string() }),
+  // A row's signature, such as a technician's on D8.3, or one drawn on
+  // site with its drawing, such as a D11.3 operator's.
+  z.strictObject({
+    signedBy: z.string(),
+    signedAt: z.string(),
+    drawing: z.string().optional(),
+  }),
   // A drawing cell's two files, such as P4.5b's organ structure.
   drawingValue,
   // A list cell's items, such as P4.1a's options (lib/list-cell.ts).

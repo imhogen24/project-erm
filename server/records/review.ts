@@ -79,6 +79,21 @@ export function keepReviewed(
   return kept
 }
 
+// A record submitted again, on a tool reviewed afresh each round
+// (`reviewsAfresh`), such as D11.3, waits for new answers, so the last ones
+// are cleared from it.
+export function withoutReview(toolId: string, payload: JsonObject): JsonObject {
+  if (!tools.getTool(toolId)?.reviewsAfresh) {
+    return payload
+  }
+
+  const keys = new Set(reviewKeys(toolId))
+
+  return Object.fromEntries(
+    Object.entries(payload).filter(([key]) => !keys.has(key))
+  )
+}
+
 // What the approver's save writes: the stored record with only the
 // approver's fields taken from `values`.
 export function withReview(

@@ -1790,6 +1790,43 @@ describe("defineTool, rows each signed by the person they name", () => {
     ).toThrow("Only a sign-off by a role waits on an answer of its row")
   })
 
+  it("takes a role's sign-off on site, its name starting on a text column", () => {
+    const operator: Column = {
+      key: "operatorName",
+      label: "Operator Name",
+      type: "text",
+    }
+
+    const onSite = {
+      ...signOff,
+      onSite: true as const,
+      namedFrom: "operatorName",
+    }
+
+    expect(workOrder([operator, status, onSite]).fields[0]).toMatchObject({
+      columns: [{}, {}, { onSite: true }],
+    })
+    expect(() =>
+      workOrder([operator, status, { ...onSite, namedFrom: "status" }])
+    ).toThrow("signOff's name starts on a text column, and only on site")
+    expect(() =>
+      workOrder([operator, status, { ...signOff, namedFrom: "operatorName" }])
+    ).toThrow("signOff's name starts on a text column, and only on site")
+    expect(() =>
+      workOrder([
+        technician,
+        status,
+        {
+          key: "technicianSignature",
+          label: "Technician Signature",
+          type: "signature",
+          signedByColumn: "technician",
+          onSite: true,
+        },
+      ])
+    ).toThrow("Only a sign-off by a role is given on site")
+  })
+
   it("waits a sign-off on columns of the table being filled in", () => {
     expect(
       workOrder([

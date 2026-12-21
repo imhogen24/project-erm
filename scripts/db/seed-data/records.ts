@@ -6695,7 +6695,7 @@ function finalOperationalAudit(): SeedRecord {
     day: 230,
     payload: {
       auditingEngineer: staffWith("QA").name,
-      auditDate: "2027-08-20",
+      auditDate: "2026-12-15",
       auditFormat: "On-Site",
       clientRepresentative: "Akua Mensah",
       performance: [

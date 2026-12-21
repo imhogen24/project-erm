@@ -1242,6 +1242,12 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_3", "D12.5")}, MDS.1.1 is submitted and waits for the LE R&D Lead signature, then the MKT acknowledgment locks it.`,
   },
   {
+    screen: "MDS.1.2 Asset Marketing Brief, as the MKT (RDP-337)",
+    loginAs: "MKT",
+    path: (id) => `/projects/${id}/tools/MDS.1.2`,
+    expect: `On ${testProjectName("Tier_1", "MDS.1.2")}, MDS.1.1 is locked so MDS.1.2 opens. The Mandatory Link is prefilled to the imhogen.com product page. Add at least one feature row with source ref and submit to lock (opens MDS.1.3 next).`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,

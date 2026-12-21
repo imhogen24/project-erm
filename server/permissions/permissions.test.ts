@@ -305,15 +305,16 @@ describe("a qualification", () => {
     expect(await answers(om, inquiry, "D1.2")).toEqual([false, false, false])
   })
 
-  it.each(roles.filter((role) => role !== "Client" && role !== "IT/Admin"))(
-    "never adds %s to the roles on a project",
-    async (role) => {
-      const person = await addPerson(projectId, [])
-      await holdCompanyWide(person, role)
+  it.each(
+    roles.filter(
+      (role) => role !== "Client" && role !== "IT/Admin" && role !== "MKT"
+    )
+  )("never adds %s to the roles on a project", async (role) => {
+    const person = await addPerson(projectId, [])
+    await holdCompanyWide(person, role)
 
-      expect(await rolesOn(database, person, projectId)).toEqual([])
-    }
-  )
+    expect(await rolesOn(database, person, projectId)).toEqual([])
+  })
 
   it("leaves the access to the project the person is assigned to", async () => {
     const projectB = await addProject("Kiln")

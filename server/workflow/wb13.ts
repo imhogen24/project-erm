@@ -8,5 +8,6 @@ export const wb13: WorkbookMap = {
   tools: [
     { tool: "MDS.1.1" },
     { tool: "MDS.1.2", after: { all: ["MDS.1.1"] } },
+    { tool: "MDS.1.3", after: { all: ["MDS.1.2"] } },
   ],
 }

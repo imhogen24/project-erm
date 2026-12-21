@@ -67,6 +67,8 @@ import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
 import { closureOnSubmit } from "@/server/support/project-ledger-closure"
 import { MDS_1_2 } from "@/lib/asset-marketing-brief"
 import { assetMarketingBriefOnSubmit } from "@/server/marketing/asset-marketing-brief"
+import { MDS_1_3 } from "@/lib/visual-content-manifest"
+import { visualContentManifestOnSubmit } from "@/server/marketing/visual-content-manifest"
 
 // What a tool works out from its own answers when it is submitted, such as
 // D1.14's totals, stored with the submitted copy so the workflow can read
@@ -236,6 +238,10 @@ export async function submittedValues(
 
     case MDS_1_2: {
       return assetMarketingBriefOnSubmit(record.payload)
+    }
+
+    case MDS_1_3: {
+      return visualContentManifestOnSubmit(record.payload)
     }
 
     default: {

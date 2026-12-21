@@ -118,6 +118,8 @@ const plain = z.object({
   // At submit, a date on or after another date field's, such as D11.1's
   // Target Delivery Date, not before the dispatch date.
   notBefore: fieldKey.optional(),
+  // The file types a fileLink upload offers, such as "image/png,image/jpeg".
+  accept: z.string().min(1).optional(),
 })
 
 // Records who signed and when. It is written only by signing, never in the
@@ -2259,7 +2261,9 @@ const field = z
     (value) =>
       !("fixedValue" in value && value.fixedValue) ||
       value.systemFilled === true,
-    { message: "A fixed value is filled in by the system" }
+    {
+      message: "A fixed value is filled in by the system",
+    }
   )
   .refine((value) => !(value.systemFilled && value.required), {
     message:
@@ -2929,7 +2933,9 @@ const toolDefinition = z
     (value) =>
       new Set(value.fields.map((entry) => entry.key)).size ===
       value.fields.length,
-    { message: "Two fields cannot share a key" }
+    {
+      message: "Two fields cannot share a key",
+    }
   )
   .refine(
     (value) =>

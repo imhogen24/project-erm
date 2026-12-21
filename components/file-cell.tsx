@@ -88,15 +88,46 @@ export function FileCell({
       return
     }
 
-    // A column that takes only a PDF refuses anything else, even when the
-    // picker was switched to all files. A browser that can't tell a file's
-    // type leaves it empty, so then its name decides.
-    const pdf =
-      chosen.type === "application/pdf" ||
-      (chosen.type === "" && chosen.name.toLowerCase().endsWith(".pdf"))
+    // A browser that can't tell a file's type leaves it empty, so the name
+    // decides. A column that takes only certain files refuses anything else,
+    // even when the picker was switched to all files.
+    const name = chosen.name.toLowerCase()
 
-    if (accept === "application/pdf" && !pdf) {
-      setFailed("Upload a PDF file.")
+    const allowed = accept
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+
+    const matches = allowed.some((kind) => {
+      if (kind.endsWith("/*")) {
+        return chosen.type.startsWith(kind.slice(0, -1))
+      }
+
+      if (chosen.type) {
+        return chosen.type === kind
+      }
+
+      return (
+        (kind === "application/pdf" && name.endsWith(".pdf")) ||
+        (kind === "image/png" && name.endsWith(".png")) ||
+        (kind === "image/jpeg" &&
+          (name.endsWith(".jpg") || name.endsWith(".jpeg"))) ||
+        (kind === "image/webp" && name.endsWith(".webp")) ||
+        (kind === "video/mp4" && name.endsWith(".mp4")) ||
+        (kind === "video/quicktime" && name.endsWith(".mov"))
+      )
+    })
+
+    if (!matches) {
+      if (accept === "application/pdf") {
+        setFailed("Upload a PDF file.")
+      } else if (allowed.every((kind) => kind.startsWith("image/"))) {
+        setFailed("Upload an image file (JPG, PNG, or WebP).")
+      } else if (allowed.every((kind) => kind.startsWith("video/"))) {
+        setFailed("Upload a video file (MP4 or MOV).")
+      } else {
+        setFailed("This file type is not accepted.")
+      }
 
       return
     }
@@ -124,7 +155,7 @@ export function FileCell({
     } catch {
       setFailed(
         picture
-          ? "The upload did not finish. Use a PNG or JPG picture, and try again."
+          ? "The upload did not finish. Use a JPG, PNG, or WebP image, and try again."
           : "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
       )
     } finally {
@@ -222,7 +253,13 @@ export function FileCell({
             <input
               ref={input}
               type="file"
-              accept={picture ? "image/png,image/jpeg" : accept}
+              accept={
+                picture && accept === "image/*,video/*,application/pdf"
+                  ? "image/png,image/jpeg,image/webp"
+                  : picture
+                    ? accept
+                    : accept
+              }
               className="sr-only"
               tabIndex={-1}
               onChange={(event) => {

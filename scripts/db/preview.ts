@@ -1230,6 +1230,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_3", "D12.5")}, the submitted D12.5 waits for the PM. The PM can sign to lock it and close the project. After lock the project becomes read-only.`,
   },
   {
+    screen: "D12 Master Support Database, as CR (RDP-335)",
+    loginAs: "CR",
+    path: () => "/support",
+    expect: `The sidebar's Work group has Support under Delivery (on a phone, the top bar's Work menu lists it too). It opens "Master support database": Projects in support lists every project whose D12.1 exists, open projects first (soonest support window end / fewest days left first) and closed projects after, each with its Project ID linking to the project's Workbook 12. ${SUPPORT_OPEN_PROJECT} shows its D12.1 training date, operators assessed from D11.3's trained operators (with any draft D12.2 named), the 30-day window end and days left, open/escalated support tickets, and final audit result. ${SUPPORT_FINAL_PROJECT} is in its final week (red). A project whose D12.5 is locked stays for 30 days after closure, then drops off. The PM reads it the same way; anyone else gets "Page not found" at /support.`,
+  },
+  {
+    screen: "D12 Master Support Database, as the PM (RDP-335)",
+    loginAs: "PM",
+    path: () => "/support",
+    expect: `The same support list, read only. CR (cr@imhogen.test) reads it the same way.`,
+  },
+  {
     screen: "MDS.1.1 Content Feed Tool, as the MKT (RDP-336)",
     loginAs: "MKT",
     path: (id) => `/projects/${id}/tools/MDS.1.1`,

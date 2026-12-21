@@ -1230,6 +1230,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_3", "D12.5")}, the submitted D12.5 waits for the PM. The PM can sign to lock it and close the project. After lock the project becomes read-only.`,
   },
   {
+    screen: "MDS.1.1 Content Feed Tool, as the MKT (RDP-336)",
+    loginAs: "MKT",
+    path: (id) => `/projects/${id}/tools/MDS.1.1`,
+    expect: `On ${testProjectName("Tier_1", "D12.5")}, D12.4 is locked so MDS.1.1 opens. The fixed inputs/outputs rows, process story rows (with previews), and channel rows are prefilled. Submit requires all 1.0 rows filled and at least one channel selected Yes.`,
+  },
+  {
+    screen: "MDS.1.1 Content Feed Tool, as the LE (RDP-336)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/MDS.1.1`,
+    expect: `On ${testProjectName("Tier_3", "D12.5")}, MDS.1.1 is submitted and waits for the LE R&D Lead signature, then the MKT acknowledgment locks it.`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,

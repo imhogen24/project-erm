@@ -65,6 +65,8 @@ import { SUPPORT_TRACKER } from "@/lib/support-tracker"
 import { trackerOnSubmit } from "@/server/support/support-tracker"
 import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
 import { closureOnSubmit } from "@/server/support/project-ledger-closure"
+import { MDS_1_2 } from "@/lib/asset-marketing-brief"
+import { assetMarketingBriefOnSubmit } from "@/server/marketing/asset-marketing-brief"
 
 // What a tool works out from its own answers when it is submitted, such as
 // D1.14's totals, stored with the submitted copy so the workflow can read
@@ -230,6 +232,10 @@ export async function submittedValues(
 
     case PROJECT_CLOSURE: {
       return closureOnSubmit(transaction, record.projectId, record.payload)
+    }
+
+    case MDS_1_2: {
+      return assetMarketingBriefOnSubmit(record.payload)
     }
 
     default: {

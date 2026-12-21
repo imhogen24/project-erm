@@ -63,6 +63,8 @@ import { COMPETENCY_LOG } from "@/lib/competency-log"
 import { competencyOnSubmit } from "@/server/support/competency-log"
 import { SUPPORT_TRACKER } from "@/lib/support-tracker"
 import { trackerOnSubmit } from "@/server/support/support-tracker"
+import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
+import { closureOnSubmit } from "@/server/support/project-ledger-closure"
 
 // What a tool works out from its own answers when it is submitted, such as
 // D1.14's totals, stored with the submitted copy so the workflow can read
@@ -224,6 +226,10 @@ export async function submittedValues(
 
     case SUPPORT_TRACKER: {
       return trackerOnSubmit(record.payload)
+    }
+
+    case PROJECT_CLOSURE: {
+      return closureOnSubmit(transaction, record.projectId, record.payload)
     }
 
     default: {

@@ -6,6 +6,7 @@ import { sendBankCheckReminders } from "@/server/payments/bank-statement-log"
 import { openOverdueReports } from "@/server/payments/overdue-account"
 import { sendInvoiceReminders } from "@/server/payments/transmitted-invoice"
 import { sendSupportAuditReminders } from "@/server/support/support-tracker"
+import { sendMaintenancePitchReminders } from "@/server/support/project-ledger-closure"
 
 import { inngest } from "./client"
 
@@ -40,6 +41,8 @@ export function createFollowUpRun({ database }: FollowUpRunOptions) {
           bankCheckReminders: await sendBankCheckReminders(database()),
           overdueReports: await openOverdueReports(database()),
           supportAuditReminders: await sendSupportAuditReminders(database()),
+          maintenancePitchReminders:
+            await sendMaintenancePitchReminders(database()),
         }
       } catch {
         // The error may quote a client's details, so none of it is kept.

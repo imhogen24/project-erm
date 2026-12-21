@@ -142,6 +142,8 @@ import {
 import { completionSignErrors } from "@/server/fabrication/completion"
 import { freeWorkCells } from "@/server/fabrication/hub"
 import { lockArchive } from "@/server/documentation/vault-lock"
+import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
+import { closeProject } from "@/server/support/project-ledger-closure"
 import { lockHandover } from "@/server/delivery/handover-certificate"
 import { NCR } from "@/lib/ncr"
 import { fileIdOf } from "@/lib/file-reference"
@@ -827,6 +829,17 @@ async function move(
     // The project's CAD archive is locked (the archive screen).
     if (moved!.toolId === VAULT_LOCK) {
       await lockArchive(transaction, actor, moved!.projectId, now)
+    }
+
+    // The project is closed for good.
+    if (moved!.toolId === PROJECT_CLOSURE) {
+      await closeProject(
+        transaction,
+        actor,
+        moved!.projectId,
+        moved!.payload,
+        now
+      )
     }
 
     // The machine is handed over, and its warranty starts.

@@ -1216,6 +1216,20 @@ export const previews: Preview[] = [
     expect: `After the LE signs D12.4, the HE can sign to lock it and open D12.5.`,
   },
   {
+    screen:
+      "D12.5 Project Ledger Closure & Archival Record, as the FO (RDP-334)",
+    loginAs: "FO",
+    path: (id) => `/projects/${id}/tools/D12.5`,
+    expect: `On ${testProjectName("Tier_1", "D12.5")}, D12.4 is locked so D12.5 opens. Project Manager starts on the project's PM, Closure Date starts today, and Final Audit Ref previews D12.4. Every checklist line must be Done before submit; Finance cannot be marked Done while D3.2 money is still owed, Engineering needs D10.4 and D10.5 locked, and Operations needs D12.3 locked. If the client opted out of maintenance, the 6-month reminder date is required.`,
+  },
+  {
+    screen:
+      "D12.5 Project Ledger Closure & Archival Record, as the PM (RDP-334)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D12.5`,
+    expect: `On ${testProjectName("Tier_3", "D12.5")}, the submitted D12.5 waits for the PM. The PM can sign to lock it and close the project. After lock the project becomes read-only.`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,

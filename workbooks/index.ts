@@ -140,6 +140,7 @@ import { trainingSyllabus } from "./wb12/tools/d12-1"
 import { competencyLog } from "./wb12/tools/d12-2"
 import { supportTracker } from "./wb12/tools/d12-3"
 import { finalOperationalAudit } from "./wb12/tools/d12-4"
+import { projectLedgerClosure } from "./wb12/tools/d12-5"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -282,6 +283,7 @@ export const allTools = [
   competencyLog,
   supportTracker,
   finalOperationalAudit,
+  projectLedgerClosure,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

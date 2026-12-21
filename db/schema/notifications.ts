@@ -50,6 +50,8 @@ export const notificationKinds = [
   // as D11.2's point that arrived damaged.
   "row_announced",
   "audit_due",
+  // D12.5 set a 6-month reminder to pitch the maintenance package.
+  "maintenance_pitch_due",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

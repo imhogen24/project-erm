@@ -148,6 +148,8 @@ import { SUPPORT_TRACKER } from "@/lib/support-tracker"
 import { trackerValues } from "@/server/support/support-tracker"
 import { FINAL_OPERATIONAL_AUDIT } from "@/lib/final-operational-audit"
 import { auditValues } from "@/server/support/final-operational-audit"
+import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
+import { closureValues } from "@/server/support/project-ledger-closure"
 import { billingValues } from "@/server/delivery/final-billing"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
@@ -619,6 +621,10 @@ async function workedOut(
 
     case FINAL_OPERATIONAL_AUDIT: {
       return await auditValues(database, projectId, payload)
+    }
+
+    case PROJECT_CLOSURE: {
+      return await closureValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

@@ -1248,6 +1248,18 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_1", "MDS.1.2")}, MDS.1.1 is locked so MDS.1.2 opens. The Mandatory Link is prefilled to the imhogen.com product page. Add at least one feature row with source ref and submit to lock (opens MDS.1.3 next).`,
   },
   {
+    screen: "MDS.1.3 Visual Content Manifest, as the MKT (RDP-338)",
+    loginAs: "MKT",
+    path: (id) => `/projects/${id}/tools/MDS.1.3`,
+    expect: `On ${testProjectName("Tier_1", "MDS.1.3")}, MDS.1.2 is locked so MDS.1.3 opens. Upload image assets (JPG/PNG/WebP) and optional videos (MP4/MOV), confirm watermark/safety and clearance, then submit for LE approval.`,
+  },
+  {
+    screen: "MDS.1.3 Visual Content Manifest, as the LE (RDP-338)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/MDS.1.3`,
+    expect: `On ${testProjectName("Tier_3", "MDS.1.3")}, MDS.1.3 is submitted with two images and a video and waits for the LE R&D Lead signature. Signing locks it and clears assets for public use.`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,

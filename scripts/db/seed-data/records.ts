@@ -6640,6 +6640,56 @@ function competencyAssessments(): SeedRecord[] {
   ]
 }
 
+// MDS.1.3 as MKT submitted it: waiting on the LE R&D Lead signature.
+function visualContentManifest(): SeedRecord {
+  return {
+    toolId: "MDS.1.3",
+    cycle: 1,
+    state: "submitted",
+    day: 247,
+    payload: {
+      imageAssets: [
+        {
+          sn: "1.1",
+          assetName: "Shredder_Hero_Render",
+          assetType: "3D Render",
+          fileLink:
+            "https://placehold.co/1200x800.png?text=Shredder+Hero+Render",
+          description: "Isometric view showing industrial hopper setup.",
+        },
+        {
+          sn: "1.2",
+          assetName: "Workshop_Assembly_Photo",
+          assetType: "Photo",
+          fileLink: "https://placehold.co/1200x800.jpg?text=Workshop+Assembly",
+          description: "Assembly team installing the shredder frame.",
+        },
+        {
+          sn: "1.3",
+          assetName: "",
+          assetType: "",
+          fileLink: "",
+          description: "",
+        },
+      ],
+      videoAssets: [
+        {
+          sn: "2.1",
+          assetName: "Throughput_Test_Video",
+          duration: 15,
+          fileLink:
+            "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+          purpose: "Demonstrating industrial safety compliance.",
+        },
+        { sn: "2.2", assetName: "", duration: "", fileLink: "", purpose: "" },
+      ],
+      watermarkApplied: "Yes",
+      safetyViolations: "No",
+      assetsCleared: "Yes",
+    },
+  }
+}
+
 // MDS.1.1 as MKT submitted it: waiting on the LE R&D Lead signature.
 function contentFeed(): SeedRecord {
   return {
@@ -7468,6 +7518,7 @@ function designLocked(name: string) {
     name === testProjectName("Tier_1", "D12.5") ||
     name === testProjectName("Tier_1", "MDS.1.1") ||
     name === testProjectName("Tier_1", "MDS.1.2") ||
+    name === testProjectName("Tier_1", "MDS.1.3") ||
     name === HANDOVER_OPEN_PROJECT ||
     name === HANDOVER_SUBMITTED_PROJECT ||
     name === HANDED_OVER_PROJECT ||
@@ -11833,6 +11884,7 @@ function teamRecords(name: string): SeedRecord[] {
       name === testProjectName("Tier_1", "D12.5") ||
       name === testProjectName("Tier_1", "MDS.1.1") ||
       name === testProjectName("Tier_1", "MDS.1.2") ||
+      name === testProjectName("Tier_1", "MDS.1.3") ||
       name === HANDOVER_OPEN_PROJECT ||
       name === HANDOVER_SUBMITTED_PROJECT ||
       name === HANDED_OVER_PROJECT ||
@@ -11903,6 +11955,7 @@ function teamRecords(name: string): SeedRecord[] {
             name === testProjectName("Tier_1", "D12.5") ||
             name === testProjectName("Tier_1", "MDS.1.1") ||
             name === testProjectName("Tier_1", "MDS.1.2") ||
+            name === testProjectName("Tier_1", "MDS.1.3") ||
             name === HANDOVER_OPEN_PROJECT ||
             name === HANDOVER_SUBMITTED_PROJECT ||
             name === HANDED_OVER_PROJECT ||
@@ -11958,6 +12011,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === HANDOVER_OPEN_PROJECT ||
                   name === HANDOVER_SUBMITTED_PROJECT ||
                   name === HANDED_OVER_PROJECT ||
@@ -12045,6 +12099,7 @@ function teamRecords(name: string): SeedRecord[] {
             name === testProjectName("Tier_1", "D12.5") ||
             name === testProjectName("Tier_1", "MDS.1.1") ||
             name === testProjectName("Tier_1", "MDS.1.2") ||
+            name === testProjectName("Tier_1", "MDS.1.3") ||
             name === TRAINING_OPEN_PROJECT ||
             name === TRAINING_SUBMITTED_PROJECT ||
             name === COMPETENCY_PROJECT ||
@@ -12073,6 +12128,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === TRAINING_OPEN_PROJECT ||
                   name === TRAINING_SUBMITTED_PROJECT ||
                   name === COMPETENCY_PROJECT ||
@@ -12089,6 +12145,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === TRAINING_OPEN_PROJECT ||
                   name === TRAINING_SUBMITTED_PROJECT ||
                   name === COMPETENCY_PROJECT ||
@@ -12104,6 +12161,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === TRAINING_OPEN_PROJECT ||
                   name === TRAINING_SUBMITTED_PROJECT ||
                   name === COMPETENCY_PROJECT ||
@@ -12123,6 +12181,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === TRAINING_OPEN_PROJECT ||
                   name === TRAINING_SUBMITTED_PROJECT ||
                   name === COMPETENCY_PROJECT ||
@@ -12139,6 +12198,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === TRAINING_OPEN_PROJECT ||
                   name === TRAINING_SUBMITTED_PROJECT ||
                   name === COMPETENCY_PROJECT ||
@@ -12156,6 +12216,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === COMPETENCY_PROJECT ||
                   name === SUPPORT_OPEN_PROJECT ||
                   name === SUPPORT_FINAL_PROJECT
@@ -12170,6 +12231,7 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === SUPPORT_OPEN_PROJECT ||
                   name === SUPPORT_FINAL_PROJECT
                     ? competencyAssessments().filter(
@@ -12186,10 +12248,12 @@ function teamRecords(name: string): SeedRecord[] {
                   name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
                   name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3") ||
                   name === testProjectName("Tier_3", "D12.4") ||
                   name === testProjectName("Tier_3", "D12.5") ||
                   name === testProjectName("Tier_3", "MDS.1.1") ||
-                  name === testProjectName("Tier_3", "MDS.1.2")
+                  name === testProjectName("Tier_3", "MDS.1.2") ||
+                  name === testProjectName("Tier_3", "MDS.1.3")
                     ? [
                         {
                           toolId: "D12.3",
@@ -12213,7 +12277,8 @@ function teamRecords(name: string): SeedRecord[] {
                     : []),
                   ...(name === testProjectName("Tier_1", "D12.5") ||
                   name === testProjectName("Tier_1", "MDS.1.1") ||
-                  name === testProjectName("Tier_1", "MDS.1.2")
+                  name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3")
                     ? [
                         {
                           ...finalOperationalAudit(),
@@ -12221,11 +12286,52 @@ function teamRecords(name: string): SeedRecord[] {
                         } satisfies SeedRecord,
                       ]
                     : []),
-                  ...(name === testProjectName("Tier_1", "MDS.1.2")
+                  ...(name === testProjectName("Tier_1", "MDS.1.2") ||
+                  name === testProjectName("Tier_1", "MDS.1.3")
                     ? [
                         {
                           ...contentFeed(),
                           state: "locked",
+                        } satisfies SeedRecord,
+                      ]
+                    : []),
+                  ...(name === testProjectName("Tier_1", "MDS.1.3")
+                    ? [
+                        {
+                          toolId: "MDS.1.2",
+                          cycle: 1,
+                          state: "locked",
+                          day: 246,
+                          payload: {
+                            campaignTheme: "Industrial reliability",
+                            keyMessage:
+                              "IMHOGEN turns waste into value with proven engineering.",
+                            features: [
+                              {
+                                sn: "2.1",
+                                feature: "Dual-Shaft Torque",
+                                benefit:
+                                  "Shreds paper and plastics without jamming.",
+                                sourceRef: "D9.4",
+                              },
+                              {
+                                sn: "2.2",
+                                feature: "",
+                                benefit: "",
+                                sourceRef: "",
+                              },
+                              {
+                                sn: "2.3",
+                                feature: "",
+                                benefit: "",
+                                sourceRef: "",
+                              },
+                            ],
+                            mandatoryLink:
+                              "https://www.imhogen.com/services/product",
+                            buttonText: "See the product",
+                            instructions: [],
+                          },
                         } satisfies SeedRecord,
                       ]
                     : []),
@@ -13029,7 +13135,8 @@ function billingCycle(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D12.4") ||
     name === testProjectName("Tier_3", "D12.5") ||
     name === testProjectName("Tier_3", "MDS.1.1") ||
-    name === testProjectName("Tier_3", "MDS.1.2")
+    name === testProjectName("Tier_3", "MDS.1.2") ||
+    name === testProjectName("Tier_3", "MDS.1.3")
   ) {
     return [
       approved,
@@ -13760,7 +13867,8 @@ function tier3Records(name: string): SeedRecord[] {
     name === testProjectName("Tier_3", "D12.4") ||
     name === testProjectName("Tier_3", "D12.5") ||
     name === testProjectName("Tier_3", "MDS.1.1") ||
-    name === testProjectName("Tier_3", "MDS.1.2")
+    name === testProjectName("Tier_3", "MDS.1.2") ||
+    name === testProjectName("Tier_3", "MDS.1.3")
       ? [
           comparison("locked"),
           purchaseOrder("locked"),
@@ -13792,7 +13900,8 @@ function tier3Records(name: string): SeedRecord[] {
           name === testProjectName("Tier_3", "D12.4") ||
           name === testProjectName("Tier_3", "D12.5") ||
           name === testProjectName("Tier_3", "MDS.1.1") ||
-          name === testProjectName("Tier_3", "MDS.1.2")
+          name === testProjectName("Tier_3", "MDS.1.2") ||
+          name === testProjectName("Tier_3", "MDS.1.3")
             ? [
                 lessonsLearned("locked"),
                 dispatchWaybill("locked"),
@@ -13805,7 +13914,8 @@ function tier3Records(name: string): SeedRecord[] {
                 name === testProjectName("Tier_3", "D12.4") ||
                 name === testProjectName("Tier_3", "D12.5") ||
                 name === testProjectName("Tier_3", "MDS.1.1") ||
-                name === testProjectName("Tier_3", "MDS.1.2")
+                name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? [postTransitInspection("locked")]
                   : []),
                 ...(name === testProjectName("Tier_3", "D11.4") ||
@@ -13816,7 +13926,8 @@ function tier3Records(name: string): SeedRecord[] {
                 name === testProjectName("Tier_3", "D12.4") ||
                 name === testProjectName("Tier_3", "D12.5") ||
                 name === testProjectName("Tier_3", "MDS.1.1") ||
-                name === testProjectName("Tier_3", "MDS.1.2")
+                name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? [siteAcceptance("locked")]
                   : []),
                 ...(name === testProjectName("Tier_3", "D11.5") ||
@@ -13826,7 +13937,8 @@ function tier3Records(name: string): SeedRecord[] {
                 name === testProjectName("Tier_3", "D12.4") ||
                 name === testProjectName("Tier_3", "D12.5") ||
                 name === testProjectName("Tier_3", "MDS.1.1") ||
-                name === testProjectName("Tier_3", "MDS.1.2")
+                name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? [handoverCertificate("locked")]
                   : []),
                 ...(name === testProjectName("Tier_3", "D12.1") ||
@@ -13835,7 +13947,8 @@ function tier3Records(name: string): SeedRecord[] {
                 name === testProjectName("Tier_3", "D12.4") ||
                 name === testProjectName("Tier_3", "D12.5") ||
                 name === testProjectName("Tier_3", "MDS.1.1") ||
-                name === testProjectName("Tier_3", "MDS.1.2")
+                name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? [
                       handoverNotice("locked", "Tier_3"),
                       finalBilling("locked", "Tier_3"),
@@ -13846,14 +13959,16 @@ function tier3Records(name: string): SeedRecord[] {
                 name === testProjectName("Tier_3", "D12.4") ||
                 name === testProjectName("Tier_3", "D12.5") ||
                 name === testProjectName("Tier_3", "MDS.1.1") ||
-                name === testProjectName("Tier_3", "MDS.1.2")
+                name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? [trainingSyllabus("locked")]
                   : []),
                 ...(name === testProjectName("Tier_3", "D12.3") ||
                 name === testProjectName("Tier_3", "D12.4") ||
                 name === testProjectName("Tier_3", "D12.5") ||
                 name === testProjectName("Tier_3", "MDS.1.1") ||
-                name === testProjectName("Tier_3", "MDS.1.2")
+                name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? competencyAssessments().filter(
                       (record) => record.state === "locked"
                     )
@@ -13923,7 +14038,8 @@ function tier3Records(name: string): SeedRecord[] {
                       } satisfies SeedRecord,
                     ]
                   : []),
-                ...(name === testProjectName("Tier_3", "MDS.1.2")
+                ...(name === testProjectName("Tier_3", "MDS.1.2") ||
+                name === testProjectName("Tier_3", "MDS.1.3")
                   ? [
                       {
                         toolId: "D12.3",
@@ -13947,6 +14063,47 @@ function tier3Records(name: string): SeedRecord[] {
                         ...contentFeed(),
                         state: "locked",
                       } satisfies SeedRecord,
+                    ]
+                  : []),
+                ...(name === testProjectName("Tier_3", "MDS.1.3")
+                  ? [
+                      {
+                        toolId: "MDS.1.2",
+                        cycle: 1,
+                        state: "locked",
+                        day: 246,
+                        payload: {
+                          campaignTheme: "Industrial reliability",
+                          keyMessage:
+                            "IMHOGEN turns waste into value with proven engineering.",
+                          features: [
+                            {
+                              sn: "2.1",
+                              feature: "Dual-Shaft Torque",
+                              benefit:
+                                "Shreds paper and plastics without jamming.",
+                              sourceRef: "D9.4",
+                            },
+                            {
+                              sn: "2.2",
+                              feature: "",
+                              benefit: "",
+                              sourceRef: "",
+                            },
+                            {
+                              sn: "2.3",
+                              feature: "",
+                              benefit: "",
+                              sourceRef: "",
+                            },
+                          ],
+                          mandatoryLink:
+                            "https://www.imhogen.com/services/product",
+                          buttonText: "See the product",
+                          instructions: [],
+                        },
+                      } satisfies SeedRecord,
+                      visualContentManifest(),
                     ]
                   : []),
               ]

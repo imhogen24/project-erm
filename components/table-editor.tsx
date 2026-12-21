@@ -1038,9 +1038,11 @@ export function TableEditor({
                               value={textOf(row[column.key]) ?? ""}
                               recordId={recordId}
                               picture={column.picture}
-                              {...(column.pdfOnly && {
-                                accept: "application/pdf",
-                              })}
+                              {...(column.pdfOnly
+                                ? { accept: "application/pdf" }
+                                : "accept" in column && column.accept
+                                  ? { accept: column.accept }
+                                  : {})}
                               label={`${column.label}, row ${rowIndex + 1}`}
                               readOnly={disabled}
                               invalid={message !== undefined}

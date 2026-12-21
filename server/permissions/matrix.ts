@@ -625,6 +625,16 @@ export const permissionMatrix = {
     LO: "RO",
     "IT/Admin": "RO",
   },
+  "D12.4": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RA",
+    HE: "RA",
+    QA: "RW",
+    LFE: "RO",
+    LO: "RO",
+    "IT/Admin": "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

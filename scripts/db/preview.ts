@@ -1198,6 +1198,24 @@ export const previews: Preview[] = [
     expect: `On ${SUPPORT_OPEN_PROJECT}, the client reads the tracker and each ticket with its status, Resolved in green; nothing can be changed. As the PM, set TCK-02 to Resolved with its cause, action and Date Closed: the client is told "Support ticket resolved" in the app and by email.`,
   },
   {
+    screen: "D12.4 Final Operational Audit Report, as the QA (RDP-333)",
+    loginAs: "QA",
+    path: (id) => `/projects/${id}/tools/D12.4`,
+    expect: `On ${testProjectName("Tier_1", "D12.4")}, D12.3 is locked so D12.4 opens. Auditing Engineer starts on the QA, Client Representative starts on the client's contact, and the performance table starts with P1.6 specifications on Tier 1. Submit is refused while a failed row has no notes.`,
+  },
+  {
+    screen: "D12.4 Final Operational Audit Report, as the LE (RDP-333)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/D12.4`,
+    expect: `Open a submitted D12.4 with a failed row and notes. The LE can sign or send it back; the HE signs after the LE to lock it.`,
+  },
+  {
+    screen: "D12.4 Final Operational Audit Report, as the HE (RDP-333)",
+    loginAs: "HE",
+    path: (id) => `/projects/${id}/tools/D12.4`,
+    expect: `After the LE signs D12.4, the HE can sign to lock it and open D12.5.`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,

@@ -4,6 +4,7 @@ import {
   FactoryIcon,
   SealCheckIcon,
   FolderSimpleIcon,
+  LifebuoyIcon,
   TruckIcon,
   UserPlusIcon,
   UsersThreeIcon,
@@ -26,6 +27,7 @@ import {
   seesDelivery,
   seesFabrication,
   seesQuality,
+  seesSupport,
 } from "@/lib/roles"
 import { loadSidebarList } from "@/lib/sidebar-list"
 import { cn } from "@/lib/utils"
@@ -48,6 +50,7 @@ type Props = {
     | "quality"
     | "archive"
     | "delivery"
+    | "support"
   canInvite?: boolean
 }
 
@@ -94,6 +97,7 @@ export async function AppSidebar({
   const quality = await seesQuality(session.user.id)
   const archive = await seesArchive(session.user.id)
   const delivery = await seesDelivery(session.user.id)
+  const support = await seesSupport(session.user.id)
   const list = project ? undefined : await loadSidebarList()
   const hasProjects = (list?.rows.length ?? 0) > 0
 
@@ -202,6 +206,15 @@ export async function AppSidebar({
                       active={current === "delivery"}
                     >
                       Delivery
+                    </NavLink>
+                  )}
+                  {support && (
+                    <NavLink
+                      href="/support"
+                      icon={<LifebuoyIcon aria-hidden className="nav-icon" />}
+                      active={current === "support"}
+                    >
+                      Support
                     </NavLink>
                   )}
                 </div>

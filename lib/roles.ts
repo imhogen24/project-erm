@@ -3,6 +3,7 @@ import { hubAccessOf } from "@/server/fabrication/hub"
 import { seesDeliveryHub } from "@/server/delivery/delivery-hub"
 import { seesArchiveHub } from "@/server/documentation/archive-hub"
 import { seesQualityHub } from "@/server/quality/hub"
+import { seesSupportHub } from "@/server/support/support-hub"
 import { companyRolesOf } from "@/server/permissions/permissions"
 
 // Only a company-wide IT/Admin gives access, so only they see the invite page.
@@ -32,4 +33,10 @@ export async function seesArchive(personId: string) {
 // menu offers it.
 export async function seesDelivery(personId: string) {
   return seesDeliveryHub(getDatabase(), personId)
+}
+
+// Whether the person's company roles open the support page (D12), so the
+// menu offers it.
+export async function seesSupport(personId: string) {
+  return seesSupportHub(getDatabase(), personId)
 }

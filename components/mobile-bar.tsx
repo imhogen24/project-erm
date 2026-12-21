@@ -1,4 +1,4 @@
-import { SignOutIcon } from "@phosphor-icons/react/ssr"
+﻿import { SignOutIcon } from "@phosphor-icons/react/ssr"
 import Image from "next/image"
 import Link from "next/link"
 
@@ -11,6 +11,7 @@ import {
   seesDelivery,
   seesFabrication,
   seesQuality,
+  seesSupport,
 } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
@@ -36,11 +37,12 @@ async function TeamWaiting() {
 async function CompanyPages() {
   const session = await requireSession()
 
-  const [fabrication, quality, archive, delivery] = await Promise.all([
+  const [fabrication, quality, archive, delivery, support] = await Promise.all([
     seesFabrication(session.user.id),
     seesQuality(session.user.id),
     seesArchive(session.user.id),
     seesDelivery(session.user.id),
+    seesSupport(session.user.id),
   ])
 
   const pages = [
@@ -48,6 +50,7 @@ async function CompanyPages() {
     quality && { href: "/quality", label: "Quality" },
     archive && { href: "/archive", label: "Archive" },
     delivery && { href: "/delivery", label: "Delivery" },
+    support && { href: "/support", label: "Support" },
   ].filter((page): page is WorkPage => Boolean(page))
 
   return pages.length === 0 ? null : <WorkMenu pages={pages} />

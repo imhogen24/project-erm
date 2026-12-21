@@ -593,6 +593,7 @@ export const permissionMatrix = {
     "IT/Admin": "RO",
   },
   "D11.5": { PM: "RO", FO: "RW", HE: "RA", LO: "RO", "IT/Admin": "RO" },
+  D12: { PM: "RO", CR: "RW" },
   // The sheet's only signature is the PM's, so the PM approves D12.1
   // (PERMISSIONS.md gave RO), as the HE does D10.2 and D10.5.
   "D12.1": {

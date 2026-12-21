@@ -10,6 +10,7 @@ import {
   signIn,
   tag,
 } from "./support/data"
+import { standInForUploadThing } from "./support/upload-thing"
 
 async function choose(
   page: Page,
@@ -84,6 +85,11 @@ test("the LFE assesses an operator from D11.3, both sign on site once every task
   })
   await addRecord(project.id, "D12.1", "locked", {
     payload: { scheduledDate: today },
+  })
+
+  await standInForUploadThing(page, lfe.id, {
+    projectId: project.id,
+    contentType: "image/png",
   })
 
   await signIn(page, lfe.email)

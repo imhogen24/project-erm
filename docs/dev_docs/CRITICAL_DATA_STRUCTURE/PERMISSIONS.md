@@ -277,4 +277,4 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | MDS.1.1 | Content Feed Tool | RO | RO | RO | RA | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |
 | MDS.1.2 | Asset Marketing Brief | RO | RO | RO | RO | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |
-| MDS.1.3 | Visual Content Manifestation | RO | RO | RO | RO | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |
+| MDS.1.3 | Visual Content Manifestation | RO | RO | RO | RA | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |

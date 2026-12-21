@@ -93,7 +93,9 @@ test("every workbook is a folder, and one with no tools says so", async ({
 
   await sidebar.getByRole("button", { name: "Marketing", exact: true }).click()
 
-  await expect(sidebar.getByText("MDS.1.1", { exact: false })).toBeVisible()
+  await expect(
+    sidebar.getByText("Content Feed Tool", { exact: true })
+  ).toBeVisible()
 })
 
 test("a tool that is not open yet is in the tree but is not a link", async ({

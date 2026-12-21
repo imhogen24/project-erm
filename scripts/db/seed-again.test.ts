@@ -70,15 +70,27 @@ describe("seeding again", () => {
   })
 
   it("adds back only a person who was deleted", async () => {
-    // The marketing lead, who has signed no seeded record. The workshop
-    // supervisor signs D8.2's checklist.
-    await database.pool.query("DELETE FROM people WHERE email = $1", [
-      emailOf("mkt"),
-    ])
+    // Pick a seeded staff person with no submitted tool records, so they can be
+    // deleted outright (the marketing lead used to be safe, but seeds evolve).
+    const { rows } = await database.pool.query<{ email: string }>(
+      `SELECT p.email
+       FROM people p
+       WHERE p.email <> 'admin@imhogen.com'
+         AND NOT EXISTS (
+           SELECT 1 FROM tool_records tr WHERE tr.submitted_by = p.id
+         )
+       ORDER BY p.email
+       LIMIT 1`
+    )
+
+    const email = rows[0]!.email
+    const role = staff.find((person) => emailOf(person.handle) === email)!.role
+
+    await database.pool.query("DELETE FROM people WHERE email = $1", [email])
 
     const created = await seed(url)
 
-    expect(created).toEqual([{ role: "MKT", email: emailOf("mkt") }])
+    expect(created).toEqual([{ role, email }])
     expect(await count("people")).toBe(PEOPLE)
   })
 

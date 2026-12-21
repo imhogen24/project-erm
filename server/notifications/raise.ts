@@ -119,7 +119,7 @@ async function projectName(
 
 // The people assigned to any of these roles on the project. A company-wide
 // role is not an assignment, so it is never counted.
-async function holdersOf(
+export async function holdersOf(
   transaction: Reader,
   projectId: string,
   roles: readonly Role[]
@@ -552,11 +552,12 @@ export async function notifyRowAnnounced(
   actor: string,
   record: RecordRef,
   told: readonly Role[],
-  message: string
+  message: string,
+  title = `${record.toolId} reports a problem`
 ): Promise<PendingEmail[]> {
   return announce(transaction, actor, record, told, {
     kind: "row_announced",
-    title: `${record.toolId} reports a problem`,
+    title,
     message,
   })
 }

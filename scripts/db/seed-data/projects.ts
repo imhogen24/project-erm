@@ -2100,6 +2100,35 @@ const competency = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+// Tier 1 projects with Kojo Mensah's D12.2 locked, so D12.3 is open for the
+// PM: ten days into the support window, with one ticket resolved and one
+// pending; and in its last 7 days, every ticket resolved, ready to close.
+export const SUPPORT_OPEN_PROJECT = `${DEV_PROJECT}D12.3 Support window open (Tier 1)`
+
+const supportOpen = tier1Stage(
+  SUPPORT_OPEN_PROJECT,
+  "active",
+  "2027-02-20T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
+export const SUPPORT_FINAL_PROJECT = `${DEV_PROJECT}D12.3 Final week (Tier 1)`
+
+const supportFinal = tier1Stage(
+  SUPPORT_FINAL_PROJECT,
+  "active",
+  "2027-02-21T16:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 // A Tier 1 project with D10.5 locked by the HE and D11.1 by the LO: D10.6
 // is open for CR.
 export const HANDOVER_OPEN_PROJECT = `${DEV_PROJECT}D10.6 Open (Tier 1)`
@@ -2389,6 +2418,8 @@ export const projects: readonly SeedProject[] = [
   trainingOpen,
   trainingSubmitted,
   competency,
+  supportOpen,
+  supportFinal,
   handoverOpen,
   handoverSubmitted,
   handedOver,

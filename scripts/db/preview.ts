@@ -118,6 +118,8 @@ import {
   TRAINING_OPEN_PROJECT,
   TRAINING_SUBMITTED_PROJECT,
   COMPETENCY_PROJECT,
+  SUPPORT_OPEN_PROJECT,
+  SUPPORT_FINAL_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1181,6 +1183,19 @@ export const previews: Preview[] = [
     loginAs: "LFE",
     path: (id) => `/projects/${id}/tools/D12.2`,
     expect: `On ${COMPETENCY_PROJECT}, D12.1 is locked, so D12.2 lists an assessment for each operator D11.3 trained: Kojo Mensah's is locked with "4 of 4 Pass", and Akua Boateng's is a draft with "3 of 4 Pass". Open Akua's: task 2 is at Needs Retraining, so Sign is refused and so is Submit. Set it to Pass, then sign Operator Signature (the pad starts on her name) and Client Manager Signature (it starts on the client's contact) on this screen; editing a task afterwards clears both. Submit locks it, and the PM is told she is competent. Kojo's shows both drawn signatures, and its PDF too. The client, PM, LE, QA, LO and IT/Admin read them.`,
+  },
+  {
+    screen: "D12.3 Post-Delivery Support Tracker, as the PM (RDP-332)",
+    loginAs: "PM",
+    path: (id) => `/projects/${id}/tools/D12.3`,
+    expect: `On ${SUPPORT_OPEN_PROJECT}, Kojo Mensah's D12.2 is locked, so D12.3 is open, ten days into the support window. Window End Date reads 30 days after the start date and follows it as you change it. 2.0 lists TCK-01, Resolved, and TCK-02, Pending; Add row adds TCK-03. A ticket set to Resolved needs its root cause, the action taken and Date Closed, which can't be before Date Reported. Saving a ticket at Pending tells the client it is pending; Resolved tells them it was resolved; Escalated tells the client and the LE. 4.0 reads No, so Submit is refused. On ${SUPPORT_FINAL_PROJECT}, the window is in its last 7 days: 4.0 reads Yes, every ticket is Resolved, and Submit locks it. A ticket reported outside the window is refused. The client, LE, QA, LFE, LO and IT/Admin read it.`,
+  },
+  {
+    screen: "D12.3 Post-Delivery Support Tracker, as the client (RDP-332)",
+    loginAs: "Client",
+    email: client.email,
+    path: (id) => `/projects/${id}/tools/D12.3`,
+    expect: `On ${SUPPORT_OPEN_PROJECT}, the client reads the tracker and each ticket with its status, Resolved in green; nothing can be changed. As the PM, set TCK-02 to Resolved with its cause, action and Date Closed: the client is told "Support ticket resolved" in the app and by email.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

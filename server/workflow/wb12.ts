@@ -4,9 +4,14 @@ import type { WorkbookMap } from "./map"
 // documented (D10.6 locked) and its final billing is authorized (D11.5
 // locked), in whichever order they lock. D12.1, the Operator Training
 // Syllabus & Schedule, is the first tool; D12.2, an Operator Competency Log
-// for each operator trained on D11.3, opens once D12.1 locks.
+// for each operator trained on D11.3, opens once D12.1 locks; D12.3, the
+// Post-Delivery Support Tracker, once the first of them locks.
 export const wb12: WorkbookMap = {
   workbook: "wb12",
   opens: { after: { all: ["D10.6", "D11.5"] } },
-  tools: [{ tool: "D12.1" }, { tool: "D12.2", after: { all: ["D12.1"] } }],
+  tools: [
+    { tool: "D12.1" },
+    { tool: "D12.2", after: { all: ["D12.1"] } },
+    { tool: "D12.3", after: { all: ["D12.2"] } },
+  ],
 }

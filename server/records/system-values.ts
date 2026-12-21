@@ -144,6 +144,8 @@ import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
 import { trainingValues } from "@/server/support/training-syllabus"
 import { COMPETENCY_LOG } from "@/lib/competency-log"
 import { competencyValues } from "@/server/support/competency-log"
+import { SUPPORT_TRACKER } from "@/lib/support-tracker"
+import { trackerValues } from "@/server/support/support-tracker"
 import { billingValues } from "@/server/delivery/final-billing"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
@@ -607,6 +609,10 @@ async function workedOut(
 
     case COMPETENCY_LOG: {
       return await competencyValues(database, projectId, payload)
+    }
+
+    case SUPPORT_TRACKER: {
+      return trackerValues(record)
     }
 
     case RELEASE_CERTIFICATE: {

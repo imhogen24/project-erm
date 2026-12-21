@@ -118,6 +118,9 @@ export const projects = pgTable("projects", {
   // (server/delivery/handover-certificate.ts).
   handoverDate: date("handover_date", { mode: "string" }),
   warrantyStartDate: date("warranty_start_date", { mode: "string" }),
+  // When the project was closed: set as its D12.5 Project Ledger Closure &
+  // Archival Record locks (server/support/project-ledger-closure.ts).
+  closedDate: date("closed_date", { mode: "string" }),
 })
 
 // A person can hold several roles on a project

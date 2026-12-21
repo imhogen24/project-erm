@@ -281,6 +281,20 @@
       "when": 1797791401974,
       "tag": "0039_audit_due",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797859602702,
+      "tag": "0040_project_closed_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797859882340,
+      "tag": "0041_maintenance_pitch_due",
+      "breakpoints": true
     }
   ]
 }

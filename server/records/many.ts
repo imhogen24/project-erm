@@ -82,9 +82,10 @@ export async function recordListOf(
   const fieldOf = (key: string) =>
     definition.fields.find((field) => field.key === key)
 
-  // A day reads as the date picker shows one, such as 20 May 2027, and a
-  // table with a signature in each row as how many rows are signed, such
-  // as D8.4's "4 of 6 signed".
+  // A day reads as the date picker shows one, such as 20 May 2027, a table
+  // with a signature in each row as how many rows are signed, such as
+  // D8.4's "4 of 6 signed", and one with a select marked good as how many
+  // rows hold it, such as D12.2's "3 of 4 Pass".
   const valueOf = (key: string, payload: JsonObject) => {
     const field = fieldOf(key)
 
@@ -94,6 +95,23 @@ export async function recordListOf(
       )
 
       const rows = rowsOf(payload, key)
+
+      const graded = field.columns.find(
+        (column) => column.type === "select" && column.tones
+      )
+
+      const good =
+        graded?.type === "select"
+          ? Object.entries(graded.tones ?? {}).find(
+              ([, tone]) => tone === "good"
+            )?.[0]
+          : undefined
+
+      if (signatures.length === 0 && graded && good) {
+        const passed = rows.filter((row) => row[graded.key] === good)
+
+        return `${passed.length} of ${rows.length} ${good}`
+      }
 
       const signedRows = rows.filter((row) =>
         signatures.some((column) => isSignedCell(row[column.key]))

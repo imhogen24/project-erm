@@ -24,13 +24,15 @@ import { incomingInspectionStart } from "@/server/procurement/incoming-inspectio
 import { purchaseOrderStart } from "@/server/procurement/purchase-order"
 import { requestForQuotationStart } from "@/server/procurement/request-for-quotation"
 import { vendorSelectionStart } from "@/server/procurement/vendor-selection"
+import { COMPETENCY_LOG } from "@/lib/competency-log"
+import { competencyStart } from "@/server/support/competency-log"
 
 // What a new record of a tool of many records starts on besides the row it
 // is raised for, such as D7.3's delivery location and standard terms,
 // D7.4's target item, the category, D7.5's vendor, terms and lines from
 // the category's locked D7.4, D7.6's lines its order still owes, or
 // D8.2's five checks with `writer`, the person raising it, as its
-// supervisor. An empty start of a tool that repeats on its own lock starts
+// supervisor, or D12.2's operator from D11.3. An empty start of a tool that repeats on its own lock starts
 // none.
 export async function startOf(
   database: Pick<Transaction, "select">,
@@ -86,6 +88,10 @@ export async function startOf(
 
     case INCOMING_INSPECTION: {
       return incomingInspectionStart(database, projectId, raisedFor)
+    }
+
+    case COMPETENCY_LOG: {
+      return competencyStart(database, projectId, raisedFor, writer)
     }
 
     default: {

@@ -129,7 +129,9 @@ const signature = z.object({
   signedBy: z.array(z.enum(roles)).min(1).optional(),
   // Signed by someone without an account, such as D11.1's driver, on the
   // screen of a holder of a `signedBy` role: they draw their signature on a
-  // pad and type their name, which starts on the text field `namedFrom`.
+  // pad and type their name, which starts on the text field `namedFrom`,
+  // which may be one the system keeps (`hidden`), such as D12.2's client
+  // contact.
   // Editing the record afterwards clears it.
   onSite: z.literal(true).optional(),
   namedFrom: fieldKey.optional(),

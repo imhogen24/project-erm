@@ -59,6 +59,8 @@ import { deliveryProblems } from "@/server/quality/delivery"
 import { TECHNICAL_AUTHORING } from "@/lib/technical-authoring"
 import { authoringProblems } from "@/server/documentation/technical-authoring"
 import { visualInspectionProblems } from "@/server/quality/visual-inspection"
+import { COMPETENCY_LOG } from "@/lib/competency-log"
+import { competencyOnSubmit } from "@/server/support/competency-log"
 
 // What a tool works out from its own answers when it is submitted, such as
 // D1.14's totals, stored with the submitted copy so the workflow can read
@@ -212,6 +214,10 @@ export async function submittedValues(
 
     case LOCKED_BASELINE: {
       return lockedBaselineOnSubmit(record.payload)
+    }
+
+    case COMPETENCY_LOG: {
+      return competencyOnSubmit(transaction, record.projectId, record.payload)
     }
 
     default: {

@@ -604,6 +604,17 @@ export const permissionMatrix = {
     LO: "RO",
     "IT/Admin": "RO",
   },
+  // The operator and the client's manager sign on the Field Engineer's
+  // screen, and nobody approves: submitting locks it.
+  "D12.2": {
+    Client: "RO",
+    PM: "RO",
+    LE: "RO",
+    QA: "RO",
+    LFE: "RW",
+    LO: "RO",
+    "IT/Admin": "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

@@ -117,6 +117,7 @@ import {
   BILLED_PROJECT,
   TRAINING_OPEN_PROJECT,
   TRAINING_SUBMITTED_PROJECT,
+  COMPETENCY_PROJECT,
   HANDOVER_OPEN_PROJECT,
   HANDOVER_SUBMITTED_PROJECT,
   HANDED_OVER_PROJECT,
@@ -1174,6 +1175,12 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}/tools/D12.1`,
     expect: `On ${TRAINING_SUBMITTED_PROJECT}, the LFE submitted the training for a week from the seed's run. Sign Project Manager Signature: it locks, Date fills in, and the client (${client.email}) is told the training date and finds the syllabus on their dashboard. Send back with a comment instead returns it to the LFE. The client, LE, QA, LO and IT/Admin read it.`,
+  },
+  {
+    screen: "D12.2 Operator Competency Log, as the LFE (RDP-331)",
+    loginAs: "LFE",
+    path: (id) => `/projects/${id}/tools/D12.2`,
+    expect: `On ${COMPETENCY_PROJECT}, D12.1 is locked, so D12.2 lists an assessment for each operator D11.3 trained: Kojo Mensah's is locked with "4 of 4 Pass", and Akua Boateng's is a draft with "3 of 4 Pass". Open Akua's: task 2 is at Needs Retraining, so Sign is refused and so is Submit. Set it to Pass, then sign Operator Signature (the pad starts on her name) and Client Manager Signature (it starts on the client's contact) on this screen; editing a task afterwards clears both. Submit locks it, and the PM is told she is competent. Kojo's shows both drawn signatures, and its PDF too. The client, PM, LE, QA, LO and IT/Admin read them.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

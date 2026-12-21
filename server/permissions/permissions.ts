@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import {
@@ -98,11 +98,11 @@ export async function companyRolesOf(
   return held.map((row) => row.role)
 }
 
-// The roles a person holds on a project: those given on it plus a company-wide
-// IT/Admin, each once. Any other company-wide role is a qualification and is
-// never added, so access comes only from being assigned to the project. Empty
-// when they hold none, or the project does not exist, so IT/Admin never reveals
-// which projects exist.
+// The roles a person holds on a project: those given on it plus company-wide
+// roles that count on every project (IT/Admin, MKT), each once. Any other
+// company-wide role is a qualification and is never added, so access comes only
+// from being assigned to the project. Empty when they hold none, or the project
+// does not exist, so these roles never reveal which projects exist.
 export async function rolesOn(
   database: Reader,
   actor: string,
@@ -125,7 +125,7 @@ export async function rolesOn(
       .where(
         and(
           eq(personCompanyRoles.personId, actor),
-          eq(personCompanyRoles.role, "IT/Admin")
+          inArray(personCompanyRoles.role, ["IT/Admin", "MKT"])
         )
       ),
   ])

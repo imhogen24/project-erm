@@ -146,6 +146,8 @@ import { COMPETENCY_LOG } from "@/lib/competency-log"
 import { competencyValues } from "@/server/support/competency-log"
 import { SUPPORT_TRACKER } from "@/lib/support-tracker"
 import { trackerValues } from "@/server/support/support-tracker"
+import { FINAL_OPERATIONAL_AUDIT } from "@/lib/final-operational-audit"
+import { auditValues } from "@/server/support/final-operational-audit"
 import { billingValues } from "@/server/delivery/final-billing"
 import { vaultValues } from "@/server/documentation/vault-lock"
 import { packageValues } from "@/server/documentation/technical-data-package"
@@ -613,6 +615,10 @@ async function workedOut(
 
     case SUPPORT_TRACKER: {
       return trackerValues(record)
+    }
+
+    case FINAL_OPERATIONAL_AUDIT: {
+      return await auditValues(database, projectId, payload)
     }
 
     case RELEASE_CERTIFICATE: {

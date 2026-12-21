@@ -12308,29 +12308,27 @@ function teamRecords(name: string): SeedRecord[] {
                               "IMHOGEN turns waste into value with proven engineering.",
                             features: [
                               {
-                                sn: "2.1",
                                 feature: "Dual-Shaft Torque",
                                 benefit:
                                   "Shreds paper and plastics without jamming.",
                                 sourceRef: "D9.4",
                               },
-                              {
-                                sn: "2.2",
-                                feature: "",
-                                benefit: "",
-                                sourceRef: "",
-                              },
-                              {
-                                sn: "2.3",
-                                feature: "",
-                                benefit: "",
-                                sourceRef: "",
-                              },
+                              { feature: "", benefit: "", sourceRef: "" },
+                              { feature: "", benefit: "", sourceRef: "" },
                             ],
                             mandatoryLink:
                               "https://www.imhogen.com/services/product",
                             buttonText: "See the product",
-                            instructions: [],
+                            instructions: [
+                              {
+                                instruction: "Use 'Industrial' color palette.",
+                              },
+                              {
+                                instruction:
+                                  "Tag TCC-CIMET and KNUST in the post.",
+                              },
+                              { instruction: "" },
+                            ],
                           },
                         } satisfies SeedRecord,
                       ]
@@ -14078,29 +14076,25 @@ function tier3Records(name: string): SeedRecord[] {
                             "IMHOGEN turns waste into value with proven engineering.",
                           features: [
                             {
-                              sn: "2.1",
                               feature: "Dual-Shaft Torque",
                               benefit:
                                 "Shreds paper and plastics without jamming.",
                               sourceRef: "D9.4",
                             },
-                            {
-                              sn: "2.2",
-                              feature: "",
-                              benefit: "",
-                              sourceRef: "",
-                            },
-                            {
-                              sn: "2.3",
-                              feature: "",
-                              benefit: "",
-                              sourceRef: "",
-                            },
+                            { feature: "", benefit: "", sourceRef: "" },
+                            { feature: "", benefit: "", sourceRef: "" },
                           ],
                           mandatoryLink:
                             "https://www.imhogen.com/services/product",
                           buttonText: "See the product",
-                          instructions: [],
+                          instructions: [
+                            { instruction: "Use 'Industrial' color palette." },
+                            {
+                              instruction:
+                                "Tag TCC-CIMET and KNUST in the post.",
+                            },
+                            { instruction: "" },
+                          ],
                         },
                       } satisfies SeedRecord,
                       visualContentManifest(),

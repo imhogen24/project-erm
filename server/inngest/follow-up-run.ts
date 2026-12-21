@@ -5,6 +5,7 @@ import { getDatabase } from "@/server/database"
 import { sendBankCheckReminders } from "@/server/payments/bank-statement-log"
 import { openOverdueReports } from "@/server/payments/overdue-account"
 import { sendInvoiceReminders } from "@/server/payments/transmitted-invoice"
+import { sendSupportAuditReminders } from "@/server/support/support-tracker"
 
 import { inngest } from "./client"
 
@@ -18,7 +19,9 @@ export type FollowUpRunOptions = { database: () => Database }
 // each client seven days before a milestone invoice D3.6 sent is due, and,
 // from 9:00 each working day, the Finance Officer whose milestone payment
 // D3.7 is still waiting for. The day after a sent invoice falls due unpaid,
-// it opens that milestone's overdue accounts report, D3.11.
+// it opens that milestone's overdue accounts report, D3.11. Once a
+// post-delivery support window (D12.3) reaches its last 7 days, it tells the
+// PM and the QA Officer the final audit is due.
 export function createFollowUpRun({ database }: FollowUpRunOptions) {
   return inngest.createFunction(
     {
@@ -36,6 +39,7 @@ export function createFollowUpRun({ database }: FollowUpRunOptions) {
           invoiceReminders: await sendInvoiceReminders(database()),
           bankCheckReminders: await sendBankCheckReminders(database()),
           overdueReports: await openOverdueReports(database()),
+          supportAuditReminders: await sendSupportAuditReminders(database()),
         }
       } catch {
         // The error may quote a client's details, so none of it is kept.

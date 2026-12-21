@@ -615,6 +615,16 @@ export const permissionMatrix = {
     LO: "RO",
     "IT/Admin": "RO",
   },
+  // No signature and no approver: submitting locks it.
+  "D12.3": {
+    Client: "RO",
+    PM: "RW",
+    LE: "RO",
+    QA: "RO",
+    LFE: "RO",
+    LO: "RO",
+    "IT/Admin": "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

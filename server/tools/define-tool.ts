@@ -866,6 +866,18 @@ const announcement = z.strictObject({
   when: z.strictObject({ field: fieldKey, is: z.string().min(1) }).optional(),
 })
 
+// A row of a table that comes to hold an answer, told as the draft is
+// saved (`announcesRowOnSave`), under `title`, or "<tool> reports a
+// problem".
+const rowAnnouncement = z.strictObject({
+  table: fieldKey,
+  when: z.strictObject({ column: fieldKey, is: z.string().min(1) }),
+  needs: z.array(fieldKey).default([]),
+  notifies: z.array(z.enum(roles)).min(1),
+  title: z.string().min(1).optional(),
+  message: z.string().min(1),
+})
+
 const column = z.discriminatedUnion("type", [
   plain.extend({
     ...columnRequired,
@@ -2762,15 +2774,11 @@ const toolDefinition = z
     // the people holding the `notifies` roles `message`, each `[key]` in it
     // filled from that column of the row, such as D11.2's damaged point
     // told to the PM and the QA with its description and action. Once per
-    // row until it stops holding `is` or loses a `needs` answer.
+    // row until it stops holding `is` or loses a `needs` answer. Several
+    // are told each in turn, such as D12.3's ticket logged, resolved or
+    // escalated, each under its own `title`.
     announcesRowOnSave: z
-      .strictObject({
-        table: fieldKey,
-        when: z.strictObject({ column: fieldKey, is: z.string().min(1) }),
-        needs: z.array(fieldKey).default([]),
-        notifies: z.array(z.enum(roles)).min(1),
-        message: z.string().min(1),
-      })
+      .union([rowAnnouncement, z.array(rowAnnouncement).min(1)])
       .optional(),
     // Beyond whoever submitted it, the people holding these roles are told,
     // in the app and by email, when the record is sent back, with the
@@ -3207,9 +3215,7 @@ const toolDefinition = z
         : []),
     ]
 
-    const rowAnnounced = value.announcesRowOnSave
-
-    if (rowAnnounced) {
+    for (const rowAnnounced of [value.announcesRowOnSave ?? []].flat()) {
       const table = value.fields.find(
         (entry) => entry.key === rowAnnounced.table
       )

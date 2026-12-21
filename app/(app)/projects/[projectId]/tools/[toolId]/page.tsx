@@ -155,6 +155,8 @@ import { acceptanceStart } from "@/server/delivery/site-acceptance"
 import { certificateStart } from "@/server/delivery/handover-certificate"
 import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
 import { trainingStart } from "@/server/support/training-syllabus"
+import { SUPPORT_TRACKER } from "@/lib/support-tracker"
+import { trackerStart } from "@/server/support/support-tracker"
 import { billingStart } from "@/server/delivery/final-billing"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
@@ -835,6 +837,11 @@ async function startOf(
     case TRAINING_SYLLABUS: {
       // SAFETY: the start is built for this tool's own fields.
       return (await trainingStart(getDatabase(), projectId)) as FormValues
+    }
+
+    case SUPPORT_TRACKER: {
+      // SAFETY: the start is built for this tool's own fields.
+      return (await trackerStart(getDatabase(), projectId)) as FormValues
     }
 
     case SIGNATURE_CONTRACT: {

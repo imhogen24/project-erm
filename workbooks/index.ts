@@ -138,6 +138,7 @@ import { handoverCertificate } from "./wb11/tools/d11-4"
 import { finalBilling } from "./wb11/tools/d11-5"
 import { trainingSyllabus } from "./wb12/tools/d12-1"
 import { competencyLog } from "./wb12/tools/d12-2"
+import { supportTracker } from "./wb12/tools/d12-3"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -278,6 +279,7 @@ export const allTools = [
   finalBilling,
   trainingSyllabus,
   competencyLog,
+  supportTracker,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

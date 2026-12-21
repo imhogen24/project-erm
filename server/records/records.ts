@@ -1172,39 +1172,52 @@ async function announceRows(
   before: JsonObject | undefined,
   record: ToolRecord
 ): Promise<PendingEmail[]> {
-  const rule = tools.getTool(record.toolId)?.announcesRowOnSave
-
-  if (!rule) {
-    return []
-  }
-
-  const heard = (row: z.infer<typeof tableRows>[number] | undefined) =>
-    row?.[rule.when.column] === rule.when.is &&
-    rule.needs.every((key) => String(row[key] ?? "").trim() !== "")
-
-  const earlier = tableRows.parse(before?.[rule.table])
+  const rules = [tools.getTool(record.toolId)?.announcesRowOnSave ?? []].flat()
   const emails: PendingEmail[] = []
 
-  for (const [index, row] of tableRows
-    .parse(record.payload[rule.table])
-    .entries()) {
-    if (heard(row) && !heard(earlier[index])) {
-      const fills = Object.fromEntries(
-        placeholdersIn(rule.message).map((key) => [
-          key,
-          String(row[key] ?? "").trim(),
-        ])
+  for (const rule of rules) {
+    const heard = (row: z.infer<typeof tableRows>[number] | undefined) =>
+      row?.[rule.when.column] === rule.when.is &&
+      rule.needs.every((key) => String(row[key] ?? "").trim() !== "")
+
+    // The same row moved up when one above it was removed was told already.
+    const sameRow = (
+      row: z.infer<typeof tableRows>[number],
+      other: z.infer<typeof tableRows>[number]
+    ) =>
+      rule.needs.every(
+        (key) =>
+          String(row[key] ?? "").trim() === String(other[key] ?? "").trim()
       )
 
-      emails.push(
-        ...(await notifyRowAnnounced(
-          transaction,
-          actor,
-          record,
-          rule.notifies,
-          fillText(rule.message, fills)
-        ))
-      )
+    const earlier = tableRows.parse(before?.[rule.table])
+
+    for (const [index, row] of tableRows
+      .parse(record.payload[rule.table])
+      .entries()) {
+      const told =
+        heard(earlier[index]) ||
+        earlier.some((other) => heard(other) && sameRow(row, other))
+
+      if (heard(row) && !told) {
+        const fills = Object.fromEntries(
+          placeholdersIn(rule.message).map((key) => [
+            key,
+            String(row[key] ?? "").trim(),
+          ])
+        )
+
+        emails.push(
+          ...(await notifyRowAnnounced(
+            transaction,
+            actor,
+            record,
+            rule.notifies,
+            fillText(rule.message, fills),
+            rule.title
+          ))
+        )
+      }
     }
   }
 

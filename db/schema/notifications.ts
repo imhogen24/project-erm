@@ -49,6 +49,7 @@ export const notificationKinds = [
   // A saved draft told the people it names of a row they must hear of, such
   // as D11.2's point that arrived damaged.
   "row_announced",
+  "audit_due",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

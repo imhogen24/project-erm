@@ -98,6 +98,9 @@ export async function companyRolesOf(
   return held.map((row) => row.role)
 }
 
+// The company-wide roles that count on every project.
+export const everyProjectRoles = ["IT/Admin", "MKT"] as const satisfies Role[]
+
 // The roles a person holds on a project: those given on it plus company-wide
 // roles that count on every project (IT/Admin, MKT), each once. Any other
 // company-wide role is a qualification and is never added, so access comes only
@@ -125,7 +128,7 @@ export async function rolesOn(
       .where(
         and(
           eq(personCompanyRoles.personId, actor),
-          inArray(personCompanyRoles.role, ["IT/Admin", "MKT"])
+          inArray(personCompanyRoles.role, [...everyProjectRoles])
         )
       ),
   ])

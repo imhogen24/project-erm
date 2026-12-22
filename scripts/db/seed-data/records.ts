@@ -240,6 +240,7 @@ import {
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
+  RENDER_MANIFEST_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
@@ -3002,7 +3003,9 @@ function photo(file: string): SeedFile {
       ? "application/pdf"
       : file.endsWith(".jpg")
         ? "image/jpeg"
-        : "image/png",
+        : file.endsWith(".tiff")
+          ? "image/tiff"
+          : "image/png",
     size: statSync(path.join(seedFolder, file)).size,
   }
 }
@@ -3112,9 +3115,10 @@ const lateDesignProjects = [
     "D12.2",
     "D12.3",
     // RND.D1.1 opens once D6.5.2 locks, so its project is as D6.5.3's,
-    // and RND.D1.2's has RND.D1.1 locked too.
+    // RND.D1.2's has RND.D1.1 locked too, and RND.D1.3's RND.D1.2 as well.
     "RND.D1.1",
     "RND.D1.2",
+    "RND.D1.3",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -3129,6 +3133,7 @@ const lateDesignProjects = [
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
+  RENDER_MANIFEST_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
@@ -7370,8 +7375,23 @@ function stageRndD11(locked = false) {
 }
 
 // RND.D1.2 as the LE leaves it after a first check: three gates passed, the
-// lens and the test patch not, each with what is wrong and what to fix.
-function stageRndD12() {
+// lens and the test patch not, each with what is wrong and what to fix. Once
+// `locked`, every gate passed and the release stamped.
+function stageRndD12(locked = false) {
+  if (locked) {
+    return payloadOf({
+      gates: qualityGates.map(([sn, gate, threshold]): JsonObject => ({
+        sn,
+        gate,
+        threshold,
+        status: "TRUE",
+      })),
+      verifiedSignals: 5,
+      release: "Release approved",
+      token: "RND-PASS-20270108-4821",
+    })
+  }
+
   const notes = new Map([
     [
       "1.3",
@@ -7404,6 +7424,59 @@ function stageRndD12() {
           }
         : { sn, gate, threshold, status: "TRUE" }
     }),
+  })
+}
+
+// The two sample renders RND.D1.3 catalogues: a hero render as a PNG and an
+// exploded view as a TIFF.
+const renders = [
+  photo("rnd-d1-3-frame-hero.png"),
+  photo("rnd-d1-3-worktable-exploded.tiff"),
+]
+
+// RND.D1.3 as the AE submits it: a row per RND.D1.1 component, each render
+// uploaded with its BIP source verified, and a second view of the Frame
+// Assembly added.
+function stageRndD13() {
+  const [hero, exploded] = renders
+
+  const asset = (
+    componentName: string,
+    assetType: string,
+    cameraProfile: string,
+    tiff: boolean
+  ): JsonObject => ({
+    componentName,
+    assetType,
+    cameraProfile,
+    resolution: "3840x2160",
+    fileFormat: tiff ? ".TIFF" : ".PNG",
+    renderFile: `file:${(tiff ? exploded : hero)!.id}`,
+    bipIntegrity: "Verified",
+  })
+
+  return payloadOf({
+    projectShortCode: "MSL",
+    variantCode: "ST",
+    subsystemClass: "200",
+    assets: [
+      asset("Frame Assembly", "Hero Render", "Perspective 45° Front", false),
+      asset("Base Frame", "Technical Blueprint", "Orthographic Top", false),
+      asset("Worktable", "Exploded View", "Isometric Detail", true),
+      asset(
+        "Slice Thickness Adjustment Assembly",
+        "Component Close-up",
+        "Perspective Zoom",
+        false
+      ),
+      asset("Guide Rail (2x)", "Component Close-up", "Side Elevation", false),
+      asset(
+        "Frame Assembly",
+        "Configurator Pass",
+        "Front Material Layer",
+        true
+      ),
+    ],
   })
 }
 
@@ -7605,6 +7678,8 @@ function designLocked(name: string) {
     name === testProjectName("Tier_1", "MDS.1.3") ||
     name === testProjectName("Tier_1", "RND.D1.1") ||
     name === testProjectName("Tier_1", "RND.D1.2") ||
+    name === testProjectName("Tier_1", "RND.D1.3") ||
+    name === RENDER_MANIFEST_SUBMITTED_PROJECT ||
     name === HANDOVER_OPEN_PROJECT ||
     name === HANDOVER_SUBMITTED_PROJECT ||
     name === HANDED_OVER_PROJECT ||
@@ -8426,6 +8501,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
         testProjectName("Tier_1", "RND.D1.2"),
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8649,6 +8726,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
         testProjectName("Tier_1", "RND.D1.2"),
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8813,6 +8892,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
         testProjectName("Tier_1", "RND.D1.2"),
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8975,6 +9056,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
         testProjectName("Tier_1", "RND.D1.2"),
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -9135,6 +9218,8 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
         testProjectName("Tier_1", "RND.D1.2"),
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -9458,6 +9543,8 @@ function teamRecords(name: string): SeedRecord[] {
         : []),
       ...([
         testProjectName("Tier_1", "RND.D1.2"),
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
         MASTER_MODEL_SUBMITTED_PROJECT,
       ].includes(name)
         ? [
@@ -9476,6 +9563,29 @@ function teamRecords(name: string): SeedRecord[] {
               state: "draft",
               day: 128,
               payload: stageRndD12(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "RND.D1.3"),
+        RENDER_MANIFEST_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "RND.D1.2",
+              state: "locked",
+              day: 128,
+              payload: stageRndD12(true),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === RENDER_MANIFEST_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "RND.D1.3",
+              state: "submitted",
+              day: 129,
+              payload: stageRndD13(),
             } satisfies SeedRecord,
           ]
         : []),
@@ -14451,6 +14561,10 @@ const recordsOf = new Map<string, SeedRecord[]>([
     tier1Records(DRAFTING_EXECUTION_SUBMITTED_PROJECT),
   ],
   [FINAL_QA_SUBMITTED_PROJECT, tier1Records(FINAL_QA_SUBMITTED_PROJECT)],
+  [
+    RENDER_MANIFEST_SUBMITTED_PROJECT,
+    tier1Records(RENDER_MANIFEST_SUBMITTED_PROJECT),
+  ],
   [DELIVERY_SENT_PROJECT, tier1Records(DELIVERY_SENT_PROJECT)],
   [PRESENTATION_SENT_PROJECT, tier1Records(PRESENTATION_SENT_PROJECT)],
   [MINUTES_SIGNED_PROJECT, tier1Records(MINUTES_SIGNED_PROJECT)],
@@ -14570,6 +14684,7 @@ const sampleFiles = new Map(
     packageFiles,
     driverSignature,
     operatorSignatures,
+    renders,
   ]
     .flat()
     .map((file) => [file.id, file])

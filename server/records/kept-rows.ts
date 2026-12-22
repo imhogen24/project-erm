@@ -33,6 +33,10 @@ import {
   DELIVERY_TRANSMITTAL,
   deliveryTransmittalRows,
 } from "@/lib/delivery-transmittal"
+import {
+  ASSET_MANIFEST,
+  assetManifestRows,
+} from "@/server/rendering/asset-manifest"
 import type { Field, ToolDefinition } from "@/server/tools/define-tool"
 import {
   unmetScoreGridSources,
@@ -57,8 +61,8 @@ const text = z.string().trim().catch("")
 // (`keptRows`) starts on, built from the project's other tools, by table:
 // P3b.2's evoked functions from P3b.1, P4.1a's matrix from P3b.1, and
 // P4.1b's matrix from P3b.2, P4.5b's blocks from P4.3's syntheses,
-// D6.5.3's components from D6.5.2's items, and D6.1's files from the
-// sheet's three.
+// D6.5.3's components from D6.5.2's items, D6.1's files from the sheet's
+// three, and RND.D1.3's assets from RND.D1.1's components.
 export async function keptRowsOf(
   database: Reader,
   projectId: string,
@@ -103,6 +107,10 @@ export async function keptRowsOf(
 
     case DELIVERY_TRANSMITTAL: {
       return new Map([["tdp", deliveryTransmittalRows()]])
+    }
+
+    case ASSET_MANIFEST: {
+      return new Map([["assets", await assetManifestRows(database, projectId)]])
     }
 
     default: {

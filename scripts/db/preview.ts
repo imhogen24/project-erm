@@ -47,6 +47,7 @@ import {
   MASTER_MODEL_SUBMITTED_PROJECT,
   DRAFTING_EXECUTION_SUBMITTED_PROJECT,
   FINAL_QA_SUBMITTED_PROJECT,
+  RENDER_MANIFEST_SUBMITTED_PROJECT,
   DELIVERY_SENT_PROJECT,
   PRESENTATION_SENT_PROJECT,
   MINUTES_SIGNED_PROJECT,
@@ -1297,6 +1298,27 @@ export const previews: Preview[] = [
     loginAs: "AE",
     path: (id) => `/projects/${id}/tools/RND.D1.2`,
     expect: `On ${MASTER_MODEL_SUBMITTED_PROJECT}, the LE's RND.D1.2 draft has gates 1.1, 1.2 and 1.5 TRUE and 1.3 and 1.4 FALSE, each FALSE one with what is wrong (a 35mm lens on camera 2, noise under the worktable) and what to fix. The AE reads it all, with no way to change it; 2.0 reads 3 and "System locked - assign all gates".`,
+  },
+  {
+    screen:
+      "RND.D1.3 Rendering Asset Manifest & Configurator, as the AE (RDP-343)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/RND.D1.3`,
+    expect: `On ${testProjectName("Tier_1", "RND.D1.3")}, where RND.D1.2 is locked, RND.D1.3 is open for the AE in the Rendering workbook. 1.0's Project Short Code reads MSL, from D6.5.1; Variant Code and Subsystem Classification are empty. 2.0 has one row per RND.D1.1 component, Frame Assembly to Guide Rail (2x), each with its name kept and Resolution 3840x2160, Asset IDs RND-MSL-01 to RND-MSL-05 and Naming Validation Status "Missing prefix" until both codes are filled in, when every row reads "Valid". Add row gives RND-MSL-06 with an empty name. Cloud Storage Path Location uploads a PNG, TIFF or PSD up to 128MB. Submit is refused while a row is incomplete or its BIP Source Integrity is Not Verified, naming it.`,
+  },
+  {
+    screen:
+      "RND.D1.3 Rendering Asset Manifest & Configurator, submitted, as the LE (RDP-343)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/RND.D1.3`,
+    expect: `On ${RENDER_MANIFEST_SUBMITTED_PROJECT}, the AE submitted RND.D1.3 with six renders, RND-MSL-01 to RND-MSL-06, the last a second view of the Frame Assembly, each Verified and Valid, two of them TIFF files and the rest PNG; Open downloads each file. The LE sees Approve and Send back: Approve locks it and tells the PM and the MKT the renders are catalogued; Send back asks for a reason and returns it to the AE. Download the PDF: both sections, each PNG as a thumbnail and each TIFF by its file name.`,
+  },
+  {
+    screen:
+      "RND.D1.3 Rendering Asset Manifest & Configurator, as the MKT (RDP-343)",
+    loginAs: "MKT",
+    path: (id) => `/projects/${id}/tools/RND.D1.3`,
+    expect: `On ${RENDER_MANIFEST_SUBMITTED_PROJECT}, the MKT, who holds the role company-wide, reads the submitted manifest and opens each render, with no way to change it.`,
   },
   {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",

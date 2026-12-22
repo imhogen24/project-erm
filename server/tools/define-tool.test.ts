@@ -2323,3 +2323,113 @@ describe("defineTool, an inspection run in runs", () => {
     ).toThrow(/A run fails when checks\.notes holds/)
   })
 })
+
+describe("defineTool, a numbered asset ID, a filled check and large render files", () => {
+  type Column = Extract<
+    ToolInput["fields"][number],
+    { type: "table" }
+  >["columns"][number]
+
+  const prefix: ToolInput["fields"] = [
+    { key: "code", label: "Code", type: "text" },
+    { key: "variant", label: "Variant", type: "text" },
+  ]
+
+  const table = (column: Column, fields = prefix) =>
+    withFields([
+      ...fields,
+      {
+        key: "rows",
+        label: "Rows",
+        type: "table",
+        columns: [{ key: "name", label: "Name", type: "text" }, column],
+      },
+    ])
+
+  it("builds an ID from a field and the row's number padded to two digits", () => {
+    expect(() =>
+      table({
+        key: "id",
+        label: "ID",
+        type: "text",
+        systemFilled: true,
+        computed: {
+          joined: [{ text: "RND-" }, { field: "code" }, { rowNumber: 2 }],
+        },
+      })
+    ).not.toThrow()
+    expect(() =>
+      table({
+        key: "id",
+        label: "ID",
+        type: "text",
+        systemFilled: true,
+        computed: { joined: [{ rowNumber: 0 }] },
+      })
+    ).toThrow()
+  })
+
+  it("checks fields of the tool are filled, said two ways, in a system column", () => {
+    const check = {
+      filledOf: ["code", "variant"],
+      says: "Valid",
+      otherwise: "Missing prefix",
+    }
+
+    expect(() =>
+      table({
+        key: "check",
+        label: "Check",
+        type: "text",
+        systemFilled: true,
+        computed: check,
+      })
+    ).not.toThrow()
+    expect(() =>
+      table({ key: "check", label: "Check", type: "text", computed: check })
+    ).toThrow()
+    expect(() =>
+      table({
+        key: "check",
+        label: "Check",
+        type: "text",
+        systemFilled: true,
+        computed: { ...check, otherwise: "Valid" },
+      })
+    ).toThrow()
+    expect(() =>
+      table({
+        key: "check",
+        label: "Check",
+        type: "text",
+        systemFilled: true,
+        computed: { ...check, filledOf: ["code", "missing"] },
+      })
+    ).toThrow()
+  })
+
+  it("takes large files with PDF thumbnails only on a file column for more than a picture or a PDF", () => {
+    expect(() =>
+      table({
+        key: "render",
+        label: "Render",
+        type: "fileLink",
+        accept: "image/png,image/tiff",
+        large: true,
+        pdfThumbnails: true,
+      })
+    ).not.toThrow()
+    expect(() =>
+      table({ key: "render", label: "Render", type: "text", large: true })
+    ).toThrow()
+    expect(() =>
+      table({
+        key: "render",
+        label: "Render",
+        type: "fileLink",
+        picture: true,
+        pdfThumbnails: true,
+      })
+    ).toThrow()
+  })
+})

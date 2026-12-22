@@ -204,6 +204,11 @@ const styles = StyleSheet.create({
   cardImage: { width: "100%", height: 80, objectFit: "contain", marginTop: 3 },
   // A picture in a table cell, such as D6.5.2a's components: a thumbnail.
   cellImage: { width: "100%", height: 40, objectFit: "contain" },
+  nameParts: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignContent: "flex-start",
+  },
   item: { flexDirection: "row", paddingVertical: 2 },
   bullet: { width: 12, color: muted },
   itemText: { flex: 1, lineHeight },
@@ -343,6 +348,22 @@ function TableBlock({
                         format: picture.jpg ? "jpg" : "png",
                       }}
                     />
+                  </View>
+                )
+              }
+
+              // A file the PDF does not draw, such as RND.D1.3's TIFF
+              // renders, by its name, which may wrap after each "-", "_" or
+              // ".", so a long name stays in its cell.
+              if (picture) {
+                return (
+                  <View
+                    key={index}
+                    style={[...cellOf(index), styles.nameParts]}
+                  >
+                    {cell.split(/(?<=[-_.])/).map((part, at) => (
+                      <Text key={at}>{part}</Text>
+                    ))}
                   </View>
                 )
               }

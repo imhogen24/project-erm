@@ -520,7 +520,12 @@ const columnRequired = {
   // saying which band the product of number fields of the tool falls in:
   // the first of `over`, highest first, it is more than, else `otherwise`,
   // such as RND.D1.1's Est. Compute Load from the resolution and samples.
-  // It stays empty while any of the fields is.
+  // It stays empty while any of the fields is. A joined cell's `rowNumber`
+  // part is the row's number padded to that many digits, such as RND.D1.3's
+  // Asset ID "RND-MSL-01". Or `filledOf`, a system text column saying
+  // `says` once every one of the named fields of the tool is filled in, and
+  // `otherwise` while any is empty, such as RND.D1.3's Naming Validation
+  // Status, "Valid" or "Missing prefix".
   computed: z
     .union([
       z.strictObject({ times: fieldKey, by: fieldKey }),
@@ -538,6 +543,7 @@ const columnRequired = {
               z.strictObject({ text: z.string().min(1) }),
               z.strictObject({ column: fieldKey }),
               z.strictObject({ field: fieldKey }),
+              z.strictObject({ rowNumber: z.number().int().min(1).max(4) }),
             ])
           )
           .min(1),
@@ -562,6 +568,11 @@ const columnRequired = {
             })
           )
           .min(1),
+        otherwise: z.string().min(1),
+      }),
+      z.strictObject({
+        filledOf: z.array(fieldKey).min(1),
+        says: z.string().min(1),
         otherwise: z.string().min(1),
       }),
     ])
@@ -905,6 +916,12 @@ const column = z.discriminatedUnion("type", [
     picture: z.literal(true).optional(),
     // A file column that takes only a PDF, such as D10.3's manuals.
     pdfOnly: z.literal(true).optional(),
+    // A file column for large pictures, up to 128MB each, such as
+    // RND.D1.3's 4K TIFF and PSD renders.
+    large: z.literal(true).optional(),
+    // A file column whose PNG and JPG files the PDF draws as thumbnails,
+    // naming any other file, such as RND.D1.3's renders.
+    pdfThumbnails: z.literal(true).optional(),
     // A text column that offers another tool's rows as picks (type or pick),
     // such as D10.1's component from D6.5.2. The options are suggestions;
     // the person may type their own. Submitting does not require a pick.
@@ -1662,6 +1679,24 @@ const table = z
         })
       }
 
+      const wide =
+        ("large" in entry && entry.large) ||
+        ("pdfThumbnails" in entry && entry.pdfThumbnails)
+
+      if (
+        wide &&
+        (entry.type !== "fileLink" ||
+          ("picture" in entry && entry.picture) ||
+          ("pdfOnly" in entry && entry.pdfOnly))
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index],
+          message:
+            "Only a file column that takes more than a picture or a PDF is large or has thumbnails",
+        })
+      }
+
       if (entry.numbered && entry.type !== "text") {
         context.addIssue({
           code: "custom",
@@ -1944,6 +1979,21 @@ const table = z
               "A load is a system text column whose bands run highest first, each said differently",
           })
         }
+      }
+
+      if (
+        entry.computed &&
+        "filledOf" in entry.computed &&
+        (entry.type !== "text" ||
+          !entry.systemFilled ||
+          entry.computed.says === entry.computed.otherwise)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "computed"],
+          message:
+            "A filled check is a system text column that says each answer differently",
+        })
       }
 
       if (entry.computed && "joined" in entry.computed) {
@@ -3176,6 +3226,23 @@ const toolDefinition = z
               code: "custom",
               path: ["fields", fieldIndex, "columns", columnIndex, "computed"],
               message: `A load's field "${key}" is a number field of the tool`,
+            })
+          }
+        }
+
+        const filled =
+          column.computed && "filledOf" in column.computed
+            ? column.computed.filledOf
+            : []
+
+        for (const key of filled) {
+          const named = value.fields.find((each) => each.key === key)
+
+          if (!named || !joinableTypes.includes(named.type)) {
+            context.addIssue({
+              code: "custom",
+              path: ["fields", fieldIndex, "columns", columnIndex, "computed"],
+              message: `A filled check's field "${key}" is a field of the tool holding one text or number`,
             })
           }
         }

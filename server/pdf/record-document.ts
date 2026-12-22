@@ -630,7 +630,7 @@ function tableSection(
   const pictures = rows.flatMap((each, row) =>
     field.columns.flatMap((column, index) => {
       const image =
-        column.type === "fileLink" && column.picture
+        column.type === "fileLink" && (column.picture || column.pdfThumbnails)
           ? fileIdOf(reference.parse(each[column.key]))
           : undefined
 

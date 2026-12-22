@@ -705,6 +705,16 @@ export const permissionMatrix = {
     CR: "RO",
     "IT/Admin": "RO",
   },
+  "RND.D1.3": {
+    PM: "RO",
+    LE: "RA",
+    AE: "RW",
+    LD: "RO",
+    HE: "RO",
+    CR: "RO",
+    "IT/Admin": "RO",
+    MKT: "RO",
+  },
   "P1.0": {
     Client: "RO",
     PM: "RO",

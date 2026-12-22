@@ -4,9 +4,12 @@ import { PlusIcon, XIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { SegmentedChoice } from "@/components/segmented-choice"
-import { LeaveGuard } from "@/components/leave-guard"
-import { ActionButton, SheetActions } from "@/components/sheet-actions"
+import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
+import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
+import {
+  ActionButton,
+  SheetActions,
+} from "@imhogen/ui/components/sheet-actions"
 import {
   DataCell,
   FieldGrid,
@@ -14,11 +17,11 @@ import {
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/sheet-table"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
+import { Input } from "@imhogen/ui/components/ui/input"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import {
   DONE,
   agendaItems,

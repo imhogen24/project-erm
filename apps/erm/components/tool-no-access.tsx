@@ -1,10 +1,10 @@
 import Link from "next/link"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { EmptyState } from "@/components/empty-state"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { MobileBar } from "@/components/mobile-bar"
-import { PageSheet } from "@/components/page-sheet"
-import { Button } from "@/components/ui/button"
+import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { Button } from "@imhogen/ui/components/ui/button"
 import type { ProjectNav } from "@/lib/project-nav"
 
 // What a person on the project sees at the address of a tool their roles

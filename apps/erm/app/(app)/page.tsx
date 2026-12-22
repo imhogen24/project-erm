@@ -2,14 +2,14 @@ import { ArrowUpRightIcon, PlusIcon } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { EmptyState } from "@/components/empty-state"
-import { Grain } from "@/components/grain"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { Grain } from "@imhogen/ui/components/grain"
 import { MobileBar } from "@/components/mobile-bar"
-import { PageSheet } from "@/components/page-sheet"
+import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { ProjectFilters } from "@/components/project-filters"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@imhogen/ui/components/ui/badge"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { Card, CardHeader, CardTitle } from "@imhogen/ui/components/ui/card"
 import {
   filterProjects,
   filtersQuery,

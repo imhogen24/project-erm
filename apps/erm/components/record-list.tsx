@@ -1,14 +1,14 @@
 import Link from "next/link"
 
-import { EmptyState } from "@/components/empty-state"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import {
   DataCell,
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
+} from "@imhogen/ui/components/sheet-table"
 import { StateBadge } from "@/components/state-badge"
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { widthsOf } from "@/lib/column-widths"
 import { plural } from "@/lib/plural"
 import type { RecordGroup } from "@/lib/record-list"

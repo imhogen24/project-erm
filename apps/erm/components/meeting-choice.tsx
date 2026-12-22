@@ -4,22 +4,28 @@ import { CheckIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useState, useSyncExternalStore, useTransition } from "react"
 
-import { EmptyState } from "@/components/empty-state"
-import { DatePicker } from "@/components/date-picker"
-import { TimeInput } from "@/components/time-input"
-import { ActionButton, SheetActions } from "@/components/sheet-actions"
-import { TableBox } from "@/components/sheet-table"
-import { Button } from "@/components/ui/button"
-import { FieldLabel } from "@/components/ui/field"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { DatePicker } from "@imhogen/ui/components/date-picker"
+import { TimeInput } from "@imhogen/ui/components/time-input"
+import {
+  ActionButton,
+  SheetActions,
+} from "@imhogen/ui/components/sheet-actions"
+import { TableBox } from "@imhogen/ui/components/sheet-table"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { FieldLabel } from "@imhogen/ui/components/ui/field"
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@imhogen/ui/components/ui/radio-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/select"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import {
   IN_PERSON,
   clientProposal,

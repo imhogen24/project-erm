@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 
-import { ActionButton } from "@/components/sheet-actions"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { ActionButton } from "@imhogen/ui/components/sheet-actions"
+import { Label } from "@imhogen/ui/components/ui/label"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 
 // Why the approver sent the draft back, shown to the writer above the sheet.
 export function SentBackNotice({ reason }: { reason?: string }) {

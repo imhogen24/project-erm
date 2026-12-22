@@ -1,8 +1,8 @@
 import Link from "next/link"
 
-import { EmptyState } from "@/components/empty-state"
-import { PageSheet } from "@/components/page-sheet"
-import { Button } from "@/components/ui/button"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { Button } from "@imhogen/ui/components/ui/button"
 
 // Every address that leads nowhere: a page that does not exist, and a project
 // or tool the person is not on, so nobody can tell whether a project exists.

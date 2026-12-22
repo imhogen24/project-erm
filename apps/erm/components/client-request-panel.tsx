@@ -3,7 +3,7 @@
 import { FileTextIcon } from "@phosphor-icons/react"
 
 import { ClientRequestTables } from "@/components/client-request-tables"
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Sheet,
   SheetContent,
@@ -11,7 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@imhogen/ui/components/ui/sheet"
 import type { ClientRequest } from "@/lib/client-request"
 
 // What the client filled in on the website form, as tables grouped by what the

@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@imhogen/ui/components/ui/badge"
 
 // Above a milestone's invoice tools once its payment is reconciled: D3.8
 // approved with the funds fully accounted for.

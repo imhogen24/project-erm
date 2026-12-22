@@ -8,14 +8,14 @@ import {
   XIcon,
 } from "@phosphor-icons/react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+} from "@imhogen/ui/components/ui/dialog"
+import { Input } from "@imhogen/ui/components/ui/input"
 import { fileIdOf, fileReference } from "@/lib/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 

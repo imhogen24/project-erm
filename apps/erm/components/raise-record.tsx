@@ -4,8 +4,8 @@ import { PlusIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { DatePicker } from "@/components/date-picker"
-import { Button } from "@/components/ui/button"
+import { DatePicker } from "@imhogen/ui/components/date-picker"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -14,16 +14,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+} from "@imhogen/ui/components/ui/dialog"
+import { Input } from "@imhogen/ui/components/ui/input"
+import { Label } from "@imhogen/ui/components/ui/label"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@imhogen/ui/components/ui/select"
 import { shownDay } from "@/lib/shown-day"
 
 type Raise = (values: {

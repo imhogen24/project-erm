@@ -4,17 +4,17 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 
-import { EmptyState } from "@/components/empty-state"
-import { TableBox } from "@/components/sheet-table"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { TableBox } from "@imhogen/ui/components/sheet-table"
+import { Avatar, AvatarFallback } from "@imhogen/ui/components/ui/avatar"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/collapsible"
+import { Label } from "@imhogen/ui/components/ui/label"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { initialsOf } from "@/lib/initials"
 import { roleInfo } from "@/lib/role-titles"
 

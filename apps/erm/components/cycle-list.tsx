@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { StateBadge } from "@/components/state-badge"
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import type { CycleEntry } from "@/lib/cycles"
 
 // A tool run once per payment milestone, such as D3.3, lists each

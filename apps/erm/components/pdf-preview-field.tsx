@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react"
 import { createContext, useContext, type ReactNode } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Sheet,
   SheetContent,
@@ -16,7 +16,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@imhogen/ui/components/ui/sheet"
 import { previewNotes, type PreviewStates } from "@/lib/pdf-preview"
 import type { Field } from "@/lib/tool-definition"
 

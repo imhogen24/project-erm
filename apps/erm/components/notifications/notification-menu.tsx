@@ -3,19 +3,19 @@
 import { BellIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@imhogen/ui/components/ui/popover"
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@imhogen/ui/components/ui/sheet"
 
 import type { NotificationView } from "@/lib/notifications"
 

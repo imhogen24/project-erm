@@ -4,10 +4,10 @@ import Link from "next/link"
 import { Fragment } from "react"
 import { usePathname } from "next/navigation"
 
-import { EmptyState } from "@/components/empty-state"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { stateLabel } from "@/components/state-badge"
 import { ToolLock, ToolMark } from "@/components/tool-mark"
-import { Folder, Tree } from "@/components/ui/file-tree"
+import { Folder, Tree } from "@imhogen/ui/components/ui/file-tree"
 import type { ProjectNav } from "@/lib/project-nav"
 
 // A folder inside a workbook, such as "wb05/P3a", told apart from the

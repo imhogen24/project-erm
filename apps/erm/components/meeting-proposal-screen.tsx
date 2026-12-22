@@ -4,12 +4,15 @@ import { CheckIcon, PlusIcon, XIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { EmptyState } from "@/components/empty-state"
-import { DatePicker } from "@/components/date-picker"
-import { TimeInput } from "@/components/time-input"
-import { SegmentedChoice } from "@/components/segmented-choice"
-import { LeaveGuard } from "@/components/leave-guard"
-import { ActionButton, SheetActions } from "@/components/sheet-actions"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { DatePicker } from "@imhogen/ui/components/date-picker"
+import { TimeInput } from "@imhogen/ui/components/time-input"
+import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
+import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
+import {
+  ActionButton,
+  SheetActions,
+} from "@imhogen/ui/components/sheet-actions"
 import {
   DataCell,
   FieldGrid,
@@ -17,17 +20,17 @@ import {
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+} from "@imhogen/ui/components/sheet-table"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { Input } from "@imhogen/ui/components/ui/input"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/select"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import {
   IN_PERSON,
   clientProposal,

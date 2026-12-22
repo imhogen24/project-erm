@@ -24,6 +24,7 @@
         "@dotenvx/next-env": "catalog:",
         "@excalidraw/excalidraw": "catalog:",
         "@hookform/resolvers": "catalog:",
+        "@imhogen/ui": "workspace:*",
         "@phosphor-icons/react": "catalog:",
         "@react-pdf/renderer": "catalog:",
         "@uploadthing/react": "catalog:",
@@ -70,6 +71,33 @@
     "packages/tsconfig": {
       "name": "@imhogen/tsconfig",
       "version": "0.0.0",
+    },
+    "packages/ui": {
+      "name": "@imhogen/ui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@phosphor-icons/react": "catalog:",
+        "class-variance-authority": "catalog:",
+        "clsx": "catalog:",
+        "next-themes": "catalog:",
+        "radix-ui": "catalog:",
+        "react-day-picker": "catalog:",
+        "shadcn": "catalog:",
+        "tailwind-merge": "catalog:",
+        "tw-animate-css": "catalog:",
+      },
+      "devDependencies": {
+        "@imhogen/tsconfig": "workspace:*",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "tailwindcss": "catalog:",
+        "typescript": "catalog:",
+      },
+      "peerDependencies": {
+        "next": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+      },
     },
   },
   "overrides": {
@@ -407,6 +435,8 @@
     "@imhogen/erm": ["@imhogen/erm@workspace:apps/erm"],
 
     "@imhogen/tsconfig": ["@imhogen/tsconfig@workspace:packages/tsconfig"],
+
+    "@imhogen/ui": ["@imhogen/ui@workspace:packages/ui"],
 
     "@inngest/ai": ["@inngest/ai@0.1.8", "", {}, "sha512-DiZ6r3R5FiS0h2p4pzoUIHdjukEDZpDXuG9Z+4s1beOcUn0pBAEovBdlokFCzMLVECXfrkqWWxZEQvgiY6a2ew=="],
 

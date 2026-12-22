@@ -8,7 +8,7 @@ import { z } from "zod"
 import type { ExcalidrawInitialDataState } from "@excalidraw/excalidraw/types"
 
 import type { CanvasHandle } from "@/components/drawing-canvas"
-import { EmptyState } from "@/components/empty-state"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { RecordUploads } from "@/components/file-cell"
 import {
   AlertDialog,
@@ -19,16 +19,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
+} from "@imhogen/ui/components/ui/alert-dialog"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@imhogen/ui/components/ui/dialog"
 import type { DrawingValue } from "@/lib/drawing-value"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 import { fileReference } from "@/lib/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 

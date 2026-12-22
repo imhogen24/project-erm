@@ -6,14 +6,14 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from "@imhogen/ui/components/ui/field"
+import { Input } from "@imhogen/ui/components/ui/input"
 import { PASSWORDS_DIFFER, PASSWORD_TOO_SHORT } from "@/lib/invite-messages"
 import { authClient } from "@/lib/auth-client"
 

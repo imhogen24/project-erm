@@ -6,10 +6,10 @@ import {
 } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
-import { Grain } from "@/components/grain"
+import { Grain } from "@imhogen/ui/components/grain"
 import { StateBadge } from "@/components/state-badge"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Badge } from "@imhogen/ui/components/ui/badge"
+import { Button } from "@imhogen/ui/components/ui/button"
 import type { ToolState } from "@/lib/tool-state"
 
 // One fact of the document control: the value, a short tag beside it as a

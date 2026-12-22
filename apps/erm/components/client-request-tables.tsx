@@ -1,6 +1,6 @@
-import { TableBox } from "@/components/sheet-table"
+import { TableBox } from "@imhogen/ui/components/sheet-table"
 import type { RequestSheet } from "@/lib/request-sheet"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 
 export type ChangedFile = { name: string; change: "Added" | "Removed" }
 

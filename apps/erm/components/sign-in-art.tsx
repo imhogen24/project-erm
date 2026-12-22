@@ -1,4 +1,4 @@
-import { NoiseTexture } from "@/components/ui/noise-texture"
+import { NoiseTexture } from "@imhogen/ui/components/ui/noise-texture"
 
 // The facets of the logo's mark, drawn as a technical drawing: outlines only,
 // with a ground line and a centre line. The strokes draw in once on load.

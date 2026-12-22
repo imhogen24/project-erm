@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 
-import { Button } from "@/components/ui/button"
-import { FieldError } from "@/components/ui/field"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { FieldError } from "@imhogen/ui/components/ui/field"
 import { authClient } from "@/lib/auth-client"
 
 type Status = "idle" | "sending" | "sent" | "failed"

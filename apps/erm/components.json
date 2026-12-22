@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "app/globals.css",
+    "css": "../../packages/ui/src/styles/globals.css",
     "baseColor": "stone",
     "cssVariables": true,
     "prefix": ""
@@ -14,8 +14,8 @@
   "rtl": true,
   "aliases": {
     "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
+    "utils": "@imhogen/ui/lib/utils",
+    "ui": "@imhogen/ui/components/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

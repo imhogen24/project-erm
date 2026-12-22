@@ -146,6 +146,8 @@ import { COMPETENCY_LOG } from "@/lib/competency-log"
 import { competencyValues } from "@/server/support/competency-log"
 import { SUPPORT_TRACKER } from "@/lib/support-tracker"
 import { trackerValues } from "@/server/support/support-tracker"
+import { STAGE_VERIFICATION } from "@/lib/stage-verification"
+import { verificationValues } from "@/server/rendering/stage-verification"
 import { FINAL_OPERATIONAL_AUDIT } from "@/lib/final-operational-audit"
 import { auditValues } from "@/server/support/final-operational-audit"
 import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
@@ -617,6 +619,10 @@ async function workedOut(
 
     case SUPPORT_TRACKER: {
       return trackerValues(record)
+    }
+
+    case STAGE_VERIFICATION: {
+      return verificationValues(record)
     }
 
     case FINAL_OPERATIONAL_AUDIT: {

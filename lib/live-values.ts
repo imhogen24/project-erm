@@ -7,6 +7,7 @@ import { DRAFT_INVOICE, invoiceCells } from "@/lib/draft-invoice"
 import { T3_QUOTE, quoteCells } from "@/lib/project-brief"
 import { PURCHASE_ORDER, orderCells } from "@/lib/purchase-order"
 import { SUPPORT_TRACKER, trackerCells } from "@/lib/support-tracker"
+import { STAGE_VERIFICATION, verificationCells } from "@/lib/stage-verification"
 
 export function hasLiveValues(toolId: string) {
   return (
@@ -17,7 +18,8 @@ export function hasLiveValues(toolId: string) {
     toolId === BANK_STATEMENT_LOG ||
     toolId === HANDOVER_NOTICE ||
     toolId === FINAL_BILLING ||
-    toolId === SUPPORT_TRACKER
+    toolId === SUPPORT_TRACKER ||
+    toolId === STAGE_VERIFICATION
   )
 }
 
@@ -59,6 +61,10 @@ export function liveValues(
 
     case SUPPORT_TRACKER: {
       return trackerCells(values)
+    }
+
+    case STAGE_VERIFICATION: {
+      return verificationCells(values)
     }
 
     default: {

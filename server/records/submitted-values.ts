@@ -62,6 +62,8 @@ import { visualInspectionProblems } from "@/server/quality/visual-inspection"
 import { COMPETENCY_LOG } from "@/lib/competency-log"
 import { competencyOnSubmit } from "@/server/support/competency-log"
 import { SUPPORT_TRACKER } from "@/lib/support-tracker"
+import { STAGE_VERIFICATION } from "@/lib/stage-verification"
+import { verificationOnSubmit } from "@/server/rendering/stage-verification"
 import { trackerOnSubmit } from "@/server/support/support-tracker"
 import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
 import { closureOnSubmit } from "@/server/support/project-ledger-closure"
@@ -242,6 +244,10 @@ export async function submittedValues(
 
     case MDS_1_3: {
       return visualContentManifestOnSubmit(record.payload)
+    }
+
+    case STAGE_VERIFICATION: {
+      return verificationOnSubmit(record.payload)
     }
 
     default: {

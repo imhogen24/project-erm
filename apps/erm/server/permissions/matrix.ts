@@ -1,9 +1,10 @@
-import { roles, type Role } from "@/db/schema"
-import { tools } from "@/server/tools/registry"
+import type { AppAccess } from "@imhogen/engine/app-definition"
 
-export type Access = "RW" | "RO" | "RA"
+import type { Role } from "@/db/schema"
 
-export type Action = "read" | "write" | "approve"
+// The ERM's permissions, as its app definition gives them to the engine
+// (server/app-definition.ts). The checks are the engine's
+// (@/server/permissions/permissions).
 
 // For each tool, the access each role has. A role that is missing has none.
 export const permissionMatrix = {
@@ -829,16 +830,7 @@ export const permissionMatrix = {
     CR: "RO",
     "IT/Admin": "RO",
   },
-} satisfies Record<string, Partial<Record<Role, Access>>>
-
-type Row = Partial<Record<Role, Access>>
-
-export function accessRow(
-  toolId: string,
-  table: Record<string, Row> = permissionMatrix
-): Row | undefined {
-  return Object.hasOwn(table, toolId) ? table[toolId] : undefined
-}
+} satisfies AppAccess["matrix"]
 
 // Who approves (locks) a tool is decided with the tool, not read from RA:
 // a tool may name a role that only reads it. The PM approves D1.2 and sends
@@ -877,21 +869,6 @@ export const extraWriters = new Map<string, readonly Role[]>([
   ["D4.5", ["PM"]],
   ["D6.11", ["PM"]],
 ])
-
-// The roles that fill a tool in: those the matrix gives RW, and those named
-// in `extraWriters`, in the order of the role list.
-export function writingRoles(toolId: string): Role[] {
-  const row = accessRow(toolId) ?? {}
-  const extra = extraWriters.get(toolId) ?? []
-  const only = tools.getTool(toolId)?.writers
-
-  return roles.filter(
-    (role) =>
-      (row[role] === "RW" ||
-        (row[role] !== undefined && extra.includes(role))) &&
-      (!only || only.includes(role))
-  )
-}
 
 // Roles that may ask for a change to a locked record although they only read
 // it. The OM may ask for a change to the client's D1.1; the client makes it.

@@ -17,7 +17,7 @@ import { FINAL_BILLING } from "@/lib/final-billing"
 import { DAMAGED, POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
 import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
 import type { Transaction } from "@imhogen/engine/audit"
-import { accessRow } from "@/server/permissions/matrix"
+import { accessRow } from "@/server/permissions/permissions"
 import { companyRolesOf } from "@/server/permissions/permissions"
 
 type Reader = Pick<Transaction, "select">

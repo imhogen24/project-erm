@@ -3,12 +3,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { roles, type Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 
-import {
-  accessRow,
-  extraApprovers,
-  extraWriters,
-  permissionMatrix,
-} from "./matrix"
+import { extraApprovers, extraWriters, permissionMatrix } from "./matrix"
+import { accessRow } from "./permissions"
 import {
   PermissionDeniedError,
   assertCan,

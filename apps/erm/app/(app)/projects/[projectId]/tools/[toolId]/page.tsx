@@ -91,7 +91,7 @@ import {
 import { SCOPE_OF_WORK, clientMeeting } from "@/server/scope/scope-of-work"
 import { AlignmentMeetingActions } from "@/components/alignment-meeting-actions"
 import { roleList } from "@/lib/role-titles"
-import { writingRoles } from "@/server/permissions/matrix"
+import { writingRoles } from "@/server/permissions/permissions"
 import {
   missingToConfirm,
   missingToSendTimes,

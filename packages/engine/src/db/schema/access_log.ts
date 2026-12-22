@@ -1,5 +1,6 @@
 import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
-import { people, projects, roleEnum } from "./access"
+import { people, projects } from "./access"
+import { roleColumn } from "./app-lists"
 
 export const accessActions = [
   "invited",
@@ -33,7 +34,7 @@ export const accessLog = pgTable("access_log", {
   projectId: uuid("project_id").references(() => projects.id, {
     onDelete: "restrict",
   }),
-  roles: roleEnum().array(),
+  roles: roleColumn().array(),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

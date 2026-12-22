@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm"
 import { check, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
-import { people, projects, roleEnum } from "./access"
+import { people, projects } from "./access"
+import { roleColumn } from "./app-lists"
 
 // An invite says: this person, with this email, gets these roles on this
 // project, or on every project when there is no project. Only a hash of the
@@ -15,7 +16,7 @@ export const invitations = pgTable(
     projectId: uuid("project_id").references(() => projects.id, {
       onDelete: "restrict",
     }),
-    roles: roleEnum().array().notNull(),
+    roles: roleColumn().array().notNull(),
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }),

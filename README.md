@@ -39,6 +39,7 @@ Those docs describe the business. This README is about the codebase.
 
 ```
 apps/erm/           the ERM app (WB01 to WB14)
+packages/engine/    the engine every app shares (so far: the shared database tables)
 packages/ui/        shared UI: shadcn, shared components, the design system's CSS
 packages/tsconfig/  shared TypeScript settings
 docs/               all docs, for every app

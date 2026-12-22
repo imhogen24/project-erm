@@ -12,6 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 IMPORTANT RULES: 
 - This is a monorepo (`docs/MONOREPO/_.md`). The ERM is in `apps/erm`; shared code goes in `packages/`. `bun install`, `dev`, `lint`, `typecheck`, `build` and `test` run from the root; an app's own commands (`db:*`, `test:e2e`, `accounts:doc`) run inside its folder. An app never imports another app.
 - Read environment variables from the app's `env.ts` (`import { env } from "@/env"`), never `process.env`; a new variable goes into its schema first.
+- A table every app shares goes in `packages/engine/src/db/schema/`; a table, role or list only one app needs goes in that app's `db/schema/`. Migrations are made in the app (`bun run db:generate` in `apps/erm`).
 - Every dependency's version lives in the catalog in the root `package.json` (`workspaces.catalog`); an app or package lists it as `"name": "catalog:"`.
 - Put all docs in the `docs/` directory. 
 - All `.md` naming conventions should follow `docs/[name]/_.md`. 

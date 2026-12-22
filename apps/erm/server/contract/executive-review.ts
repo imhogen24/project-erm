@@ -1,7 +1,7 @@
 import type { JsonObject } from "@/db/schema"
 import { FINANCE_REVIEW } from "@/lib/finance-review"
 import { macroRisks, signOffCheckpoints } from "@/lib/executive-review"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { draftValues } from "@/server/contract/initial-draft"
 import { lockedOn } from "@/server/contract/pm-review"
 import { holderOf } from "@/server/handoff/handoff"

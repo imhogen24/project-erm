@@ -4,7 +4,7 @@ import { z } from "zod"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import { accountChecked, varianceOf } from "@/lib/bank-statement-log"
 import { DRAFT_INVOICE } from "@/lib/draft-invoice"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { FieldError } from "@/server/records/validate"
 
 // Kept apart from server/payments/bank-statement-log, with only light

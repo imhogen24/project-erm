@@ -5,7 +5,7 @@ import { projects, type JsonObject } from "@/db/schema"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { handoverTermKeys, handoverTerms } from "@/lib/handover-certificate"
 import { shownDay } from "@/lib/shown-day"
-import { writeAudit, type Transaction } from "@/server/audit/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"
 import {
   notifyLockAnnounced,

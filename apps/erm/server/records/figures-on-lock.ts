@@ -1,7 +1,7 @@
 import type { JsonObject } from "@/db/schema"
 import { IN_PROCESS_QC, resultOf } from "@/lib/in-process-qc"
 import { OVERDUE_ACCOUNTS } from "@/lib/overdue-account"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { overdueFigures } from "@/server/payments/overdue-figures"
 
 // The figures a tool works out live and keeps once it locks, such as

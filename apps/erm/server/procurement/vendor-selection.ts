@@ -9,7 +9,7 @@ import {
   VENDOR_SELECTION,
   quotesShort,
 } from "@/lib/vendor-selection"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { recordRows } from "@/server/records/record-rows"
 import { sourcedRows, tableRows } from "@/server/records/sourced-rows"
 import type { ShownRecord } from "@/server/records/system-values"

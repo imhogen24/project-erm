@@ -27,7 +27,7 @@ import {
   acknowledgementDraft,
   copiedAddresses,
 } from "@/server/acknowledgement/acknowledgement"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { clientAndValue } from "@/server/handoff/handoff"

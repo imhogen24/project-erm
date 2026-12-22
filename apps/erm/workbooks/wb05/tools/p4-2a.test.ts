@@ -9,7 +9,7 @@ import {
 import { fileReference } from "@/lib/file-reference"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { fileContentFor, fileLinkFor } from "@/server/files/files"
-import type { Storages } from "@/server/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@/server/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { recordContent } from "@/server/pdf/record-pdf"

@@ -4,7 +4,7 @@ import { z } from "zod"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import { BANK_STATEMENT_LOG } from "@/lib/bank-statement-log"
 import { RECONCILED_PAYMENT, YES, matchingOf } from "@/lib/reconciled-payment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { expectedOf } from "@/server/payments/bank-check-submit"
 import type { FieldError } from "@/server/records/validate"
 

@@ -9,7 +9,7 @@ import {
   packageVersionFor,
   revisedFiles,
 } from "@/lib/revised-tdp"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf } from "@/server/handoff/handoff"
 import type { ShownRecord } from "@/server/records/system-values"
 

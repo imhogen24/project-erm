@@ -5,7 +5,7 @@ import { projects, toolRecords, type JsonObject } from "@/db/schema"
 import { columnSum } from "@/lib/computed-columns"
 import { REVISION_LOG } from "@/lib/revision-log"
 import { REJECTED } from "@/lib/scope-assessment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

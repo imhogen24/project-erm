@@ -4,7 +4,7 @@ import { z } from "zod"
 import { isUuid } from "@/lib/is-uuid"
 import { people, type JsonObject } from "@/db/schema"
 import { dateKey, nameKey, signOff, signatureKey } from "@/lib/t3-contract"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { briefValues } from "@/server/brief/project-brief"
 import { holderOf } from "@/server/handoff/handoff"
 

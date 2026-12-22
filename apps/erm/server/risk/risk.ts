@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { capabilityValues } from "@/server/capability/capability"
 
 export const RISK = "D1.11"

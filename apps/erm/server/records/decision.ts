@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { people, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { tools } from "@/server/tools/registry"
 
 // The day in Ghana, which keeps UTC, as YYYY-MM-DD.

@@ -15,7 +15,7 @@ import {
   executedValues,
   startExecutedRecord,
 } from "@/server/contract/executed-contract"
-import type { Storages } from "@/server/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { can } from "@/server/permissions/permissions"
 import {
   ValidationError,

@@ -8,7 +8,7 @@ import { defineTool } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 
 import { FileNotFoundError, fileLinkFor } from "./files"
-import type { Storages } from "./storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 
 const database = createTestDatabase()
 

@@ -4,7 +4,7 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
-import { storages } from "@/server/files/storage"
+import { storages } from "@imhogen/engine/files/storage"
 
 import { projectFiles, projectRecords, type SeedRecord } from "./records"
 

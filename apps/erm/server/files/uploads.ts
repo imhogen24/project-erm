@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm"
 import type { Database } from "@/db"
 import { files, type JsonObject } from "@/db/schema"
 import { MAX_FILES, fileIdOf, fileReference } from "@/lib/file-reference"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { ValidationError } from "@/server/records/validate"
 
 export type Upload = {

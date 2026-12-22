@@ -23,7 +23,7 @@ import {
   type FakeTransport,
   type Transport,
 } from "@/server/email/email"
-import type { Storages } from "@/server/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@/server/notifications/notifications"
 import { PermissionDeniedError, can } from "@/server/permissions/permissions"
 import {

@@ -9,7 +9,7 @@ import {
   currencyTerm,
   paymentMilestones,
 } from "@/lib/payment-terms"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { contractValueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
 import { lockedPayload } from "@/server/handoff/handoff"

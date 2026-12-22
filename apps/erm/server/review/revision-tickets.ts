@@ -5,7 +5,7 @@ import { projects, toolRecords, type JsonObject } from "@/db/schema"
 import { columnSum } from "@/lib/computed-columns"
 import { PENDING } from "@/lib/revision-tickets"
 import { SCOPE_ASSESSMENT, executeDirectives } from "@/lib/scope-assessment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"
 import type { ShownRecord } from "@/server/records/system-values"
 

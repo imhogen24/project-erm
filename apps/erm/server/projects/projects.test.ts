@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 import { defineTool } from "@/server/tools/define-tool"
 
 import {

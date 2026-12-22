@@ -13,7 +13,7 @@ import {
 import { writingRoles } from "@/server/permissions/matrix"
 import { roleAllows } from "@/server/permissions/permissions"
 import { getRecord } from "@/server/records/records"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 import { departments } from "./departments"
 

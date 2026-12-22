@@ -12,7 +12,7 @@ import {
 } from "@/lib/acceptance-form"
 import { REVISED_TDP, packageVersionFor } from "@/lib/revised-tdp"
 import { SendNotReadyError } from "@/server/acknowledgement/acknowledgement"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"
 import { clientAttendees } from "@/server/meetings/attendees"

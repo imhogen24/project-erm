@@ -11,7 +11,7 @@ import {
   type DeliveryLine,
 } from "@/lib/incoming-inspection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf } from "@/server/handoff/handoff"
 import { tableRows } from "@/server/records/sourced-rows"
 import type { ShownRecord } from "@/server/records/system-values"

@@ -4,7 +4,7 @@ import { z } from "zod"
 import { people, projects, toolRecords, type JsonObject } from "@/db/schema"
 import { DONE, TRAVELERS_ROW } from "@/lib/completion-notice"
 import { QC_BATCH, ROUTING_TRAVELER } from "@/lib/routing-traveler"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { ShownRecord } from "@/server/records/system-values"
 import type { FieldError } from "@/server/records/validate"
 

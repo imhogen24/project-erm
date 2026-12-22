@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { projects } from "@/db/schema"
 import { INITIAL_DRAFT, coreVariables } from "@/lib/initial-draft"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue, lockedPayload } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

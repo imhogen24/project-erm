@@ -9,7 +9,7 @@ import {
   type RecordState,
 } from "@/db/schema"
 import type { needsCategories } from "@/lib/needs-assessment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 
 export const NEEDS_ASSESSMENT = "D1.8"
 

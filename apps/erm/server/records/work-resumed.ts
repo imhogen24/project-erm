@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import { HALT_TOLD, OVERDUE_ACCOUNTS, YES } from "@/lib/overdue-account"
 import { RECONCILED_PAYMENT } from "@/lib/reconciled-payment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import {
   notifyLockAnnounced,
   type PendingEmail,

@@ -5,7 +5,7 @@ import { projects, type JsonObject } from "@/db/schema"
 import { contractVariables } from "@/lib/baseline"
 import { ghs } from "@/lib/cost-estimation"
 import { INITIAL_DRAFT, coreVariables } from "@/lib/initial-draft"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { draftValues } from "@/server/contract/initial-draft"
 import { clientAndValue, lockedPayload } from "@/server/handoff/handoff"
 

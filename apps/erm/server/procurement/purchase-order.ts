@@ -15,7 +15,7 @@ import {
   REQUEST_FOR_QUOTATION,
 } from "@/lib/request-for-quotation"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { tableRows } from "@/server/records/sourced-rows"
 import type { ShownRecord } from "@/server/records/system-values"
 import type { FieldError } from "@/server/records/validate"

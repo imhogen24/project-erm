@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { people, projects, toolRecords, type JsonObject } from "@/db/schema"
 import { elementTypes, startingSubject, titleBlock } from "@/lib/eddms-hub"
 import { shownDay } from "@/lib/transmitted-invoice"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf } from "@/server/handoff/handoff"
 import type { ShownRecord } from "@/server/records/system-values"
 

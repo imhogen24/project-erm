@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { people, type JsonObject } from "@/db/schema"
 import { DELIVERY_LOCATION, standardTerms } from "@/lib/request-for-quotation"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { ShownRecord } from "@/server/records/system-values"
 
 type Reader = Pick<Transaction, "select">

@@ -15,7 +15,7 @@ import {
 import { formatMeeting, meetingInstant, zoneLabel } from "@/lib/meeting-time"
 import { placeholdersIn } from "@/lib/placeholders"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"
 import { projectTeam } from "@/server/meetings/calendar-invite"

@@ -4,7 +4,7 @@ import { z } from "zod"
 import { people, projects, toolRecords, type JsonObject } from "@/db/schema"
 import { teamSize } from "@/lib/access-log"
 import { rosterEngineers, TEAM_ASSIGNMENT } from "@/lib/team-assignment"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
 import { lockedPayload } from "@/server/handoff/handoff"
 

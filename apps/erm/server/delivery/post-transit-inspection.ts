@@ -4,7 +4,7 @@ import type { JsonObject } from "@/db/schema"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { inspectionPoints } from "@/lib/post-transit-inspection"
 import { shownDay } from "@/lib/shown-day"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"
 import type { FieldError } from "@/server/records/validate"
 

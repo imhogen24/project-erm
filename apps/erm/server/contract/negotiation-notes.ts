@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { projects, type JsonObject } from "@/db/schema"
 import { NEGOTIATION_INVITE } from "@/lib/negotiation-invite"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

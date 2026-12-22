@@ -19,7 +19,7 @@ import {
   vatOf,
 } from "@/lib/draft-invoice"
 import { PAYMENT_TERMS, complianceRules } from "@/lib/payment-terms"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
 import { lockedPayload } from "@/server/handoff/handoff"
 import { snOf } from "@/server/records/options-from"

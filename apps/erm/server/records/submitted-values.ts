@@ -1,6 +1,6 @@
 import type { JsonObject } from "@/db/schema"
 import { COST_ESTIMATION } from "@/lib/cost-estimation"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { PROJECT_BRIEF, T3_QUOTE } from "@/lib/project-brief"
 import { briefOnSubmit, quoteOnSubmit } from "@/server/brief/project-brief"
 import { costOnSubmit } from "@/server/cost/cost-estimation"

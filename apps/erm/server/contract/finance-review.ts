@@ -10,7 +10,7 @@ import {
 } from "@/lib/finance-review"
 import { PM_REVIEW } from "@/lib/pm-review"
 import type { Fills } from "@/lib/placeholders"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedOn } from "@/server/contract/pm-review"
 import { draftValues } from "@/server/contract/initial-draft"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"

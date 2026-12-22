@@ -5,17 +5,31 @@
   "type": "module",
   "exports": {
     "./register": "./src/register.ts",
-    "./db/schema": "./src/db/schema/index.ts"
+    "./db": "./src/db/index.ts",
+    "./db/schema": "./src/db/schema/index.ts",
+    "./errors": "./src/errors/engine-error.ts",
+    "./audit": "./src/audit/audit.ts",
+    "./system": "./src/system/system.ts",
+    "./numbering": "./src/numbering/counters.ts",
+    "./numbering/sequences": "./src/numbering/sequences.ts",
+    "./email": "./src/email/send.ts",
+    "./files/storage": "./src/files/storage.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "catalog:",
+    "resend": "catalog:",
+    "uploadthing": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@imhogen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "@types/pg": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

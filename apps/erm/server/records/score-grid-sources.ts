@@ -1,6 +1,6 @@
 import type { JsonObject } from "@/db/schema"
 import { emptyGroup, scoreGridOf, sourceCount } from "@/lib/score-grid"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedConceptCount } from "@/server/design/concept-synthesis"
 import type { ScoreGridField, ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"

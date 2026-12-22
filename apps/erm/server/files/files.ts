@@ -11,7 +11,7 @@ import { PermissionDeniedError } from "@/server/permissions/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"
 import { tools } from "@/server/tools/registry"
 
-import { storages, storeOf, type Storages } from "./storage"
+import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
 
 // Every refusal carries the same message, so a record a person may not read
 // looks the same as one that does not exist, and a link not on the record looks

@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 
 import { CALENDAR_AGENDA } from "./calendar-invite"
 

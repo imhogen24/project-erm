@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
 import { deliverables } from "@/lib/technical-data-package"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

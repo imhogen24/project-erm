@@ -1,5 +1,5 @@
 import type { JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 import { tools } from "@/server/tools/registry"
 import { groupTitle, scoreGridOf } from "@/lib/score-grid"

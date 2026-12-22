@@ -12,7 +12,7 @@ import {
   presentationScriptFor,
   presentationSubjectFor,
 } from "@/lib/presentation-invite"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import type { Transport } from "@/server/email/email"
 import { holderOf } from "@/server/handoff/handoff"

@@ -29,7 +29,7 @@ import {
 } from "@/server/records/records"
 import { registerTestTools } from "@/server/tools/testing"
 
-import { systemActor } from "./system"
+import { systemActor } from "@imhogen/engine/system"
 
 const database = createTestDatabase()
 

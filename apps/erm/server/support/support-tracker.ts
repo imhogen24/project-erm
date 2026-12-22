@@ -16,7 +16,7 @@ import {
   inFinalWeek,
   windowEndOf,
 } from "@/lib/support-tracker"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientOf } from "@/server/delivery/dispatch-waybill"
 import { holderOf } from "@/server/handoff/handoff"
 import { notify } from "@/server/notifications/notifications"

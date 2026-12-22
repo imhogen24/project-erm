@@ -11,7 +11,7 @@ import {
   stateChange,
   writeAudit,
   type Transaction,
-} from "@/server/audit/audit"
+} from "@imhogen/engine/audit"
 import {
   notifyChangeDecided,
   notifyChangeWaiting,

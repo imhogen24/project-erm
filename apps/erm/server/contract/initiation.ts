@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { projects, toolRecords, type JsonObject } from "@/db/schema"
 import { BASELINE } from "@/lib/baseline"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { advanceDueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"

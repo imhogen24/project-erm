@@ -16,8 +16,6 @@ import { defineTool } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
-import { payloadChanges } from "./audit"
-
 const database = createTestDatabase()
 
 // `boom` is a field so a payload holding it passes the definition check and
@@ -245,17 +243,6 @@ describe("editing a record", () => {
       ["updated", "payload.client", "Acme", null],
       ["updated", "payload.site", null, "Tema"],
     ])
-  })
-
-  // A tool definition has no nested fields, so this is checked on the diff
-  // itself rather than through a saved record.
-  it("treats an unchanged nested value as unchanged", () => {
-    expect(
-      payloadChanges(
-        { contact: { name: "Ama", phone: "024" } },
-        { contact: { name: "Ama", phone: "024" } }
-      )
-    ).toEqual([])
   })
 
   it("keeps numbers and booleans as they are", async () => {

@@ -10,7 +10,7 @@ import {
   roles,
   type Role,
 } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { env } from "@/env"
 import { sendEmail, type Transport } from "@/server/email/email"
 import {

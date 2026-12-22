@@ -10,7 +10,7 @@ import {
   type RecordState,
   type ServiceTrack,
 } from "@/db/schema"
-import { writeAudit, type Transaction } from "@/server/audit/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import { tools, type ToolRegistry } from "@/server/tools/registry"
 
 import { assertWorkflowMaps } from "./check"

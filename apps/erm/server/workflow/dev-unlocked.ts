@@ -1,3 +1,5 @@
+import { env } from "@/env"
+
 // For testing in development only: on a project whose name starts with this,
 // every Workbook 1 tool can be started at once, without waiting for the tool
 // before it. Production never does this. Remove this file, its use in
@@ -13,12 +15,9 @@ export const DEV_PROJECT = "Dev: "
 // In development the seeded test projects take up nobody's workload slot,
 // since the same people are on all of them.
 export function skipsDevProjects(): boolean {
-  return process.env.NODE_ENV !== "production"
+  return env.NODE_ENV !== "production"
 }
 
 export function opensEveryTool(projectName: string): boolean {
-  return (
-    process.env.NODE_ENV !== "production" &&
-    projectName.startsWith(DEV_UNLOCKED)
-  )
+  return env.NODE_ENV !== "production" && projectName.startsWith(DEV_UNLOCKED)
 }

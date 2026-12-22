@@ -31,7 +31,7 @@ import {
 } from "@/server/acknowledgement/acknowledgement"
 import type { Transaction } from "@/server/audit/audit"
 import { namesOf } from "@/server/contract/transmittal"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import {
   storages,
@@ -318,7 +318,7 @@ async function loadContract(database: Reader, recordId: string) {
 }
 
 function linkOf(path: string) {
-  return `${requireEnv("BETTER_AUTH_URL").replace(/\/+$/, "")}${path}`
+  return `${env.BETTER_AUTH_URL.replace(/\/+$/, "")}${path}`
 }
 
 // The CA's Send on D2.11: emails the client signatory the script with the

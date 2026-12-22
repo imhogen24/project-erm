@@ -28,7 +28,7 @@ import {
   copiedAddresses,
 } from "@/server/acknowledgement/acknowledgement"
 import type { Transaction } from "@/server/audit/audit"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { clientAndValue } from "@/server/handoff/handoff"
 import { notify } from "@/server/notifications/notifications"
@@ -537,7 +537,7 @@ async function tellContractAdmins(
     )
 
   const path = `/projects/${record.projectId}/tools/${TRANSMITTAL}`
-  const link = `${requireEnv("BETTER_AUTH_URL").replace(/\/+$/, "")}${path}`
+  const link = `${env.BETTER_AUTH_URL.replace(/\/+$/, "")}${path}`
 
   for (const admin of admins) {
     const [told] = await database

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 
 import { projects } from "@/db/schema"
+import { env } from "@/env"
 import { FormPreview } from "@/components/form-preview"
 import { Grain } from "@/components/grain"
 import { PdfPreviews } from "@/components/pdf-preview-field"
@@ -152,7 +153,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ errors?: string; project?: string; tier?: string }>
 }) {
-  if (process.env.NODE_ENV === "production") {
+  if (env.NODE_ENV === "production") {
     notFound()
   }
 

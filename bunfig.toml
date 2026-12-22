@@ -2,3 +2,7 @@
 # One node_modules at the repository root, laid out flat, as it was before the
 # monorepo: the move changes where files are, not how packages resolve.
 linker = "hoisted"
+
+# A new release is installed only once it is a week old, so a bad or hijacked
+# release is usually found and pulled before it reaches this repository.
+minimumReleaseAge = 604800

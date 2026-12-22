@@ -13,7 +13,7 @@ import {
 
 import { attachClientIn } from "@/server/accounts/accounts"
 import type { Transaction } from "@/server/audit/audit"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import { sendEmail, type Transport } from "@/server/email/email"
 import { notify } from "@/server/notifications/notifications"
 import { createProjectIn } from "@/server/projects/projects"
@@ -223,7 +223,7 @@ export async function emailAdmins(
 // It only reads the website's tables.
 export async function pullNewRequests(
   database: Database,
-  { baseURL = requireEnv("BETTER_AUTH_URL"), transport }: IntakeOptions = {}
+  { baseURL = env.BETTER_AUTH_URL, transport }: IntakeOptions = {}
 ): Promise<IntakeSummary> {
   const summary: IntakeSummary = { created: [], skipped: [], failed: [] }
 

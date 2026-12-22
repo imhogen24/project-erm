@@ -1,5 +1,7 @@
 import { serve } from "inngest/next"
 
+import { env } from "@/env"
+
 import { inngest } from "./client"
 import { functions } from "./functions"
 
@@ -11,9 +13,7 @@ function isDev(value = "") {
 
 // Deployed with a signing key, or run against the local dev server.
 function isConfigured() {
-  return (
-    Boolean(process.env.INNGEST_SIGNING_KEY) || isDev(process.env.INNGEST_DEV)
-  )
+  return Boolean(env.INNGEST_SIGNING_KEY) || isDev(env.INNGEST_DEV)
 }
 
 function notConfigured() {

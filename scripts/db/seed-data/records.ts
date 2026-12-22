@@ -192,6 +192,7 @@ import {
 } from "@/lib/technical-authoring"
 import { VERIFIED, deliverables } from "@/lib/technical-data-package"
 import { vaultChecks } from "@/lib/vault-lock"
+import { qualityGates } from "@/lib/stage-verification"
 import { allTools } from "@/workbooks"
 
 import { loginFor, staffWith } from "./people"
@@ -3110,8 +3111,10 @@ const lateDesignProjects = [
     "D12.1",
     "D12.2",
     "D12.3",
-    // RND.D1.1 opens once D6.5.2 locks, so its project is as D6.5.3's.
+    // RND.D1.1 opens once D6.5.2 locks, so its project is as D6.5.3's,
+    // and RND.D1.2's has RND.D1.1 locked too.
     "RND.D1.1",
+    "RND.D1.2",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -7327,8 +7330,9 @@ function stageD653() {
 
 // RND.D1.1 as the AE leaves it ready to submit: the sheet's 4K GPU set-up
 // and D6.5.2's five items through every KeyShot stage, then the five
-// starting rows nobody wrote in, their stages still Pending.
-function stageRndD11() {
+// starting rows nobody wrote in, their stages still Pending. Locked, it
+// holds only the five written rows, as submitting leaves it.
+function stageRndD11(locked = false) {
   const components = [
     ["Frame Assembly", "High", "Complete"],
     ["Base Frame", "High", "Complete"],
@@ -7358,10 +7362,48 @@ function stageRndD11() {
         ...Object.fromEntries(stages.map((key) => [key, "Done"])),
         renderStatus,
       })),
-      ...Array.from({ length: 5 }, () =>
+      ...Array.from({ length: locked ? 0 : 5 }, () =>
         Object.fromEntries(stages.map((key) => [key, "Pending"]))
       ),
     ],
+  })
+}
+
+// RND.D1.2 as the LE leaves it after a first check: three gates passed, the
+// lens and the test patch not, each with what is wrong and what to fix.
+function stageRndD12() {
+  const notes = new Map([
+    [
+      "1.3",
+      [
+        "Camera 2 is set to a 35mm lens; the frame edges bow",
+        "Lock every camera between 50mm and 85mm and re-frame",
+      ],
+    ],
+    [
+      "1.4",
+      [
+        "Noise left in the shadow under the worktable at 256 samples",
+        "Raise the region samples to 512 and run the test patch again",
+      ],
+    ],
+  ])
+
+  return payloadOf({
+    gates: qualityGates.map(([sn, gate, threshold]): JsonObject => {
+      const note = notes.get(sn)
+
+      return note
+        ? {
+            sn,
+            gate,
+            threshold,
+            status: "FALSE",
+            variation: note[0],
+            correctiveAction: note[1],
+          }
+        : { sn, gate, threshold, status: "TRUE" }
+    }),
   })
 }
 
@@ -7562,6 +7604,7 @@ function designLocked(name: string) {
     name === testProjectName("Tier_1", "MDS.1.2") ||
     name === testProjectName("Tier_1", "MDS.1.3") ||
     name === testProjectName("Tier_1", "RND.D1.1") ||
+    name === testProjectName("Tier_1", "RND.D1.2") ||
     name === HANDOVER_OPEN_PROJECT ||
     name === HANDOVER_SUBMITTED_PROJECT ||
     name === HANDED_OVER_PROJECT ||
@@ -8382,6 +8425,7 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
+        testProjectName("Tier_1", "RND.D1.2"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8604,6 +8648,7 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
+        testProjectName("Tier_1", "RND.D1.2"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8767,6 +8812,7 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
+        testProjectName("Tier_1", "RND.D1.2"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8928,6 +8974,7 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
+        testProjectName("Tier_1", "RND.D1.2"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -9087,6 +9134,7 @@ function teamRecords(name: string): SeedRecord[] {
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
         testProjectName("Tier_1", "RND.D1.1"),
+        testProjectName("Tier_1", "RND.D1.2"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -9405,6 +9453,29 @@ function teamRecords(name: string): SeedRecord[] {
               state: "draft",
               day: 127,
               payload: stageRndD11(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...([
+        testProjectName("Tier_1", "RND.D1.2"),
+        MASTER_MODEL_SUBMITTED_PROJECT,
+      ].includes(name)
+        ? [
+            {
+              toolId: "RND.D1.1",
+              state: "locked",
+              day: 127,
+              payload: stageRndD11(true),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === MASTER_MODEL_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "RND.D1.2",
+              state: "draft",
+              day: 128,
+              payload: stageRndD12(),
             } satisfies SeedRecord,
           ]
         : []),

@@ -1286,6 +1286,19 @@ export const previews: Preview[] = [
     expect: `On ${DRAFTING_EXECUTION_SUBMITTED_PROJECT}, the AE's RND.D1.1 draft lists D6.5.2's five items, each assigned to Fiifi Acquah, every stage Done and its render Ready for Render or Complete, then five blank rows. Set a row's Render Status to In Progress and Submit: refused, naming the component. Set it back and Submit: RND.D1.1 locks with only the five written rows. The PM, LE, LD, HE, CR and IT/Admin read it; the client does not see it. Download the PDF: both sections, each row with its compute load.`,
   },
   {
+    screen: "RND.D1.2 KeyShot Stage Verification, as the LE (RDP-342)",
+    loginAs: "LE",
+    path: (id) => `/projects/${id}/tools/RND.D1.2`,
+    expect: `On ${testProjectName("Tier_1", "RND.D1.2")}, where RND.D1.1 is locked, RND.D1.2 is open for the LE in the Rendering workbook: five fixed gates, 1.1 to 1.5, each with its threshold and Validation Status FALSE. 2.0 reads Total Verified Signals 0, Critical Security Release "System locked - assign all gates" and Execution Manifest Token "Lock active". Set gates to TRUE: the count follows at once, and at five the release reads "Release approved". Submit with a gate FALSE is refused, naming its SN. With all five TRUE, Submit locks it and the token reads RND-PASS-, today as YYYYMMDD and four digits, on screen and in the PDF.`,
+  },
+  {
+    screen:
+      "RND.D1.2 KeyShot Stage Verification, gates failed, as the AE (RDP-342)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/RND.D1.2`,
+    expect: `On ${MASTER_MODEL_SUBMITTED_PROJECT}, the LE's RND.D1.2 draft has gates 1.1, 1.2 and 1.5 TRUE and 1.3 and 1.4 FALSE, each FALSE one with what is wrong (a 35mm lens on camera 2, noise under the worktable) and what to fix. The AE reads it all, with no way to change it; 2.0 reads 3 and "System locked - assign all gates".`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,

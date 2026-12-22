@@ -144,6 +144,7 @@ import { projectLedgerClosure } from "./wb12/tools/d12-5"
 import { contentFeed } from "./wb13/tools/mds-1-1"
 import { assetMarketingBrief } from "./wb13/tools/mds-1-2"
 import { visualContentManifest } from "./wb13/tools/mds-1-3"
+import { rndD11 } from "./wb14/tools/rnd-d1-1"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -290,6 +291,7 @@ export const allTools = [
   contentFeed,
   assetMarketingBrief,
   visualContentManifest,
+  rndD11,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

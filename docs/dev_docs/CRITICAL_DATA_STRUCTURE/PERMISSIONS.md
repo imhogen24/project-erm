@@ -278,3 +278,15 @@ Agents: **Client · OM** (Onboarding Manager) **· PM** (Project Manager) **· L
 | MDS.1.1 | Content Feed Tool | RO | RO | RO | RA | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |
 | MDS.1.2 | Asset Marketing Brief | RO | RO | RO | RO | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |
 | MDS.1.3 | Visual Content Manifestation | RO | RO | RO | RA | RO | RO | - | - | RO | - | - | - | - | - | RO | RO | RO | RO | RW |
+
+---
+
+## Rendering (WB14, Tier 1)
+
+The sheet's Rendering Executor is the AE and its RD&BI Reviewer the LE.
+
+| Tool ID | Tool Name | Client | OM | PM | LE | AE | LD | FO | CA | HE | PO | IO | WS | T | QA | LFE | LO | CR | IT/Admin | MKT |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| RND.D1.1 | KeyShot 3D Rendering Execution Engine | - | - | RO | RO | RW | RO | - | - | RO | - | - | - | - | - | - | - | RO | RO | - |
+| RND.D1.2 | KeyShot Stage Verification | - | - | RO | RW | RO | RO | - | - | RO | - | - | - | - | - | - | - | RO | RO | - |
+| RND.D1.3 | Rendering Asset Manifest & Configurator | - | - | RO | RA | RW | RO | - | - | RO | - | - | - | - | - | - | - | RO | RO | RO |

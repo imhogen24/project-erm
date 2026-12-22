@@ -85,6 +85,7 @@ test("every workbook is a folder, and one with no tools says so", async ({
     "Delivery",
     "Post-delivery support",
     "Marketing",
+    "Rendering",
   ]) {
     await expect(
       sidebar.getByRole("button", { name, exact: true })

@@ -620,13 +620,69 @@ function isMissing(
 const rowsOf = z.array(z.record(z.string(), z.unknown()))
 
 // Whether nothing is written in the row: every column the person writes is
-// empty.
+// empty, or still holds the option it starts as, such as RND.D1.1's stages
+// still Pending.
 function blankRow(table: TableField, row: z.output<typeof rowsOf>[number]) {
   return table.columns
     .filter(
       (column) => !column.systemFilled && !column.inherited && !column.numbered
     )
-    .every((column) => blank.safeParse(row[column.key]).success)
+    .every(
+      (column) =>
+        blank.safeParse(row[column.key]).success ||
+        (column.startsAs !== undefined && row[column.key] === column.startsAs)
+    )
+}
+
+// The places of the rows a table passes by at submit (`blankRowsIgnored`)
+// because nothing is written in them. None for any other table.
+export function blankRowPlaces(
+  table: TableField,
+  value: JsonObject[string]
+): number[] {
+  if (!table.blankRowsIgnored) {
+    return []
+  }
+
+  return (rowsOf.safeParse(value).data ?? []).flatMap((row, index) =>
+    blankRow(table, row) ? [index] : []
+  )
+}
+
+// The payload with the blank rows of each table that drops them on submit
+// (`blankRowsDropped`) left out, such as RND.D1.1's unused starting rows,
+// so the locked record holds only the rows written in.
+export function withoutBlankRows(
+  toolId: string,
+  payload: JsonObject
+): JsonObject {
+  const tool = tools.getTool(toolId)
+
+  const dropped = (tool?.fields ?? []).flatMap((field) => {
+    if (field.type !== "table" || !field.blankRowsDropped) {
+      return []
+    }
+
+    const blanks = new Set(blankRowPlaces(field, payload[field.key]))
+
+    if (blanks.size === 0) {
+      return []
+    }
+
+    const rows = rowsOf.safeParse(payload[field.key]).data ?? []
+
+    return [
+      [
+        field.key,
+        // SAFETY: rows are the payload's own JSON objects, filtered.
+        rows.filter((_, index) => !blanks.has(index)) as JsonObject[],
+      ],
+    ]
+  })
+
+  return dropped.length === 0
+    ? payload
+    : { ...payload, ...Object.fromEntries(dropped) }
 }
 
 // The rows that count at submit: every row, or, in a table that passes blank

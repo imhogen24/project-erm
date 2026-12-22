@@ -67,13 +67,16 @@ describe("registry", () => {
     expect(registry.listTools()).toEqual([])
   })
 
-  it.each(["wb01", "wb05", "wb13"])("accepts the workbook %s", (workbook) => {
-    registry.registerTool(tool("D1.1", workbook))
+  it.each(["wb01", "wb05", "wb13", "wb14"])(
+    "accepts the workbook %s",
+    (workbook) => {
+      registry.registerTool(tool("D1.1", workbook))
 
-    expect(registry.getTool("D1.1")?.workbook).toBe(workbook)
-  })
+      expect(registry.getTool("D1.1")?.workbook).toBe(workbook)
+    }
+  )
 
-  it.each(["wb14", "wb00", "wb1", "WB01", "D1", "test", "wb01 "])(
+  it.each(["wb15", "wb00", "wb1", "WB01", "D1", "test", "wb01 "])(
     "refuses the workbook %j",
     (workbook) => {
       expect(() => registry.registerTool(tool("D1.1", workbook))).toThrow(
@@ -248,6 +251,7 @@ describe("workbookNumber", () => {
     ["wb04", 4],
     ["wb10", 10],
     ["wb13", 13],
+    ["wb14", 14],
   ])("reads %s as workbook %i", (workbook, number) => {
     expect(workbookNumber(tool("T3.X", workbook))).toBe(number)
   })

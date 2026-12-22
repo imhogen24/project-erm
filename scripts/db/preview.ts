@@ -1272,6 +1272,20 @@ export const previews: Preview[] = [
     expect: `On ${testProjectName("Tier_3", "MDS.1.3")}, MDS.1.3 is submitted with two images and a video and waits for the LE R&D Lead signature. Signing locks it and clears assets for public use.`,
   },
   {
+    screen:
+      "RND.D1.1 KeyShot 3D Rendering Execution Engine, as the AE (RDP-341)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/RND.D1.1`,
+    expect: `On ${testProjectName("Tier_1", "RND.D1.1")}, where D6.5.2 is locked, the sidebar has a Rendering workbook with RND.D1.1 open for the AE. 1.0 starts on 3840 by 2160, GPU / CUDA and 256 samples; 2.0 opens on ten empty rows, PID 1 to 10, every stage Pending and Est. Compute Load "Critical load". Change the samples to 64: every row reads "Standard load"; to 128: "High load"; empty a field: the column empties. Fill one row, leave the rest blank, and Submit with a stage not Done: it is refused, naming the stage and the row's PID; the blank rows are not asked for.`,
+  },
+  {
+    screen:
+      "RND.D1.1 KeyShot 3D Rendering Execution Engine, ready to submit, as the AE (RDP-341)",
+    loginAs: "AE",
+    path: (id) => `/projects/${id}/tools/RND.D1.1`,
+    expect: `On ${DRAFTING_EXECUTION_SUBMITTED_PROJECT}, the AE's RND.D1.1 draft lists D6.5.2's five items, each assigned to Fiifi Acquah, every stage Done and its render Ready for Render or Complete, then five blank rows. Set a row's Render Status to In Progress and Submit: refused, naming the component. Set it back and Submit: RND.D1.1 locks with only the five written rows. The PM, LE, LD, HE, CR and IT/Admin read it; the client does not see it. Download the PDF: both sections, each row with its compute load.`,
+  },
+  {
     screen: "D10.4 Digital Archiving & Vault Lock Record, as CR (RDP-320)",
     loginAs: "CR",
     path: (id) => `/projects/${id}/tools/D10.4`,
@@ -1723,7 +1737,7 @@ export const previews: Preview[] = [
     loginAs: "PM",
     path: (id) => `/projects/${id}`,
     expect:
-      "On a wide screen, the left sidebar lists the 13 workbooks as folders (Onboarding (WB01), Contracting (WB02) and so on). Onboarding is open with its tools as links, each marked with its state. Click a tool to open it. The tree stays on the tool page, with the open tool highlighted. Each tool has a mark: grey dots when not started, orange dots moving clockwise while someone works on it, a solid orange square once locked, and a lock at the right that is open until the tool is locked. A tool that cannot open yet, because the one before it is not locked, is greyed out and is not a link; on the overview its tile says Opens after and the tool it waits on, and typing its address leads back to the overview.",
+      "On a wide screen, the left sidebar lists the 14 workbooks as folders (Onboarding (WB01), Contracting (WB02) and so on). Onboarding is open with its tools as links, each marked with its state. Click a tool to open it. The tree stays on the tool page, with the open tool highlighted. Each tool has a mark: grey dots when not started, orange dots moving clockwise while someone works on it, a solid orange square once locked, and a lock at the right that is open until the tool is locked. A tool that cannot open yet, because the one before it is not locked, is greyed out and is not a link; on the overview its tile says Opens after and the tool it waits on, and typing its address leads back to the overview.",
   },
   {
     screen: "Client sign-up and confirm email",

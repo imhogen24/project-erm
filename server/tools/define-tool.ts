@@ -516,7 +516,11 @@ const columnRequired = {
   // far the row's select columns have come: `says.done` once every one holds
   // a `done` option, `says.notStarted` while every one is still
   // `notStarted` or empty, and `says.started` between, such as D6.5.3's
-  // Overall Status from its seven phases.
+  // Overall Status from its seven phases. Or `loadOf`, a system text column
+  // saying which band the product of number fields of the tool falls in:
+  // the first of `over`, highest first, it is more than, else `otherwise`,
+  // such as RND.D1.1's Est. Compute Load from the resolution and samples.
+  // It stays empty while any of the fields is.
   computed: z
     .union([
       z.strictObject({ times: fieldKey, by: fieldKey }),
@@ -547,6 +551,18 @@ const columnRequired = {
           started: z.string().min(1),
           notStarted: z.string().min(1),
         }),
+      }),
+      z.strictObject({
+        loadOf: z.array(fieldKey).min(1),
+        over: z
+          .array(
+            z.strictObject({
+              value: z.number().finite(),
+              says: z.string().min(1),
+            })
+          )
+          .min(1),
+        otherwise: z.string().min(1),
       }),
     ])
     .optional(),
@@ -1078,6 +1094,10 @@ const table = z
     // rows with a value need their required columns; a required table then
     // needs at least one such row, such as D3.4's invoice lines.
     blankRowsIgnored: z.boolean().optional(),
+    // With `blankRowsIgnored`, the blank rows are also left out of the
+    // record when it is submitted, such as RND.D1.1's unused starting rows.
+    // A cell still holding the option its column starts as counts as blank.
+    blankRowsDropped: z.literal(true).optional(),
     // Every row of another tool's table must be picked in this table's
     // select `column` by at least one row before the record can be
     // submitted, such as each of P1.2's life phases being the source of
@@ -1904,6 +1924,28 @@ const table = z
         }
       }
 
+      if (entry.computed && "loadOf" in entry.computed) {
+        const { over, otherwise } = entry.computed
+
+        const says = [...over.map((band) => band.says), otherwise]
+
+        if (
+          entry.type !== "text" ||
+          !entry.systemFilled ||
+          over.some(
+            (band, place) => place > 0 && band.value >= over[place - 1]!.value
+          ) ||
+          new Set(says).size !== says.length
+        ) {
+          context.addIssue({
+            code: "custom",
+            path: ["columns", index, "computed"],
+            message:
+              "A load is a system text column whose bands run highest first, each said differently",
+          })
+        }
+      }
+
       if (entry.computed && "joined" in entry.computed) {
         const columnParts = entry.computed.joined.flatMap((part) =>
           "column" in part ? [part.column] : []
@@ -1984,6 +2026,21 @@ const table = z
         })
       }
     })
+
+    if (
+      value.blankRowsDropped &&
+      (!value.blankRowsIgnored ||
+        value.keptRows ||
+        value.fixedRows ||
+        value.rowsFrom)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["blankRowsDropped"],
+        message:
+          "Only a table that passes blank rows by, with no kept, fixed or sourced rows, drops them",
+      })
+    }
 
     if (
       value.startsWithRow &&
@@ -2329,7 +2386,7 @@ const field = z
     }
   )
 
-// The 13 workbooks. A registered tool belongs to one of them, and its workbook
+// The 14 workbooks. A registered tool belongs to one of them, and its workbook
 // is read only from here, never from the letters of its id.
 export const workbooks = [
   "wb01",
@@ -2345,6 +2402,7 @@ export const workbooks = [
   "wb11",
   "wb12",
   "wb13",
+  "wb14",
 ] as const
 
 export type Workbook = (typeof workbooks)[number]
@@ -3102,8 +3160,26 @@ const toolDefinition = z
       }
 
       // A joined cell's field parts name fields of the tool that hold one
-      // text or number, such as D6.5.1's Project Code.
+      // text or number, such as D6.5.1's Project Code, and a load's fields
+      // are number fields of the tool, such as RND.D1.1's resolution.
       field.columns.forEach((column, columnIndex) => {
+        const loads =
+          column.computed && "loadOf" in column.computed
+            ? column.computed.loadOf
+            : []
+
+        for (const key of loads) {
+          const named = value.fields.find((each) => each.key === key)
+
+          if (named?.type !== "number") {
+            context.addIssue({
+              code: "custom",
+              path: ["fields", fieldIndex, "columns", columnIndex, "computed"],
+              message: `A load's field "${key}" is a number field of the tool`,
+            })
+          }
+        }
+
         const parts =
           column.computed && "joined" in column.computed
             ? column.computed.joined

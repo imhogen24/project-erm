@@ -10,8 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 
-import { people, projects } from "./access"
-import type { JsonValue } from "./records"
+import { people, projects, type JsonValue } from "@imhogen/engine/db/schema"
 
 export const workCellStatuses = ["in_use", "idle"] as const
 

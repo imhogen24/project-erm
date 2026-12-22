@@ -1,7 +1,8 @@
 import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
-import { projects, serviceTrackEnum } from "./access"
-import type { JsonObject } from "./records"
+import { projects, type JsonObject } from "@imhogen/engine/db/schema"
+
+import { serviceTrackEnum } from "./lists"
 
 // The ERM's own copy of each website submission, saved when it is pulled in.
 // A row here means the request is already in, so it is never pulled in again,

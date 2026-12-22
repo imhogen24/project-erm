@@ -13,32 +13,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core"
 
-// The 19 roles.
-export const roles = [
-  "Client",
-  "OM",
-  "PM",
-  "LE",
-  "AE",
-  "LD",
-  "FO",
-  "CA",
-  "HE",
-  "PO",
-  "IO",
-  "WS",
-  "T",
-  "QA",
-  "LFE",
-  "LO",
-  "CR",
-  "IT/Admin",
-  "MKT",
-] as const
-
-export type Role = (typeof roles)[number]
-
-export const roleEnum = pgEnum("role", roles)
+import { roleColumn, serviceTrackColumn } from "./app-lists"
 
 // A client makes their own account at /sign-up. Staff join only by an
 // IT/Admin invite. Set when the account is made and never changed by the app.
@@ -78,12 +53,6 @@ export function notSystemPerson(column: AnyPgColumn) {
   return sql`${column} <> ${sql.raw(`'${systemPerson.id}'`)}`
 }
 
-export const serviceTracks = ["Tier_1", "Tier_3"] as const
-
-export type ServiceTrack = (typeof serviceTracks)[number]
-
-export const serviceTrackEnum = pgEnum("service_track", serviceTracks)
-
 // Only an active project can have records created or moved. The others are
 // read only.
 export const projectStatuses = [
@@ -105,7 +74,7 @@ export const projects = pgTable("projects", {
   id: uuid().primaryKey().defaultRandom(),
   name: text().notNull(),
   requestId: text("request_id").notNull().unique(),
-  serviceTrack: serviceTrackEnum("service_track").notNull(),
+  serviceTrack: serviceTrackColumn("service_track").notNull(),
   status: projectStatusEnum().notNull().default("active"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -133,7 +102,7 @@ export const personProjectRoles = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
-    role: roleEnum().notNull(),
+    role: roleColumn().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.personId, table.projectId, table.role] }),
@@ -150,7 +119,7 @@ export const personCompanyRoles = pgTable(
     personId: uuid("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "cascade" }),
-    role: roleEnum().notNull(),
+    role: roleColumn().notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.personId, table.role] }),

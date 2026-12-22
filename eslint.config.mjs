@@ -158,6 +158,17 @@ const packageRules = {
   rules: { "no-restricted-imports": forbid(appPackages(apps)) },
 }
 
+// The engine runs on the server and in jobs, so it never uses the UI package.
+const engineRules = {
+  files: ["packages/engine/**/*.{ts,tsx}"],
+  rules: {
+    "no-restricted-imports": forbid(appPackages(apps), [
+      ["@imhogen/ui", "@imhogen/ui/**"],
+      "The engine never uses packages/ui.",
+    ]),
+  },
+}
+
 // Environment variables are checked in one place, env.ts, and read from it.
 // Tests, scripts, browser tests and tool configs set up their own.
 const envFromEnvTs = {
@@ -213,6 +224,7 @@ const eslintConfig = defineConfig([
   ]),
   ...apps.flatMap(appRules),
   packageRules,
+  engineRules,
   noReachingIntoApps,
   envFromEnvTs,
 ])

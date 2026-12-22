@@ -1,16 +1,41 @@
-import { sql } from "drizzle-orm"
-import {
-  check,
-  index,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core"
+import { pgEnum } from "drizzle-orm/pg-core"
 
-import { notSystemPerson, people, projects } from "./access"
-import { toolRecords } from "./records"
+// The ERM's own lists of values. The shared tables in @imhogen/engine store
+// them by name (role, service_track, notification_kind); the lists, and the
+// database types made from them, belong to the ERM.
+
+// The 19 roles.
+export const roles = [
+  "Client",
+  "OM",
+  "PM",
+  "LE",
+  "AE",
+  "LD",
+  "FO",
+  "CA",
+  "HE",
+  "PO",
+  "IO",
+  "WS",
+  "T",
+  "QA",
+  "LFE",
+  "LO",
+  "CR",
+  "IT/Admin",
+  "MKT",
+] as const
+
+export type Role = (typeof roles)[number]
+
+export const roleEnum = pgEnum("role", roles)
+
+export const serviceTracks = ["Tier_1", "Tier_3"] as const
+
+export type ServiceTrack = (typeof serviceTracks)[number]
+
+export const serviceTrackEnum = pgEnum("service_track", serviceTracks)
 
 export const notificationKinds = [
   "new_request",
@@ -61,41 +86,11 @@ export const notificationKindEnum = pgEnum(
   notificationKinds
 )
 
-// One row per person per dashboard notification. A database rule refuses any
-// DELETE, and an UPDATE may only set an empty read_at, so a notification is
-// never removed, only marked read. The path is inside the app, for example
-// "/projects/<id>/tools/D1.2". The system person never receives one.
-export const notifications = pgTable(
-  "notifications",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
-    kind: notificationKindEnum().notNull(),
-    title: text().notNull(),
-    text: text(),
-    projectId: uuid("project_id").references(() => projects.id, {
-      onDelete: "restrict",
-    }),
-    recordId: uuid("record_id").references(() => toolRecords.id, {
-      onDelete: "restrict",
-    }),
-    path: text().notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    readAt: timestamp("read_at", { withTimezone: true }),
-  },
-  (table) => [
-    index("notifications_person_id_created_at_idx").on(
-      table.personId,
-      table.createdAt.desc()
-    ),
-    check("notifications_not_system", notSystemPerson(table.personId)),
-    check(
-      "notifications_path_in_app",
-      sql`${table.path} LIKE '/%' AND ${table.path} NOT LIKE '//%'`
-    ),
-  ]
-)
+// Tells the engine the ERM's types, so its tables and functions use them.
+declare module "@imhogen/engine/register" {
+  interface Register {
+    role: Role
+    serviceTrack: ServiceTrack
+    notificationKind: NotificationKind
+  }
+}

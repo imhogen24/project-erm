@@ -7,7 +7,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 
-import { people, projects, roleEnum } from "./access"
+import { people, projects } from "./access"
+import { roleColumn } from "./app-lists"
 import { toolRecords } from "./records"
 
 // The team's comments on a tool's record, and the replies to them. A comment
@@ -33,7 +34,7 @@ export const recordComments = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
-    authorRole: roleEnum("author_role").notNull(),
+    authorRole: roleColumn("author_role").notNull(),
     body: text().notNull(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     resolvedBy: uuid("resolved_by").references(() => people.id, {

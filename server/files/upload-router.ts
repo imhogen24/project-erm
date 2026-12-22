@@ -29,6 +29,10 @@ const evidence = { ...kind, maxFileCount: MAX_FILES } as const
 
 const video = { ...evidence, maxFileSize: "64MB" } as const
 
+// Large pictures, such as RND.D1.3's 4K renders as TIFF or layered PSD,
+// which pass a photo's 16MB.
+const largeImage = { ...evidence, maxFileSize: "128MB" } as const
+
 const onRecord = z.object({ projectId: z.uuid(), toolId: z.string().min(1) })
 
 // Only someone who may write the tool, on an active project, attaches files
@@ -103,6 +107,12 @@ export const uploadRouter = {
     ),
   // Files staff attach to a record, on a project and tool they may write.
   recordFiles: upload({ image: evidence, video, pdf: evidence })
+    .input(onRecord)
+    .middleware(({ req, input }) => recordWriter(req, input))
+    .onUploadComplete(({ metadata, file }) => onRecordUpload(metadata, file)),
+  // Files staff attach to a large-file column (`large`), such as RND.D1.3's
+  // renders, on a project and tool they may write.
+  largeFiles: upload({ image: largeImage })
     .input(onRecord)
     .middleware(({ req, input }) => recordWriter(req, input))
     .onUploadComplete(({ metadata, file }) => onRecordUpload(metadata, file)),

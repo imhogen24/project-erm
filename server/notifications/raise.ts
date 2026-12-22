@@ -4,6 +4,7 @@ import type { Database } from "@/db"
 import {
   notifications,
   people,
+  personCompanyRoles,
   personProjectRoles,
   projects,
   roles,
@@ -17,7 +18,7 @@ import {
   writingRoles,
   type Access,
 } from "@/server/permissions/matrix"
-import { roleAllows } from "@/server/permissions/permissions"
+import { everyProjectRoles, roleAllows } from "@/server/permissions/permissions"
 import { getTool } from "@/server/tools/registry"
 import type { OpenTool } from "@/server/workflow/workflow"
 
@@ -117,8 +118,10 @@ async function projectName(
   return project!.name
 }
 
-// The people assigned to any of these roles on the project. A company-wide
-// role is not an assignment, so it is never counted.
+// The people assigned to any of these roles on the project, and those
+// holding one company-wide that counts on every project (IT/Admin, MKT), as
+// for access. Any other company-wide role is a qualification, not an
+// assignment, so it is never counted.
 export async function holdersOf(
   transaction: Reader,
   projectId: string,
@@ -128,17 +131,29 @@ export async function holdersOf(
     return []
   }
 
-  const rows = await transaction
-    .selectDistinct({ personId: personProjectRoles.personId })
-    .from(personProjectRoles)
-    .where(
-      and(
-        eq(personProjectRoles.projectId, projectId),
-        inArray(personProjectRoles.role, roles)
-      )
-    )
+  const companyWide = roles.filter((role) =>
+    everyProjectRoles.some((each) => each === role)
+  )
 
-  return rows.map((row) => row.personId)
+  const [onProject, everywhere] = await Promise.all([
+    transaction
+      .selectDistinct({ personId: personProjectRoles.personId })
+      .from(personProjectRoles)
+      .where(
+        and(
+          eq(personProjectRoles.projectId, projectId),
+          inArray(personProjectRoles.role, roles)
+        )
+      ),
+    companyWide.length === 0
+      ? []
+      : transaction
+          .selectDistinct({ personId: personCompanyRoles.personId })
+          .from(personCompanyRoles)
+          .where(inArray(personCompanyRoles.role, companyWide)),
+  ])
+
+  return [...new Set([...onProject, ...everywhere].map((row) => row.personId))]
 }
 
 // Leaves out anyone assigned as the project's Client: client notifications are

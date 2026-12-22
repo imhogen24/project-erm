@@ -167,6 +167,10 @@ import {
   RENDERING_EXECUTION,
   renderingExecutionStart,
 } from "@/server/rendering/rendering-execution"
+import {
+  ASSET_MANIFEST,
+  assetManifestStart,
+} from "@/server/rendering/asset-manifest"
 import { billingStart } from "@/server/delivery/final-billing"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
@@ -871,6 +875,13 @@ async function startOf(
     case MDS_1_2: {
       // SAFETY: the start is built for this tool's own fields.
       return assetMarketingBriefStart() as FormValues
+    }
+
+    case ASSET_MANIFEST: {
+      const start = await assetManifestStart(getDatabase(), projectId)
+
+      // SAFETY: the start is built for this tool's own fields.
+      return start as FormValues
     }
 
     case RENDERING_EXECUTION: {

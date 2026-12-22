@@ -1089,6 +1089,11 @@ const draftingExecutionSubmitted = tier1Stage(
 // Closed, waiting for the HE to approve it: active, so Approve shows.
 export const FINAL_QA_SUBMITTED_PROJECT = `${DEV_PROJECT}D6.5.4 Submitted (Tier 1)`
 
+// A Tier 1 project whose RND.D1.3 the AE submitted with every render
+// uploaded and its BIP source verified, waiting for the LE to approve it:
+// active, so Approve shows.
+export const RENDER_MANIFEST_SUBMITTED_PROJECT = `${DEV_PROJECT}RND.D1.3 Submitted (Tier 1)`
+
 // A Tier 1 project whose D6.1 the PM sent, which locked it, and whose client
 // has opened the package: active, so its review round can go on.
 export const DELIVERY_SENT_PROJECT = `${DEV_PROJECT}D6.1 Sent (Tier 1)`
@@ -2280,6 +2285,17 @@ const finalQaSubmitted = tier1Stage(
   "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
 )
 
+const renderManifestSubmitted = tier1Stage(
+  RENDER_MANIFEST_SUBMITTED_PROJECT,
+  "active",
+  "2026-12-12T10:00:00Z",
+  "Kumasi",
+  client,
+  "everyone",
+  "Meat slicer with a spiked carriage",
+  "Slice 200 kg of meat a day with an adjustable blade and a safe hold."
+)
+
 const triggerApproved = tier1Stage(
   TRIGGER_APPROVED_PROJECT,
   "active",
@@ -2345,6 +2361,7 @@ export const projects: readonly SeedProject[] = [
   masterModelSubmitted,
   draftingExecutionSubmitted,
   finalQaSubmitted,
+  renderManifestSubmitted,
   deliverySent,
   presentationSent,
   minutesSigned,

@@ -1038,6 +1038,7 @@ export function TableEditor({
                               value={textOf(row[column.key]) ?? ""}
                               recordId={recordId}
                               picture={column.picture}
+                              large={column.large}
                               {...(column.pdfOnly
                                 ? { accept: "application/pdf" }
                                 : "accept" in column && column.accept

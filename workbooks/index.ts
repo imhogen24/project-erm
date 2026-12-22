@@ -146,6 +146,7 @@ import { assetMarketingBrief } from "./wb13/tools/mds-1-2"
 import { visualContentManifest } from "./wb13/tools/mds-1-3"
 import { rndD11 } from "./wb14/tools/rnd-d1-1"
 import { rndD12 } from "./wb14/tools/rnd-d1-2"
+import { rndD13 } from "./wb14/tools/rnd-d1-3"
 
 // The one file that lists every tool definition from every workbook.
 export const allTools = [
@@ -294,6 +295,7 @@ export const allTools = [
   visualContentManifest,
   rndD11,
   rndD12,
+  rndD13,
 ]
 
 // Fails when a workflow rule names a tool, field or option that is not

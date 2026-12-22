@@ -69,9 +69,9 @@ const uploadThing: FileStorage = {
 // the app in public/seed-files. They are sample pictures, not anyone's
 // upload, so they open at their public address. Nothing is ever written here.
 // Each project has its own key for a picture or a sample PDF, such as
-// D10.3's manuals, "name--copy.png", .jpg or .pdf, which opens the one
-// shared file, "name.png" (scripts/db/seed-data/records.ts).
-const seedKey = /^([a-z0-9-]+?)(?:--[a-z0-9]+)?\.(png|jpg|json|pdf)$/
+// D10.3's manuals, "name--copy.png", .jpg, .tiff or .pdf, which opens the
+// one shared file, "name.png" (scripts/db/seed-data/records.ts).
+const seedKey = /^([a-z0-9-]+?)(?:--[a-z0-9]+)?\.(png|jpg|tiff|json|pdf)$/
 
 function seedPath(key: string) {
   const match = seedKey.exec(key)

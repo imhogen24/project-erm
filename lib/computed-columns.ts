@@ -166,9 +166,13 @@ export function countsDays(column: Column | undefined): boolean {
   return column?.computed !== undefined && "weekdaysFrom" in column.computed
 }
 
-// A part of a joined cell: text as it is, a column of the row or a field of
-// the tool.
-type Part = { text: string } | { column: string } | { field: string }
+// A part of a joined cell: text as it is, a column of the row, a field of
+// the tool, or the row's number padded to `rowNumber` digits, such as "01".
+type Part =
+  | { text: string }
+  | { column: string }
+  | { field: string }
+  | { rowNumber: number }
 
 // A cell or field as text, trimmed, such as 100 as "100". Empty for
 // anything else.
@@ -178,15 +182,24 @@ const partText = z
   .catch("")
 
 // The parts joined in order, such as "MSL-FB-100-A00 Base Frame" for
-// D6.5.1's file name. Empty while any column or field part is.
+// D6.5.1's file name, or "RND-MSL-01" for RND.D1.3's first asset. Empty
+// while any column or field part is. `index` is the row's place, 0 first.
 export function joinedText(
   parts: readonly Part[],
   row: JsonObject,
-  values: JsonObject
+  values: JsonObject,
+  index = 0
 ): string {
   const texts = parts.map((part) => {
     if ("text" in part) {
       return { text: part.text, given: true }
+    }
+
+    if ("rowNumber" in part) {
+      return {
+        text: String(index + 1).padStart(part.rowNumber, "0"),
+        given: true,
+      }
     }
 
     const text = partText.parse(
@@ -258,10 +271,29 @@ export function loadText(
   return rule.over.find((band) => product > band.value)?.says ?? rule.otherwise
 }
 
+// Whether every one of a tool's fields is filled in, such as RND.D1.3's
+// Naming Validation Status: `says` once the three prefix fields are,
+// `otherwise` while any is empty.
+export function filledText(
+  rule: { filledOf: readonly string[]; says: string; otherwise: string },
+  values: JsonObject
+): string {
+  return rule.filledOf.every((key) => partText.parse(values[key]) !== "")
+    ? rule.says
+    : rule.otherwise
+}
+
 // How one computed column is worked out: working days between two dates,
 // or an amount from two others.
 type Rule =
   | { key: string; kind: "joined"; joined: readonly Part[] }
+  | {
+      key: string
+      kind: "filled"
+      filledOf: readonly string[]
+      says: string
+      otherwise: string
+    }
   | {
       key: string
       kind: "load"
@@ -341,6 +373,10 @@ export function computedCells(
         return [{ key: column.key, kind: "load", ...rule }]
       }
 
+      if ("filledOf" in rule) {
+        return [{ key: column.key, kind: "filled", ...rule }]
+      }
+
       // A percentage column is a share of `by`; any other is multiplied by
       // it. `by` is a column of the same row when the table has one, such
       // as D3.4's Unit Price, or else a field of the tool, such as D3.1's
@@ -365,14 +401,14 @@ export function computedCells(
     // SAFETY: z.json() parses to JSON values, which is what a JsonObject holds.
     const rows = tableRows.parse(values[field.key]) as JsonObject[]
 
-    result[field.key] = rows.map((row) => {
+    result[field.key] = rows.map((row, index) => {
       const next: JsonObject = { ...row }
 
       for (const column of computed) {
         if (column.kind === "joined") {
           // Read from the row as worked out so far, so a part can be a
           // computed column before this one.
-          const text = joinedText(column.joined, next, values)
+          const text = joinedText(column.joined, next, values, index)
 
           next[column.key] = as === "stored" && text === "" ? null : text
 
@@ -383,6 +419,12 @@ export function computedCells(
           const text = loadText(column, values)
 
           next[column.key] = as === "stored" && text === "" ? null : text
+
+          continue
+        }
+
+        if (column.kind === "filled") {
+          next[column.key] = filledText(column, values)
 
           continue
         }

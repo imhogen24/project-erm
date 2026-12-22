@@ -37,6 +37,9 @@ type Props = {
   // Takes only a PNG or JPG, shown as a small preview that opens large,
   // such as D6.5.2a's component pictures. `label` names it.
   picture?: boolean
+  // Takes large pictures, up to 128MB, such as RND.D1.3's TIFF and PSD
+  // renders.
+  large?: boolean
   label?: string
   invalid?: boolean
   describedBy?: string
@@ -48,6 +51,28 @@ type Props = {
 // app. Kept by reference, not in a cell, so a picture keeps its preview
 // when the rows above it are removed; each is let go when it is removed.
 const localPictures = new Map<string, string>()
+
+// Each picture type a column may take: what it is called, and the file
+// endings a browser that can't tell a file's type is matched by, in the
+// order a message names them.
+const pictureKinds = [
+  ["image/jpeg", "JPG", [".jpg", ".jpeg"]],
+  ["image/png", "PNG", [".png"]],
+  ["image/webp", "WebP", [".webp"]],
+  ["image/tiff", "TIFF", [".tif", ".tiff"]],
+  ["image/vnd.adobe.photoshop", "PSD", [".psd"]],
+] as const
+
+// The picture types named in a message, such as "JPG, PNG, or WebP".
+function pictureNames(allowed: readonly string[]) {
+  const names = pictureKinds.flatMap(([kind, name]) =>
+    allowed.includes(kind) ? [name] : []
+  )
+
+  return names.length > 2
+    ? `${names.slice(0, -1).join(", ")}, or ${names.at(-1)}`
+    : names.join(" or ")
+}
 
 // What a stored reference is called before its file's own name is known.
 function nameOf(reference: string): string {
@@ -68,6 +93,7 @@ export function FileCell({
   accept = "image/*,video/*,application/pdf",
   readOnly = false,
   picture = false,
+  large = false,
   label = "Picture",
   invalid,
   describedBy,
@@ -79,7 +105,7 @@ export function FileCell({
   const [progress, setProgress] = useState<number>()
   const [failed, setFailed] = useState<string>()
 
-  const { startUpload } = useUploadThing("recordFiles", {
+  const { startUpload } = useUploadThing(large ? "largeFiles" : "recordFiles", {
     onUploadProgress: setProgress,
   })
 
@@ -109,10 +135,10 @@ export function FileCell({
 
       return (
         (kind === "application/pdf" && name.endsWith(".pdf")) ||
-        (kind === "image/png" && name.endsWith(".png")) ||
-        (kind === "image/jpeg" &&
-          (name.endsWith(".jpg") || name.endsWith(".jpeg"))) ||
-        (kind === "image/webp" && name.endsWith(".webp")) ||
+        pictureKinds.some(
+          ([picture, , endings]) =>
+            kind === picture && endings.some((ending) => name.endsWith(ending))
+        ) ||
         (kind === "video/mp4" && name.endsWith(".mp4")) ||
         (kind === "video/quicktime" && name.endsWith(".mov"))
       )
@@ -122,7 +148,7 @@ export function FileCell({
       if (accept === "application/pdf") {
         setFailed("Upload a PDF file.")
       } else if (allowed.every((kind) => kind.startsWith("image/"))) {
-        setFailed("Upload an image file (JPG, PNG, or WebP).")
+        setFailed(`Upload an image file (${pictureNames(allowed)}).`)
       } else if (allowed.every((kind) => kind.startsWith("video/"))) {
         setFailed("Upload a video file (MP4 or MOV).")
       } else {
@@ -156,7 +182,11 @@ export function FileCell({
       setFailed(
         picture
           ? "The upload did not finish. Use a JPG, PNG, or WebP image, and try again."
-          : "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
+          : large
+            ? `The upload did not finish. Use a ${pictureNames(
+                accept.split(",").map((kind) => kind.trim())
+              )} file up to 128MB, and try again.`
+            : "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
       )
     } finally {
       setProgress(undefined)

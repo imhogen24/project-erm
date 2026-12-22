@@ -128,10 +128,6 @@
   --sidebar-ring: oklch(0.553 0.013 58.071);
 }
 
-.dark {
-  --text-body: color-mix(in oklab, var(--foreground) 84%, var(--background));
-}
-
 /* Surfaces and marks for controls, made from the theme colours so light and
    dark follow on their own. Components use these, never a one-off opacity. */
 :root {
@@ -161,6 +157,12 @@
   --control-height: 3rem;
   --list-shadow: 0 16px 40px -16px
     color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+
+/* After the defaults above, so dark mode's stronger body text wins: .dark and
+   :root are equally specific, so the later rule applies. */
+.dark {
+  --text-body: color-mix(in oklab, var(--foreground) 84%, var(--background));
 }
 
 @layer components {

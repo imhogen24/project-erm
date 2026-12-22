@@ -13,7 +13,7 @@ import {
   kickoffScriptFor,
 } from "@/lib/kickoff-invite"
 import { formatMeeting, meetingInstant, zoneLabel } from "@/lib/meeting-time"
-import { placeholdersIn } from "@/lib/placeholders"
+import { placeholdersIn } from "@imhogen/engine/tools/placeholders"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"

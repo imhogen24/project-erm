@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { projects, toolRecords, type JsonObject } from "@/db/schema"
-import { placeholdersIn } from "@/lib/placeholders"
+import { placeholdersIn } from "@imhogen/engine/tools/placeholders"
 import {
   MEETING_WHEN,
   PRESENTATION_INVITE,

@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { placeholdersIn } from "@/lib/placeholders"
+import { placeholdersIn } from "@imhogen/engine/tools/placeholders"
 import { standardClauses } from "@/lib/standard-contract"
 import {
   contractFills,

@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, toolRecords, type JsonObject } from "@/db/schema"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import {
   FIRST_PACKAGE,
   REVISED_TDP,

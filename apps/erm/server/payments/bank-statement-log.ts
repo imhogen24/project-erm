@@ -18,7 +18,7 @@ import {
   isWorkingDay,
 } from "@/lib/bank-statement-log"
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"

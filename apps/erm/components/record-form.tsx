@@ -22,7 +22,7 @@ import type {
   ToolDefinition,
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@/lib/concept-grid"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import type { OnSiteInput } from "@/lib/on-site-signature"
 import type { RowSignature } from "@/lib/row-signature"
 import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"

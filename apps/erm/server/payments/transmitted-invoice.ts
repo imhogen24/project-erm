@@ -14,7 +14,7 @@ import { companyBank } from "@/lib/company"
 import { ghs } from "@/lib/cost-estimation"
 import { DRAFT_INVOICE } from "@/lib/draft-invoice"
 import { daysIn } from "@/lib/follow-dates"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import {
   NO,
   TRANSMITTED_INVOICE,

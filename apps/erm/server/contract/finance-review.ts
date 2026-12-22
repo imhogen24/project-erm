@@ -9,7 +9,7 @@ import {
   riskProtections,
 } from "@/lib/finance-review"
 import { PM_REVIEW } from "@/lib/pm-review"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import type { Transaction } from "@imhogen/engine/audit"
 import { lockedOn } from "@/server/contract/pm-review"
 import { draftValues } from "@/server/contract/initial-draft"

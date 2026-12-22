@@ -31,7 +31,7 @@ import { closingTasks } from "@/lib/phase-closure"
 import { digitalAssets, technicalBaseline } from "@/lib/drafting-assignment"
 import { declarationTerms, termKeys } from "@/lib/acceptance-form"
 import { MEETING_WHEN, presentationScriptFor } from "@/lib/presentation-invite"
-import { fillText } from "@/lib/placeholders"
+import { fillText } from "@imhogen/engine/tools/placeholders"
 import { closureAssignee, closureTasks } from "@/lib/presentation-notes"
 import { trainingModules } from "@/lib/training-syllabus"
 import {

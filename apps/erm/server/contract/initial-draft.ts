@@ -9,7 +9,7 @@ import {
   paymentSchedules,
   phases,
 } from "@/lib/initial-draft"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import { PROJECT_BRIEF } from "@/lib/project-brief"
 import type { Transaction } from "@imhogen/engine/audit"
 import { briefValues } from "@/server/brief/project-brief"

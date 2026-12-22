@@ -13,7 +13,7 @@ import {
   type MeetingDetails,
 } from "@/lib/calendar-agenda"
 import { formatMeeting, meetingInstant, zoneLabel } from "@/lib/meeting-time"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"
 import { assertCan } from "@/server/permissions/permissions"
 import { inheritedValues } from "@/server/records/inherited"

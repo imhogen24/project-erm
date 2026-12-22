@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import { projects } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 import { shownTool } from "@/server/pdf/preview-source"
 import { tools } from "@/server/tools/registry"

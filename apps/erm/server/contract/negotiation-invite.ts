@@ -16,7 +16,7 @@ import {
   inviteScriptFor,
 } from "@/lib/negotiation-invite"
 import { fillText, placeholdersIn } from "@/lib/placeholders"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import type { Transport } from "@/server/email/email"
 import { lockedPayload } from "@/server/handoff/handoff"

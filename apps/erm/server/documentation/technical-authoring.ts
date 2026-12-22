@@ -7,7 +7,7 @@ import {
   maintenanceSections,
   userManualSections,
 } from "@/lib/technical-authoring"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 
 type Reader = Pick<Transaction, "select">
 

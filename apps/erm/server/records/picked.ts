@@ -2,7 +2,7 @@ import { and, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, personProjectRoles, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { notify } from "@/server/notifications/notifications"
 import { toolPath } from "@/server/notifications/raise"
 import { tools } from "@/server/tools/registry"

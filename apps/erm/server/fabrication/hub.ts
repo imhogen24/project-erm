@@ -11,7 +11,7 @@ import {
   type WorkCellStatus,
 } from "@/db/schema"
 import { FABRICATION_HUB } from "@/lib/fabrication-hub"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { accessRow } from "@/server/permissions/matrix"
 import {
   PermissionDeniedError,

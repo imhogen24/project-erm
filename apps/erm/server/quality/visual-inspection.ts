@@ -8,7 +8,7 @@ import {
   YES,
   surfaceChecks,
 } from "@/lib/visual-inspection"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf } from "@/server/handoff/handoff"
 import type { FieldError } from "@/server/records/validate"
 

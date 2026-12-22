@@ -22,7 +22,7 @@ import {
   stateChange,
   writeAudit,
   type Transaction,
-} from "@/server/audit/audit"
+} from "@imhogen/engine/audit"
 import {
   PermissionDeniedError,
   assertCan,
@@ -49,7 +49,7 @@ import {
   type PendingEmail,
 } from "@/server/notifications/raise"
 import { assertProjectActive } from "@/server/projects/projects"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 import type { TableField, ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 import {

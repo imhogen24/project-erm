@@ -15,7 +15,6 @@ import { createTestDatabase, resetTestData } from "@/db/testing"
 
 import {
   createFakeTransport,
-  deliveryOf,
   getLookup,
   getTransport,
   sendEmail,
@@ -627,26 +626,8 @@ describe("getTransport", () => {
   })
 })
 
-// What the email service last saw of an email, as the delivery check reads it
-// (RDP-151). An opened or clicked email was delivered first. An email that
-// could not reach the address counts as a bounce, so the PM can fix it.
+// The delivery answer itself is tested in @imhogen/engine (email/send.test.ts).
 describe("the delivery answer", () => {
-  it.each([
-    ["delivered", "delivered"],
-    ["opened", "delivered"],
-    ["clicked", "delivered"],
-    ["bounced", "bounced"],
-    ["suppressed", "bounced"],
-    ["failed", "bounced"],
-    ["complained", "complained"],
-    ["sent", "sent"],
-    ["queued", "sent"],
-    ["scheduled", "sent"],
-    ["delivery_delayed", "sent"],
-  ] as const)("reads %s as %s", (event, answer) => {
-    expect(deliveryOf(event)).toBe(answer)
-  })
-
   it("asks Resend when the key is set", () => {
     vi.stubEnv("RESEND_API_KEY", "test-key")
 
@@ -681,7 +662,10 @@ describe("secrets", () => {
   }
 
   it("writes no key and no address in the code", () => {
-    const files = sourceFiles(join(process.cwd(), "server/email"))
+    const files = [
+      ...sourceFiles(join(process.cwd(), "server/email")),
+      ...sourceFiles(join(process.cwd(), "../../packages/engine/src/email")),
+    ]
 
     expect(files.length).toBeGreaterThan(0)
 

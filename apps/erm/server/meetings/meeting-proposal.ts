@@ -22,7 +22,7 @@ import {
   type MeetingPurpose,
   type SchedulingContext,
 } from "@/lib/meeting-proposal"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { notify } from "@/server/notifications/notifications"

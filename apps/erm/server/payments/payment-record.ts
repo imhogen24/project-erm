@@ -9,7 +9,7 @@ import {
   paymentStatuses,
   shownDate,
 } from "@/lib/payment-record"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { contractValueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
 import { dateExecutedOf } from "@/server/contract/executed-contract"

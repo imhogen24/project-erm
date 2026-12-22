@@ -1,15 +1,15 @@
 import { isDeepStrictEqual } from "node:util"
 
-import type { Database } from "@/db"
+import type { Transaction } from "../db"
 import {
   auditLog,
   type AuditAction,
   type ChangeRequestStatus,
   type JsonObject,
   type JsonValue,
-} from "@/db/schema"
+} from "../db/schema"
 
-export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
+export type { Transaction }
 
 export type Change = {
   field: string
@@ -26,6 +26,13 @@ type Entry = {
   reason?: string
 }
 
+// A payload's own field, so a field named like an object's built-in, such as
+// toString, is not read from Object's prototype. A missing field stays
+// undefined, so it still differs from a field that holds null.
+function fieldOf(payload: JsonObject, key: string): JsonValue | undefined {
+  return Object.hasOwn(payload, key) ? payload[key] : undefined
+}
+
 // One change for each payload field whose value differs. A field that exists
 // on only one side has nothing on the other.
 export function payloadChanges(
@@ -36,11 +43,14 @@ export function payloadChanges(
   const changes: Change[] = []
 
   for (const key of keys) {
-    if (!isDeepStrictEqual(before[key], after[key])) {
+    const oldValue = fieldOf(before, key)
+    const newValue = fieldOf(after, key)
+
+    if (!isDeepStrictEqual(oldValue, newValue)) {
       changes.push({
         field: `payload.${key}`,
-        oldValue: before[key] ?? null,
-        newValue: after[key] ?? null,
+        oldValue: oldValue ?? null,
+        newValue: newValue ?? null,
       })
     }
   }

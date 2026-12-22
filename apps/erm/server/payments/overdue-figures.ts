@@ -10,7 +10,7 @@ import {
 } from "@/lib/overdue-account"
 import { RECONCILED_PAYMENT } from "@/lib/reconciled-payment"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
 import { holderOf } from "@/server/handoff/handoff"
 import { expectedOf } from "@/server/payments/bank-check-submit"

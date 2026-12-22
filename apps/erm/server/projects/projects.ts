@@ -16,7 +16,7 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 
-import { writeAudit, type Transaction } from "@/server/audit/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 
 import {
   PermissionDeniedError,
@@ -27,7 +27,7 @@ import {
   rolesOn,
 } from "@/server/permissions/permissions"
 
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 import type { ToolDefinition } from "@/server/tools/define-tool"
 import { servesTrack } from "@/server/workflow/tracks"

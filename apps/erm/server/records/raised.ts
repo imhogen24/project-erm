@@ -2,7 +2,7 @@ import { and, asc, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { tools } from "@/server/tools/registry"
 
 import { namedRows } from "./options-from"

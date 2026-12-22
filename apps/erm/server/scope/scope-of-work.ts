@@ -10,7 +10,7 @@ import {
   type MeetingProposal,
 } from "@/lib/meeting-proposal"
 import { formatMeeting, meetingInstant, zoneLabel } from "@/lib/meeting-time"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { requireEnv } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { clientAttendees, projectTeam } from "@/server/meetings/calendar-invite"

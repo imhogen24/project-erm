@@ -2,7 +2,7 @@ import type { JsonObject } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import type { Fills } from "@/lib/placeholders"
 import { contractDefaults } from "@/lib/standard-contract"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

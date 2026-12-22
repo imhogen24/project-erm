@@ -31,7 +31,7 @@ import {
   SendNotReadyError,
   acknowledgementDraft,
 } from "@/server/acknowledgement/acknowledgement"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import {

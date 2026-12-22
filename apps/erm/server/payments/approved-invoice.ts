@@ -9,7 +9,7 @@ import { DRAFT_INVOICE, paymentDueText } from "@/lib/draft-invoice"
 import { daysIn } from "@/lib/follow-dates"
 import type { Fills } from "@/lib/placeholders"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"
 import {

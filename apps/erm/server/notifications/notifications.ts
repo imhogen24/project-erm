@@ -7,8 +7,8 @@ import {
   type NotificationKind,
 } from "@/db/schema"
 
-import type { Transaction } from "@/server/audit/audit"
-import { systemActor } from "@/server/system/system"
+import type { Transaction } from "@imhogen/engine/audit"
+import { systemActor } from "@imhogen/engine/system"
 
 export { notificationKinds, type NotificationKind }
 

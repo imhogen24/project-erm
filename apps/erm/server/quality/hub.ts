@@ -9,7 +9,7 @@ import {
   requiredDocuments,
 } from "@/lib/release-certificate"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { accessRow } from "@/server/permissions/matrix"
 import { companyRolesOf } from "@/server/permissions/permissions"
 

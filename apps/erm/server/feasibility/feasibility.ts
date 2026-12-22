@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { intakeSubmissions, toolRecords, type JsonObject } from "@/db/schema"
 import { impactOf } from "@/lib/feasibility"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { riskValues } from "@/server/risk/risk"
 
 export const FEASIBILITY = "D1.12"

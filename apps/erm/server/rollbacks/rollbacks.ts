@@ -9,7 +9,11 @@ import {
 } from "@/db/schema"
 import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
 import { VAULT_LOCK } from "@/lib/vault-lock"
-import { stateChange, writeAudit, type Transaction } from "@/server/audit/audit"
+import {
+  stateChange,
+  writeAudit,
+  type Transaction,
+} from "@imhogen/engine/audit"
 import { assertHoldsRole } from "@/server/permissions/permissions"
 import { ProjectNotActiveError } from "@/server/projects/projects"
 import { UnknownToolError } from "@/server/records/validate"

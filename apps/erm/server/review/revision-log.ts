@@ -6,7 +6,7 @@ import { CLIENT_FEEDBACK } from "@/lib/client-feedback"
 import { PRESENTATION_NOTES } from "@/lib/presentation-notes"
 import { FROM_FORM, FROM_MEETING, PENDING } from "@/lib/revision-log"
 import { rowCount, rowsWith } from "@/lib/table-counts"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

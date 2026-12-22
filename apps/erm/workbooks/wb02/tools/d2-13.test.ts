@@ -9,7 +9,7 @@ import {
 import { vaultDocuments } from "@/lib/archive"
 import { fileReference } from "@/lib/file-reference"
 import { archiveFills, archiveValues } from "@/server/contract/archive"
-import type { Storages } from "@/server/files/storage"
+import type { Storages } from "@imhogen/engine/files/storage"
 import { archiveOf, archivedPdf } from "@/server/pdf/archive"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@/server/permissions/permissions"

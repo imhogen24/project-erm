@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { projects, type JsonObject } from "@/db/schema"
-import { writeAudit, type Transaction } from "@/server/audit/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 
 type Reader = Pick<Transaction, "select">
 

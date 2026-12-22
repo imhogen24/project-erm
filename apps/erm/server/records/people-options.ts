@@ -7,7 +7,7 @@ import {
   personProjectRoles,
   type Role,
 } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 import type {
   Field,

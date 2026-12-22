@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { ToolDefinition } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 

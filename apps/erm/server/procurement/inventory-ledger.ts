@@ -12,7 +12,7 @@ import {
 } from "@/lib/inventory-ledger"
 import { PROCUREMENT_LIST } from "@/lib/procurement-list"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf, lockedPayload } from "@/server/handoff/handoff"
 import { recordRows } from "@/server/records/record-rows"
 import type { ShownRecord } from "@/server/records/system-values"

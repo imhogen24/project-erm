@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { waybillStart } from "@/server/delivery/dispatch-waybill"
 import { fileLinkFor } from "@/server/files/files"
-import type { FileStorage } from "@/server/files/storage"
+import type { FileStorage } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@/server/notifications/notifications"
 import {
   StaleRecordError,

@@ -9,7 +9,7 @@ import {
 } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { pricedLines, quoteSummary, t3Deliverables } from "@/lib/project-brief"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { FieldError } from "@/server/records/validate"
 import { reviewValues } from "@/server/review/internal-review"
 

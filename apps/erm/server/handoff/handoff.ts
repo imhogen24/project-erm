@@ -12,7 +12,7 @@ import {
 } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { handoffChecklist, handoffDirectives } from "@/lib/handoff"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 
 type Reader = Pick<Transaction, "select">
 

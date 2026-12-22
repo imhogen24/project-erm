@@ -23,7 +23,7 @@ import {
 } from "@/lib/diagrams"
 import { liveValues } from "@/lib/live-values"
 import { uploadedFileContent } from "@/server/files/files"
-import { storages, type Storages } from "@/server/files/storage"
+import { storages, type Storages } from "@imhogen/engine/files/storage"
 import {
   getDocumentControl,
   type DocumentControl,

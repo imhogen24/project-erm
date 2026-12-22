@@ -3,7 +3,8 @@ import path from "node:path"
 
 import { UTApi } from "uploadthing/server"
 
-import type { fileStorages } from "@/db/schema"
+import type { fileStorages } from "../db/schema"
+import { EngineError } from "../errors/engine-error"
 
 // The one place that knows where files are kept. Moving storage, such as to
 // Cloudflare R2, means a new entry here and copying the bytes; records and
@@ -77,7 +78,7 @@ function seedPath(key: string) {
   const match = seedKey.exec(key)
 
   if (!match) {
-    throw new Error("Not a seed file")
+    throw new EngineError("NOT_FOUND", "Not a seed file")
   }
 
   return `${match[1]}.${match[2]}`
@@ -93,10 +94,10 @@ const seed: FileStorage = {
     )
   },
   async write() {
-    throw new Error("The seed files are only read")
+    throw new EngineError("INVALID_STATE", "The seed files are only read")
   },
   async remove() {
-    throw new Error("The seed files are only read")
+    throw new EngineError("INVALID_STATE", "The seed files are only read")
   },
 }
 

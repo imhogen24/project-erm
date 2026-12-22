@@ -8,7 +8,7 @@ import {
   projects,
   toolRecords,
 } from "@/db/schema"
-import { writeAudit, type Transaction } from "@/server/audit/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import {
   getTransport,
   sendEmail,
@@ -30,7 +30,7 @@ import {
   setSystemValues,
   type ToolRecord,
 } from "@/server/records/records"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 import {
   ACKNOWLEDGEMENT,

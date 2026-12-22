@@ -8,9 +8,9 @@ import {
   roles as knownRoles,
   type Role,
 } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { assertCompanyRole } from "@/server/permissions/permissions"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 export class InvalidCompanyRoleError extends Error {}
 

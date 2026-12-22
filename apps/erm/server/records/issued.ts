@@ -1,5 +1,5 @@
 import type { JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { nextNumber } from "@/server/numbering/counters"
 import { tools } from "@/server/tools/registry"
 

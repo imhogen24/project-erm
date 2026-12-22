@@ -13,7 +13,7 @@ import { DIMENSIONAL_AUDIT, FAIL as AUDIT_FAIL } from "@/lib/dimensional-audit"
 import { FAIL as TEST_FAIL, LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
 import { NCR, USE_AS_IS } from "@/lib/ncr"
 import { FAIL as VISUAL_FAIL, VISUAL_INSPECTION } from "@/lib/visual-inspection"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"
 import { tools } from "@/server/tools/registry"
 

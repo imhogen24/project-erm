@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import { people, recordComments, toolRecords, type Role } from "@/db/schema"
-import { writeAudit } from "@/server/audit/audit"
+import { writeAudit } from "@imhogen/engine/audit"
 import { notifyCommented, notifyReplied } from "@/server/notifications/raise"
 import {
   PermissionDeniedError,

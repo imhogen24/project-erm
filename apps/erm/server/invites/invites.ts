@@ -16,14 +16,14 @@ import {
   roles as knownRoles,
   type Role,
 } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { attachRequestsIn } from "@/server/accounts/accounts"
 import { addCompanyRoles } from "@/server/company-roles/company-roles"
 import {
   PermissionDeniedError,
   companyRolesOf,
 } from "@/server/permissions/permissions"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 export class InvalidInviteInputError extends Error {}
 

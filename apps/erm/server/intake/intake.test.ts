@@ -15,7 +15,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { createFakeTransport, type Transport } from "@/server/email/email"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 import { pullNewRequests } from "./intake"
 import { createIntakeFixtures, link, registerD11 } from "./testing"

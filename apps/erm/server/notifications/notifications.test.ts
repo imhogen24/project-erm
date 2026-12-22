@@ -5,7 +5,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { systemActor } from "@/server/system/system"
+import { systemActor } from "@imhogen/engine/system"
 
 import {
   listNotifications,

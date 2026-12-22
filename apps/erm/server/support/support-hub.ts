@@ -16,7 +16,7 @@ import {
   windowEndOf,
 } from "@/lib/support-tracker"
 import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { accessRow } from "@/server/permissions/matrix"
 import { companyRolesOf } from "@/server/permissions/permissions"
 

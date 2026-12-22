@@ -1,5 +1,5 @@
 import type { Database } from "@/db"
-import { storages, type Storages } from "@/server/files/storage"
+import { storages, type Storages } from "@imhogen/engine/files/storage"
 import { ARCHIVE, vaultDocuments } from "@/lib/archive"
 import { previewCellKey, type PreviewState } from "@/lib/pdf-preview"
 import { fillText } from "@/lib/placeholders"

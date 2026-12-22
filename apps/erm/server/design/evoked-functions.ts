@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
 import { describedOption } from "@/lib/multi-pick"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 
 type Reader = Pick<Transaction, "select">

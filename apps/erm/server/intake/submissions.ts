@@ -11,7 +11,7 @@ import {
   draftingDigitizationSubmissions,
 } from "@/db/website/schema"
 
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 
 // A website row not yet pulled in. The row is the whole website row with the
 // website's own column names, exactly as read. It holds client details, so

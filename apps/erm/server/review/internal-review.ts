@@ -9,7 +9,7 @@ import {
   toolRecords,
   type JsonObject,
 } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { getTool } from "@/server/tools/registry"
 
 export const INTERNAL_REVIEW = "D1.9"

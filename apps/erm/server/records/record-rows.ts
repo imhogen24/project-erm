@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
 import { previewCellKey } from "@/lib/pdf-preview"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import type { PreviewSource } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"
 

@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import {
   EVOKED_FUNCTIONS,
   evokedFunctionRows,

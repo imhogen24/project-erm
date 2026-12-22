@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
-import { systemActor } from "@/server/system/system"
+import type { Transaction } from "@imhogen/engine/audit"
+import { systemActor } from "@imhogen/engine/system"
 import { tools } from "@/server/tools/registry"
 
 import { nextEntryOf } from "./kept-entries"

@@ -4,7 +4,7 @@ import { z } from "zod"
 import { projects, type JsonObject } from "@/db/schema"
 import { PENDING } from "@/lib/final-contract"
 import { NEGOTIATION_NOTES } from "@/lib/negotiation-notes"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
 import { lockedPayload } from "@/server/handoff/handoff"
 

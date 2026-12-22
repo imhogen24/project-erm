@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { projects, type JsonObject } from "@/db/schema"
 import { archivePath, fileNamePart } from "@/lib/archive"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
 import { clientAndValue } from "@/server/handoff/handoff"
 

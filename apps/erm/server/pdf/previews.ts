@@ -9,7 +9,7 @@ import type { Database } from "@/db"
 import { files, projects, toolRecords } from "@/db/schema"
 import { invoicePath } from "@/lib/approved-invoice"
 import { fileIdOf } from "@/lib/file-reference"
-import { storages, storeOf, type Storages } from "@/server/files/storage"
+import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
 import {
   InvoiceNotFoundError,
   approvedInvoice,

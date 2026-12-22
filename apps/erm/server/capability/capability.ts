@@ -7,7 +7,7 @@ import {
   projects,
   type JsonObject,
 } from "@/db/schema"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { reviewValues } from "@/server/review/internal-review"
 
 export const CAPABILITY = "D1.10"

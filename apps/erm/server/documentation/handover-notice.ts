@@ -15,7 +15,7 @@ import {
   handoverChecks,
   outstandingOf,
 } from "@/lib/handover-notice"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf } from "@/server/handoff/handoff"
 import { paymentTotals } from "@/server/payments/payment-totals"
 import type { FieldError } from "@/server/records/validate"

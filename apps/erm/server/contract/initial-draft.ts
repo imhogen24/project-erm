@@ -11,7 +11,7 @@ import {
 } from "@/lib/initial-draft"
 import type { Fills } from "@/lib/placeholders"
 import { PROJECT_BRIEF } from "@/lib/project-brief"
-import type { Transaction } from "@/server/audit/audit"
+import type { Transaction } from "@imhogen/engine/audit"
 import { briefValues } from "@/server/brief/project-brief"
 import {
   clientAndValue,

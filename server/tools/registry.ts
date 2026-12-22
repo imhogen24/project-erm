@@ -25,7 +25,7 @@ export function createToolRegistry(): ToolRegistry {
     registerTool(tool) {
       if (!workbooks.some((workbook) => workbook === tool.workbook)) {
         throw new UnknownWorkbookError(
-          `${tool.id} is in workbook "${tool.workbook}", which is not one of wb01 to wb13`
+          `${tool.id} is in workbook "${tool.workbook}", which is not one of wb01 to wb14`
         )
       }
 

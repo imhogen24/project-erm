@@ -224,10 +224,51 @@ export function statusText(
     : rule.says.started
 }
 
+// A number field as a number, whether stored as one or still typed as
+// text, such as "256" or "1e3". Undefined while empty or not a number.
+const loadNumber = z
+  .union([z.number(), z.string().trim().min(1).transform(Number)])
+  .pipe(z.number().refine(Number.isFinite))
+  .optional()
+  .catch(undefined)
+
+// The band the product of a tool's number fields falls in, such as
+// RND.D1.1's "Critical load" for a 3840 by 2160 render at 256 samples: the
+// first of `over`, highest first, the product is more than, else
+// `otherwise`. Empty while any field is not a number.
+export function loadText(
+  rule: {
+    loadOf: readonly string[]
+    over: readonly { value: number; says: string }[]
+    otherwise: string
+  },
+  values: JsonObject
+): string {
+  const numbers = rule.loadOf.map((key) => loadNumber.parse(values[key]))
+
+  if (numbers.some((each) => each === undefined)) {
+    return ""
+  }
+
+  const product = numbers.reduce<number>(
+    (total, each) => total * (each ?? 1),
+    1
+  )
+
+  return rule.over.find((band) => product > band.value)?.says ?? rule.otherwise
+}
+
 // How one computed column is worked out: working days between two dates,
 // or an amount from two others.
 type Rule =
   | { key: string; kind: "joined"; joined: readonly Part[] }
+  | {
+      key: string
+      kind: "load"
+      loadOf: readonly string[]
+      over: readonly { value: number; says: string }[]
+      otherwise: string
+    }
   | {
       key: string
       kind: "status"
@@ -296,6 +337,10 @@ export function computedCells(
         return [{ key: column.key, kind: "status", ...rule }]
       }
 
+      if ("loadOf" in rule) {
+        return [{ key: column.key, kind: "load", ...rule }]
+      }
+
       // A percentage column is a share of `by`; any other is multiplied by
       // it. `by` is a column of the same row when the table has one, such
       // as D3.4's Unit Price, or else a field of the tool, such as D3.1's
@@ -328,6 +373,14 @@ export function computedCells(
           // Read from the row as worked out so far, so a part can be a
           // computed column before this one.
           const text = joinedText(column.joined, next, values)
+
+          next[column.key] = as === "stored" && text === "" ? null : text
+
+          continue
+        }
+
+        if (column.kind === "load") {
+          const text = loadText(column, values)
 
           next[column.key] = as === "stored" && text === "" ? null : text
 

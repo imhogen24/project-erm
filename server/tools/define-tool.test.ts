@@ -1633,6 +1633,90 @@ describe("defineTool, a plan's following dates, picks of other rows and worked-o
   })
 })
 
+describe("defineTool, a compute load and dropped blank rows", () => {
+  type Table = Extract<ToolInput["fields"][number], { type: "table" }>
+
+  type Load = {
+    loadOf: string[]
+    over: { value: number; says: string }[]
+    otherwise: string
+  }
+
+  const numbers: ToolInput["fields"] = [
+    { key: "width", label: "Width", type: "number" },
+    { key: "samples", label: "Samples", type: "number" },
+  ]
+
+  // `typed` makes the load a column the person types, not the system's.
+  const load = (computed: Load, fields = numbers, typed = false) =>
+    withFields([
+      ...fields,
+      {
+        key: "rows",
+        label: "Rows",
+        type: "table",
+        columns: [
+          { key: "name", label: "Name", type: "text" },
+          typed
+            ? { key: "load", label: "Load", type: "text", computed }
+            : {
+                key: "load",
+                label: "Load",
+                type: "text",
+                systemFilled: true,
+                computed,
+              },
+        ],
+      },
+    ])
+
+  const bands: Load = {
+    loadOf: ["width", "samples"],
+    over: [
+      { value: 100, says: "High" },
+      { value: 10, says: "Medium" },
+    ],
+    otherwise: "Low",
+  }
+
+  it("takes a load from number fields of the tool, highest band first", () => {
+    expect(() => load(bands)).not.toThrow()
+  })
+
+  it("refuses a load from a text field, a field not there, bands out of order or said twice, or a column the person types", () => {
+    expect(() =>
+      load(bands, [
+        { key: "width", label: "Width", type: "text" },
+        { key: "samples", label: "Samples", type: "number" },
+      ])
+    ).toThrow()
+    expect(() => load({ ...bands, loadOf: ["width", "height"] })).toThrow()
+    expect(() => load({ ...bands, over: [...bands.over].reverse() })).toThrow()
+    expect(() => load({ ...bands, otherwise: "High" })).toThrow()
+    expect(() => load(bands, numbers, true)).toThrow()
+  })
+
+  it("drops blank rows only from a table that passes them by", () => {
+    const table = (
+      options: Pick<Table, "blankRowsIgnored" | "blankRowsDropped">
+    ) =>
+      withFields([
+        {
+          key: "rows",
+          label: "Rows",
+          type: "table",
+          columns: [{ key: "name", label: "Name", type: "text" }],
+          ...options,
+        },
+      ])
+
+    expect(() =>
+      table({ blankRowsIgnored: true, blankRowsDropped: true })
+    ).not.toThrow()
+    expect(() => table({ blankRowsDropped: true })).toThrow()
+  })
+})
+
 describe("defineTool, rows each signed by the person they name", () => {
   type Column = Extract<
     ToolInput["fields"][number],

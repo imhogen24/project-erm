@@ -3110,6 +3110,8 @@ const lateDesignProjects = [
     "D12.1",
     "D12.2",
     "D12.3",
+    // RND.D1.1 opens once D6.5.2 locks, so its project is as D6.5.3's.
+    "RND.D1.1",
   ].map((toolId) => testProjectName("Tier_1", toolId)),
   DETAILED_CONSTRUCTIONAL_REQUIREMENTS_SUBMITTED_PROJECT,
   CONSTRUCTIONAL_CONCEPT_SUBMITTED_PROJECT,
@@ -7323,6 +7325,46 @@ function stageD653() {
   })
 }
 
+// RND.D1.1 as the AE leaves it ready to submit: the sheet's 4K GPU set-up
+// and D6.5.2's five items through every KeyShot stage, then the five
+// starting rows nobody wrote in, their stages still Pending.
+function stageRndD11() {
+  const components = [
+    ["Frame Assembly", "High", "Complete"],
+    ["Base Frame", "High", "Complete"],
+    ["Worktable", "Med", "Ready for Render"],
+    ["Slice Thickness Adjustment Assembly", "Med", "Ready for Render"],
+    ["Guide Rail (2x)", "Low", "Ready for Render"],
+  ] as const
+
+  const stages = [
+    "cadPrep",
+    "sceneSetup",
+    "materialMapping",
+    "studioLighting",
+    "cameraFraming",
+  ]
+
+  return payloadOf({
+    baseWidth: 3840,
+    baseHeight: 2160,
+    coreEngine: "GPU / CUDA",
+    targetSamples: 256,
+    components: [
+      ...components.map(([componentName, priority, renderStatus]) => ({
+        componentName,
+        assignee: "Fiifi Acquah",
+        priority,
+        ...Object.fromEntries(stages.map((key) => [key, "Done"])),
+        renderStatus,
+      })),
+      ...Array.from({ length: 5 }, () =>
+        Object.fromEntries(stages.map((key) => [key, "Pending"]))
+      ),
+    ],
+  })
+}
+
 // Workbook 5's tools in the order they lock, each with its sample.
 
 const designStages: [string, (name: string) => JsonObject][] = [
@@ -7519,6 +7561,7 @@ function designLocked(name: string) {
     name === testProjectName("Tier_1", "MDS.1.1") ||
     name === testProjectName("Tier_1", "MDS.1.2") ||
     name === testProjectName("Tier_1", "MDS.1.3") ||
+    name === testProjectName("Tier_1", "RND.D1.1") ||
     name === HANDOVER_OPEN_PROJECT ||
     name === HANDOVER_SUBMITTED_PROJECT ||
     name === HANDED_OVER_PROJECT ||
@@ -8338,6 +8381,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.2"),
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
+        testProjectName("Tier_1", "RND.D1.1"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8559,6 +8603,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.2"),
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
+        testProjectName("Tier_1", "RND.D1.1"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8721,6 +8766,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.2"),
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
+        testProjectName("Tier_1", "RND.D1.1"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -8881,6 +8927,7 @@ function teamRecords(name: string): SeedRecord[] {
         testProjectName("Tier_1", "D6.5.2"),
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
+        testProjectName("Tier_1", "RND.D1.1"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -9039,6 +9086,7 @@ function teamRecords(name: string): SeedRecord[] {
       ...([
         MASTER_MODEL_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.3"),
+        testProjectName("Tier_1", "RND.D1.1"),
         DRAFTING_EXECUTION_SUBMITTED_PROJECT,
         testProjectName("Tier_1", "D6.5.4"),
         FINAL_QA_SUBMITTED_PROJECT,
@@ -9347,6 +9395,16 @@ function teamRecords(name: string): SeedRecord[] {
               state: "locked",
               day: 126,
               payload: stageD653(),
+            } satisfies SeedRecord,
+          ]
+        : []),
+      ...(name === DRAFTING_EXECUTION_SUBMITTED_PROJECT
+        ? [
+            {
+              toolId: "RND.D1.1",
+              state: "draft",
+              day: 127,
+              payload: stageRndD11(),
             } satisfies SeedRecord,
           ]
         : []),

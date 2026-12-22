@@ -134,7 +134,7 @@ import {
   type RowSignature,
   type SignatureColumn,
 } from "./signatures"
-import { ValidationError, assertValid } from "./validate"
+import { ValidationError, assertValid, withoutBlankRows } from "./validate"
 import {
   coatingClearedError,
   routingTravelerOnSubmit,
@@ -676,14 +676,16 @@ async function move(
   if (submitting) {
     const { written, worked } = await submitChecks(transaction, current)
 
-    payload = {
+    // A table's blank rows it drops on submit, such as RND.D1.1's unused
+    // starting rows, are left out of the record from here on.
+    payload = withoutBlankRows(current.toolId, {
       ...withoutReview(
         current.toolId,
         withoutDecision(current.toolId, written)
       ),
       ...(await inheritedValues(transaction, current)),
       ...worked.values,
-    }
+    })
   }
 
   // A tool signed in turn is approved by a signature, and locked by the

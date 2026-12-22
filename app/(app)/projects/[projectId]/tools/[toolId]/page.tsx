@@ -163,6 +163,10 @@ import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
 import { closureStart } from "@/server/support/project-ledger-closure"
 import { MDS_1_2 } from "@/lib/asset-marketing-brief"
 import { assetMarketingBriefStart } from "@/server/marketing/asset-marketing-brief"
+import {
+  RENDERING_EXECUTION,
+  renderingExecutionStart,
+} from "@/server/rendering/rendering-execution"
 import { billingStart } from "@/server/delivery/final-billing"
 import { LESSONS_LEARNED } from "@/lib/lessons-learned"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
@@ -867,6 +871,11 @@ async function startOf(
     case MDS_1_2: {
       // SAFETY: the start is built for this tool's own fields.
       return assetMarketingBriefStart() as FormValues
+    }
+
+    case RENDERING_EXECUTION: {
+      // SAFETY: the start is built for this tool's own fields.
+      return renderingExecutionStart() as FormValues
     }
 
     case SIGNATURE_CONTRACT: {

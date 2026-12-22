@@ -30,6 +30,7 @@ const shortNames: Record<Workbook, string> = {
   wb11: "Delivery",
   wb12: "Post-delivery support",
   wb13: "Marketing",
+  wb14: "Rendering",
 }
 
 // Where each tool sits in its workbook's route, so the tools a person cannot

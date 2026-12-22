@@ -7,7 +7,7 @@ import type { Transaction } from "@/server/audit/audit"
 import { tools } from "@/server/tools/registry"
 
 import { shownFor } from "./signatures"
-import { rowNameOf, type FieldError } from "./validate"
+import { blankRowPlaces, rowNameOf, type FieldError } from "./validate"
 
 // The day in Ghana, which keeps UTC, as YYYY-MM-DD.
 function dayOf(when: Date) {
@@ -88,7 +88,8 @@ function agrees(payload: JsonObject, matches: Matches) {
 // with `row`, in that column of that one row; or, with `isNot`, any answer
 // other than that option; or, with `some`, that option in at least one row;
 // or, with `matches`, anything but that option unless the worked-out number
-// agrees.
+// agrees. `skipped` rows are not asked; `blank` rows, passed by as nobody
+// wrote in them, are not there at all, so a table of only those has no rows.
 function meets(
   payload: JsonObject,
   rule:
@@ -102,7 +103,8 @@ function meets(
     | { field: string; isNot: string }
     | { field: string; column: string; some: string }
     | { field: string; is: string; matches: Matches },
-  skipped: ReadonlySet<number> = new Set()
+  skipped: ReadonlySet<number> = new Set(),
+  blank: ReadonlySet<number> = new Set()
 ) {
   const value = payload[rule.field]
 
@@ -114,7 +116,10 @@ function meets(
     return tableRows
       .parse(value)
       .some(
-        (row, index) => !skipped.has(index) && row[rule.column] === rule.some
+        (row, index) =>
+          !skipped.has(index) &&
+          !blank.has(index) &&
+          row[rule.column] === rule.some
       )
   }
 
@@ -136,9 +141,14 @@ function meets(
     return skipped.has(rule.row) || rows[rule.row]?.[column] === rule.is
   }
 
+  const written = rows.filter((_, index) => !blank.has(index))
+
   return (
-    (rows.length > 0 || rule.orNoRows === true) &&
-    rows.every((row, index) => skipped.has(index) || row[column] === rule.is)
+    (written.length > 0 || rule.orNoRows === true) &&
+    rows.every(
+      (row, index) =>
+        skipped.has(index) || blank.has(index) || row[column] === rule.is
+    )
   )
 }
 
@@ -234,6 +244,16 @@ export function unmetSubmitRules(
       ...setBySigning(rule.field, column),
     ])
 
+    // A blank row a table passes by, such as RND.D1.1's unused starting
+    // rows, is not asked of the writer either, nor counted as a row.
+    const table = tool?.fields.find((entry) => entry.key === rule.field)
+
+    const blank = new Set(
+      table?.type === "table" ? blankRowPlaces(table, payload[rule.field]) : []
+    )
+
+    const passed = new Set([...skipped, ...blank])
+
     // Each row holding every one of the options at once is refused on its
     // own, named by its cells, such as "FR023:1, 2. Dimensional Accuracy".
     if ("noRow" in rule) {
@@ -242,7 +262,7 @@ export function unmetSubmitRules(
           ([key, option]) => row[key] === option
         )
 
-        if (skipped.has(index) || !holds) {
+        if (passed.has(index) || !holds) {
           return []
         }
 
@@ -261,13 +281,13 @@ export function unmetSubmitRules(
       })
     }
 
-    if (meets(read, rule, skipped)) {
+    if (meets(read, rule, skipped, blank)) {
       return []
     }
 
     const message =
       "namesRows" in rule && rule.namesRows
-        ? named(rule, skipped, rule.message)
+        ? named(rule, passed, rule.message)
         : rule.message
 
     return [{ field: when?.field ?? rule.field, message }]

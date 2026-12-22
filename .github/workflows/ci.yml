@@ -13,16 +13,23 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# lint, typecheck, build and test run from the root through Turborepo, for
-# every app and package. The browser tests run inside the app they test.
+# lint runs oxlint and ESLint once over the whole repository. typecheck, build
+# and test run from the root through Turborepo, for every app and package. The
+# browser tests run inside the app they test.
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The pull request's merge commit and, as its first parent, main:
+          # enough to count the migrations the pull request adds.
+          fetch-depth: 2
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      - if: github.event_name == 'pull_request'
+        run: bun scripts/check-migrations.ts HEAD^1
 
   typecheck:
     runs-on: ubuntu-latest

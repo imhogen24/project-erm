@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 
 import type { Database } from "@/db"
 import { calendarFile } from "@/lib/calendar-agenda"
-import { requireEnv } from "@/server/database"
+import { requireEnv } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 
 // What D1.6 and D2.8 share to send a meeting's calendar invite: which version

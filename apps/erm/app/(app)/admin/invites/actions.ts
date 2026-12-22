@@ -3,7 +3,8 @@
 import { z } from "zod"
 
 import { requireSession } from "@/lib/session"
-import { getDatabase, requireEnv } from "@/server/database"
+import { env } from "@/env"
+import { getDatabase } from "@/server/database"
 import { InvalidInviteInputError, createInvite } from "@/server/invites/invites"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
 
@@ -38,7 +39,7 @@ export async function createInviteAction(
       getDatabase(),
       session.user.id,
       parsed.data,
-      { baseURL: requireEnv("BETTER_AUTH_URL") }
+      { baseURL: env.BETTER_AUTH_URL }
     )
 
     if (created.status === "added") {

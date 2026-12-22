@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server"
 
+import { env } from "@/env"
+
 import type { Auth } from "./auth"
 
 const SIGN_IN_PATH = "/sign-in"
@@ -38,7 +40,7 @@ export type ProxyOptions = {
 }
 
 export function createProxy(auth: Auth, options: ProxyOptions = {}) {
-  const production = options.production ?? process.env.NODE_ENV === "production"
+  const production = options.production ?? env.NODE_ENV === "production"
 
   return async function proxy(request: NextRequest) {
     // A page for developers does not exist in production, and says so to

@@ -18,7 +18,7 @@ import {
   type Tier,
 } from "@/lib/client-request-form"
 import { payloadChanges, writeAudit } from "@/server/audit/audit"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import type { Transport } from "@/server/email/email"
 import { attachedFilesIn } from "@/server/files/uploads"
 import { notifyClientChanged } from "@/server/notifications/raise"
@@ -127,7 +127,7 @@ export async function startClientProject(
     database,
     requestId,
     created,
-    options.baseURL ?? requireEnv("BETTER_AUTH_URL"),
+    options.baseURL ?? env.BETTER_AUTH_URL,
     options.transport
   )
 

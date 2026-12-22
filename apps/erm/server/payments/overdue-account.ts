@@ -12,7 +12,7 @@ import {
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { OVERDUE_ACCOUNTS } from "@/lib/overdue-account"
 import { TRANSMITTED_INVOICE, shownDay } from "@/lib/transmitted-invoice"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { toolPath } from "@/server/notifications/raise"
 import { notify } from "@/server/notifications/notifications"
@@ -29,7 +29,7 @@ function dayOf(at: Date) {
 }
 
 function linkOf(path: string) {
-  return `${requireEnv("BETTER_AUTH_URL").replace(/\/+$/, "")}${path}`
+  return `${env.BETTER_AUTH_URL.replace(/\/+$/, "")}${path}`
 }
 
 // The FO and PM of the project, each once, who are told D3.11 is open.

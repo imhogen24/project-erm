@@ -11,7 +11,7 @@ import {
   type Role,
 } from "@/db/schema"
 import type { Transaction } from "@/server/audit/audit"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import { sendEmail, type Transport } from "@/server/email/email"
 import {
   accessRow,
@@ -921,7 +921,7 @@ export async function sendNotificationEmails(
 ): Promise<void> {
   for (const email of pending) {
     try {
-      const link = `${requireEnv("BETTER_AUTH_URL").replace(/\/+$/, "")}${email.path}`
+      const link = `${env.BETTER_AUTH_URL.replace(/\/+$/, "")}${email.path}`
 
       if (email.kind === "assigned") {
         await sendEmail(

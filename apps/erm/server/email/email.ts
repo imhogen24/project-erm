@@ -6,7 +6,7 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { emailLog } from "@/db/schema"
-import { requireEnv } from "@/server/database"
+import { env, requireEnv } from "@/env"
 
 import { renderEmail, type EmailDataByKind, type EmailKind } from "./templates"
 
@@ -127,15 +127,13 @@ export function isReservedAddress(address: string) {
 }
 
 export function getTransport(): Transport {
-  const apiKey = process.env.RESEND_API_KEY
+  const apiKey = env.RESEND_API_KEY
 
   if (apiKey) {
     return createResendTransport(apiKey)
   }
 
-  return process.env.VERCEL_ENV === "production"
-    ? missingKeyTransport
-    : localTransport
+  return env.VERCEL_ENV === "production" ? missingKeyTransport : localTransport
 }
 
 // The key makes a retry safe: a key already sent returns its row and sends
@@ -276,15 +274,13 @@ const missingKeyLookup: DeliveryLookup = {
 }
 
 export function getLookup(): DeliveryLookup {
-  const apiKey = process.env.RESEND_API_KEY
+  const apiKey = env.RESEND_API_KEY
 
   if (apiKey) {
     return createResendLookup(apiKey)
   }
 
-  return process.env.VERCEL_ENV === "production"
-    ? missingKeyLookup
-    : localLookup
+  return env.VERCEL_ENV === "production" ? missingKeyLookup : localLookup
 }
 
 // Moves a failed row back to queued, so only one retry sends it.

@@ -23,7 +23,7 @@ import {
   type SchedulingContext,
 } from "@/lib/meeting-proposal"
 import type { Transaction } from "@/server/audit/audit"
-import { requireEnv } from "@/server/database"
+import { env } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { notify } from "@/server/notifications/notifications"
 import {
@@ -307,7 +307,7 @@ export async function sendMeetingTimes(
     }
   )
 
-  const link = `${options.baseURL ?? requireEnv("BETTER_AUTH_URL")}${proposalPath(record.projectId, record.toolId)}`
+  const link = `${options.baseURL ?? env.BETTER_AUTH_URL}${proposalPath(record.projectId, record.toolId)}`
 
   // SAFETY: the transaction refused a project with no client email.
   const sent = await sendEmail(

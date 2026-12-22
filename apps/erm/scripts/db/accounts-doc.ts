@@ -1,5 +1,8 @@
+import path from "node:path"
+
 import { format, resolveConfig } from "prettier"
 
+import { docsFolder } from "@/lib/docs-folder"
 import { roleInfo } from "@/lib/role-titles"
 
 import { previews } from "./preview"
@@ -7,7 +10,7 @@ import { emailOf, holdsCompanyWide, loginFor, staff } from "./seed-data/people"
 import { client, projects } from "./seed-data/projects"
 import { SEED_PASSWORD } from "./seed-users"
 
-export const ACCOUNTS_DOC = "docs/TEST_ACCOUNTS/_.md"
+export const ACCOUNTS_DOC = path.join(docsFolder, "TEST_ACCOUNTS/_.md")
 
 const PROJECT = ":project"
 
@@ -75,7 +78,7 @@ function markdown() {
 
 The people \`bun run dev\` seeds into the local database. Sign in at http://localhost:3000/sign-in. Every account's password is \`${SEED_PASSWORD}\`. Nothing sent to these addresses reaches a real inbox.
 
-Written by \`bun run accounts:doc\` from \`scripts/db/seed-data/\` and \`scripts/db/preview.ts\`; do not edit it by hand.
+Written by \`bun run accounts:doc\` (in \`apps/erm\`) from \`apps/erm/scripts/db/seed-data/\` and \`apps/erm/scripts/db/preview.ts\`; do not edit it by hand.
 
 ## Staff
 

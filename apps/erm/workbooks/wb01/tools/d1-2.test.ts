@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
-import schemaJson from "@/docs/dev_docs/WORKBOOK_01/01_project_onboarding_schema.json"
+import schemaJson from "@docs/dev_docs/WORKBOOK_01/01_project_onboarding_schema.json"
 import { validateRecord } from "@/server/records/validate"
 import { createToolRegistry, tools } from "@/server/tools/registry"
 import { brokenWorkflowRules } from "@/server/workflow/check"

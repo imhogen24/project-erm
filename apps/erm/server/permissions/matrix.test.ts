@@ -4,6 +4,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
 import { roles } from "@/db/schema"
+import { docsFolder } from "@/lib/docs-folder"
 
 import { accessRow, permissionMatrix } from "./matrix"
 
@@ -12,7 +13,7 @@ import { accessRow, permissionMatrix } from "./matrix"
 // access.
 function documentedRows() {
   const document = readFileSync(
-    join(process.cwd(), "docs/dev_docs/CRITICAL_DATA_STRUCTURE/PERMISSIONS.md"),
+    join(docsFolder, "dev_docs/CRITICAL_DATA_STRUCTURE/PERMISSIONS.md"),
     "utf8"
   )
 

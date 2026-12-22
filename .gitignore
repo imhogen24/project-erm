@@ -1,5 +1,5 @@
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -9,14 +9,17 @@
 !.yarn/versions
 
 # testing
-/coverage
+coverage/
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
-/build
+build/
+
+# turborepo
+.turbo/
 
 # misc
 .DS_Store
@@ -50,8 +53,8 @@ package-lock.json
 yarn.lock
 
 # playwright
-/test-results/
-/playwright-report/
+test-results/
+playwright-report/
 
 # sheet colour-coding scratch output
 __pycache__/

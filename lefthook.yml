@@ -1,10 +1,12 @@
 pre-commit:
   commands:
     encrypt-env:
-      glob: ".env.{development,production}"
+      root: "apps/erm/"
+      glob: "apps/erm/.env.{development,production}"
       run: bun run encrypt
       stage_fixed: true
     protect-env:
+      root: "apps/erm/"
       run: bunx dotenvx protect
     format:
       glob: "*.{ts,tsx}"

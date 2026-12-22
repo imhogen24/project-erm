@@ -1,6 +1,6 @@
 # IMHOGEN ERM
 
-This is the web app version of IMHOGEN's engineering SOP — the process that currently lives in a stack of spreadsheets and takes a project from "someone emailed us about a machine" all the way through design, fabrication, QA, delivery, and post-delivery support.
+This repository holds IMHOGEN's apps and the code they share. The ERM, in `apps/erm`, is the web app version of IMHOGEN's engineering SOP — the process that currently lives in a stack of spreadsheets and takes a project from "someone emailed us about a machine" all the way through design, fabrication, QA, delivery, and post-delivery support.
 
 If you haven't read the process itself yet, start there before touching code:
 
@@ -32,22 +32,35 @@ Those docs describe the business. This README is about the codebase.
 | Git hooks | Lefthook |
 | CI | GitHub Actions |
 | Observability | Sentry |
-| Package manager | bun |
+| Package manager | bun (workspaces) |
+| Monorepo tasks | Turborepo |
 
+## Repository layout
 
+```
+apps/erm/     the ERM app (WB01 to WB14)
+packages/     code shared by the apps (added step by step, see docs/MONOREPO/_.md)
+docs/         all docs, for every app
+tools/        the oxlint plugin
+scripts/      repo scripts (git filter, sheet colour-coding)
+```
+
+The plan for the monorepo, and for the apps still to come, is in `docs/MONOREPO/_.md`.
 
 ## Running it locally
 
 Requires [Docker](https://docs.docker.com/get-docker/) and [bun](https://bun.sh).
 
 ```bash
-bun install
-bun dev   # starts the database, applies new migrations, runs the app
+bun install   # once, at the repository root
+bun run dev   # starts the database, applies new migrations, runs the ERM
 ```
+
+`bun run lint`, `typecheck`, `build` and `test` also run from the root, for every app. The ERM's own commands below run inside `apps/erm`.
 
 The app uses a Postgres database in Docker. `bun dev` starts it if needed, applies any new migrations, and runs the seed script. Production uses Neon. The database runs on port 5433 so it does not clash with a Postgres you already have.
 
-| Command | What it does |
+| Command (in `apps/erm`) | What it does |
 |---|---|
 | `bun run db:down` | Stop the Docker database (`bun dev` starts it) |
 | `bun run db:generate` | Generate a migration from schema changes |
@@ -83,11 +96,11 @@ The seed script adds a project named "Demo Project" and one person per role, eac
 | IT/Admin | `it-admin@example.com` |
 | MKT | `mkt@example.com` |
 
-`.env.development` is encrypted and safe to have in git. To decrypt it locally you need the private key — ask a teammate for it (it's not in git) and either let dotenvx store it in your OS keychain on first use, or drop it into a local `.env.keys` file as `DOTENV_PRIVATE_KEY_DEVELOPMENT=...`.
+`.env.development` is encrypted and safe to have in git. To decrypt it locally you need the private key — ask a teammate for it (it's not in git) and either let dotenvx store it in your OS keychain on first use, or drop it into a local `apps/erm/.env.keys` file as `DOTENV_PRIVATE_KEY_DEVELOPMENT=...`.
 
 ## The first IT/Admin in production
 
-A new production system has nobody who can invite staff. Make the first IT/Admin once with `bun run admin:create`; how and when is in `docs/DEPLOYMENT/_.md`.
+A new production system has nobody who can invite staff. Make the first IT/Admin once with `bun run admin:create` in `apps/erm`; how and when is in `docs/DEPLOYMENT/_.md`.
 
 ## Before you open a PR
 
@@ -95,7 +108,7 @@ A new production system has nobody who can invite staff. Make the first IT/Admin
 - `bun run typecheck`
 - `bun run build`
 - `bun run test`
-- `bun run test:e2e`
+- `bun run test:e2e` (in `apps/erm`)
 - `coderabbit review`
 
 The full set of rules for how we work in this repo — docs conventions, what "always use bun" actually means, how skills get picked up, branch/commit rules — lives in `AGENTS.md`. Read it. It's short and it's enforced.

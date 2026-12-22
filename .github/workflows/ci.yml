@@ -13,6 +13,8 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# lint, typecheck, build and test run from the root through Turborepo, for
+# every app and package. The browser tests run inside the app they test.
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -100,7 +102,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run db:migrate
+        working-directory: apps/erm
       - run: bun run db:seed
+        working-directory: apps/erm
       # The runner already has Chrome's system libraries, so only the browser
       # is fetched, from Playwright, never from Ubuntu's package servers.
       - uses: actions/cache@v4
@@ -108,7 +112,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install chromium
+        working-directory: apps/erm
       - run: bun run test:e2e --shard=${{ matrix.shard }}/12
+        working-directory: apps/erm
 
   # The one browser test that needs a production build, kept apart so the
   # other groups do not wait for the build.
@@ -139,12 +145,15 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run db:migrate
+        working-directory: apps/erm
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install chromium
+        working-directory: apps/erm
       - run: bun run test:e2e
+        working-directory: apps/erm
 
   # One check that is green only when every browser test group passed, so a
   # single name can be made required on main.

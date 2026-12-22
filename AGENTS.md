@@ -10,6 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 
 IMPORTANT RULES: 
+- This is a monorepo (`docs/MONOREPO/_.md`). The ERM is in `apps/erm`; shared code goes in `packages/`. `bun install`, `dev`, `lint`, `typecheck`, `build` and `test` run from the root; an app's own commands (`db:*`, `test:e2e`, `accounts:doc`) run inside its folder. An app never imports another app.
 - Put all docs in the `docs/` directory. 
 - All `.md` naming conventions should follow `docs/[name]/_.md`. 
 - Always run the neccesary linters and typecheckers before committing.
@@ -18,7 +19,7 @@ IMPORTANT RULES:
 - always use `bun` instead of `npm` or `pnpm`.
 - when implementing a new feature, check if the skill needed to complete the task is available.
 - In documentation, avoid phase 1, phase 2, and avoid indicating timelines on project stages.
-- When a task builds or changes a screen, add it to `scripts/db/preview.ts` (who to log in as, the route, what should be there), then run `bun run accounts:doc` so `docs/TEST_ACCOUNTS/_.md` lists it (a test fails if the doc is out of date). End the task by telling the user the same: who to log in as and which route to visit.
+- When a task builds or changes a screen, add it to `apps/erm/scripts/db/preview.ts` (who to log in as, the route, what should be there), then run `bun run accounts:doc` in `apps/erm` so `docs/TEST_ACCOUNTS/_.md` lists it (a test fails if the doc is out of date). End the task by telling the user the same: who to log in as and which route to visit.
 - Do NOT add `Co-Authored-By`, `Claude-Session`, "Generated with Claude Code", or any similar AI-attribution trailer or line to commit messages or PR bodies. Keep commit messages simple, eg. "feat(db): write db schema".
 
 
@@ -34,4 +35,4 @@ Within one agent session, do not begin a second workstream's branch before the p
 - Before saying UI work is done, run the file's checklist (section 8) and check every screen the change touches against it.
 - Use stritcly shadcn ui components.
 - Use mobile first approach.
-- Never mark a page (`app/**/page.tsx`) as a Client Component. Pages stay Server Components; push `"use client"` down into the specific leaf component that actually needs interactivity.
+- Never mark a page (`apps/*/app/**/page.tsx`) as a Client Component. Pages stay Server Components; push `"use client"` down into the specific leaf component that actually needs interactivity.

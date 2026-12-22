@@ -1,76 +1,83 @@
 {
-  "version": 1,
   "skills": {
     "brainstorming": {
-      "source": "obra/superpowers",
-      "sourceType": "github",
+      "computedHash": "eb826dcba7f9c29208035a758e7d0054e42a599eb659ca9d766b8c92138d7fbb",
       "skillPath": "skills/brainstorming/SKILL.md",
-      "computedHash": "b95dc657c5dd79caf7340ee6dead6faf2ce2d1cc613352a027fa8993966b41b7"
+      "source": "obra/superpowers",
+      "sourceType": "github"
     },
     "code-review": {
-      "source": "coderabbitai/skills",
-      "sourceType": "github",
+      "computedHash": "b08819e0df955f95d83797444646cee79dce65fe17e6d53e3771b5dc4909f1f5",
       "skillPath": "skills/code-review/SKILL.md",
-      "computedHash": "e5957fb21402cc25f6628ee2f70b4a205c0573de9821f0367f7a6e178291b1b3"
+      "source": "coderabbitai/skills",
+      "sourceType": "github"
     },
     "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "89496d5dd00f4810205f351759594fc2742bf8eea85a2f2b2d1de59f4bd91576"
+      "source": "anthropics/skills",
+      "sourceType": "github"
     },
     "grill-me": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
       "skillPath": "skills/productivity/grill-me/SKILL.md",
-      "computedHash": "9cdbb4b8f7a3aeaef82e6230c9e823500d4a8a1214c726cf342cf9829d34fc7d"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "grill-with-docs": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8",
       "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
-      "computedHash": "35e62aa423aaeab6a414bcac273f56dfb17802ef2334b41b6a3b00f28196c8cf"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "grilling": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "7e2b96501235f1cbfb2a8dad79cb89d40272004822a0ec461923a5b3a6606f87",
       "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "4dd886b0196bf43729d954ae326016f2bd9f5f79d892500b407c33a753362f14"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "improve-codebase-architecture": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "5334eba3370c6124922f8819447b42fabd8df8d11008a242083b8527589a8686",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
-      "computedHash": "ac2c94885f34ff8492dc12aa4543182f661f32ea1722b8d6b6c2c7045af33ae3"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
     },
     "install-anti-slop": {
-      "source": "dmmulroy/anti-slop",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/install-anti-slop/SKILL.md",
-      "computedHash": "4031728fbe75bdcad6ee3208fd52b5d66e167b056fefee1fa9758e9a6cb9c0c8"
+      "source": "dmmulroy/anti-slop",
+      "sourceType": "github"
     },
     "neon-drizzle": {
-      "source": "neondatabase/ai-rules",
-      "sourceType": "github",
+      "computedHash": "de8b157bf296904d6ad5ce956a208b8d22ad37f03f178ee1e37973a545b9d5a8",
       "skillPath": "neon-plugin/skills/neon-drizzle/SKILL.md",
-      "computedHash": "3dc145538f2ffe9b69adc6c6b4f5afa4f1dd2e5910cb2b4d812b05969f8b2fb6"
+      "source": "neondatabase/ai-rules",
+      "sourceType": "github"
     },
     "postgres-drizzle": {
-      "source": "ccheney/robust-skills",
-      "sourceType": "github",
+      "computedHash": "8be51fda7b10d594110f7ec6ec0dcd91c2ed19898ae50388df0f4dc8f5536929",
       "skillPath": "skills/postgres-drizzle/SKILL.md",
-      "computedHash": "992e9c4f8fd4e2d9ea03329291fb382d0f41a6dfbb78d8b7b451539c7c113cf5"
+      "source": "ccheney/robust-skills",
+      "sourceType": "github"
     },
     "tdd": {
-      "source": "mattpocock/skills",
-      "sourceType": "github",
+      "computedHash": "87a9905ad75237faf9d320bd8ca4b2b238c71c62ef20b057f8a42c08baf7889e",
       "skillPath": "skills/engineering/tdd/SKILL.md",
-      "computedHash": "9ce12c4a1e209e557fcf9d02086ade3d7ffdb976186018fc1b063b4164246004"
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "turborepo": {
+      "commit": "6170b7b3208b79c4d8d4cae271277bc6bb72959b",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
+      "skillPath": "skills/turborepo/SKILL.md",
+      "source": "vercel/turborepo",
+      "sourceType": "github"
     },
     "xlsx": {
+      "computedHash": "eb99b32ca329c42dc135b386c9acb829d508c15ce35c77ea70668ae54e87f9f7",
       "source": "anthropics/skills",
-      "sourceType": "github",
-      "computedHash": "efd0c8011cf0677d8075cf93867ecec804f9a8754a777e1d2fdb46197e9c247f"
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

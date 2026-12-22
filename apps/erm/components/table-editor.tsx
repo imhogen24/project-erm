@@ -47,7 +47,11 @@ import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { rowOptionsAt, rowPickOptions, withoutRow } from "@/lib/row-options"
 import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
 import { previewCellKey, previewKeyAt, rowPreviewsOf } from "@/lib/pdf-preview"
-import { fillText, placeholdersIn, type Fills } from "@/lib/placeholders"
+import {
+  fillText,
+  placeholdersIn,
+  type Fills,
+} from "@imhogen/engine/tools/placeholders"
 import { idOfOption, picksOf } from "@/lib/multi-pick"
 import { startedValue } from "@/lib/starts-from"
 import type {

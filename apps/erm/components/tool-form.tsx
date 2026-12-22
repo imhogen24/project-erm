@@ -77,7 +77,11 @@ import {
   withNamesHeld,
   stalePicks,
 } from "@/lib/people-columns"
-import { fieldFills, fillFields, type Fills } from "@/lib/placeholders"
+import {
+  fieldFills,
+  fillFields,
+  type Fills,
+} from "@imhogen/engine/tools/placeholders"
 import { sendsBackOnSubmit } from "@/lib/send-back"
 import { shownFromSources, shownFromValues } from "@/lib/shown-from"
 import { shownFields } from "@/lib/skippable"

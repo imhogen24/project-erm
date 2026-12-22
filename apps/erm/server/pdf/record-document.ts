@@ -23,7 +23,7 @@ import {
   scoreGridOf,
   shownScore,
 } from "@/lib/score-grid"
-import { fillText, type Fills } from "@/lib/placeholders"
+import { fillText, type Fills } from "@imhogen/engine/tools/placeholders"
 import { idOfOption, picksOf } from "@/lib/multi-pick"
 import { shownSource, sourceName } from "@/server/pdf/preview-source"
 import { rowPreviewsOf } from "@/lib/pdf-preview"

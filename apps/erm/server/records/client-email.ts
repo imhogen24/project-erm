@@ -12,7 +12,7 @@ import {
 import { PAYMENT_RECEIPT, receiptSubjectFor } from "@/lib/payment-receipt"
 import type { Attachment, ClientEmail } from "@/lib/client-email"
 import type { PreviewStates } from "@/lib/pdf-preview"
-import { fillText, type Fills } from "@/lib/placeholders"
+import { fillText, type Fills } from "@imhogen/engine/tools/placeholders"
 import {
   SIGNATURE_CONTRACT,
   signatureSubjectFor,

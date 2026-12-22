@@ -93,7 +93,7 @@ import {
 } from "./shown-fields"
 import { applySendBack } from "./send-back"
 import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
-import { fillText, placeholdersIn } from "@/lib/placeholders"
+import { fillText, placeholdersIn } from "@imhogen/engine/tools/placeholders"
 import { shownDay } from "@/lib/shown-day"
 import { submittedValues } from "./submitted-values"
 import { columnsWrittenBy, withWrittenColumns } from "./column-writers"

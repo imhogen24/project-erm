@@ -13,7 +13,12 @@
     "./numbering": "./src/numbering/counters.ts",
     "./numbering/sequences": "./src/numbering/sequences.ts",
     "./email": "./src/email/send.ts",
-    "./files/storage": "./src/files/storage.ts"
+    "./files/storage": "./src/files/storage.ts",
+    "./app-definition": "./src/app/app-definition.ts",
+    "./tools/define-tool": "./src/tools/define-tool.ts",
+    "./tools/registry": "./src/tools/registry.ts",
+    "./tools/placeholders": "./src/tools/placeholders.ts",
+    "./workflow/tracks": "./src/workflow/tracks.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

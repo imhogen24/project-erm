@@ -1,6 +1,6 @@
 import type { JsonObject } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
-import type { Fills } from "@/lib/placeholders"
+import type { Fills } from "@imhogen/engine/tools/placeholders"
 import { contractDefaults } from "@/lib/standard-contract"
 import type { Transaction } from "@imhogen/engine/audit"
 import { clientAndValue, holderOf } from "@/server/handoff/handoff"

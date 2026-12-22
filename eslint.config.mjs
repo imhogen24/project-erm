@@ -45,6 +45,28 @@ const appPackages = (names) => [
   "An app is never imported. Move what is shared to packages/.",
 ]
 
+// The engine's modules that read the app's definition, such as its roles and
+// workbooks. An app imports each through its own module of the same name,
+// which loads the app's definition first: the ERM's
+// @/server/tools/define-tool, @/server/tools/registry and
+// @/server/workflow/tracks.
+const appAwareEngine = [
+  "@imhogen/engine/tools/define-tool",
+  "@imhogen/engine/tools/registry",
+  "@imhogen/engine/workflow/tracks",
+]
+
+const throughTheApp = [
+  appAwareEngine,
+  "Import the app's own module of the same name, such as @/server/tools/define-tool, which loads the app's definition first.",
+]
+
+const appModulesForEngine = [
+  "server/tools/define-tool.ts",
+  "server/tools/registry.ts",
+  "server/workflow/tracks.ts",
+]
+
 // Within an app: db/ uses nothing, server/ uses db/ and lib/, components/ use
 // lib/, and a workbook never uses another workbook. Each rule also keeps the
 // app away from every other app.
@@ -56,7 +78,7 @@ const appRules = (app) => {
   return [
     {
       files: [`apps/${app}/**/*.{ts,tsx}`],
-      rules: { "no-restricted-imports": forbid(otherApps) },
+      rules: { "no-restricted-imports": forbid(throughTheApp, otherApps) },
     },
     {
       files: inApp("db"),
@@ -72,6 +94,7 @@ const appRules = (app) => {
             ],
             "db/ uses nothing else in the project.",
           ],
+          throughTheApp,
           otherApps
         ),
       },
@@ -84,6 +107,7 @@ const appRules = (app) => {
             ["**/workbooks/**", "**/app/**", "**/components/**"],
             "server/ may only use db/ and lib/.",
           ],
+          throughTheApp,
           otherApps
         ),
       },
@@ -96,6 +120,7 @@ const appRules = (app) => {
             ["**/db/**", "**/server/**", "**/workbooks/**", "**/app/**"],
             "components/ may only use lib/.",
           ],
+          throughTheApp,
           otherApps
         ),
       },
@@ -111,10 +136,24 @@ const appRules = (app) => {
             "A workbook never uses another workbook. Move shared code to server/ or components/.",
           ],
           [["**/app/**"], "workbooks/ never uses app/."],
+          throughTheApp,
           otherApps
         ),
       },
     })),
+    // The app's own modules for the engine are the ones that import it.
+    {
+      files: appModulesForEngine.map((path) => `apps/${app}/${path}`),
+      rules: {
+        "no-restricted-imports": forbid(
+          [
+            ["**/workbooks/**", "**/app/**", "**/components/**"],
+            "server/ may only use db/ and lib/.",
+          ],
+          otherApps
+        ),
+      },
+    },
   ]
 }
 

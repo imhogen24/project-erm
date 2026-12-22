@@ -322,7 +322,7 @@ import {
   presentationInviteStart,
 } from "@/server/review/presentation-invite"
 import { deliveryTransmittalStart } from "@/server/review/delivery-transmittal"
-import { fillText } from "@/lib/placeholders"
+import { fillText } from "@imhogen/engine/tools/placeholders"
 import { transmittedInvoiceStart } from "@/server/payments/transmitted-invoice"
 import { PAYMENT_RECEIPT, receiptPath } from "@/lib/payment-receipt"
 import {

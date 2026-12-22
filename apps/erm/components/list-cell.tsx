@@ -14,10 +14,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/alert-dialog"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { Input } from "@imhogen/ui/components/ui/input"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { drawingOfValue } from "@/lib/drawing-value"
 import {
   itemHasDrawing,

@@ -9,16 +9,16 @@ import {
 } from "react"
 
 import { RecordUploads } from "@/components/file-cell"
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from "@imhogen/ui/components/ui/dialog"
+import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
+import { Input } from "@imhogen/ui/components/ui/input"
 import { fileReference } from "@/lib/file-reference"
 import type { OnSiteInput } from "@/lib/on-site-signature"
 import { useUploadThing } from "@/lib/uploadthing"

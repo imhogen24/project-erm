@@ -3,24 +3,30 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition, type ReactNode } from "react"
 
-import { EmptyState } from "@/components/empty-state"
-import { Button } from "@/components/ui/button"
-import { SegmentedChoice } from "@/components/segmented-choice"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import {
   SendBackButton,
   SendBackForm,
   SentBackNotice,
 } from "@/components/send-back"
-import { LeaveGuard } from "@/components/leave-guard"
-import { ActionButton, SheetActions } from "@/components/sheet-actions"
+import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
+import {
+  ActionButton,
+  SheetActions,
+} from "@imhogen/ui/components/sheet-actions"
 import {
   DataCell,
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/sheet-table"
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@imhogen/ui/components/ui/radio-group"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { widthsOf } from "@/lib/column-widths"
 import type { ClientFile } from "@/lib/client-files"
 import type { FieldError, FormValues, TableRow } from "@/lib/tool-definition"

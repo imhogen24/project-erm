@@ -3,13 +3,13 @@
 import { SignOutIcon } from "@phosphor-icons/react"
 
 import { SignOutButton } from "@/components/sign-out-button"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@imhogen/ui/components/ui/avatar"
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/tooltip"
+} from "@imhogen/ui/components/ui/tooltip"
 import { initialsOf } from "@/lib/initials"
 
 // Who is signed in: an avatar, the name and a second line (the role or the

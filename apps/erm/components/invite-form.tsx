@@ -5,19 +5,22 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
-import { OptionRow } from "@/components/option-row"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { OptionRow } from "@imhogen/ui/components/option-row"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
+import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
+import { Input } from "@imhogen/ui/components/ui/input"
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@imhogen/ui/components/ui/radio-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@imhogen/ui/components/ui/select"
 import { roleInfo } from "@/lib/role-titles"
 
 const schema = z

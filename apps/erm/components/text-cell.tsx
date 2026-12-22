@@ -3,7 +3,7 @@
 import { useRef, useState, type KeyboardEvent } from "react"
 
 import { controlClass, FirstWordInput } from "@/components/field-control"
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -11,10 +11,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { cn } from "@/lib/utils"
+} from "@imhogen/ui/components/ui/dialog"
+import { Input } from "@imhogen/ui/components/ui/input"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
+import { cn } from "@imhogen/ui/lib/utils"
 
 type Props = {
   id: string

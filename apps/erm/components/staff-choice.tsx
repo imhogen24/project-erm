@@ -3,18 +3,18 @@
 import { useState, useTransition } from "react"
 import { CheckCircleIcon, CircleDashedIcon, XIcon } from "@phosphor-icons/react"
 
-import { EmptyState } from "@/components/empty-state"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { OptionRow } from "@/components/option-row"
-import { Button } from "@/components/ui/button"
-import { FieldError } from "@/components/ui/field"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { Avatar, AvatarFallback } from "@imhogen/ui/components/ui/avatar"
+import { OptionRow } from "@imhogen/ui/components/option-row"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { FieldError } from "@imhogen/ui/components/ui/field"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@imhogen/ui/components/ui/select"
 import { initialsOf } from "@/lib/initials"
 
 export type StaffOption = {

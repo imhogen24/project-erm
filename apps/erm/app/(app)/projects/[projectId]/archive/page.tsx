@@ -3,17 +3,17 @@ import { notFound } from "next/navigation"
 import { z } from "zod"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { BackLink } from "@/components/back-link"
+import { BackLink } from "@imhogen/ui/components/back-link"
 import { MobileBar } from "@/components/mobile-bar"
-import { PageSheet } from "@/components/page-sheet"
+import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { PdfPreviewField, PdfPreviews } from "@/components/pdf-preview-field"
 import {
   DataCell,
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
-import { Button } from "@/components/ui/button"
+} from "@imhogen/ui/components/sheet-table"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { ARCHIVE } from "@/lib/archive"
 import { widthsOf } from "@/lib/column-widths"
 import { isItAdmin } from "@/lib/roles"

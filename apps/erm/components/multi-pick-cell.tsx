@@ -2,14 +2,14 @@
 
 import { CaretDownIcon } from "@phosphor-icons/react"
 
-import { EmptyState } from "@/components/empty-state"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PdfPreviewField } from "@/components/pdf-preview-field"
-import { Checkbox } from "@/components/ui/checkbox"
+import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@imhogen/ui/components/ui/popover"
 import {
   idOfOption,
   joinPicks,

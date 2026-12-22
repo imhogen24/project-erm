@@ -1,6 +1,6 @@
 import { DownloadSimpleIcon, FilePdfIcon } from "@phosphor-icons/react/ssr"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 
 // A document IMHOGEN sends the client for a milestone, such as the approved
 // invoice (D3.5) or the payment receipt (D3.9), as the client receives it:

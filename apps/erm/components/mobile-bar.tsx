@@ -2,7 +2,7 @@
 import Image from "next/image"
 import Link from "next/link"
 
-import { CountBadge } from "@/components/count-badge"
+import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SignOutButton } from "@/components/sign-out-button"
 import { WorkMenu, type WorkPage } from "@/components/work-menu"
@@ -15,7 +15,7 @@ import {
 } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 
 // How many projects wait for a team, after the Team link. Only rendered for an
 // IT/Admin, the only person who may ask. From RDP-127.

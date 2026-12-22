@@ -9,7 +9,7 @@ import {
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
+} from "@imhogen/ui/components/sheet-table"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,17 +19,17 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+} from "@imhogen/ui/components/ui/alert-dialog"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { Input } from "@imhogen/ui/components/ui/input"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/select"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { widthsOf } from "@/lib/column-widths"
 import {
   allowedScoreText,
@@ -45,7 +45,7 @@ import {
   type ScoreGridValue,
 } from "@/lib/score-grid"
 import type { ScoreGridField } from "@/lib/tool-definition"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 
 type Props = {
   field: ScoreGridField

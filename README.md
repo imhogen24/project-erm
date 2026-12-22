@@ -38,11 +38,12 @@ Those docs describe the business. This README is about the codebase.
 ## Repository layout
 
 ```
-apps/erm/     the ERM app (WB01 to WB14)
-packages/     code shared by the apps (added step by step, see docs/MONOREPO/_.md)
-docs/         all docs, for every app
-tools/        the oxlint plugin
-scripts/      repo scripts (git filter, sheet colour-coding)
+apps/erm/           the ERM app (WB01 to WB14)
+packages/ui/        shared UI: shadcn, shared components, the design system's CSS
+packages/tsconfig/  shared TypeScript settings
+docs/               all docs, for every app
+tools/              the oxlint plugin
+scripts/            repo scripts (git filter, migration check, sheet colour-coding)
 ```
 
 The plan for the monorepo, and for the apps still to come, is in `docs/MONOREPO/_.md`.

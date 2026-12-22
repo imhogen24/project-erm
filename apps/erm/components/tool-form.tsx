@@ -18,13 +18,16 @@ import { ScoreGrid } from "@/components/score-grid"
 import { DiagramField } from "@/components/diagram-field"
 import { DrawingField } from "@/components/drawing-field"
 import { FileCell } from "@/components/file-cell"
-import { ActionButton, SheetActions } from "@/components/sheet-actions"
+import {
+  ActionButton,
+  SheetActions,
+} from "@imhogen/ui/components/sheet-actions"
 import {
   DataCell,
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
+} from "@imhogen/ui/components/sheet-table"
 import { PdfPreviewField } from "@/components/pdf-preview-field"
 import { TableEditor } from "@/components/table-editor"
 import {
@@ -34,7 +37,7 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-} from "@/components/ui/field"
+} from "@imhogen/ui/components/ui/field"
 import { shownDay } from "@/lib/shown-day"
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
@@ -61,7 +64,7 @@ import {
 } from "@/lib/follow-dates"
 import { newRow, startingFixedRows } from "@/lib/fixed-rows"
 import { headingOf } from "@/lib/headings"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 import {
   amountOf,
   computedCells,

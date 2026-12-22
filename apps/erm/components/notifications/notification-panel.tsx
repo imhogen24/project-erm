@@ -4,14 +4,14 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTransition, type MouseEvent, type ReactNode } from "react"
 
-import { EmptyState } from "@/components/empty-state"
-import { Button } from "@/components/ui/button"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
 } from "@/lib/notification-actions"
 import type { NotificationView } from "@/lib/notifications"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 
 type Props = {
   heading: ReactNode

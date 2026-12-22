@@ -2,15 +2,15 @@
 import { notFound } from "next/navigation"
 
 import { AppSidebar } from "@/components/app-sidebar"
-import { EmptyState } from "@/components/empty-state"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { MobileBar } from "@/components/mobile-bar"
-import { PageSheet } from "@/components/page-sheet"
+import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import {
   DataCell,
   DataRow,
   DataTable,
   TableBox,
-} from "@/components/sheet-table"
+} from "@imhogen/ui/components/sheet-table"
 import { widthsOf } from "@/lib/column-widths"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"

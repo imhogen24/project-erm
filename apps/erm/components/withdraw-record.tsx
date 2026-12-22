@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
-import { ActionButton } from "@/components/sheet-actions"
+import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 
 type Result =
   | { status: "done" }

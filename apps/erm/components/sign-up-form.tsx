@@ -11,14 +11,14 @@ import {
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel,
-} from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+} from "@imhogen/ui/components/ui/field"
+import { Input } from "@imhogen/ui/components/ui/input"
 import { authClient } from "@/lib/auth-client"
 
 // The same as the server's and an invite's.

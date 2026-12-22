@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 
-import { sidebarCookie, type SidebarState } from "@/lib/sidebar-state"
+import { sidebarCookie, type SidebarState } from "@imhogen/ui/lib/sidebar-state"
 import { requireSession } from "@/lib/session"
 
 // Each page draws its own bar or sidebar and its own drafting table, since the

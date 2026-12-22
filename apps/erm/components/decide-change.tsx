@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react"
 
-import { Button } from "@/components/ui/button"
-import { FieldError, FieldLabel } from "@/components/ui/field"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/popover"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 
 type Result = { status: "done" } | { status: "error"; message: string }
 

@@ -4,16 +4,19 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
 
-import { CountBadge } from "@/components/count-badge"
-import { Input } from "@/components/ui/input"
+import { CountBadge } from "@imhogen/ui/components/count-badge"
+import { Input } from "@imhogen/ui/components/ui/input"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+} from "@imhogen/ui/components/ui/select"
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@imhogen/ui/components/ui/toggle-group"
 import {
   filtersQuery,
   type ProjectFilters as Filters,

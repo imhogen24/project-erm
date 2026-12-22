@@ -5,14 +5,14 @@ import {
   PlayIcon,
 } from "@phosphor-icons/react"
 
-import { Badge } from "@/components/ui/badge"
+import { Badge } from "@imhogen/ui/components/ui/badge"
 
 import {
   type Drawing,
   type OperationsFlowDrawing,
   type TransformationDrawing,
 } from "@/lib/diagrams"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 
 const EMPTY = "-"
 

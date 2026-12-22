@@ -1,0 +1,4 @@
+{
+  "extends": "@imhogen/tsconfig/library.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

@@ -13,12 +13,12 @@ import Image from "next/image"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { CountBadge } from "@/components/count-badge"
+import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { ProjectTree } from "@/components/project-tree"
-import { Sheet } from "@/components/sheet"
+import { Sheet } from "@imhogen/ui/components/sheet"
 import { SidebarProjects } from "@/components/sidebar-projects"
-import { SidebarToggle } from "@/components/sidebar-toggle"
+import { SidebarToggle } from "@imhogen/ui/components/sidebar-toggle"
 import { UserMenu } from "@/components/user-menu"
 import type { ProjectNav } from "@/lib/project-nav"
 import {
@@ -30,7 +30,7 @@ import {
   seesSupport,
 } from "@/lib/roles"
 import { loadSidebarList } from "@/lib/sidebar-list"
-import { cn } from "@/lib/utils"
+import { cn } from "@imhogen/ui/lib/utils"
 import { requireSession } from "@/lib/session"
 
 type Props = {

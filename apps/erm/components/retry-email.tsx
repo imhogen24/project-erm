@@ -3,9 +3,9 @@
 import { useId, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 
-import { ActionButton } from "@/components/sheet-actions"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { ActionButton } from "@imhogen/ui/components/sheet-actions"
+import { Input } from "@imhogen/ui/components/ui/input"
+import { Label } from "@imhogen/ui/components/ui/label"
 
 type Result =
   | { status: "done" }

@@ -4,8 +4,12 @@ import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { useId, useState, useTransition } from "react"
 
-import { EmptyState } from "@/components/empty-state"
-import { DataCell, DataRow, DataTable } from "@/components/sheet-table"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
+import {
+  DataCell,
+  DataRow,
+  DataTable,
+} from "@imhogen/ui/components/sheet-table"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,8 +19,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Button } from "@/components/ui/button"
+} from "@imhogen/ui/components/ui/alert-dialog"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -24,16 +28,16 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+} from "@imhogen/ui/components/ui/dialog"
+import { Input } from "@imhogen/ui/components/ui/input"
+import { Label } from "@imhogen/ui/components/ui/label"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@imhogen/ui/components/ui/select"
 import { controlClass } from "@/components/field-control"
 import { widthsOf } from "@/lib/column-widths"
 import {

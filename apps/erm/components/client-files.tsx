@@ -3,8 +3,8 @@
 import { useRef, useState } from "react"
 import { FileTextIcon, PaperclipIcon, XIcon } from "@phosphor-icons/react"
 
-import { Button } from "@/components/ui/button"
-import { FieldError, FieldLabel } from "@/components/ui/field"
+import { Button } from "@imhogen/ui/components/ui/button"
+import { FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { fileReference } from "@/lib/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 

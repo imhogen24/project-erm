@@ -3,15 +3,15 @@
 import { useState } from "react"
 
 import { DrawingField } from "@/components/drawing-field"
-import { Button } from "@/components/ui/button"
+import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+} from "@imhogen/ui/components/ui/select"
+import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import {
   conceptNameAt,
   emptyConcept,

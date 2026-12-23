@@ -1,20 +1,19 @@
 import { and, eq, inArray, ne } from "drizzle-orm"
 
-import type { Database } from "@/db"
+import type { Database } from "../db"
 import {
-  intakeSubmissions,
   projects,
   toolRecords,
   type JsonObject,
   type RecordState,
-} from "@/db/schema"
-import { mayReadRequest } from "@/server/intake/preview"
-import { valueOf } from "@/server/intake/request-sheet"
-import { rolesOn } from "@imhogen/engine/permissions"
-import type { Field, RequestLink } from "@imhogen/engine/tools/define-tool"
-import { tools } from "@imhogen/engine/tools/registry"
-import { catalogOf } from "@imhogen/engine/workflow/tracks"
-import { repeatsPerCycle } from "@imhogen/engine/workflow/workflow"
+} from "../db/schema"
+import { rolesOn } from "../permissions/permissions"
+import type { Field, RequestLink } from "../tools/define-tool"
+import { tools } from "../tools/registry"
+import { catalogOf } from "../workflow/tracks"
+import { repeatsPerCycle } from "../workflow/workflow"
+
+import { recordHooks } from "./hooks"
 
 type Reader = Pick<Database, "select">
 
@@ -66,22 +65,16 @@ async function requestValues(
     return {}
   }
 
-  const [copy] = await database
-    .select({
-      serviceTrack: intakeSubmissions.serviceTrack,
-      submission: intakeSubmissions.submission,
-    })
-    .from(intakeSubmissions)
-    .where(eq(intakeSubmissions.projectId, projectId))
+  const request = await recordHooks().webRequest?.(database, projectId)
 
-  if (!copy) {
+  if (!request) {
     return {}
   }
 
   const values: JsonObject = {}
 
   for (const { key, link } of links) {
-    const value = valueOf(copy.submission, link.request[copy.serviceTrack])
+    const value = request.answer(link.request[request.track])
 
     if (value !== "") {
       values[key] = value
@@ -238,7 +231,9 @@ export async function withoutHiddenAnswers(
 
   if (
     answers.size === 0 ||
-    mayReadRequest(await rolesOn(database, actor, record.projectId))
+    recordHooks().readsWebRequest?.(
+      await rolesOn(database, actor, record.projectId)
+    ) === true
   ) {
     return record.payload
   }

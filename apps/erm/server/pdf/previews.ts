@@ -14,7 +14,7 @@ import {
   InvoiceNotFoundError,
   approvedInvoice,
 } from "@/server/payments/approved-invoice"
-import { rowsNotNeeded } from "@/server/records/not-needed"
+import { rowsNotNeeded } from "@imhogen/engine/records/not-needed"
 import {
   previewCellKey,
   previewKeyAt,

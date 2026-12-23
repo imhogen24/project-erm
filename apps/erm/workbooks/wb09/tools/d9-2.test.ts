@@ -11,7 +11,7 @@ import { prepChecks } from "@/lib/qa-checklist"
 import { surfaceChecks } from "@/lib/visual-inspection"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import { latestRun } from "@/server/quality/runs"
+import { latestRun } from "@imhogen/engine/records/runs"
 import { recordListOf } from "@/server/records/many"
 import {
   createRecord,

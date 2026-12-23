@@ -9,7 +9,7 @@ import {
 import { prepChecks } from "@/lib/qa-checklist"
 import { surfaceChecks } from "@/lib/visual-inspection"
 import { sourceName } from "@/server/pdf/preview-source"
-import { latestRun } from "@/server/quality/runs"
+import { latestRun } from "@imhogen/engine/records/runs"
 import {
   getRecord,
   saveDraft,

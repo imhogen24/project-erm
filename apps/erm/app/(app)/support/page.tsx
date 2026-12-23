@@ -17,7 +17,7 @@ import { requireSession } from "@/lib/session"
 import { NOT_ASSESSED, NOT_PLANNED, SUPPORT_WORKBOOK } from "@/lib/support-hub"
 import { getDatabase } from "@/server/database"
 import { projectsInSupport, seesSupportHub } from "@/server/support/support-hub"
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 const dayOf = (day: string | undefined) => (day ? shownDay(day) : "-")
 

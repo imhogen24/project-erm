@@ -38,7 +38,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@imhogen/ui/components/ui/field"
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { widthsOf, type ColumnKind } from "@/lib/column-widths"
 import { drawingOf } from "@/lib/diagrams"
 import {
@@ -85,7 +85,7 @@ import {
   fillFields,
   type Fills,
 } from "@imhogen/engine/tools/placeholders"
-import { sendsBackOnSubmit } from "@/lib/send-back"
+import { sendsBackOnSubmit } from "@imhogen/engine/fields/send-back"
 import { shownFromSources, shownFromValues } from "@/lib/shown-from"
 import { shownFields } from "@imhogen/engine/fields/skippable"
 import type {

@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm"
 
-import { projects } from "@/db/schema"
-import type { Transaction } from "@imhogen/engine/audit"
-import { lockedPayload } from "@imhogen/engine/records/project-reads"
-import { shownTool } from "@/server/pdf/preview-source"
-import { tools } from "@imhogen/engine/tools/registry"
+import { projects } from "../db/schema"
+import type { Transaction } from "../audit/audit"
+import { lockedPayload } from "./project-reads"
+import { tools } from "../tools/registry"
+import { catalogOf } from "../workflow/tracks"
 
 type Reader = Pick<Transaction, "select">
 
@@ -35,7 +35,9 @@ export async function rowsNotNeeded(
     .where(eq(projects.id, projectId))
 
   for (const rule of rules) {
-    const shown = project ? shownTool(rule.when.tool, project.track) : undefined
+    const shown = project
+      ? catalogOf(tools.listTools()).onTrack(rule.when.tool, project.track)
+      : undefined
 
     const answer = shown
       ? (await lockedPayload(database, projectId, shown))[rule.when.field]

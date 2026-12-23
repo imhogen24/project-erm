@@ -15,7 +15,7 @@ import { widthsOf } from "@/lib/column-widths"
 import { DELIVERY_WORKBOOK, NOT_DISPATCHED } from "@/lib/delivery-hub"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { getDatabase } from "@/server/database"
 import {
   projectsInDelivery,

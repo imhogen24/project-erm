@@ -2694,7 +2694,7 @@ const toolDefinition = z
         // The records are runs of one inspection, numbered 1, 2, 3 in
         // `field`, such as D9.2's visual inspection: the app starts Run 1
         // when the tool opens, and each later run after rework
-        // (server/quality/runs.ts). A locked run failed when any row of a
+        // (records/runs.ts). A locked run failed when any row of a
         // table `failsWhen` names holds its option, such as D9.4's
         // functional and load tests, else it passed.
         runs: z

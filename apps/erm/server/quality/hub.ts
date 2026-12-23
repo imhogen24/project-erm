@@ -14,7 +14,7 @@ import { accessRow } from "@imhogen/engine/permissions"
 import { companyRolesOf } from "@imhogen/engine/permissions"
 
 import { openNcrs } from "./ncrs"
-import { PASSED, runResult } from "./runs"
+import { PASSED, runResult } from "@imhogen/engine/records/runs"
 
 type Reader = Pick<Transaction, "select">
 

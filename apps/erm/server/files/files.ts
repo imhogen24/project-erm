@@ -9,7 +9,7 @@ import {
 } from "@imhogen/engine/fields/drawing-value"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import { listItems } from "@imhogen/engine/fields/list-cell"
-import { drawingOfSignature } from "@/lib/on-site-signature"
+import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"
 import { tools } from "@imhogen/engine/tools/registry"

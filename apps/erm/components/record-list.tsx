@@ -11,7 +11,7 @@ import { StateBadge } from "@/components/state-badge"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { widthsOf } from "@/lib/column-widths"
 import { plural } from "@/lib/plural"
-import type { RecordGroup } from "@/lib/record-list"
+import type { RecordGroup } from "@imhogen/engine/fields/record-list"
 
 // The records of a tool of many records, such as D7.3's RFQs, one box per
 // row of the earlier tool they were raised for (a D7.2 category), or one box

@@ -76,7 +76,7 @@ import {
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import { onSiteInput } from "@/lib/on-site-signature"
+import { onSiteInput } from "@imhogen/engine/fields/on-site-signature"
 import { raiseRecord } from "@/server/records/many"
 import type { FieldError } from "@imhogen/engine/records/validate"
 

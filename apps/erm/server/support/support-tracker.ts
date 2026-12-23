@@ -8,7 +8,7 @@ import {
   toolRecords,
   type JsonObject,
 } from "@/db/schema"
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import {
   SUPPORT_TRACKER,
   dayOf,

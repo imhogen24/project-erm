@@ -11,7 +11,7 @@ import {
 import { rosterBookings, TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import type { Transaction } from "@imhogen/engine/audit"
 import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
-import { ownRows } from "@/server/records/review"
+import { ownRows } from "@imhogen/engine/records/review"
 
 type Reader = Pick<Transaction, "select">
 

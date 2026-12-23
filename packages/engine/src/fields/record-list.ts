@@ -1,4 +1,4 @@
-import type { RecordState } from "@/db/schema"
+import type { RecordState } from "../db/schema"
 
 // One record of a tool of many records as its list shows it: its cycle, which
 // addresses it, its state and the values of the tool's `listed` fields.

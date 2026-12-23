@@ -2,7 +2,7 @@ import { DrizzleQueryError, and, desc, eq, inArray } from "drizzle-orm"
 import { DatabaseError } from "pg"
 import { z } from "zod"
 
-import { isUuid } from "@/lib/is-uuid"
+import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import type { Database } from "@/db"
 import {
   files,

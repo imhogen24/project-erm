@@ -344,7 +344,7 @@ import {
   isClientEmail,
   keptFields,
 } from "@/server/records/client-email"
-import { inheritedValues } from "@/server/records/inherited"
+import { inheritedValues } from "@imhogen/engine/records/inherited"
 import { systemValuesOf } from "@/server/records/system-values"
 import { listComments, type Comment } from "@/server/comments/comments"
 import { UnknownToolError } from "@imhogen/engine/records/validate"

@@ -59,6 +59,7 @@ const appAwareEngine = [
   "@imhogen/engine/permissions",
   "@imhogen/engine/records/*",
   "@imhogen/engine/notifications/*",
+  "@imhogen/engine/projects/*",
 ]
 
 const throughTheApp = [
@@ -75,6 +76,8 @@ const appModulesForEngine = [
   "server/permissions/permissions.ts",
   "server/notifications/notifications.ts",
   "server/notifications/raise.ts",
+  "server/projects/projects.ts",
+  "server/projects/waiting-for-me.ts",
   // One for each of the engine's records modules, at the same name.
   ...readdirSync(new URL("./packages/engine/src/records/", import.meta.url))
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))

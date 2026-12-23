@@ -70,6 +70,12 @@ export type AppAccess = {
   // Roles that decide a change to a locked record, told when one waits,
   // such as the ERM's PM.
   changeDeciders: readonly AppRole[]
+  // The company-wide role that runs the app: it creates projects and sees
+  // every one, such as the ERM's IT/Admin.
+  admin: AppRole
+  // The project role that sets a project's status, such as on hold, the
+  // ERM's PM.
+  statusSetter: AppRole
 }
 
 let current: AppDefinition | undefined

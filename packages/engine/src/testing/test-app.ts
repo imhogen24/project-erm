@@ -21,6 +21,8 @@ export const testApp = {
     extraChangeRequesters: new Map([["F1", ["Approver"]]]),
     everyProjectRoles: [],
     changeDeciders: ["Approver"],
+    admin: "Approver",
+    statusSetter: "Approver",
   },
   // F2 opens once F1 is locked.
   workflowMaps: [

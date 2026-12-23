@@ -84,6 +84,8 @@ export const ermApp = {
     extraChangeRequesters,
     everyProjectRoles: ["IT/Admin", "MKT"],
     changeDeciders: ["PM"],
+    admin: "IT/Admin",
+    statusSetter: "PM",
   },
   // A halted project's later workbooks only read (permissions/work-halted.ts).
   readOnlyNow: async (database, projectId, toolId) => {

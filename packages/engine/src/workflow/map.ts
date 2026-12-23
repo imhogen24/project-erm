@@ -1,5 +1,5 @@
-import type { ProjectStatus, ServiceTrack } from "@/db/schema"
-import type { Workbook } from "@/server/tools/define-tool"
+import type { ProjectStatus } from "../db/schema"
+import type { AppServiceTrack, AppWorkbook } from "../register"
 
 // The tools whose records must be locked first: every one of them, or any one.
 // A tool that the project's track does not use counts as the tool that
@@ -86,10 +86,10 @@ export type Cycles =
 // The route through one workbook. A workbook with no tool rules yet opens all
 // its tools at once, so its own slice can add the order later.
 export type WorkbookMap = {
-  workbook: Workbook
+  workbook: AppWorkbook
   // When the workbook opens. The first workbook has none. `tracks` lists the
   // only tracks that use it, when not every track does.
-  opens?: { after: Requirement; tracks?: readonly ServiceTrack[] }
+  opens?: { after: Requirement; tracks?: readonly AppServiceTrack[] }
   tools: readonly ToolRule[]
   stops?: readonly HardStop[]
   cycles?: Cycles

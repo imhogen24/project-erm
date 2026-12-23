@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Workbook 14, the KeyShot rendering of the CAD model, opens on Tier 1 once
 // D6.5.2, the master model decomposition, locks. Tier 3 projects skip it, as

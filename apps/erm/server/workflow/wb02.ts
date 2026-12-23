@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Contracting opens once the handoff meeting minutes are locked, with the
 // standard contract template first, then the initial draft: D2.2 on Tier 1,

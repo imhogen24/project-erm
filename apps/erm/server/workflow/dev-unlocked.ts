@@ -3,8 +3,8 @@ import { env } from "@/env"
 // For testing in development only: on a project whose name starts with this,
 // every Workbook 1 tool can be started at once, without waiting for the tool
 // before it. Production never does this. Remove this file, its use in
-// workflow.ts and the Dev projects in scripts/db when testing no longer needs
-// them.
+// server/app-definition.ts and the Dev projects in scripts/db when testing no
+// longer needs them.
 export const DEV_UNLOCKED = "Dev: Every Tool Unlocked"
 
 export const DEV_LOCKED = "Dev: Every Tool Locked"

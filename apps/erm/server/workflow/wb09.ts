@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Quality assurance and testing opens on both tiers once D8.6, the
 // Fabrication Completion Notice, locks. D9.1, the QA Officer's testing

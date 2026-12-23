@@ -1,4 +1,4 @@
-﻿import type { WorkbookMap } from "./map"
+﻿import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Workbook 12 opens on both tiers once the machine is handed over and
 // documented (D10.6 locked) and its final billing is authorized (D11.5

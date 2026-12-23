@@ -8,6 +8,7 @@ import type {
   AppTier,
   AppWorkbook,
 } from "../register"
+import type { WorkbookMap } from "../workflow/map"
 
 // What makes an app itself, as the engine reads it. Each app writes one and
 // loads it with `defineApp` before it defines a tool or runs a check: the
@@ -36,6 +37,13 @@ export type AppDefinition = {
     projectId: string,
     toolId: string
   ) => Promise<boolean>
+  // The order each workbook's tools open in, one map per workbook
+  // (workflow/map.ts). A workbook with no map opens none of its tools.
+  workflowMaps: readonly WorkbookMap[]
+  // Whether every tool on the project can be started at once, without
+  // waiting for the tools before it, such as the ERM's test projects in
+  // development. Each workbook still opens in order.
+  opensEveryTool?: (projectName: string) => boolean
 }
 
 type RolesByTool = ReadonlyMap<string, readonly AppRole[]>

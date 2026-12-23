@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Engineering design opens once D4.8 is locked. Tier 3 projects skip it.
 // P1.1, the design brief, opens with it, and each tool after it once the

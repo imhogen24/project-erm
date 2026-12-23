@@ -1,7 +1,7 @@
 import { PROCEED } from "@/lib/bank-statement-log"
 import { YES } from "@/lib/reconciled-payment"
 
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Finance opens once the executed contract is locked, and stays open for the
 // life of the project, with the payment terms extract, D3.1, first. Once

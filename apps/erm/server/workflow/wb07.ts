@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Procurement opens on both tiers once the design is done: after D6.11, the
 // PM's phase closure notice, on Tier 1, and after T3.D4.8a on Tier 3, which

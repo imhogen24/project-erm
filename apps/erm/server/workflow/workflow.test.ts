@@ -22,7 +22,7 @@ import { tools } from "@/server/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 
 import { brokenWorkflowRules } from "./check"
-import type { ToolRule, WorkbookMap } from "./map"
+import type { ToolRule, WorkbookMap } from "@imhogen/engine/workflow/map"
 import {
   WorkflowMapError,
   availableTools,

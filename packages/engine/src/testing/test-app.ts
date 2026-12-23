@@ -19,6 +19,13 @@ export const testApp = {
     extraChangeRequesters: new Map([["F1", ["Approver"]]]),
     everyProjectRoles: [],
   },
+  // F2 opens once F1 is locked.
+  workflowMaps: [
+    {
+      workbook: "book1",
+      tools: [{ tool: "F1" }, { tool: "F2", after: { all: ["F1"] } }],
+    },
+  ],
 } satisfies AppDefinition
 
 defineApp(testApp)

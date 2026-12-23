@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Onboarding, from docs/dev_docs/WORKBOOK_01. A Tier 3 project uses T3.D1.3a,
 // T3.D1.8a and T3.D1.15a in place of D1.3, D1.8 and D1.15, and skips D1.5 to

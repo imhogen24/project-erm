@@ -5,8 +5,8 @@ import { projects, type JsonObject } from "@/db/schema"
 import { KICKOFF_INVITE } from "@/lib/kickoff-invite"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
-import { sourcedRows, tableRows } from "@/server/records/sourced-rows"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
+import { sourcedRows, tableRows } from "@imhogen/engine/records/sourced-rows"
 
 type Reader = Pick<Transaction, "select">
 

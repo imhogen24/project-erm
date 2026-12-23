@@ -1,7 +1,10 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
-import { amountOf, computedProduct } from "@/lib/computed-columns"
+import {
+  amountOf,
+  computedProduct,
+} from "@imhogen/engine/fields/computed-columns"
 import { ghs } from "@/lib/cost-estimation"
 
 // D7.5, Approved Purchase Order: one per locked D7.4 comparison, started by

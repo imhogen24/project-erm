@@ -78,21 +78,30 @@ export type AppAccess = {
   statusSetter: AppRole
 }
 
-let current: AppDefinition | undefined
+// The app defines itself once as it starts, such as in its instrumentation.ts,
+// test setup and scripts. The definition is kept on the process's global
+// object, so every bundle of the server reads the same one.
+// SAFETY: only defineApp and getApp touch `imhogenApp`, and defineApp only
+// writes an AppDefinition.
+const shared = globalThis as typeof globalThis & {
+  imhogenApp?: AppDefinition
+}
 
 export function defineApp(app: AppDefinition): void {
-  current = app
+  shared.imhogenApp = app
 }
 
 export function getApp(): AppDefinition {
-  if (!current) {
+  const app = shared.imhogenApp
+
+  if (!app) {
     throw new EngineError(
       "INVALID_STATE",
-      "No app is defined: import the app's own definition before the engine's tools"
+      "No app is defined: the app loads its definition as it starts"
     )
   }
 
-  return current
+  return app
 }
 
 export function isAppRole(value: unknown): value is AppRole {

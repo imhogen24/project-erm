@@ -9,7 +9,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { createAuth } from "@/server/auth/auth"
 
 import {

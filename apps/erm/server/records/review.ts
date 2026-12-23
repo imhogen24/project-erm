@@ -7,11 +7,14 @@ import {
   INCOMING_INSPECTION,
   inspectionProblems,
 } from "@/lib/incoming-inspection"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 
-import { unmetSubmitRules } from "./filled-on-lock"
-import { signaturesOf } from "./signatures"
-import { validateRecord, type FieldError } from "./validate"
+import { unmetSubmitRules } from "@imhogen/engine/records/filled-on-lock"
+import { signaturesOf } from "@imhogen/engine/records/signatures"
+import {
+  validateRecord,
+  type FieldError,
+} from "@imhogen/engine/records/validate"
 
 const rows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
 

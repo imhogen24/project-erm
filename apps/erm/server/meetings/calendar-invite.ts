@@ -15,17 +15,17 @@ import {
 import { formatMeeting, meetingInstant, zoneLabel } from "@/lib/meeting-time"
 import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"
-import { assertCan } from "@/server/permissions/permissions"
+import { assertCan } from "@imhogen/engine/permissions"
 import { inheritedValues } from "@/server/records/inherited"
 import {
   InvalidTransitionError,
-  ProjectNotActiveError,
   RecordNotFoundError,
   lockDraftIn,
   lockRecord,
   setSystemValues,
   type ToolRecord,
 } from "@/server/records/records"
+import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 
 import {
   InviteRefusedError,

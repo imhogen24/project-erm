@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { createAuth } from "@/server/auth/auth"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerAllTools } from "@/workbooks"
 
 import { emailOf, staff } from "./seed-data/people"

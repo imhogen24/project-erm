@@ -6,11 +6,11 @@ import {
   type PreviewState,
 } from "@imhogen/engine/fields/pdf-preview"
 import { fillText } from "@imhogen/engine/tools/placeholders"
-import { PermissionDeniedError, can } from "@/server/permissions/permissions"
+import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { systemFillsOf } from "@/server/records/fills"
 import { RecordNotFoundError } from "@/server/records/records"
-import { cellPreviewSource } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { cellPreviewSource } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 
 import { previewStates, toolPdf, uploadPdf } from "./previews"
 import type { RecordPdf } from "./record-pdf"

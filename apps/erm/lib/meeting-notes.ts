@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import { agendaItems, agendaOf } from "@/lib/calendar-agenda"
 import type { JsonObject } from "@/db/schema"
-import type { FormValues } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
 
 // The meeting D1.6 planned, as D1.6 kept it once locked.
 const planned = z.object({

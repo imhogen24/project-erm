@@ -1,6 +1,6 @@
 import { DONE, JOB_PROCESS, PENDING, taskStatuses } from "@/lib/job-process"
 import { NO, SAFETY_BRIEFING, YES, yesNo } from "@/lib/safety-briefing"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Work order metadata"
 

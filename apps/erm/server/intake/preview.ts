@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import type { Database } from "@/db"
 import { intakeSubmissions, type JsonObject, type Role } from "@/db/schema"
 import type { ClientRequest } from "@/lib/client-request"
-import { roleAllows, rolesOn } from "@/server/permissions/permissions"
+import { roleAllows, rolesOn } from "@imhogen/engine/permissions"
 
 import { requestSheetOf } from "./request-sheet"
 

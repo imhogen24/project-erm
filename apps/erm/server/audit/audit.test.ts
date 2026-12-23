@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
@@ -10,10 +10,10 @@ import {
   getRecord,
   transitionRecord,
   updateRecord,
-  type JsonObject,
 } from "@/server/records/records"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { type JsonObject } from "@/db/schema"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 const database = createTestDatabase()

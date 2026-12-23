@@ -3,7 +3,7 @@ import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { projectsWaitingForTeam } from "@/lib/team"
 import { getDatabase } from "@/server/database"
-import { listProjectsFor } from "@/server/projects/projects"
+import { listProjectsFor } from "@imhogen/engine/projects/projects"
 
 const running: readonly ProjectStatus[] = ["active", "on_hold"]
 

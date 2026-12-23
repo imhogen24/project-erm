@@ -3,11 +3,9 @@
 import { useState } from "react"
 
 import { ToolForm } from "@/components/tool-form"
-import type {
-  FieldError,
-  FormValues,
-  ToolDefinition,
-} from "@/lib/tool-definition"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 type Sent = { action: "save" | "submit"; values: FormValues }
 

@@ -6,7 +6,7 @@ import {
   vaultChecks,
   yesNo,
 } from "@/lib/vault-lock"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Archival metadata"
 

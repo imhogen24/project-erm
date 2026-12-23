@@ -12,7 +12,7 @@ import {
   PermissionDeniedError,
   can,
   mayRequestChange,
-} from "@/server/permissions/permissions"
+} from "@imhogen/engine/permissions"
 import {
   getRecord,
   saveDraft,
@@ -20,12 +20,12 @@ import {
   submitRecord,
   updateRecord,
 } from "@/server/records/records"
-import { validateRecord } from "@/server/records/validate"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { validateRecord } from "@imhogen/engine/records/validate"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { d21 } from "./d2-1"
 import { d22 } from "./d2-2"

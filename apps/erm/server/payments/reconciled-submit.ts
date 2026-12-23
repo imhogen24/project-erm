@@ -6,7 +6,7 @@ import { BANK_STATEMENT_LOG } from "@/lib/bank-statement-log"
 import { RECONCILED_PAYMENT, YES, matchingOf } from "@/lib/reconciled-payment"
 import type { Transaction } from "@imhogen/engine/audit"
 import { expectedOf } from "@/server/payments/bank-check-submit"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 // Kept apart from server/payments/reconciled-payment, with only light
 // imports: server/records/records reads it on submit, and the D3.6 reminder

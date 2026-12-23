@@ -12,14 +12,14 @@ import {
   type FakeTransport,
   type Transport,
 } from "@/server/email/email"
-import { PermissionDeniedError, can } from "@/server/permissions/permissions"
+import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import {
   getRecord,
   saveDraft,
   submitRecord,
   type ToolRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   InviteRefusedError,
   KickoffInviteNotReadyError,
@@ -27,10 +27,10 @@ import {
   kickoffInviteValues,
   sendKickoffInvite,
 } from "@/server/team/kickoff-invite"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { d41 } from "./d4-1"
 import { d42 } from "./d4-2"

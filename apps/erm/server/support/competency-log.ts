@@ -7,9 +7,9 @@ import { SITE_ACCEPTANCE } from "@/lib/site-acceptance"
 import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
 import { shownDay } from "@/lib/shown-day"
 import type { Transaction } from "@imhogen/engine/audit"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 import { clientOf } from "@/server/delivery/dispatch-waybill"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

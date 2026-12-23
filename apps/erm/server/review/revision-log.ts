@@ -7,7 +7,8 @@ import { PRESENTATION_NOTES } from "@/lib/presentation-notes"
 import { FROM_FORM, FROM_MEETING, PENDING } from "@/lib/revision-log"
 import { rowCount, rowsWith } from "@/lib/table-counts"
 import type { Transaction } from "@imhogen/engine/audit"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

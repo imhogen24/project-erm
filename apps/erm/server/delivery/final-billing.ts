@@ -5,9 +5,9 @@ import { projects, type JsonObject } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { balanceOf } from "@/lib/final-billing"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 import { paymentTotals } from "@/server/payments/payment-totals"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

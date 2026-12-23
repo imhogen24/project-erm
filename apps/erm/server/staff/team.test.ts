@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { ProjectStatus, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 import { projectsNeedingTeam, teamOf } from "./team"
 

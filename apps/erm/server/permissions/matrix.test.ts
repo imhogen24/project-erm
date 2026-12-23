@@ -7,7 +7,7 @@ import { roles } from "@/db/schema"
 import { docsFolder } from "@/lib/docs-folder"
 
 import { permissionMatrix } from "./matrix"
-import { accessRow } from "./permissions"
+import { accessRow } from "@imhogen/engine/permissions"
 
 // The rows of the matrix in PERMISSIONS.md, keyed by tool ID. Its columns are
 // the 19 roles in the order of the role list, and "-" or an empty cell is no

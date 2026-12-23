@@ -6,7 +6,7 @@ import { teamSize } from "@/lib/access-log"
 import { rosterEngineers, TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

@@ -75,7 +75,7 @@ const percentage = "Must be a percentage from 0 to 100"
 
 function cellSchema(cell: Field | Column): z.ZodType {
   // Initials the server set as the row was first saved, sent back with it
-  // so they stay with their row (server/records/logged-by.ts).
+  // so they stay with their row (records/logged-by.ts).
   if ("loggedBy" in cell && cell.loggedBy) {
     return z.string({ error: "Must be text" }).max(4)
   }
@@ -370,7 +370,7 @@ function listSchema(cell: ListColumn) {
 function selectSchema(cell: Extract<Field | Column, { type: "select" }>) {
   // Options read from another tool's table change from project to project,
   // so a save takes any of them; submitting checks the pick against the
-  // project's rows (server/records/options-from.ts).
+  // project's rows (records/options-from.ts).
   if ("optionsFrom" in cell && cell.optionsFrom) {
     return z.string({ error: "Must be text" })
   }
@@ -428,7 +428,7 @@ function tableSchema(table: TableField) {
 
   // A row the person adds after them (`addRows`), such as D4.7's attendee
   // beyond D4.3's roster, has its system columns typed too. The server keeps
-  // them only in such a row (server/records/read-only.ts).
+  // them only in such a row (records/read-only.ts).
   const typedTooInAdded = (column: Column) =>
     table.rowsFrom?.addRows === true &&
     column.systemFilled === true &&

@@ -5,7 +5,7 @@ import {
   criterionStatuses,
   technicalCriteria,
 } from "@/lib/capability"
-import { defineTool, type Column } from "@/server/tools/define-tool"
+import { defineTool, type Column } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Review initiation metadata"
 

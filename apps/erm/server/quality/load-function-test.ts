@@ -3,8 +3,8 @@ import { z } from "zod"
 import type { JsonObject } from "@/db/schema"
 import { FAIL, NOT_APPLICABLE, PASS, YES } from "@/lib/load-function-test"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf } from "@/server/handoff/handoff"
-import type { FieldError } from "@/server/records/validate"
+import { holderOf } from "@imhogen/engine/records/project-reads"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

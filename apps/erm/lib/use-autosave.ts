@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import type { FieldError, FormValues } from "@/lib/tool-definition"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import type { FormValues } from "@imhogen/engine/fields/values"
 
 export type SaveResult =
   | { status: "done"; recordId: string; updatedAt: string }

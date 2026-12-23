@@ -7,7 +7,8 @@ import { ghs } from "@/lib/cost-estimation"
 import { INITIAL_DRAFT, coreVariables } from "@/lib/initial-draft"
 import type { Transaction } from "@imhogen/engine/audit"
 import { draftValues } from "@/server/contract/initial-draft"
-import { clientAndValue, lockedPayload } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

@@ -2,10 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { ProjectStatus, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import {
-  PermissionDeniedError,
-  rolesOn,
-} from "@/server/permissions/permissions"
+import { PermissionDeniedError, rolesOn } from "@imhogen/engine/permissions"
 
 import {
   NotQualifiedError,

@@ -1,6 +1,6 @@
 import { FINAL_BILLING, YES, yesNo } from "@/lib/final-billing"
 import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Billing metadata"
 

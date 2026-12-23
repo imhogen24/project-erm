@@ -14,7 +14,7 @@ import { and, eq, inArray } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import { files, projects, type RecordState } from "@/db/schema"
-import { computedCells } from "@/lib/computed-columns"
+import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { firstWordOf } from "@/lib/emphasis"
 import {
   stageNotes,
@@ -36,10 +36,13 @@ import {
 import { withSignerNames } from "@/server/records/screen"
 import { fillsOf } from "@/server/records/fills"
 import { systemValuesOf } from "@/server/records/system-values"
-import { fieldsOff, withoutFieldsOff } from "@/server/records/only-when"
-import { readsAsClient, toolAsShown } from "@/server/records/shown-fields"
-import { liveColumnOptionsOf } from "@/server/records/options-from"
-import { tools } from "@/server/tools/registry"
+import { fieldsOff, withoutFieldsOff } from "@imhogen/engine/records/only-when"
+import {
+  readsAsClient,
+  toolAsShown,
+} from "@imhogen/engine/records/shown-fields"
+import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
+import { tools } from "@imhogen/engine/tools/registry"
 
 import {
   EMPTY,

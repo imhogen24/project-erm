@@ -1,5 +1,6 @@
 import type { JsonObject } from "@/db/schema"
-import type { FormValues, ToolDefinition } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 // Whether a review with an approver holds the answer that sends earlier
 // work back (`sendsBackTo`), such as D3.8 with the funds not fully

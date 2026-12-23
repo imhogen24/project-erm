@@ -6,7 +6,7 @@ import { people, type JsonObject } from "@/db/schema"
 import { dateKey, nameKey, signOff, signatureKey } from "@/lib/t3-contract"
 import type { Transaction } from "@imhogen/engine/audit"
 import { briefValues } from "@/server/brief/project-brief"
-import { holderOf } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

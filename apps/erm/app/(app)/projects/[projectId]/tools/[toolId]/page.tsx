@@ -39,7 +39,8 @@ import { plural } from "@/lib/plural"
 import { triagePayload } from "@/lib/triage"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
-import type { FormValues, ToolDefinition } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { registeredTools } from "@/lib/tools"
 import {
   ACKNOWLEDGEMENT,
@@ -76,8 +77,8 @@ import {
   PermissionDeniedError,
   can,
   rolesOn,
-} from "@/server/permissions/permissions"
-import { getProjectOverview } from "@/server/projects/projects"
+} from "@imhogen/engine/permissions"
+import { getProjectOverview } from "@imhogen/engine/projects/projects"
 import {
   NEEDS_ASSESSMENT,
   clientTechnicalAnswers,
@@ -91,7 +92,7 @@ import {
 import { SCOPE_OF_WORK, clientMeeting } from "@/server/scope/scope-of-work"
 import { AlignmentMeetingActions } from "@/components/alignment-meeting-actions"
 import { roleList } from "@/lib/role-titles"
-import { writingRoles } from "@/server/permissions/permissions"
+import { writingRoles } from "@imhogen/engine/permissions"
 import {
   missingToConfirm,
   missingToSendTimes,
@@ -262,8 +263,8 @@ import {
   readsAsClient,
   toolAsShown,
   withoutInternalValues,
-} from "@/server/records/shown-fields"
-import { fieldsOff, withoutFieldsOff } from "@/server/records/only-when"
+} from "@imhogen/engine/records/shown-fields"
+import { fieldsOff, withoutFieldsOff } from "@imhogen/engine/records/only-when"
 import { systemFillsOf } from "@/server/records/fills"
 import { previewStates } from "@/server/pdf/previews"
 import { ncrPreviewSources } from "@/server/quality/ncrs"
@@ -281,8 +282,8 @@ import {
   pickedMapsOf,
   liveOptionsOf,
   pickPreviewSources,
-} from "@/server/records/options-from"
-import { recordRowPreviews } from "@/server/records/record-rows"
+} from "@imhogen/engine/records/options-from"
+import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { milestoneValueOptions } from "@/server/payments/billing-trigger"
 import { CycleList } from "@/components/cycle-list"
@@ -313,8 +314,8 @@ import { revisionTicketsStart } from "@/server/review/revision-tickets"
 import {
   asColumnWriter,
   columnsWrittenBy,
-} from "@/server/records/column-writers"
-import { reviewingTurn } from "@/server/records/signatures"
+} from "@imhogen/engine/records/column-writers"
+import { reviewingTurn } from "@imhogen/engine/records/signatures"
 import { haltedFor } from "@/server/permissions/work-halted"
 import { presentationNotesStart } from "@/server/review/presentation-notes"
 import {
@@ -336,7 +337,7 @@ import { RESOURCE_REQUEST } from "@/lib/resource-request"
 import { resourceRequestStart } from "@/server/team/resource-request"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import { assignmentStart } from "@/server/team/team-assignment"
-import { withPeopleOptions } from "@/server/records/people-options"
+import { withPeopleOptions } from "@imhogen/engine/records/people-options"
 import { unblockStart } from "@/server/payments/unblock-notice"
 import {
   clientEmailOf,
@@ -346,7 +347,7 @@ import {
 import { inheritedValues } from "@/server/records/inherited"
 import { systemValuesOf } from "@/server/records/system-values"
 import { listComments, type Comment } from "@/server/comments/comments"
-import { UnknownToolError } from "@/server/records/validate"
+import { UnknownToolError } from "@imhogen/engine/records/validate"
 
 import {
   approveRecordAction,
@@ -1946,7 +1947,7 @@ export default async function Page({
   // A column writer, such as D6.7's LD, changes only their columns of a
   // started draft: their table keeps its rows with every other column read
   // as set, the rest of the sheet is held back, and there is no Submit
-  // (server/records/column-writers.ts).
+  // (@imhogen/engine/records/column-writers).
   const columnWriter =
     view.record &&
     view.state === "draft" &&

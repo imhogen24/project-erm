@@ -7,7 +7,7 @@ import {
   yesNo,
 } from "@/lib/baseline"
 import { EXECUTIVE_REVIEW } from "@/lib/executive-review"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Draft lock metadata"
 

@@ -2,17 +2,20 @@ import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, projects, type JsonObject } from "@/db/schema"
-import { computedCells, daysText } from "@/lib/computed-columns"
+import {
+  computedCells,
+  daysText,
+} from "@imhogen/engine/fields/computed-columns"
 import { ghs } from "@/lib/cost-estimation"
 import { LOCKED_BASELINE, startingPhases } from "@/lib/locked-baseline"
 import { TECHNICAL_NOTES } from "@/lib/technical-notes"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
 import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 import type { SubmitWork } from "@/server/brief/project-brief"
-import { sourcedRows, tableRows } from "@/server/records/sourced-rows"
-import { tools } from "@/server/tools/registry"
+import { sourcedRows, tableRows } from "@imhogen/engine/records/sourced-rows"
+import { tools } from "@imhogen/engine/tools/registry"
 
 type Reader = Pick<Transaction, "select">
 

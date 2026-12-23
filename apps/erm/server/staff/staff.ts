@@ -11,11 +11,9 @@ import {
 } from "@/db/schema"
 import { qualificationsOf } from "@/server/company-roles/company-roles"
 import type { Transport } from "@/server/email/email"
-import {
-  notifyAssigned,
-  sendNotificationEmails,
-} from "@/server/notifications/raise"
-import { assertCompanyRole } from "@/server/permissions/permissions"
+import { notifyAssigned } from "@imhogen/engine/notifications/raise"
+import { sendNotificationEmails } from "@/server/notifications/raise"
+import { assertCompanyRole } from "@imhogen/engine/permissions"
 import { DEV_PROJECT, skipsDevProjects } from "@/server/workflow/dev-unlocked"
 
 import {

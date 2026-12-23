@@ -5,8 +5,8 @@ import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
 import { inspectionPoints } from "@/lib/post-transit-inspection"
 import { shownDay } from "@/lib/shown-day"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
-import type { FieldError } from "@/server/records/validate"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { projectClientOf } from "./dispatch-waybill"
 

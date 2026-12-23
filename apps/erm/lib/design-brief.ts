@@ -1,4 +1,4 @@
-import type { FormValues } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
 
 // P1.1, the design brief, the first tool of Workbook 5, on Tier 1 only,
 // opened once D4.8 locks: the Lead Engineer sets out the problem, the

@@ -5,7 +5,10 @@ import { z } from "zod"
 
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
-import { markAllRead, markRead } from "@/server/notifications/notifications"
+import {
+  markAllRead,
+  markRead,
+} from "@imhogen/engine/notifications/notifications"
 
 // Both only ever touch the signed-in person's own notifications: the person
 // comes from the session, never from the caller. Revalidating sends the fresh

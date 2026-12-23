@@ -35,7 +35,7 @@ import {
 } from "@/lib/calendar-agenda"
 import { widthsOf } from "@/lib/column-widths"
 import { meetingInstant, sheetDate, zoneLabel } from "@/lib/meeting-time"
-import type { FormValues } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
 import {
   useAutosave,
   type SaveInput,

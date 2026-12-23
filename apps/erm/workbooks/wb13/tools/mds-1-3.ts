@@ -5,7 +5,7 @@
   assetTypes,
   yesNo,
 } from "@/lib/visual-content-manifest"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const images = "1.0 Curated image assets"
 

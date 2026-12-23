@@ -4,7 +4,7 @@ import { z } from "zod"
 import { projects, type JsonObject } from "@/db/schema"
 import type { Transaction } from "@imhogen/engine/audit"
 import { clientOf } from "@/server/delivery/dispatch-waybill"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

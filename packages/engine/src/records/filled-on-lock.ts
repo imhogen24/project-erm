@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 
-import { people, type JsonObject } from "@/db/schema"
-import { columnSum, computedCells } from "@/lib/computed-columns"
-import type { Transaction } from "@imhogen/engine/audit"
-import { tools } from "@/server/tools/registry"
+import { people, type JsonObject } from "../db/schema"
+import { columnSum, computedCells } from "../fields/computed-columns"
+import type { Transaction } from "../db"
+import { tools } from "../tools/registry"
 
 import { shownFor } from "./signatures"
 import { blankRowPlaces, rowNameOf, type FieldError } from "./validate"

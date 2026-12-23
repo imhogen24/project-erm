@@ -1,6 +1,6 @@
 import { digitalAssets, technicalBaseline } from "@/lib/drafting-assignment"
 import { engineeringRoles } from "@/lib/resource-request"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const assignment = "1.0 Engineer Assignment (Replaces D4.2 & D4.3)"
 

@@ -1,7 +1,7 @@
 import type { ProjectNav } from "@/lib/project-nav"
-import type { ProjectOverview } from "@/server/projects/projects"
-import { workbooks, type Workbook } from "@/server/tools/define-tool"
-import { toolFoldersOf } from "@/server/workflow/workflow"
+import type { ProjectOverview } from "@imhogen/engine/projects/projects"
+import { workbooks, type Workbook } from "@/server/app-definition"
+import { toolFoldersOf } from "@imhogen/engine/workflow/workflow"
 import { allTools } from "@/workbooks"
 
 // "wb01" is shown as "Workbook 1", with the figure 1 drawn large beside it.

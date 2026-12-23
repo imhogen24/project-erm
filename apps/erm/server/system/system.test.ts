@@ -17,16 +17,16 @@ import {
   giveCompanyRoles,
 } from "@/server/company-roles/company-roles"
 import { InvalidInviteInputError, createInvite } from "@/server/invites/invites"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import {
-  ProjectNotActiveError,
   RecordNotEditableError,
-  ToolNotAvailableError,
-  ValidationError,
   createRecord,
   transitionRecord,
   updateRecord,
 } from "@/server/records/records"
+import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import { registerTestTools } from "@/server/tools/testing"
 
 import { systemActor } from "@imhogen/engine/system"

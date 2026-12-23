@@ -8,7 +8,7 @@ import {
   taskStatuses,
   yesNo,
 } from "@/lib/phase-closure"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Closure metadata"
 
@@ -22,7 +22,7 @@ const whenSigned = "Filled in when the Project Manager signs"
 
 // D6.11, Project Phase Closure Notice, Workbook 6 Tier 1, the last tool of
 // the Client feedback folder. It opens once, after the D6.10 of the round
-// the client accepted (the live round, server/workflow/workflow.ts). The PM
+// the client accepted (the live round, @imhogen/engine/workflow/workflow). The PM
 // (RA, writing through `extraWriters`) marks the closing tasks Done, sets
 // the fabrication start and shop floor budget, answers Yes to the handover
 // and the closure, signs and submits, which locks D6.11, closes Workbook 6

@@ -4,7 +4,7 @@ import { seesDeliveryHub } from "@/server/delivery/delivery-hub"
 import { seesArchiveHub } from "@/server/documentation/archive-hub"
 import { seesQualityHub } from "@/server/quality/hub"
 import { seesSupportHub } from "@/server/support/support-hub"
-import { companyRolesOf } from "@/server/permissions/permissions"
+import { companyRolesOf } from "@imhogen/engine/permissions"
 
 // Only a company-wide IT/Admin gives access, so only they see the invite page.
 export async function isItAdmin(personId: string) {

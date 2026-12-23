@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
-import { validateRecord } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { validateRecord } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 
 import { registerAllTools } from "../../index"
 import { qualityGateQuestions, t3d13a } from "./t3-d1-3a"

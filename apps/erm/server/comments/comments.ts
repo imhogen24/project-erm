@@ -3,12 +3,15 @@ import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 import type { Database } from "@/db"
 import { people, recordComments, toolRecords, type Role } from "@/db/schema"
 import { writeAudit } from "@imhogen/engine/audit"
-import { notifyCommented, notifyReplied } from "@/server/notifications/raise"
+import {
+  notifyCommented,
+  notifyReplied,
+} from "@imhogen/engine/notifications/raise"
 import {
   PermissionDeniedError,
   roleAllows,
   rolesOn,
-} from "@/server/permissions/permissions"
+} from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 
 export class CommentNotFoundError extends Error {}

@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P4.2b, the concept synthesis of the evoked functions, Workbook 5 Tier 1.
 // It opens once P4.2a locks and completes P4.2a's concepts. It starts on one

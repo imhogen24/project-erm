@@ -7,7 +7,7 @@ import {
   pointStatuses,
 } from "@/lib/in-process-qc"
 import { ROUTING_TRAVELER, yesNo } from "@/lib/routing-traveler"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Inspection metadata"
 

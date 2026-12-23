@@ -2,15 +2,12 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { JsonObject, Role, ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import {
-  ValidationError,
-  approveRecord,
-  submitRecord,
-} from "@/server/records/records"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { approveRecord, submitRecord } from "@/server/records/records"
 import { reviewDirectives } from "@/lib/internal-review"
 import { reviewValues } from "@/server/review/internal-review"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 import { d13 } from "./d1-3"

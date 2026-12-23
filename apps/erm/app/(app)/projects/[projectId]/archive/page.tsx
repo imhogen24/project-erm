@@ -21,8 +21,8 @@ import { requireSession } from "@/lib/session"
 import { ensureToolsRegistered, registeredTools } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
 import { archiveOf } from "@/server/pdf/archive"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import { getProjectOverview } from "@/server/projects/projects"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { getProjectOverview } from "@imhogen/engine/projects/projects"
 
 import { projectNav } from "../sidebar"
 

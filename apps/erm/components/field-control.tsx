@@ -26,7 +26,8 @@ import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { shownDay } from "@/lib/shown-day"
 import { firstWordOf } from "@/lib/emphasis"
 import { initialsOf } from "@imhogen/engine/fields/initials"
-import type { Column, Field, FieldValue } from "@/lib/tool-definition"
+import type { Column, Field } from "@imhogen/engine/tools/define-tool"
+import type { FieldValue } from "@imhogen/engine/fields/values"
 import { cn } from "@imhogen/ui/lib/utils"
 
 // What the inputs hold while a person is typing: numbers stay text until the

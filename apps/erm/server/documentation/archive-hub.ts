@@ -8,9 +8,9 @@ import { HANDOVER_NOTICE } from "@/lib/handover-notice"
 import { TECHNICAL_DATA_PACKAGE } from "@/lib/technical-data-package"
 import { VAULT_LOCK } from "@/lib/vault-lock"
 import type { Transaction } from "@imhogen/engine/audit"
-import { accessRow } from "@/server/permissions/permissions"
-import { companyRolesOf } from "@/server/permissions/permissions"
-import { tools } from "@/server/tools/registry"
+import { accessRow } from "@imhogen/engine/permissions"
+import { companyRolesOf } from "@imhogen/engine/permissions"
+import { tools } from "@imhogen/engine/tools/registry"
 import { wb10 } from "@/server/workflow/wb10"
 
 type Reader = Pick<Transaction, "select">

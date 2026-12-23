@@ -9,7 +9,7 @@ import {
 } from "@/db/schema"
 import { BILLING_TRIGGER } from "@/lib/billing-trigger"
 import { companyBank } from "@/lib/company"
-import { computedCells } from "@/lib/computed-columns"
+import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { ghs } from "@/lib/cost-estimation"
 import {
   DRAFT_INVOICE,
@@ -21,10 +21,10 @@ import {
 import { PAYMENT_TERMS, complianceRules } from "@/lib/payment-terms"
 import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
-import { lockedPayload } from "@/server/handoff/handoff"
-import { snOf } from "@/server/records/options-from"
-import type { FieldError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
+import { snOf } from "@imhogen/engine/records/options-from"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 
 type Reader = Pick<Transaction, "select">
 

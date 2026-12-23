@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import type { ProjectOverview } from "@/server/projects/projects"
+import type { ProjectOverview } from "@imhogen/engine/projects/projects"
 
 import { projectNav } from "./sidebar"
 

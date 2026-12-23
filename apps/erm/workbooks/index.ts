@@ -1,6 +1,10 @@
-﻿import type { ToolRegistry } from "@/server/tools/registry"
-import { assertWorkflowMaps } from "@/server/workflow/check"
-import { workflowMaps } from "@/server/workflow/workflow"
+// Each tool is checked against the ERM's app definition as it is defined, so
+// the definition loads first.
+import "@/server/app-definition"
+
+import type { ToolRegistry } from "@imhogen/engine/tools/registry"
+import { assertWorkflowMaps } from "@imhogen/engine/workflow/check"
+import { workflowMaps } from "@/server/workflow/maps"
 
 import { d11 } from "./wb01/tools/d1-1"
 import { d110 } from "./wb01/tools/d1-10"

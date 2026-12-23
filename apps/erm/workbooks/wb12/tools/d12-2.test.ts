@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { competencyTasks } from "@/lib/competency-log"
-import { listNotifications } from "@/server/notifications/notifications"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { raiseRecord, recordListOf } from "@/server/records/many"
 import {
   saveDraft,
@@ -16,9 +16,9 @@ import {
   type ToolRecord,
 } from "@/server/records/records"
 import { systemValuesOf } from "@/server/records/system-values"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
-import { toolStatus } from "@/server/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
+import { toolStatus } from "@imhogen/engine/workflow/workflow"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

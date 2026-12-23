@@ -37,8 +37,8 @@ import {
   PermissionDeniedError,
   assertCan,
   can,
-} from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+} from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotFoundError,

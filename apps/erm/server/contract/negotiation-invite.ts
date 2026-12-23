@@ -19,7 +19,7 @@ import { fillText, placeholdersIn } from "@imhogen/engine/tools/placeholders"
 import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import type { Transport } from "@/server/email/email"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 import { clientAttendees, projectTeam } from "@/server/meetings/calendar-invite"
 import {
   InviteRefusedError,
@@ -27,8 +27,8 @@ import {
   inviteDigest,
   inviteSequence,
 } from "@/server/meetings/invite-email"
-import { assertCan } from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+import { assertCan } from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotFoundError,

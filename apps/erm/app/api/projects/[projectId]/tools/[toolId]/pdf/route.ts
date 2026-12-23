@@ -7,7 +7,7 @@ import { ensureToolsRegistered } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { toolPdf } from "@/server/pdf/previews"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 
 // The project's record of a tool as it is now, as a PDF, for a PDF preview

@@ -3,24 +3,24 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { roles, type JsonObject, type ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { handoffChecklist, handoffDirectives } from "@/lib/handoff"
+import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import {
-  ToolNotAvailableError,
   createRecord,
   lockSentDraft,
   signField,
   transitionRecord,
   updateRecord,
-  type RecordState,
 } from "@/server/records/records"
-import { signatureFields } from "@/server/records/signatures"
-import { tools } from "@/server/tools/registry"
+import { type RecordState } from "@/db/schema"
+import { signatureFields } from "@imhogen/engine/records/signatures"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import {
   availableTools,
   loadWorkflow,
   toolStatus,
-  workflowMaps,
-} from "@/server/workflow/workflow"
+} from "@imhogen/engine/workflow/workflow"
+import { workflowMaps } from "@/server/workflow/maps"
 
 import { commercialCriteria, technicalCriteria } from "@/lib/capability"
 import { capabilityDomains } from "@/lib/feasibility"

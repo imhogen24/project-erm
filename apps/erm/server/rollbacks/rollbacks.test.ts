@@ -2,21 +2,21 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { roles, type Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   ProjectNotActiveError,
   getProjectOverview,
-} from "@/server/projects/projects"
+} from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
-  ToolNotAvailableError,
   createRecord,
   transitionRecord,
   updateRecord,
-  type RecordState,
 } from "@/server/records/records"
-import { getTool, workbookNumber } from "@/server/tools/registry"
+import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
+import { type RecordState } from "@/db/schema"
+import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 

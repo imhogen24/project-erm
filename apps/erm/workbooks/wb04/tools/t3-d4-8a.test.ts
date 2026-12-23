@@ -9,8 +9,8 @@ import {
 import { digitalAssets, technicalBaseline } from "@/lib/drafting-assignment"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { previewSourcesOf } from "@/server/pdf/previews"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   saveDraft,
   sendBackRecord,
@@ -18,16 +18,16 @@ import {
   submitRecord,
   type ToolRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   draftingAssignmentStart,
   draftingAssignmentValues,
 } from "@/server/team/drafting-assignment"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { d41 } from "./d4-1"
 import { d42 } from "./d4-2"

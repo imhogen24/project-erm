@@ -3,14 +3,11 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import {
-  InvalidTransitionError,
-  ValidationError,
-  saveDraft,
-} from "@/server/records/records"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { InvalidTransitionError, saveDraft } from "@/server/records/records"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import { meetingInstant } from "@/lib/meeting-time"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { d15 } from "./d1-5"
 

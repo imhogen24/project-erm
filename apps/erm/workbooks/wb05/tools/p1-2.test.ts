@@ -7,8 +7,8 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   approveRecord,
   saveDraft,
@@ -16,11 +16,11 @@ import {
   submitRecord,
   type ToolRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { p12, lifePhases } from "./p1-2"
 import { p13 } from "./p1-3"

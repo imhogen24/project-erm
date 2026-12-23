@@ -10,7 +10,7 @@ import {
   type JsonObject,
 } from "@/db/schema"
 import type { Transaction } from "@imhogen/engine/audit"
-import { getTool } from "@/server/tools/registry"
+import { getTool } from "@imhogen/engine/tools/registry"
 
 export const INTERNAL_REVIEW = "D1.9"
 

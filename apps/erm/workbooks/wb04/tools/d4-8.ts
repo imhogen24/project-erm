@@ -1,6 +1,6 @@
 import { YES, yesNo } from "@/lib/kickoff-notes"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Baseline Metadata"
 

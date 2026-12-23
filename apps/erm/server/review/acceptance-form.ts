@@ -14,28 +14,27 @@ import { REVISED_TDP, packageVersionFor } from "@/lib/revised-tdp"
 import { SendNotReadyError } from "@/server/acknowledgement/acknowledgement"
 import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 import { clientAttendees } from "@/server/meetings/attendees"
-import {
-  sendNotificationEmails,
-  type PendingEmail,
-} from "@/server/notifications/raise"
+import { sendNotificationEmails } from "@/server/notifications/raise"
+import { type PendingEmail } from "@imhogen/engine/notifications/raise"
 import {
   PermissionDeniedError,
   assertCan,
   rolesOn,
-} from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+} from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  ValidationError,
   askNextSignature,
   lockDraftIn,
   lockRecord,
   setSystemValues,
   type ToolRecord,
 } from "@/server/records/records"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import type { ShownRecord } from "@/server/records/system-values"
 
 type Reader = Pick<Transaction, "select">

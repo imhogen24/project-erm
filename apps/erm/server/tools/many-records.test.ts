@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { defineTool, type ToolInput } from "./define-tool"
+import { defineTool, type ToolInput } from "@imhogen/engine/tools/define-tool"
 
 const from = { tool: "D7.2", field: "categories", column: "category" }
 

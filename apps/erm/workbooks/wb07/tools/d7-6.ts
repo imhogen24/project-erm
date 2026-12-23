@@ -7,7 +7,7 @@ import {
 } from "@/lib/incoming-inspection"
 import { PROCUREMENT_LIST, YES, yesNo } from "@/lib/procurement-list"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Receiving metadata"
 

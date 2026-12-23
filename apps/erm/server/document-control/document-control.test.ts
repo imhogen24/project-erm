@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   approveRecord,
   saveDraft,
@@ -10,7 +10,7 @@ import {
   transitionRecord,
 } from "@/server/records/records"
 import { registerTestTools } from "@/server/tools/testing"
-import { loadWorkflow } from "@/server/workflow/workflow"
+import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
 import { getDocumentControl } from "./document-control"
 

@@ -9,9 +9,9 @@ import {
 import { drawingOf } from "@/lib/diagrams"
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
-import { can } from "@/server/permissions/permissions"
+import { can } from "@imhogen/engine/permissions"
 import {
   approveRecord,
   getRecord,
@@ -19,12 +19,15 @@ import {
   sendBackRecord,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { defineTool, type DiagramField } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import {
+  defineTool,
+  type DiagramField,
+} from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { p22 } from "./p2-2"
 import { p3a1, operandTypes, operatorGroups } from "./p3a-1"

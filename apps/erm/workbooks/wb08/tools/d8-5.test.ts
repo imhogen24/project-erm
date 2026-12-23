@@ -10,8 +10,8 @@ import {
 import { startingPoints } from "@/lib/in-process-qc"
 import { batchResult } from "@/server/fabrication/batch-qc"
 import { inProcessQcValues } from "@/server/fabrication/in-process-qc"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@/server/records/many"
 import {
   getRecord,
@@ -20,9 +20,9 @@ import {
   submitRecord,
   type ToolRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
-import { availableTools } from "@/server/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

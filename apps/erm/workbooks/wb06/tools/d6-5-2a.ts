@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // D6.5.2a, Standard Component Data, Workbook 6 Tier 1, in the Drafting
 // folder. It opens once D6.5.1 locks. The Lead Engineer lists the bought-in

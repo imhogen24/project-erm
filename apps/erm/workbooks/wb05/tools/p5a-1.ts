@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P5a.1, Constructional Requirements, Workbook 5 Tier 1. It opens once
 // P4.5b locks. The Lead Engineer lists the requirements the physical

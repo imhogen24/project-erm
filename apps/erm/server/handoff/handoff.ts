@@ -5,11 +5,7 @@ import { intakeSubmissions, projects, type JsonObject } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { handoffChecklist, handoffDirectives } from "@/lib/handoff"
 import type { Transaction } from "@imhogen/engine/audit"
-
-import { holderOf, lockedPayload } from "@/server/records/project-reads"
-
-// The project reads the engine shares, kept here for the ERM's callers.
-export { holderOf, lockedPayload }
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

@@ -4,7 +4,7 @@ import {
   YES,
   yesNo,
 } from "@/lib/delivery-transmittal"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const dispatch = "1.0 Dispatch metadata"
 

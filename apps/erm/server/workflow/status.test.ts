@@ -4,7 +4,12 @@ import type { ProjectStatus } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { registerTestTools } from "@/server/tools/testing"
 
-import { loadWorkflow, toolGates, toolStatus, workflowMaps } from "./workflow"
+import {
+  loadWorkflow,
+  toolGates,
+  toolStatus,
+} from "@imhogen/engine/workflow/workflow"
+import { workflowMaps } from "@/server/workflow/maps"
 
 const database = createTestDatabase()
 

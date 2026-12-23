@@ -1,6 +1,6 @@
 import { BASELINE } from "@/lib/baseline"
 import { YES, yesNo } from "@/lib/negotiation-invite"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const scheduling = "1.0 Meeting scheduling metadata"
 

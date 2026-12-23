@@ -17,8 +17,8 @@ import {
 } from "@/lib/support-tracker"
 import { TRAINING_SYLLABUS } from "@/lib/training-syllabus"
 import type { Transaction } from "@imhogen/engine/audit"
-import { accessRow } from "@/server/permissions/permissions"
-import { companyRolesOf } from "@/server/permissions/permissions"
+import { accessRow } from "@imhogen/engine/permissions"
+import { companyRolesOf } from "@imhogen/engine/permissions"
 
 type Reader = Pick<Transaction, "select">
 

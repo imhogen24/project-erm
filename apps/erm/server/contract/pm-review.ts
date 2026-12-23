@@ -11,7 +11,7 @@ import {
 import { PROJECT_BRIEF } from "@/lib/project-brief"
 import type { Transaction } from "@imhogen/engine/audit"
 import { draftValues } from "@/server/contract/initial-draft"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 import { shownTool } from "@/server/pdf/preview-source"
 
 type Reader = Pick<Transaction, "select">

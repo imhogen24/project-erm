@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
-import { defineTool } from "./define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 import {
   brokenInheritedLinks,
   UnknownWorkbookError,
@@ -8,7 +8,7 @@ import {
   createToolRegistry,
   workbookNumber,
   type ToolRegistry,
-} from "./registry"
+} from "@imhogen/engine/tools/registry"
 
 function tool(id: string, workbook = "wb01") {
   return defineTool({

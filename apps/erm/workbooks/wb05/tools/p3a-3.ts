@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The technical process diagram, the third concept tool of Workbook 5, on
 // Tier 1 only, opened once P3a.2 locks. The LE draws the technical process

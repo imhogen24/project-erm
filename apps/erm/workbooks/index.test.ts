@@ -4,10 +4,10 @@ import {
   brokenInheritedLinks,
   brokenReplacements,
   createToolRegistry,
-} from "@/server/tools/registry"
+} from "@imhogen/engine/tools/registry"
 import { brokenPreviewSources } from "@/server/pdf/previews"
-import { brokenWorkflowRules } from "@/server/workflow/check"
-import { workflowMaps } from "@/server/workflow/workflow"
+import { brokenWorkflowRules } from "@imhogen/engine/workflow/check"
+import { workflowMaps } from "@/server/workflow/maps"
 
 import { allTools, registerAllTools } from "./index"
 

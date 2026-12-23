@@ -1,6 +1,9 @@
 import { YES, yesNo } from "@/lib/kickoff-notes"
 import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
-import { defineTool, type PeopleSource } from "@/server/tools/define-tool"
+import {
+  defineTool,
+  type PeopleSource,
+} from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Meeting Execution Metadata"
 

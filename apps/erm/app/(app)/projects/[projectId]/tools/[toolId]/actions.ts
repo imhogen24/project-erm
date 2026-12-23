@@ -51,21 +51,18 @@ import {
   proposeMeetingTime,
   sendMeetingTimes,
 } from "@/server/meetings/meeting-proposal"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   InviteNotSentError,
   sendAlignmentInvite,
 } from "@/server/scope/scope-of-work"
 import {
   InvalidTransitionError,
-  ProjectNotActiveError,
   RecordNotEditableError,
   RecordNotFoundError,
   SelfApprovalError,
   SendBackReasonError,
   StaleRecordError,
-  ToolNotAvailableError,
-  ValidationError,
   approveRecord,
   checkSignature,
   saveDraft,
@@ -76,9 +73,12 @@ import {
   withdrawRecord,
   type ToolRecord,
 } from "@/server/records/records"
+import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
+import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import { onSiteInput } from "@/lib/on-site-signature"
 import { raiseRecord } from "@/server/records/many"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 const saveInput = z.object({
   projectId: z.uuid(),

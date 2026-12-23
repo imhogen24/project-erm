@@ -5,8 +5,8 @@ import { tools } from "../tools/registry"
 
 import { shownFor } from "./signatures"
 
-// Kept apart from server/records/repeat, which reopens through
-// server/records/send-back, so send-back can start a next entry too.
+// Kept apart from records/repeat.ts, which reopens through
+// records/send-back.ts, so send-back can start a next entry too.
 
 const rows = z.array(z.record(z.string(), z.unknown())).catch([])
 

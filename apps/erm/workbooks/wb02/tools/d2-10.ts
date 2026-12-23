@@ -12,7 +12,7 @@ import {
   finalTasks,
 } from "@/lib/final-contract"
 import { NEGOTIATION_NOTES } from "@/lib/negotiation-notes"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Final edit metadata"
 

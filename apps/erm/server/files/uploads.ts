@@ -8,7 +8,7 @@ import {
   fileReference,
 } from "@imhogen/engine/fields/file-reference"
 import type { Transaction } from "@imhogen/engine/audit"
-import { ValidationError } from "@/server/records/validate"
+import { ValidationError } from "@imhogen/engine/records/validate"
 
 export type Upload = {
   key: string

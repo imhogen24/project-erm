@@ -1,5 +1,5 @@
 import type { JsonObject } from "@/db/schema"
-import type { ToolDefinition } from "@/lib/tool-definition"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 // What each field shown from another field's answer says for these values,
 // such as D2.3's Next Step Directive for its status. Empty text while the

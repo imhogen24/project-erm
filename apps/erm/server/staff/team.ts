@@ -8,7 +8,7 @@ import {
   type Role,
   type ServiceTrack,
 } from "@/db/schema"
-import { assertCompanyRole } from "@/server/permissions/permissions"
+import { assertCompanyRole } from "@imhogen/engine/permissions"
 
 import { countedStatuses } from "./limits"
 

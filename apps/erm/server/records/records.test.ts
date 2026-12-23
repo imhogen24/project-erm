@@ -2,25 +2,27 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { ProjectStatus, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import { setProjectStatus } from "@/server/projects/projects"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { setProjectStatus } from "@imhogen/engine/projects/projects"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 import {
   InvalidTransitionError,
-  ProjectNotActiveError,
   RecordNotEditableError,
   createRecord,
   getRecord,
   transitionRecord,
   updateRecord,
-  type JsonObject,
-  type RecordState,
   type ToolRecord,
 } from "./records"
-import { UnknownToolError, ValidationError } from "./validate"
+import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
+import { type JsonObject, type RecordState } from "@/db/schema"
+import {
+  UnknownToolError,
+  ValidationError,
+} from "@imhogen/engine/records/validate"
 
 const database = createTestDatabase()
 

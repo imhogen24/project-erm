@@ -9,12 +9,12 @@ import {
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { pickPreviewKey } from "@imhogen/engine/fields/multi-pick"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   liveColumnOptionsOf,
   pickPreviewSources,
-} from "@/server/records/options-from"
+} from "@imhogen/engine/records/options-from"
 import {
   approveRecord,
   saveDraft,
@@ -22,11 +22,11 @@ import {
   sentBackReason,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { p13 } from "./p1-3"
 import { p14 } from "./p1-4"

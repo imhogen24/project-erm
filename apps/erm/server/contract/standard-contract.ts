@@ -3,7 +3,8 @@ import { ghs } from "@/lib/cost-estimation"
 import type { Fills } from "@imhogen/engine/tools/placeholders"
 import { contractDefaults } from "@/lib/standard-contract"
 import type { Transaction } from "@imhogen/engine/audit"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

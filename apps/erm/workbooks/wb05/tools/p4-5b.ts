@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P4.5b, Final Organ Structure & Variants, Workbook 5 Tier 1, the last P4
 // tool. It opens once P4.5a locks. One block per synthesis of the locked

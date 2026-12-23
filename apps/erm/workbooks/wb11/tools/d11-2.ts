@@ -8,7 +8,7 @@ import {
   yesNo,
 } from "@/lib/post-transit-inspection"
 import { DISPATCH_WAYBILL } from "@/lib/dispatch-waybill"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Arrival metadata"
 

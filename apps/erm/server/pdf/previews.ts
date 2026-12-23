@@ -27,17 +27,20 @@ import {
   can,
   roleAllows,
   rolesOn,
-} from "@/server/permissions/permissions"
+} from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 import { currentRecordId, cycleRecordId } from "@/server/records/screen"
-import { addressedByCycle, repeatsPerCycle } from "@/server/workflow/workflow"
+import {
+  addressedByCycle,
+  repeatsPerCycle,
+} from "@imhogen/engine/workflow/workflow"
 import {
   cellPreviewSource,
   storedPdfName,
   type PreviewSource,
   type ToolDefinition,
-} from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+} from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 
 import { shownSource, shownTool, sourceName } from "./preview-source"
 import { recordPdf, type RecordPdf } from "./record-pdf"

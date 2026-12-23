@@ -11,7 +11,7 @@ import {
   NotAClientError,
   startClientProject,
 } from "@/server/intake/client-requests"
-import { ValidationError } from "@/server/records/records"
+import { ValidationError } from "@imhogen/engine/records/validate"
 
 const input = z.object({
   track: z.enum(["Tier_1", "Tier_3"]),

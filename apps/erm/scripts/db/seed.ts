@@ -1,3 +1,7 @@
+// The ERM's app definition and record hooks, as the server loads them.
+import "@/server/app-definition"
+import "@/server/records/hooks"
+
 import { seed } from "./seed-users"
 
 const url = process.env.DATABASE_URL

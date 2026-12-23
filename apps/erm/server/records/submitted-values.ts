@@ -32,7 +32,7 @@ import { inventoryLedgerOnSubmit } from "@/server/procurement/inventory-ledger"
 import { vendorSelectionOnSubmit } from "@/server/procurement/vendor-selection"
 import { phaseClosureOnSubmit } from "@/server/review/phase-closure"
 
-import type { FieldError } from "./validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { routingTravelerOnSubmit } from "@/server/fabrication/batch-qc"
 import { COMPLETION_NOTICE } from "@/lib/completion-notice"

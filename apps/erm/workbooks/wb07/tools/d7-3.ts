@@ -1,7 +1,7 @@
 import { BILL_OF_MATERIALS } from "@/lib/bill-of-materials"
 import { PROCUREMENT_LIST, yesNo } from "@/lib/procurement-list"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 RFQ metadata"
 

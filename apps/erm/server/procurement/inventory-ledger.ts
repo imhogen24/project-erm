@@ -13,8 +13,8 @@ import {
 import { PROCUREMENT_LIST } from "@/lib/procurement-list"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
-import { recordRows } from "@/server/records/record-rows"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
+import { recordRows } from "@imhogen/engine/records/record-rows"
 import type { ShownRecord } from "@/server/records/system-values"
 
 type Reader = Pick<Transaction, "select">

@@ -5,7 +5,7 @@ import {
   defaultMandatoryLink,
   isImhogenLink,
 } from "@/lib/asset-marketing-brief"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 const text = z.string().optional().catch("")
 

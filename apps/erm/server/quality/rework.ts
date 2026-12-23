@@ -4,7 +4,7 @@ import { z } from "zod"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import { NCR, fixes } from "@/lib/ncr"
 import type { Transaction } from "@imhogen/engine/audit"
-import type { PreviewSource } from "@/server/tools/define-tool"
+import type { PreviewSource } from "@imhogen/engine/tools/define-tool"
 
 import { signedAs } from "./ncrs"
 

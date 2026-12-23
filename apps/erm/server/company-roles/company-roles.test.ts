@@ -7,7 +7,7 @@ import {
   can,
   companyRolesOf,
   rolesOn,
-} from "@/server/permissions/permissions"
+} from "@imhogen/engine/permissions"
 
 import {
   InvalidCompanyRoleError,

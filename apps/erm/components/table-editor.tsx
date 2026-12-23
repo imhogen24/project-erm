@@ -43,7 +43,11 @@ import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
 import { drawingOfSignature } from "@/lib/on-site-signature"
 import { shownDay } from "@/lib/shown-day"
-import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
+import {
+  amountOf,
+  countsDays,
+  daysText,
+} from "@imhogen/engine/fields/computed-columns"
 import {
   rowOptionsAt,
   rowPickOptions,
@@ -66,12 +70,9 @@ import {
 } from "@imhogen/engine/tools/placeholders"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { startedValue } from "@/lib/starts-from"
-import type {
-  Column,
-  FieldError as ToolFieldError,
-  TableField,
-  TableRow,
-} from "@/lib/tool-definition"
+import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
+import type { FieldError as ToolFieldError } from "@imhogen/engine/records/validate"
+import type { TableRow } from "@imhogen/engine/fields/values"
 
 type Props = {
   field: TableField

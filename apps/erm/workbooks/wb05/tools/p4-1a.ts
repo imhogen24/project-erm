@@ -1,5 +1,5 @@
-import { defineTool } from "@/server/tools/define-tool"
-import type { Field } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import type { Field } from "@imhogen/engine/tools/define-tool"
 
 // The morphological matrix tables share the same shape: one kept row per
 // source item (in source order), its name shown with the first word in bold,

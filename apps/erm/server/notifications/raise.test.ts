@@ -17,9 +17,9 @@ import {
 } from "@/server/records/records"
 import { assignStaff } from "@/server/staff/staff"
 import { registerTestD11, registerTestTools } from "@/server/tools/testing"
-import { loadWorkflow } from "@/server/workflow/workflow"
+import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
-import { listNotifications } from "./notifications"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
 
 const database = createTestDatabase()
 

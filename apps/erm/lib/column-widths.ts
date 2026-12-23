@@ -1,4 +1,4 @@
-import type { Column } from "@/lib/tool-definition"
+import type { Column } from "@imhogen/engine/tools/define-tool"
 
 // How wide a table's columns are when there is room: each column takes what
 // its content needs. A serial number is narrow, a short answer takes less

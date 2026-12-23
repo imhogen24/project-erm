@@ -1,8 +1,8 @@
 import { z } from "zod"
 
-import type { JsonObject, JsonValue } from "@/db/schema"
-import { ghs } from "@/lib/cost-estimation"
-import type { Column, Field } from "@/lib/tool-definition"
+import type { JsonObject, JsonValue } from "../db/schema"
+import type { Column, Field } from "../tools/define-tool"
+import { moneyText } from "./money"
 
 // An amount as a number, whether stored as one or shown as text, such as
 // "GHS 94,400.00". Undefined for anything else.
@@ -323,6 +323,7 @@ type Rule =
       kind: "amount"
       times: string
       by: string
+      currency?: string
       share: boolean
       inRow: boolean
     }
@@ -482,7 +483,8 @@ export function computedCells(
         if (as === "stored") {
           next[column.key] = due ?? null
         } else {
-          next[column.key] = due === undefined ? "" : ghs(due)
+          next[column.key] =
+            due === undefined ? "" : moneyText(due, column.currency)
         }
       }
 

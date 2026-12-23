@@ -7,24 +7,24 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { computedCells } from "@/lib/computed-columns"
+import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { cellFollowerOf, followRows, rowFollowersOf } from "@/lib/follow-dates"
 import { rowPickOptions, withoutRow } from "@imhogen/engine/fields/row-options"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   approveRecord,
   saveDraft,
   sendBackRecord,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { p16 } from "./p1-6"
 import { p21 } from "./p2-1"

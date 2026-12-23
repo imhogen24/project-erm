@@ -1,6 +1,6 @@
 import { ACCEPTANCE_FORM } from "@/lib/acceptance-form"
 import { BILL_OF_MATERIALS, YES, units, yesNo } from "@/lib/bill-of-materials"
-import { defineTool, type ToolInput } from "@/server/tools/define-tool"
+import { defineTool, type ToolInput } from "@imhogen/engine/tools/define-tool"
 
 type Field = ToolInput["fields"][number]
 

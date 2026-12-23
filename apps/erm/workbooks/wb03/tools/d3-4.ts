@@ -1,5 +1,5 @@
 import { INVOICE_SEQUENCE, yesNo } from "@/lib/draft-invoice"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Invoice Metadata"
 
@@ -129,7 +129,7 @@ export const d34 = defineTool({
           label: "Total Amount (GHS)",
           type: "currency",
           systemFilled: true,
-          computed: { times: "quantity", by: "unitPrice" },
+          computed: { times: "quantity", by: "unitPrice", currency: "GHS" },
         },
       ],
     },

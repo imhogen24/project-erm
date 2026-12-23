@@ -2,9 +2,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { signatureFields } from "@/server/records/signatures"
+import { signatureFields } from "@imhogen/engine/records/signatures"
 import { systemValuesOf } from "@/server/records/system-values"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P5b.2, Part Definitive Specification, Workbook 5 Tier 1. It opens once
 // P5b.1 locks. The Assigned Engineer writes a definitive specification for

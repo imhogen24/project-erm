@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/session"
 import { env } from "@/env"
 import { getDatabase } from "@/server/database"
 import { InvalidInviteInputError, createInvite } from "@/server/invites/invites"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 const input = z.object({
   email: z.string(),

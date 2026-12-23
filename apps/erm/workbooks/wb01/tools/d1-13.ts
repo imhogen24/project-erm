@@ -1,6 +1,6 @@
 import { meetingPlatforms } from "@/lib/meeting-proposal"
 import { meetingZones } from "@/lib/meeting-time"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const overview = "1.0 SOW metadata & overview"
 

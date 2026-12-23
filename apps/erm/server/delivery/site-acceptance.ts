@@ -5,9 +5,9 @@ import { POST_TRANSIT_INSPECTION } from "@/lib/post-transit-inspection"
 import { SITE_ACCEPTANCE, walkthroughFeatures } from "@/lib/site-acceptance"
 import { shownDay } from "@/lib/shown-day"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
 import { ownRows } from "@/server/records/review"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { clientOf, projectClientOf } from "./dispatch-waybill"
 

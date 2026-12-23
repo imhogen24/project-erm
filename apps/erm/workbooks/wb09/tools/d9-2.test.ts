@@ -9,8 +9,8 @@ import {
 } from "@/db/testing"
 import { prepChecks } from "@/lib/qa-checklist"
 import { surfaceChecks } from "@/lib/visual-inspection"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import { latestRun } from "@/server/quality/runs"
 import { recordListOf } from "@/server/records/many"
 import {
@@ -21,8 +21,8 @@ import {
   startNextRun,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

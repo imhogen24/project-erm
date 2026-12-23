@@ -1,7 +1,7 @@
 import { PROCUREMENT_LIST, YES, yesNo } from "@/lib/procurement-list"
 import { REQUEST_FOR_QUOTATION } from "@/lib/request-for-quotation"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Analysis metadata"
 

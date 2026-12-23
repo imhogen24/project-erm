@@ -1,3 +1,4 @@
+import { moneyText } from "@imhogen/engine/fields/money"
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
@@ -50,13 +51,8 @@ function sum(values: number[]) {
   return cents(values.reduce((total, value) => total + value, 0))
 }
 
-const money = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-})
-
 export function ghs(value: number) {
-  return `GHS ${money.format(value)}`
+  return moneyText(value, "GHS")
 }
 
 export type CostSummary = {

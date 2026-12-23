@@ -1,3 +1,7 @@
+// The ERM's app definition and record hooks, as the server loads them.
+import "@/server/app-definition"
+import "@/server/records/hooks"
+
 import { createDatabase } from "@/db"
 import {
   AdminExistsError,

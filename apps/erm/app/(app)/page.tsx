@@ -19,9 +19,9 @@ import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
 import { isClientAccount } from "@/server/intake/client-requests"
-import { listProjectsFor } from "@/server/projects/projects"
-import { projectsWaitingFor } from "@/server/projects/waiting-for-me"
-import { signaturesWaitingFor } from "@/server/records/waiting-signatures"
+import { listProjectsFor } from "@imhogen/engine/projects/projects"
+import { projectsWaitingFor } from "@imhogen/engine/projects/waiting-for-me"
+import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"
 
 // Every box is a whole number of grid squares: the title is 2 squares tall and
 // each project is 4 wide and 2 tall, sharing its lines with its neighbours.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { FormValues, TableField } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
+import type { TableField } from "@imhogen/engine/tools/define-tool"
 import { d43 } from "@/workbooks/wb04/tools/d4-3"
 
 import {

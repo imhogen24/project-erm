@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import type { JsonObject } from "@/db/schema"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 
-import { ValidationError, assertValid, validateRecord } from "./validate"
+import {
+  ValidationError,
+  assertValid,
+  validateRecord,
+} from "@imhogen/engine/records/validate"
 
 const OPERANDS = ["Material", "Energy", "Information", "Living thing"]
 

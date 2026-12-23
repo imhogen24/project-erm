@@ -1,4 +1,8 @@
-import { getTool, listTools, registerTool } from "@/server/tools/registry"
+import {
+  getTool,
+  listTools,
+  registerTool,
+} from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
 
 // Puts every workbook tool into the registry that record writes are checked

@@ -1,5 +1,5 @@
 import { markupLayers } from "@/lib/cost-estimation"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const labor = "1.0 Base technical labor cost (from pricing calculator)"
 

@@ -15,20 +15,20 @@ import {
 import {
   notifyChangeDecided,
   notifyChangeWaiting,
-} from "@/server/notifications/raise"
+} from "@imhogen/engine/notifications/raise"
 import {
   PermissionDeniedError,
   assertHoldsRole,
   mayRequestChange,
   rolesOn,
-} from "@/server/permissions/permissions"
+} from "@imhogen/engine/permissions"
 import {
   getRecord,
   lockRecord,
   type ToolRecord,
 } from "@/server/records/records"
-import { UnknownToolError } from "@/server/records/validate"
-import { getTool, workbookNumber } from "@/server/tools/registry"
+import { UnknownToolError } from "@imhogen/engine/records/validate"
+import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"
 
 export type { ChangeRequestStatus }
 

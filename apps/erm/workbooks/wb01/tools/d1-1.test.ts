@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { validateRecord } from "@/server/records/validate"
-import { createToolRegistry, tools } from "@/server/tools/registry"
-import { brokenWorkflowRules } from "@/server/workflow/check"
-import { workflowMaps } from "@/server/workflow/workflow"
+import { validateRecord } from "@imhogen/engine/records/validate"
+import { createToolRegistry, tools } from "@imhogen/engine/tools/registry"
+import { brokenWorkflowRules } from "@imhogen/engine/workflow/check"
+import { workflowMaps } from "@/server/workflow/maps"
 
 import { registerAllTools } from "../../index"
 import { d11 } from "./d1-1"

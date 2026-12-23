@@ -4,10 +4,10 @@ import type { Database } from "@/db"
 import { toolRecords } from "@/db/schema"
 import { OVERDUE_ACCOUNTS, YES } from "@/lib/overdue-account"
 import { isCyclePaid } from "@/server/payments/reconciled-submit"
-import { workbooks, type Workbook } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { workbooks, type Workbook } from "@/server/app-definition"
+import { tools } from "@imhogen/engine/tools/registry"
 
-// Kept to light imports: server/permissions/permissions and the record
+// Kept to light imports: the engine's permissions and the record
 // screens read it on every write check of a later workbook's tool.
 
 type Reader = Pick<Database, "select">

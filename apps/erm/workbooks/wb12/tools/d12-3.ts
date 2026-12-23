@@ -7,7 +7,7 @@ import {
   ticketStatuses,
   yesNo,
 } from "@/lib/support-tracker"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Support window metadata"
 

@@ -6,7 +6,7 @@ import { BASELINE } from "@/lib/baseline"
 import type { Transaction } from "@imhogen/engine/audit"
 import { advanceDueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

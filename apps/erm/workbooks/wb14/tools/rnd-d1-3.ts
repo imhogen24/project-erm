@@ -6,7 +6,7 @@ import {
   fileFormats,
   renderFiles,
 } from "@/server/rendering/asset-manifest"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const prefix = "1.0 Global file reference prefix"
 

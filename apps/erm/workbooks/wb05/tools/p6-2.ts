@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P6.2, Assembly Hierarchy Tree, Workbook 5 Tier 1. It opens once P6.1
 // locks. The Assigned Engineer lays out the product assembly tree one branch

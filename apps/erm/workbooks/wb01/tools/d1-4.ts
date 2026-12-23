@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The options the workflow reads, so they must not change. Sent is set when
 // the email goes out; the delivery tracking moves it on (RDP-151).

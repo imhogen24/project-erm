@@ -10,10 +10,10 @@ import {
   quotesShort,
 } from "@/lib/vendor-selection"
 import type { Transaction } from "@imhogen/engine/audit"
-import { recordRows } from "@/server/records/record-rows"
-import { sourcedRows, tableRows } from "@/server/records/sourced-rows"
+import { recordRows } from "@imhogen/engine/records/record-rows"
+import { sourcedRows, tableRows } from "@imhogen/engine/records/sourced-rows"
 import type { ShownRecord } from "@/server/records/system-values"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

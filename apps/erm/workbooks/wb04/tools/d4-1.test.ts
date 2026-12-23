@@ -8,8 +8,8 @@ import {
 } from "@/db/testing"
 import { resourceCategories } from "@/lib/technical-notes"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   getRecord,
   saveDraft,
@@ -18,15 +18,15 @@ import {
   submitRecord,
   updateRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   technicalNotesStart,
   technicalNotesValues,
 } from "@/server/team/technical-notes"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { d41 } from "./d4-1"
 

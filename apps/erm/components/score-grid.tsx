@@ -44,7 +44,7 @@ import {
   type ScoreGridGroup,
   type ScoreGridValue,
 } from "@imhogen/engine/fields/score-grid"
-import type { ScoreGridField } from "@/lib/tool-definition"
+import type { ScoreGridField } from "@imhogen/engine/tools/define-tool"
 import { cn } from "@imhogen/ui/lib/utils"
 
 type Props = {

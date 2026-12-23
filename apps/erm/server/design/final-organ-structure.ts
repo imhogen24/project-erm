@@ -1,7 +1,7 @@
 import type { JsonObject } from "@/db/schema"
 import type { Transaction } from "@imhogen/engine/audit"
-import { lockedPayload } from "@/server/handoff/handoff"
-import { tools } from "@/server/tools/registry"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
+import { tools } from "@imhogen/engine/tools/registry"
 import { groupTitle, scoreGridOf } from "@imhogen/engine/fields/score-grid"
 
 type Reader = Pick<Transaction, "select">

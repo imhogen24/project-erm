@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The evoked function structure, the second tool of the P3b folder of
 // Workbook 5, on Tier 1 only, opened once P3b.1 locks. An evoked function

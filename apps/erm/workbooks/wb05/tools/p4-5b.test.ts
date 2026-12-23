@@ -7,8 +7,11 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { drawingValue, emptyDrawing } from "@/lib/drawing-value"
-import { fileReference } from "@/lib/file-reference"
+import {
+  drawingValue,
+  emptyDrawing,
+} from "@imhogen/engine/fields/drawing-value"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { finalOrganStructureStart } from "@/server/design/final-organ-structure"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { fileLinkFor } from "@/server/files/files"

@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
-import { describedOption } from "@/lib/multi-pick"
+import { describedOption } from "@imhogen/engine/fields/multi-pick"
 import type { Transaction } from "@imhogen/engine/audit"
 import { lockedPayload } from "@/server/handoff/handoff"
 

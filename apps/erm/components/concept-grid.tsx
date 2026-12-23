@@ -17,11 +17,11 @@ import {
   emptyConcept,
   isUneditedCopy,
   type ConceptGridValue,
-} from "@/lib/concept-grid"
-import type { DrawingValue } from "@/lib/drawing-value"
+} from "@imhogen/engine/fields/concept-grid"
+import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
 import type { ConceptGridField } from "@/lib/tool-definition"
-import type { ConceptGridOption } from "@/lib/concept-grid"
+import type { ConceptGridOption } from "@imhogen/engine/fields/concept-grid"
 
 type Props = {
   field: ConceptGridField

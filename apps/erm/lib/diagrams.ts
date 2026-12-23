@@ -1,8 +1,8 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
-import { serialOf } from "@/lib/fixed-rows"
-import { picksOf } from "@/lib/multi-pick"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
+import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { DiagramField, Field, FormValues } from "@/lib/tool-definition"
 
 // What a transformation diagram shows, such as P3a.1's: the process in the

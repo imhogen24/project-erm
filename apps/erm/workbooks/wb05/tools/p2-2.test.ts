@@ -8,9 +8,9 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { computedCells } from "@/lib/computed-columns"
-import { serialOf } from "@/lib/fixed-rows"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { cellFollowerOf, followRows, rowFollowersOf } from "@/lib/follow-dates"
-import { rowPickOptions, withoutRow } from "@/lib/row-options"
+import { rowPickOptions, withoutRow } from "@imhogen/engine/fields/row-options"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"
 import { can } from "@/server/permissions/permissions"

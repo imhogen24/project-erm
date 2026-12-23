@@ -28,7 +28,7 @@ const unit = { min: 0, max: 1, decimals: 2 }
 // P4.2b locks. The AE scores Knowledge and Confidence for each criterion
 // and synthesis; the syntheses start as the locked P4.2a's concepts and the
 // AE may add more. The app works out each Believe value, each synthesis's
-// total and what it means (lib/score-grid.ts). The AE marks exactly one
+// total and what it means (packages/engine/src/fields/score-grid.ts). The AE marks exactly one
 // synthesis Selected, with remarks for each, names who is responsible for
 // each control checkpoint, and submits. The HE approves it, which locks
 // it, or sends it back.

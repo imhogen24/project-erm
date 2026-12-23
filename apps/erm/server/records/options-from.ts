@@ -1,21 +1,21 @@
 import { and, desc, eq, ne, sql } from "drizzle-orm"
 import { z } from "zod"
 
-import { drawingValue } from "@/lib/drawing-value"
+import { drawingValue } from "@imhogen/engine/fields/drawing-value"
 import { toolRecords, type JsonObject } from "@/db/schema"
 import type { Transaction } from "@imhogen/engine/audit"
 import type {
   ConceptGridOption,
   ConceptGridRowOptions,
-} from "@/lib/concept-grid"
-import { serialOf } from "@/lib/fixed-rows"
-import { groupTitle, scoreGridOf } from "@/lib/score-grid"
+} from "@imhogen/engine/fields/concept-grid"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
+import { groupTitle, scoreGridOf } from "@imhogen/engine/fields/score-grid"
 import {
   describedOption,
   idOfOption,
   picksOf,
   pickPreviewKey,
-} from "@/lib/multi-pick"
+} from "@imhogen/engine/fields/multi-pick"
 import { lockedPayload } from "@/server/handoff/handoff"
 import type {
   DescribedSource,

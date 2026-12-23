@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject, JsonValue } from "@/db/schema"
-import { serialOf } from "@/lib/fixed-rows"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { ORDER_NUMBERING, owedLines, passedOn } from "@/lib/incoming-inspection"
 
 // D7.7, Updated Inventory Ledger & Handover: the last tool of Workbook 7.

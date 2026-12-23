@@ -1,7 +1,10 @@
 import type { Database } from "@/db"
 import { storages, type Storages } from "@imhogen/engine/files/storage"
 import { ARCHIVE, vaultDocuments } from "@/lib/archive"
-import { previewCellKey, type PreviewState } from "@/lib/pdf-preview"
+import {
+  previewCellKey,
+  type PreviewState,
+} from "@imhogen/engine/fields/pdf-preview"
 import { fillText } from "@imhogen/engine/tools/placeholders"
 import { PermissionDeniedError, can } from "@/server/permissions/permissions"
 import { systemFillsOf } from "@/server/records/fills"

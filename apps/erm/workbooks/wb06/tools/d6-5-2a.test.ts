@@ -6,8 +6,8 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { serialOf } from "@/lib/fixed-rows"
-import { fileReference } from "@/lib/file-reference"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { sectionsOf, uploadIdsOf } from "@/server/pdf/record-document"
 import { can } from "@/server/permissions/permissions"
 import { saveDraft, submitRecord } from "@/server/records/records"

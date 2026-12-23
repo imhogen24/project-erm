@@ -6,8 +6,11 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { emptyDrawing, sceneHasContent } from "@/lib/drawing-value"
-import { fileReference } from "@/lib/file-reference"
+import {
+  emptyDrawing,
+  sceneHasContent,
+} from "@imhogen/engine/fields/drawing-value"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import {
   FileNotFoundError,

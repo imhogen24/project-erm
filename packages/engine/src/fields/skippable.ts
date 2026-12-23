@@ -1,5 +1,5 @@
-import type { JsonObject } from "@/db/schema"
-import type { ToolDefinition } from "@/lib/tool-definition"
+import type { JsonObject } from "../db/schema"
+import type { ToolDefinition } from "../tools/define-tool"
 
 // The fields a skippable step hides for these answers (the tool's
 // `skippable`): while its switch is on, the step's fields, such as P4.4a's

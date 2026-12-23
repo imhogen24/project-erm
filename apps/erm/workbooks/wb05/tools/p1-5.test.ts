@@ -22,7 +22,7 @@ import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 
 import { liveColumnOptionsOf } from "@/server/records/options-from"
-import { serialOf } from "@/lib/fixed-rows"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 
 import { lifePhases } from "./p1-2"
 import { p15, constraintContexts } from "./p1-5"

@@ -17,7 +17,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@imhogen/ui/components/ui/sheet"
-import { previewNotes, type PreviewStates } from "@/lib/pdf-preview"
+import {
+  previewNotes,
+  type PreviewStates,
+} from "@imhogen/engine/fields/pdf-preview"
 import type { Field } from "@/lib/tool-definition"
 
 const Previews = createContext<PreviewStates>({})

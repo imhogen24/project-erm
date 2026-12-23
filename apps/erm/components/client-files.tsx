@@ -5,7 +5,7 @@ import { FileTextIcon, PaperclipIcon, XIcon } from "@phosphor-icons/react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 
 export type AttachedFile = { reference: string; name: string }

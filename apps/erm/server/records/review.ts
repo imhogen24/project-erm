@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
-import { serialOf } from "@/lib/fixed-rows"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { IN_PROCESS_QC, qcProblems } from "@/lib/in-process-qc"
 import {
   INCOMING_INSPECTION,

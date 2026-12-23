@@ -15,7 +15,7 @@ import {
   joinPicks,
   pickPreviewKey,
   picksOf,
-} from "@/lib/multi-pick"
+} from "@imhogen/engine/fields/multi-pick"
 import type { Column, Field } from "@/lib/tool-definition"
 
 type Props = {

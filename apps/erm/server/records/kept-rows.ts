@@ -43,7 +43,10 @@ import {
   withScoreGridCounts,
 } from "@/server/records/score-grid-sources"
 import { tools } from "@/server/tools/registry"
-import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
+import {
+  conceptGridOf,
+  conceptNameAt,
+} from "@imhogen/engine/fields/concept-grid"
 
 import type { FieldError } from "./validate"
 

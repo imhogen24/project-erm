@@ -6,9 +6,9 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { emptyDrawing } from "@/lib/drawing-value"
-import { fileReference } from "@/lib/file-reference"
-import { shownFields } from "@/lib/skippable"
+import { emptyDrawing } from "@imhogen/engine/fields/drawing-value"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
+import { shownFields } from "@imhogen/engine/fields/skippable"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"

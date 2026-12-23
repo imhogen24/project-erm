@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject, JsonValue } from "@/db/schema"
-import { rowNumber } from "@/lib/fixed-rows"
+import { rowNumber } from "@imhogen/engine/fields/fixed-rows"
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
 import { sameRow, type RowSignature } from "@/lib/row-signature"
 import type {

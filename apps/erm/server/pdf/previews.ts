@@ -8,7 +8,7 @@ import { z } from "zod"
 import type { Database } from "@/db"
 import { files, projects, toolRecords } from "@/db/schema"
 import { invoicePath } from "@/lib/approved-invoice"
-import { fileIdOf } from "@/lib/file-reference"
+import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
 import {
   InvoiceNotFoundError,
@@ -21,7 +21,7 @@ import {
   rowPreviewsOf,
   type PreviewState,
   type PreviewStates,
-} from "@/lib/pdf-preview"
+} from "@imhogen/engine/fields/pdf-preview"
 import {
   PermissionDeniedError,
   can,

@@ -19,7 +19,7 @@ import {
 } from "@imhogen/ui/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import type { OnSiteInput } from "@/lib/on-site-signature"
 import { useUploadThing } from "@/lib/uploadthing"
 

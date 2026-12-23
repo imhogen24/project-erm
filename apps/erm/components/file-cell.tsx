@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@imhogen/ui/components/ui/dialog"
 import { Input } from "@imhogen/ui/components/ui/input"
-import { fileIdOf, fileReference } from "@/lib/file-reference"
+import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 
 // The project and tool a record screen is for, so a file cell can upload

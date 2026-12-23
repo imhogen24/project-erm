@@ -1,20 +1,27 @@
-import { shownFields } from "@/lib/skippable"
+import { shownFields } from "@imhogen/engine/fields/skippable"
 import { z } from "zod"
 
 import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
 import { drawingOf, type Drawing } from "@/lib/diagrams"
-import { drawingOfValue } from "@/lib/drawing-value"
+import { drawingOfValue } from "@imhogen/engine/fields/drawing-value"
 import { drawingOfSignature } from "@/lib/on-site-signature"
-import { fileIdOf } from "@/lib/file-reference"
-import { fixedValue, rowNumber, startingFixedRows } from "@/lib/fixed-rows"
+import { fileIdOf } from "@imhogen/engine/fields/file-reference"
+import {
+  fixedValue,
+  rowNumber,
+  startingFixedRows,
+} from "@imhogen/engine/fields/fixed-rows"
 import {
   itemLabel,
   listItems,
   textPartOf,
   type ListColumn,
-} from "@/lib/list-cell"
-import { conceptGridOf, conceptNameAt } from "@/lib/concept-grid"
+} from "@imhogen/engine/fields/list-cell"
+import {
+  conceptGridOf,
+  conceptNameAt,
+} from "@imhogen/engine/fields/concept-grid"
 import {
   bandOf,
   groupBelieves,
@@ -22,11 +29,11 @@ import {
   groupTotal,
   scoreGridOf,
   shownScore,
-} from "@/lib/score-grid"
+} from "@imhogen/engine/fields/score-grid"
 import { fillText, type Fills } from "@imhogen/engine/tools/placeholders"
-import { idOfOption, picksOf } from "@/lib/multi-pick"
+import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { shownSource, sourceName } from "@/server/pdf/preview-source"
-import { rowPreviewsOf } from "@/lib/pdf-preview"
+import { rowPreviewsOf } from "@imhogen/engine/fields/pdf-preview"
 import type {
   Column,
   Field,

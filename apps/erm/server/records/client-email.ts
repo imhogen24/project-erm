@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { files, people } from "@/db/schema"
-import { fileIdOf } from "@/lib/file-reference"
+import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import {
   NEGOTIATION_INVITE,
   PROPOSED_WHEN,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/negotiation-invite"
 import { PAYMENT_RECEIPT, receiptSubjectFor } from "@/lib/payment-receipt"
 import type { Attachment, ClientEmail } from "@/lib/client-email"
-import type { PreviewStates } from "@/lib/pdf-preview"
+import type { PreviewStates } from "@imhogen/engine/fields/pdf-preview"
 import { fillText, type Fills } from "@imhogen/engine/tools/placeholders"
 import {
   SIGNATURE_CONTRACT,

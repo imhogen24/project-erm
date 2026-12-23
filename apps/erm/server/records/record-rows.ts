@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
-import { previewCellKey } from "@/lib/pdf-preview"
+import { previewCellKey } from "@imhogen/engine/fields/pdf-preview"
 import type { Transaction } from "@imhogen/engine/audit"
 import type { PreviewSource } from "@/server/tools/define-tool"
 import { tools } from "@/server/tools/registry"

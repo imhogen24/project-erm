@@ -12,7 +12,7 @@ import {
   believeOf,
   groupTotal,
   scoreGridOf,
-} from "@/lib/score-grid"
+} from "@imhogen/engine/fields/score-grid"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"

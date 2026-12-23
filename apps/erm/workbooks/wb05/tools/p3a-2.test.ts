@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { drawingOf } from "@/lib/diagrams"
-import { rowPickOptions, withoutRow } from "@/lib/row-options"
+import { rowPickOptions, withoutRow } from "@imhogen/engine/fields/row-options"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"

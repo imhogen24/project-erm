@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { computedCells } from "@/lib/computed-columns"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@/server/permissions/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"

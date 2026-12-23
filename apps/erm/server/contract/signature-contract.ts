@@ -13,7 +13,7 @@ import {
   toolRecords,
   type JsonObject,
 } from "@/db/schema"
-import { fileIdOf } from "@/lib/file-reference"
+import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import {
   DIGITAL,
   OVERDUE_DAYS,

@@ -6,7 +6,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { revisedFiles } from "@/lib/revised-tdp"
 import { FAIL, NO, PASS, YES, revisionChecks } from "@/lib/revision-qa"
 import { listNotifications } from "@/server/notifications/notifications"

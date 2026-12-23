@@ -7,7 +7,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { NATIVE_CAD_ASSEMBLY, revisedFiles } from "@/lib/revised-tdp"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { sectionsOf } from "@/server/pdf/record-document"

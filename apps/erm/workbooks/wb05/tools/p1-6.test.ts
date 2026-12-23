@@ -6,8 +6,8 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { serialOf } from "@/lib/fixed-rows"
-import { pickPreviewKey } from "@/lib/multi-pick"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
+import { pickPreviewKey } from "@imhogen/engine/fields/multi-pick"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"
 import { can } from "@/server/permissions/permissions"

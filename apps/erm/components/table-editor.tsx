@@ -39,20 +39,32 @@ import {
 } from "@imhogen/ui/components/ui/alert-dialog"
 import { useState } from "react"
 import { tableLayout } from "@/lib/column-widths"
-import { drawingOfText } from "@/lib/drawing-value"
+import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
 import { drawingOfSignature } from "@/lib/on-site-signature"
 import { shownDay } from "@/lib/shown-day"
 import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
-import { rowOptionsAt, rowPickOptions, withoutRow } from "@/lib/row-options"
-import { fixedValue, newRow, rowNumber } from "@/lib/fixed-rows"
-import { previewCellKey, previewKeyAt, rowPreviewsOf } from "@/lib/pdf-preview"
+import {
+  rowOptionsAt,
+  rowPickOptions,
+  withoutRow,
+} from "@imhogen/engine/fields/row-options"
+import {
+  fixedValue,
+  newRow,
+  rowNumber,
+} from "@imhogen/engine/fields/fixed-rows"
+import {
+  previewCellKey,
+  previewKeyAt,
+  rowPreviewsOf,
+} from "@imhogen/engine/fields/pdf-preview"
 import {
   fillText,
   placeholdersIn,
   type Fills,
 } from "@imhogen/engine/tools/placeholders"
-import { idOfOption, picksOf } from "@/lib/multi-pick"
+import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { startedValue } from "@/lib/starts-from"
 import type {
   Column,

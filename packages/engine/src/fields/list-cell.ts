@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import { drawingValue, type DrawingValue } from "@/lib/drawing-value"
-import type { Column } from "@/server/tools/define-tool"
+import { drawingValue, type DrawingValue } from "./drawing-value"
+import type { Column } from "../tools/define-tool"
 
 // A list cell, such as P4.1a's Principles and Organs: a growing list of
 // items in one table cell, each an object of its parts, such as an

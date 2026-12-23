@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { computedCells } from "@/lib/computed-columns"
 import { eddmsHubStart, eddmsHubValues } from "@/server/drafting/eddms-hub"
-import { stalePicks } from "@/lib/people-columns"
+import { stalePicks } from "@imhogen/engine/fields/people-columns"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@/server/permissions/permissions"
 import { withPeopleOptions } from "@/server/records/people-options"

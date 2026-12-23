@@ -10,11 +10,9 @@ import { getDocumentControl } from "@/server/document-control/document-control"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { billOfMaterialsValues } from "@/server/procurement/bill-of-materials"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -107,11 +105,14 @@ const complete: JsonObject = {
 }
 
 async function draft(values: JsonObject) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "D7.1",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "D7.1",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -194,7 +195,14 @@ describe("D7.1 final CAD bill of materials", () => {
       components: [component("RM-001")],
     })
 
-    expect(await refusal(submitRecord(database, ae, record.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           field: "components",
@@ -226,7 +234,14 @@ describe("D7.1 final CAD bill of materials", () => {
 
     const record = await draft({ ...complete, bomSynced: "No" })
 
-    expect(await refusal(submitRecord(database, ae, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "bomSynced",
         message: "Answer Yes once the BOM matches the locked D6.10 design",
@@ -236,7 +251,11 @@ describe("D7.1 final CAD bill of materials", () => {
 
   it("submits, telling the LE, who signs to lock it", async () => {
     const record = await draft(complete)
-    const submitted = await submitRecord(database, ae, record.id)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(
@@ -259,7 +278,10 @@ describe("D7.1 final CAD bill of materials", () => {
     expect(values).toMatchObject({ extractedBy: "Fiifi Acquah" })
     expect(values.extractionDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
-    const locked = await signField(database, le, record.id, "leSignature")
+    const locked = await signField({
+      ctx: { database, actor: le },
+      input: { recordId: record.id, fieldKey: "leSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

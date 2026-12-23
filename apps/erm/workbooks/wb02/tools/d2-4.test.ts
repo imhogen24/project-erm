@@ -32,14 +32,12 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  sentBackReason,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { systemFillsOf } from "@/server/records/fills"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -225,49 +223,79 @@ async function current(toolId: string) {
     [projectId, toolId]
   )
 
-  return getRecord(database, pm, rows[0]!.id)
+  return getRecord({
+    ctx: { database, actor: pm },
+    input: { recordId: rows[0]!.id },
+  })
 }
 
 // The CA drafts D2.2, signs it and submits it, which locks it.
 async function lockDraft() {
-  const record = await saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.2",
-    cycle: 1,
-    values: draft,
+  const record = await saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.2",
+      cycle: 1,
+      values: draft,
+    },
   })
 
-  await signField(database, ca, record.id, "caSignature")
+  await signField({
+    ctx: { database, actor: ca },
+    input: { recordId: record.id, fieldKey: "caSignature" },
+  })
 
-  return submitRecord(database, ca, record.id)
+  return submitRecord({
+    ctx: { database, actor: ca },
+    input: { recordId: record.id },
+  })
 }
 
 // The PM approves the draft in D2.3, which opens D2.4.
 async function pmApproves() {
-  const record = await saveDraft(database, pm, {
-    projectId,
-    toolId: "D2.3",
-    cycle: 1,
-    values: pmReview("Approved"),
+  const record = await saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D2.3",
+      cycle: 1,
+      values: pmReview("Approved"),
+    },
   })
 
-  await signField(database, pm, record.id, "pmSignature")
+  await signField({
+    ctx: { database, actor: pm },
+    input: { recordId: record.id, fieldKey: "pmSignature" },
+  })
 
-  return submitRecord(database, pm, record.id)
+  return submitRecord({
+    ctx: { database, actor: pm },
+    input: { recordId: record.id },
+  })
 }
 
 // The FO fills D2.4 in, signs it and submits it, which locks it.
 async function decide(status: string) {
-  const record = await saveDraft(database, fo, {
-    projectId,
-    toolId: "D2.4",
-    cycle: 1,
-    values: review(status),
+  const record = await saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D2.4",
+      cycle: 1,
+      values: review(status),
+    },
   })
 
-  await signField(database, fo, record.id, "foSignature")
+  await signField({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id, fieldKey: "foSignature" },
+  })
 
-  return submitRecord(database, fo, record.id)
+  return submitRecord({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id },
+  })
 }
 
 async function titlesFor(person: string) {
@@ -412,15 +440,18 @@ describe("row 2.2", () => {
     const rows = values.valueVerification as JsonObject[]
 
     await expect(
-      saveDraft(database, fo, {
-        projectId,
-        toolId: "D2.4",
-        cycle: 1,
-        values: {
-          ...values,
-          valueVerification: rows.map((row, index) =>
-            index === 1 ? { ...row, clauseRef: "Section 3.9" } : row
-          ),
+      saveDraft({
+        ctx: { database, actor: fo },
+        input: {
+          projectId,
+          toolId: "D2.4",
+          cycle: 1,
+          values: {
+            ...values,
+            valueVerification: rows.map((row, index) =>
+              index === 1 ? { ...row, clauseRef: "Section 3.9" } : row
+            ),
+          },
         },
       })
     ).rejects.toThrow(ValidationError)
@@ -451,26 +482,43 @@ describe("the tables", () => {
 
     rows[0] = { ...rows[0], protection: "Quote Validity Period (30 days)" }
 
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D2.4",
-      cycle: 1,
-      values: {
-        ...values,
-        riskVerification: [...rows, { protection: "Retention" }],
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D2.4",
+        cycle: 1,
+        values: {
+          ...values,
+          riskVerification: [...rows, { protection: "Retention" }],
+        },
       },
     })
 
-    await signField(database, fo, record.id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "foSignature" },
+    })
 
-    await expect(submitRecord(database, fo, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: [{ field: "riskVerification", row: 3, column: "protected" }],
     })
 
     await expect(
-      updateRecord(database, fo, record.id, {
-        ...values,
-        riskVerification: rows.slice(1),
+      updateRecord({
+        ctx: { database, actor: fo },
+        input: {
+          recordId: record.id,
+          payload: {
+            ...values,
+            riskVerification: rows.slice(1),
+          },
+        },
       })
     ).rejects.toThrow(ValidationError)
   })
@@ -483,26 +531,42 @@ describe("deciding", () => {
   })
 
   it("needs a status and the FO's signature", async () => {
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D2.4",
-      cycle: 1,
-      values: Object.fromEntries(
-        Object.entries(review("Approved")).filter(
-          ([key]) => key !== "commercialStatus"
-        )
-      ),
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D2.4",
+        cycle: 1,
+        values: Object.fromEntries(
+          Object.entries(review("Approved")).filter(
+            ([key]) => key !== "commercialStatus"
+          )
+        ),
+      },
     })
 
-    await expect(submitRecord(database, fo, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: expect.arrayContaining([
         expect.objectContaining({ field: "commercialStatus" }),
       ]),
     })
 
-    await updateRecord(database, fo, record.id, review("Approved"))
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, payload: review("Approved") },
+    })
 
-    await expect(submitRecord(database, fo, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: [{ field: "foSignature" }],
     })
   })
@@ -536,9 +600,18 @@ describe("deciding", () => {
 
     // The CA revises the draft and locks it again: D2.3 reopens for the PM,
     // and D2.4 waits for it.
-    await updateRecord(database, ca, back.id, draft)
-    await signField(database, ca, back.id, "caSignature")
-    await submitRecord(database, ca, back.id)
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: back.id, payload: draft },
+    })
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: back.id, fieldKey: "caSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: back.id },
+    })
 
     expect((await getDocumentControl(database, ca, back.id)).iteration).toBe(2)
 
@@ -553,8 +626,14 @@ describe("deciding", () => {
     expect((await current("D2.4")).state).toBe("locked")
 
     // The PM approves the revised draft: D2.4 reopens for the FO.
-    await signField(database, pm, pmAgain.id, "pmSignature")
-    await submitRecord(database, pm, pmAgain.id)
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: pmAgain.id, fieldKey: "pmSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: pmAgain.id },
+    })
 
     const foAgain = await current("D2.4")
 
@@ -563,10 +642,19 @@ describe("deciding", () => {
     expect(foAgain.payload.foSignature).toBeUndefined()
     expect(await titlesFor(fo)).toContain("D2.4 is open again")
 
-    await updateRecord(database, fo, foAgain.id, review("Approved"))
-    await signField(database, fo, foAgain.id, "foSignature")
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: foAgain.id, payload: review("Approved") },
+    })
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: foAgain.id, fieldKey: "foSignature" },
+    })
 
-    const approved = await submitRecord(database, fo, foAgain.id)
+    const approved = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: foAgain.id },
+    })
 
     expect(approved.state).toBe("locked")
     expect((await getDocumentControl(database, fo, foAgain.id)).iteration).toBe(
@@ -579,14 +667,29 @@ describe("deciding", () => {
 
     const back = await current("D2.2")
 
-    await signField(database, ca, back.id, "caSignature")
-    await submitRecord(database, ca, back.id)
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: back.id, fieldKey: "caSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: back.id },
+    })
 
     const pmAgain = await current("D2.3")
 
-    await updateRecord(database, pm, pmAgain.id, pmReview("Revisions Required"))
-    await signField(database, pm, pmAgain.id, "pmSignature")
-    await submitRecord(database, pm, pmAgain.id)
+    await updateRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: pmAgain.id, payload: pmReview("Revisions Required") },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: pmAgain.id, fieldKey: "pmSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: pmAgain.id },
+    })
 
     expect((await current("D2.2")).state).toBe("draft")
     expect((await current("D2.4")).state).toBe("locked")
@@ -631,15 +734,41 @@ describe("on Tier 3", () => {
     await addRecord("D2.3", pmReview("Approved"))
     await decide("Revisions Required")
 
-    expect((await getRecord(database, om, contract)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om },
+          input: { recordId: contract },
+        })
+      ).state
+    ).toBe("draft")
     expect(await titlesFor(om)).toContain("T3.D2.2a was sent back to you")
 
-    await submitRecord(database, om, contract)
-    await signField(database, fo, contract, "foSignature")
-    await signField(database, pm, contract, "pmSignature")
-    await signField(database, client, contract, "clientSignature")
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: contract },
+    })
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: contract, fieldKey: "foSignature" },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: contract, fieldKey: "pmSignature" },
+    })
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: contract, fieldKey: "clientSignature" },
+    })
 
-    expect((await getRecord(database, om, contract)).state).toBe("locked")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om },
+          input: { recordId: contract },
+        })
+      ).state
+    ).toBe("locked")
     expect((await current("D2.3")).state).toBe("draft")
     expect((await current("D2.4")).state).toBe("locked")
   })
@@ -669,7 +798,10 @@ describe("who sees it", () => {
     const id = await addRecord("D2.4", review("Approved"), "draft")
 
     await expect(
-      updateRecord(database, pm, id, review("Revisions Required"))
+      updateRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: id, payload: review("Revisions Required") },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

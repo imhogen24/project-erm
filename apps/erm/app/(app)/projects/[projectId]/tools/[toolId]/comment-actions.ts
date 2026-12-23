@@ -13,7 +13,7 @@ import {
 } from "@imhogen/engine/comments/comments"
 import { getDatabase } from "@/server/database"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@imhogen/engine/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 
 export type CommentResult =
   { status: "done" } | { status: "error"; message: string }
@@ -68,7 +68,10 @@ export async function addCommentAction(values: {
   }
 
   return attempt(async (actor) => {
-    await addComment(getDatabase(), actor, parsed.data)
+    await addComment({
+      ctx: { database: getDatabase(), actor },
+      input: parsed.data,
+    })
   })
 }
 
@@ -83,6 +86,9 @@ export async function resolveCommentAction(values: {
   }
 
   return attempt((actor) =>
-    resolveComment(getDatabase(), actor, parsed.data.commentId)
+    resolveComment({
+      ctx: { database: getDatabase(), actor },
+      input: { commentId: parsed.data.commentId },
+    })
   )
 }

@@ -1,3 +1,4 @@
+import type { ActionContext } from "../context"
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
 import type { Database } from "../db"
@@ -10,7 +11,7 @@ import {
   roleAllows,
   rolesOn,
 } from "../permissions/permissions"
-import { RecordNotFoundError } from "../records/records"
+import { RecordNotFoundError } from "../records/record-errors"
 import type { AppRole } from "../register"
 
 export class CommentNotFoundError extends Error {}
@@ -114,11 +115,13 @@ function requireBody(body: string): string {
 // that starts it.
 // A new comment tells the tool's writers and approvers; a reply tells whoever
 // wrote the comment it answers. It works at any stage of the record.
-export async function addComment(
-  database: Database,
-  actor: string,
+export async function addComment({
+  ctx: { database, actor },
+  input,
+}: {
+  ctx: ActionContext
   input: { recordId: string; body: string; parentId?: string }
-): Promise<{ id: string }> {
+}): Promise<{ id: string }> {
   const record = await targetOf(database, input.recordId)
   const held = await assertMayComment(database, actor, record)
   const body = requireBody(input.body)
@@ -199,11 +202,13 @@ export async function addComment(
 
 // Marks a comment, with its replies, as resolved. Anyone who may comment may
 // resolve. A thread resolved already stays as it was.
-export async function resolveComment(
-  database: Database,
-  actor: string,
-  commentId: string
-): Promise<void> {
+export async function resolveComment({
+  ctx: { database, actor },
+  input: { commentId },
+}: {
+  ctx: ActionContext
+  input: { commentId: string }
+}): Promise<void> {
   const [comment] = await database
     .select({
       recordId: recordComments.recordId,
@@ -260,11 +265,13 @@ export async function resolveComment(
 
 // The record's comments, each with its replies, oldest first, for someone who
 // may comment on it. Anyone else, the client among them, gets none.
-export async function listComments(
-  database: Database,
-  actor: string,
-  recordId: string
-): Promise<Thread[] | null> {
+export async function listComments({
+  ctx: { database, actor },
+  input: { recordId },
+}: {
+  ctx: ActionContext
+  input: { recordId: string }
+}): Promise<Thread[] | null> {
   const record = await targetOf(database, recordId)
   const held = await rolesOn(database, actor, record.projectId)
 

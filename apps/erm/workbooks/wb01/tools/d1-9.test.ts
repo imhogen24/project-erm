@@ -4,7 +4,8 @@ import type { JsonObject, Role, ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import { approveRecord, submitRecord } from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { reviewDirectives } from "@/lib/internal-review"
 import { reviewValues } from "@/server/review/internal-review"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -148,9 +149,19 @@ describe("submitting and approving D1.9", () => {
   it("the OM submits and the HE's approval locks it", async () => {
     const id = await addRecord("D1.9", "draft", complete)
 
-    await submitRecord(database, om, id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: id },
+    })
 
-    expect((await approveRecord(database, he, id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: he },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("needs the objective, the priority and every review's reviewer, focus and status", async () => {
@@ -158,20 +169,23 @@ describe("submitting and approving D1.9", () => {
       reviews: complete.reviews.map(({ category }) => ({ category })),
     })
 
-    await expect(submitRecord(database, om, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: om }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the HE approves it", async () => {
     const id = await addRecord("D1.9", "draft", complete)
 
-    await submitRecord(database, om, id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: id },
+    })
 
     const pm = await addPerson("Efua Quartey", ["PM"])
 
-    await expect(approveRecord(database, pm, id)).rejects.toThrow(
-      PermissionDeniedError
-    )
+    await expect(
+      approveRecord({ ctx: { database, actor: pm }, input: { recordId: id } })
+    ).rejects.toThrow(PermissionDeniedError)
   })
 })

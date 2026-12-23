@@ -8,15 +8,15 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
-  createRecord,
-  getRecord,
-  transitionRecord,
-  updateRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { type JsonObject, type RecordState } from "@/db/schema"
 import {
@@ -90,17 +90,23 @@ async function addActor(held: Role[]) {
 }
 
 async function newRecord(state: RecordState = "draft") {
-  const record = await createRecord(database, actor, {
-    projectId,
-    toolId: "D1.3",
-    payload: ACME,
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D1.3",
+      payload: ACME,
+    },
   })
 
   // Walk the record forward through the allowed steps to reach `state`.
   const order: RecordState[] = ["draft", "submitted", "approved", "locked"]
 
   for (const step of order.slice(1, order.indexOf(state) + 1)) {
-    await transitionRecord(database, actor, record.id, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: step },
+    })
   }
 
   return record
@@ -125,10 +131,13 @@ afterAll(async () => {
 
 describe("creating a record", () => {
   it("starts in draft and keeps its project, tool, and payload", async () => {
-    const record = await createRecord(database, actor, {
-      projectId,
-      toolId: "D1.3",
-      payload: ACME,
+    const record = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D1.3",
+        payload: ACME,
+      },
     })
 
     expect(record.state).toBe("draft")
@@ -140,7 +149,12 @@ describe("creating a record", () => {
   it("can be read back", async () => {
     const record = await newRecord()
 
-    expect(await getRecord(database, actor, record.id)).toEqual(record)
+    expect(
+      await getRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id },
+      })
+    ).toEqual(record)
   })
 })
 
@@ -152,10 +166,21 @@ describe("transitions", () => {
     ["approved", "locked"],
   ] as const)("allows %s to %s", async (from, to) => {
     const record = await newRecord(from)
-    const moved = await transitionRecord(database, actor, record.id, to)
+
+    const moved = await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to },
+    })
 
     expect(moved.state).toBe(to)
-    expect((await getRecord(database, actor, record.id)).state).toBe(to)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe(to)
   })
 
   it.each([
@@ -172,23 +197,44 @@ describe("transitions", () => {
     const record = await newRecord(from)
 
     await expect(
-      transitionRecord(database, actor, record.id, to)
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to },
+      })
     ).rejects.toBeInstanceOf(InvalidTransitionError)
-    expect((await getRecord(database, actor, record.id)).state).toBe(from)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe(from)
   })
 
   it("lets only one of two simultaneous submits through", async () => {
     const record = await newRecord()
 
     const results = await Promise.allSettled([
-      transitionRecord(database, actor, record.id, "submitted"),
-      transitionRecord(database, actor, record.id, "submitted"),
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "submitted" },
+      }),
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "submitted" },
+      }),
     ])
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)
-    expect((await getRecord(database, actor, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 })
 
@@ -196,7 +242,10 @@ describe("editing a record", () => {
   it("changes the payload while the record is a draft", async () => {
     const record = await newRecord()
 
-    const updated = await updateRecord(database, actor, record.id, BETA)
+    const updated = await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: BETA },
+    })
 
     expect(updated.payload).toEqual(BETA)
   })
@@ -207,11 +256,19 @@ describe("editing a record", () => {
       const record = await newRecord(state)
 
       await expect(
-        updateRecord(database, actor, record.id, BETA)
+        updateRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id, payload: BETA },
+        })
       ).rejects.toBeInstanceOf(RecordNotEditableError)
-      expect((await getRecord(database, actor, record.id)).payload).toEqual(
-        ACME
-      )
+      expect(
+        (
+          await getRecord({
+            ctx: { database, actor },
+            input: { recordId: record.id },
+          })
+        ).payload
+      ).toEqual(ACME)
     }
   )
 })
@@ -232,7 +289,10 @@ async function refusedFields(write: Promise<ToolRecord>) {
 }
 
 function create(payload: JsonObject, toolId = "D1.3") {
-  return createRecord(database, actor, { projectId, toolId, payload })
+  return createRecord({
+    ctx: { database, actor },
+    input: { projectId, toolId, payload },
+  })
 }
 
 async function count(table: "tool_records" | "audit_log") {
@@ -267,10 +327,20 @@ describe("checking a payload against the tool definition", () => {
 
     expect(
       await refusedFields(
-        transitionRecord(database, actor, record.id, "submitted")
+        unsafeTransitionRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id, to: "submitted" },
+        })
       )
     ).toEqual(["clientName"])
-    expect((await getRecord(database, actor, record.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("counts an empty required text field as missing at submit", async () => {
@@ -278,7 +348,10 @@ describe("checking a payload against the tool definition", () => {
 
     expect(
       await refusedFields(
-        transitionRecord(database, actor, record.id, "submitted")
+        unsafeTransitionRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id, to: "submitted" },
+        })
       )
     ).toEqual(["clientName"])
   })
@@ -286,14 +359,15 @@ describe("checking a payload against the tool definition", () => {
   it("submits once the required field is filled", async () => {
     const record = await create({ clientEmail: "ops@acme.com" })
 
-    await updateRecord(database, actor, record.id, ACME)
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: ACME },
+    })
 
-    const moved = await transitionRecord(
-      database,
-      actor,
-      record.id,
-      "submitted"
-    )
+    const moved = await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
     expect(moved.state).toBe("submitted")
   })
@@ -335,7 +409,10 @@ describe("checking a payload against the tool definition", () => {
 
     expect(
       await refusedFields(
-        updateRecord(database, actor, record.id, { ...ACME, urgency: "Soon" })
+        updateRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id, payload: { ...ACME, urgency: "Soon" } },
+        })
       )
     ).toEqual(["urgency"])
   })
@@ -358,10 +435,20 @@ describe("checking a payload against the tool definition", () => {
     const lines = await count("audit_log")
 
     await refusedFields(
-      updateRecord(database, actor, record.id, { clientName: 42 })
+      updateRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, payload: { clientName: 42 } },
+      })
     )
 
-    expect((await getRecord(database, actor, record.id)).payload).toEqual(ACME)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual(ACME)
     expect(await count("audit_log")).toBe(lines)
   })
 
@@ -370,7 +457,10 @@ describe("checking a payload against the tool definition", () => {
     const lines = await count("audit_log")
 
     await refusedFields(
-      transitionRecord(database, actor, record.id, "submitted")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "submitted" },
+      })
     )
 
     expect(await count("audit_log")).toBe(lines)
@@ -384,7 +474,14 @@ describe("deleting a project", () => {
     await expect(
       database.pool.query("DELETE FROM projects WHERE id = $1", [projectId])
     ).rejects.toThrow()
-    expect((await getRecord(database, actor, record.id)).state).toBe("locked")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 
@@ -394,9 +491,19 @@ describe("permissions", () => {
     const reader = await addActor(["Client"])
 
     await expect(
-      updateRecord(database, reader, record.id, BETA)
+      updateRecord({
+        ctx: { database, actor: reader },
+        input: { recordId: record.id, payload: BETA },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
-    expect((await getRecord(database, actor, record.id)).payload).toEqual(ACME)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual(ACME)
   })
 
   it("refuses an approval from a role that can only write", async () => {
@@ -404,11 +511,19 @@ describe("permissions", () => {
     const writer = await addActor(["OM"])
 
     await expect(
-      transitionRecord(database, writer, record.id, "approved")
+      unsafeTransitionRecord({
+        ctx: { database, actor: writer },
+        input: { recordId: record.id, to: "approved" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
-    expect((await getRecord(database, actor, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("refuses a read from a role with no access", async () => {
@@ -416,7 +531,10 @@ describe("permissions", () => {
     const outsider = await addActor(["LE"])
 
     await expect(
-      getRecord(database, outsider, record.id)
+      getRecord({
+        ctx: { database, actor: outsider },
+        input: { recordId: record.id },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 
@@ -424,7 +542,10 @@ describe("permissions", () => {
     const reader = await addActor(["Client"])
 
     await expect(
-      createRecord(database, reader, { projectId, toolId: "D1.3" })
+      createRecord({
+        ctx: { database, actor: reader },
+        input: { projectId, toolId: "D1.3" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 
@@ -433,7 +554,10 @@ describe("permissions", () => {
     const approver = await addActor(["PM"])
 
     await expect(
-      transitionRecord(database, approver, record.id, "submitted")
+      unsafeTransitionRecord({
+        ctx: { database, actor: approver },
+        input: { recordId: record.id, to: "submitted" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 
@@ -442,7 +566,10 @@ describe("permissions", () => {
     const writer = await addActor(["OM"])
 
     await expect(
-      transitionRecord(database, writer, record.id, "locked")
+      unsafeTransitionRecord({
+        ctx: { database, actor: writer },
+        input: { recordId: record.id, to: "locked" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })
@@ -462,10 +589,13 @@ describe("a project that is not active", () => {
       await setStatus(status)
 
       await expect(
-        createRecord(database, actor, {
-          projectId,
-          toolId: "D1.3",
-          payload: ACME,
+        createRecord({
+          ctx: { database, actor },
+          input: {
+            projectId,
+            toolId: "D1.3",
+            payload: ACME,
+          },
         })
       ).rejects.toBeInstanceOf(ProjectNotActiveError)
       expect(await count("tool_records")).toBe(0)
@@ -477,9 +607,19 @@ describe("a project that is not active", () => {
     await setStatus("on_hold")
 
     await expect(
-      transitionRecord(database, actor, record.id, "submitted")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "submitted" },
+      })
     ).rejects.toBeInstanceOf(ProjectNotActiveError)
-    expect((await getRecord(database, actor, record.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("refuses to edit a draft when closed", async () => {
@@ -487,26 +627,44 @@ describe("a project that is not active", () => {
     await setStatus("closed")
 
     await expect(
-      updateRecord(database, actor, record.id, BETA)
+      updateRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, payload: BETA },
+      })
     ).rejects.toBeInstanceOf(ProjectNotActiveError)
-    expect((await getRecord(database, actor, record.id)).payload).toEqual(ACME)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual(ACME)
   })
 
   it("still lets its records be read", async () => {
     const record = await newRecord()
     await setStatus("rejected")
 
-    expect(await getRecord(database, actor, record.id)).toEqual(record)
+    expect(
+      await getRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id },
+      })
+    ).toEqual(record)
   })
 
   it("takes new records again once the PM sets it back to active", async () => {
     await setProjectStatus(database, actor, projectId, "on_hold", "Client away")
     await setProjectStatus(database, actor, projectId, "active", "Client back")
 
-    const record = await createRecord(database, actor, {
-      projectId,
-      toolId: "D1.3",
-      payload: ACME,
+    const record = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D1.3",
+        payload: ACME,
+      },
     })
 
     expect(record.state).toBe("draft")

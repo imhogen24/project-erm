@@ -10,12 +10,10 @@ import { prepChecks } from "@/lib/qa-checklist"
 import { surfaceChecks } from "@/lib/visual-inspection"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { latestRun } from "@imhogen/engine/records/runs"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
@@ -79,50 +77,68 @@ async function refusal(promise: Promise<unknown>) {
 
 // The QA locks D9.1, which opens D9.2 with Run 1.
 async function lockChecklist() {
-  const draft = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.1",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      prepDate: "2027-07-05",
-      unitLocation: "Testing Bay 2",
-      leadEngineer: "Efua Mensah",
-      checks: prepChecks.map((row) => ({ ...row, status: "Pass" })),
-      latestRevisions: "Yes",
+  const draft = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.1",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        prepDate: "2027-07-05",
+        unitLocation: "Testing Bay 2",
+        leadEngineer: "Efua Mensah",
+        checks: prepChecks.map((row) => ({ ...row, status: "Pass" })),
+        latestRevisions: "Yes",
+      },
     },
   })
 
-  await signField(database, qa, draft.id, "qaSignature")
-  await submitRecord(database, qa, draft.id)
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: draft.id, fieldKey: "qaSignature" },
+  })
+  await submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: draft.id },
+  })
 }
 
 // D9.2's Run 1 locks, every check Pass, which opens D9.3 with Run 1.
 async function lockVisualRun() {
   const run = await runOf("D9.2", 1)
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.2",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      timeStarted: "09:30",
-      inspectionDate: "2027-07-06",
-      method: "Visual",
-      checks: surfaceChecks.map((row) => ({
-        ...row,
-        result: "Pass",
-        severity: "N/A",
-      })),
-      passedVisual: "Yes",
-      ncrIssued: "N/A",
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.2",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        timeStarted: "09:30",
+        inspectionDate: "2027-07-06",
+        method: "Visual",
+        checks: surfaceChecks.map((row) => ({
+          ...row,
+          result: "Pass",
+          severity: "N/A",
+        })),
+        passedVisual: "Yes",
+        ncrIssued: "N/A",
+      },
+      expectedUpdatedAt: run.updatedAt,
     },
-    expectedUpdatedAt: run.updatedAt,
   })
 
-  await signField(database, qa, saved.id, "qaSignature")
-  await submitRecord(database, qa, saved.id)
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id, fieldKey: "qaSignature" },
+  })
+  await submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 async function runOf(toolId: string, cycle: number) {
@@ -131,7 +147,10 @@ async function runOf(toolId: string, cycle: number) {
     [projectId, toolId, cycle]
   )
 
-  return getRecord(database, qa, rows[0]!.id)
+  return getRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: rows[0]!.id },
+  })
 }
 
 const line = (status: string, actual: number) => ({
@@ -145,21 +164,30 @@ const line = (status: string, actual: number) => ({
 async function submitAudit(values: JsonObject) {
   const run = await runOf("D9.3", 1)
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.3",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      measurementTools: "Digital Caliper, Height Gauge",
-      ...values,
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.3",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        measurementTools: "Digital Caliper, Height Gauge",
+        ...values,
+      },
+      expectedUpdatedAt: run.updatedAt,
     },
-    expectedUpdatedAt: run.updatedAt,
   })
 
-  await signField(database, qa, saved.id, "qaSignature")
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id, fieldKey: "qaSignature" },
+  })
 
-  return submitRecord(database, qa, saved.id)
+  return submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -237,10 +265,16 @@ describe("D9.3 Dimensional Audit Report", () => {
     ).toEqual(expect.arrayContaining([expect.stringContaining("D9.3")]))
 
     await expect(
-      signField(database, qa, submitted.id, "leSignature")
+      signField({
+        ctx: { database, actor: qa },
+        input: { recordId: submitted.id, fieldKey: "leSignature" },
+      })
     ).rejects.toThrow("Only LE may sign Lead Engineer Approval")
 
-    const locked = await signField(database, le, submitted.id, "leSignature")
+    const locked = await signField({
+      ctx: { database, actor: le },
+      input: { recordId: submitted.id, fieldKey: "leSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await latestRun(database, projectId, "D9.3")).toMatchObject({

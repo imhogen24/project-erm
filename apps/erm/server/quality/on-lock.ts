@@ -3,11 +3,9 @@ import {
   notifyRaised,
   type PendingEmail,
 } from "@imhogen/engine/notifications/raise"
-import {
-  createRecordIn,
-  startNextRun,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { createRecordIn } from "@imhogen/engine/records/create-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { unsafeStartNextRun } from "@imhogen/engine/records/start-next-run"
 import { systemActor } from "@imhogen/engine/system"
 import { tools } from "@imhogen/engine/tools/registry"
 
@@ -37,11 +35,14 @@ async function raiseNcrs(transaction: Transaction, run: ToolRecord) {
   }
 
   for (const start of await ncrStarts(transaction, run)) {
-    const ncr = await createRecordIn(transaction, systemActor, {
-      projectId: run.projectId,
-      toolId: NCR,
-      payload: start.payload,
-      systemValues: start.systemValues,
+    const ncr = await createRecordIn({
+      ctx: { transaction, actor: systemActor },
+      input: {
+        projectId: run.projectId,
+        toolId: NCR,
+        payload: start.payload,
+        systemValues: start.systemValues,
+      },
     })
 
     await notifyRaised(
@@ -66,11 +67,14 @@ async function raiseReworkOrder(transaction: Transaction, ncr: ToolRecord) {
     return
   }
 
-  const order = await createRecordIn(transaction, systemActor, {
-    projectId: ncr.projectId,
-    toolId: REWORK_ORDER,
-    payload: start.payload,
-    systemValues: start.systemValues,
+  const order = await createRecordIn({
+    ctx: { transaction, actor: systemActor },
+    input: {
+      projectId: ncr.projectId,
+      toolId: REWORK_ORDER,
+      payload: start.payload,
+      systemValues: start.systemValues,
+    },
   })
 
   await notifyRaised(
@@ -96,8 +100,9 @@ async function retestAfterRework(
 
   const started =
     toolId &&
-    (await startNextRun(transaction, order.projectId, toolId, {
-      unlessOpen: true,
+    (await unsafeStartNextRun({
+      ctx: { transaction },
+      input: { projectId: order.projectId, toolId, unlessOpen: true },
     }))
 
   if (!started) {

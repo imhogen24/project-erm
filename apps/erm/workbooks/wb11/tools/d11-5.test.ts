@@ -9,12 +9,10 @@ import {
 import { billingCells } from "@/lib/final-billing"
 import { billingStart } from "@/server/delivery/final-billing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -81,22 +79,28 @@ async function refusal(promise: Promise<unknown>) {
 const today = new Date().toISOString().slice(0, 10)
 
 async function submitted(values: JsonObject = {}) {
-  const saved = await saveDraft(database, fo, {
-    projectId,
-    toolId: "D11.5",
-    cycle: 1,
-    values: {
-      ...(await billingStart(database, projectId)),
-      contractValue: 260000,
-      handoverVerified: "Yes",
-      invoiceAuthorized: "Yes",
-      paymentTerms: "Net 15 Days",
-      phaseClosed: "Yes",
-      ...values,
+  const saved = await saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D11.5",
+      cycle: 1,
+      values: {
+        ...(await billingStart(database, projectId)),
+        contractValue: 260000,
+        handoverVerified: "Yes",
+        invoiceAuthorized: "Yes",
+        paymentTerms: "Net 15 Days",
+        phaseClosed: "Yes",
+        ...values,
+      },
     },
   })
 
-  return submitRecord(database, fo, saved.id)
+  return submitRecord({
+    ctx: { database, actor: fo },
+    input: { recordId: saved.id },
+  })
 }
 
 const told = async (person: string) =>
@@ -207,7 +211,10 @@ describe("D11.5 Final Billing Authorization", () => {
       "D11.5 is waiting for your signature: Head of Operations Signature on Final Billing Authorization, Meat Slicer",
     ])
 
-    const locked = await signField(database, he, record.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await told(fo)).toEqual([
@@ -229,12 +236,13 @@ describe("D11.5 Final Billing Authorization", () => {
   it("can be sent back by the HE", async () => {
     const record = await submitted()
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "The contract value leaves out the change order"
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: {
+        recordId: record.id,
+        reason: "The contract value leaves out the change order",
+      },
+    })
 
     expect(back.state).toBe("draft")
     expect(await told(fo)).toEqual([

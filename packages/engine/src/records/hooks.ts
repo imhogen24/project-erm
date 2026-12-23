@@ -5,7 +5,7 @@ import type { Transport } from "../email/send"
 import type { PendingEmail } from "../notifications/raise"
 import type { AppRole, AppServiceTrack } from "../register"
 
-import type { ToolRecord } from "./records"
+import type { ToolRecord } from "./record"
 import type { FieldError } from "./validate"
 
 type Reader = Pick<Database, "select">

@@ -25,12 +25,14 @@ import {
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
+import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 
 import {
   inviteOf,
@@ -174,7 +176,7 @@ async function loadInvite(database: Reader, recordId: string) {
 }
 
 async function heldDraft(transaction: Transaction, recordId: string) {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(
@@ -222,14 +224,19 @@ export async function sendPresentationInvite(
     const sequence = inviteSequence(values, digest)
 
     if (sequence !== values.inviteSequence) {
-      await setSystemValues(
-        transaction,
-        actor,
-        recordId,
-        { inviteSequence: sequence, inviteDigest: digest, inviteSentAt: null },
-        "Presentation invite prepared",
-        "draft"
-      )
+      await unsafeSetSystemValues({
+        ctx: { transaction, actor },
+        input: {
+          recordId,
+          systemValues: {
+            inviteSequence: sequence,
+            inviteDigest: digest,
+            inviteSentAt: null,
+          },
+          reason: "Presentation invite prepared",
+          state: "draft",
+        },
+      })
     }
 
     return { ...invite, sequence }
@@ -282,18 +289,19 @@ export async function sendPresentationInvite(
       return current
     }
 
-    return setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        inviteSentAt: now.toISOString(),
-        inviteWhen: prepared.when,
-        script: prepared.script,
+    return unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          inviteSentAt: now.toISOString(),
+          inviteWhen: prepared.when,
+          script: prepared.script,
+        },
+        reason: "Presentation invite sent",
+        state: "draft",
+        sentText: ["script"],
       },
-      "Presentation invite sent",
-      "draft",
-      ["script"]
-    )
+    })
   })
 }

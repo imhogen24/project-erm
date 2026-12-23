@@ -8,12 +8,10 @@ import {
 } from "@/db/testing"
 import { inspectionStart } from "@/server/delivery/post-transit-inspection"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -96,22 +94,30 @@ async function saveD112(values: JsonObject) {
     [projectId]
   )
 
-  const existing = found[0] && (await getRecord(database, io, found[0].id))
+  const existing =
+    found[0] &&
+    (await getRecord({
+      ctx: { database, actor: io },
+      input: { recordId: found[0].id },
+    }))
 
-  return saveDraft(database, io, {
-    projectId,
-    toolId: "D11.2",
-    cycle: 1,
-    values: {
-      fieldEngineer: "Yaw Darko",
-      arrivalDate: "2027-01-12",
-      arrivalTime: "14:00",
-      damage: intact(),
-      allComponents: "Yes",
-      clearedToMove: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: io },
+    input: {
+      projectId,
+      toolId: "D11.2",
+      cycle: 1,
+      values: {
+        fieldEngineer: "Yaw Darko",
+        arrivalDate: "2027-01-12",
+        arrivalTime: "14:00",
+        damage: intact(),
+        allComponents: "Yes",
+        clearedToMove: "Yes",
+        ...values,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 }
 
@@ -200,7 +206,14 @@ describe("D11.2 Post-Transit Inspection Log", () => {
 
     expect(await told(pm)).toHaveLength(1)
 
-    expect(await refusal(submitRecord(database, io, held.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: io },
+          input: { recordId: held.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "damage",
         message: expect.stringContaining("Every point must be Intact"),
@@ -217,7 +230,10 @@ describe("D11.2 Post-Transit Inspection Log", () => {
       ],
     })
 
-    const submitted = await submitRecord(database, io, fixed.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: io },
+      input: { recordId: fixed.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(submitted.payload.damage).toEqual(
@@ -235,7 +251,14 @@ describe("D11.2 Post-Transit Inspection Log", () => {
       ],
     })
 
-    expect(await refusal(submitRecord(database, io, saved.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: io },
+          input: { recordId: saved.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           field: "damage",
@@ -254,7 +277,14 @@ describe("D11.2 Post-Transit Inspection Log", () => {
 
     const early = await saveD112({ arrivalDate: "2027-01-09" })
 
-    expect(await refusal(submitRecord(database, io, early.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: io },
+          input: { recordId: early.id },
+        })
+      )
+    ).toEqual([
       {
         field: "arrivalDate",
         message: "Must be on or after the dispatch date, 10 Jan 2027",
@@ -266,7 +296,14 @@ describe("D11.2 Post-Transit Inspection Log", () => {
       arrivalTime: "08:30",
     })
 
-    expect(await refusal(submitRecord(database, io, sameDay.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: io },
+          input: { recordId: sameDay.id },
+        })
+      )
+    ).toEqual([
       {
         field: "arrivalTime",
         message: "Must be after the dispatch time, 09:00",
@@ -275,11 +312,17 @@ describe("D11.2 Post-Transit Inspection Log", () => {
   })
 
   it("is approved and locked by the QA's signature, which tells the Field Engineer site acceptance is open", async () => {
-    const submitted = await submitRecord(database, io, (await saveD112({})).id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: io },
+      input: { recordId: (await saveD112({})).id },
+    })
 
     expect(await told(qa)).toHaveLength(1)
 
-    const locked = await signField(database, qa, submitted.id, "qaSignature")
+    const locked = await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: submitted.id, fieldKey: "qaSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

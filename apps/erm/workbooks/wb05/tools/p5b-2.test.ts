@@ -17,13 +17,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -271,11 +269,14 @@ async function sampleParts() {
 }
 
 async function draft(parts: JsonObject[]) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "P5b.2",
-    cycle: 1,
-    values: { parts },
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "P5b.2",
+      cycle: 1,
+      values: { parts },
+    },
   })
 }
 
@@ -389,8 +390,12 @@ describe("P5b.2 part definitive specification", () => {
     const parts = await sampleParts()
     const record = await draft(parts)
 
-    const held = await getRecord(database, ae, record.id)
+    const held = await getRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: record.id },
+    })
     // SAFETY: this test reads the same object shape it just saved.
+
     const saved = (held.payload.parts as JsonObject[]) ?? []
 
     expect(saved).toHaveLength(2)
@@ -416,7 +421,10 @@ describe("P5b.2 part definitive specification", () => {
     ])
 
     const errors = await refusal(
-      submitRecord(database, ae, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: ae, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors).toEqual(
@@ -455,48 +463,57 @@ describe("P5b.2 part definitive specification", () => {
       },
     ])
 
-    const submitted = await submitRecord(database, ae, record.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
   })
 
   it("submits, lets the HE write review notes, approve, or send it back, and tells the HE on submit", async () => {
     const record = await draft(await sampleParts())
-    const submitted = await submitRecord(database, ae, record.id, transport)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
 
     const notes = await listNotifications(database, he)
     expect(notes.some((note) => note.kind === "approval_needed")).toBe(true)
 
-    const sentBack = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Add tolerance notes."
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, reason: "Add tolerance notes." },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(
-      database,
-      ae,
-      submitted.id,
-      transport
-    )
-
-    const withNotes = await saveDraft(database, he, {
-      projectId,
-      toolId: "P5b.2",
-      cycle: 1,
-      values: {
-        parts: await sampleParts(),
-        reviewNotes: "Specifications are clear.",
-      },
-      expectedUpdatedAt: resubmitted.updatedAt,
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: submitted.id },
     })
 
-    const approved = await approveRecord(database, he, withNotes.id)
+    const withNotes = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P5b.2",
+        cycle: 1,
+        values: {
+          parts: await sampleParts(),
+          reviewNotes: "Specifications are clear.",
+        },
+        expectedUpdatedAt: resubmitted.updatedAt,
+      },
+    })
+
+    const approved = await approveRecord({
+      ctx: { database, actor: he },
+      input: { recordId: withNotes.id },
+    })
 
     expect(approved.state).toBe("locked")
     expect(approved.payload.reviewNotes).toBe("Specifications are clear.")

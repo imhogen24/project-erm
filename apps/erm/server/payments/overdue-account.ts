@@ -19,7 +19,7 @@ import { notify } from "@imhogen/engine/notifications/notifications"
 import { cyclePayload } from "@/server/payments/draft-invoice"
 import { isCyclePaid } from "@/server/payments/reconciled-submit"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
-import { createRecord } from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
 import { systemActor } from "@imhogen/engine/system"
 
 const text = z.string().catch("")
@@ -122,11 +122,14 @@ export async function openOverdueReports(
 
     if (!record) {
       try {
-        record = await createRecord(database, systemActor, {
-          projectId: invoice.projectId,
-          toolId: OVERDUE_ACCOUNTS,
-          cycle: invoice.cycle,
-          byJob: true,
+        record = await createRecord({
+          ctx: { database, actor: systemActor },
+          input: {
+            projectId: invoice.projectId,
+            toolId: OVERDUE_ACCOUNTS,
+            cycle: invoice.cycle,
+            byJob: true,
+          },
         })
       } catch (error) {
         // Not open on this project, or another run opened it first.

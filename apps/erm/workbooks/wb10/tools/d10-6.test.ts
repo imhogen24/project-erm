@@ -9,12 +9,10 @@ import {
 import { handoverCells } from "@/lib/handover-notice"
 import { handoverStart } from "@/server/documentation/handover-notice"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -115,31 +113,42 @@ async function saveD106(values: JsonObject) {
     [projectId]
   )
 
-  const existing = found[0] && (await getRecord(database, cr, found[0].id))
+  const existing =
+    found[0] &&
+    (await getRecord({
+      ctx: { database, actor: cr },
+      input: { recordId: found[0].id },
+    }))
 
-  return saveDraft(database, cr, {
-    projectId,
-    toolId: "D10.6",
-    cycle: 1,
-    values: {
-      projectManager: "Abena Boateng",
-      handoverDate: today,
-      closure: closure(),
-      finalContractValue: 250000,
-      warrantyStart: "2027-08-20",
-      warrantyEnd: "2028-08-20",
-      actionRequired: "Issue the final milestone invoice",
-      engineeringClosed: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: cr },
+    input: {
+      projectId,
+      toolId: "D10.6",
+      cycle: 1,
+      values: {
+        projectManager: "Abena Boateng",
+        handoverDate: today,
+        closure: closure(),
+        finalContractValue: 250000,
+        warrantyStart: "2027-08-20",
+        warrantyEnd: "2028-08-20",
+        actionRequired: "Issue the final milestone invoice",
+        engineeringClosed: "Yes",
+        ...values,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 }
 
 async function submitD106(values: JsonObject = {}) {
   const saved = await saveD106(values)
 
-  return submitRecord(database, cr, saved.id)
+  return submitRecord({
+    ctx: { database, actor: cr },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -271,16 +280,25 @@ describe("D10.6 Delivery & Handover Notice", () => {
     ).toBeGreaterThan(0)
 
     await expect(
-      signField(database, pm, submitted.id, "pmSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: submitted.id, fieldKey: "pmSignature" },
+      })
     ).rejects.toThrow()
 
-    await signField(database, lo, submitted.id, "loSignature")
+    await signField({
+      ctx: { database, actor: lo },
+      input: { recordId: submitted.id, fieldKey: "loSignature" },
+    })
 
     expect(
       (await listNotifications(database, pm, { unreadOnly: true })).length
     ).toBeGreaterThan(0)
 
-    const locked = await signField(database, pm, submitted.id, "pmSignature")
+    const locked = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: submitted.id, fieldKey: "pmSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

@@ -12,13 +12,11 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -178,18 +176,24 @@ async function order(): Promise<ToolRecord> {
     [projectId]
   )
 
-  return getRecord(database, po, rows[0]!.id)
+  return getRecord({
+    ctx: { database, actor: po },
+    input: { recordId: rows[0]!.id },
+  })
 }
 
 async function save(actor: string, values: JsonObject) {
   const current = await order()
 
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D7.5",
-    cycle: current.cycle,
-    values,
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D7.5",
+      cycle: current.cycle,
+      values,
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -259,7 +263,10 @@ describe("D7.5 approved purchase order", () => {
       raiseRecord(database, po, projectId, "D7.5", STEEL)
     ).rejects.toBeInstanceOf(ToolNotAvailableError)
 
-    await signField(database, he, comparison, "heSignature")
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: comparison, fieldKey: "heSignature" },
+    })
 
     const started = await order()
 
@@ -311,7 +318,10 @@ describe("D7.5 approved purchase order", () => {
   })
 
   it("refuses a Grand Total over the approved quote, then goes to the FO and is sent", async () => {
-    await signField(database, he, comparison, "heSignature")
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: comparison, fieldKey: "heSignature" },
+    })
 
     const base = {
       vendorName: "Tema Metals Ltd",
@@ -330,9 +340,14 @@ describe("D7.5 approved purchase order", () => {
     })
 
     expect(
-      (await refusal(submitRecord(database, po, over.id))).map(
-        (each) => each.message
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: po },
+            input: { recordId: over.id },
+          })
+        )
+      ).map((each) => each.message)
     ).toEqual([expect.stringContaining("over the GHS 16,200.00 quote")])
 
     // Only D7.4's vendor, and no negative VAT/Tax.
@@ -344,14 +359,22 @@ describe("D7.5 approved purchase order", () => {
     })
 
     expect(
-      (await refusal(submitRecord(database, po, over.id))).map(
-        (each) => each.field
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: po },
+            input: { recordId: over.id },
+          })
+        )
+      ).map((each) => each.field)
     ).toEqual(["vendorName", "vat"])
 
     await save(po, { ...base, lines: priced([1000, 2000]), vat: 200 })
 
-    const submitted = await submitRecord(database, po, over.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: po },
+      input: { recordId: over.id },
+    })
 
     expect(submitted.payload).toMatchObject({
       grandTotal: "GHS 16,200.00",
@@ -366,30 +389,39 @@ describe("D7.5 approved purchase order", () => {
 
     // The PO confirms it was sent only after the FO signs.
     await expect(
-      signField(database, po, submitted.id, "dispatchSignature")
+      signField({
+        ctx: { database, actor: po },
+        input: { recordId: submitted.id, fieldKey: "dispatchSignature" },
+      })
     ).rejects.toThrow()
 
     expect(
       new Set(
         (
-          await refusal(signField(database, fo, submitted.id, "foSignature"))
+          await refusal(
+            signField({
+              ctx: { database, actor: fo },
+              input: { recordId: submitted.id, fieldKey: "foSignature" },
+            })
+          )
         ).map((each) => each.field)
       )
     ).toEqual(new Set(["fundsReleased"]))
 
     await save(fo, { fundsReleased: "Yes" })
 
-    const approved = await signField(database, fo, submitted.id, "foSignature")
+    const approved = await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: submitted.id, fieldKey: "foSignature" },
+    })
 
     expect(approved.state).toBe("approved")
     expect((await shown(approved)).dateIssued).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
-    const sent = await signField(
-      database,
-      po,
-      submitted.id,
-      "dispatchSignature"
-    )
+    const sent = await signField({
+      ctx: { database, actor: po },
+      input: { recordId: submitted.id, fieldKey: "dispatchSignature" },
+    })
 
     expect(sent.state).toBe("locked")
     expect((await shown(sent)).dispatchTime).toMatch(
@@ -412,7 +444,10 @@ describe("D7.5 approved purchase order", () => {
   })
 
   it("is read by the PM, HE and CR, and hidden from everyone else", async () => {
-    await signField(database, he, comparison, "heSignature")
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: comparison, fieldKey: "heSignature" },
+    })
 
     expect(await can(database, he, projectId, "D7.5", "read")).toBe(true)
     expect(await can(database, he, projectId, "D7.5", "write")).toBe(false)

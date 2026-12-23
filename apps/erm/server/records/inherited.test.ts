@@ -7,11 +7,9 @@ import { tools } from "@imhogen/engine/tools/registry"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { type JsonObject } from "@/db/schema"
 
 const database = createTestDatabase()
@@ -270,7 +268,8 @@ async function storedPayload(recordId: string) {
 }
 
 async function read(recordId: string) {
-  return (await getRecord(database, actor, recordId)).payload
+  return (await getRecord({ ctx: { database, actor }, input: { recordId } }))
+    .payload
 }
 
 // The project's saved copy of the website row.
@@ -343,7 +342,10 @@ describe("reading a draft", () => {
     const briefing = await addRecord("D1.3", { clientName: "Acme" })
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    await updateRecord(database, actor, briefing, { clientName: "Acme Ltd" })
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: briefing, payload: { clientName: "Acme Ltd" } },
+    })
 
     expect((await read(summary)).clientName).toBe("Acme Ltd")
   })
@@ -429,12 +431,10 @@ describe("submitting", () => {
     await addRecord("D1.3", { clientName: "Acme" }, { state: "locked" })
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    const submitted = await transitionRecord(
-      database,
-      actor,
-      summary,
-      "submitted"
-    )
+    const submitted = await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
 
     expect(submitted.payload).toEqual({
       clientName: "Acme",
@@ -447,7 +447,10 @@ describe("submitting", () => {
     await addRecord("D1.3", { clientName: "Acme" }, { state: "locked" })
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    await transitionRecord(database, actor, summary, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
 
     const { rows } = await database.pool.query(
       `SELECT action, field, old_value, new_value, actor_id, reason
@@ -479,8 +482,14 @@ describe("submitting", () => {
     const briefing = await addRecord("D1.3", { clientName: "Acme" })
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    await transitionRecord(database, actor, summary, "submitted")
-    await updateRecord(database, actor, briefing, { clientName: "Acme Ltd" })
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: briefing, payload: { clientName: "Acme Ltd" } },
+    })
 
     expect((await read(summary)).clientName).toBe("Acme")
   })
@@ -489,7 +498,10 @@ describe("submitting", () => {
     const briefing = await addRecord("D1.3", { clientName: "Acme" })
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    await transitionRecord(database, actor, summary, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
     await setState(briefing, "void")
 
     expect((await read(summary)).clientName).toBe("Acme")
@@ -498,12 +510,10 @@ describe("submitting", () => {
   it("is not blocked when there is no source record", async () => {
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    const submitted = await transitionRecord(
-      database,
-      actor,
-      summary,
-      "submitted"
-    )
+    const submitted = await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(submitted.payload).toEqual({ summary: "Boiler refit" })
@@ -512,7 +522,10 @@ describe("submitting", () => {
   it("writes no copy line when there is nothing to copy", async () => {
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    await transitionRecord(database, actor, summary, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
 
     const { rows } = await database.pool.query(
       "SELECT action FROM audit_log WHERE record_id = $1",
@@ -526,13 +539,22 @@ describe("submitting", () => {
     const briefing = await addRecord("D1.3", { clientName: "Acme" })
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
-    await transitionRecord(database, actor, summary, "submitted")
-    await transitionRecord(database, actor, summary, "draft")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "draft" },
+    })
     await setPayload(briefing, { clientName: "Acme Ltd" })
 
     expect((await read(summary)).clientName).toBe("Acme Ltd")
 
-    const again = await transitionRecord(database, actor, summary, "submitted")
+    const again = await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: summary, to: "submitted" },
+    })
 
     expect(again.payload).toEqual({
       clientName: "Acme Ltd",
@@ -547,9 +569,15 @@ describe("writing an inherited field", () => {
     const summary = await addRecord("D1.15", { summary: "Boiler refit" })
 
     await expect(
-      updateRecord(database, actor, summary, {
-        summary: "Boiler refit",
-        clientName: "Someone else",
+      updateRecord({
+        ctx: { database, actor },
+        input: {
+          recordId: summary,
+          payload: {
+            summary: "Boiler refit",
+            clientName: "Someone else",
+          },
+        },
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(await storedPayload(summary)).toEqual({ summary: "Boiler refit" })
@@ -572,9 +600,15 @@ describe("a field linked to the saved web request", () => {
     const record = await addRecord("D1.4", { note: "Sent" })
 
     await expect(
-      updateRecord(database, actor, record, {
-        note: "Sent",
-        contactEmail: "someone@else.example",
+      updateRecord({
+        ctx: { database, actor },
+        input: {
+          recordId: record,
+          payload: {
+            note: "Sent",
+            contactEmail: "someone@else.example",
+          },
+        },
       })
     ).rejects.toBeInstanceOf(ValidationError)
     expect(await storedPayload(record)).toEqual({ note: "Sent" })
@@ -641,7 +675,10 @@ describe("a field linked to the saved web request", () => {
     await addRequest({ email: "ama@acme.example" })
     const record = await addRecord("D1.4", { note: "Sent" })
 
-    await transitionRecord(database, actor, record, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record, to: "submitted" },
+    })
     await editRequest({ email: "ama@acme-ltd.example" })
 
     expect(await storedPayload(record)).toEqual({
@@ -657,7 +694,9 @@ describe("a person who may not read the request", () => {
   async function asOutsider(recordId: string) {
     const ca = await addPersonWith("CA")
 
-    return (await getRecord(database, ca, recordId)).payload
+    return (
+      await getRecord({ ctx: { database, actor: ca }, input: { recordId } })
+    ).payload
   }
 
   it("does not see the value on a draft, but sees the rest", async () => {
@@ -671,7 +710,10 @@ describe("a person who may not read the request", () => {
     await addRequest({ email: "ama@acme.example" })
     const record = await addRecord("D1.4", { note: "Sent" })
 
-    await transitionRecord(database, actor, record, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record, to: "submitted" },
+    })
 
     expect(await asOutsider(record)).toEqual({ note: "Sent" })
   })
@@ -711,7 +753,10 @@ describe("a person who may not read the request", () => {
     const record = await addRecord("D1.1", {})
     const client = await addPersonWith("Client")
 
-    await transitionRecord(database, client, record, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor: client },
+      input: { recordId: record, to: "submitted" },
+    })
 
     expect(await storedPayload(record)).toEqual({
       contactEmail: "ama@acme.example",

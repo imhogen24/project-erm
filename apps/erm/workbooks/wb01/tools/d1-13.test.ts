@@ -10,13 +10,11 @@ import {
   sendMeetingTimes,
 } from "@/server/meetings/meeting-proposal"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import {
-  RecordNotFoundError,
-  approveRecord,
-  getRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   clientMeeting,
@@ -153,7 +151,14 @@ describe("booking the alignment meeting", () => {
       open: true,
       saved: { chosenSlot: 1, agreedDate: slot.date },
     })
-    expect((await getRecord(database, client, id)).payload).toEqual({})
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toEqual({})
     expect(await clientMeeting(database, le, projectId)).toBeNull()
   })
 
@@ -212,19 +217,28 @@ describe("submitting and approving the scope", () => {
   it("cannot be submitted before the invite is sent", async () => {
     const id = await booked()
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("the LE signs and submits once the invite is out, and the PM's approval locks the scope", async () => {
     const id = await booked()
 
     await sendAlignmentInvite(database, le, id, { transport, now: NOW })
-    await signField(database, le, id, "signature")
-    await submitRecord(database, le, id)
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "signature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
-    const locked = await approveRecord(database, pm, id)
+    const locked = await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

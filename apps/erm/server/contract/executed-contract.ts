@@ -26,7 +26,7 @@ import { baselineValues } from "@/server/contract/baseline"
 import { addressIn } from "@/server/contract/signature-contract"
 import { storages, type Storages } from "@imhogen/engine/files/storage"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
-import { createRecordIn } from "@imhogen/engine/records/records"
+import { createRecordIn } from "@imhogen/engine/records/create-record"
 import {
   signaturePage,
   signingLog,
@@ -314,13 +314,16 @@ export async function startExecutedRecord(
         )
         .returning({ id: files.id })
 
-      await createRecordIn(transaction, actor, {
-        projectId,
-        toolId: EXECUTED_CONTRACT,
-        payload: {
-          platform: APP_PLATFORM,
-          executedPdf: fileReference(rows[0]!.id),
-          auditCertificate: fileReference(rows[1]!.id),
+      await createRecordIn({
+        ctx: { transaction, actor },
+        input: {
+          projectId,
+          toolId: EXECUTED_CONTRACT,
+          payload: {
+            platform: APP_PLATFORM,
+            executedPdf: fileReference(rows[0]!.id),
+            auditCertificate: fileReference(rows[1]!.id),
+          },
         },
       })
     })

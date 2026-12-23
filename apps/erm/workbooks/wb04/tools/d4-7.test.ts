@@ -10,13 +10,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 import { withPeopleOptions } from "@imhogen/engine/records/people-options"
-import {
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   kickoffMinutesStart,
@@ -162,12 +160,15 @@ function ready(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values = ready(), before?: ToolRecord) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "D4.7",
-    cycle: 1,
-    values,
-    ...(before && { expectedUpdatedAt: before.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "D4.7",
+      cycle: 1,
+      values,
+      ...(before && { expectedUpdatedAt: before.updatedAt }),
+    },
   })
 }
 
@@ -334,38 +335,43 @@ describe("submitting and signing", () => {
     )
 
     expect(
-      await refusal(submitRecord(database, le, unanswered.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: unanswered.id },
+        })
+      )
     ).toContain("Required")
 
     const no = await draft(ready({ teamClear: "No" }), unanswered)
 
     expect(
-      await refusal(submitRecord(database, le, no.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: no.id },
+        })
+      )
     ).toContain(
       "Answer Yes once every team member is clear on their Phase 1 objectives"
     )
   })
 
   it("tells the PM, who signs, which fills in Date and locks it", async () => {
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
     expect(await listNotifications(database, pm)).not.toEqual([])
     expect(
       transport.sent.some((each) => each.to.includes("ama.owusu@imhogen.test"))
     ).toBe(true)
 
-    const signed = await signField(
-      database,
-      pm,
-      submitted.id,
-      "pmSignature",
-      transport
-    )
+    const signed = await signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: submitted.id, fieldKey: "pmSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -379,20 +385,15 @@ describe("submitting and signing", () => {
   })
 
   it("lets the PM send it back instead", async () => {
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      pm,
-      submitted.id,
-      "Add the Day 1 tasks",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: submitted.id, reason: "Add the Day 1 tasks" },
+    })
 
     expect(back.state).toBe("draft")
   })

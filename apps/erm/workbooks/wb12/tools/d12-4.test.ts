@@ -7,11 +7,9 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { auditStart } from "@/server/support/final-operational-audit"
@@ -174,45 +172,55 @@ describe("D12.4 Final Operational Audit Report", () => {
   })
 
   it("refuses submit when a failed row has no notes", async () => {
-    const saved = await saveDraft(database, qa, {
-      projectId,
-      toolId: "D12.4",
-      cycle: 1,
-      values: {
-        auditingEngineer: "Ama QA",
-        auditDate: today,
-        auditFormat: "On-Site",
-        clientRepresentative: "Naana Client",
-        performance: [
-          {
-            specification: "Throughput: 500 kg/h",
-            actualPerformance: "480 kg/h",
-            status: "Fail",
-            notes: "",
-          },
-        ],
-        wearInspection: [
-          {
-            area: "Operator Comfort / Usability",
-            observation: "OK",
-            actionRequired: "None",
-          },
-          {
-            area: "Visible Wear & Tear (30 Days)",
-            observation: "Minor",
-            actionRequired: "None",
-          },
-          {
-            area: "Maintenance Compliance",
-            observation: "Good",
-            actionRequired: "None",
-          },
-        ],
-        performingOptimally: "No",
+    const saved = await saveDraft({
+      ctx: { database, actor: qa },
+      input: {
+        projectId,
+        toolId: "D12.4",
+        cycle: 1,
+        values: {
+          auditingEngineer: "Ama QA",
+          auditDate: today,
+          auditFormat: "On-Site",
+          clientRepresentative: "Naana Client",
+          performance: [
+            {
+              specification: "Throughput: 500 kg/h",
+              actualPerformance: "480 kg/h",
+              status: "Fail",
+              notes: "",
+            },
+          ],
+          wearInspection: [
+            {
+              area: "Operator Comfort / Usability",
+              observation: "OK",
+              actionRequired: "None",
+            },
+            {
+              area: "Visible Wear & Tear (30 Days)",
+              observation: "Minor",
+              actionRequired: "None",
+            },
+            {
+              area: "Maintenance Compliance",
+              observation: "Good",
+              actionRequired: "None",
+            },
+          ],
+          performingOptimally: "No",
+        },
       },
     })
 
-    expect(await refusal(submitRecord(database, qa, saved.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: qa },
+          input: { recordId: saved.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           field: "performance",
@@ -224,45 +232,52 @@ describe("D12.4 Final Operational Audit Report", () => {
   })
 
   it("submits then LE signs then HE locks", async () => {
-    const saved = await saveDraft(database, qa, {
-      projectId,
-      toolId: "D12.4",
-      cycle: 1,
-      values: {
-        auditingEngineer: "Ama QA",
-        auditDate: today,
-        auditFormat: "On-Site",
-        clientRepresentative: "Naana Client",
-        performance: [
-          {
-            specification: "Throughput: 500 kg/h",
-            actualPerformance: "515 kg/h",
-            status: "Pass",
-            notes: "",
-          },
-        ],
-        wearInspection: [
-          {
-            area: "Operator Comfort / Usability",
-            observation: "OK",
-            actionRequired: "None",
-          },
-          {
-            area: "Visible Wear & Tear (30 Days)",
-            observation: "Minor wear",
-            actionRequired: "None",
-          },
-          {
-            area: "Maintenance Compliance",
-            observation: "Following schedule",
-            actionRequired: "None",
-          },
-        ],
-        performingOptimally: "Yes",
+    const saved = await saveDraft({
+      ctx: { database, actor: qa },
+      input: {
+        projectId,
+        toolId: "D12.4",
+        cycle: 1,
+        values: {
+          auditingEngineer: "Ama QA",
+          auditDate: today,
+          auditFormat: "On-Site",
+          clientRepresentative: "Naana Client",
+          performance: [
+            {
+              specification: "Throughput: 500 kg/h",
+              actualPerformance: "515 kg/h",
+              status: "Pass",
+              notes: "",
+            },
+          ],
+          wearInspection: [
+            {
+              area: "Operator Comfort / Usability",
+              observation: "OK",
+              actionRequired: "None",
+            },
+            {
+              area: "Visible Wear & Tear (30 Days)",
+              observation: "Minor wear",
+              actionRequired: "None",
+            },
+            {
+              area: "Maintenance Compliance",
+              observation: "Following schedule",
+              actionRequired: "None",
+            },
+          ],
+          performingOptimally: "Yes",
+        },
       },
     })
 
-    const submitted = await submitRecord(database, qa, saved.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: qa },
+      input: { recordId: saved.id },
+    })
+
     expect(submitted.state).toBe("submitted")
 
     expect(
@@ -271,7 +286,11 @@ describe("D12.4 Final Operational Audit Report", () => {
       )
     ).toContain("signature_needed")
 
-    const leSigned = await signField(database, le, submitted.id, "leSignature")
+    const leSigned = await signField({
+      ctx: { database, actor: le },
+      input: { recordId: submitted.id, fieldKey: "leSignature" },
+    })
+
     expect(leSigned.state).toBe("submitted")
 
     expect(
@@ -280,7 +299,11 @@ describe("D12.4 Final Operational Audit Report", () => {
       )
     ).toContain("signature_needed")
 
-    const locked = await signField(database, he, leSigned.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: leSigned.id, fieldKey: "heSignature" },
+    })
+
     expect(locked.state).toBe("locked")
 
     expect(

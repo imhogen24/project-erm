@@ -20,12 +20,10 @@ import { previewStates } from "@/server/pdf/previews"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { toolAsShown } from "@imhogen/engine/records/shown-fields"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -194,11 +192,14 @@ function ready(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values = ready()) {
-  return saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.8",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.8",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -359,9 +360,15 @@ describe("sending the calendar invite", () => {
     const record = await draft()
     const sent = await send(record.id)
 
-    const changed = await updateRecord(database, ca, record.id, {
-      ...ready({ meetingTime: "14:30" }),
-      script: sent.payload.script ?? null,
+    const changed = await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: {
+          ...ready({ meetingTime: "14:30" }),
+          script: sent.payload.script ?? null,
+        },
+      },
     })
 
     const updated = await send(changed.id)
@@ -427,7 +434,10 @@ describe("sending the calendar invite", () => {
 
     await expect(send(record.id, failing)).rejects.toThrow(InviteRefusedError)
 
-    const after = await getRecord(database, ca, record.id)
+    const after = await getRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     expect(after.payload.inviteSentAt).toBeUndefined()
     expect(after.payload.script).toBe(script)
@@ -443,7 +453,10 @@ describe("sending the calendar invite", () => {
     await send(record.id)
 
     await expect(
-      updateRecord(database, ca, record.id, ready({ script: "Changed" }))
+      updateRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id, payload: ready({ script: "Changed" }) },
+      })
     ).rejects.toThrow(ValidationError)
   })
 
@@ -471,7 +484,12 @@ describe("submitting", () => {
   it("is refused before the invite is sent, and while a 4.0 answer is No", async () => {
     const record = await draft()
 
-    await expect(submitRecord(database, ca, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: expect.arrayContaining([
         expect.objectContaining({ field: "inviteSentAt" }),
         {
@@ -485,12 +503,23 @@ describe("submitting", () => {
 
     const sent = await send(record.id)
 
-    await updateRecord(database, ca, record.id, {
-      ...ready({ clientConfirmed: "Yes", preMeetHeld: "Yes" }),
-      script: sent.payload.script ?? null,
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: {
+          ...ready({ clientConfirmed: "Yes", preMeetHeld: "Yes" }),
+          script: sent.payload.script ?? null,
+        },
+      },
     })
 
-    await expect(submitRecord(database, ca, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: [expect.objectContaining({ field: "readyForMeeting" })],
     })
   })
@@ -499,16 +528,29 @@ describe("submitting", () => {
     const record = await draft()
     const sent = await send(record.id)
 
-    await updateRecord(database, ca, record.id, {
-      ...ready({
-        clientConfirmed: "Yes",
-        preMeetHeld: "Yes",
-        readyForMeeting: "Yes",
-      }),
-      script: sent.payload.script ?? null,
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: {
+          ...ready({
+            clientConfirmed: "Yes",
+            preMeetHeld: "Yes",
+            readyForMeeting: "Yes",
+          }),
+          script: sent.payload.script ?? null,
+        },
+      },
     })
 
-    expect((await submitRecord(database, ca, record.id)).state).toBe("locked")
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 
@@ -523,13 +565,19 @@ describe("what the client gets", () => {
   })
 
   it("leaves 2.0's values out of the record the client reads", async () => {
-    const asClient = await getRecord(database, client, recordId)
+    const asClient = await getRecord({
+      ctx: { database, actor: client },
+      input: { recordId },
+    })
 
     expect(asClient.payload).not.toHaveProperty("clientConcerns")
     expect(asClient.payload).not.toHaveProperty("hardLimits")
     expect(asClient.payload.platform).toBe("Google Meet")
 
-    const asCa = await getRecord(database, ca, recordId)
+    const asCa = await getRecord({
+      ctx: { database, actor: ca },
+      input: { recordId },
+    })
 
     expect(asCa.payload.hardLimits).toBe(ready().hardLimits)
   })

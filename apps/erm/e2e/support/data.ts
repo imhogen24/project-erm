@@ -326,7 +326,10 @@ export async function makeChangeRequest(
   reason: string
 ) {
   await withDatabase((database) =>
-    requestChange(database, personId, recordId, reason)
+    requestChange({
+      ctx: { database, actor: personId },
+      input: { recordId, reason },
+    })
   )
 }
 

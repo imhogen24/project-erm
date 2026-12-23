@@ -11,11 +11,9 @@ import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
-import {
-  approveRecord,
-  saveDraft,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { assetManifestStart } from "@/server/rendering/asset-manifest"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -260,17 +258,25 @@ describe("RND.D1.3 Rendering asset manifest", () => {
   })
 
   it("refuses a submit while a render's BIP source is Not Verified, naming it", async () => {
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "RND.D1.3",
-      cycle: 1,
-      values: manifest(
-        await asset("Main Chassis Frame"),
-        await asset("Suspension Sub-Assembly", "Not Verified")
-      ),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "RND.D1.3",
+        cycle: 1,
+        values: manifest(
+          await asset("Main Chassis Frame"),
+          await asset("Suspension Sub-Assembly", "Not Verified")
+        ),
+      },
     })
 
-    const errors = await refusal(submitRecord(database, ae, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -284,18 +290,22 @@ describe("RND.D1.3 Rendering asset manifest", () => {
   it("refuses a submit while a row is incomplete, naming the cell", async () => {
     const submitted = async (values: JsonObject) =>
       refusal(
-        submitRecord(
-          database,
-          ae,
-          (
-            await saveDraft(database, ae, {
-              projectId,
-              toolId: "RND.D1.3",
-              cycle: 1,
-              values,
-            })
-          ).id
-        )
+        submitRecord({
+          ctx: { database, actor: ae },
+          input: {
+            recordId: (
+              await saveDraft({
+                ctx: { database, actor: ae },
+                input: {
+                  projectId,
+                  toolId: "RND.D1.3",
+                  cycle: 1,
+                  values,
+                },
+              })
+            ).id,
+          },
+        })
       )
 
     expect(
@@ -311,18 +321,22 @@ describe("RND.D1.3 Rendering asset manifest", () => {
   it("refuses a submit with an RND.D1.1 row renamed", async () => {
     const submitted = async (values: JsonObject) =>
       refusal(
-        submitRecord(
-          database,
-          ae,
-          (
-            await saveDraft(database, ae, {
-              projectId,
-              toolId: "RND.D1.3",
-              cycle: 1,
-              values,
-            })
-          ).id
-        )
+        submitRecord({
+          ctx: { database, actor: ae },
+          input: {
+            recordId: (
+              await saveDraft({
+                ctx: { database, actor: ae },
+                input: {
+                  projectId,
+                  toolId: "RND.D1.3",
+                  cycle: 1,
+                  values,
+                },
+              })
+            ).id,
+          },
+        })
       )
 
     expect(
@@ -340,18 +354,24 @@ describe("RND.D1.3 Rendering asset manifest", () => {
     const pm = await addPerson("Project Manager", ["PM"])
     const mkt = await addPerson("Marketing Hub", ["MKT"])
 
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "RND.D1.3",
-      cycle: 1,
-      values: manifest(
-        await asset("Main Chassis Frame"),
-        await asset("Suspension Sub-Assembly"),
-        await asset("Main Chassis Frame")
-      ),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "RND.D1.3",
+        cycle: 1,
+        values: manifest(
+          await asset("Main Chassis Frame"),
+          await asset("Suspension Sub-Assembly"),
+          await asset("Main Chassis Frame")
+        ),
+      },
     })
 
-    const submitted = await submitRecord(database, ae, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
 
@@ -361,7 +381,10 @@ describe("RND.D1.3 Rendering asset manifest", () => {
 
     expect(asked.map((row) => row.person_id)).toEqual([le])
 
-    const approved = await approveRecord(database, le, submitted.id)
+    const approved = await approveRecord({
+      ctx: { database, actor: le },
+      input: { recordId: submitted.id },
+    })
 
     expect(approved.state).toBe("locked")
     expect(computedCells(rndD13.fields, approved.payload).assets).toEqual([

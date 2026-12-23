@@ -20,13 +20,11 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -247,11 +245,14 @@ async function variants(fill: (index: number) => Promise<JsonObject>) {
 }
 
 async function draft(values: JsonObject) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P4.5b",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P4.5b",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -277,7 +278,10 @@ async function submitted() {
     })),
   })
 
-  return submitRecord(database, le, record.id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: record.id },
+  })
 }
 
 beforeEach(async () => {
@@ -341,11 +345,24 @@ describe("P4.5b Final Organ Structure & Variants", () => {
     const client = await addPerson("Akosua Client", ["Client"])
     const record = await submitted()
 
-    expect((await getRecord(database, client, record.id)).payload).toEqual({})
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual({})
 
-    await approveRecord(database, he, record.id, transport)
+    await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
-    const locked = await getRecord(database, client, record.id)
+    const locked = await getRecord({
+      ctx: { database, actor: client },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.variants).toHaveLength(3)
@@ -406,7 +423,12 @@ describe("P4.5b Final Organ Structure & Variants", () => {
     })
 
     expect(
-      await refusal(submitRecord(database, le, extra.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: extra.id },
+        })
+      )
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -416,16 +438,24 @@ describe("P4.5b Final Organ Structure & Variants", () => {
       ])
     )
 
-    const fewer = await saveDraft(database, le, {
-      projectId,
-      toolId: "P4.5b",
-      cycle: 1,
-      values: { variants: full.slice(0, 2) },
-      expectedUpdatedAt: extra.updatedAt,
+    const fewer = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "P4.5b",
+        cycle: 1,
+        values: { variants: full.slice(0, 2) },
+        expectedUpdatedAt: extra.updatedAt,
+      },
     })
 
     expect(
-      await refusal(submitRecord(database, le, fewer.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: fewer.id },
+        })
+      )
     ).not.toEqual([])
   })
 
@@ -437,7 +467,10 @@ describe("P4.5b Final Organ Structure & Variants", () => {
     })
 
     const errors = await refusal(
-      submitRecord(database, le, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors).toEqual(
@@ -498,17 +531,23 @@ describe("P4.5b Final Organ Structure & Variants", () => {
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const shown = await getRecord(database, he, record.id)
+    const shown = await getRecord({
+      ctx: { database, actor: he },
+      input: { recordId: record.id },
+    })
 
-    const reviewed = await saveDraft(database, he, {
-      projectId,
-      toolId: "P4.5b",
-      cycle: 1,
-      values: {
-        variants: shown.payload.variants!,
-        reviewComments: "Concept A's spacer block is clear",
+    const reviewed = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P4.5b",
+        cycle: 1,
+        values: {
+          variants: shown.payload.variants!,
+          reviewComments: "Concept A's spacer block is clear",
+        },
+        expectedUpdatedAt: shown.updatedAt,
       },
-      expectedUpdatedAt: shown.updatedAt,
     })
 
     expect(reviewed.payload.reviewComments).toBe(
@@ -516,20 +555,25 @@ describe("P4.5b Final Organ Structure & Variants", () => {
     )
 
     expect(
-      (await approveRecord(database, he, record.id, transport)).state
+      (
+        await approveRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: record.id },
+        })
+      ).state
     ).toBe("locked")
   })
 
   it("lets the HE send it back to the LE", async () => {
     const record = await submitted()
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Show the blade guard on Concept B",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: {
+        recordId: record.id,
+        reason: "Show the blade guard on Concept B",
+      },
+    })
 
     expect(back.state).toBe("draft")
   })

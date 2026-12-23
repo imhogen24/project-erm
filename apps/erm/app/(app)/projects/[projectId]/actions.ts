@@ -15,7 +15,7 @@ import {
 } from "@imhogen/engine/change-requests/change-requests"
 import { getDatabase } from "@/server/database"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@imhogen/engine/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 
 const requestInput = z.object({
   recordId: z.uuid(),
@@ -72,12 +72,10 @@ export async function requestChangeAction(
   let changed: ChangeRequest
 
   try {
-    changed = await requestChange(
-      getDatabase(),
-      session.user.id,
-      parsed.data.recordId,
-      parsed.data.reason
-    )
+    changed = await requestChange({
+      ctx: { database: getDatabase(), actor: session.user.id },
+      input: { recordId: parsed.data.recordId, reason: parsed.data.reason },
+    })
   } catch (error) {
     const known = error instanceof Error ? refusal(error) : undefined
 
@@ -112,14 +110,16 @@ export async function decideChangeAction(
   let changed: ChangeRequest
 
   try {
-    changed = await decideChange(
-      getDatabase(),
-      session.user.id,
-      parsed.data.requestId,
-      parsed.data.outcome === "approved"
-        ? { outcome: "approved" }
-        : { outcome: "rejected", reason: parsed.data.reason }
-    )
+    changed = await decideChange({
+      ctx: { database: getDatabase(), actor: session.user.id },
+      input: {
+        requestId: parsed.data.requestId,
+        decision:
+          parsed.data.outcome === "approved"
+            ? { outcome: "approved" }
+            : { outcome: "rejected", reason: parsed.data.reason },
+      },
+    })
   } catch (error) {
     const known = error instanceof Error ? refusal(error) : undefined
 

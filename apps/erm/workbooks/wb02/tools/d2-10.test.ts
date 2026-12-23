@@ -17,12 +17,10 @@ import { recordContent } from "@/server/pdf/record-pdf"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { fieldsOff } from "@imhogen/engine/records/only-when"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -188,12 +186,10 @@ function finished(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values: JsonObject) {
-  return saveDraft(
-    database,
-    ca,
-    { projectId, toolId: "D2.10", cycle: 1, values },
-    transport
-  )
+  return saveDraft({
+    ctx: { database, actor: ca, transport },
+    input: { projectId, toolId: "D2.10", cycle: 1, values },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -322,7 +318,10 @@ describe("the financial re-check", () => {
     expect(await titlesFor(fo)).toEqual([])
     expect(transport.sent).toEqual([])
     await expect(
-      signField(database, fo, record.id, "financeSignature")
+      signField({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id, fieldKey: "financeSignature" },
+      })
     ).rejects.toBeInstanceOf(ValidationError)
 
     const titles = (
@@ -340,14 +339,23 @@ describe("the financial re-check", () => {
     const record = await draft(finished())
 
     await expect(
-      signField(database, ca, record.id, "financeSignature")
+      signField({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id, fieldKey: "financeSignature" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
 
-    const signed = await signField(database, fo, record.id, "financeSignature")
+    const signed = await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "financeSignature" },
+    })
 
     expect(signed.payload.financeSignature).toMatchObject({ signedBy: fo })
     await expect(
-      updateRecord(database, fo, record.id, finished())
+      updateRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id, payload: finished() },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })
@@ -358,8 +366,14 @@ describe("submitting", () => {
 
     const record = await draft(finished())
 
-    await signField(database, fo, record.id, "financeSignature")
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "financeSignature" },
+    })
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
     const tries: JsonObject[] = [
       finished({
@@ -385,9 +399,19 @@ describe("submitting", () => {
     const fields = []
 
     for (const values of tries) {
-      const current = await updateRecord(database, ca, record.id, values)
+      const current = await updateRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id, payload: values },
+      })
 
-      fields.push(await refusal(submitRecord(database, ca, current.id)))
+      fields.push(
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: ca },
+            input: { recordId: current.id },
+          })
+        )
+      )
     }
 
     expect(fields).toEqual([
@@ -402,15 +426,29 @@ describe("submitting", () => {
 
     const record = await draft(finished())
 
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual([
-      "financeSignature",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["financeSignature"])
 
-    await signField(database, fo, record.id, "financeSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "financeSignature" },
+    })
 
-    const locked = await submitRecord(database, ca, record.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.editedBy).toBe("Gifty Ofori")
@@ -430,9 +468,19 @@ describe("submitting", () => {
 
     const record = await draft(finished({ amendments: [] }))
 
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
-    expect((await submitRecord(database, ca, record.id)).state).toBe("locked")
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("refuses without the CA's signature", async () => {
@@ -440,9 +488,14 @@ describe("submitting", () => {
 
     const record = await draft(finished({ amendments: [] }))
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual([
-      "caSignature",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["caSignature"])
   })
 })
 

@@ -49,14 +49,16 @@ import { isCyclePaid } from "@/server/payments/reconciled-submit"
 import { invoicePdf } from "@/server/pdf/invoice-pdf"
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockDraftIn,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 
 type Reader = Pick<Transaction, "select">
 
@@ -390,21 +392,22 @@ export async function sendTransmittedInvoice(
       invoice,
     }
 
-    await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        ...timeOf(now),
-        ccBcc: pm,
-        subject: sending.subject,
-        paymentDueDate: due ?? null,
-        ...(script !== values.script && { script }),
+    await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          ...timeOf(now),
+          ccBcc: pm,
+          subject: sending.subject,
+          paymentDueDate: due ?? null,
+          ...(script !== values.script && { script }),
+        },
+        reason: "Sending the invoice to the client",
+        state: "draft",
+        sentText: ["script"],
       },
-      "Sending the invoice to the client",
-      "draft",
-      ["script"]
-    )
+    })
 
     return sending
   })
@@ -422,14 +425,19 @@ export async function sendTransmittedInvoice(
     // which records itself.
     if (sent.status === "failed") {
       await database.transaction((transaction) =>
-        setSystemValues(
-          transaction,
-          actor,
-          recordId,
-          { dateSent: null, timeSent: null, paymentDueDate: null },
-          "The email service refused the invoice",
-          "draft"
-        )
+        unsafeSetSystemValues({
+          ctx: { transaction, actor },
+          input: {
+            recordId,
+            systemValues: {
+              dateSent: null,
+              timeSent: null,
+              paymentDueDate: null,
+            },
+            reason: "The email service refused the invoice",
+            state: "draft",
+          },
+        })
       )
     }
 
@@ -443,10 +451,16 @@ export async function sendTransmittedInvoice(
   const reminder = reminderDayOf(prepared.dateSent, prepared.due)
 
   return database.transaction((transaction) =>
-    lockDraftIn(transaction, actor, recordId, {
-      sentEmailLink: sentInvoiceEmailPath(projectId, cycle),
-      paymentClockStarted: YES,
-      reminderScheduled: reminder ? YES : NO,
+    unsafeLockDraftIn({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          sentEmailLink: sentInvoiceEmailPath(projectId, cycle),
+          paymentClockStarted: YES,
+          reminderScheduled: reminder ? YES : NO,
+        },
+      },
     })
   )
 }
@@ -462,7 +476,7 @@ async function draftToSend(
   transaction: Transaction,
   recordId: string
 ): Promise<ToolRecord> {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(

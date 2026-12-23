@@ -9,12 +9,10 @@ import {
 import { packageStart } from "@/server/documentation/technical-data-package"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { previewStates } from "@/server/pdf/previews"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -119,26 +117,37 @@ async function submitD103(values: JsonObject) {
     [projectId]
   )
 
-  const existing = found[0] && (await getRecord(database, ae, found[0].id))
+  const existing =
+    found[0] &&
+    (await getRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: found[0].id },
+    }))
 
-  const saved = await saveDraft(database, ae, {
-    projectId,
-    toolId: "D10.3",
-    cycle: 1,
-    values: {
-      compiledBy: "Fiifi Acquah",
-      compilationDate: today,
-      deliveryMethod: "Secure USB",
-      deliverables: rows(),
-      cadExcluded: "Yes",
-      financeExcluded: "Yes",
-      ready: "Yes",
-      ...values,
+  const saved = await saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "D10.3",
+      cycle: 1,
+      values: {
+        compiledBy: "Fiifi Acquah",
+        compilationDate: today,
+        deliveryMethod: "Secure USB",
+        deliverables: rows(),
+        cadExcluded: "Yes",
+        financeExcluded: "Yes",
+        ready: "Yes",
+        ...values,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 
-  return submitRecord(database, ae, saved.id)
+  return submitRecord({
+    ctx: { database, actor: ae },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -266,14 +275,20 @@ describe("D10.3 Final Technical Data Package Manifest", () => {
       )
     ).toContain("signature_needed")
 
-    const leSigned = await signField(database, le, submitted.id, "leSignature")
+    const leSigned = await signField({
+      ctx: { database, actor: le },
+      input: { recordId: submitted.id, fieldKey: "leSignature" },
+    })
 
     expect(leSigned.state).toBe("submitted")
     expect(
       (await listNotifications(database, he, { unreadOnly: true })).length
     ).toBeGreaterThan(0)
 
-    const locked = await signField(database, he, leSigned.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: leSigned.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

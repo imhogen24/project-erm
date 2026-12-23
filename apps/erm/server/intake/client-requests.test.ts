@@ -16,7 +16,7 @@ import { recordUpload } from "@imhogen/engine/files/uploads"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { getDocumentControl } from "@/server/document-control/document-control"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { InvalidTransitionError } from "@imhogen/engine/records/records"
+import { InvalidTransitionError } from "@imhogen/engine/records/record-errors"
 import { ValidationError } from "@imhogen/engine/records/validate"
 
 import {
@@ -136,14 +136,18 @@ async function changeApproved(projectId: string) {
   await addToProject(om, projectId, "OM")
   await addToProject(pm, projectId, "PM")
 
-  const request = await requestChange(
-    database,
-    om,
-    (await d11Of(projectId)).id,
-    "The client has the nameplate photo"
-  )
+  const request = await requestChange({
+    ctx: { database, actor: om },
+    input: {
+      recordId: (await d11Of(projectId)).id,
+      reason: "The client has the nameplate photo",
+    },
+  })
 
-  await decideChange(database, pm, request.id, { outcome: "approved" })
+  await decideChange({
+    ctx: { database, actor: pm },
+    input: { requestId: request.id, decision: { outcome: "approved" } },
+  })
 }
 
 async function d11Of(projectId: string) {
@@ -349,14 +353,15 @@ describe("resubmitClientRequest", () => {
 
     expect((await getDocumentControl(database, pm, d11.id)).iteration).toBe(1)
 
-    const request = await requestChange(
-      database,
-      om,
-      d11.id,
-      "The site address is out of date"
-    )
+    const request = await requestChange({
+      ctx: { database, actor: om },
+      input: { recordId: d11.id, reason: "The site address is out of date" },
+    })
 
-    await decideChange(database, pm, request.id, { outcome: "approved" })
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
 
     expect((await d11Of(projectId)).state).toBe("draft")
 
@@ -454,14 +459,18 @@ describe("telling the team the client changed their request", () => {
     await addToProject(om, projectId, "OM")
     await addToProject(pm, projectId, "PM")
 
-    const request = await requestChange(
-      database,
-      om,
-      (await d11Of(projectId)).id,
-      "The title is out of date"
-    )
+    const request = await requestChange({
+      ctx: { database, actor: om },
+      input: {
+        recordId: (await d11Of(projectId)).id,
+        reason: "The title is out of date",
+      },
+    })
 
-    await decideChange(database, pm, request.id, { outcome: "approved" })
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
 
     await resubmitClientRequest(
       database,
@@ -501,18 +510,22 @@ describe("clientChangesOf", () => {
     await addToProject(pm, projectId, "PM")
 
     async function ask() {
-      return requestChange(
-        database,
-        om,
-        (await d11Of(projectId)).id,
-        "The title is out of date"
-      )
+      return requestChange({
+        ctx: { database, actor: om },
+        input: {
+          recordId: (await d11Of(projectId)).id,
+          reason: "The title is out of date",
+        },
+      })
     }
 
     async function approveChange() {
       const request = await ask()
 
-      await decideChange(database, pm, request.id, { outcome: "approved" })
+      await decideChange({
+        ctx: { database, actor: pm },
+        input: { requestId: request.id, decision: { outcome: "approved" } },
+      })
     }
 
     return { client, projectId, om, pm, ask, approveChange }
@@ -634,7 +647,10 @@ describe("clientChangesOf", () => {
       project_title: "Juice pasteuriser upgrade",
     })
 
-    await decideChange(database, pm, waiting.id, { outcome: "approved" })
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: waiting.id, decision: { outcome: "approved" } },
+    })
 
     expect(await clientChangesOf(database, om, projectId)).toEqual(nothing)
   })

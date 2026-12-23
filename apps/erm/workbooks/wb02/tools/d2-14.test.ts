@@ -14,12 +14,10 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -168,11 +166,14 @@ function notice(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values: JsonObject = notice()) {
-  return saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.14",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.14",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -319,7 +320,11 @@ describe("where it starts", () => {
     expect(before).not.toHaveProperty("noticeDate")
 
     const record = await draft()
-    const submitted = await submitRecord(database, ca, record.id)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     const after = await initiationValues(database, projectId, {
       id: submitted.id,
@@ -343,24 +348,37 @@ describe("submitting", () => {
 
     const record = await draft(unpaid)
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual([
-      "paymentDate",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["paymentDate"])
 
-    await updateRecord(
-      database,
-      ca,
-      record.id,
-      notice({
-        launchTasks: launchTasks.map((row) => ({ ...row, status: "Pending" })),
-        authorized: "No",
-      })
-    )
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: notice({
+          launchTasks: launchTasks.map((row) => ({
+            ...row,
+            status: "Pending",
+          })),
+          authorized: "No",
+        }),
+      },
+    })
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual([
-      "launchTasks",
-      "authorized",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["launchTasks", "authorized"])
   })
 
   it("keeps the PM's task as the app set it, whatever the form sends", async () => {
@@ -384,10 +402,16 @@ describe("signing in turn", () => {
     const record = await draft()
 
     await expect(
-      signField(database, fo, record.id, "financeSignature")
+      signField({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id, fieldKey: "financeSignature" },
+      })
     ).rejects.toThrow("is signed once the record is submitted")
 
-    await submitRecord(database, ca, record.id, transport)
+    await submitRecord({
+      ctx: { database, actor: ca, transport },
+      input: { recordId: record.id },
+    })
 
     expect(await listNotifications(database, fo)).toEqual([
       expect.objectContaining({ title: "D2.14 is waiting for your signature" }),
@@ -397,20 +421,27 @@ describe("signing in turn", () => {
     )
 
     await expect(
-      signField(database, pm, record.id, "greenLightSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id, fieldKey: "greenLightSignature" },
+      })
     ).rejects.toThrow("is signed after Finance Clearance Signature")
     await expect(
-      signField(database, ca, record.id, "financeSignature")
+      signField({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id, fieldKey: "financeSignature" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
 
-    await signField(database, fo, record.id, "financeSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "financeSignature" },
+    })
 
-    const locked = await signField(
-      database,
-      pm,
-      record.id,
-      "greenLightSignature"
-    )
+    const locked = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "greenLightSignature" },
+    })
 
     expect(locked.state).toBe("locked")
 

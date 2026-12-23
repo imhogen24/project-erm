@@ -14,13 +14,11 @@ import {
   procurementListStart,
   procurementListValues,
 } from "@/server/procurement/procurement-list"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -111,14 +109,19 @@ const budgets = (amounts: number[]): JsonObject => ({
 // What the screen sends: the PO's answers, or the FO's on the submitted
 // record, each saved over the record as last read.
 async function save(actor: string, values: JsonObject, on?: ToolRecord) {
-  const record = on && (await getRecord(database, actor, on.id))
+  const record =
+    on &&
+    (await getRecord({ ctx: { database, actor }, input: { recordId: on.id } }))
 
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D7.2",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: record?.updatedAt,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D7.2",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: record?.updatedAt,
+    },
   })
 }
 
@@ -203,7 +206,14 @@ describe("D7.2 procurement list and budget allocation", () => {
       ],
     })
 
-    expect(await refusal(submitRecord(database, po, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: po },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({ field: "categories", column: "category" }),
       expect.objectContaining({ field: "categories", column: "category" }),
     ])
@@ -213,7 +223,11 @@ describe("D7.2 procurement list and budget allocation", () => {
     await addRecord("D7.1")
 
     const record = await save(po, budgets([12000, 8500, 20000, 4500]))
-    const submitted = await submitRecord(database, po, record.id)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: po },
+      input: { recordId: record.id },
+    })
 
     expect(
       (await listNotifications(database, fo)).map((each) => each.kind)
@@ -226,7 +240,12 @@ describe("D7.2 procurement list and budget allocation", () => {
     })
 
     expect(
-      await refusal(signField(database, fo, submitted.id, "foSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: fo },
+          input: { recordId: submitted.id, fieldKey: "foSignature" },
+        })
+      )
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "budgetAligned" }),
@@ -236,7 +255,12 @@ describe("D7.2 procurement list and budget allocation", () => {
     await save(fo, { budgetAligned: "No" }, submitted)
 
     expect(
-      await refusal(signField(database, fo, submitted.id, "foSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: fo },
+          input: { recordId: submitted.id, fieldKey: "foSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "budgetAligned",
@@ -246,7 +270,10 @@ describe("D7.2 procurement list and budget allocation", () => {
 
     await save(fo, { budgetAligned: "Yes" }, submitted)
 
-    const locked = await signField(database, fo, submitted.id, "foSignature")
+    const locked = await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: submitted.id, fieldKey: "foSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect((await shown(locked)).signedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
@@ -256,7 +283,11 @@ describe("D7.2 procurement list and budget allocation", () => {
     await addRecord("D7.1")
 
     const record = await save(po, budgets([12000, 8500, 25000, 4500]))
-    const submitted = await submitRecord(database, po, record.id)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: po },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.payload).toMatchObject({ overBudget: "Yes" })
     expect(await shown(submitted)).toMatchObject({
@@ -267,7 +298,12 @@ describe("D7.2 procurement list and budget allocation", () => {
     await save(fo, { budgetAligned: "Yes" }, submitted)
 
     expect(
-      await refusal(signField(database, fo, submitted.id, "foSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: fo },
+          input: { recordId: submitted.id, fieldKey: "foSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "overrunReason",
@@ -285,7 +321,12 @@ describe("D7.2 procurement list and budget allocation", () => {
     )
 
     expect(
-      (await signField(database, fo, submitted.id, "foSignature")).state
+      (
+        await signField({
+          ctx: { database, actor: fo },
+          input: { recordId: submitted.id, fieldKey: "foSignature" },
+        })
+      ).state
     ).toBe("locked")
   })
 
@@ -295,7 +336,14 @@ describe("D7.2 procurement list and budget allocation", () => {
 
     const record = await save(po, budgets([100, 100, 100, 100]))
 
-    expect(await refusal(submitRecord(database, po, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: po },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "typedBudget",
         message: "Type the Total Allocated BOM Budget before submitting",
@@ -308,7 +356,10 @@ describe("D7.2 procurement list and budget allocation", () => {
       record
     )
 
-    const submitted = await submitRecord(database, po, typed.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: po },
+      input: { recordId: typed.id },
+    })
 
     expect(await shown(submitted)).toMatchObject({
       overrun: "GHS 50.00",

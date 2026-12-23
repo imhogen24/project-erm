@@ -10,12 +10,10 @@ import {
 import { prepChecks } from "@/lib/qa-checklist"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   qaChecklistStart,
@@ -113,14 +111,19 @@ const filled: JsonObject = {
 }
 
 async function save(values: JsonObject, id?: string) {
-  const current = id ? await getRecord(database, qa, id) : undefined
+  const current = id
+    ? await getRecord({ ctx: { database, actor: qa }, input: { recordId: id } })
+    : undefined
 
-  return saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.1",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: current?.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.1",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: current?.updatedAt,
+    },
   })
 }
 
@@ -191,7 +194,12 @@ describe("D9.1 QA Testing Checklist", () => {
     })
 
     expect(
-      await refusal(signField(database, qa, draft.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: draft.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "checks",
@@ -200,7 +208,14 @@ describe("D9.1 QA Testing Checklist", () => {
         ),
       }),
     ])
-    expect(await refusal(submitRecord(database, qa, draft.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: qa },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "checks" }),
         expect.objectContaining({ field: "qaSignature" }),
@@ -210,7 +225,12 @@ describe("D9.1 QA Testing Checklist", () => {
     await save({ ...filled, latestRevisions: "No" }, draft.id)
 
     expect(
-      await refusal(signField(database, qa, draft.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: draft.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual([expect.objectContaining({ field: "latestRevisions" })])
   })
 
@@ -231,9 +251,15 @@ describe("D9.1 QA Testing Checklist", () => {
   it("locks once signed and submitted, dated, and tells the PM and the LE", async () => {
     const draft = await save(filled)
 
-    await signField(database, qa, draft.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: draft.id, fieldKey: "qaSignature" },
+    })
 
-    const locked = await submitRecord(database, qa, draft.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: qa },
+      input: { recordId: draft.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

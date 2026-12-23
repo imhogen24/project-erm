@@ -7,12 +7,10 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { lessonsStart } from "@/server/documentation/lessons-learned"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
@@ -101,31 +99,42 @@ async function submitD105(values: JsonObject) {
     [projectId]
   )
 
-  const existing = found[0] && (await getRecord(database, pm, found[0].id))
+  const existing =
+    found[0] &&
+    (await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: found[0].id },
+    }))
 
-  const saved = await saveDraft(database, pm, {
-    projectId,
-    toolId: "D10.5",
-    cycle: 1,
-    values: {
-      leadEngineer: "Kojo Mensah",
-      reviewDate: today,
-      teamMembers: "Kojo Mensah, Yaw Darko",
-      assets: [asset("IMHO-LIB-RLL-001")],
-      failures: [
-        {
-          wentWrong: "Motor didn't fit the mounting bracket",
-          rootCause: "The motor brand changed in D7 without a CAD update",
-          improvement: "Feed D7 changes back to D5 before the PO",
-        },
-      ],
-      transferred: "Yes",
-      ...values,
+  const saved = await saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D10.5",
+      cycle: 1,
+      values: {
+        leadEngineer: "Kojo Mensah",
+        reviewDate: today,
+        teamMembers: "Kojo Mensah, Yaw Darko",
+        assets: [asset("IMHO-LIB-RLL-001")],
+        failures: [
+          {
+            wentWrong: "Motor didn't fit the mounting bracket",
+            rootCause: "The motor brand changed in D7 without a CAD update",
+            improvement: "Feed D7 changes back to D5 before the PO",
+          },
+        ],
+        transferred: "Yes",
+        ...values,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 
-  return submitRecord(database, pm, saved.id)
+  return submitRecord({
+    ctx: { database, actor: pm },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -208,7 +217,10 @@ describe("D10.5 R&D Lessons Learned Log", () => {
       (await listNotifications(database, he, { unreadOnly: true })).length
     ).toBeGreaterThan(0)
 
-    const locked = await signField(database, he, submitted.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.teamMembers).toBe("Kojo Mensah, Yaw Darko")

@@ -9,13 +9,11 @@ import {
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -269,12 +267,15 @@ function ready(added: string[] = []) {
 }
 
 async function draft(values = ready(), earlier?: ToolRecord) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P1.2",
-    cycle: 1,
-    values,
-    ...(earlier && { expectedUpdatedAt: earlier.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P1.2",
+      cycle: 1,
+      values,
+      ...(earlier && { expectedUpdatedAt: earlier.updatedAt }),
+    },
   })
 }
 
@@ -402,7 +403,10 @@ describe("submitting and approving", () => {
     values.lifePhaseAnalysis[10]!.inputs = ""
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said.length).toBeGreaterThanOrEqual(2)
@@ -420,12 +424,10 @@ describe("submitting and approving", () => {
   })
 
   it("tells the HE on submit, and locks once the HE approves", async () => {
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft(ready(["Recycling"]))).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft(ready(["Recycling"]))).id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await listNotifications(database, he)).not.toEqual([])
@@ -433,26 +435,27 @@ describe("submitting and approving", () => {
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const approved = await approveRecord(database, he, submitted.id, transport)
+    const approved = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: submitted.id },
+    })
 
     expect(approved.state).toBe("locked")
   })
 
   it("lets the HE send it back instead", async () => {
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Say how the husk is disposed of",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: {
+        recordId: submitted.id,
+        reason: "Say how the husk is disposed of",
+      },
+    })
 
     expect(back.state).toBe("draft")
   })

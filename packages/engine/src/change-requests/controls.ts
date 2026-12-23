@@ -1,3 +1,4 @@
+import type { ActionContext } from "../context"
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm"
 
 import { getApp } from "../app/app-definition"
@@ -54,11 +55,13 @@ const openStatuses: readonly ChangeRequestStatus[] = ["requested", "approved"]
 // What the project overview needs to draw the change request controls for one
 // person: what they may do with each tool's newest record, and for the
 // project's PM the requests waiting for a decision.
-export async function changeControlsFor(
-  database: Database,
-  actor: string,
-  projectId: string
-): Promise<ChangeControls> {
+export async function changeControlsFor({
+  ctx: { database, actor },
+  input: { projectId },
+}: {
+  ctx: ActionContext
+  input: { projectId: string }
+}): Promise<ChangeControls> {
   const held = await rolesOn(database, actor, projectId)
 
   if (held.length === 0) {

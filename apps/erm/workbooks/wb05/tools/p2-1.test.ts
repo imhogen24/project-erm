@@ -9,15 +9,13 @@ import {
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  InvalidTransitionError,
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  sentBackReason,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { InvalidTransitionError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -249,28 +247,40 @@ function review(overallDecision: string, reviewerComments?: string) {
 }
 
 async function draft(values: JsonObject = ready()) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P2.1",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P2.1",
+      cycle: 1,
+      values,
+    },
   })
 }
 
 async function submitted() {
-  return submitRecord(database, le, (await draft()).id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: (await draft()).id },
+  })
 }
 
 // The HE answers the review on the submitted record.
 async function reviewed(values: JsonObject) {
-  const record = await getRecord(database, he, (await submitted()).id)
+  const record = await getRecord({
+    ctx: { database, actor: he },
+    input: { recordId: (await submitted()).id },
+  })
 
-  return saveDraft(database, he, {
-    projectId,
-    toolId: "P2.1",
-    cycle: 1,
-    values: { ...ready(), ...values },
-    expectedUpdatedAt: record.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: he },
+    input: {
+      projectId,
+      toolId: "P2.1",
+      cycle: 1,
+      values: { ...ready(), ...values },
+      expectedUpdatedAt: record.updatedAt,
+    },
   })
 }
 
@@ -412,7 +422,10 @@ describe("submitting", () => {
     values.planSteps[5]!.status = "Pending"
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said.map((each) => each.message)).toEqual([
@@ -457,7 +470,12 @@ describe("the HE's review", () => {
     expect(record.payload.planSteps).toEqual(ready().planSteps)
 
     expect(
-      (await approveRecord(database, he, record.id, transport)).state
+      (
+        await approveRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: record.id },
+        })
+      ).state
     ).toBe("locked")
   })
 
@@ -469,7 +487,10 @@ describe("the HE's review", () => {
     const record = await reviewed(values)
 
     const said = await refusal(
-      approveRecord(database, he, record.id, transport)
+      approveRecord({
+        ctx: { database, actor: he, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(said.map(({ row, column }) => [row, column])).toEqual([
@@ -481,19 +502,28 @@ describe("the HE's review", () => {
     const revise = await reviewed(review("Revise", "Recheck the cost estimate"))
 
     await expect(
-      approveRecord(database, he, revise.id, transport)
+      approveRecord({
+        ctx: { database, actor: he, transport },
+        input: { recordId: revise.id },
+      })
     ).rejects.toThrow(InvalidTransitionError)
 
-    const approved = await saveDraft(database, he, {
-      projectId,
-      toolId: "P2.1",
-      cycle: 1,
-      values: { ...ready(), ...review("Approved") },
-      expectedUpdatedAt: revise.updatedAt,
+    const approved = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P2.1",
+        cycle: 1,
+        values: { ...ready(), ...review("Approved") },
+        expectedUpdatedAt: revise.updatedAt,
+      },
     })
 
     await expect(
-      sendBackRecord(database, he, approved.id, "", transport)
+      sendBackRecord({
+        ctx: { database, actor: he, transport },
+        input: { recordId: approved.id, reason: "" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
   })
 
@@ -502,7 +532,10 @@ describe("the HE's review", () => {
       review("Reject", "The time plan is not realistic")
     )
 
-    const back = await sendBackRecord(database, he, record.id, "", transport)
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id, reason: "" },
+    })
 
     expect(back.state).toBe("draft")
     expect(await sentBackReason(database, back)).toBe(
@@ -514,7 +547,10 @@ describe("the HE's review", () => {
     const record = await reviewed(review("Revise"))
 
     const said = await refusal(
-      sendBackRecord(database, he, record.id, "", transport)
+      sendBackRecord({
+        ctx: { database, actor: he, transport },
+        input: { recordId: record.id, reason: "" },
+      })
     )
 
     expect(said.map((each) => each.field)).toEqual(["reviewerComments"])

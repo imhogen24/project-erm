@@ -7,11 +7,9 @@ import { handoffStart, handoffValues } from "@/server/handoff/handoff"
 import { sourceName } from "@/server/pdf/preview-source"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -174,11 +172,27 @@ describe("signing off", () => {
   it("the LE releases and submits, and the PM accepts and approves", async () => {
     const id = await addRecord("D1.16", "draft", minutes)
 
-    await signField(database, le, id, "engineeringRelease")
-    await submitRecord(database, le, id)
-    await signField(database, pm, id, "contractingAcceptance")
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "engineeringRelease" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: id, fieldKey: "contractingAcceptance" },
+    })
 
-    expect((await approveRecord(database, pm, id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("needs a directive for each of the three standard risks", async () => {
@@ -187,9 +201,9 @@ describe("signing off", () => {
       directives: minutes.directives.slice(0, 2),
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("needs a status on every checklist task", async () => {
@@ -198,16 +212,19 @@ describe("signing off", () => {
       checklist: handoffChecklist.map((each) => ({ ...each })),
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the PM signs the contracting acceptance", async () => {
     const id = await addRecord("D1.16", "draft", minutes)
 
     await expect(
-      signField(database, le, id, "contractingAcceptance")
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: id, fieldKey: "contractingAcceptance" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

@@ -11,7 +11,8 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { clientEmailOf } from "@/server/records/client-email"
-import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   PresentationNotReadyError,
@@ -130,12 +131,15 @@ async function ready(extra: JsonObject = {}): Promise<JsonObject> {
 }
 
 async function draft(values: JsonObject, expectedUpdatedAt?: Date) {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D6.2",
-    cycle: 1,
-    values,
-    expectedUpdatedAt,
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D6.2",
+      cycle: 1,
+      values,
+      expectedUpdatedAt,
+    },
   })
 }
 
@@ -297,7 +301,14 @@ describe("D6.2 presentation meeting invite", () => {
       sent.updatedAt
     )
 
-    expect(await refusal(submitRecord(database, pm, moved.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: moved.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "inviteSent",
         message: "The invite changed since it went; send it again",
@@ -306,7 +317,14 @@ describe("D6.2 presentation meeting invite", () => {
 
     await send(moved.id)
 
-    expect((await submitRecord(database, pm, moved.id)).state).toBe("locked")
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: moved.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("keeps an edit made while the email was going, and leaves it unsent", async () => {
@@ -364,7 +382,14 @@ describe("D6.2 presentation meeting invite", () => {
     const answered = await ready({ inviteAccepted: "Yes", deckReady: "No" })
     const record = await draft(answered)
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           message: "Send the invite to the client first",
@@ -374,7 +399,14 @@ describe("D6.2 presentation meeting invite", () => {
 
     const sent = await send(record.id)
 
-    expect(await refusal(submitRecord(database, pm, sent.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: sent.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "deckReady",
         message: "Answer Yes once the presentation deck is ready",
@@ -386,7 +418,10 @@ describe("D6.2 presentation meeting invite", () => {
       sent.updatedAt
     )
 
-    const locked = await submitRecord(database, pm, yes.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: yes.id },
+    })
 
     expect(locked.state).toBe("locked")
   })

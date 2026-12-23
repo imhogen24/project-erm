@@ -14,13 +14,11 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { firstFree, liveOptionsOf } from "@imhogen/engine/records/options-from"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -226,12 +224,15 @@ const synthesis1 = "Synthesis 1 · Concept A"
 
 // `after` is the record as last saved, when it is saved again.
 async function draft(values: JsonObject, after?: { updatedAt: Date }) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "P4.4a",
-    cycle: 1,
-    values: { synthesis: synthesis1, ...values },
-    expectedUpdatedAt: after?.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "P4.4a",
+      cycle: 1,
+      values: { synthesis: synthesis1, ...values },
+      expectedUpdatedAt: after?.updatedAt,
+    },
   })
 }
 
@@ -250,7 +251,10 @@ async function refusal(promise: Promise<unknown>) {
 }
 
 async function submitted(values: JsonObject, after?: { updatedAt: Date }) {
-  return submitRecord(database, ae, (await draft(values, after)).id, transport)
+  return submitRecord({
+    ctx: { database, actor: ae, transport },
+    input: { recordId: (await draft(values, after)).id },
+  })
 }
 
 beforeEach(async () => {
@@ -355,7 +359,12 @@ describe("P4.4a Topology in Principles", () => {
     const empty = await draft({})
 
     expect(
-      await refusal(submitRecord(database, ae, empty.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: empty.id },
+        })
+      )
     ).toEqual([
       expect.objectContaining({ field: "topology", message: emptyDrawing }),
     ])
@@ -372,7 +381,12 @@ describe("P4.4a Topology in Principles", () => {
     })
 
     expect(
-      await refusal(submitRecord(database, ae, record.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: record.id },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "synthesis",
@@ -387,7 +401,12 @@ describe("P4.4a Topology in Principles", () => {
     const unexplained = await draft({ notRequired: true, topology })
 
     expect(
-      await refusal(submitRecord(database, ae, unexplained.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: unexplained.id },
+        })
+      )
     ).toEqual([
       expect.objectContaining({ field: "reason", message: "Required" }),
     ])
@@ -403,7 +422,10 @@ describe("P4.4a Topology in Principles", () => {
 
     expect(explained.payload.topology).toEqual(topology)
 
-    const skipped = await submitRecord(database, ae, explained.id, transport)
+    const skipped = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: explained.id },
+    })
 
     expect(skipped.state).toBe("submitted")
   })
@@ -443,23 +465,34 @@ describe("P4.4a Topology in Principles", () => {
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const shown = await getRecord(database, he, record.id)
+    const shown = await getRecord({
+      ctx: { database, actor: he },
+      input: { recordId: record.id },
+    })
 
-    const reviewed = await saveDraft(database, he, {
-      projectId,
-      toolId: "P4.4a",
-      cycle: 1,
-      values: {
-        ...shown.payload,
-        reviewComments: "Organs are placed sensibly",
+    const reviewed = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P4.4a",
+        cycle: 1,
+        values: {
+          ...shown.payload,
+          reviewComments: "Organs are placed sensibly",
+        },
+        expectedUpdatedAt: shown.updatedAt,
       },
-      expectedUpdatedAt: shown.updatedAt,
     })
 
     expect(reviewed.payload.reviewComments).toBe("Organs are placed sensibly")
 
     expect(
-      (await approveRecord(database, he, record.id, transport)).state
+      (
+        await approveRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: record.id },
+        })
+      ).state
     ).toBe("locked")
   })
 
@@ -469,13 +502,10 @@ describe("P4.4a Topology in Principles", () => {
       reason: "Not needed",
     })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Sketch the topology after all",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id, reason: "Sketch the topology after all" },
+    })
 
     expect(back.state).toBe("draft")
   })

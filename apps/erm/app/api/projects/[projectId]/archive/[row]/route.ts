@@ -7,7 +7,7 @@ import { getDatabase } from "@/server/database"
 import { archivedPdf } from "@/server/pdf/archive"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@imhogen/engine/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 
 // One document of the project's archive, saved as a file under its standard
 // name. Every refusal is the same not-found answer.

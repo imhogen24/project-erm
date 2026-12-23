@@ -8,11 +8,9 @@ import {
 } from "@/db/testing"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   clientFeedbackStart,
@@ -137,12 +135,15 @@ const REQUEST = {
 }
 
 async function draft(values: JsonObject, expectedUpdatedAt?: Date) {
-  return saveDraft(database, client, {
-    projectId,
-    toolId: "D6.4",
-    cycle: 1,
-    values,
-    expectedUpdatedAt,
+  return saveDraft({
+    ctx: { database, actor: client },
+    input: {
+      projectId,
+      toolId: "D6.4",
+      cycle: 1,
+      values,
+      expectedUpdatedAt,
+    },
   })
 }
 
@@ -226,28 +227,37 @@ describe("D6.4 client feedback form", () => {
     client = await addPerson("Efua Client", ["Client"])
     await unblocked(false)
 
-    const minutes = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D6.3",
-      cycle: 1,
-      values: {
-        actualDate: MEETING.proposedDate,
-        leadPresenter: MEETING.leadPresenter,
-        clientAttendees: MEETING.clientAttendees,
-        noteTaker: "Yaw Pm",
-        comments: [{ module: "Main Chassis", comment: "Too bulky" }],
-        impression: "Minor Tweaks Needed",
-        showstoppers: "No",
-        closure: closureTasks.map((task) => ({
-          task,
-          assignee: closureAssignee,
-          status: "Done",
-        })),
+    const minutes = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D6.3",
+        cycle: 1,
+        values: {
+          actualDate: MEETING.proposedDate,
+          leadPresenter: MEETING.leadPresenter,
+          clientAttendees: MEETING.clientAttendees,
+          noteTaker: "Yaw Pm",
+          comments: [{ module: "Main Chassis", comment: "Too bulky" }],
+          impression: "Minor Tweaks Needed",
+          showstoppers: "No",
+          closure: closureTasks.map((task) => ({
+            task,
+            assignee: closureAssignee,
+            status: "Done",
+          })),
+        },
       },
     })
 
-    await signField(database, pm, minutes.id, "pmSignature")
-    await submitRecord(database, pm, minutes.id, transport)
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: minutes.id, fieldKey: "pmSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: minutes.id },
+    })
 
     expect(
       (await listNotifications(database, client)).filter(
@@ -306,9 +316,19 @@ describe("D6.4 client feedback form", () => {
       })
     )
 
-    await signField(database, client, record.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, client, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "requests",
         row: 0,
@@ -326,9 +346,15 @@ describe("D6.4 client feedback form", () => {
       await updatedAt(saved.id)
     )
 
-    await signField(database, client, again.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: again.id, fieldKey: "clientSignature" },
+    })
 
-    const locked = await submitRecord(database, client, again.id, transport)
+    const locked = await submitRecord({
+      ctx: { database, actor: client, transport },
+      input: { recordId: again.id },
+    })
 
     expect(locked.state).toBe("locked")
 
@@ -369,19 +395,32 @@ describe("D6.4 client feedback form", () => {
   it("refuses Submit unsigned", async () => {
     const record = await draft(await ready())
 
-    expect(await refusal(submitRecord(database, client, record.id))).toEqual([
-      expect.objectContaining({ field: "clientSignature" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "clientSignature" })])
   })
 
   it("can be signed with no requests", async () => {
     const record = await draft(await ready({ requests: [] }))
 
-    await signField(database, client, record.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
-    expect((await submitRecord(database, client, record.id)).state).toBe(
-      "locked"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("prints every section in the PDF", async () => {

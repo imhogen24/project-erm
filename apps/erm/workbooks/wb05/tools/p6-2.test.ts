@@ -11,12 +11,10 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -247,11 +245,14 @@ function sampleRows() {
 }
 
 async function draft(tree: JsonObject[]) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "P6.2",
-    cycle: 1,
-    values: { tree, revision: "A", changeNotes: "Initial tree" },
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "P6.2",
+      cycle: 1,
+      values: { tree, revision: "A", changeNotes: "Initial tree" },
+    },
   })
 }
 
@@ -372,7 +373,10 @@ describe("P6.2 assembly hierarchy tree", () => {
     const record = await draft([{ levelZero: "", levelOne: "" }])
 
     const errors = await refusal(
-      submitRecord(database, ae, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: ae, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors).toEqual(
@@ -393,42 +397,48 @@ describe("P6.2 assembly hierarchy tree", () => {
 
   it("submits, lets the HE write review notes, approve, or send it back, and tells the HE on submit", async () => {
     const record = await draft(sampleRows())
-    const submitted = await submitRecord(database, ae, record.id, transport)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     const notes = await listNotifications(database, he)
     expect(notes.some((note) => note.kind === "approval_needed")).toBe(true)
 
-    const sentBack = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Add level three."
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, reason: "Add level three." },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(
-      database,
-      ae,
-      submitted.id,
-      transport
-    )
-
-    const withNotes = await saveDraft(database, he, {
-      projectId,
-      toolId: "P6.2",
-      cycle: 1,
-      values: {
-        tree: sampleRows(),
-        revision: "A",
-        changeNotes: "Initial tree",
-        reviewNotes: "Tree is clear.",
-      },
-      expectedUpdatedAt: resubmitted.updatedAt,
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: submitted.id },
     })
 
-    const approved = await approveRecord(database, he, withNotes.id)
+    const withNotes = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P6.2",
+        cycle: 1,
+        values: {
+          tree: sampleRows(),
+          revision: "A",
+          changeNotes: "Initial tree",
+          reviewNotes: "Tree is clear.",
+        },
+        expectedUpdatedAt: resubmitted.updatedAt,
+      },
+    })
+
+    const approved = await approveRecord({
+      ctx: { database, actor: he },
+      input: { recordId: withNotes.id },
+    })
 
     expect(approved.state).toBe("locked")
     expect(approved.payload.reviewNotes).toBe("Tree is clear.")

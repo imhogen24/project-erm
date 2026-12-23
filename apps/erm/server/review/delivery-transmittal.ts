@@ -22,15 +22,17 @@ import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
 import { holderOf } from "@imhogen/engine/records/project-reads"
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  assertSubmittable,
-  lockDraftIn,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
+import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
 
 type Reader = Pick<Transaction, "select">
 
@@ -164,7 +166,7 @@ export async function sendDeliveryTransmittal(
   const prepared = await database.transaction(async (transaction) => {
     await assertProjectActive(transaction, projectId)
 
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
 
     if (current.state !== "draft") {
       throw new InvalidTransitionError(
@@ -178,14 +180,18 @@ export async function sendDeliveryTransmittal(
 
     // A Send cut short keeps the time it started.
     if (!text.parse(current.payload.dateSent)) {
-      await setSystemValues(
-        transaction,
-        actor,
-        recordId,
-        { dateSent: now.toISOString().slice(0, 10), sentBy: pmName },
-        "Sending the Technical Data Package to the client",
-        "draft"
-      )
+      await unsafeSetSystemValues({
+        ctx: { transaction, actor },
+        input: {
+          recordId,
+          systemValues: {
+            dateSent: now.toISOString().slice(0, 10),
+            sentBy: pmName,
+          },
+          reason: "Sending the Technical Data Package to the client",
+          state: "draft",
+        },
+      })
     }
 
     return {
@@ -239,14 +245,15 @@ export async function sendDeliveryTransmittal(
     // which records itself.
     if (sent.status === "failed") {
       await database.transaction((transaction) =>
-        setSystemValues(
-          transaction,
-          actor,
-          recordId,
-          { dateSent: null, sentBy: null },
-          "The email service refused the Technical Data Package",
-          "draft"
-        )
+        unsafeSetSystemValues({
+          ctx: { transaction, actor },
+          input: {
+            recordId,
+            systemValues: { dateSent: null, sentBy: null },
+            reason: "The email service refused the Technical Data Package",
+            state: "draft",
+          },
+        })
       )
     }
 
@@ -260,8 +267,14 @@ export async function sendDeliveryTransmittal(
   const count = prepared.files.length
 
   return database.transaction((transaction) =>
-    lockDraftIn(transaction, actor, recordId, {
-      emailSent: `Sent ${dayAndTime.format(now)} to ${prepared.to}, with ${count} file${count === 1 ? "" : "s"}`,
+    unsafeLockDraftIn({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          emailSent: `Sent ${dayAndTime.format(now)} to ${prepared.to}, with ${count} file${count === 1 ? "" : "s"}`,
+        },
+      },
     })
   )
 }

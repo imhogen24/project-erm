@@ -37,12 +37,10 @@ import {
 import { previewStates } from "@/server/pdf/previews"
 import { receiptPdf } from "@/server/pdf/receipt-pdf"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
-import {
-  RecordNotEditableError,
-  getRecord,
-  saveDraft,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -235,11 +233,14 @@ async function openD39() {
 async function draft(values: JsonObject = {}, on = projectId, as = fo) {
   const start = await paymentReceiptStart(database, on, 1)
 
-  return saveDraft(database, as, {
-    projectId: on,
-    toolId: "D3.9",
-    cycle: 1,
-    values: { ...start, ...values },
+  return saveDraft({
+    ctx: { database, actor: as },
+    input: {
+      projectId: on,
+      toolId: "D3.9",
+      cycle: 1,
+      values: { ...start, ...values },
+    },
   })
 }
 
@@ -345,8 +346,14 @@ describe("starting values", () => {
 
     expect(first.payload.receiptNumber).toBe(receiptNumber(1))
 
-    const again = await updateRecord(database, fo, first.id, {
-      paymentMethod: "Cheque",
+    const again = await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: first.id,
+        payload: {
+          paymentMethod: "Cheque",
+        },
+      },
     })
 
     expect(again.payload.receiptNumber).toBe(receiptNumber(1))
@@ -366,11 +373,14 @@ describe("sending", () => {
   it("refuses to send without a payment method, and sends nothing", async () => {
     await reconcile()
 
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.9",
-      cycle: 1,
-      values: { script: "Dear Asante Mills" },
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.9",
+        cycle: 1,
+        values: { script: "Dear Asante Mills" },
+      },
     })
 
     await expect(send(record.id)).rejects.toBeInstanceOf(SendNotReadyError)
@@ -417,7 +427,10 @@ describe("sending", () => {
     ])
 
     await expect(
-      updateRecord(database, fo, record.id, { paymentMethod: "Cash" })
+      updateRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id, payload: { paymentMethod: "Cash" } },
+      })
     ).rejects.toBeInstanceOf(RecordNotEditableError)
 
     const receipt = await paymentReceipt(database, pm, projectId, 1)
@@ -489,7 +502,10 @@ describe("sending", () => {
       EmailRefusedError
     )
 
-    const after = await getRecord(database, fo, record.id)
+    const after = await getRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(after.state).toBe("draft")
     expect(after.payload.dateIssued).toBeUndefined()
@@ -519,16 +535,26 @@ describe("who sees it", () => {
     const record = await draft()
 
     await expect(
-      saveDraft(database, pm, {
-        projectId,
-        toolId: "D3.9",
-        cycle: 1,
-        values: { paymentMethod: "Cash" },
+      saveDraft({
+        ctx: { database, actor: pm },
+        input: {
+          projectId,
+          toolId: "D3.9",
+          cycle: 1,
+          values: { paymentMethod: "Cash" },
+        },
       })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
 
     // Before it is sent, the client sees nothing of it, nor the receipt.
-    expect((await getRecord(database, client, record.id)).payload).toEqual({})
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual({})
     await expect(
       paymentReceipt(database, client, projectId, 1)
     ).rejects.toBeInstanceOf(ReceiptNotFoundError)
@@ -536,7 +562,12 @@ describe("who sees it", () => {
     await send(record.id)
 
     expect(
-      (await getRecord(database, client, record.id)).payload.dateIssued
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      ).payload.dateIssued
     ).toBe("2027-01-02")
     expect(
       (await paymentReceipt(database, client, projectId, 1)).receiptNumber

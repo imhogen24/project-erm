@@ -9,12 +9,10 @@ import {
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
-import {
-  createRecord,
-  getRecord,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { type RecordState } from "@/db/schema"
 import { rollBackWorkbook } from "@/server/rollbacks/rollbacks"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
@@ -162,17 +160,23 @@ async function recordIn(
   toolId: string,
   { cycle, payload, project = projectId }: Options = {}
 ) {
-  const record = await createRecord(database, actor, {
-    projectId: project,
-    toolId,
-    cycle,
-    payload,
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId: project,
+      toolId,
+      cycle,
+      payload,
+    },
   })
 
   const order: RecordState[] = ["draft", "submitted", "approved", "locked"]
 
   for (const step of order.slice(1, order.indexOf(state) + 1)) {
-    await transitionRecord(database, actor, record.id, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: step },
+    })
   }
 
   return record
@@ -242,7 +246,10 @@ afterAll(async () => {
 describe("opening a workbook", () => {
   it("refuses a tool of a closed workbook, and adds nothing", async () => {
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D2.14" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      })
     ).rejects.toBeInstanceOf(ToolNotAvailableError)
     expect(await countRecords("D2.14")).toBe(0)
   })
@@ -252,7 +259,10 @@ describe("opening a workbook", () => {
       await recordIn(state, "D1.16")
 
       await expect(
-        createRecord(database, actor, { projectId, toolId: "D2.14" })
+        createRecord({
+          ctx: { database, actor },
+          input: { projectId, toolId: "D2.14" },
+        })
       ).rejects.toBeInstanceOf(ToolNotAvailableError)
     })
   }
@@ -260,9 +270,12 @@ describe("opening a workbook", () => {
   it("opens it once the opening record is locked", async () => {
     await recordIn("locked", "D1.16")
 
-    const record = await createRecord(database, actor, {
-      projectId,
-      toolId: "D2.14",
+    const record = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D2.14",
+      },
     })
 
     expect(record.toolId).toBe("D2.14")
@@ -275,7 +288,10 @@ describe("opening a workbook", () => {
     await recordIn("locked", "D1.16", { project: other })
 
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D2.14" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      })
     ).rejects.toBeInstanceOf(ToolNotAvailableError)
   })
 
@@ -283,13 +299,19 @@ describe("opening a workbook", () => {
     await recordIn("locked", "D1.3")
 
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D2.14" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      })
     ).rejects.toBeInstanceOf(ToolNotAvailableError)
   })
 
   it("names the opening tool in the error", async () => {
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D2.14" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      })
     ).rejects.toThrow(/D1\.16 is not locked/)
   })
 
@@ -304,7 +326,7 @@ describe("opening a workbook", () => {
       await openWorkbook(workbook - 1)
 
       await expect(
-        createRecord(database, actor, { projectId, toolId })
+        createRecord({ ctx: { database, actor }, input: { projectId, toolId } })
       ).rejects.toBeInstanceOf(ToolNotAvailableError)
 
       await openWorkbook(workbook, { from: workbook - 1 })
@@ -320,7 +342,10 @@ describe("opening a workbook", () => {
 
     expect(await open("P5.")).toEqual([])
     await expect(
-      createRecord(database, actor, { projectId, toolId: "P5.2" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "P5.2" },
+      })
     ).rejects.toThrow(/Tier_3 projects skip wb05/)
   })
 
@@ -335,7 +360,10 @@ describe("opening a workbook", () => {
 
     expect(await open("P6@")).toEqual([])
     await expect(
-      createRecord(database, actor, { projectId, toolId: "P6" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "P6" },
+      })
     ).rejects.toThrow(/wb06 has no workflow map/)
   })
 })
@@ -351,7 +379,10 @@ describe("the order inside a workbook", () => {
 
   it("names every tool when none of them is locked", async () => {
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.5" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.5" },
+      })
     ).rejects.toThrow(/none of D1\.3, D1\.4 is locked/)
   })
 
@@ -385,7 +416,10 @@ describe("the order inside a workbook", () => {
 
       expect(await open("D1.5")).toEqual([])
       await expect(
-        createRecord(database, actor, { projectId, toolId: "D1.5" })
+        createRecord({
+          ctx: { database, actor },
+          input: { projectId, toolId: "D1.5" },
+        })
       ).rejects.toThrow(/D1\.3 is not locked with decision "Go"/)
     })
 
@@ -406,9 +440,12 @@ describe("the order inside a workbook", () => {
   it("lets a started record be edited and moved after what opened it is reopened", async () => {
     await recordIn("locked", "D1.16")
 
-    const record = await createRecord(database, actor, {
-      projectId,
-      toolId: "D2.14",
+    const record = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D2.14",
+      },
     })
 
     // The audit log keeps every record, so the opener is reopened by moving it
@@ -417,19 +454,33 @@ describe("the order inside a workbook", () => {
       "UPDATE tool_records SET state = 'draft' WHERE tool_id = 'D1.16'"
     )
 
-    await updateRecord(database, actor, record.id, { note: "changed" })
-    await transitionRecord(database, actor, record.id, "submitted")
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: { note: "changed" } },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
-    expect((await getRecord(database, actor, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("reports missing permission before a closed tool", async () => {
     const client = await addActor(projectId, ["Client"])
 
     await expect(
-      createRecord(database, client, { projectId, toolId: "D2.14" })
+      createRecord({
+        ctx: { database, actor: client },
+        input: { projectId, toolId: "D2.14" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 
@@ -456,7 +507,10 @@ describe("the executed contract", () => {
 
     expect(await open("D3.")).toEqual([])
 
-    await transitionRecord(database, actor, contract.id, "locked")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: contract.id, to: "locked" },
+    })
 
     expect(await open("D3.")).toEqual(["D3.1@1"])
   })
@@ -465,7 +519,10 @@ describe("the executed contract", () => {
     const contract = await approvedContract()
     const pm = await addActor(projectId, ["PM"])
 
-    const locked = await transitionRecord(database, pm, contract.id, "locked")
+    const locked = await unsafeTransitionRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: contract.id, to: "locked" },
+    })
 
     expect(locked.state).toBe("locked")
   })
@@ -475,7 +532,10 @@ describe("the executed contract", () => {
     const ca = await addActor(projectId, ["CA"])
 
     await expect(
-      transitionRecord(database, ca, contract.id, "locked")
+      unsafeTransitionRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: contract.id, to: "locked" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })
@@ -497,9 +557,12 @@ describe("payment milestone cycles", () => {
     expect(await open("D3.")).toEqual(["D3.4@1", "D3.5@2"])
     expect(await open("D4.")).toEqual(["D4.1@1", "D4.8@1"])
 
-    const record = await createRecord(database, actor, {
-      projectId,
-      toolId: "D3.5",
+    const record = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D3.5",
+      },
     })
 
     expect(record.cycle).toBe(2)
@@ -514,7 +577,10 @@ describe("payment milestone cycles", () => {
     expect(await open("D3.")).toEqual(["D3.4@1"])
     expect(await open("D4.")).toEqual([])
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D3.5", cycle: 2 })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.5", cycle: 2 },
+      })
     ).rejects.toThrow(/D3\.10 of cycle 1 is not locked/)
   })
 
@@ -523,7 +589,10 @@ describe("payment milestone cycles", () => {
 
     // D3.5 of cycle 1 is locked, but D3.10 of cycle 2 waits for D3.5 of cycle 2.
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D3.10" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.10" },
+      })
     ).rejects.toThrow(/D3\.5 of cycle 2 is not locked/)
   })
 
@@ -533,10 +602,16 @@ describe("payment milestone cycles", () => {
     await recordIn("draft", "D3.4")
 
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D3.4", cycle: 1 })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.4", cycle: 1 },
+      })
     ).rejects.toThrow(/D3\.4 already has a record in cycle 1/)
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D3.4" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.4" },
+      })
     ).rejects.toBeInstanceOf(ToolNotAvailableError)
     expect(await countRecords("D3.4")).toBe(1)
   })
@@ -546,7 +621,10 @@ describe("payment milestone cycles", () => {
 
     expect(await open("D3.")).toEqual(["D3.4@1"])
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D3.5" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.5" },
+      })
     ).rejects.toThrow(
       /D3\.1 leaves 1 payment milestone to bill, so there is no cycle 2/
     )
@@ -590,7 +668,10 @@ describe("payment milestone cycles", () => {
     await openWorkbook(3)
 
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D3.1", cycle: 2 })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.1", cycle: 2 },
+      })
     ).rejects.toThrow(/D3\.1 does not repeat/)
   })
 })
@@ -600,8 +681,14 @@ describe("two creates at once", () => {
     await recordIn("locked", "D1.16")
 
     const results = await Promise.allSettled([
-      createRecord(database, actor, { projectId, toolId: "D2.14" }),
-      createRecord(database, actor, { projectId, toolId: "D2.14" }),
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      }),
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      }),
     ])
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)
@@ -616,8 +703,14 @@ describe("two creates at once", () => {
     await recordIn("locked", "D3.1", { payload: { milestones: 2 } })
 
     const results = await Promise.allSettled([
-      createRecord(database, actor, { projectId, toolId: "D3.4" }),
-      createRecord(database, actor, { projectId, toolId: "D3.4" }),
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.4" },
+      }),
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D3.4" },
+      }),
     ])
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)
@@ -638,12 +731,18 @@ describe("after a record is void", () => {
     })
 
     for (const step of ["submitted", "approved", "locked"] as const) {
-      await transitionRecord(database, actor, opener.id, step)
+      await unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: opener.id, to: step },
+      })
     }
 
-    const fresh = await createRecord(database, actor, {
-      projectId,
-      toolId: "D2.14",
+    const fresh = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D2.14",
+      },
     })
 
     expect(fresh.id).not.toBe(old.id)

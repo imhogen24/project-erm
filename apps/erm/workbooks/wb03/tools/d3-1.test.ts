@@ -22,13 +22,11 @@ import {
 } from "@/server/payments/payment-terms"
 import { can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -133,11 +131,14 @@ function extract(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values: JsonObject = extract()) {
-  return saveDraft(database, fo, {
-    projectId,
-    toolId: "D3.1",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D3.1",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -271,9 +272,15 @@ describe("starting D3.1", () => {
 
     const record = await draft()
 
-    await signField(database, fo, record.id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "foSignature" },
+    })
 
-    const submitted = await submitRecord(database, fo, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     const after = await paymentTermsValues(database, projectId, {
       id: submitted.id,
@@ -305,35 +312,52 @@ describe("submitting", () => {
       })
     )
 
-    expect(await refusal(submitRecord(database, fo, record.id))).toEqual(
-      expect.arrayContaining(["paymentSchedule"])
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(expect.arrayContaining(["paymentSchedule"]))
 
-    await updateRecord(
-      database,
-      fo,
-      record.id,
-      extract({
-        paymentSchedule: paymentMilestones.map((milestone) => ({
-          milestone,
-          percentage: 30,
-          clauseRef: "Section 3",
-        })),
-        accepted: "No",
-      })
-    )
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: record.id,
+        payload: extract({
+          paymentSchedule: paymentMilestones.map((milestone) => ({
+            milestone,
+            percentage: 30,
+            clauseRef: "Section 3",
+          })),
+          accepted: "No",
+        }),
+      },
+    })
 
-    expect(await refusal(submitRecord(database, fo, record.id))).toEqual([
-      "foSignature",
-      "accepted",
-      "paymentSchedule",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["foSignature", "accepted", "paymentSchedule"])
 
-    await updateRecord(database, fo, record.id, extract())
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, payload: extract() },
+    })
 
-    expect(await refusal(submitRecord(database, fo, record.id))).toEqual([
-      "foSignature",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["foSignature"])
   })
 
   it("stores each Amount Due, and locks once the PM approves", async () => {
@@ -351,15 +375,28 @@ describe("submitting", () => {
       })
     )
 
-    await signField(database, fo, record.id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "foSignature" },
+    })
 
-    const submitted = await submitRecord(database, fo, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(
       rows.parse(submitted.payload.paymentSchedule).map((row) => row.amountDue)
     ).toEqual([37760, 37760, 9440, 9440])
 
-    expect((await approveRecord(database, pm, record.id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 

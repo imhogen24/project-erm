@@ -8,11 +8,9 @@ import type { Storages } from "@imhogen/engine/files/storage"
 import { recordUpload } from "@imhogen/engine/files/uploads"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -107,10 +105,19 @@ describe("submitting and approving the log", () => {
   it("the AE signs and submits, and the LE's approval locks it", async () => {
     const id = await addLog()
 
-    await signField(database, ae, id, "leadMeasurerSignature")
-    await submitRecord(database, ae, id)
+    await signField({
+      ctx: { database, actor: ae },
+      input: { recordId: id, fieldKey: "leadMeasurerSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: id },
+    })
 
-    const locked = await approveRecord(database, le, id)
+    const locked = await approveRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
     expect(locked.state).toBe("locked")
   })
@@ -121,35 +128,41 @@ describe("submitting and approving the log", () => {
       dimensions: [{ feature: "Outline", method: "Tape Measure" }],
     })
 
-    await expect(submitRecord(database, ae, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: ae }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("needs at least the equipment, a dimension and a photo row", async () => {
     const id = await addLog({})
 
-    await expect(submitRecord(database, ae, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: ae }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the AE signs as Lead Measurer", async () => {
     const id = await addLog()
 
     await expect(
-      signField(database, le, id, "leadMeasurerSignature")
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: id, fieldKey: "leadMeasurerSignature" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
   it("the LE cannot approve it until the AE has signed", async () => {
     const id = await addLog()
 
-    await submitRecord(database, ae, id)
+    await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: id },
+    })
 
-    await expect(approveRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      approveRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 })
 

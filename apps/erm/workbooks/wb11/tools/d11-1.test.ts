@@ -10,13 +10,11 @@ import { waybillStart } from "@/server/delivery/dispatch-waybill"
 import { fileLinkFor } from "@imhogen/engine/files/files"
 import type { FileStorage } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  StaleRecordError,
-  checkSignature,
-  getRecord,
-  saveDraft,
-  signField,
-} from "@imhogen/engine/records/records"
+import { checkSignature } from "@imhogen/engine/records/check-signature"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { StaleRecordError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -118,14 +116,22 @@ async function saveD111(values: JsonObject) {
     [projectId]
   )
 
-  const existing = found[0] && (await getRecord(database, lo, found[0].id))
+  const existing =
+    found[0] &&
+    (await getRecord({
+      ctx: { database, actor: lo },
+      input: { recordId: found[0].id },
+    }))
 
-  return saveDraft(database, lo, {
-    projectId,
-    toolId: "D11.1",
-    cycle: 1,
-    values: { ...complete, ...values },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: lo },
+    input: {
+      projectId,
+      toolId: "D11.1",
+      cycle: 1,
+      values: { ...complete, ...values },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
+    },
   })
 }
 
@@ -192,7 +198,12 @@ describe("D11.1 Dispatch Schedule & Transport Waybill", () => {
     })
 
     expect(
-      await refusal(checkSignature(database, lo, draft.id, "driverSignature"))
+      await refusal(
+        checkSignature({
+          ctx: { database, actor: lo },
+          input: { recordId: draft.id, fieldKey: "driverSignature" },
+        })
+      )
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "vehicleType", message: "Required" }),
@@ -205,7 +216,12 @@ describe("D11.1 Dispatch Schedule & Transport Waybill", () => {
     })
 
     expect(
-      await refusal(checkSignature(database, lo, filled.id, "driverSignature"))
+      await refusal(
+        checkSignature({
+          ctx: { database, actor: lo },
+          input: { recordId: filled.id, fieldKey: "driverSignature" },
+        })
+      )
     ).toEqual([
       {
         field: "targetDate",
@@ -218,7 +234,12 @@ describe("D11.1 Dispatch Schedule & Transport Waybill", () => {
     })
 
     expect(
-      await refusal(checkSignature(database, lo, late.id, "driverSignature"))
+      await refusal(
+        checkSignature({
+          ctx: { database, actor: lo },
+          input: { recordId: late.id, fieldKey: "driverSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         message: "Every item must be loaded before the driver signs: Item 3.2",
@@ -229,38 +250,56 @@ describe("D11.1 Dispatch Schedule & Transport Waybill", () => {
   it("takes the driver's drawn signature on the LO's screen, and an edit clears it", async () => {
     const draft = await saveD111({})
 
-    await checkSignature(database, lo, draft.id, "driverSignature")
+    await checkSignature({
+      ctx: { database, actor: lo },
+      input: { recordId: draft.id, fieldKey: "driverSignature" },
+    })
 
     // Signed in the app, with no drawing, it is refused.
     expect(
-      await refusal(signField(database, lo, draft.id, "driverSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: lo },
+          input: { recordId: draft.id, fieldKey: "driverSignature" },
+        })
+      )
     ).toEqual([expect.objectContaining({ field: "driverSignature" })])
 
     // A drawing someone else uploaded is refused.
     expect(
       await refusal(
-        signField(database, lo, draft.id, "driverSignature", undefined, {
-          name: "Kwame Asante",
-          drawing: await upload(other),
+        signField({
+          ctx: { database, actor: lo },
+          input: {
+            recordId: draft.id,
+            fieldKey: "driverSignature",
+            given: {
+              name: "Kwame Asante",
+              drawing: await upload(other),
+            },
+          },
         })
       )
     ).toEqual([{ field: "drawing", message: "Draw the signature again" }])
 
     // The dispatcher signs after the driver.
     await expect(
-      signField(database, lo, draft.id, "dispatcherSignature")
+      signField({
+        ctx: { database, actor: lo },
+        input: { recordId: draft.id, fieldKey: "dispatcherSignature" },
+      })
     ).rejects.toThrow("IMHOGEN Dispatcher is signed after Driver Signature")
 
     const drawing = await upload(lo)
 
-    const signed = await signField(
-      database,
-      lo,
-      draft.id,
-      "driverSignature",
-      undefined,
-      { name: "Kwame Asante", drawing }
-    )
+    const signed = await signField({
+      ctx: { database, actor: lo },
+      input: {
+        recordId: draft.id,
+        fieldKey: "driverSignature",
+        given: { name: "Kwame Asante", drawing },
+      },
+    })
 
     expect(signed.state).toBe("draft")
     expect(signed.payload.driverSignature).toMatchObject({
@@ -294,18 +333,32 @@ describe("D11.1 Dispatch Schedule & Transport Waybill", () => {
     // opened on it.
     expect(
       await refusal(
-        signField(database, lo, draft.id, "driverSignature", undefined, {
-          name: "   ",
-          drawing,
+        signField({
+          ctx: { database, actor: lo },
+          input: {
+            recordId: draft.id,
+            fieldKey: "driverSignature",
+            given: {
+              name: "   ",
+              drawing,
+            },
+          },
         })
       )
     ).toEqual([{ field: "driverSignature", message: "Type the signer's name" }])
 
     await expect(
-      signField(database, lo, draft.id, "driverSignature", undefined, {
-        name: "Kwame Asante",
-        drawing,
-        updatedAt: signed.updatedAt.toISOString(),
+      signField({
+        ctx: { database, actor: lo },
+        input: {
+          recordId: draft.id,
+          fieldKey: "driverSignature",
+          given: {
+            name: "Kwame Asante",
+            drawing,
+            updatedAt: signed.updatedAt.toISOString(),
+          },
+        },
       })
     ).rejects.toBeInstanceOf(StaleRecordError)
   })
@@ -313,17 +366,22 @@ describe("D11.1 Dispatch Schedule & Transport Waybill", () => {
   it("locks on the dispatcher's signature and tells the client and the PM", async () => {
     const draft = await saveD111({})
 
-    await signField(database, lo, draft.id, "driverSignature", undefined, {
-      name: "Kwame Asante",
-      drawing: await upload(lo),
+    await signField({
+      ctx: { database, actor: lo },
+      input: {
+        recordId: draft.id,
+        fieldKey: "driverSignature",
+        given: {
+          name: "Kwame Asante",
+          drawing: await upload(lo),
+        },
+      },
     })
 
-    const locked = await signField(
-      database,
-      lo,
-      draft.id,
-      "dispatcherSignature"
-    )
+    const locked = await signField({
+      ctx: { database, actor: lo },
+      input: { recordId: draft.id, fieldKey: "dispatcherSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

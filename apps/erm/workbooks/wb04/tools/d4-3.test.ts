@@ -10,12 +10,10 @@ import { ANY_AVAILABLE } from "@/lib/resource-request"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { engineerBookings } from "@/server/team/resource-request"
 import {
@@ -187,29 +185,32 @@ async function openD43() {
 // The LE's D4.3: two rostered engineers, ready to submit unless `values`
 // change it.
 async function draft(values: JsonObject = {}) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "D4.3",
-    cycle: 1,
-    values: {
-      roster: [
-        {
-          role: "Mid-Level CAD Engineer",
-          engineer: "Fiifi Acquah",
-          days: 15,
-          phases: "All Phases",
-        },
-        { role: "Junior Technician", engineer: "Kojo Antwi", days: 10 },
-      ],
-      provisioning: [
-        {
-          engineer: "Fiifi Acquah",
-          asset: "Autodesk Inventor 2025",
-          status: "Pending",
-        },
-      ],
-      engineersLocked: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "D4.3",
+      cycle: 1,
+      values: {
+        roster: [
+          {
+            role: "Mid-Level CAD Engineer",
+            engineer: "Fiifi Acquah",
+            days: 15,
+            phases: "All Phases",
+          },
+          { role: "Junior Technician", engineer: "Kojo Antwi", days: 10 },
+        ],
+        provisioning: [
+          {
+            engineer: "Fiifi Acquah",
+            asset: "Autodesk Inventor 2025",
+            status: "Pending",
+          },
+        ],
+        engineersLocked: "Yes",
+        ...values,
+      },
     },
   })
 }
@@ -316,22 +317,35 @@ describe("D4.3 team assignment and provisioning record", () => {
     })
 
     expect(
-      await refusal(submitRecord(database, le, empty.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: empty.id },
+        })
+      )
     ).toContain("Required")
 
-    const no = await saveDraft(database, le, {
-      projectId,
-      toolId: "D4.3",
-      cycle: 1,
-      values: {
-        roster: [{ role: "CAD", engineer: "Fiifi Acquah", days: 5 }],
-        engineersLocked: "No",
+    const no = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "D4.3",
+        cycle: 1,
+        values: {
+          roster: [{ role: "CAD", engineer: "Fiifi Acquah", days: 5 }],
+          engineersLocked: "No",
+        },
+        expectedUpdatedAt: empty.updatedAt,
       },
-      expectedUpdatedAt: empty.updatedAt,
     })
 
     expect(
-      await refusal(submitRecord(database, le, no.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: no.id },
+        })
+      )
     ).toContain(
       "Answer Yes once every engineer is officially locked in the Master Capacity Tracker (D4 Hub)"
     )
@@ -340,23 +354,18 @@ describe("D4.3 team assignment and provisioning record", () => {
   it("adds each rostered engineer not on the project as AE when the HE signs", async () => {
     await unblocked()
 
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
     expect(await listNotifications(database, he)).not.toEqual([])
     expect(await rolesOf(fiifi)).toEqual([])
 
-    const signed = await signField(
-      database,
-      he,
-      submitted.id,
-      "heSignature",
-      transport
-    )
+    const signed = await signField({
+      ctx: { database, actor: he, transport },
+      input: { recordId: submitted.id, fieldKey: "heSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -391,20 +400,18 @@ describe("D4.3 team assignment and provisioning record", () => {
   it("lets the HE send it back instead, adding no one", async () => {
     await unblocked()
 
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Fewer days for the technician",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: {
+        recordId: submitted.id,
+        reason: "Fewer days for the technician",
+      },
+    })
 
     expect(back.state).toBe("draft")
     expect(await rolesOf(fiifi)).toEqual([])

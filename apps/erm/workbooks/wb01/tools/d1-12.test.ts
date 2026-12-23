@@ -8,12 +8,10 @@ import {
   feasibilityValues,
 } from "@/server/feasibility/feasibility"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  getRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -143,30 +141,66 @@ describe("submitting, approving and who reads D1.12", () => {
   it("the LE signs and submits, and the PM's approval locks it", async () => {
     const id = await addRecord("D1.12", "draft", complete)
 
-    await signField(database, le, id, "assessorSignature")
-    await submitRecord(database, le, id)
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "assessorSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
-    expect((await approveRecord(database, pm, id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("needs every domain assessed, a risk, the timeline, cost floor and recommendation", async () => {
     const id = await addRecord("D1.12", "draft", {})
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("the client reads nothing until the PM approves", async () => {
     const id = await addRecord("D1.12", "draft", complete)
 
-    expect((await getRecord(database, client, id)).payload).toEqual({})
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toEqual({})
 
-    await signField(database, le, id, "assessorSignature")
-    await submitRecord(database, le, id)
-    await approveRecord(database, pm, id)
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "assessorSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id },
+    })
 
-    expect((await getRecord(database, client, id)).payload).toMatchObject({
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toMatchObject({
       recommendation: "Feasible with a revised scope.",
     })
   })

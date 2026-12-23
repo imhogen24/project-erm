@@ -28,11 +28,9 @@ import {
   getDocumentControl,
   type DocumentControl,
 } from "@/server/document-control/document-control"
-import {
-  RecordNotFoundError,
-  getRecord,
-  hiddenFromClient,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { hiddenFromClient } from "@imhogen/engine/records/record"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 import { withSignerNames } from "@/server/records/screen"
 import { fillsOf } from "@/server/records/fills"
 import { systemValuesOf } from "@/server/records/system-values"
@@ -824,7 +822,11 @@ export async function recordContent(
   recordId: string,
   storage: Storages = storages
 ): Promise<{ fileName: string; content: Content }> {
-  const record = await getRecord(database, personId, recordId)
+  const record = await getRecord({
+    ctx: { database, actor: personId },
+    input: { recordId },
+  })
+
   const tool = tools.getTool(record.toolId)
 
   if (!tool || record.state === "void") {

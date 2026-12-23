@@ -13,13 +13,11 @@ import { inProcessQcValues } from "@/server/fabrication/in-process-qc"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -105,19 +103,25 @@ const pointsOf = (payload: JsonObject) => tableRows.parse(payload.points)
 // What the form sends: never the batch, the result, a signature or the day
 // signed.
 async function save(actor: string, record: ToolRecord, values: JsonObject) {
-  const current = await getRecord(database, actor, record.id)
+  const current = await getRecord({
+    ctx: { database, actor },
+    input: { recordId: record.id },
+  })
 
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D8.5",
-    cycle: current.cycle,
-    values: Object.fromEntries(
-      Object.entries(values).filter(
-        ([key]) =>
-          !["batchName", "result", "qaSignature", "signedDate"].includes(key)
-      )
-    ),
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D8.5",
+      cycle: current.cycle,
+      values: Object.fromEntries(
+        Object.entries(values).filter(
+          ([key]) =>
+            !["batchName", "result", "qaSignature", "signedDate"].includes(key)
+        )
+      ),
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -164,11 +168,17 @@ async function submitted(cycle = 1) {
     [projectId, cycle]
   )
 
-  const draft = await getRecord(database, ws, rows[0]!.id)
+  const draft = await getRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: rows[0]!.id },
+  })
 
   await save(ws, draft, request)
 
-  return submitRecord(database, ws, draft.id)
+  return submitRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id },
+  })
 }
 
 // The QA's answers on the submitted record: their 2.0 rows, 3.0 and 4.0.
@@ -177,7 +187,10 @@ async function review(
   statuses: string[],
   values: JsonObject
 ) {
-  const current = await getRecord(database, qa, record.id)
+  const current = await getRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: record.id },
+  })
 
   return save(qa, current, {
     ...current.payload,
@@ -243,7 +256,10 @@ describe("D8.5 In-Process QC Log", () => {
       [projectId]
     )
 
-    const draft = await getRecord(database, ws, rows[0]!.id)
+    const draft = await getRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: rows[0]!.id },
+    })
 
     const saved = await save(ws, draft, {
       ...request,
@@ -252,7 +268,10 @@ describe("D8.5 In-Process QC Log", () => {
 
     expect(saved.payload.results).toBeUndefined()
 
-    const sent = await submitRecord(database, ws, draft.id)
+    const sent = await submitRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id },
+    })
 
     expect(sent.state).toBe("submitted")
     expect(await kinds(qa)).toEqual(["signature_needed"])
@@ -288,7 +307,10 @@ describe("D8.5 In-Process QC Log", () => {
       cleared: "Yes",
     })
 
-    const current = await getRecord(database, qa, record.id)
+    const current = await getRecord({
+      ctx: { database, actor: qa },
+      input: { recordId: record.id },
+    })
 
     await save(qa, current, {
       ...current.payload,
@@ -298,7 +320,12 @@ describe("D8.5 In-Process QC Log", () => {
     })
 
     expect(
-      await refusal(signField(database, qa, record.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: record.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "results", row: 2, column: "notes" }),
@@ -315,7 +342,12 @@ describe("D8.5 In-Process QC Log", () => {
     })
 
     expect(
-      await refusal(signField(database, qa, record.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: record.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "cleared",
@@ -329,7 +361,12 @@ describe("D8.5 In-Process QC Log", () => {
     })
 
     expect(
-      await refusal(signField(database, qa, record.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: record.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "cleared",
@@ -344,7 +381,10 @@ describe("D8.5 In-Process QC Log", () => {
       cleared: "Yes",
     })
 
-    const locked = await signField(database, qa, record.id, "qaSignature")
+    const locked = await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: record.id, fieldKey: "qaSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.result).toBe("Cleared")
@@ -372,7 +412,10 @@ describe("D8.5 In-Process QC Log", () => {
       cleared: "No",
     })
 
-    const locked = await signField(database, qa, record.id, "qaSignature")
+    const locked = await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: record.id, fieldKey: "qaSignature" },
+    })
 
     expect(locked.payload.result).toBe("Held")
     expect(await batchResult(database, projectId, BATCH)).toBe("held")

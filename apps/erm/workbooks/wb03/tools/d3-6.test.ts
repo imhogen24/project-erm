@@ -35,12 +35,10 @@ import {
 } from "@/server/payments/transmitted-invoice"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
-import {
-  RecordNotEditableError,
-  getRecord,
-  saveDraft,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -241,11 +239,14 @@ async function draft(values: JsonObject = {}, cycle = 1) {
     SENT_AT
   )
 
-  return saveDraft(database, fo, {
-    projectId,
-    toolId: "D3.6",
-    cycle,
-    values: { ...start, ...values },
+  return saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D3.6",
+      cycle,
+      values: { ...start, ...values },
+    },
   })
 }
 
@@ -382,11 +383,14 @@ describe("sending", () => {
       "Must be an email address"
     )
 
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.6",
-      cycle: 1,
-      values: { script: "Dear Asante Mills" },
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.6",
+        cycle: 1,
+        values: { script: "Dear Asante Mills" },
+      },
     })
 
     await expect(send(record.id)).rejects.toBeInstanceOf(SendNotReadyError)
@@ -429,7 +433,10 @@ describe("sending", () => {
     ])
 
     await expect(
-      updateRecord(database, fo, record.id, { sentTo: "x@y.test" })
+      updateRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id, payload: { sentTo: "x@y.test" } },
+      })
     ).rejects.toBeInstanceOf(RecordNotEditableError)
   })
 
@@ -500,7 +507,10 @@ describe("sending", () => {
       EmailRefusedError
     )
 
-    const after = await getRecord(database, fo, record.id)
+    const after = await getRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(after.state).toBe("draft")
     expect(after.payload.dateSent).toBeUndefined()
@@ -584,16 +594,26 @@ describe("who sees it", () => {
     const record = await draft()
 
     await expect(
-      saveDraft(database, pm, {
-        projectId,
-        toolId: "D3.6",
-        cycle: 1,
-        values: { sentTo: "x@y.test" },
+      saveDraft({
+        ctx: { database, actor: pm },
+        input: {
+          projectId,
+          toolId: "D3.6",
+          cycle: 1,
+          values: { sentTo: "x@y.test" },
+        },
       })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
 
     // Before it is sent, the client sees nothing of it, nor the invoice.
-    expect((await getRecord(database, client, record.id)).payload).toEqual({})
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual({})
     await expect(
       approvedInvoice(database, client, projectId, 1)
     ).rejects.toBeInstanceOf(PermissionDeniedError)
@@ -601,7 +621,12 @@ describe("who sees it", () => {
     await send(record.id)
 
     expect(
-      (await getRecord(database, client, record.id)).payload.dateSent
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: record.id },
+        })
+      ).payload.dateSent
     ).toBe("2026-11-18")
     expect(
       (await approvedInvoice(database, client, projectId, 1)).fileName

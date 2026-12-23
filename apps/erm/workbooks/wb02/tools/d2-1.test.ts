@@ -11,12 +11,10 @@ import {
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { fillsOf } from "@/server/records/fills"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -283,14 +281,20 @@ describe("the clauses", () => {
 
 describe("submitting", () => {
   it("locks it straight away, with nobody to approve, and the CA as the one who did", async () => {
-    const draft = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.1",
-      cycle: 1,
-      values: template,
+    const draft = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.1",
+        cycle: 1,
+        values: template,
+      },
     })
 
-    const locked = await submitRecord(database, ca, draft.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: draft.id },
+    })
 
     expect(locked).toMatchObject({
       state: "locked",
@@ -301,17 +305,30 @@ describe("submitting", () => {
   })
 
   it("is refused while 1.0 or the percentage is missing", async () => {
-    const draft = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.1",
-      cycle: 1,
-      values: { clauses },
+    const draft = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.1",
+        cycle: 1,
+        values: { clauses },
+      },
     })
 
-    await expect(submitRecord(database, ca, draft.id)).rejects.toThrow(
-      ValidationError
-    )
-    expect((await getRecord(database, ca, draft.id)).state).toBe("draft")
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: draft.id },
+      })
+    ).rejects.toThrow(ValidationError)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: draft.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 })
 
@@ -338,7 +355,10 @@ describe("who sees it", () => {
     const id = await addRecord("D2.1", "draft", template)
 
     await expect(
-      updateRecord(database, pm, id, { ...template, currency: "USD" })
+      updateRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: id, payload: { ...template, currency: "USD" } },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

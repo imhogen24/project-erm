@@ -83,12 +83,12 @@ import {
   NEEDS_ASSESSMENT,
   clientTechnicalAnswers,
 } from "@/server/needs/needs-assessment"
+import { hiddenFromClient } from "@imhogen/engine/records/record"
 import {
-  hiddenFromClient,
   recordClientOpened,
   recordViewed,
-  sentBackReason,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-opened"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { SCOPE_OF_WORK, clientMeeting } from "@/server/scope/scope-of-work"
 import { AlignmentMeetingActions } from "@/components/alignment-meeting-actions"
 import { roleList } from "@/lib/role-titles"
@@ -1077,12 +1077,14 @@ export default async function Page({
   // viewed it; so is the client first opening a sent D6.1.
   if (
     view.record &&
-    ((await recordViewed(getDatabase(), session.user.id, view.record.id)) ||
-      (await recordClientOpened(
-        getDatabase(),
-        session.user.id,
-        view.record.id
-      )))
+    ((await recordViewed({
+      ctx: { database: getDatabase(), actor: session.user.id },
+      input: { recordId: view.record.id },
+    })) ||
+      (await recordClientOpened({
+        ctx: { database: getDatabase(), actor: session.user.id },
+        input: { recordId: view.record.id },
+      })))
   ) {
     view = await getRecordScreen(
       getDatabase(),
@@ -1853,7 +1855,10 @@ export default async function Page({
   // The team's comments on the record, for anyone on the team who may open
   // the tool. The client, and anyone else, gets none.
   const comments = view.record
-    ? await listComments(getDatabase(), session.user.id, view.record.id)
+    ? await listComments({
+        ctx: { database: getDatabase(), actor: session.user.id },
+        input: { recordId: view.record.id },
+      })
     : null
 
   // D1.5: the client chooses a time on their own screen; the IMHOGEN team

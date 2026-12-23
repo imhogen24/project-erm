@@ -13,13 +13,11 @@ import {
   can,
   mayRequestChange,
 } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -157,16 +155,25 @@ async function reviewedDraft(decision: string) {
 }
 
 async function lockBaseline(values = baseline()) {
-  const record = await saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.6",
-    cycle: 1,
-    values,
+  const record = await saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.6",
+      cycle: 1,
+      values,
+    },
   })
 
-  await signField(database, ca, record.id, "caSignature")
+  await signField({
+    ctx: { database, actor: ca },
+    input: { recordId: record.id, fieldKey: "caSignature" },
+  })
 
-  return submitRecord(database, ca, record.id)
+  return submitRecord({
+    ctx: { database, actor: ca },
+    input: { recordId: record.id },
+  })
 }
 
 beforeEach(async () => {
@@ -387,15 +394,28 @@ describe("locking the baseline", () => {
     expect(mayRequestChange(["HE"], "D2.5")).toBe(true)
 
     await expect(
-      requestChange(database, ca, locked.id, "The value was wrong")
+      requestChange({
+        ctx: { database, actor: ca },
+        input: { recordId: locked.id, reason: "The value was wrong" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
 
-    const controls = await changeControlsFor(database, ca, projectId)
+    const controls = await changeControlsFor({
+      ctx: { database, actor: ca },
+      input: { projectId },
+    })
 
     expect(
       controls.records.find((each) => each.toolId === "D2.6")?.canRequest
     ).toBe(false)
-    expect((await getRecord(database, ca, locked.id)).state).toBe("locked")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: locked.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 
@@ -429,15 +449,21 @@ describe("who sees it", () => {
 
     await reviewedDraft(APPROVED)
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.6",
-      cycle: 1,
-      values: baseline(),
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.6",
+        cycle: 1,
+        values: baseline(),
+      },
     })
 
     await expect(
-      updateRecord(database, readers[0]!, record.id, baseline("Pending"))
+      updateRecord({
+        ctx: { database, actor: readers[0]! },
+        input: { recordId: record.id, payload: baseline("Pending") },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

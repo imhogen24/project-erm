@@ -3,7 +3,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { createRecord, transitionRecord } from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
 import { type RecordState } from "@/db/schema"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -58,16 +59,22 @@ async function addPerson(name: string, held: readonly Role[]) {
 }
 
 async function recordIn(state: RecordState, toolId = "D1.8") {
-  const record = await createRecord(database, actor, {
-    projectId,
-    toolId,
-    payload: { note: "Survey on 3 March" },
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId,
+      payload: { note: "Survey on 3 March" },
+    },
   })
 
   const order: RecordState[] = ["draft", "submitted", "approved", "locked"]
 
   for (const step of order.slice(1, order.indexOf(state) + 1)) {
-    await transitionRecord(database, actor, record.id, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: step },
+    })
   }
 
   return record
@@ -99,7 +106,10 @@ describe("what a person can do with a record", () => {
   it("lets the writer ask for a change on a locked record", async () => {
     const record = await recordIn("locked")
 
-    const { records } = await changeControlsFor(database, writer, projectId)
+    const { records } = await changeControlsFor({
+      ctx: { database, actor: writer },
+      input: { projectId },
+    })
 
     expect(records).toEqual([
       {
@@ -114,7 +124,10 @@ describe("what a person can do with a record", () => {
   it("does not offer a change to a role that can only read", async () => {
     await recordIn("locked")
 
-    const { records } = await changeControlsFor(database, reader, projectId)
+    const { records } = await changeControlsFor({
+      ctx: { database, actor: reader },
+      input: { projectId },
+    })
 
     expect(records.map((record) => record.canRequest)).toEqual([false])
   })
@@ -124,7 +137,10 @@ describe("what a person can do with a record", () => {
     async (state) => {
       await recordIn(state)
 
-      const { records } = await changeControlsFor(database, writer, projectId)
+      const { records } = await changeControlsFor({
+        ctx: { database, actor: writer },
+        input: { projectId },
+      })
 
       expect(records.map((record) => record.canRequest)).toEqual([false])
     }
@@ -132,9 +148,16 @@ describe("what a person can do with a record", () => {
 
   it("shows the open request on the record, and stops offering another", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, "Wrong")
 
-    const { records } = await changeControlsFor(database, writer, projectId)
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: "Wrong" },
+    })
+
+    const { records } = await changeControlsFor({
+      ctx: { database, actor: writer },
+      input: { projectId },
+    })
 
     expect(records[0]).toMatchObject({
       canRequest: false,
@@ -144,11 +167,21 @@ describe("what a person can do with a record", () => {
 
   it("shows an approved request on the record it reopened", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, "Wrong")
 
-    await decideChange(database, pm, request.id, { outcome: "approved" })
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: "Wrong" },
+    })
 
-    const { records } = await changeControlsFor(database, writer, projectId)
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
+
+    const { records } = await changeControlsFor({
+      ctx: { database, actor: writer },
+      input: { projectId },
+    })
 
     expect(records[0]).toMatchObject({
       state: "draft",
@@ -158,14 +191,27 @@ describe("what a person can do with a record", () => {
 
   it("forgets a request that was rejected, and offers a change again", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, "Wrong")
 
-    await decideChange(database, pm, request.id, {
-      outcome: "rejected",
-      reason: "It is right",
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: "Wrong" },
     })
 
-    const { records } = await changeControlsFor(database, writer, projectId)
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: {
+        requestId: request.id,
+        decision: {
+          outcome: "rejected",
+          reason: "It is right",
+        },
+      },
+    })
+
+    const { records } = await changeControlsFor({
+      ctx: { database, actor: writer },
+      input: { projectId },
+    })
 
     expect(records[0]).toMatchObject({ canRequest: true })
     expect(records[0]!.request).toBeUndefined()
@@ -175,7 +221,10 @@ describe("what a person can do with a record", () => {
     await recordIn("locked")
     await recordIn("draft", "D1.16")
 
-    const { records } = await changeControlsFor(database, writer, projectId)
+    const { records } = await changeControlsFor({
+      ctx: { database, actor: writer },
+      input: { projectId },
+    })
 
     expect(records.map((record) => record.toolId).sort()).toEqual([
       "D1.16",
@@ -187,9 +236,16 @@ describe("what a person can do with a record", () => {
 describe("the requests waiting for the PM", () => {
   it("lists them for the project's PM, with the tool, the reason and who asked", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, "Wrong")
 
-    const controls = await changeControlsFor(database, pm, projectId)
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: "Wrong" },
+    })
+
+    const controls = await changeControlsFor({
+      ctx: { database, actor: pm },
+      input: { projectId },
+    })
 
     expect(controls.decides).toBe(true)
     expect(controls.waiting).toHaveLength(1)
@@ -206,9 +262,15 @@ describe("the requests waiting for the PM", () => {
   it("lists none for anyone who is not the PM", async () => {
     const record = await recordIn("locked")
 
-    await requestChange(database, writer, record.id, "Wrong")
+    await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: "Wrong" },
+    })
 
-    const controls = await changeControlsFor(database, writer, projectId)
+    const controls = await changeControlsFor({
+      ctx: { database, actor: writer },
+      input: { projectId },
+    })
 
     expect(controls.decides).toBe(false)
     expect(controls.waiting).toEqual([])
@@ -216,23 +278,44 @@ describe("the requests waiting for the PM", () => {
 
   it("leaves out requests that are decided", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, "Wrong")
 
-    await decideChange(database, pm, request.id, { outcome: "approved" })
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: "Wrong" },
+    })
 
-    expect((await changeControlsFor(database, pm, projectId)).waiting).toEqual(
-      []
-    )
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
+
+    expect(
+      (
+        await changeControlsFor({
+          ctx: { database, actor: pm },
+          input: { projectId },
+        })
+      ).waiting
+    ).toEqual([])
   })
 
   it("puts the oldest request first", async () => {
     const first = await recordIn("locked")
     const second = await recordIn("locked", "D1.16")
 
-    await requestChange(database, writer, first.id, "First")
-    await requestChange(database, actor, second.id, "Second")
+    await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: first.id, reason: "First" },
+    })
+    await requestChange({
+      ctx: { database, actor },
+      input: { recordId: second.id, reason: "Second" },
+    })
 
-    const { waiting } = await changeControlsFor(database, pm, projectId)
+    const { waiting } = await changeControlsFor({
+      ctx: { database, actor: pm },
+      input: { projectId },
+    })
 
     expect(waiting.map((request) => request.reason)).toEqual([
       "First",
@@ -250,7 +333,10 @@ describe("who may ask", () => {
     ).rows[0]!.id
 
     await expect(
-      changeControlsFor(database, stranger, projectId)
+      changeControlsFor({
+        ctx: { database, actor: stranger },
+        input: { projectId },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })

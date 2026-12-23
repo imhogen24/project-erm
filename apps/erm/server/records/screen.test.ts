@@ -5,13 +5,11 @@ import { createTestDatabase, resetTestData } from "@/db/testing"
 import { requestChange } from "@imhogen/engine/change-requests/change-requests"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { UnknownToolError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  createRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
@@ -98,10 +96,13 @@ function screen(who: string, toolId = "D1.8") {
 }
 
 async function draft(note = "Survey on 3 March") {
-  return createRecord(database, actor, {
-    projectId,
-    toolId: "D1.8",
-    payload: { note },
+  return createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D1.8",
+      payload: { note },
+    },
   })
 }
 
@@ -234,7 +235,10 @@ describe("a draft", () => {
   it("shows a signature with the signer's name, and stops offering to sign it", async () => {
     const record = await draft()
 
-    await signField(database, lead, record.id, "leadSignature")
+    await signField({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
 
     const view = await screen(lead)
 
@@ -253,8 +257,14 @@ describe("a submitted record", () => {
   async function submitted() {
     const record = await draft()
 
-    await signField(database, lead, record.id, "leadSignature")
-    await submitRecord(database, lead, record.id)
+    await signField({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id },
+    })
 
     return record
   }
@@ -277,8 +287,14 @@ describe("a submitted record", () => {
     const record = await draft()
     const both = await addPerson("Both", ["LE", "PM"])
 
-    await signField(database, both, record.id, "leadSignature")
-    await submitRecord(database, both, record.id)
+    await signField({
+      ctx: { database, actor: both },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: both },
+      input: { recordId: record.id },
+    })
 
     expect((await screen(both)).can.approve).toBe(false)
   })
@@ -302,9 +318,18 @@ describe("a locked record", () => {
   it("is read only for everyone, and shows when it was completed", async () => {
     const record = await draft()
 
-    await signField(database, lead, record.id, "leadSignature")
-    await submitRecord(database, lead, record.id)
-    await approveRecord(database, pm, record.id)
+    await signField({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     const view = await screen(pm)
 
@@ -323,9 +348,18 @@ describe("a locked record", () => {
   it("offers the writer a change request, until one is open, and never a withdraw", async () => {
     const record = await draft()
 
-    await signField(database, lead, record.id, "leadSignature")
-    await submitRecord(database, lead, record.id)
-    await approveRecord(database, pm, record.id)
+    await signField({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect((await screen(lead)).can).toMatchObject({
       withdraw: false,
@@ -333,7 +367,10 @@ describe("a locked record", () => {
     })
     expect((await screen(reader)).can.requestChange).toBe(false)
 
-    await requestChange(database, lead, record.id, "The date is wrong")
+    await requestChange({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id, reason: "The date is wrong" },
+    })
 
     expect((await screen(lead)).can.requestChange).toBe(false)
   })
@@ -341,9 +378,18 @@ describe("a locked record", () => {
   it("opens the next tool", async () => {
     const record = await draft()
 
-    await signField(database, lead, record.id, "leadSignature")
-    await submitRecord(database, lead, record.id)
-    await approveRecord(database, pm, record.id)
+    await signField({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: lead },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect((await screen(actor, "D1.16")).waiting).toBeNull()
   })
@@ -374,12 +420,15 @@ describe("a project that is not active", () => {
   it("saves nothing through the screen's own record", async () => {
     const record = await draft()
 
-    await saveDraft(database, lead, {
-      projectId,
-      toolId: "D1.8",
-      cycle: 1,
-      values: { note: "Changed" },
-      expectedUpdatedAt: record.updatedAt,
+    await saveDraft({
+      ctx: { database, actor: lead },
+      input: {
+        projectId,
+        toolId: "D1.8",
+        cycle: 1,
+        values: { note: "Changed" },
+        expectedUpdatedAt: record.updatedAt,
+      },
     })
 
     expect((await screen(lead)).record?.payload.note).toBe("Changed")

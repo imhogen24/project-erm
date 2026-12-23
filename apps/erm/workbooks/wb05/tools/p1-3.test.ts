@@ -9,12 +9,10 @@ import {
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -270,11 +268,14 @@ function ready(phases: string[] = [...lifePhases, "Recycling"]) {
 }
 
 async function draft(values: JsonObject = ready()) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P1.3",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P1.3",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -419,7 +420,10 @@ describe("submitting and approving", () => {
     values.requirements[2]!.rationale = ""
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said.length).toBeGreaterThanOrEqual(1)
@@ -431,7 +435,10 @@ describe("submitting and approving", () => {
     values.requirements[10]!.source = "Assembly"
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said).toEqual([
@@ -445,7 +452,10 @@ describe("submitting and approving", () => {
     values.requirements[11]!.source = "Resale"
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said).toEqual(["Resale is not one of the options"])
@@ -456,23 +466,19 @@ describe("submitting and approving", () => {
 
     values.requirements.push({ ...values.requirements[0]! })
 
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft(values)).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft(values)).id },
+    })
 
     expect(submitted.state).toBe("submitted")
   })
 
   it("tells the HE on submit, and locks once the HE approves", async () => {
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await listNotifications(database, he)).not.toEqual([])
@@ -480,26 +486,24 @@ describe("submitting and approving", () => {
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const approved = await approveRecord(database, he, submitted.id, transport)
+    const approved = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: submitted.id },
+    })
 
     expect(approved.state).toBe("locked")
   })
 
   it("lets the HE send it back instead", async () => {
-    const submitted = await submitRecord(
-      database,
-      le,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Make 2.3 measurable",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: submitted.id, reason: "Make 2.3 measurable" },
+    })
 
     expect(back.state).toBe("draft")
   })

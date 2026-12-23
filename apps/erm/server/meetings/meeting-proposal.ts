@@ -31,14 +31,16 @@ import {
   assertCan,
   rolesOn,
 } from "@imhogen/engine/permissions"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockDraftIn,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { ValidationError } from "@imhogen/engine/records/validate"
 
@@ -212,7 +214,7 @@ async function lockedDraft(
   transaction: Transaction,
   recordId: string
 ): Promise<{ current: ToolRecord; saved: MeetingProposal }> {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(
@@ -271,7 +273,7 @@ export async function sendMeetingTimes(
 
       if (again) {
         return {
-          updated: await lockRecord(transaction, recordId),
+          updated: await unsafeLockRecord(transaction, recordId),
           body: saved.emailText ?? text,
           offer: saved.sentToClientAt!,
         }
@@ -279,19 +281,20 @@ export async function sendMeetingTimes(
 
       const sentAt = (options.now ?? new Date()).toISOString()
 
-      const written = await setSystemValues(
-        transaction,
-        actor,
-        recordId,
-        {
-          ...noAnswer,
-          offeredSlots: times,
-          emailText: text,
-          sentToClientAt: sentAt,
+      const written = await unsafeSetSystemValues({
+        ctx: { transaction, actor },
+        input: {
+          recordId,
+          systemValues: {
+            ...noAnswer,
+            offeredSlots: times,
+            emailText: text,
+            sentToClientAt: sentAt,
+          },
+          reason: "Times sent to the client",
+          state: "draft",
         },
-        "Times sent to the client",
-        "draft"
-      )
+      })
 
       await notify(transaction, {
         personIds: await holders(transaction, record.projectId, ["Client"]),
@@ -437,22 +440,23 @@ export async function chooseMeetingTime(
       ])
     }
 
-    const updated = await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        ...noAnswer,
-        chosenSlot: input.slot,
-        clientComment: text,
-        agreedDate: chosen.date,
-        agreedTime: chosen.time,
-        agreedTimeZone: chosen.timeZone,
-        clientConfirmed: true,
+    const updated = await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          ...noAnswer,
+          chosenSlot: input.slot,
+          clientComment: text,
+          agreedDate: chosen.date,
+          agreedTime: chosen.time,
+          agreedTimeZone: chosen.timeZone,
+          clientConfirmed: true,
+        },
+        reason: "The client chose a meeting time",
+        state: "draft",
       },
-      "The client chose a meeting time",
-      "draft"
-    )
+    })
 
     await tellTeam(transaction, record, "The client chose a meeting time")
 
@@ -495,20 +499,21 @@ export async function proposeMeetingTime(
 
     assertSent(saved)
 
-    const updated = await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        ...noAnswer,
-        clientComment: text,
-        proposedDate: proposed.date,
-        proposedTime: proposed.time,
-        proposedTimeZone: proposed.timeZone,
+    const updated = await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          ...noAnswer,
+          clientComment: text,
+          proposedDate: proposed.date,
+          proposedTime: proposed.time,
+          proposedTimeZone: proposed.timeZone,
+        },
+        reason: "The client proposed another time",
+        state: "draft",
       },
-      "The client proposed another time",
-      "draft"
-    )
+    })
 
     await tellTeam(
       transaction,
@@ -548,7 +553,10 @@ export async function confirmMeeting(
       throw new MeetingNotReadyError(missing)
     }
 
-    return lockDraftIn(transaction, actor, recordId)
+    return unsafeLockDraftIn({
+      ctx: { transaction, actor },
+      input: { recordId },
+    })
   })
 }
 

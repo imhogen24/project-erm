@@ -10,13 +10,11 @@ import { handoverTerms } from "@/lib/handover-certificate"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { certificateStart } from "@/server/delivery/handover-certificate"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { rollBackWorkbook } from "@/server/rollbacks/rollbacks"
 import { ValidationError } from "@imhogen/engine/records/validate"
@@ -86,14 +84,20 @@ const today = new Date().toISOString().slice(0, 10)
 async function submitted(values: JsonObject = {}) {
   const start = await certificateStart(database, projectId)
 
-  const saved = await saveDraft(database, lo, {
-    projectId,
-    toolId: "D11.4",
-    cycle: 1,
-    values: { ...start, deliveryDate: "2026-12-01", ...values },
+  const saved = await saveDraft({
+    ctx: { database, actor: lo },
+    input: {
+      projectId,
+      toolId: "D11.4",
+      cycle: 1,
+      values: { ...start, deliveryDate: "2026-12-01", ...values },
+    },
   })
 
-  return submitRecord(database, lo, saved.id)
+  return submitRecord({
+    ctx: { database, actor: lo },
+    input: { recordId: saved.id },
+  })
 }
 
 const told = async (person: string) =>
@@ -179,13 +183,16 @@ describe("D11.4 Final Handover Certificate", () => {
   it("refuses a delivery date after today", async () => {
     expect(
       await refusal(
-        saveDraft(database, lo, {
-          projectId,
-          toolId: "D11.4",
-          cycle: 1,
-          values: {
-            ...(await certificateStart(database, projectId)),
-            deliveryDate: "2999-01-01",
+        saveDraft({
+          ctx: { database, actor: lo },
+          input: {
+            projectId,
+            toolId: "D11.4",
+            cycle: 1,
+            values: {
+              ...(await certificateStart(database, projectId)),
+              deliveryDate: "2999-01-01",
+            },
           },
         })
       )
@@ -203,15 +210,16 @@ describe("D11.4 Final Handover Certificate", () => {
 
     // The HE signs only after the client.
     await expect(
-      signField(database, he, record.id, "heSignature")
+      signField({
+        ctx: { database, actor: he },
+        input: { recordId: record.id, fieldKey: "heSignature" },
+      })
     ).rejects.toThrow()
 
-    const clientSigned = await signField(
-      database,
-      client,
-      record.id,
-      "clientSignature"
-    )
+    const clientSigned = await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
     expect(clientSigned.state).toBe("submitted")
     expect(await told(he)).toEqual([
@@ -219,7 +227,10 @@ describe("D11.4 Final Handover Certificate", () => {
     ])
     expect(await handedOver()).toEqual({ handover: null, warranty: null })
 
-    const locked = await signField(database, he, record.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await handedOver()).toEqual({ handover: today, warranty: today })
@@ -237,46 +248,59 @@ describe("D11.4 Final Handover Certificate", () => {
   it("can be sent back by the client, or by the HE after the client signed", async () => {
     const record = await submitted()
 
-    const back = await sendBackRecord(
-      database,
-      client,
-      record.id,
-      "The installation site is our second plant"
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: client },
+      input: {
+        recordId: record.id,
+        reason: "The installation site is our second plant",
+      },
+    })
 
     expect(back.state).toBe("draft")
     expect(await told(lo)).toEqual([
       "D11.4 was sent back to you: Final Handover Certificate on Meat Slicer: The installation site is our second plant",
     ])
 
-    const again = await submitRecord(database, lo, back.id)
+    const again = await submitRecord({
+      ctx: { database, actor: lo },
+      input: { recordId: back.id },
+    })
 
-    await signField(database, client, again.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: again.id, fieldKey: "clientSignature" },
+    })
 
-    const heBack = await sendBackRecord(
-      database,
-      he,
-      again.id,
-      "The delivery date is wrong"
-    )
+    const heBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: { recordId: again.id, reason: "The delivery date is wrong" },
+    })
 
     expect(heBack.state).toBe("draft")
     expect(await handedOver()).toEqual({ handover: null, warranty: null })
 
     // Corrected, the client signs again.
-    const corrected = await saveDraft(database, lo, {
-      projectId,
-      toolId: "D11.4",
-      cycle: 1,
-      values: {
-        ...(await certificateStart(database, projectId)),
-        deliveryDate: "2026-12-02",
+    const corrected = await saveDraft({
+      ctx: { database, actor: lo },
+      input: {
+        projectId,
+        toolId: "D11.4",
+        cycle: 1,
+        values: {
+          ...(await certificateStart(database, projectId)),
+          deliveryDate: "2026-12-02",
+        },
+        expectedUpdatedAt: heBack.updatedAt,
       },
-      expectedUpdatedAt: heBack.updatedAt,
     })
 
     expect(
-      (await getRecord(database, lo, corrected.id)).payload.clientSignature
+      (
+        await getRecord({
+          ctx: { database, actor: lo },
+          input: { recordId: corrected.id },
+        })
+      ).payload.clientSignature
     ).toBeUndefined()
   })
 
@@ -285,8 +309,14 @@ describe("D11.4 Final Handover Certificate", () => {
 
     const record = await submitted()
 
-    await signField(database, client, record.id, "clientSignature")
-    await signField(database, he, record.id, "heSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
     expect(await handedOver()).toEqual({ handover: today, warranty: today })
 
     await rollBackWorkbook(database, pm, {

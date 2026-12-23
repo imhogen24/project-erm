@@ -3,15 +3,15 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { roles, type Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
   RecordNotFoundError,
-  createRecord,
-  getRecord,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { type RecordState } from "@/db/schema"
 import { rollBackWorkbook } from "@/server/rollbacks/rollbacks"
 import { registerTestTools } from "@/server/tools/testing"
@@ -96,23 +96,30 @@ async function addPerson(project: string, held: readonly Role[]) {
 
 // Creates a record of `toolId` with some data and walks it forward to `state`.
 async function recordIn(state: RecordState, toolId = "D1.8") {
-  const record = await createRecord(database, actor, {
-    projectId,
-    toolId,
-    payload: { note: "Survey on 3 March" },
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId,
+      payload: { note: "Survey on 3 March" },
+    },
   })
 
   const order: RecordState[] = ["draft", "submitted", "approved", "locked"]
 
   for (const step of order.slice(1, order.indexOf(state) + 1)) {
-    await transitionRecord(database, actor, record.id, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: step },
+    })
   }
 
   return record
 }
 
 async function stateOf(recordId: string) {
-  return (await getRecord(database, actor, recordId)).state
+  return (await getRecord({ ctx: { database, actor }, input: { recordId } }))
+    .state
 }
 
 async function requests(): Promise<Row[]> {
@@ -144,19 +151,31 @@ async function linesSince(recordId: string, count: number) {
 }
 
 function approve(requestId: string, who = pm) {
-  return decideChange(database, who, requestId, { outcome: "approved" })
+  return decideChange({
+    ctx: { database, actor: who },
+    input: { requestId, decision: { outcome: "approved" } },
+  })
 }
 
 function reject(requestId: string, why = rejection, who = pm) {
-  return decideChange(database, who, requestId, {
-    outcome: "rejected",
-    reason: why,
+  return decideChange({
+    ctx: { database, actor: who },
+    input: {
+      requestId,
+      decision: {
+        outcome: "rejected",
+        reason: why,
+      },
+    },
   })
 }
 
 async function relock(recordId: string) {
   for (const step of ["submitted", "approved", "locked"] as const) {
-    await transitionRecord(database, actor, recordId, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId, to: step },
+    })
   }
 }
 
@@ -178,7 +197,10 @@ describe("requesting a change", () => {
   it("opens a request on a locked record for the tool's writer", async () => {
     const record = await recordIn("locked")
 
-    const request = await requestChange(database, writer, record.id, reason)
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     expect(request).toMatchObject({
       projectId,
@@ -196,12 +218,10 @@ describe("requesting a change", () => {
   it("trims the reason", async () => {
     const record = await recordIn("locked")
 
-    const request = await requestChange(
-      database,
-      writer,
-      record.id,
-      `  ${reason}  `
-    )
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason: `  ${reason}  ` },
+    })
 
     expect(request.reason).toBe(reason)
   })
@@ -212,7 +232,10 @@ describe("requesting a change", () => {
       const record = await recordIn(state)
 
       await expect(
-        requestChange(database, writer, record.id, reason)
+        requestChange({
+          ctx: { database, actor: writer },
+          input: { recordId: record.id, reason },
+        })
       ).rejects.toThrow(ChangeRequestNotAllowedError)
       expect(await requests()).toEqual([])
     }
@@ -222,7 +245,10 @@ describe("requesting a change", () => {
     const record = await recordIn("locked")
 
     await expect(
-      requestChange(database, writer, record.id, empty)
+      requestChange({
+        ctx: { database, actor: writer },
+        input: { recordId: record.id, reason: empty },
+      })
     ).rejects.toThrow(ChangeRequestReasonMissingError)
     expect(await requests()).toEqual([])
   })
@@ -231,7 +257,10 @@ describe("requesting a change", () => {
     const record = await recordIn("locked")
 
     await expect(
-      requestChange(database, reader, record.id, reason)
+      requestChange({
+        ctx: { database, actor: reader },
+        input: { recordId: record.id, reason },
+      })
     ).rejects.toThrow(PermissionDeniedError)
     expect(await requests()).toEqual([])
   })
@@ -240,7 +269,10 @@ describe("requesting a change", () => {
     const record = await recordIn("locked")
 
     await expect(
-      requestChange(database, pm, record.id, reason)
+      requestChange({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id, reason },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
@@ -249,43 +281,71 @@ describe("requesting a change", () => {
     const outsider = await addPerson(await addProject("Kiln"), ["LE"])
 
     await expect(
-      requestChange(database, outsider, record.id, reason)
+      requestChange({
+        ctx: { database, actor: outsider },
+        input: { recordId: record.id, reason },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
   it("refuses a record that does not exist", async () => {
     await expect(
-      requestChange(database, writer, crypto.randomUUID(), reason)
+      requestChange({
+        ctx: { database, actor: writer },
+        input: { recordId: crypto.randomUUID(), reason },
+      })
     ).rejects.toThrow(RecordNotFoundError)
   })
 
   it("refuses a second request while one is open", async () => {
     const record = await recordIn("locked")
-    await requestChange(database, writer, record.id, reason)
+    await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     await expect(
-      requestChange(database, actor, record.id, "Another reason")
+      requestChange({
+        ctx: { database, actor },
+        input: { recordId: record.id, reason: "Another reason" },
+      })
     ).rejects.toThrow(ChangeRequestNotAllowedError)
     expect(await requests()).toHaveLength(1)
   })
 
   it("allows a new request once the last one was rejected", async () => {
     const record = await recordIn("locked")
-    const first = await requestChange(database, writer, record.id, reason)
+
+    const first = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await reject(first.id)
 
-    const second = await requestChange(database, writer, record.id, reason)
+    const second = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     expect(second.status).toBe("requested")
   })
 
   it("allows a new request once the last one was applied", async () => {
     const record = await recordIn("locked")
-    const first = await requestChange(database, writer, record.id, reason)
+
+    const first = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await approve(first.id)
     await relock(record.id)
 
-    const second = await requestChange(database, writer, record.id, reason)
+    const second = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     expect(second.status).toBe("requested")
   })
@@ -294,8 +354,14 @@ describe("requesting a change", () => {
     const record = await recordIn("locked")
 
     const results = await Promise.allSettled([
-      requestChange(database, writer, record.id, reason),
-      requestChange(database, actor, record.id, reason),
+      requestChange({
+        ctx: { database, actor: writer },
+        input: { recordId: record.id, reason },
+      }),
+      requestChange({
+        ctx: { database, actor },
+        input: { recordId: record.id, reason },
+      }),
     ])
 
     const refused = results.filter((result) => result.status === "rejected")
@@ -311,7 +377,11 @@ describe("requesting a change", () => {
 describe("approving a change", () => {
   it("moves the record back to draft, keeping its data", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     const decided = await approve(request.id)
 
@@ -321,7 +391,12 @@ describe("approving a change", () => {
       decidedAt: expect.any(Date),
       rejectionReason: null,
     })
-    expect(await getRecord(database, actor, record.id)).toMatchObject({
+    expect(
+      await getRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id },
+      })
+    ).toMatchObject({
       state: "draft",
       payload: { note: "Survey on 3 March" },
     })
@@ -329,11 +404,22 @@ describe("approving a change", () => {
 
   it("lets the writer edit the record again", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await approve(request.id)
 
-    const edited = await updateRecord(database, writer, record.id, {
-      note: "Survey on 5 March",
+    const edited = await updateRecord({
+      ctx: { database, actor: writer },
+      input: {
+        recordId: record.id,
+        payload: {
+          note: "Survey on 5 March",
+        },
+      },
     })
 
     expect(edited.payload).toEqual({ note: "Survey on 5 March" })
@@ -341,7 +427,11 @@ describe("approving a change", () => {
 
   it("refuses anyone who is not the project's PM, and changes nothing", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     const notPm = await addPerson(
       projectId,
@@ -360,7 +450,12 @@ describe("approving a change", () => {
 
   it("refuses the PM of another project", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     const otherPm = await addPerson(await addProject("Kiln"), ["PM"])
 
     await expect(approve(request.id, otherPm)).rejects.toThrow(
@@ -376,7 +471,12 @@ describe("approving a change", () => {
 
   it("refuses a request that was already decided", async () => {
     const record = await recordIn("locked")
-    const approved = await requestChange(database, writer, record.id, reason)
+
+    const approved = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await approve(approved.id)
 
     await expect(approve(approved.id)).rejects.toThrow(
@@ -389,7 +489,12 @@ describe("approving a change", () => {
 
   it("lets only one of two simultaneous decisions through", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     const secondPm = await addPerson(projectId, ["PM"])
 
     const results = await Promise.allSettled([
@@ -411,7 +516,12 @@ describe("approving a change", () => {
     const record = await recordIn("locked")
     await recordIn("locked", "D1.16")
     await recordIn("draft", "D2.14")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await rollBackWorkbook(database, pm, {
       projectId,
       toWorkbook: 1,
@@ -428,7 +538,12 @@ describe("approving a change", () => {
     const record = await recordIn("locked")
     const gate = await recordIn("locked", "D1.16")
     const later = await recordIn("draft", "D2.14")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     const gateLines = (await lines(gate.id)).length
 
     await approve(request.id)
@@ -454,7 +569,11 @@ describe("approving a change", () => {
 describe("rejecting a change", () => {
   it("keeps the record locked and saves the reason", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     const decided = await reject(request.id, `  ${rejection} `)
 
@@ -466,7 +585,10 @@ describe("rejecting a change", () => {
     })
     expect(await stateOf(record.id)).toBe("locked")
     await expect(
-      updateRecord(database, writer, record.id, { note: "changed" })
+      updateRecord({
+        ctx: { database, actor: writer },
+        input: { recordId: record.id, payload: { note: "changed" } },
+      })
     ).rejects.toThrow(RecordNotEditableError)
   })
 
@@ -474,7 +596,11 @@ describe("rejecting a change", () => {
     "refuses the reason %j, and changes nothing",
     async (empty) => {
       const record = await recordIn("locked")
-      const request = await requestChange(database, writer, record.id, reason)
+
+      const request = await requestChange({
+        ctx: { database, actor: writer },
+        input: { recordId: record.id, reason },
+      })
 
       await expect(reject(request.id, empty)).rejects.toThrow(
         ChangeRequestReasonMissingError
@@ -487,18 +613,38 @@ describe("rejecting a change", () => {
 describe("applying a change", () => {
   it("marks the request applied once the record is locked again", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
-    await approve(request.id)
-    await updateRecord(database, writer, record.id, {
-      note: "Survey on 5 March",
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
     })
 
-    await transitionRecord(database, writer, record.id, "submitted")
-    await transitionRecord(database, pm, record.id, "approved")
+    await approve(request.id)
+    await updateRecord({
+      ctx: { database, actor: writer },
+      input: {
+        recordId: record.id,
+        payload: {
+          note: "Survey on 5 March",
+        },
+      },
+    })
+
+    await unsafeTransitionRecord({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, to: "submitted" },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, to: "approved" },
+    })
 
     expect((await requests())[0]!.status).toBe("approved")
 
-    await transitionRecord(database, pm, record.id, "locked")
+    await unsafeTransitionRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, to: "locked" },
+    })
 
     expect((await requests())[0]).toMatchObject({
       status: "applied",
@@ -508,18 +654,34 @@ describe("applying a change", () => {
 
   it("stays approved while the record is sent back to draft", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await approve(request.id)
 
-    await transitionRecord(database, writer, record.id, "submitted")
-    await transitionRecord(database, writer, record.id, "draft")
+    await unsafeTransitionRecord({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, to: "submitted" },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, to: "draft" },
+    })
 
     expect((await requests())[0]!.status).toBe("approved")
   })
 
   it("leaves a locked record's old requests alone", async () => {
     const record = await recordIn("locked")
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
+
     await reject(request.id)
 
     const other = await recordIn("locked", "D1.16")
@@ -534,7 +696,10 @@ describe("applying a change", () => {
     const record = await recordIn("locked")
 
     await expect(
-      transitionRecord(database, actor, record.id, "draft")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "draft" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
   })
 })
@@ -544,14 +709,33 @@ describe("the audit log", () => {
     const record = await recordIn("locked")
     const before = (await lines(record.id)).length
 
-    const request = await requestChange(database, writer, record.id, reason)
-    await approve(request.id)
-    await updateRecord(database, writer, record.id, {
-      note: "Survey on 5 March",
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
     })
-    await transitionRecord(database, writer, record.id, "submitted")
-    await transitionRecord(database, pm, record.id, "approved")
-    await transitionRecord(database, pm, record.id, "locked")
+
+    await approve(request.id)
+    await updateRecord({
+      ctx: { database, actor: writer },
+      input: {
+        recordId: record.id,
+        payload: {
+          note: "Survey on 5 March",
+        },
+      },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, to: "submitted" },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, to: "approved" },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, to: "locked" },
+    })
 
     const found = await linesSince(record.id, before)
 
@@ -602,7 +786,11 @@ describe("the audit log", () => {
   it("shows who rejected and why", async () => {
     const record = await recordIn("locked")
     const before = (await lines(record.id)).length
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     await reject(request.id)
 
@@ -621,10 +809,17 @@ describe("the audit log", () => {
   it("writes nothing for a refused request or decision", async () => {
     const record = await recordIn("locked")
     const before = (await lines(record.id)).length
-    const request = await requestChange(database, writer, record.id, reason)
+
+    const request = await requestChange({
+      ctx: { database, actor: writer },
+      input: { recordId: record.id, reason },
+    })
 
     await expect(
-      requestChange(database, reader, record.id, reason)
+      requestChange({
+        ctx: { database, actor: reader },
+        input: { recordId: record.id, reason },
+      })
     ).rejects.toThrow()
     await expect(reject(request.id, "")).rejects.toThrow()
     await expect(approve(request.id, writer)).rejects.toThrow()

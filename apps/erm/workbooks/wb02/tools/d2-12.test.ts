@@ -18,13 +18,11 @@ import {
 import type { Storages } from "@imhogen/engine/files/storage"
 import { can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -434,11 +432,14 @@ describe("the files the app makes", () => {
           const key = await storage.uploadthing.write(name, type, bytes)
 
           if (name.includes("Signing log")) {
-            await saveDraft(database, ca, {
-              projectId,
-              toolId: "D2.12",
-              cycle: 1,
-              values: { platform: SCAN },
+            await saveDraft({
+              ctx: { database, actor: ca },
+              input: {
+                projectId,
+                toolId: "D2.12",
+                cycle: 1,
+                values: { platform: SCAN },
+              },
             })
           }
 
@@ -465,82 +466,121 @@ describe("submitting and approving", () => {
   it("refuses until the files, both tasks, the invoice, Yes and the CA's signature are in", async () => {
     await reachExecuted(signedInApp(await addFile("Contract.pdf")))
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.12",
-      cycle: 1,
-      values: filled({
-        financeTrigger: financeTasks.map((row) => ({
-          ...row,
-          status: "Pending",
-        })),
-        invoiceNumber: "",
-        fullyExecuted: "No",
-      }),
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.12",
+        cycle: 1,
+        values: filled({
+          financeTrigger: financeTasks.map((row) => ({
+            ...row,
+            status: "Pending",
+          })),
+          invoiceNumber: "",
+          fullyExecuted: "No",
+        }),
+      },
     })
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual(
-      expect.arrayContaining(["executedPdf", "invoiceNumber"])
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(expect.arrayContaining(["executedPdf", "invoiceNumber"]))
 
-    const done = await updateRecord(
-      database,
-      ca,
-      record.id,
-      filled({ executedPdf: await addFile("Executed.pdf") })
-    )
+    const done = await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: filled({ executedPdf: await addFile("Executed.pdf") }),
+      },
+    })
 
-    expect(await refusal(submitRecord(database, ca, done.id))).toEqual([
-      "auditCertificate",
-      "caSignature",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: done.id },
+        })
+      )
+    ).toEqual(["auditCertificate", "caSignature"])
   })
 
   it("does not ask for a certificate for a scan, and the PM approves it, which locks it", async () => {
     await reachExecuted(signedOnPaper)
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.12",
-      cycle: 1,
-      values: filled({
-        platform: SCAN,
-        executedPdf: await addFile("Scan.pdf"),
-      }),
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.12",
+        cycle: 1,
+        values: filled({
+          platform: SCAN,
+          executedPdf: await addFile("Scan.pdf"),
+        }),
+      },
     })
 
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
-    const submitted = await submitRecord(database, ca, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
-    expect((await approveRecord(database, pm, record.id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("refuses a pending task or No", async () => {
     await reachExecuted(signedOnPaper)
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.12",
-      cycle: 1,
-      values: filled({
-        platform: SCAN,
-        executedPdf: await addFile("Scan.pdf"),
-        financeTrigger: financeTasks.map((row, index) => ({
-          ...row,
-          status: index === 0 ? "Done" : "Pending",
-        })),
-        fullyExecuted: "No",
-      }),
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.12",
+        cycle: 1,
+        values: filled({
+          platform: SCAN,
+          executedPdf: await addFile("Scan.pdf"),
+          financeTrigger: financeTasks.map((row, index) => ({
+            ...row,
+            status: index === 0 ? "Done" : "Pending",
+          })),
+          fullyExecuted: "No",
+        }),
+      },
     })
 
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual([
-      "financeTrigger",
-      "fullyExecuted",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["financeTrigger", "fullyExecuted"])
   })
 })
 

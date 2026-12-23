@@ -19,12 +19,10 @@ import {
 import { InvalidInviteInputError, createInvite } from "@/server/invites/invites"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
-import {
-  RecordNotEditableError,
-  createRecord,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { registerTestTools } from "@/server/tools/testing"
@@ -78,7 +76,10 @@ async function addItAdmin() {
 }
 
 function createAsSystem(toolId = "D1.1", payload = {}) {
-  return createRecord(database, systemActor, { projectId, toolId, payload })
+  return createRecord({
+    ctx: { database, actor: systemActor },
+    input: { projectId, toolId, payload },
+  })
 }
 
 beforeEach(async () => {
@@ -111,14 +112,15 @@ describe("the system writing records", () => {
   it("can edit and submit its own draft", async () => {
     const record = await createAsSystem()
 
-    await updateRecord(database, systemActor, record.id, { note: "Fixed" })
+    await updateRecord({
+      ctx: { database, actor: systemActor },
+      input: { recordId: record.id, payload: { note: "Fixed" } },
+    })
 
-    const moved = await transitionRecord(
-      database,
-      systemActor,
-      record.id,
-      "submitted"
-    )
+    const moved = await unsafeTransitionRecord({
+      ctx: { database, actor: systemActor },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
     expect(moved.state).toBe("submitted")
   })
@@ -142,10 +144,16 @@ describe("the system writing records", () => {
   it("cannot approve a submitted record", async () => {
     const record = await createAsSystem()
 
-    await transitionRecord(database, systemActor, record.id, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor: systemActor },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
     await expect(
-      transitionRecord(database, systemActor, record.id, "approved")
+      unsafeTransitionRecord({
+        ctx: { database, actor: systemActor },
+        input: { recordId: record.id, to: "approved" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
@@ -153,7 +161,10 @@ describe("the system writing records", () => {
     const recordId = await addRecord("approved")
 
     await expect(
-      transitionRecord(database, systemActor, recordId, "locked")
+      unsafeTransitionRecord({
+        ctx: { database, actor: systemActor },
+        input: { recordId, to: "locked" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
@@ -161,7 +172,10 @@ describe("the system writing records", () => {
     const recordId = await addRecord("locked")
 
     await expect(
-      updateRecord(database, systemActor, recordId, { note: "Changed" })
+      updateRecord({
+        ctx: { database, actor: systemActor },
+        input: { recordId, payload: { note: "Changed" } },
+      })
     ).rejects.toThrow(RecordNotEditableError)
   })
 })

@@ -14,12 +14,10 @@ import {
   columnsWrittenBy,
 } from "@imhogen/engine/records/column-writers"
 import { newPicks } from "@imhogen/engine/records/picked"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   revisionTicketsStart,
@@ -171,12 +169,15 @@ const done = TICKETS.map((ticket) => ({ ...ticket, status: "Done" }))
 const FILLED = { tickets: done, allDone: "Yes", filesSaved: "Yes" }
 
 async function save(actor: string, values: JsonObject, at?: Date) {
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D6.7",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: at,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D6.7",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: at,
+    },
   })
 }
 
@@ -346,9 +347,19 @@ describe("D6.7 engineering revision tickets", () => {
       tickets: [TICKETS[0], done[1]],
     })
 
-    await signField(database, pm, record.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "tickets",
         message: expect.stringContaining("Ticket REV-01"),
@@ -359,21 +370,40 @@ describe("D6.7 engineering revision tickets", () => {
   it("refuses Submit until both 3.0 answers are Yes, then locks once signed", async () => {
     const record = await save(pm, { ...FILLED, filesSaved: "No" })
 
-    await signField(database, pm, record.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      expect.objectContaining({ field: "filesSaved" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "filesSaved" })])
 
     const yes = await save(
       pm,
       FILLED,
-      (await getRecord(database, pm, record.id)).updatedAt
+      (
+        await getRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).updatedAt
     )
 
-    await signField(database, pm, yes.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: yes.id, fieldKey: "pmSignature" },
+    })
 
-    const locked = await submitRecord(database, pm, yes.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: yes.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(
@@ -433,9 +463,14 @@ describe("D6.7 engineering revision tickets", () => {
   it("refuses Submit until the PM signs", async () => {
     const record = await save(pm, FILLED)
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      expect.objectContaining({ field: "pmSignature" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "pmSignature" })])
   })
 
   it("prints every section in the PDF", async () => {

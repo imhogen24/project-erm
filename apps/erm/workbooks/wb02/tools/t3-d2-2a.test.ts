@@ -6,17 +6,17 @@ import { ipOptions } from "@/lib/t3-contract"
 import { t3ContractValues } from "@/server/contract/t3-contract"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
   SelfApprovalError,
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { getRecordScreen } from "@/server/records/screen"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"
@@ -155,14 +155,22 @@ async function openTools(onProject: string = projectId) {
 
 // The OM's draft with Standard Release picked, submitted.
 async function submitted(values: JsonObject = election(0)) {
-  const record = await saveDraft(database, om, {
-    projectId,
-    toolId: "T3.D2.2a",
-    cycle: 1,
-    values,
+  const record = await saveDraft({
+    ctx: { database, actor: om },
+    input: {
+      projectId,
+      toolId: "T3.D2.2a",
+      cycle: 1,
+      values,
+    },
   })
 
-  return (await submitRecord(database, om, record.id)).id
+  return (
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+  ).id
 }
 
 async function waitingFor(person: string) {
@@ -300,17 +308,26 @@ describe("signing in turn", () => {
       "T3.D2.2a is waiting for your signature",
     ])
 
-    await signField(database, fo, id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
+    })
 
     expect(await waitingFor(fo)).toEqual([])
     expect(await waitingFor(pm)).toHaveLength(1)
 
-    const approved = await signField(database, pm, id, "pmSignature")
+    const approved = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: id, fieldKey: "pmSignature" },
+    })
 
     expect(approved.state).toBe("approved")
     expect(await waitingFor(client)).toHaveLength(1)
 
-    const locked = await signField(database, client, id, "clientSignature")
+    const locked = await signField({
+      ctx: { database, actor: client },
+      input: { recordId: id, fieldKey: "clientSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await waitingFor(client)).toEqual([])
@@ -319,49 +336,73 @@ describe("signing in turn", () => {
   it("refuses a signature out of turn", async () => {
     const id = await submitted()
 
-    await expect(signField(database, pm, id, "pmSignature")).rejects.toThrow(
-      InvalidTransitionError
-    )
     await expect(
-      signField(database, client, id, "clientSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: id, fieldKey: "pmSignature" },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
+    await expect(
+      signField({
+        ctx: { database, actor: client },
+        input: { recordId: id, fieldKey: "clientSignature" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
 
-    await signField(database, fo, id, "foSignature")
-
-    await expect(signField(database, fo, id, "foSignature")).rejects.toThrow(
-      InvalidTransitionError
-    )
-  })
-
-  it("refuses a signature before submit", async () => {
-    const record = await saveDraft(database, om, {
-      projectId,
-      toolId: "T3.D2.2a",
-      cycle: 1,
-      values: election(0),
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
     })
 
     await expect(
-      signField(database, fo, record.id, "foSignature")
+      signField({
+        ctx: { database, actor: fo },
+        input: { recordId: id, fieldKey: "foSignature" },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
+  })
+
+  it("refuses a signature before submit", async () => {
+    const record = await saveDraft({
+      ctx: { database, actor: om },
+      input: {
+        projectId,
+        toolId: "T3.D2.2a",
+        cycle: 1,
+        values: election(0),
+      },
+    })
+
+    await expect(
+      signField({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id, fieldKey: "foSignature" },
+      })
     ).rejects.toThrow(RecordNotEditableError)
   })
 
   it("lets only each row's role sign it", async () => {
     const id = await submitted()
 
-    await expect(signField(database, le, id, "foSignature")).rejects.toThrow(
-      PermissionDeniedError
-    )
+    await expect(
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: id, fieldKey: "foSignature" },
+      })
+    ).rejects.toThrow(PermissionDeniedError)
   })
 
   it("has no Approve: the PM's signature is the approval", async () => {
     const id = await submitted()
 
-    await signField(database, fo, id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
+    })
 
-    await expect(approveRecord(database, pm, id)).rejects.toThrow(
-      InvalidTransitionError
-    )
+    await expect(
+      approveRecord({ ctx: { database, actor: pm }, input: { recordId: id } })
+    ).rejects.toThrow(InvalidTransitionError)
   })
 
   it("never lets whoever submitted it approve it by signing", async () => {
@@ -371,28 +412,48 @@ describe("signing in turn", () => {
       [pm, projectId]
     )
 
-    const record = await saveDraft(database, pm, {
-      projectId,
-      toolId: "T3.D2.2a",
-      cycle: 1,
-      values: election(0),
+    const record = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "T3.D2.2a",
+        cycle: 1,
+        values: election(0),
+      },
     })
 
-    const id = (await submitRecord(database, pm, record.id)).id
+    const id = (
+      await submitRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    ).id
 
-    await signField(database, fo, id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
+    })
 
-    await expect(signField(database, pm, id, "pmSignature")).rejects.toThrow(
-      SelfApprovalError
-    )
+    await expect(
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: id, fieldKey: "pmSignature" },
+      })
+    ).rejects.toThrow(SelfApprovalError)
   })
 
   it("lets the PM send it back before approving", async () => {
     const id = await submitted()
 
-    await signField(database, fo, id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
+    })
 
-    const back = await sendBackRecord(database, pm, id, "Use Full IP Transfer")
+    const back = await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id, reason: "Use Full IP Transfer" },
+    })
 
     expect(back.state).toBe("draft")
     expect(await waitingFor(pm)).toEqual([])
@@ -403,18 +464,26 @@ describe("signing in turn", () => {
 
     for (const reader of [fo, client]) {
       await expect(
-        saveDraft(database, reader, {
-          projectId,
-          toolId: "T3.D2.2a",
-          cycle: 1,
-          values: election(1, 9000),
+        saveDraft({
+          ctx: { database, actor: reader },
+          input: {
+            projectId,
+            toolId: "T3.D2.2a",
+            cycle: 1,
+            values: election(1, 9000),
+          },
         })
       ).rejects.toThrow(PermissionDeniedError)
     }
 
-    expect((await getRecord(database, om, id)).payload).toMatchObject(
-      election(0)
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toMatchObject(election(0))
   })
 
   it("offers each person Sign only at their turn", async () => {
@@ -428,8 +497,14 @@ describe("signing in turn", () => {
     expect(await sign(pm)).toEqual([])
     expect(await sign(client)).toEqual([])
 
-    await signField(database, fo, id, "foSignature")
-    await signField(database, pm, id, "pmSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: id, fieldKey: "pmSignature" },
+    })
 
     expect(await sign(pm)).toEqual([])
     expect(await sign(client)).toEqual(["clientSignature"])
@@ -440,14 +515,23 @@ describe("signing in turn", () => {
 
     expect(await signaturesWaitingFor(database, client)).toEqual(new Map())
 
-    await signField(database, fo, id, "foSignature")
-    await signField(database, pm, id, "pmSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: id, fieldKey: "foSignature" },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: id, fieldKey: "pmSignature" },
+    })
 
     expect(await signaturesWaitingFor(database, client)).toEqual(
       new Map([[projectId, ["T3.D2.2a"]]])
     )
 
-    await signField(database, client, id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: id, fieldKey: "clientSignature" },
+    })
 
     expect(await signaturesWaitingFor(database, client)).toEqual(new Map())
   })

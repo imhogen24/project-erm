@@ -13,18 +13,18 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
-  approveRecord,
-  getRecord,
   InvalidTransitionError,
   RecordNotEditableError,
-  saveDraft,
-  signField,
-  signRow,
   StaleRecordError,
-  submitRecord,
-  withdrawRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { signRow } from "@imhogen/engine/records/sign-row"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { withdrawRecord } from "@imhogen/engine/records/withdraw-record"
 import { getRecordScreen } from "@/server/records/screen"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"
@@ -118,7 +118,10 @@ async function recordId(cycle = 1) {
 }
 
 async function save(values: JsonObject, cycle = 1) {
-  const current = await getRecord(database, ws, await recordId(cycle))
+  const current = await getRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: await recordId(cycle) },
+  })
 
   // The form sends what the WS answers, never the shift's day or a
   // signature, their own or a technician's.
@@ -139,12 +142,15 @@ async function save(values: JsonObject, cycle = 1) {
     )
   )
 
-  return saveDraft(database, ws, {
-    projectId,
-    toolId: "D8.3",
-    cycle,
-    values: { ...answers, ...values },
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: ws },
+    input: {
+      projectId,
+      toolId: "D8.3",
+      cycle,
+      values: { ...answers, ...values },
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -170,9 +176,15 @@ async function submitted() {
 
   const draft = await save(complete)
 
-  await signField(database, ws, draft.id, "wsSignature")
+  await signField({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id, fieldKey: "wsSignature" },
+  })
 
-  return submitRecord(database, ws, draft.id)
+  return submitRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id },
+  })
 }
 
 const kinds = async (person: string) =>
@@ -231,7 +243,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
       "Kwame Boateng"
     )
 
-    const record = await getRecord(database, ws, await recordId(cycle))
+    const record = await getRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: await recordId(cycle) },
+    })
 
     expect(record.payload).toMatchObject({
       shiftDate: SHIFT,
@@ -249,7 +264,14 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
 
     const unsigned = await save(complete)
 
-    expect(await refusal(submitRecord(database, ws, unsigned.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "wsSignature",
         message: "Sign the log before submitting",
@@ -261,9 +283,19 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
       attendance: [attended("Joseph Kuffour"), attended("Joseph Kuffour")],
     })
 
-    await signField(database, ws, twice.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: twice.id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, twice.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: twice.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           field: "attendance",
@@ -280,35 +312,56 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
     const draft = await save(complete)
 
     await expect(
-      signRow(database, joseph, draft.id, { ...signature, row: 0 })
+      signRow({
+        ctx: { database, actor: joseph },
+        input: { recordId: draft.id, cell: { ...signature, row: 0 } },
+      })
     ).rejects.toThrow(
       new RecordNotEditableError(
         "Technician Signature, row 2.1 is signed once the record is submitted"
       )
     )
 
-    await signField(database, ws, draft.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id, fieldKey: "wsSignature" },
+    })
 
-    const record = await submitRecord(database, ws, draft.id)
+    const record = await submitRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id },
+    })
 
     expect(record.state).toBe("submitted")
     expect(await kinds(joseph)).toEqual(["signature_needed"])
     expect(await kinds(akwasi)).toEqual(["signature_needed"])
 
     await expect(
-      signRow(database, ws, record.id, { ...signature, row: 0 })
+      signRow({
+        ctx: { database, actor: ws },
+        input: { recordId: record.id, cell: { ...signature, row: 0 } },
+      })
     ).rejects.toThrow(
       new PermissionDeniedError(
         "Only Joseph Kuffour may sign Technician Signature, row 2.1"
       )
     )
     await expect(
-      signRow(database, akwasi, record.id, { ...signature, row: 0 })
+      signRow({
+        ctx: { database, actor: akwasi },
+        input: { recordId: record.id, cell: { ...signature, row: 0 } },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
 
-    const signed = await signRow(database, joseph, record.id, {
-      ...signature,
-      row: 0,
+    const signed = await signRow({
+      ctx: { database, actor: joseph },
+      input: {
+        recordId: record.id,
+        cell: {
+          ...signature,
+          row: 0,
+        },
+      },
     })
 
     expect(signed.state).toBe("submitted")
@@ -316,7 +369,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
     expect(await kinds(akwasi)).toEqual(["signature_needed"])
 
     await expect(
-      signRow(database, joseph, record.id, { ...signature, row: 0 })
+      signRow({
+        ctx: { database, actor: joseph },
+        input: { recordId: record.id, cell: { ...signature, row: 0 } },
+      })
     ).rejects.toThrow(
       new InvalidTransitionError(
         "Technician Signature, row 2.1 is already signed"
@@ -328,7 +384,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
     const record = await submitted()
     const opened = record.submittedAt!.toISOString()
 
-    await withdrawRecord(database, ws, record.id)
+    await withdrawRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: record.id },
+    })
 
     const changed = await save({
       attendance: [
@@ -337,30 +396,41 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
       ],
     })
 
-    await signField(database, ws, changed.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: changed.id, fieldKey: "wsSignature" },
+    })
 
-    const again = await submitRecord(database, ws, changed.id)
+    const again = await submitRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: changed.id },
+    })
 
     await expect(
-      signRow(
-        database,
-        joseph,
-        record.id,
-        { ...signature, row: 0 },
-        { submittedAt: opened }
-      )
+      signRow({
+        ctx: { database, actor: joseph },
+        input: {
+          recordId: record.id,
+          cell: { ...signature, row: 0 },
+          submittedAt: opened,
+        },
+      })
     ).rejects.toBeInstanceOf(StaleRecordError)
 
     // Another technician's signature in between changes nothing of his.
-    await signRow(database, akwasi, record.id, { ...signature, row: 1 })
+    await signRow({
+      ctx: { database, actor: akwasi },
+      input: { recordId: record.id, cell: { ...signature, row: 1 } },
+    })
 
-    const signed = await signRow(
-      database,
-      joseph,
-      record.id,
-      { ...signature, row: 0 },
-      { submittedAt: again.submittedAt!.toISOString() }
-    )
+    const signed = await signRow({
+      ctx: { database, actor: joseph },
+      input: {
+        recordId: record.id,
+        cell: { ...signature, row: 0 },
+        submittedAt: again.submittedAt!.toISOString(),
+      },
+    })
 
     expect(signed.state).toBe("locked")
   })
@@ -368,11 +438,20 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
   it("locks when the last technician signs, telling the WS", async () => {
     const record = await submitted()
 
-    await signRow(database, joseph, record.id, { ...signature, row: 0 })
+    await signRow({
+      ctx: { database, actor: joseph },
+      input: { recordId: record.id, cell: { ...signature, row: 0 } },
+    })
 
-    const locked = await signRow(database, akwasi, record.id, {
-      ...signature,
-      row: 1,
+    const locked = await signRow({
+      ctx: { database, actor: akwasi },
+      input: {
+        recordId: record.id,
+        cell: {
+          ...signature,
+          row: 1,
+        },
+      },
     })
 
     expect(locked.state).toBe("locked")
@@ -380,7 +459,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
     expect(await kinds(akwasi)).toEqual([])
 
     await expect(
-      signRow(database, akwasi, record.id, { ...signature, row: 1 })
+      signRow({
+        ctx: { database, actor: akwasi },
+        input: { recordId: record.id, cell: { ...signature, row: 1 } },
+      })
     ).rejects.toBeInstanceOf(RecordNotEditableError)
 
     const list = await recordListOf(database, ws, projectId, "D8.3")
@@ -392,7 +474,12 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
     const record = await submitted()
     const pm = await addPerson("Ama Owusu", ["PM"])
 
-    await expect(approveRecord(database, pm, record.id)).rejects.toThrow(
+    await expect(
+      approveRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(
       new InvalidTransitionError(
         "D8.3 locks once every row of 2.0 Attendance & PPE issuance record is signed"
       )
@@ -430,7 +517,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
       (await getRecordScreen(database, ws, projectId, "D8.3", 1)).can.signRows
     ).toEqual([])
 
-    await signRow(database, joseph, record.id, { ...signature, row: 0 })
+    await signRow({
+      ctx: { database, actor: joseph },
+      input: { recordId: record.id, cell: { ...signature, row: 0 } },
+    })
 
     const shown = await getRecordScreen(database, ws, projectId, "D8.3", 1)
 
@@ -451,7 +541,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
       (await signaturesWaitingFor(database, joseph)).get(projectId)
     ).toEqual(["D8.3"])
 
-    await signRow(database, joseph, record.id, { ...signature, row: 0 })
+    await signRow({
+      ctx: { database, actor: joseph },
+      input: { recordId: record.id, cell: { ...signature, row: 0 } },
+    })
 
     expect((await signaturesWaitingFor(database, joseph)).get(projectId)).toBe(
       undefined
@@ -464,8 +557,14 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
   it("keeps the rows' signatures when withdrawn, and clears them on an edit", async () => {
     const record = await submitted()
 
-    await signRow(database, joseph, record.id, { ...signature, row: 0 })
-    await withdrawRecord(database, ws, record.id)
+    await signRow({
+      ctx: { database, actor: joseph },
+      input: { recordId: record.id, cell: { ...signature, row: 0 } },
+    })
+    await withdrawRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: record.id },
+    })
 
     const kept = await save({})
 
@@ -485,7 +584,10 @@ describe("D8.3 Safety Briefing & PPE Log", () => {
   it("prints each row's signer and time, with a gear answered No", async () => {
     const record = await submitted()
 
-    await signRow(database, joseph, record.id, { ...signature, row: 0 })
+    await signRow({
+      ctx: { database, actor: joseph },
+      input: { recordId: record.id, cell: { ...signature, row: 0 } },
+    })
 
     const shown = await getRecordScreen(database, ws, projectId, "D8.3", 1)
     const payload = shown.record!.shown

@@ -17,14 +17,16 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { Transport } from "@/server/email/email"
 import { assertCan } from "@imhogen/engine/permissions"
 import { inheritedValues } from "@imhogen/engine/records/inherited"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockDraftIn,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 
 import {
@@ -138,7 +140,7 @@ async function lockedDraft(
   transaction: Transaction,
   recordId: string
 ): Promise<{ current: ToolRecord; saved: CalendarAgenda }> {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(
@@ -248,14 +250,19 @@ export async function sendCalendarInvite(
     // A new version of the invite is reserved before it goes, so a retry
     // sends the same one. It counts as sent only once the email has gone.
     if (sequence !== saved.inviteSequence) {
-      await setSystemValues(
-        transaction,
-        actor,
-        recordId,
-        { inviteSequence: sequence, inviteDigest: digest, inviteSentAt: null },
-        "Calendar invite prepared",
-        "draft"
-      )
+      await unsafeSetSystemValues({
+        ctx: { transaction, actor },
+        input: {
+          recordId,
+          systemValues: {
+            inviteSequence: sequence,
+            inviteDigest: digest,
+            inviteSentAt: null,
+          },
+          reason: "Calendar invite prepared",
+          state: "draft",
+        },
+      })
     }
 
     return { imhogen, agenda, sequence }
@@ -330,17 +337,18 @@ export async function sendCalendarInvite(
       return current
     }
 
-    return setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        inviteSentAt: now.toISOString(),
-        clientAttendees: client.map((each) => each.name).join(", "),
+    return unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          inviteSentAt: now.toISOString(),
+          clientAttendees: client.map((each) => each.name).join(", "),
+        },
+        reason: "Calendar invite sent",
+        state: "draft",
       },
-      "Calendar invite sent",
-      "draft"
-    )
+    })
   })
 }
 
@@ -365,11 +373,12 @@ export async function readyForMeeting(
       throw new AgendaNotReadyError(missing)
     }
 
-    return lockDraftIn(
-      transaction,
-      actor,
-      recordId,
-      await inheritedValues(transaction, current)
-    )
+    return unsafeLockDraftIn({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: await inheritedValues(transaction, current),
+      },
+    })
   })
 }

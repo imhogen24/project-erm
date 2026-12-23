@@ -7,10 +7,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import type { Role, ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import {
-  RecordNotFoundError,
-  createRecord,
-} from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
@@ -184,10 +182,13 @@ async function addPerson(name: string, held: readonly Role[], on = projectId) {
 async function addBrief() {
   const writer = await addPerson("Writer", ["Client", "PM", "OM", "IT/Admin"])
 
-  await createRecord(database, writer, {
-    projectId,
-    toolId: "D1.1",
-    payload: { brief: "A new boiler house" },
+  await createRecord({
+    ctx: { database, actor: writer },
+    input: {
+      projectId,
+      toolId: "D1.1",
+      payload: { brief: "A new boiler house" },
+    },
   })
 }
 

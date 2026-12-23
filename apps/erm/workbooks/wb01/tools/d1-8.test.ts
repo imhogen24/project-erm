@@ -8,12 +8,10 @@ import {
 } from "@/server/needs/needs-assessment"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  signField,
-  submitRecord,
-  transitionRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -142,8 +140,14 @@ describe("what 1.0 and 4.0 say", () => {
   it("once submitted: who submitted and when, complete, not yet ready", async () => {
     const id = await addRecord("D1.8", "draft", {})
 
-    await signField(database, le, id, "leadEngineerSignature")
-    await submitRecord(database, le, id)
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "leadEngineerSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
     const values = await synthesisValues(database, projectId, {
       id,
@@ -161,9 +165,18 @@ describe("what 1.0 and 4.0 say", () => {
   it("once the PM approves: ready for D1.9", async () => {
     const id = await addRecord("D1.8", "draft", {})
 
-    await signField(database, le, id, "leadEngineerSignature")
-    await submitRecord(database, le, id)
-    await approveRecord(database, pm, id)
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "leadEngineerSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id },
+    })
 
     expect(
       await synthesisValues(database, projectId, { id, state: "locked" })
@@ -175,7 +188,9 @@ describe("submitting and approving D1.8", () => {
   it("lets the five requirement categories stay empty", async () => {
     const id = await addRecord("D1.8", "draft", {})
 
-    await expect(submitRecord(database, le, id)).resolves.toMatchObject({
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).resolves.toMatchObject({
       state: "submitted",
     })
   })
@@ -185,26 +200,32 @@ describe("submitting and approving D1.8", () => {
       designSpecs: [{ category: "Safety Properties" }],
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("the PM cannot approve it until the Lead Engineer has signed", async () => {
     const id = await addRecord("D1.8", "draft", {})
 
-    await transitionRecord(database, le, id, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id, to: "submitted" },
+    })
 
-    await expect(approveRecord(database, pm, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      approveRecord({ ctx: { database, actor: pm }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the Lead Engineer signs", async () => {
     const id = await addRecord("D1.8", "draft", {})
 
     await expect(
-      signField(database, pm, id, "leadEngineerSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: id, fieldKey: "leadEngineerSignature" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

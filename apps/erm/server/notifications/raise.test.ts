@@ -7,14 +7,12 @@ import {
   requestChange,
 } from "@imhogen/engine/change-requests/change-requests"
 import { createFakeTransport, type Transport } from "@/server/email/email"
-import {
-  SelfApprovalError,
-  approveRecord,
-  createRecord,
-  getRecord,
-  lockSentDraft,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { unsafeLockSentDraft } from "@imhogen/engine/records/lock-draft"
+import { SelfApprovalError } from "@imhogen/engine/records/record-errors"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { assignStaff } from "@/server/staff/staff"
 import { registerTestD11, registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
@@ -111,10 +109,13 @@ async function emails() {
 }
 
 async function draftOf(writer: Person, toolId = "D1.3") {
-  const record = await createRecord(database, writer.id, {
-    projectId,
-    toolId,
-    payload: toolId === "D1.1" ? { attachedFiles: [] } : { note: "Ready" },
+  const record = await createRecord({
+    ctx: { database, actor: writer.id },
+    input: {
+      projectId,
+      toolId,
+      payload: toolId === "D1.1" ? { attachedFiles: [] } : { note: "Ready" },
+    },
   })
 
   return record.id
@@ -124,8 +125,11 @@ async function draftOf(writer: Person, toolId = "D1.3") {
 async function approvedBy(pm: Person, writer: Person, toolId = "D1.3") {
   const recordId = await draftOf(writer, toolId)
 
-  await submitRecord(database, writer.id, recordId, createFakeTransport())
-  await approveRecord(database, pm.id, recordId)
+  await submitRecord({
+    ctx: { database, actor: writer.id, transport: createFakeTransport() },
+    input: { recordId },
+  })
+  await approveRecord({ ctx: { database, actor: pm.id }, input: { recordId } })
 
   return recordId
 }
@@ -260,7 +264,10 @@ describe("submitting a record", () => {
     const recordId = await draftOf(om)
     const transport = createFakeTransport()
 
-    await submitRecord(database, om.id, recordId, transport)
+    await submitRecord({
+      ctx: { database, actor: om.id, transport },
+      input: { recordId },
+    })
 
     const [notification, ...others] = await listNotifications(database, pm.id)
 
@@ -294,12 +301,10 @@ describe("submitting a record", () => {
     const om = await addPerson(["OM"])
     const recordId = await draftOf(om)
 
-    const submitted = await submitRecord(
-      database,
-      om.id,
-      recordId,
-      failingTransport()
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: om.id, transport: failingTransport() },
+      input: { recordId },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await listNotifications(database, pm.id)).toHaveLength(1)
@@ -313,7 +318,10 @@ describe("submitting a record", () => {
     const recordId = await draftOf(om)
     const transport = createFakeTransport()
 
-    const submitted = await submitRecord(database, om.id, recordId, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: om.id, transport },
+      input: { recordId },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await notificationCount()).toBe(0)
@@ -327,7 +335,10 @@ describe("submitting a record", () => {
     const recordId = await draftOf(om, "D1.9")
     const transport = createFakeTransport()
 
-    await submitRecord(database, om.id, recordId, transport)
+    await submitRecord({
+      ctx: { database, actor: om.id, transport },
+      input: { recordId },
+    })
 
     expect(await listNotifications(database, he.id)).toEqual([
       expect.objectContaining({
@@ -345,7 +356,10 @@ describe("submitting a record", () => {
     const recordId = await draftOf(both)
     const transport = createFakeTransport()
 
-    await submitRecord(database, both.id, recordId, transport)
+    await submitRecord({
+      ctx: { database, actor: both.id, transport },
+      input: { recordId },
+    })
 
     expect(await listNotifications(database, both.id)).toEqual([])
     expect(transport.sent).toEqual([])
@@ -417,7 +431,10 @@ describe("change requests", () => {
   }
 
   it("gives the PM a change_waiting when a writer asks for a change", async () => {
-    await requestChange(database, om.id, recordId, reason)
+    await requestChange({
+      ctx: { database, actor: om.id },
+      input: { recordId, reason },
+    })
 
     expect(await latest(pm.id, "change_waiting")).toEqual([
       expect.objectContaining({
@@ -431,9 +448,15 @@ describe("change requests", () => {
   })
 
   it("tells the person who asked that it was approved", async () => {
-    const request = await requestChange(database, om.id, recordId, reason)
+    const request = await requestChange({
+      ctx: { database, actor: om.id },
+      input: { recordId, reason },
+    })
 
-    await decideChange(database, pm.id, request.id, { outcome: "approved" })
+    await decideChange({
+      ctx: { database, actor: pm.id },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
 
     expect(await latest(om.id, "change_decided")).toEqual([
       expect.objectContaining({
@@ -447,11 +470,20 @@ describe("change requests", () => {
   })
 
   it("tells the person who asked that it was rejected, with the reason", async () => {
-    const request = await requestChange(database, om.id, recordId, reason)
+    const request = await requestChange({
+      ctx: { database, actor: om.id },
+      input: { recordId, reason },
+    })
 
-    await decideChange(database, pm.id, request.id, {
-      outcome: "rejected",
-      reason: "The date matches the website",
+    await decideChange({
+      ctx: { database, actor: pm.id },
+      input: {
+        requestId: request.id,
+        decision: {
+          outcome: "rejected",
+          reason: "The date matches the website",
+        },
+      },
     })
 
     expect(await latest(om.id, "change_decided")).toEqual([
@@ -470,11 +502,20 @@ describe("change requests", () => {
 
     const form = await draftOf(client, "D1.1")
 
-    await lockSentDraft(database, client.id, form, {})
+    await unsafeLockSentDraft({
+      ctx: { database, actor: client.id },
+      input: { recordId: form, systemValues: {} },
+    })
 
-    const request = await requestChange(database, client.id, form, reason)
+    const request = await requestChange({
+      ctx: { database, actor: client.id },
+      input: { recordId: form, reason },
+    })
 
-    await decideChange(database, pm.id, request.id, { outcome: "approved" })
+    await decideChange({
+      ctx: { database, actor: pm.id },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
 
     expect(await latest(pm.id, "change_waiting")).toHaveLength(1)
     expect(await listNotifications(database, client.id)).toEqual([])
@@ -487,11 +528,14 @@ describe("an action that fails", () => {
     const om = await addPerson(["OM"])
     const recordId = await draftOf(both)
 
-    await submitRecord(database, both.id, recordId, createFakeTransport())
+    await submitRecord({
+      ctx: { database, actor: both.id, transport: createFakeTransport() },
+      input: { recordId },
+    })
 
-    await expect(approveRecord(database, both.id, recordId)).rejects.toThrow(
-      SelfApprovalError
-    )
+    await expect(
+      approveRecord({ ctx: { database, actor: both.id }, input: { recordId } })
+    ).rejects.toThrow(SelfApprovalError)
 
     expect(await listNotifications(database, om.id)).toEqual([])
     expect(await notificationCount()).toBe(0)
@@ -515,7 +559,10 @@ describe("an action that fails", () => {
 
     try {
       await expect(
-        submitRecord(database, om.id, recordId, createFakeTransport())
+        submitRecord({
+          ctx: { database, actor: om.id, transport: createFakeTransport() },
+          input: { recordId },
+        })
       ).rejects.toThrow()
     } finally {
       await database.pool.query(`
@@ -524,7 +571,14 @@ describe("an action that fails", () => {
       `)
     }
 
-    expect((await getRecord(database, om.id, recordId)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om.id },
+          input: { recordId },
+        })
+      ).state
+    ).toBe("draft")
     expect(await emails()).toEqual([])
   })
 })

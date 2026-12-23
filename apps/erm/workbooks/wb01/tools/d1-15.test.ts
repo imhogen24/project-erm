@@ -10,12 +10,10 @@ import {
 } from "@/server/brief/project-brief"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  getRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -195,11 +193,27 @@ describe("D1.15 project brief", () => {
   it("the LE signs and submits, and the PM signs and approves", async () => {
     const id = await addRecord("D1.15", "draft", brief)
 
-    await signField(database, le, id, "headOfRdSignature")
-    await submitRecord(database, le, id)
-    await signField(database, pm, id, "approverSignature")
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "headOfRdSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: id, fieldKey: "approverSignature" },
+    })
 
-    expect((await approveRecord(database, pm, id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("refuses a budget that does not add up to D1.14's total", async () => {
@@ -208,10 +222,19 @@ describe("D1.15 project brief", () => {
       budget: [{ deliverable: "CAD", value: 90000, paymentSchedule: "All" }],
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(
       /budget: The budget must add up to D1.14's total project value, GHS 94,400.00/
     )
-    expect((await getRecord(database, le, id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: le },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("needs a payment schedule on every budget line", async () => {
@@ -220,16 +243,19 @@ describe("D1.15 project brief", () => {
       budget: [{ deliverable: "CAD", value: 94400 }],
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the PM signs the second line", async () => {
     const id = await addRecord("D1.15", "draft", brief)
 
     await expect(
-      signField(database, le, id, "approverSignature")
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: id, fieldKey: "approverSignature" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })
@@ -264,15 +290,28 @@ describe("T3.D1.15a drafting SOW & quote", () => {
 
     const id = await addRecord("T3.D1.15a", "draft", quote)
 
-    await signField(database, le, id, "leadEngineerSignature")
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "leadEngineerSignature" },
+    })
 
-    const submitted = await submitRecord(database, le, id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
     expect(submitted.payload).toMatchObject({
       pricing: [{ subtotal: 40000 }, { subtotal: 15000 }, { subtotal: 5000 }],
       totalT3ProjectValue: 60000,
     })
-    expect((await approveRecord(database, pm, id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("keeps the three mandatory exclusions", async () => {
@@ -286,8 +325,8 @@ describe("T3.D1.15a drafting SOW & quote", () => {
       exclusions: [{ exclusion: "No Structural Analysis or FEA included." }],
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 })

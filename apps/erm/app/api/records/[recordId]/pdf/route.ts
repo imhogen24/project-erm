@@ -8,7 +8,7 @@ import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { recordPdf } from "@/server/pdf/record-pdf"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@imhogen/engine/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 
 // Downloads a tool record as a PDF. Every refusal is the same not-found answer
 // as opening the tool, so it never tells anyone whether a record exists.

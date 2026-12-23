@@ -3,14 +3,14 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
-  createRecord,
-  getRecord,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { type JsonObject } from "@/db/schema"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -70,10 +70,13 @@ async function addActor(held: Role[]) {
 }
 
 function newRecord(payload: JsonObject = { client: "Acme" }) {
-  return createRecord(database, actor, {
-    projectId,
-    toolId: "D1.3",
-    payload,
+  return createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D1.3",
+      payload,
+    },
   })
 }
 
@@ -192,7 +195,10 @@ describe("editing a record", () => {
   it("writes one line for the field that changed", async () => {
     const record = await newRecord()
 
-    await updateRecord(database, actor, record.id, { client: "Beta" })
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: { client: "Beta" } },
+    })
 
     const edits = (await lines(record.id)).filter(
       (line) => line.action === "updated"
@@ -208,7 +214,10 @@ describe("editing a record", () => {
     const record = await newRecord()
     const before = await totalLines()
 
-    await updateRecord(database, actor, record.id, { client: "Acme" })
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: { client: "Acme" } },
+    })
 
     expect(await totalLines()).toBe(before)
   })
@@ -216,9 +225,15 @@ describe("editing a record", () => {
   it("writes only the fields that changed", async () => {
     const record = await newRecord({ client: "Acme", site: "Tema" })
 
-    await updateRecord(database, actor, record.id, {
-      client: "Acme",
-      site: "Takoradi",
+    await updateRecord({
+      ctx: { database, actor },
+      input: {
+        recordId: record.id,
+        payload: {
+          client: "Acme",
+          site: "Takoradi",
+        },
+      },
     })
 
     const edits = (await lines(record.id)).filter(
@@ -233,7 +248,10 @@ describe("editing a record", () => {
   it("writes a line for a field that is added and one for a field that is removed", async () => {
     const record = await newRecord({ client: "Acme" })
 
-    await updateRecord(database, actor, record.id, { site: "Tema" })
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: { site: "Tema" } },
+    })
 
     const edits = (await lines(record.id)).filter(
       (line) => line.action === "updated"
@@ -248,7 +266,10 @@ describe("editing a record", () => {
   it("keeps numbers and booleans as they are", async () => {
     const record = await newRecord({ units: 2, urgent: false })
 
-    await updateRecord(database, actor, record.id, { units: 3, urgent: true })
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, payload: { units: 3, urgent: true } },
+    })
 
     const edits = (await lines(record.id)).filter(
       (line) => line.action === "updated"
@@ -265,7 +286,10 @@ describe("moving a record", () => {
   it("writes one state line", async () => {
     const record = await newRecord()
 
-    await transitionRecord(database, actor, record.id, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
     const moves = (await lines(record.id)).filter(
       (line) => line.action === "transitioned"
@@ -281,7 +305,10 @@ describe("moving a record", () => {
     const record = await newRecord()
 
     for (const step of ["submitted", "approved", "locked"] as const) {
-      await transitionRecord(database, actor, record.id, step)
+      await unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: step },
+      })
     }
 
     const moves = (await lines(record.id)).filter(
@@ -302,7 +329,10 @@ describe("refused operations", () => {
     const before = await totalLines()
 
     await expect(
-      transitionRecord(database, actor, record.id, "locked")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "locked" },
+      })
     ).rejects.toBeInstanceOf(InvalidTransitionError)
     expect(await totalLines()).toBe(before)
   })
@@ -313,10 +343,16 @@ describe("refused operations", () => {
     const before = await totalLines()
 
     await expect(
-      updateRecord(database, reader, record.id, { client: "Beta" })
+      updateRecord({
+        ctx: { database, actor: reader },
+        input: { recordId: record.id, payload: { client: "Beta" } },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
     await expect(
-      transitionRecord(database, reader, record.id, "submitted")
+      unsafeTransitionRecord({
+        ctx: { database, actor: reader },
+        input: { recordId: record.id, to: "submitted" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
     expect(await totalLines()).toBe(before)
   })
@@ -324,12 +360,18 @@ describe("refused operations", () => {
   it("write nothing for an edit of a record that is not a draft", async () => {
     const record = await newRecord()
 
-    await transitionRecord(database, actor, record.id, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
     const before = await totalLines()
 
     await expect(
-      updateRecord(database, actor, record.id, { client: "Beta" })
+      updateRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, payload: { client: "Beta" } },
+      })
     ).rejects.toBeInstanceOf(RecordNotEditableError)
     expect(await totalLines()).toBe(before)
   })
@@ -338,7 +380,10 @@ describe("refused operations", () => {
     const reader = await addActor(["Client"])
 
     await expect(
-      createRecord(database, reader, { projectId, toolId: "D1.3" })
+      createRecord({
+        ctx: { database, actor: reader },
+        input: { projectId, toolId: "D1.3" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
     expect(await totalLines()).toBe(0)
   })
@@ -347,7 +392,10 @@ describe("refused operations", () => {
     const record = await newRecord()
     const before = await totalLines()
 
-    await getRecord(database, actor, record.id)
+    await getRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id },
+    })
 
     expect(await totalLines()).toBe(before)
   })
@@ -361,13 +409,23 @@ describe("the log and the change succeed or fail together", () => {
 
     try {
       await expect(
-        updateRecord(database, actor, record.id, { client: "Beta", boom: 1 })
+        updateRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id, payload: { client: "Beta", boom: 1 } },
+        })
       ).rejects.toThrow()
     } finally {
       await allowBoomLines()
     }
 
-    expect((await getRecord(database, actor, record.id)).payload).toEqual({
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual({
       client: "Acme",
     })
     expect(
@@ -407,7 +465,10 @@ describe("the log and the change succeed or fail together", () => {
 
     try {
       await expect(
-        transitionRecord(database, actor, record.id, "submitted")
+        unsafeTransitionRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id, to: "submitted" },
+        })
       ).rejects.toThrow()
     } finally {
       await database.pool.query(
@@ -416,15 +477,28 @@ describe("the log and the change succeed or fail together", () => {
       await database.pool.query("DROP FUNCTION IF EXISTS refuse_state()")
     }
 
-    expect((await getRecord(database, actor, record.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("writes exactly one state line when two submits run at once", async () => {
     const record = await newRecord()
 
     const results = await Promise.allSettled([
-      transitionRecord(database, actor, record.id, "submitted"),
-      transitionRecord(database, actor, record.id, "submitted"),
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "submitted" },
+      }),
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: record.id, to: "submitted" },
+      }),
     ])
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)

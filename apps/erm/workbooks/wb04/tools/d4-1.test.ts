@@ -10,14 +10,12 @@ import { resourceCategories } from "@/lib/technical-notes"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   technicalNotesStart,
@@ -154,16 +152,19 @@ const filledResources = resourceCategories.map((category) => ({
 async function draft(values: JsonObject = {}) {
   const start = await technicalNotesStart(database, projectId)
 
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "D4.1",
-    cycle: 1,
-    values: {
-      ...start,
-      skills: filledSkills,
-      resources: filledResources,
-      readyForRequest: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "D4.1",
+      cycle: 1,
+      values: {
+        ...start,
+        skills: filledSkills,
+        resources: filledResources,
+        readyForRequest: "Yes",
+        ...values,
+      },
     },
   })
 }
@@ -246,7 +247,14 @@ describe("submitting", () => {
 
     const record = await draft({ readyForRequest: "No" })
 
-    expect(await refusal(submitRecord(database, le, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       "Answer Yes once the technical breakdown is complete and ready for the Resource Request (D4.2)",
     ])
   })
@@ -266,7 +274,10 @@ describe("submitting", () => {
       ],
     })
 
-    const submitted = await submitRecord(database, le, record.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(submitted.payload.resources).toMatchObject([
@@ -286,10 +297,19 @@ describe("signing", () => {
 
     const record = await draft()
 
-    await submitRecord(database, le, record.id)
-    await signField(database, pm, record.id, "pmSignature", transport)
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
+    await signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    const locked = await getRecord(database, pm, record.id)
+    const locked = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(
@@ -302,21 +322,41 @@ describe("signing", () => {
 
     const record = await draft()
 
-    await submitRecord(database, le, record.id)
-    await sendBackRecord(database, pm, record.id, "Name the CAD software")
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
+    await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, reason: "Name the CAD software" },
+    })
 
-    const back = await getRecord(database, le, record.id)
+    const back = await getRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     expect(back.state).toBe("draft")
 
-    await updateRecord(database, le, record.id, {
-      ...back.payload,
-      skills: [{ ...filledSkills[0]!, role: "Senior CAD Engineer" }],
+    await updateRecord({
+      ctx: { database, actor: le },
+      input: {
+        recordId: record.id,
+        payload: {
+          ...back.payload,
+          skills: [{ ...filledSkills[0]!, role: "Senior CAD Engineer" }],
+        },
+      },
     })
 
-    expect((await submitRecord(database, le, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: le },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 })
 

@@ -8,11 +8,9 @@ import {
 } from "@/db/testing"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  saveDraft,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
@@ -107,12 +105,15 @@ async function saved(values: JsonObject): Promise<ToolRecord> {
     [projectId]
   )
 
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D12.3",
-    cycle: 1,
-    expectedUpdatedAt: rows[0]?.updated_at,
-    values: { ...typed, windowStart: today, tickets: [], ...values },
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D12.3",
+      cycle: 1,
+      expectedUpdatedAt: rows[0]?.updated_at,
+      values: { ...typed, windowStart: today, tickets: [], ...values },
+    },
   })
 }
 
@@ -243,7 +244,14 @@ describe("D12.3 Post-Delivery Support Tracker", () => {
       ],
     })
 
-    expect(await refusal(submitRecord(database, pm, bare.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: bare.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({ row: 0, column: "diagnosis" }),
       expect.objectContaining({ row: 0, column: "resolution" }),
       expect.objectContaining({ row: 0, column: "dateClosed" }),
@@ -255,7 +263,14 @@ describe("D12.3 Post-Delivery Support Tracker", () => {
       tickets: [resolved, { ...resolved, status: "Pending" }],
     })
 
-    expect(await refusal(submitRecord(database, pm, early.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: early.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "tickets",
         message: expect.stringContaining(
@@ -274,7 +289,14 @@ describe("D12.3 Post-Delivery Support Tracker", () => {
       tickets: [resolved, { ...resolved, dateReported: daysAgo(26) }],
     })
 
-    expect(await refusal(submitRecord(database, pm, outside.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: outside.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "tickets",
         row: 1,
@@ -286,7 +308,12 @@ describe("D12.3 Post-Delivery Support Tracker", () => {
     // A window the client reported nothing in closes too.
     const quiet = await saved({ windowStart: daysAgo(25), tickets: [] })
 
-    expect(await submitRecord(database, pm, quiet.id)).toMatchObject({
+    expect(
+      await submitRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: quiet.id },
+      })
+    ).toMatchObject({
       state: "locked",
     })
     await database.pool.query(
@@ -295,7 +322,11 @@ describe("D12.3 Post-Delivery Support Tracker", () => {
     )
 
     const ready = await saved({ windowStart: daysAgo(25), tickets: [resolved] })
-    const locked = await submitRecord(database, pm, ready.id)
+
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: ready.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload).toMatchObject({

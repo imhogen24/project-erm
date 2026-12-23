@@ -8,12 +8,10 @@ import {
 } from "@/db/testing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { deliveryStart } from "@/server/quality/delivery"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -90,25 +88,36 @@ async function submitNotice(answers: {
     [projectId]
   )
 
-  const existing = rows[0] && (await getRecord(database, qa, rows[0].id))
+  const existing =
+    rows[0] &&
+    (await getRecord({
+      ctx: { database, actor: qa },
+      input: { recordId: rows[0].id },
+    }))
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.8",
-    cycle: 1,
-    values: {
-      ...(await deliveryStart(database, projectId, "Mavis Hammond")),
-      certificateAttached: answers.attached,
-      crated: answers.crated,
-      targetDate: answers.targetDate,
-      location: "Kumasi Meat Market, Stall 14",
-      transport: "Requires forklift at destination; Keep dry",
-      phaseClosed: answers.closed,
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.8",
+      cycle: 1,
+      values: {
+        ...(await deliveryStart(database, projectId, "Mavis Hammond")),
+        certificateAttached: answers.attached,
+        crated: answers.crated,
+        targetDate: answers.targetDate,
+        location: "Kumasi Meat Market, Stall 14",
+        transport: "Requires forklift at destination; Keep dry",
+        phaseClosed: answers.closed,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 
-  return submitRecord(database, qa, saved.id)
+  return submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -200,7 +209,10 @@ describe("D9.8 Delivery Authorization Notice", () => {
       )
     ).toContain("signature_needed")
 
-    const locked = await signField(database, pm, submitted.id, "pmSignature")
+    const locked = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: submitted.id, fieldKey: "pmSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import type { JsonValue } from "@/db/schema"
-import type { CellValue } from "@/lib/tool-definition"
+import type { JsonValue } from "../db/schema"
+import type { CellValue } from "./values"
 
 // One row's signature, such as a technician's on D8.3: the table, the row's
 // place in it, from 0, and the signature column.

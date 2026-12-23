@@ -24,7 +24,7 @@ import type {
 import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
 import type { Fills } from "@imhogen/engine/tools/placeholders"
 import type { OnSiteInput } from "@/lib/on-site-signature"
-import type { RowSignature } from "@/lib/row-signature"
+import type { RowSignature } from "@imhogen/engine/fields/row-signature"
 import { answersSendBack, sendsBackOnSubmit } from "@/lib/send-back"
 import { useAutosave } from "@/lib/use-autosave"
 

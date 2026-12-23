@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { sameRow } from "@/lib/row-signature"
+import { sameRow } from "./row-signature"
 
 const signed = {
   description: "Cut 50x50mm RHS",

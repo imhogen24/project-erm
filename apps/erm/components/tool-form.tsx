@@ -101,7 +101,10 @@ import type {
   ToolDefinition,
 } from "@/lib/tool-definition"
 import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
-import { sameRow, type RowSignature } from "@/lib/row-signature"
+import {
+  sameRow,
+  type RowSignature,
+} from "@imhogen/engine/fields/row-signature"
 
 type Props = {
   tool: ToolDefinition

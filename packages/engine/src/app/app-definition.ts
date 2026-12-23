@@ -1,5 +1,7 @@
+import type { Database } from "../db"
 import { EngineError } from "../errors/engine-error"
 import type { Sequence } from "../numbering/sequences"
+import type { AccessMatrix } from "../permissions/permissions"
 import type {
   AppRole,
   AppServiceTrack,
@@ -24,6 +26,35 @@ export type AppDefinition = {
   // The columns each track's request form holds, so a field that copies an
   // answer from the request names one that exists.
   requestColumns: Readonly<Record<AppServiceTrack, readonly string[]>>
+  // Who may do what with each tool (permissions/permissions.ts).
+  access: AppAccess
+  // Whether a tool on the project only reads for now, for everyone, such as
+  // the ERM's later workbooks while its work is halted. Every write check
+  // asks it.
+  readOnlyNow?: (
+    database: Pick<Database, "select">,
+    projectId: string,
+    toolId: string
+  ) => Promise<boolean>
+}
+
+type RolesByTool = ReadonlyMap<string, readonly AppRole[]>
+
+export type AppAccess = {
+  // The permissions matrix: for each tool, each role's RW, RO or RA.
+  matrix: AccessMatrix
+  // Roles that approve a tool though the matrix has them only read or write
+  // it, such as the ERM's PM on D1.2.
+  extraApprovers: RolesByTool
+  // Roles that write a tool though the matrix has them only read or approve
+  // it.
+  extraWriters: RolesByTool
+  // Roles that may ask for a change to a locked record though they only
+  // read it.
+  extraChangeRequesters: RolesByTool
+  // Company-wide roles that count on every project, such as the ERM's
+  // IT/Admin. Any other company-wide role is only a qualification.
+  everyProjectRoles: readonly AppRole[]
 }
 
 let current: AppDefinition | undefined

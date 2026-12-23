@@ -17,7 +17,7 @@ import {
   accessRow,
   writingRoles,
   type Access,
-} from "@/server/permissions/matrix"
+} from "@/server/permissions/permissions"
 import { everyProjectRoles, roleAllows } from "@/server/permissions/permissions"
 import { getTool } from "@/server/tools/registry"
 import type { OpenTool } from "@/server/workflow/workflow"
@@ -132,7 +132,7 @@ export async function holdersOf(
   }
 
   const companyWide = roles.filter((role) =>
-    everyProjectRoles.some((each) => each === role)
+    everyProjectRoles().some((each) => each === role)
   )
 
   const [onProject, everywhere] = await Promise.all([

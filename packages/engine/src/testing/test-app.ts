@@ -9,6 +9,16 @@ export const testApp = {
   workbooks: ["book1"],
   sequences: { invoice: { prefix: "INV", digits: 3 } },
   requestColumns: { Standard: ["name", "email"] },
+  access: {
+    matrix: {
+      F1: { Writer: "RW", Approver: "RO" },
+      F2: { Writer: "RO", Approver: "RA" },
+    },
+    extraApprovers: new Map(),
+    extraWriters: new Map([["F2", ["Approver"]]]),
+    extraChangeRequesters: new Map([["F1", ["Approver"]]]),
+    everyProjectRoles: [],
+  },
 } satisfies AppDefinition
 
 defineApp(testApp)

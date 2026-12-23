@@ -49,11 +49,12 @@ const appPackages = (names) => [
 // workbooks. An app imports each through its own module of the same name,
 // which loads the app's definition first: the ERM's
 // @/server/tools/define-tool, @/server/tools/registry and
-// @/server/workflow/tracks.
+// @/server/workflow/tracks and @/server/permissions/permissions.
 const appAwareEngine = [
   "@imhogen/engine/tools/define-tool",
   "@imhogen/engine/tools/registry",
   "@imhogen/engine/workflow/tracks",
+  "@imhogen/engine/permissions",
 ]
 
 const throughTheApp = [
@@ -65,6 +66,7 @@ const appModulesForEngine = [
   "server/tools/define-tool.ts",
   "server/tools/registry.ts",
   "server/workflow/tracks.ts",
+  "server/permissions/permissions.ts",
 ]
 
 // Within an app: db/ uses nothing, server/ uses db/ and lib/, components/ use

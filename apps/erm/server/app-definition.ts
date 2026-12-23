@@ -3,11 +3,20 @@ import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
 import { roles, serviceTracks, type ServiceTrack } from "@/db/schema"
 import { requestLayouts, submissionFields } from "@/lib/request-sheet"
 import { sequences } from "@/lib/sequences"
+import {
+  extraApprovers,
+  extraChangeRequesters,
+  extraWriters,
+  permissionMatrix,
+} from "@/server/permissions/matrix"
 
-// The ERM as the engine reads it: its roles, tracks, workbooks and running
-// numbers. The ERM's own modules for the engine's tools load this first
-// (server/tools/define-tool.ts, server/tools/registry.ts,
-// server/workflow/tracks.ts), so it is in place before a tool is defined.
+// The ERM as the engine reads it: its roles, tracks, workbooks, running
+// numbers and permissions. The ERM's own modules for the engine load this
+// first (server/tools/define-tool.ts, server/tools/registry.ts,
+// server/workflow/tracks.ts, server/permissions/permissions.ts), so it is in
+// place before a tool is defined or a check runs. It holds only data: a hook
+// imports its code when it is first called, so loading the definition never
+// loads the code that uses it.
 
 // The 14 workbooks. A registered tool belongs to one of them, and its workbook
 // is read only from here, never from the letters of its id.
@@ -62,6 +71,19 @@ export const ermApp = {
   requestColumns: {
     Tier_1: requestColumnsOf("Tier_1"),
     Tier_3: requestColumnsOf("Tier_3"),
+  },
+  access: {
+    matrix: permissionMatrix,
+    extraApprovers,
+    extraWriters,
+    extraChangeRequesters,
+    everyProjectRoles: ["IT/Admin", "MKT"],
+  },
+  // A halted project's later workbooks only read (permissions/work-halted.ts).
+  readOnlyNow: async (database, projectId, toolId) => {
+    const { haltedFor } = await import("@/server/permissions/work-halted")
+
+    return haltedFor(database, projectId, toolId)
   },
 } satisfies AppDefinition
 

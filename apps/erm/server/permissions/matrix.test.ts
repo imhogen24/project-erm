@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest"
 import { roles } from "@/db/schema"
 import { docsFolder } from "@/lib/docs-folder"
 
-import { accessRow, permissionMatrix } from "./matrix"
+import { permissionMatrix } from "./matrix"
+import { accessRow } from "./permissions"
 
 // The rows of the matrix in PERMISSIONS.md, keyed by tool ID. Its columns are
 // the 19 roles in the order of the role list, and "-" or an empty cell is no

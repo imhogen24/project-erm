@@ -12,7 +12,7 @@ import {
 } from "@/db/schema"
 import { FABRICATION_HUB } from "@/lib/fabrication-hub"
 import type { Transaction } from "@imhogen/engine/audit"
-import { accessRow } from "@/server/permissions/matrix"
+import { accessRow } from "@/server/permissions/permissions"
 import {
   PermissionDeniedError,
   companyRolesOf,

@@ -206,10 +206,26 @@ const engineTypesOnly = {
       return {}
     }
 
+    // The module a source names: a string, or a template with nothing worked
+    // out in it. A dynamic import of a worked-out name names no module to
+    // check.
+    const moduleOf = (source) => {
+      if (source?.type === "Literal") {
+        return String(source.value)
+      }
+
+      if (
+        source?.type === "TemplateLiteral" &&
+        source.expressions.length === 0
+      ) {
+        return source.quasis[0].value.cooked ?? ""
+      }
+
+      return ""
+    }
+
     const check = (node, typeOnly) => {
-      // A dynamic import of a worked-out name names no module to check.
-      const from =
-        node.source?.type === "Literal" ? String(node.source.value) : ""
+      const from = moduleOf(node.source)
 
       if (
         !/^@imhogen\/engine(\/|$)/.test(from) ||

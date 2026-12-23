@@ -7,7 +7,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import type { Role, ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError, createRecord } from "@/server/records/records"
+import {
+  RecordNotFoundError,
+  createRecord,
+} from "@imhogen/engine/records/records"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 

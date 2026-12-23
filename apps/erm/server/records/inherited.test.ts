@@ -7,7 +7,11 @@ import { tools } from "@imhogen/engine/tools/registry"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
 import { ValidationError } from "@imhogen/engine/records/validate"
-import { getRecord, transitionRecord, updateRecord } from "./records"
+import {
+  getRecord,
+  transitionRecord,
+  updateRecord,
+} from "@imhogen/engine/records/records"
 import { type JsonObject } from "@/db/schema"
 
 const database = createTestDatabase()

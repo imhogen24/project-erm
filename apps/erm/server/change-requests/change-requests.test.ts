@@ -11,7 +11,7 @@ import {
   getRecord,
   transitionRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { type RecordState } from "@/db/schema"
 import { rollBackWorkbook } from "@/server/rollbacks/rollbacks"
 import { registerTestTools } from "@/server/tools/testing"
@@ -23,7 +23,7 @@ import {
   ChangeRequestReasonMissingError,
   decideChange,
   requestChange,
-} from "./change-requests"
+} from "@imhogen/engine/change-requests/change-requests"
 
 const database = createTestDatabase()
 

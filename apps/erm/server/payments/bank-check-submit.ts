@@ -8,7 +8,8 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 // Kept apart from server/payments/bank-statement-log, with only light
-// imports: server/records/records reads it on submit, and the reminder's
+// imports: the ERM's submittedValues record hook reads it on submit, and the
+// reminder's
 // imports lead back to records.
 
 type Reader = Pick<Transaction, "select">

@@ -4,8 +4,8 @@ import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { CONTRACT_ADMIN, archiveTasks, contractVariables } from "@/lib/baseline"
 import { coreVariables } from "@/lib/initial-draft"
-import { requestChange } from "@/server/change-requests/change-requests"
-import { changeControlsFor } from "@/server/change-requests/controls"
+import { requestChange } from "@imhogen/engine/change-requests/change-requests"
+import { changeControlsFor } from "@imhogen/engine/change-requests/controls"
 import { baselineStart, baselineValues } from "@/server/contract/baseline"
 import { previewStates } from "@/server/pdf/previews"
 import {
@@ -19,7 +19,7 @@ import {
   signField,
   submitRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"

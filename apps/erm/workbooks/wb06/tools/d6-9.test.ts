@@ -20,7 +20,7 @@ import {
   signField,
   submitRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { revisionQaValues } from "@/server/review/revision-qa"
 import { tools } from "@imhogen/engine/tools/registry"

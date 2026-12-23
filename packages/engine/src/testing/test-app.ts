@@ -11,6 +11,7 @@ export const testApp = {
   workbooks: ["book1"],
   sequences: { invoice: { prefix: "INV", digits: 3 } },
   requestColumns: { Standard: ["name", "email"] },
+  currency: "USD",
   access: {
     matrix: {
       F1: { Writer: "RW", Approver: "RO" },

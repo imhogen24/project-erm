@@ -969,7 +969,7 @@ const column = z.discriminatedUnion("type", [
     suggestions: z.array(z.string().min(1)).optional(),
   }),
   // A signature in each row, given with Sign in the row (signRow in
-  // server/records/records.ts). Either the person the row picks in
+  // records/records.ts). Either the person the row picks in
   // `signedByColumn`, a select of people of the same table, signs it once
   // the record is submitted, such as each technician's own row of D8.3; or
   // a holder of a `signedBy` role signs it off while the record is a draft,
@@ -2653,7 +2653,7 @@ const toolDefinition = z
     // system-filled text the row is kept in, set when the record is raised
     // and never changed; `from` is the table and column it is picked from.
     // The list shows each record's `listed` fields. Each record is a cycle
-    // of the tool, addressed as ?cycle=N (server/records/many.ts).
+    // of the tool, addressed as ?cycle=N (records/many.ts).
     // With `onePerRow`, a row takes one record at most, such as D7.4's one
     // comparison per category. With `needsLocked`, a row can be picked only
     // once that other tool of many records has a locked record raised for
@@ -2661,7 +2661,7 @@ const toolDefinition = z
     // With `startsOnLock`, nobody raises one: the app starts it, for the
     // same row, when a record of `needsLocked` locks, such as D7.5's order
     // when its category's D7.4 comparison locks, so the page has no New
-    // (`startOnLock` in server/records/records.ts). It needs `needsLocked`
+    // (`startOnLock` in records/records.ts). It needs `needsLocked`
     // and `onePerRow`, so one lock starts one record, or `repeatsOnLock`:
     // then each record of the tool that locks starts the next for the same
     // row while its start still holds something, such as D7.6's follow-up

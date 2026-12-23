@@ -3,16 +3,16 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { FileNotFoundError, fileLinkFor } from "@/server/files/files"
+import { FileNotFoundError, fileLinkFor } from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
-import { recordUpload } from "@/server/files/uploads"
+import { recordUpload } from "@imhogen/engine/files/uploads"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   approveRecord,
   signField,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 

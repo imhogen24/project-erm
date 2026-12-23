@@ -18,7 +18,7 @@ import {
   saveDraft,
   sendBackRecord,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   defineTool,

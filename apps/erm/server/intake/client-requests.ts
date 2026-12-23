@@ -20,14 +20,14 @@ import {
 import { payloadChanges, writeAudit } from "@imhogen/engine/audit"
 import { env } from "@/env"
 import type { Transport } from "@/server/email/email"
-import { attachedFilesIn } from "@/server/files/uploads"
+import { attachedFilesIn } from "@imhogen/engine/files/uploads"
 import { notifyClientChanged } from "@/server/notifications/raise"
 import { assertCan } from "@imhogen/engine/permissions"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
   lockDraftIn,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 
 import { emailAdmins, pullIn } from "./intake"

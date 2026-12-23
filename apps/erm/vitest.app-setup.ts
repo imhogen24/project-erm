@@ -1,4 +1,4 @@
-// The ERM's app definition and record hooks, loaded in each worker before its
-// tests, as instrumentation.ts loads them when the server starts.
+// The ERM's app definition and record hooks, loaded before each test file.
+// The tests register the tools they use themselves.
 import "@/server/app-definition"
 import "@/server/records/hooks"

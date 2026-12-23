@@ -16,7 +16,7 @@ import {
   sendBackRecord,
   signField,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { getRecordScreen } from "@/server/records/screen"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"

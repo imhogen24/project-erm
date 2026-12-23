@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { fileContentFor, fileLinkFor } from "@/server/files/files"
+import { fileContentFor, fileLinkFor } from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
@@ -20,7 +20,7 @@ import {
   saveDraft,
   sendBackRecord,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { conceptSynthesisStart } from "@/server/design/concept-synthesis"
 import { tools } from "@imhogen/engine/tools/registry"

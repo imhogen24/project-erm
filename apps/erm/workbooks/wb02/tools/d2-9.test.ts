@@ -29,7 +29,7 @@ import {
   signField,
   submitRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { toolAsShown } from "@imhogen/engine/records/shown-fields"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"

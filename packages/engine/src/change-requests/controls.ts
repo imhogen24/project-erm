@@ -1,19 +1,20 @@
 import { and, asc, desc, eq, inArray, ne } from "drizzle-orm"
 
-import type { Database } from "@/db"
+import { getApp } from "../app/app-definition"
+import type { Database } from "../db"
 import {
   changeRequests,
   people,
   toolRecords,
   type RecordState,
-} from "@/db/schema"
+} from "../db/schema"
 import {
   PermissionDeniedError,
   mayRequestChange,
   roleAllows,
   rolesOn,
-} from "@imhogen/engine/permissions"
-import { getTool } from "@imhogen/engine/tools/registry"
+} from "../permissions/permissions"
+import { getTool } from "../tools/registry"
 
 import type { ChangeRequestStatus } from "./change-requests"
 
@@ -38,9 +39,11 @@ export type RecordControl = {
 }
 
 export type ChangeControls = {
-  isPm: boolean
+  // Whether this person decides change requests on the project (the app's
+  // `changeDeciders`, the ERM's PM).
+  decides: boolean
   records: RecordControl[]
-  // The requests waiting for a decision. Only the project's PM gets them.
+  // The requests waiting for a decision. Only those who decide get them.
   waiting: OpenRequest[]
 }
 
@@ -114,12 +117,14 @@ export async function changeControlsFor(
     })
   }
 
-  const isPm = held.includes("PM")
+  const decides = held.some((role) =>
+    getApp().access.changeDeciders.includes(role)
+  )
 
   return {
-    isPm,
+    decides,
     records: [...newest.values()],
-    waiting: isPm ? await waitingFor(database, projectId, held) : [],
+    waiting: decides ? await waitingFor(database, projectId, held) : [],
   }
 }
 

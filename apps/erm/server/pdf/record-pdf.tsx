@@ -22,7 +22,7 @@ import {
   type TransformationDrawing,
 } from "@/lib/diagrams"
 import { liveValues } from "@/lib/live-values"
-import { uploadedFileContent } from "@/server/files/files"
+import { uploadedFileContent } from "@imhogen/engine/files/files"
 import { storages, type Storages } from "@imhogen/engine/files/storage"
 import {
   getDocumentControl,
@@ -32,7 +32,7 @@ import {
   RecordNotFoundError,
   getRecord,
   hiddenFromClient,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { withSignerNames } from "@/server/records/screen"
 import { fillsOf } from "@/server/records/fills"
 import { systemValuesOf } from "@/server/records/system-values"

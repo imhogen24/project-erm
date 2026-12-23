@@ -195,11 +195,13 @@ export async function assertHoldsRole(
   database: Reader,
   actor: string,
   projectId: string,
-  role: AppRole
+  roles: readonly AppRole[]
 ): Promise<void> {
-  if (!(await rolesOn(database, actor, projectId)).includes(role)) {
+  const held = await rolesOn(database, actor, projectId)
+
+  if (!roles.some((each) => held.includes(each))) {
     throw new PermissionDeniedError(
-      `Only the ${role} of this project may do this`
+      `Only the ${roles.join(" or ")} of this project may do this`
     )
   }
 }

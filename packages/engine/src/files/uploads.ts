@@ -1,14 +1,10 @@
 import { and, eq, inArray, isNull } from "drizzle-orm"
 
-import type { Database } from "@/db"
-import { files, type JsonObject } from "@/db/schema"
-import {
-  MAX_FILES,
-  fileIdOf,
-  fileReference,
-} from "@imhogen/engine/fields/file-reference"
-import type { Transaction } from "@imhogen/engine/audit"
-import { ValidationError } from "@imhogen/engine/records/validate"
+import type { Database } from "../db"
+import { files, type JsonObject } from "../db/schema"
+import { MAX_FILES, fileIdOf, fileReference } from "../fields/file-reference"
+import type { Transaction } from "../audit/audit"
+import { ValidationError } from "../records/validate"
 
 export type Upload = {
   key: string

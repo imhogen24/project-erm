@@ -1,6 +1,5 @@
-// The ERM's app definition and record hooks, as the server loads them.
-import "@/server/app-definition"
-import "@/server/records/hooks"
+// The ERM's engine setup: its app definition, tools and record hooks.
+import "@/lib/tools"
 
 import { mkdir, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"

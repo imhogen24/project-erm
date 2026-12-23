@@ -33,7 +33,7 @@ import {
   lockRecord,
   setSystemValues,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { rosterStaff } from "@/server/team/team-assignment"
 
 export { InviteRefusedError }

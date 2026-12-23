@@ -94,7 +94,7 @@ export async function rollBackWorkbook(
   actor: string,
   input: Rollback
 ): Promise<WorkbookRollback> {
-  await assertHoldsRole(database, actor, input.projectId, "PM")
+  await assertHoldsRole(database, actor, input.projectId, ["PM"])
 
   const reason = input.reason.trim()
 

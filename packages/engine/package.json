@@ -13,7 +13,7 @@
     "./numbering": "./src/numbering/counters.ts",
     "./numbering/sequences": "./src/numbering/sequences.ts",
     "./email": "./src/email/send.ts",
-    "./files/storage": "./src/files/storage.ts",
+    "./files/*": "./src/files/*.ts",
     "./app-definition": "./src/app/app-definition.ts",
     "./tools/define-tool": "./src/tools/define-tool.ts",
     "./tools/registry": "./src/tools/registry.ts",
@@ -26,7 +26,9 @@
     "./fields/*": "./src/fields/*.ts",
     "./records/*": "./src/records/*.ts",
     "./notifications/*": "./src/notifications/*.ts",
-    "./projects/*": "./src/projects/*.ts"
+    "./projects/*": "./src/projects/*.ts",
+    "./comments/*": "./src/comments/*.ts",
+    "./change-requests/*": "./src/change-requests/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

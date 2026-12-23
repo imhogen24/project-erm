@@ -12,10 +12,10 @@ import {
   decideChange,
   requestChange,
   type ChangeRequest,
-} from "@/server/change-requests/change-requests"
+} from "@imhogen/engine/change-requests/change-requests"
 import { getDatabase } from "@/server/database"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 
 const requestInput = z.object({
   recordId: z.uuid(),

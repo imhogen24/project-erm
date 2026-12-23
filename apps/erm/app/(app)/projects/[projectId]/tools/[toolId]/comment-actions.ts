@@ -10,10 +10,10 @@ import {
   CommentNotFoundError,
   addComment,
   resolveComment,
-} from "@/server/comments/comments"
+} from "@imhogen/engine/comments/comments"
 import { getDatabase } from "@/server/database"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 
 export type CommentResult =
   { status: "done" } | { status: "error"; message: string }

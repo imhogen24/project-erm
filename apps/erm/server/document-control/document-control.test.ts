@@ -8,7 +8,7 @@ import {
   saveDraft,
   submitRecord,
   transitionRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 

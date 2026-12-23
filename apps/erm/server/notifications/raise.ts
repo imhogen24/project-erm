@@ -1,6 +1,6 @@
 // What only the ERM does with notifications: telling the PM and OM when the
 // client changes their request, and sending the emails in the ERM's words.
-import type { Database } from "@/db"
+import type { Database } from "@imhogen/engine/db"
 import { env } from "@/env"
 import type { Transaction } from "@imhogen/engine/audit"
 import { notify } from "@imhogen/engine/notifications/notifications"

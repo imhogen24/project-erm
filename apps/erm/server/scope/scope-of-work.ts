@@ -26,7 +26,7 @@ import {
   lockRecord,
   setSystemValues,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import { reviewValues } from "@/server/review/internal-review"
 import { riskValues } from "@/server/risk/risk"

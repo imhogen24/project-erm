@@ -28,7 +28,7 @@ import {
   roleAllows,
   rolesOn,
 } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 import { currentRecordId, cycleRecordId } from "@/server/records/screen"
 import {
   addressedByCycle,

@@ -14,7 +14,7 @@ import { sentEmailOf } from "@/server/contract/transmittal"
 import { getDatabase } from "@/server/database"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { getProjectOverview } from "@imhogen/engine/projects/projects"
-import { RecordNotFoundError, getRecord } from "@/server/records/records"
+import { RecordNotFoundError, getRecord } from "@imhogen/engine/records/records"
 
 import { projectNav } from "../../../sidebar"
 

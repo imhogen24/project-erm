@@ -8,7 +8,7 @@ import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { uploadPdf } from "@/server/pdf/previews"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 
 // A PDF uploaded to a file field of the project's record of a tool, such as
 // D2.12's executed contract, for a PDF preview of it. It shows in the page;

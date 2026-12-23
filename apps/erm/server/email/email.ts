@@ -7,7 +7,7 @@ import {
   type Transport,
 } from "@imhogen/engine/email"
 
-import type { Database } from "@/db"
+import type { Database } from "@imhogen/engine/db"
 import { env, requireEnv } from "@/env"
 
 import { renderEmail, type EmailDataByKind, type EmailKind } from "./templates"

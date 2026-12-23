@@ -10,7 +10,11 @@ import { getDocumentControl } from "@/server/document-control/document-control"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import { saveDraft, signField, submitRecord } from "@/server/records/records"
+import {
+  saveDraft,
+  signField,
+  submitRecord,
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { billOfMaterialsValues } from "@/server/procurement/bill-of-materials"
 import { tools } from "@imhogen/engine/tools/registry"

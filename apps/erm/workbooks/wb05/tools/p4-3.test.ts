@@ -23,7 +23,7 @@ import {
   saveDraft,
   sendBackRecord,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"

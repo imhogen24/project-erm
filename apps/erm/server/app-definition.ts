@@ -13,10 +13,10 @@ import { opensEveryTool } from "@/server/workflow/dev-unlocked"
 import { workflowMaps } from "@/server/workflow/maps"
 
 // The ERM as the engine reads it: its roles, tracks, workbooks, running
-// numbers, permissions and workflow maps. It loads once as the server starts
-// (instrumentation.ts), in the test setup and scripts, and before the tools
-// (workbooks/index.ts), so it is in place before a tool is defined or a check
-// runs. It holds only data: a hook
+// numbers, permissions and workflow maps. It loads with the ERM's tools and
+// record hooks (lib/tools.ts), in the test setup, and before the tools are
+// defined (workbooks/index.ts), so it is in place before a tool is defined or
+// a check runs. It holds only data: a hook
 // imports its code when it is first called, so loading the definition never
 // loads the code that uses it.
 
@@ -75,6 +75,7 @@ export const ermApp = {
     Tier_1: requestColumnsOf("Tier_1"),
     Tier_3: requestColumnsOf("Tier_3"),
   },
+  currency: "GHS",
   access: {
     matrix: permissionMatrix,
     extraApprovers,

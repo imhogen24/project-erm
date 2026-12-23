@@ -9,7 +9,8 @@ import { expectedOf } from "@/server/payments/bank-check-submit"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 // Kept apart from server/payments/reconciled-payment, with only light
-// imports: server/records/records reads it on submit, and the D3.6 reminder
+// imports: the ERM's submittedValues record hook reads it on submit, and the
+// D3.6 reminder
 // reads whether a milestone is paid.
 
 type Reader = Pick<Transaction, "select">

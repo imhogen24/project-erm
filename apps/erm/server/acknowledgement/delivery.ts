@@ -25,7 +25,7 @@ import {
   RecordNotFoundError,
   setSystemValues,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { systemActor } from "@imhogen/engine/system"

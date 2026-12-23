@@ -5,7 +5,7 @@ import { createTestDatabase, resetTestData } from "@/db/testing"
 import {
   decideChange,
   requestChange,
-} from "@/server/change-requests/change-requests"
+} from "@imhogen/engine/change-requests/change-requests"
 import { createFakeTransport, type Transport } from "@/server/email/email"
 import {
   SelfApprovalError,
@@ -14,7 +14,7 @@ import {
   getRecord,
   lockSentDraft,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { assignStaff } from "@/server/staff/staff"
 import { registerTestD11, registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"

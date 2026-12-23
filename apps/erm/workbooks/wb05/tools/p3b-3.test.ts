@@ -16,7 +16,7 @@ import {
   FileNotFoundError,
   fileContentFor,
   fileLinkFor,
-} from "@/server/files/files"
+} from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
@@ -28,7 +28,7 @@ import {
   saveDraft,
   sendBackRecord,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"

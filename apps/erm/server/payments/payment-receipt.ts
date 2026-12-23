@@ -46,7 +46,7 @@ import {
   lockRecord,
   setSystemValues,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 
 type Reader = Pick<Transaction, "select">
 

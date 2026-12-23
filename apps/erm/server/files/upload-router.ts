@@ -9,7 +9,7 @@ import { isClientAccount } from "@/server/intake/client-requests"
 import { can } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
 
-import { recordUpload } from "./uploads"
+import { recordUpload } from "@imhogen/engine/files/uploads"
 
 const upload = createUploadthing()
 

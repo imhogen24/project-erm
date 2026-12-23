@@ -12,7 +12,7 @@ import { surfaceChecks } from "@/lib/visual-inspection"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 import { latestRun } from "@imhogen/engine/records/runs"
-import { recordListOf } from "@/server/records/many"
+import { recordListOf } from "@imhogen/engine/records/many"
 import {
   createRecord,
   getRecord,
@@ -20,7 +20,7 @@ import {
   signField,
   startNextRun,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"

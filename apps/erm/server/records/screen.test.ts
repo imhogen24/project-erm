@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { ProjectStatus, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { requestChange } from "@/server/change-requests/change-requests"
+import { requestChange } from "@imhogen/engine/change-requests/change-requests"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { UnknownToolError } from "@imhogen/engine/records/validate"
 import {
@@ -11,7 +11,7 @@ import {
   saveDraft,
   signField,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"

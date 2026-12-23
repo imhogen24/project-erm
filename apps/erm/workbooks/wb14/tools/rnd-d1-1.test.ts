@@ -10,7 +10,7 @@ import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { unmetSubmitRules } from "@imhogen/engine/records/filled-on-lock"
-import { saveDraft, submitRecord } from "@/server/records/records"
+import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   renderingExecutionStart,

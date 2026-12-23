@@ -15,7 +15,7 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { clientEmailOf } from "@/server/records/client-email"
 import { cyclesOf } from "@imhogen/engine/records/cycles"
-import { recordClientOpened, saveDraft } from "@/server/records/records"
+import { recordClientOpened, saveDraft } from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   deliveryTransmittalStart,

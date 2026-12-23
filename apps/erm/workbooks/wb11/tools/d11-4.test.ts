@@ -16,7 +16,7 @@ import {
   sendBackRecord,
   signField,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { systemValuesOf } from "@/server/records/system-values"
 import { rollBackWorkbook } from "@/server/rollbacks/rollbacks"
 import { ValidationError } from "@imhogen/engine/records/validate"

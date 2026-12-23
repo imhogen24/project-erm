@@ -12,7 +12,7 @@ import {
 } from "@/server/drafting/model-decomposition"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import { saveDraft, submitRecord } from "@/server/records/records"
+import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"

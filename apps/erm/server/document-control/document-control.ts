@@ -12,7 +12,7 @@ import {
 } from "@/db/schema"
 import { writingRoles } from "@imhogen/engine/permissions"
 import { roleAllows } from "@imhogen/engine/permissions"
-import { getRecord } from "@/server/records/records"
+import { getRecord } from "@imhogen/engine/records/records"
 import { systemActor } from "@imhogen/engine/system"
 
 import { departments } from "./departments"

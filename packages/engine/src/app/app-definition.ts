@@ -31,6 +31,9 @@ export type AppDefinition = {
   // The columns each track's request form holds, so a field that copies an
   // answer from the request names one that exists.
   requestColumns: Readonly<Record<AppServiceTrack, readonly string[]>>
+  // The currency code amounts are written in, in messages the server
+  // writes, such as the ERM's "GHS" in "GHS 250,000.00".
+  currency: string
   // Who may do what with each tool (permissions/permissions.ts).
   access: AppAccess
   // Whether a tool on the project only reads for now, for everyone, such as

@@ -8,13 +8,13 @@ import {
 } from "@/db/testing"
 import { competencyTasks } from "@/lib/competency-log"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { raiseRecord, recordListOf } from "@/server/records/many"
+import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import {
   saveDraft,
   signField,
   submitRecord,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"

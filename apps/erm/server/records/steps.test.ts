@@ -26,7 +26,7 @@ import {
   updateRecord,
   withdrawRecord,
   type ToolRecord,
-} from "./records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { type JsonObject } from "@/db/schema"
 

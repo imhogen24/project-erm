@@ -5,13 +5,13 @@ import { createTestDatabase, resetTestData } from "@/db/testing"
 import {
   decideChange,
   requestChange,
-} from "@/server/change-requests/change-requests"
+} from "@imhogen/engine/change-requests/change-requests"
 import {
   approveRecord,
   saveDraft,
   submitRecord,
   transitionRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 

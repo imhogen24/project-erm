@@ -198,7 +198,7 @@ describe("assertHoldsRole", () => {
     const person = await addPerson(projectId, ["LE", "PM"])
 
     await expect(
-      assertHoldsRole(database, person, projectId, "PM")
+      assertHoldsRole(database, person, projectId, ["PM"])
     ).resolves.toBeUndefined()
   })
 
@@ -209,7 +209,7 @@ describe("assertHoldsRole", () => {
     )
 
     await expect(
-      assertHoldsRole(database, person, projectId, "PM")
+      assertHoldsRole(database, person, projectId, ["PM"])
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 
@@ -217,7 +217,7 @@ describe("assertHoldsRole", () => {
     const person = await addPerson(await addProject("Kiln"), ["PM"])
 
     await expect(
-      assertHoldsRole(database, person, projectId, "PM")
+      assertHoldsRole(database, person, projectId, ["PM"])
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })
@@ -326,7 +326,7 @@ describe("a qualification", () => {
     await holdCompanyWide(pm, "PM")
 
     await expect(
-      assertHoldsRole(database, pm, await addProject("Kiln"), "PM")
+      assertHoldsRole(database, pm, await addProject("Kiln"), ["PM"])
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })

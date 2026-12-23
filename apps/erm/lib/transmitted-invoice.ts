@@ -1,4 +1,4 @@
-import { addDays } from "@/lib/follow-dates"
+import { addDays } from "@imhogen/engine/fields/follow-dates"
 
 // D3.6, the transmitted invoice record: once a milestone's invoice is
 // approved (D3.5), the Finance Officer checks the client's billing email and

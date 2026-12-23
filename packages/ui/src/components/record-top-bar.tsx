@@ -7,10 +7,10 @@ import {
 import Link from "next/link"
 
 import { Grain } from "@imhogen/ui/components/grain"
-import { StateBadge } from "@/components/state-badge"
+import { StateBadge } from "@imhogen/ui/components/state-badge"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 import { Button } from "@imhogen/ui/components/ui/button"
-import type { ToolState } from "@/lib/tool-state"
+import type { ToolState } from "@imhogen/engine/projects/projects"
 
 // One fact of the document control: the value, a short tag beside it as a
 // badge (a role, a count, a duration), or both.

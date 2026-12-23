@@ -4,17 +4,17 @@ import { useRef, useState, useTransition, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { z } from "zod"
 
-import { textOf } from "@/components/field-control"
-import { RecordUploads } from "@/components/file-cell"
+import { textOf } from "@imhogen/ui/components/field-control"
+import { RecordUploads } from "@imhogen/ui/components/file-cell"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
-import { OnSiteSignaturePad } from "@/components/on-site-signature-pad"
+import { OnSiteSignaturePad } from "@imhogen/ui/components/on-site-signature-pad"
 import {
   SendBackButton,
   SendBackForm,
   SentBackNotice,
-} from "@/components/send-back"
+} from "@imhogen/ui/components/send-back"
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
-import { ToolForm } from "@/components/tool-form"
+import { ToolForm } from "@imhogen/ui/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
@@ -27,7 +27,7 @@ import {
   answersSendBack,
   sendsBackOnSubmit,
 } from "@imhogen/engine/fields/send-back"
-import { useAutosave } from "@/lib/use-autosave"
+import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
 type Result =
   | { status: "done"; recordId: string; updatedAt: string }

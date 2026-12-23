@@ -1,4 +1,4 @@
-import type { ToolState } from "@/lib/tool-state"
+import type { ToolState } from "@imhogen/engine/projects/projects"
 
 // What the sidebar shows inside a project: its workbooks, each with its tools
 // and where each tool stands.

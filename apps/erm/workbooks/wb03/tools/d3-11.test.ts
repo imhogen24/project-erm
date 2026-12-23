@@ -11,7 +11,7 @@ import {
   YES as FUNDS_YES,
 } from "@/lib/bank-statement-log"
 import { PROCEED } from "@/lib/billing-trigger"
-import { addDays } from "@/lib/follow-dates"
+import { addDays } from "@imhogen/engine/fields/follow-dates"
 import {
   daysLate,
   penaltyOf,

@@ -38,8 +38,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
-import { controlClass } from "@/components/field-control"
-import { widthsOf } from "@/lib/column-widths"
+import { controlClass } from "@imhogen/ui/components/field-control"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import {
   NO_PROJECT,
   workCellStatusNames,

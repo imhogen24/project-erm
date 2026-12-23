@@ -11,7 +11,7 @@ import {
   type Drawing,
   type OperationsFlowDrawing,
   type TransformationDrawing,
-} from "@/lib/diagrams"
+} from "@imhogen/ui/lib/diagrams"
 import { cn } from "@imhogen/ui/lib/utils"
 
 const EMPTY = "-"

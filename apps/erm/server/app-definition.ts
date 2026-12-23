@@ -2,6 +2,7 @@ import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
 
 import { roles, serviceTracks, type ServiceTrack } from "@/db/schema"
 import { requestLayouts, submissionFields } from "@/lib/request-sheet"
+import { roleInfo } from "@/lib/role-titles"
 import { sequences } from "@/lib/sequences"
 import {
   extraApprovers,
@@ -12,13 +13,13 @@ import {
 import { opensEveryTool } from "@/server/workflow/dev-unlocked"
 import { workflowMaps } from "@/server/workflow/maps"
 
-// The ERM as the engine reads it: its roles, tracks, workbooks, running
-// numbers, permissions and workflow maps. It loads with the ERM's tools and
-// record hooks (lib/tools.ts), in the test setup, and before the tools are
-// defined (workbooks/index.ts), so it is in place before a tool is defined or
-// a check runs. It holds only data: a hook
-// imports its code when it is first called, so loading the definition never
-// loads the code that uses it.
+// The ERM as the engine reads it: its roles and their names, tracks,
+// workbooks, running numbers, permissions and workflow maps. It loads with the
+// ERM's tools and record hooks (lib/tools.ts), in the test setup, and before
+// the tools are defined (workbooks/index.ts), so it is in place before a tool
+// is defined or a check runs. It holds only data: a hook imports its code when
+// it is first called, so loading the definition never loads the code that
+// uses it.
 
 // The 14 workbooks. A registered tool belongs to one of them, and its workbook
 // is read only from here, never from the letters of its id.
@@ -66,6 +67,9 @@ function requestColumnsOf(track: ServiceTrack): string[] {
 
 export const ermApp = {
   roles,
+  roleTitles: new Map(
+    roles.map((role) => [role, roleInfo.get(role)?.title ?? role])
+  ),
   clientRole: "Client",
   tracks: serviceTracks,
   tierOf,

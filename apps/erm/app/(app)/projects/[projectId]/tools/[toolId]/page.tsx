@@ -14,15 +14,16 @@ import { MeetingProposalScreen } from "@/components/meeting-proposal-screen"
 import { MobileBar } from "@/components/mobile-bar"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { RaiseRecord } from "@/components/raise-record"
+import { RaiseRecord } from "@imhogen/ui/components/raise-record"
 import { RecordList } from "@/components/record-list"
 import { recordListOf } from "@imhogen/engine/records/many"
-import { PdfPreviews } from "@/components/pdf-preview-field"
-import { RecordComments } from "@/components/record-comments"
-import { RecordForm } from "@/components/record-form"
-import { RequestChange } from "@/components/request-change"
+import { PdfPreviews } from "@imhogen/ui/components/pdf-preview-field"
+import { ErmRecordApp } from "@/components/record-app"
+import { RecordComments } from "@imhogen/ui/components/record-comments"
+import { RecordForm } from "@imhogen/ui/components/record-form"
+import { RequestChange } from "@imhogen/ui/components/request-change"
 import { SheetActions } from "@imhogen/ui/components/sheet-actions"
-import { WithdrawRecord } from "@/components/withdraw-record"
+import { WithdrawRecord } from "@imhogen/ui/components/withdraw-record"
 import { ClientEmailView } from "@/components/client-email"
 import { ClientRequestForm } from "@/components/client-request-form"
 import {
@@ -78,6 +79,7 @@ import {
   can,
   rolesOn,
 } from "@imhogen/engine/permissions"
+import { getApp } from "@imhogen/engine/app-definition"
 import { getProjectOverview } from "@imhogen/engine/projects/projects"
 import {
   NEEDS_ASSESSMENT,
@@ -2415,7 +2417,9 @@ export default async function Page({
                 downloadHref={receiptPath(projectId, view.cycle, true)}
               />
             )}
-            <PdfPreviews states={previews}>{sheet}</PdfPreviews>
+            <ErmRecordApp>
+              <PdfPreviews states={previews}>{sheet}</PdfPreviews>
+            </ErmRecordApp>
             {view.record && comments && (
               <RecordComments
                 recordId={view.record.id}
@@ -2427,6 +2431,7 @@ export default async function Page({
                 }))}
                 add={addCommentAction}
                 resolve={resolveCommentAction}
+                roleTitles={Object.fromEntries(getApp().roleTitles)}
               />
             )}
           </ToolSheet>

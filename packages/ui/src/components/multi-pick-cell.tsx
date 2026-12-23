@@ -3,7 +3,7 @@
 import { CaretDownIcon } from "@phosphor-icons/react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { PdfPreviewField } from "@/components/pdf-preview-field"
+import { PdfPreviewField } from "@imhogen/ui/components/pdf-preview-field"
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import {
   Popover,

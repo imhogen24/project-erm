@@ -3,7 +3,7 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
-import { controlClass } from "@/components/field-control"
+import { controlClass } from "@imhogen/ui/components/field-control"
 import {
   DataCell,
   DataRow,
@@ -30,7 +30,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import {
   allowedScoreText,
   bandOf,

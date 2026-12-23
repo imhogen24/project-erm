@@ -10,7 +10,7 @@ import {
   SendBackButton,
   SendBackForm,
   SentBackNotice,
-} from "@/components/send-back"
+} from "@imhogen/ui/components/send-back"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
 import {
   ActionButton,
@@ -27,12 +27,12 @@ import {
   RadioGroupItem,
 } from "@imhogen/ui/components/ui/radio-group"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import type { ClientFile } from "@/lib/client-files"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues, TableRow } from "@imhogen/engine/fields/values"
 import { PROCEED, REJECT, type TriageValues } from "@/lib/triage"
-import { useAutosave } from "@/lib/use-autosave"
+import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
 type Result =
   | { status: "done"; recordId: string; updatedAt: string }

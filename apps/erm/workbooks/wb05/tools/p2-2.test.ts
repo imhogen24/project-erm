@@ -9,7 +9,11 @@ import {
 } from "@/db/testing"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
-import { cellFollowerOf, followRows, rowFollowersOf } from "@/lib/follow-dates"
+import {
+  cellFollowerOf,
+  followRows,
+  rowFollowersOf,
+} from "@imhogen/engine/fields/follow-dates"
 import { rowPickOptions, withoutRow } from "@imhogen/engine/fields/row-options"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"

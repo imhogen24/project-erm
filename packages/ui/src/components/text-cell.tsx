@@ -2,7 +2,10 @@
 
 import { useRef, useState, type KeyboardEvent } from "react"
 
-import { controlClass, FirstWordInput } from "@/components/field-control"
+import {
+  controlClass,
+  FirstWordInput,
+} from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,

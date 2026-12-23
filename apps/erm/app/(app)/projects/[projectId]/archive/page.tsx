@@ -6,7 +6,10 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { MobileBar } from "@/components/mobile-bar"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
-import { PdfPreviewField, PdfPreviews } from "@/components/pdf-preview-field"
+import {
+  PdfPreviewField,
+  PdfPreviews,
+} from "@imhogen/ui/components/pdf-preview-field"
 import {
   DataCell,
   DataRow,
@@ -15,7 +18,7 @@ import {
 } from "@imhogen/ui/components/sheet-table"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { ARCHIVE } from "@/lib/archive"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { ensureToolsRegistered, registeredTools } from "@/lib/tools"

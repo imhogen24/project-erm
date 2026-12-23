@@ -16,6 +16,9 @@ import type { WorkbookMap } from "../workflow/map"
 export type AppDefinition = {
   // Every role a person can hold, in the order screens list them.
   roles: readonly AppRole[]
+  // Each role's name in full, as screens show it, such as the ERM's Project
+  // Manager for PM. A role with none shows as itself.
+  roleTitles: ReadonlyMap<AppRole, string>
   // The role of the people the app serves from outside, such as the ERM's
   // Client: team notifications leave them out, and they see only what is
   // shown to clients.

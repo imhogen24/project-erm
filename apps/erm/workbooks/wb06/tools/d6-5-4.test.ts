@@ -6,7 +6,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { startedValue } from "@/lib/starts-from"
+import { startedValue } from "@imhogen/ui/lib/starts-from"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"

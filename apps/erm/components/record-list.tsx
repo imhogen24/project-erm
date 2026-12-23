@@ -7,9 +7,9 @@ import {
   DataTable,
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
-import { StateBadge } from "@/components/state-badge"
+import { StateBadge } from "@imhogen/ui/components/state-badge"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { plural } from "@/lib/plural"
 import type { RecordGroup } from "@imhogen/engine/fields/record-list"
 

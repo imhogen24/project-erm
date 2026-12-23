@@ -1,6 +1,6 @@
 import { LockIcon, LockOpenIcon } from "@phosphor-icons/react/ssr"
 
-import type { ToolState } from "@/lib/tool-state"
+import type { ToolState } from "@imhogen/engine/projects/projects"
 import { cn } from "@imhogen/ui/lib/utils"
 
 // Where a tool stands, drawn as a small square. Not started is a still grey

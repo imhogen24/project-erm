@@ -5,6 +5,10 @@ import { defineRecordHooks } from "../records/hooks"
 // two roles, one track and one workbook.
 export const testApp = {
   roles: ["Writer", "Approver", "Visitor"],
+  roleTitles: new Map([
+    ["Writer", "Writer"],
+    ["Approver", "Approver"],
+  ]),
   clientRole: "Visitor",
   tracks: ["Standard"],
   tierOf: { Standard: "standard" },

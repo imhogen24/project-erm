@@ -12,17 +12,20 @@ import {
   textOf,
   type RawCell,
   type RawRow,
-} from "@/components/field-control"
+} from "@imhogen/ui/components/field-control"
 import { CopyButton } from "@imhogen/ui/components/copy-button"
-import { DrawingField } from "@/components/drawing-field"
+import { DrawingField } from "@imhogen/ui/components/drawing-field"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { FileCell } from "@/components/file-cell"
-import { ListCell } from "@/components/list-cell"
-import { MultiPickCell } from "@/components/multi-pick-cell"
-import { PdfPreviewField, usePreviews } from "@/components/pdf-preview-field"
+import { FileCell } from "@imhogen/ui/components/file-cell"
+import { ListCell } from "@imhogen/ui/components/list-cell"
+import { MultiPickCell } from "@imhogen/ui/components/multi-pick-cell"
+import {
+  PdfPreviewField,
+  usePreviews,
+} from "@imhogen/ui/components/pdf-preview-field"
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { TextCell } from "@/components/text-cell"
+import { TextCell } from "@imhogen/ui/components/text-cell"
 import {
   RadioGroup,
   RadioGroupItem,
@@ -38,9 +41,9 @@ import {
   AlertDialogTitle,
 } from "@imhogen/ui/components/ui/alert-dialog"
 import { useState } from "react"
-import { tableLayout } from "@/lib/column-widths"
+import { tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
-import { firstWordOf } from "@/lib/emphasis"
+import { firstWordOf } from "@imhogen/ui/lib/emphasis"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import {
@@ -69,7 +72,7 @@ import {
   type Fills,
 } from "@imhogen/engine/tools/placeholders"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
-import { startedValue } from "@/lib/starts-from"
+import { startedValue } from "@imhogen/ui/lib/starts-from"
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 import type { FieldError as ToolFieldError } from "@imhogen/engine/records/validate"
 import type { TableRow } from "@imhogen/engine/fields/values"
@@ -1387,7 +1390,7 @@ function Subtotal({
 }
 
 // A cell's first word in bold, such as the action word of P3b.1's function
-// names on a row P4.1a started from it (lib/emphasis.ts).
+// names on a row P4.1a started from it (packages/ui/src/lib/emphasis.ts).
 function BoldFirstWord({ text }: { text: string }) {
   const { first, rest } = firstWordOf(text)
 

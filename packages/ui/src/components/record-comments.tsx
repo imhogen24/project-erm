@@ -16,7 +16,6 @@ import {
 import { Label } from "@imhogen/ui/components/ui/label"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { initialsOf } from "@imhogen/engine/fields/initials"
-import { roleInfo } from "@/lib/role-titles"
 
 type Result = { status: "done" } | { status: "error"; message: string }
 
@@ -44,7 +43,12 @@ type Props = {
     parentId?: string
   }) => Promise<Result>
   resolve: (values: { commentId: string }) => Promise<Result>
+  // Each role's name in full, from the app definition, such as Project
+  // Manager for PM. A role with none shows as itself.
+  roleTitles: RoleTitles
 }
+
+type RoleTitles = Readonly<Partial<Record<string, string>>>
 
 function subscribeToHash(changed: () => void) {
   window.addEventListener("hashchange", changed)
@@ -68,15 +72,17 @@ function when(iso: string) {
   })
 }
 
-function roleTitle(role: string) {
-  return roleInfo.get(role)?.title ?? role
-}
-
 // The comments the team writes about a tool at any stage, under its sheet.
 // A comment can be answered, and resolved once it is dealt with; a resolved
 // thread folds to one line and opens again to be read. The client never gets
 // this section.
-export function RecordComments({ recordId, threads, add, resolve }: Props) {
+export function RecordComments({
+  recordId,
+  threads,
+  add,
+  resolve,
+  roleTitles,
+}: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string>()
@@ -159,6 +165,7 @@ export function RecordComments({ recordId, threads, add, resolve }: Props) {
                 <ThreadView
                   thread={thread}
                   pending={pending}
+                  roleTitles={roleTitles}
                   onReply={(body, done) =>
                     run(
                       () => add({ recordId, body, parentId: thread.id }),
@@ -192,7 +199,11 @@ export function RecordComments({ recordId, threads, add, resolve }: Props) {
                     </span>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="pt-3">
-                    <ThreadView thread={thread} pending={pending} />
+                    <ThreadView
+                      thread={thread}
+                      pending={pending}
+                      roleTitles={roleTitles}
+                    />
                   </CollapsibleContent>
                 </Collapsible>
               </li>
@@ -213,7 +224,13 @@ export function RecordComments({ recordId, threads, add, resolve }: Props) {
   )
 }
 
-function CommentView({ comment }: { comment: ShownComment }) {
+function CommentView({
+  comment,
+  roleTitles,
+}: {
+  comment: ShownComment
+  roleTitles: RoleTitles
+}) {
   return (
     <article
       id={`comment-${comment.id}`}
@@ -229,7 +246,7 @@ function CommentView({ comment }: { comment: ShownComment }) {
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
           <span className="font-medium">{comment.authorName}</span>
           <span className="text-muted-foreground">
-            {roleTitle(comment.authorRole)}
+            {roleTitles[comment.authorRole] ?? comment.authorRole}
           </span>
           <time
             dateTime={comment.createdAt}
@@ -251,11 +268,13 @@ function CommentView({ comment }: { comment: ShownComment }) {
 function ThreadView({
   thread,
   pending,
+  roleTitles,
   onReply,
   onResolve,
 }: {
   thread: ShownThread
   pending: boolean
+  roleTitles: RoleTitles
   onReply?: (body: string, done: () => void) => void
   onResolve?: () => void
 }) {
@@ -264,12 +283,12 @@ function ThreadView({
 
   return (
     <div className="flex flex-col gap-3">
-      <CommentView comment={thread} />
+      <CommentView comment={thread} roleTitles={roleTitles} />
       {thread.replies.length > 0 && (
         <ul className="ml-12 flex flex-col gap-3">
           {thread.replies.map((each) => (
             <li key={each.id} className="inset-row">
-              <CommentView comment={each} />
+              <CommentView comment={each} roleTitles={roleTitles} />
             </li>
           ))}
         </ul>

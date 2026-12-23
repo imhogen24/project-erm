@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import type { JsonObject } from "@/db/schema"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { DiagramField, Field } from "@imhogen/engine/tools/define-tool"

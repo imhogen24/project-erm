@@ -182,7 +182,7 @@ import {
   penaltyOf,
   shownDays,
 } from "@/lib/overdue-account"
-import { addDays } from "@/lib/follow-dates"
+import { addDays } from "@imhogen/engine/fields/follow-dates"
 import { DEV_LOCKED, DEV_UNLOCKED } from "@/server/workflow/dev-unlocked"
 import { opensByJob } from "@imhogen/engine/workflow/workflow"
 import {

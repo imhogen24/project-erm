@@ -21,7 +21,7 @@ import type {
   FormValues,
   ToolDefinition,
 } from "@/lib/tool-definition"
-import type { ConceptGridRowOptions } from "@/lib/concept-grid"
+import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
 import type { Fills } from "@imhogen/engine/tools/placeholders"
 import type { OnSiteInput } from "@/lib/on-site-signature"
 import type { RowSignature } from "@/lib/row-signature"

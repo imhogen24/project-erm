@@ -22,7 +22,9 @@
     "./workflow/map": "./src/workflow/map.ts",
     "./workflow/check": "./src/workflow/check.ts",
     "./workflow/workflow": "./src/workflow/workflow.ts",
-    "./permissions": "./src/permissions/permissions.ts"
+    "./permissions": "./src/permissions/permissions.ts",
+    "./fields/*": "./src/fields/*.ts",
+    "./records/validate": "./src/records/validate.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

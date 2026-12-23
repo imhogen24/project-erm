@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import type { JsonValue } from "@/db/schema"
-import { conceptNameAt } from "@/lib/concept-grid"
+import type { JsonValue } from "../db/schema"
+import { conceptNameAt } from "./concept-grid"
 
 // A score grid (P4.3's Believe evaluation matrix): fixed criteria rows and
 // column groups, one per synthesis. The grid starts on one group per concept

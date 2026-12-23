@@ -1,4 +1,4 @@
-import type { Column, TableField } from "@/lib/tool-definition"
+import type { Column, TableField } from "../tools/define-tool"
 
 // The number of the row at `rowIndex` in a column `numbered` from a number,
 // such as "2.3" for the third row from 2, by the row alone, "3", for `true`

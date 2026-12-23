@@ -19,7 +19,7 @@ import {
   type Question,
   type Tier,
 } from "@/lib/client-request-form"
-import { MAX_FILES } from "@/lib/file-reference"
+import { MAX_FILES } from "@imhogen/engine/fields/file-reference"
 
 type Result =
   | { status: "done"; path: string }

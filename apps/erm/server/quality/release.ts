@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { people, projects, toolRecords, type JsonObject } from "@/db/schema"
 import { initialsOf } from "@/lib/initials"
-import { previewCellKey } from "@/lib/pdf-preview"
+import { previewCellKey } from "@imhogen/engine/fields/pdf-preview"
 import { NCR, USE_AS_IS } from "@/lib/ncr"
 import {
   NOT_APPLICABLE,

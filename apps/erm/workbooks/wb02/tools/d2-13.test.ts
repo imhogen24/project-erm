@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { vaultDocuments } from "@/lib/archive"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { archiveFills, archiveValues } from "@/server/contract/archive"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { archiveOf, archivedPdf } from "@/server/pdf/archive"

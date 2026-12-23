@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject, JsonValue } from "@/db/schema"
-import { serialOf } from "@/lib/fixed-rows"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { YES } from "@/lib/procurement-list"
 
 // D7.6, Incoming Inspection Report: one per delivery against a D7.5 order.

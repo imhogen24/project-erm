@@ -7,7 +7,7 @@ import {
   namesIn,
   peopleColumnSources,
   withColumnPeople,
-} from "./people-columns"
+} from "@imhogen/engine/fields/people-columns"
 
 const provisioning = d43.fields.find(
   (field): field is TableField =>

@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { FileNotFoundError, fileLinkFor } from "@/server/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { recordUpload } from "@/server/files/uploads"

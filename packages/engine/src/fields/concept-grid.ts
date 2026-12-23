@@ -1,8 +1,8 @@
 import { z } from "zod"
 
-import type { JsonValue } from "@/db/schema"
-import { drawingValue, type DrawingValue } from "@/lib/drawing-value"
-import { letterOf } from "@/lib/list-cell"
+import type { JsonValue } from "../db/schema"
+import { drawingValue, type DrawingValue } from "./drawing-value"
+import { letterOf } from "./list-cell"
 
 // A concept-synthesis grid (P4.2a / P4.2b): rows are fixed (kept from a
 // source) and concepts are user-added columns A, B, C... Each cell holds a

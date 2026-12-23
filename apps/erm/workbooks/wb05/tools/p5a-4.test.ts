@@ -6,8 +6,11 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { drawingOfValue, emptyDrawing } from "@/lib/drawing-value"
-import { fileIdOf, fileReference } from "@/lib/file-reference"
+import {
+  drawingOfValue,
+  emptyDrawing,
+} from "@imhogen/engine/fields/drawing-value"
+import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
 import type { TableField } from "@/lib/tool-definition"
 import { elaborateConstructionalStructureStart } from "@/server/design/elaborate-constructional-structure"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"

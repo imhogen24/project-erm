@@ -6,7 +6,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { briefingTopics } from "@/lib/kickoff-deck"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { can } from "@/server/permissions/permissions"

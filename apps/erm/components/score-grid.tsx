@@ -43,7 +43,7 @@ import {
   sourceCount,
   type ScoreGridGroup,
   type ScoreGridValue,
-} from "@/lib/score-grid"
+} from "@imhogen/engine/fields/score-grid"
 import type { ScoreGridField } from "@/lib/tool-definition"
 import { cn } from "@imhogen/ui/lib/utils"
 

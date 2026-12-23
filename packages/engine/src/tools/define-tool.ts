@@ -242,7 +242,7 @@ const select = z.object({
   // full, and the record keeps the full name (lib/initials.ts).
   showsInitials: z.literal(true).optional(),
   // The field or cell holds several picks, stored as one text, such as
-  // P1.6's "SR-005, ER-006" or D10.5's team members (lib/multi-pick.ts).
+  // P1.6's "SR-005, ER-006" or D10.5's team members (fields/multi-pick.ts).
   multiple: z.boolean().optional(),
 })
 
@@ -352,7 +352,7 @@ const operationsFlowDiagram = z.object({
 // diagram: one canvas, holding images uploaded into it, a drawing, or both.
 // Its value is `{ scene, image }`, two uploaded files (`file:<id>`): the
 // canvas itself, to open again and change, and a PNG of it for the page, its
-// View and the PDF (lib/drawing-value.ts). An empty canvas holds nothing.
+// View and the PDF (fields/drawing-value.ts). An empty canvas holds nothing.
 // The sheet marks it in blue (#4285f4).
 const drawing = z.object({ ...cellBase, type: z.literal("drawing") })
 
@@ -733,7 +733,7 @@ const listPart = z.strictObject({
 // A, B, C (`"letters"`) or 1, 2, 3 (`"numbers"`) in order, after the row's
 // `labelAfter` column when set, such as "2A" after the FID. Its value is the
 // items, each an object of its parts. `required` needs at least one item, and
-// every item its required parts, at submit (lib/list-cell.ts).
+// every item its required parts, at submit (fields/list-cell.ts).
 const listColumn = z.object({
   ...cellBase,
   type: z.literal("list"),
@@ -818,7 +818,7 @@ const conceptGrid = z
 // down: the first range it is `atLeast`, a range without one takes the
 // rest), a `decision` select of which exactly one group must hold
 // `exactlyOne` at submit, and `remarks`. Nothing worked out is stored, nor
-// shown as a formula (lib/score-grid.ts). Value: { groups: [{ source?,
+// shown as a formula (fields/score-grid.ts). Value: { groups: [{ source?,
 // scores: [{ <score key>: number | null }, ...], decision?, remarks? }] }.
 // `groupsFrom.count` is filled in per project.
 const scoreGrid = z
@@ -1025,7 +1025,7 @@ const column = z.discriminatedUnion("type", [
     showUnpicked: z.string().min(1).optional(),
     // The options are the select's own, then every other row of the same
     // table named by `prefix` and its place, such as P2.2's Dependency:
-    // "None", "Task 1", "Task 2" (lib/row-options.ts).
+    // "None", "Task 1", "Task 2" (fields/row-options.ts).
     // The prefix may be empty, so a row is named by its place alone, such as
     // P3a.2's Upstream and Downstream: "-", "1", "2".
     optionsFromRows: z.strictObject({ prefix: z.string() }).optional(),

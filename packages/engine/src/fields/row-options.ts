@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import type { Column } from "@/lib/tool-definition"
+import type { Column } from "../tools/define-tool"
 
 // The options one fixed row of a column offers of its own (`rowOptions`),
 // such as T3.D4.8a's Created or Pending, or D10.6's Verified or Not verified

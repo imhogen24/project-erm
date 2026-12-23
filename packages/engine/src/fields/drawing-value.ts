@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import type { JsonValue } from "@/db/schema"
-import { fileIdOf } from "@/lib/file-reference"
+import type { JsonValue } from "../db/schema"
+import { fileIdOf } from "./file-reference"
 
 // A `drawing` field's value: the canvas as an Excalidraw scene file, to open
 // again and change, and a PNG of it, for the page, its View and the PDF. Both

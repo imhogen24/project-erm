@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { BILL_OF_MATERIALS, startingFiles } from "@/lib/delivery-transmittal"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import type { FormValues } from "@/lib/tool-definition"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import type { Storages } from "@imhogen/engine/files/storage"

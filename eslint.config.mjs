@@ -57,6 +57,7 @@ const appAwareEngine = [
   "@imhogen/engine/workflow/check",
   "@imhogen/engine/workflow/workflow",
   "@imhogen/engine/permissions",
+  "@imhogen/engine/records/validate",
 ]
 
 const throughTheApp = [
@@ -71,6 +72,7 @@ const appModulesForEngine = [
   "server/workflow/check.ts",
   "server/workflow/workflow.ts",
   "server/permissions/permissions.ts",
+  "server/records/validate.ts",
 ]
 
 // Within an app: db/ uses nothing, server/ uses db/ and lib/, components/ use

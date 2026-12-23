@@ -29,7 +29,7 @@ import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 import { availableTools } from "@/server/workflow/workflow"
 import { wb05 } from "@/server/workflow/wb05"
-import { pickPreviewKey } from "@/lib/multi-pick"
+import { pickPreviewKey } from "@imhogen/engine/fields/multi-pick"
 
 import { p22 } from "./p2-2"
 import { p3a1 } from "./p3a-1"

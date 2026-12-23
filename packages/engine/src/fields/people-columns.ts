@@ -1,6 +1,8 @@
 import { z } from "zod"
 
-import type { Field, FormValues, TableField } from "@/lib/tool-definition"
+import type { Field, TableField } from "../tools/define-tool"
+
+import type { FormValues } from "./values"
 
 const rows = z.array(z.record(z.string(), z.unknown()).catch({})).catch([])
 

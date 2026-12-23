@@ -10,10 +10,10 @@ import {
   drawingOfText,
   drawingOfValue,
   emptyDrawing,
-} from "@/lib/drawing-value"
-import { fileIdOf, fileReference } from "@/lib/file-reference"
-import { newRow, rowNumber, serialOf } from "@/lib/fixed-rows"
-import { withoutRow } from "@/lib/row-options"
+} from "@imhogen/engine/fields/drawing-value"
+import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
+import { newRow, rowNumber, serialOf } from "@imhogen/engine/fields/fixed-rows"
+import { withoutRow } from "@imhogen/engine/fields/row-options"
 import type { TableField } from "@/lib/tool-definition"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"

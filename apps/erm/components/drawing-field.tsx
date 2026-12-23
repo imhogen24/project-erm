@@ -27,9 +27,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@imhogen/ui/components/ui/dialog"
-import type { DrawingValue } from "@/lib/drawing-value"
+import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
 import { cn } from "@imhogen/ui/lib/utils"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { useUploadThing } from "@/lib/uploadthing"
 
 // Excalidraw needs the browser, so it loads only there, and only once the

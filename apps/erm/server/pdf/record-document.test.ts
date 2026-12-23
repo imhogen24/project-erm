@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { defineTool } from "@/server/tools/define-tool"
 
 import {

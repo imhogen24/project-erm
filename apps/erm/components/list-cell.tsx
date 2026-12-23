@@ -18,7 +18,7 @@ import {
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
-import { drawingOfValue } from "@/lib/drawing-value"
+import { drawingOfValue } from "@imhogen/engine/fields/drawing-value"
 import {
   itemHasDrawing,
   itemLabel,
@@ -26,7 +26,7 @@ import {
   textPartOf,
   type ListColumn,
   type ListItem,
-} from "@/lib/list-cell"
+} from "@imhogen/engine/fields/list-cell"
 
 type Props = {
   column: ListColumn

@@ -7,7 +7,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { COURIER, DIGITAL, signatureScriptFor } from "@/lib/signature-contract"
 import {
   EmailRefusedError,

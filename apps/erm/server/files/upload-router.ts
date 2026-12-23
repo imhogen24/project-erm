@@ -2,7 +2,7 @@ import { createUploadthing, type FileRouter } from "uploadthing/next"
 import { UploadThingError } from "uploadthing/server"
 import { z } from "zod"
 
-import { MAX_FILES } from "@/lib/file-reference"
+import { MAX_FILES } from "@imhogen/engine/fields/file-reference"
 import { getAuth } from "@/server/auth"
 import { getDatabase } from "@/server/database"
 import { isClientAccount } from "@/server/intake/client-requests"
@@ -116,7 +116,7 @@ export const uploadRouter = {
     .input(onRecord)
     .middleware(({ req, input }) => recordWriter(req, input))
     .onUploadComplete(({ metadata, file }) => onRecordUpload(metadata, file)),
-  // A drawing field's canvas and its picture (lib/drawing-value.ts), saved
+  // A drawing field's canvas and its picture (packages/engine/src/fields/drawing-value.ts), saved
   // together each time the canvas is saved. The canvas holds the images
   // uploaded into it, each up to 10 MB, so it may be larger.
   drawingFiles: upload({

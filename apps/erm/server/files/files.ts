@@ -3,9 +3,12 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { files, type JsonObject } from "@/db/schema"
-import { drawingOfValue, drawingValue } from "@/lib/drawing-value"
-import { fileIdOf } from "@/lib/file-reference"
-import { listItems } from "@/lib/list-cell"
+import {
+  drawingOfValue,
+  drawingValue,
+} from "@imhogen/engine/fields/drawing-value"
+import { fileIdOf } from "@imhogen/engine/fields/file-reference"
+import { listItems } from "@imhogen/engine/fields/list-cell"
 import { drawingOfSignature } from "@/lib/on-site-signature"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"

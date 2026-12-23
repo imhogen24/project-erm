@@ -8,7 +8,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { APP_PLATFORM, SCAN, financeTasks } from "@/lib/executed-contract"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { advanceDueOf, contractValueOf } from "@/server/contract/advance"
 import {
   executedStart,

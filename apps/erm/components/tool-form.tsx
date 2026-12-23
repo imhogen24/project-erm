@@ -45,11 +45,14 @@ import {
   drawingOfText,
   drawingOfValue,
   drawingValue,
-} from "@/lib/drawing-value"
-import { conceptGridOf } from "@/lib/concept-grid"
-import { scoreGridOf, type ScoreGridValue } from "@/lib/score-grid"
-import { listItems, listItemsOfText } from "@/lib/list-cell"
-import { fileIdOf } from "@/lib/file-reference"
+} from "@imhogen/engine/fields/drawing-value"
+import { conceptGridOf } from "@imhogen/engine/fields/concept-grid"
+import {
+  scoreGridOf,
+  type ScoreGridValue,
+} from "@imhogen/engine/fields/score-grid"
+import { listItems, listItemsOfText } from "@imhogen/engine/fields/list-cell"
+import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import {
   amountFollowersOf,
   followedAmount,
@@ -62,7 +65,7 @@ import {
   type AppliedCells,
   rowFollowersOf,
 } from "@/lib/follow-dates"
-import { newRow, startingFixedRows } from "@/lib/fixed-rows"
+import { newRow, startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
 import { headingOf } from "@/lib/headings"
 import { cn } from "@imhogen/ui/lib/utils"
 import {
@@ -76,7 +79,7 @@ import {
   withColumnPeople,
   withNamesHeld,
   stalePicks,
-} from "@/lib/people-columns"
+} from "@imhogen/engine/fields/people-columns"
 import {
   fieldFills,
   fillFields,
@@ -84,7 +87,7 @@ import {
 } from "@imhogen/engine/tools/placeholders"
 import { sendsBackOnSubmit } from "@/lib/send-back"
 import { shownFromSources, shownFromValues } from "@/lib/shown-from"
-import { shownFields } from "@/lib/skippable"
+import { shownFields } from "@imhogen/engine/fields/skippable"
 import type {
   CellValue,
   Column,
@@ -97,7 +100,7 @@ import type {
   TableRow,
   ToolDefinition,
 } from "@/lib/tool-definition"
-import type { ConceptGridRowOptions } from "@/lib/concept-grid"
+import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
 import { sameRow, type RowSignature } from "@/lib/row-signature"
 
 type Props = {
@@ -279,7 +282,7 @@ const savedCell = z.union([
   }),
   // A drawing cell's two files, such as P4.5b's organ structure.
   drawingValue,
-  // A list cell's items, such as P4.1a's options (lib/list-cell.ts).
+  // A list cell's items, such as P4.1a's options (packages/engine/src/fields/list-cell.ts).
   z
     .array(z.record(z.string(), z.json()))
     .transform((held) => listItems.parse(held)),

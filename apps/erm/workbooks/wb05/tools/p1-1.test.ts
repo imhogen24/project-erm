@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { designBriefStart } from "@/lib/design-brief"
-import { rowNumber, serialOf } from "@/lib/fixed-rows"
+import { rowNumber, serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@/server/notifications/notifications"
 import { can } from "@/server/permissions/permissions"

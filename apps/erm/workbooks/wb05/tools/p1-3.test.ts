@@ -23,7 +23,7 @@ import { availableTools } from "@/server/workflow/workflow"
 
 import { lifePhaseRequirementsStart } from "@/server/design/life-phase-requirements"
 import { liveColumnOptionsOf } from "@/server/records/options-from"
-import { serialOf } from "@/lib/fixed-rows"
+import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 
 import { lifePhases } from "./p1-2"
 import { p13 } from "./p1-3"

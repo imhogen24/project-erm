@@ -84,7 +84,7 @@ async function projectPeople(
 // the project's locked roster and role holders, and for "project", everyone
 // on the project or its holders of the source's roles, which need the
 // project. A "column" source lists what the
-// form holds as it is typed (lib/people-columns), so nothing here.
+// form holds as it is typed (packages/engine/src/fields/people-columns), so nothing here.
 export async function peopleOf(
   database: Reader,
   source: PeopleSource,

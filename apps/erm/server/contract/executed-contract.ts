@@ -13,7 +13,7 @@ import {
 } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { APP_PLATFORM, EXECUTED_CONTRACT, SCAN } from "@/lib/executed-contract"
-import { fileIdOf, fileReference } from "@/lib/file-reference"
+import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
 import {
   CLIENT_ROLE,
   DIGITAL,

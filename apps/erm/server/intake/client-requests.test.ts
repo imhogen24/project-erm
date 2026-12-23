@@ -13,7 +13,7 @@ import {
 } from "@/server/change-requests/change-requests"
 import { createFakeTransport } from "@/server/email/email"
 import { recordUpload } from "@/server/files/uploads"
-import { fileReference } from "@/lib/file-reference"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { getDocumentControl } from "@/server/document-control/document-control"
 import { PermissionDeniedError } from "@/server/permissions/permissions"
 import {

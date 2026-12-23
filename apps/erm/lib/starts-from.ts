@@ -1,4 +1,4 @@
-import { idOfOption, picksOf } from "@/lib/multi-pick"
+import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 
 export type StartsFrom = {
   column: string

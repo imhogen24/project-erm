@@ -17,7 +17,7 @@ import {
   MAX_DRAWING_IMAGE_BYTES,
   drawingImageTooBig,
   sceneHasContent,
-} from "@/lib/drawing-value"
+} from "@imhogen/engine/fields/drawing-value"
 
 // What the drawing field asks of the canvas once it is ready.
 export type CanvasHandle = {

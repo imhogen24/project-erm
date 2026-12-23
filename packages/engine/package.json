@@ -24,7 +24,8 @@
     "./workflow/workflow": "./src/workflow/workflow.ts",
     "./permissions": "./src/permissions/permissions.ts",
     "./fields/*": "./src/fields/*.ts",
-    "./records/*": "./src/records/*.ts"
+    "./records/*": "./src/records/*.ts",
+    "./notifications/*": "./src/notifications/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

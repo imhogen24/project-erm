@@ -68,6 +68,7 @@ function requestColumnsOf(track: ServiceTrack): string[] {
 
 export const ermApp = {
   roles,
+  clientRole: "Client",
   tracks: serviceTracks,
   tierOf,
   workbooks,
@@ -82,6 +83,7 @@ export const ermApp = {
     extraWriters,
     extraChangeRequesters,
     everyProjectRoles: ["IT/Admin", "MKT"],
+    changeDeciders: ["PM"],
   },
   // A halted project's later workbooks only read (permissions/work-halted.ts).
   readOnlyNow: async (database, projectId, toolId) => {

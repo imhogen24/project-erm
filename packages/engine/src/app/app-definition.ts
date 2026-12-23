@@ -16,6 +16,10 @@ import type { WorkbookMap } from "../workflow/map"
 export type AppDefinition = {
   // Every role a person can hold, in the order screens list them.
   roles: readonly AppRole[]
+  // The role of the people the app serves from outside, such as the ERM's
+  // Client: team notifications leave them out, and they see only what is
+  // shown to clients.
+  clientRole: AppRole
   // The service tracks a project can follow.
   tracks: readonly AppServiceTrack[]
   // What a tool names for each track it is for, such as 1 for Tier_1.
@@ -63,6 +67,9 @@ export type AppAccess = {
   // Company-wide roles that count on every project, such as the ERM's
   // IT/Admin. Any other company-wide role is only a qualification.
   everyProjectRoles: readonly AppRole[]
+  // Roles that decide a change to a locked record, told when one waits,
+  // such as the ERM's PM.
+  changeDeciders: readonly AppRole[]
 }
 
 let current: AppDefinition | undefined

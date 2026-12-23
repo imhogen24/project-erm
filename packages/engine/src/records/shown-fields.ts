@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { getApp } from "../app/app-definition"
+
 import type { Database } from "../db"
 import type { JsonObject, JsonValue } from "../db/schema"
 import { rolesOn } from "../permissions/permissions"
@@ -9,7 +11,8 @@ import { tools } from "../tools/registry"
 type Reader = Pick<Database, "select">
 
 // Whether this person reads the project as its client: every role they hold
-// on it is Client. Someone who also holds a staff role reads it as staff.
+// on it is the app's client role (`clientRole`, the ERM's Client). Someone
+// who also holds a staff role reads it as staff.
 export async function readsAsClient(
   database: Reader,
   actor: string,
@@ -17,7 +20,7 @@ export async function readsAsClient(
 ): Promise<boolean> {
   const held = await rolesOn(database, actor, projectId)
 
-  return held.length > 0 && held.every((role) => role === "Client")
+  return held.length > 0 && held.every((role) => role === getApp().clientRole)
 }
 
 type Field = ToolDefinition["fields"][number]

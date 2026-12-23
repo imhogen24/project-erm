@@ -4,7 +4,8 @@ import { defineRecordHooks } from "../records/hooks"
 // A small app for the engine's own tests, so they run without any real app:
 // two roles, one track and one workbook.
 export const testApp = {
-  roles: ["Writer", "Approver"],
+  roles: ["Writer", "Approver", "Visitor"],
+  clientRole: "Visitor",
   tracks: ["Standard"],
   tierOf: { Standard: "standard" },
   workbooks: ["book1"],
@@ -19,6 +20,7 @@ export const testApp = {
     extraWriters: new Map([["F2", ["Approver"]]]),
     extraChangeRequesters: new Map([["F1", ["Approver"]]]),
     everyProjectRoles: [],
+    changeDeciders: ["Approver"],
   },
   // F2 opens once F1 is locked.
   workflowMaps: [

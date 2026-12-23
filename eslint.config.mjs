@@ -58,6 +58,7 @@ const appAwareEngine = [
   "@imhogen/engine/workflow/workflow",
   "@imhogen/engine/permissions",
   "@imhogen/engine/records/*",
+  "@imhogen/engine/notifications/*",
 ]
 
 const throughTheApp = [
@@ -72,6 +73,8 @@ const appModulesForEngine = [
   "server/workflow/check.ts",
   "server/workflow/workflow.ts",
   "server/permissions/permissions.ts",
+  "server/notifications/notifications.ts",
+  "server/notifications/raise.ts",
   // One for each of the engine's records modules, at the same name.
   ...readdirSync(new URL("./packages/engine/src/records/", import.meta.url))
     .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))

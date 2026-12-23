@@ -1,9 +1,9 @@
 import { and, desc, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
-import { toolRecords, type JsonObject, type RecordState } from "@/db/schema"
-import type { Transaction } from "@imhogen/engine/audit"
-import { tools } from "@imhogen/engine/tools/registry"
+import { toolRecords, type JsonObject, type RecordState } from "../db/schema"
+import type { Transaction } from "../audit/audit"
+import { tools } from "../tools/registry"
 
 type Reader = Pick<Transaction, "select">
 

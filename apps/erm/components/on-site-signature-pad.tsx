@@ -20,7 +20,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import type { OnSiteInput } from "@/lib/on-site-signature"
+import type { OnSiteInput } from "@imhogen/engine/fields/on-site-signature"
 import { useUploadThing } from "@/lib/uploadthing"
 
 type Props = {

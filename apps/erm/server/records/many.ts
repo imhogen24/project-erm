@@ -3,10 +3,13 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { toolRecords, type JsonObject } from "@/db/schema"
-import type { ListedRecord, RecordGroup } from "@/lib/record-list"
-import { shownDay } from "@/lib/shown-day"
+import type {
+  ListedRecord,
+  RecordGroup,
+} from "@imhogen/engine/fields/record-list"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { assertCan, roleAllows, rolesOn } from "@imhogen/engine/permissions"
-import { runResult } from "@/server/quality/runs"
+import { runResult } from "@imhogen/engine/records/runs"
 import { tools } from "@imhogen/engine/tools/registry"
 import { toolStatus } from "@imhogen/engine/workflow/workflow"
 

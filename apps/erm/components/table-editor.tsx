@@ -41,8 +41,8 @@ import { useState } from "react"
 import { tableLayout } from "@/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
-import { drawingOfSignature } from "@/lib/on-site-signature"
-import { shownDay } from "@/lib/shown-day"
+import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import {
   amountOf,
   countsDays,

@@ -19,7 +19,7 @@ import { sourceName } from "@/server/pdf/preview-source"
 import type { PreviewSource } from "@imhogen/engine/tools/define-tool"
 
 import { openNcrs } from "./ncrs"
-import { PASSED, runResult } from "./runs"
+import { PASSED, runResult } from "@imhogen/engine/records/runs"
 
 type Reader = Pick<Transaction, "select">
 

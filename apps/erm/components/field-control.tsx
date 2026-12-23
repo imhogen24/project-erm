@@ -13,7 +13,7 @@ import { PdfPreviewField } from "@/components/pdf-preview-field"
 import { TimeInput } from "@imhogen/ui/components/time-input"
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import { MultiPickCell } from "@/components/multi-pick-cell"
-import { drawingOfSignature } from "@/lib/on-site-signature"
+import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { Input } from "@imhogen/ui/components/ui/input"
 import {
   Select,
@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { firstWordOf } from "@/lib/emphasis"
 import { initialsOf } from "@imhogen/engine/fields/initials"
 import type { Column, Field } from "@imhogen/engine/tools/define-tool"

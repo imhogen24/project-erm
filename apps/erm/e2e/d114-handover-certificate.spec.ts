@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import {
   addRecord,

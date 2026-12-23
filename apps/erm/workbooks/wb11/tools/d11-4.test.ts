@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { handoverTerms } from "@/lib/handover-certificate"
-import { shownDay } from "@/lib/shown-day"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { certificateStart } from "@/server/delivery/handover-certificate"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import {

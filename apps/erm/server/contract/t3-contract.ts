@@ -1,7 +1,7 @@
 import { inArray } from "drizzle-orm"
 import { z } from "zod"
 
-import { isUuid } from "@/lib/is-uuid"
+import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import { people, type JsonObject } from "@/db/schema"
 import { dateKey, nameKey, signOff, signatureKey } from "@/lib/t3-contract"
 import type { Transaction } from "@imhogen/engine/audit"

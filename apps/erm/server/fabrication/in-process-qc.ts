@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { JsonObject } from "@/db/schema"
 import { IN_PROCESS_QC, startingPoints } from "@/lib/in-process-qc"
-import { ownRows } from "@/server/records/review"
+import { ownRows } from "@imhogen/engine/records/review"
 
 const signature = z
   .object({ qaSignature: z.object({ signedAt: z.string() }).optional() })

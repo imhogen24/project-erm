@@ -25,7 +25,7 @@ import {
 } from "@/db/schema"
 
 import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
-import { onSiteSigned } from "@/lib/on-site-signature"
+import { onSiteSigned } from "@imhogen/engine/fields/on-site-signature"
 import { allTools } from "@/workbooks"
 
 import { seedWorkCells } from "./seed-data/work-cells"

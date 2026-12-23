@@ -14,10 +14,10 @@ import {
   writeAudit,
   type Transaction,
 } from "@imhogen/engine/audit"
-import { assertHoldsRole } from "@/server/permissions/permissions"
-import { ProjectNotActiveError } from "@/server/projects/projects"
-import { UnknownToolError } from "@/server/records/validate"
-import { getTool, workbookNumber } from "@/server/tools/registry"
+import { assertHoldsRole } from "@imhogen/engine/permissions"
+import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
+import { UnknownToolError } from "@imhogen/engine/records/validate"
+import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"
 
 export class RollbackNotAllowedError extends Error {}
 

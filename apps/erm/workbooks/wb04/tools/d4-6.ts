@@ -1,5 +1,5 @@
 import { YES, yesNo } from "@/lib/kickoff-invite"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Meeting Metadata"
 

@@ -1,6 +1,6 @@
 import type { JsonObject } from "@/db/schema"
 import type { Transaction } from "@imhogen/engine/audit"
-import { namedRows } from "@/server/records/options-from"
+import { namedRows } from "@imhogen/engine/records/options-from"
 
 type Reader = Pick<Transaction, "select">
 

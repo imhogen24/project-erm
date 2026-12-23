@@ -82,7 +82,7 @@ type Held = NonNullable<Awaited<ReturnType<typeof newestRecord>>>
 // what is being revised, so they are cleared, and the reason is kept on the
 // move back to draft, so the writer sees why. With `next`, the draft holds
 // only that payload instead, such as D3.7's next check, which starts empty
-// (server/records/repeat).
+// (records/repeat.ts).
 export async function reopen(
   transaction: Transaction,
   requester: string,

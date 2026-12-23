@@ -1,6 +1,7 @@
-import type { Workbook } from "@/server/tools/define-tool"
+import type { Workbook } from "@/server/app-definition"
 
-import { loadWorkflow, workflowMaps } from "./workflow"
+import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
+import { workflowMaps } from "@/server/workflow/maps"
 
 // For a test about something other than the route. Puts the real maps in force
 // with the order inside each listed workbook taken out, so its listed tools

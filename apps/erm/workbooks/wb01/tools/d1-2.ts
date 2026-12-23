@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The triage of a new request, on Tier 1 and Tier 3 alike. The metadata is read
 // live from the saved website request, and the files live from D1.1, so

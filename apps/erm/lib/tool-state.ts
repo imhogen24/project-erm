@@ -1,1 +1,1 @@
-export type { ToolState } from "@/server/projects/projects"
+export type { ToolState } from "@imhogen/engine/projects/projects"

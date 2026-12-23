@@ -9,7 +9,7 @@ import {
   pullNewRequests,
   type IntakeSummary,
 } from "@/server/intake/intake"
-import { notify } from "@/server/notifications/notifications"
+import { notify } from "@imhogen/engine/notifications/notifications"
 
 import { inngest } from "./client"
 

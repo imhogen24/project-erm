@@ -3,7 +3,7 @@ import { z } from "zod"
 import type { JsonObject } from "@/db/schema"
 import { describedOption } from "@imhogen/engine/fields/multi-pick"
 import type { Transaction } from "@imhogen/engine/audit"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

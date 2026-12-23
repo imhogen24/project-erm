@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The complete function structure, the first tool of the P3b folder of
 // Workbook 5, on Tier 1 only, opened once P3a.3 locks. The LE lists every

@@ -1,9 +1,6 @@
 // The ERM's record hooks: what records do for particular ERM tools, which the
-// engine calls at fixed points (@imhogen/engine/records/hooks). The ERM's
-// modules for the engine's records, in this folder, load this first, and it
-// loads the app definition.
-import "@/server/app-definition"
-
+// engine calls at fixed points (@imhogen/engine/records/hooks). Loaded once as
+// the ERM starts (instrumentation.ts), and by its test setup and scripts.
 import { defineRecordHooks } from "@imhogen/engine/records/hooks"
 
 import { ROUTING_TRAVELER } from "@/lib/routing-traveler"

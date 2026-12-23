@@ -5,9 +5,9 @@ import {
   computedCells,
   daysText,
   weekdaysBetween,
-} from "@/lib/computed-columns"
+} from "@imhogen/engine/fields/computed-columns"
 import { alignApplied, followRows } from "@/lib/follow-dates"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 describe("weekdaysBetween", () => {
   it("counts Monday to Friday, both days counted", () => {

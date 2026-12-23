@@ -16,8 +16,8 @@ import {
   readyForMeeting,
   sendCalendarInvite,
 } from "@/server/meetings/calendar-invite"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import { tools } from "@/server/tools/registry"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 import { d15 } from "./d1-5"

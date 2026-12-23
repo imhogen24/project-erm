@@ -1,5 +1,5 @@
 import { LESSONS_LEARNED, YES, staffRoles, yesNo } from "@/lib/lessons-learned"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Post-mortem metadata"
 

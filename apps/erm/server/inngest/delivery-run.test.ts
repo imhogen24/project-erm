@@ -17,8 +17,8 @@ import {
 } from "@/db/testing"
 import { sendAcknowledgement } from "@/server/acknowledgement/acknowledgement"
 import { createFakeTransport, type DeliveryLookup } from "@/server/email/email"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 import { createDeliveryRun } from "./delivery-run"

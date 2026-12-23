@@ -1,6 +1,6 @@
 import type { createTestDatabase } from "@/db/testing"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 
 type TestDatabase = ReturnType<typeof createTestDatabase>
 

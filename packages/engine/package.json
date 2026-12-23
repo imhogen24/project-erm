@@ -25,7 +25,8 @@
     "./permissions": "./src/permissions/permissions.ts",
     "./fields/*": "./src/fields/*.ts",
     "./records/*": "./src/records/*.ts",
-    "./notifications/*": "./src/notifications/*.ts"
+    "./notifications/*": "./src/notifications/*.ts",
+    "./projects/*": "./src/projects/*.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

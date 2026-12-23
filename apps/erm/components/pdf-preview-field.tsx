@@ -21,7 +21,7 @@ import {
   previewNotes,
   type PreviewStates,
 } from "@imhogen/engine/fields/pdf-preview"
-import type { Field } from "@/lib/tool-definition"
+import type { Field } from "@imhogen/engine/tools/define-tool"
 
 const Previews = createContext<PreviewStates>({})
 

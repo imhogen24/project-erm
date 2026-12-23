@@ -7,7 +7,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import {
   notifyLockAnnounced,
   type PendingEmail,
-} from "@/server/notifications/raise"
+} from "@imhogen/engine/notifications/raise"
 import { isWorkHalted } from "@/server/permissions/work-halted"
 
 // Once a milestone's D3.8 locks with the funds fully accounted for, and its

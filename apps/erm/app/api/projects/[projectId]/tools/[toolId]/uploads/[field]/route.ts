@@ -7,7 +7,7 @@ import { ensureToolsRegistered } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { uploadPdf } from "@/server/pdf/previews"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 
 // A PDF uploaded to a file field of the project's record of a tool, such as

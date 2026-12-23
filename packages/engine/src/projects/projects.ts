@@ -1,22 +1,19 @@
 import { DrizzleQueryError, and, asc, desc, eq, inArray } from "drizzle-orm"
 import { DatabaseError } from "pg"
 
-import type { Database } from "@/db"
+import { getApp } from "../app/app-definition"
+import { writeAudit } from "../audit/audit"
+import type { Database, Transaction } from "../db"
 
 import {
   personProjectRoles,
   projectStatuses,
   projects,
-  roles,
-  serviceTracks,
   toolRecords,
   type ProjectStatus,
   type RecordState,
-  type Role,
-  type ServiceTrack,
-} from "@/db/schema"
-
-import { writeAudit, type Transaction } from "@imhogen/engine/audit"
+} from "../db/schema"
+import { EngineError } from "../errors/engine-error"
 
 import {
   PermissionDeniedError,
@@ -25,45 +22,70 @@ import {
   companyRolesOf,
   roleAllows,
   rolesOn,
-} from "@/server/permissions/permissions"
+} from "../permissions/permissions"
+import type { AppRole, AppServiceTrack } from "../register"
 
-import { systemActor } from "@imhogen/engine/system"
+import { systemActor } from "../system/system"
 
-import type { ToolDefinition } from "@/server/tools/define-tool"
-import { servesTrack } from "@/server/workflow/tracks"
+import type { ToolDefinition } from "../tools/define-tool"
+import { servesTrack } from "../workflow/tracks"
 import {
   repeatsPerCycle,
   toolGates,
   toolNotes,
   toolStatus,
-} from "@/server/workflow/workflow"
-import { cyclesOf, type CycleEntry } from "@/server/records/cycles"
+} from "../workflow/workflow"
+import { cyclesOf, type CycleEntry } from "../records/cycles"
 
-export { projectStatuses, serviceTracks }
+export { projectStatuses }
 
-export type { ProjectStatus, ServiceTrack }
+export type { ProjectStatus }
 
-export class DuplicateRequestIdError extends Error {}
+export class DuplicateRequestIdError extends EngineError {
+  constructor(message: string) {
+    super("INVALID_INPUT", message)
+  }
+}
 
-export class InvalidServiceTrackError extends Error {}
+export class InvalidServiceTrackError extends EngineError {
+  constructor(message: string) {
+    super("INVALID_INPUT", message)
+  }
+}
 
-export class InvalidProjectStatusError extends Error {}
+export class InvalidProjectStatusError extends EngineError {
+  constructor(message: string) {
+    super("INVALID_INPUT", message)
+  }
+}
 
-export class ProjectNotActiveError extends Error {}
+export class ProjectNotActiveError extends EngineError {
+  constructor(message: string) {
+    super("INVALID_STATE", message)
+  }
+}
 
-export class ProjectStatusReasonMissingError extends Error {}
+export class ProjectStatusReasonMissingError extends EngineError {
+  constructor(message: string) {
+    super("INVALID_INPUT", message)
+  }
+}
 
-export class RequestIdMissingError extends Error {}
+export class RequestIdMissingError extends EngineError {
+  constructor(message: string) {
+    super("INVALID_INPUT", message)
+  }
+}
 
 export type Project = {
   id: string
   name: string
   requestId: string
-  serviceTrack: ServiceTrack
+  serviceTrack: AppServiceTrack
   status: ProjectStatus
 }
 
-export type ProjectSummary = Project & { roles: Role[] }
+export type ProjectSummary = Project & { roles: AppRole[] }
 
 // A void record never shows; a tool with only void records is not started.
 export type ToolState = Exclude<RecordState, "void"> | "notStarted"
@@ -97,7 +119,7 @@ export type ProjectOverview = Project & {
 
 type NewProject = {
   name: string
-  serviceTrack: ServiceTrack
+  serviceTrack: AppServiceTrack
   requestId: string
 }
 
@@ -139,23 +161,26 @@ export async function createProject(
 
 // The same, inside the caller's transaction, so the website intake saves a
 // project together with its copy of the request. Only the system, for the
-// intake, or a company-wide IT/Admin may create one.
+// intake, or the app's admin (`access.admin`, the ERM's IT/Admin) may create
+// one.
 export async function createProjectIn(
   transaction: Transaction,
   actor: string,
   input: NewProject
 ): Promise<Project> {
   if (actor !== systemActor) {
-    await assertCompanyRole(transaction, actor, "IT/Admin")
+    await assertCompanyRole(transaction, actor, getApp().access.admin)
   }
 
   if (input.requestId.trim() === "") {
     throw new RequestIdMissingError("A project needs a request ID")
   }
 
-  if (!serviceTracks.includes(input.serviceTrack)) {
+  const tracks = getApp().tracks
+
+  if (!tracks.includes(input.serviceTrack)) {
     throw new InvalidServiceTrackError(
-      `A project needs a service track: ${serviceTracks.join(" or ")}`
+      `A project needs a service track: ${tracks.join(" or ")}`
     )
   }
 
@@ -191,9 +216,10 @@ export async function createProjectIn(
   return project!
 }
 
-// Only the project's PM can do it for now, and only with a reason. The row is
-// held until the transaction ends, so records being created or moved finish
-// first, and none start until the new status is saved.
+// Only the project's status setter (`access.statusSetter`, the ERM's PM) can
+// do it for now, and only with a reason. The row is held until the transaction
+// ends, so records being created or moved finish first, and none start until
+// the new status is saved.
 export async function setProjectStatus(
   database: Database,
   actor: string,
@@ -201,7 +227,12 @@ export async function setProjectStatus(
   status: ProjectStatus,
   reason: string
 ): Promise<Project> {
-  await assertHoldsRole(database, actor, projectId, "PM")
+  await assertHoldsRole(
+    database,
+    actor,
+    projectId,
+    getApp().access.statusSetter
+  )
 
   const trimmed = reason.trim()
 
@@ -268,8 +299,9 @@ export async function assertProjectActive(
 }
 
 // The projects this person holds at least one role on, sorted by name. A
-// company-wide IT/Admin holds it on every project, so they see every project,
-// with their project roles added. A qualification adds no project.
+// company-wide admin (the ERM's IT/Admin) holds it on every project, so they
+// see every project, with their project roles added. A qualification adds no
+// project.
 export async function listProjectsFor(
   database: Database,
   actor: string
@@ -301,7 +333,9 @@ export async function listProjectsFor(
     }
   }
 
-  if (!companyWide.includes("IT/Admin")) {
+  const admin = getApp().access.admin
+
+  if (!companyWide.includes(admin)) {
     return [...byProject.values()]
   }
 
@@ -311,12 +345,15 @@ export async function listProjectsFor(
     .orderBy(asc(projects.name), asc(projects.id))
 
   return every.map((project) => {
-    const held = new Set<Role>([
-      "IT/Admin",
+    const held = new Set<AppRole>([
+      admin,
       ...(byProject.get(project.id)?.roles ?? []),
     ])
 
-    return { ...project, roles: roles.filter((role) => held.has(role)) }
+    return {
+      ...project,
+      roles: getApp().roles.filter((role) => held.has(role)),
+    }
   })
 }
 
@@ -355,7 +392,7 @@ export async function getProjectOverview(
 
   const readable = ofTrack.filter((tool) => roleAllows(held, tool.id, "read"))
 
-  const noAccess = held.includes("Client")
+  const noAccess = held.includes(getApp().clientRole)
     ? []
     : ofTrack.flatMap(({ id, name, workbook }) =>
         roleAllows(held, id, "read") ? [] : [{ toolId: id, name, workbook }]

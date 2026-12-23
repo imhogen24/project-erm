@@ -2,14 +2,11 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { DEV_UNLOCKED } from "@/server/workflow/dev-unlocked"
-import {
-  availableTools,
-  loadWorkflow,
-  workflowMaps,
-} from "@/server/workflow/workflow"
+import { availableTools, loadWorkflow } from "@imhogen/engine/workflow/workflow"
+import { workflowMaps } from "@/server/workflow/maps"
 
 import { registerAllTools } from "../index"
 

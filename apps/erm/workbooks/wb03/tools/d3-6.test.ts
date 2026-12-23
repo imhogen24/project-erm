@@ -34,17 +34,17 @@ import {
   transmittedInvoiceValues,
 } from "@/server/payments/transmitted-invoice"
 import { previewStates } from "@/server/pdf/previews"
-import { PermissionDeniedError, can } from "@/server/permissions/permissions"
+import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import {
   RecordNotEditableError,
   getRecord,
   saveDraft,
   updateRecord,
 } from "@/server/records/records"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { d31 } from "./d3-1"
 import { d32 } from "./d3-2"

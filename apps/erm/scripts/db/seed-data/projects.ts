@@ -4,7 +4,7 @@ import {
   type Role,
   type ServiceTrack,
 } from "@/db/schema"
-import { accessRow, writingRoles } from "@/server/permissions/permissions"
+import { accessRow, writingRoles } from "@imhogen/engine/permissions"
 import { allTools } from "@/workbooks"
 import {
   DEV_LOCKED,

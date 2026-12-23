@@ -3,14 +3,14 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { getDocumentControl } from "@/server/document-control/document-control"
-import { listNotifications } from "@/server/notifications/notifications"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import { defineTool } from "@/server/tools/define-tool"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 import {
   SignatureWithoutSignersError,
   createToolRegistry,
   tools,
-} from "@/server/tools/registry"
+} from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 import {
@@ -18,7 +18,6 @@ import {
   RecordNotEditableError,
   SelfApprovalError,
   StaleRecordError,
-  ValidationError,
   approveRecord,
   getRecord,
   saveDraft,
@@ -26,9 +25,10 @@ import {
   submitRecord,
   updateRecord,
   withdrawRecord,
-  type JsonObject,
   type ToolRecord,
 } from "./records"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { type JsonObject } from "@/db/schema"
 
 const database = createTestDatabase()
 

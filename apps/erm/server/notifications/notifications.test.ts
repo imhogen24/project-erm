@@ -13,7 +13,7 @@ import {
   markRead,
   notify,
   unreadCount,
-} from "./notifications"
+} from "@imhogen/engine/notifications/notifications"
 
 const database = createTestDatabase()
 

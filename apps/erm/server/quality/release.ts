@@ -16,7 +16,7 @@ import {
 } from "@/lib/release-certificate"
 import type { Transaction } from "@imhogen/engine/audit"
 import { sourceName } from "@/server/pdf/preview-source"
-import type { PreviewSource } from "@/server/tools/define-tool"
+import type { PreviewSource } from "@imhogen/engine/tools/define-tool"
 
 import { openNcrs } from "./ncrs"
 import { PASSED, runResult } from "./runs"

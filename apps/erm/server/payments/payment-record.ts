@@ -13,7 +13,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { contractValueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
 import { dateExecutedOf } from "@/server/contract/executed-contract"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
 import {
   advancePaid,
   clearedOf,

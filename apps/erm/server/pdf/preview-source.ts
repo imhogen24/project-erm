@@ -1,7 +1,7 @@
 import type { ServiceTrack } from "@/db/schema"
-import type { PreviewSource } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
-import { catalogOf } from "@/server/workflow/tracks"
+import type { PreviewSource } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
+import { catalogOf } from "@imhogen/engine/workflow/tracks"
 
 // The tool a preview of `id` shows on a project of this track: the tool
 // itself, or the variant that takes its place there, such as T3.D1.15a for

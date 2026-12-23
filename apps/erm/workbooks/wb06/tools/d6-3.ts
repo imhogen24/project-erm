@@ -6,7 +6,7 @@ import {
   impressions,
   taskStatuses,
 } from "@/lib/presentation-notes"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const execution = "1.0 Meeting execution metadata"
 

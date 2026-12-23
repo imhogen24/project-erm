@@ -11,13 +11,14 @@ import type { Fills } from "@imhogen/engine/tools/placeholders"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 import {
   cycleMilestone,
   paymentTerms,
   termOf,
 } from "@/server/payments/draft-invoice"
-import { PermissionDeniedError, can } from "@/server/permissions/permissions"
+import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 
 type Reader = Pick<Transaction, "select">
 

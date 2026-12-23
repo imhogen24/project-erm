@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P4.5a, Function-Ranged Organ Structure, Workbook 5 Tier 1. It opens once
 // P4.4b locks. The AE groups the functions into organs: for each organ they

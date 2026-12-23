@@ -8,7 +8,7 @@ import { roles } from "@/db/schema"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
-import { listProjectsFor } from "@/server/projects/projects"
+import { listProjectsFor } from "@imhogen/engine/projects/projects"
 
 import { createInviteAction } from "./actions"
 

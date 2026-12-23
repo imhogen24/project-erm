@@ -11,7 +11,7 @@ import {
 } from "@/server/payments/approved-invoice"
 import { invoicePdf } from "@/server/pdf/invoice-pdf"
 import { pdfResponse } from "@/server/pdf/pdf-response"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 // The approved invoice of one payment milestone cycle, as the client receives
 // it, for anyone who may read D3.5: made from the locked D3.4 once D3.5 is

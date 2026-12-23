@@ -9,7 +9,7 @@ import {
   signatureStatuses,
   yesNo,
 } from "@/lib/signature-contract"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const dispatch = "1.0 Dispatch metadata"
 

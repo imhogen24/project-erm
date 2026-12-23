@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const equipment = "1.0 Measurement equipment verification"
 

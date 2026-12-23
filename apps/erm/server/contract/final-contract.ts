@@ -6,7 +6,7 @@ import { PENDING } from "@/lib/final-contract"
 import { NEGOTIATION_NOTES } from "@/lib/negotiation-notes"
 import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

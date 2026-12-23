@@ -3,7 +3,8 @@ import { z } from "zod"
 import type { JsonObject } from "@/db/schema"
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
-import type { DiagramField, Field, FormValues } from "@/lib/tool-definition"
+import type { DiagramField, Field } from "@imhogen/engine/tools/define-tool"
+import type { FormValues } from "@imhogen/engine/fields/values"
 
 // What a transformation diagram shows, such as P3a.1's: the process in the
 // middle, the operands going in and coming out, each as "Operand · Type",

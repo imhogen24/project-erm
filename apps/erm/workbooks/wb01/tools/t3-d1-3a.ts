@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The six drafting services and the file formats each one is delivered in, from
 // the product owner's table of 6 Nov 2026. The locked rows of `draftingSpecs`

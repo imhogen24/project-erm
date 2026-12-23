@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { JsonValue } from "@/db/schema"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
-import type { FieldValue } from "@/lib/tool-definition"
+import type { FieldValue } from "@imhogen/engine/fields/values"
 
 // A signature given by someone without an account, such as D11.1's driver,
 // on the screen of the person signed in: they draw it and type their name.

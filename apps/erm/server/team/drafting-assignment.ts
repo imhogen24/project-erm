@@ -5,7 +5,7 @@ import { projects, type JsonObject } from "@/db/schema"
 import { technicalBaseline } from "@/lib/drafting-assignment"
 import { daysIn } from "@/lib/follow-dates"
 import type { Transaction } from "@imhogen/engine/audit"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

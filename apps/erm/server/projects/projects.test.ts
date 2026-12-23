@@ -6,9 +6,9 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { systemActor } from "@imhogen/engine/system"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import {
   DuplicateRequestIdError,
@@ -21,7 +21,7 @@ import {
   listProjectsFor,
   setProjectStatus,
   type ToolState,
-} from "./projects"
+} from "@imhogen/engine/projects/projects"
 
 const database = createTestDatabase()
 

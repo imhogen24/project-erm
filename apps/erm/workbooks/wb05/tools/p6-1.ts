@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P6.1, CAD Part List & Master BOM, Workbook 5 Tier 1. It opens once P5b.2
 // locks. The Assigned Engineer lists every part with its sub-assembly and

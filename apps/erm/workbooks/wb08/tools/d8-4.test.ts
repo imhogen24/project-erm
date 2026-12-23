@@ -8,10 +8,10 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { stages } from "@/lib/routing-traveler"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@/server/records/many"
-import { recordRowPreviews } from "@/server/records/record-rows"
+import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
 import {
   approveRecord,
   getRecord,
@@ -21,9 +21,9 @@ import {
   submitRecord,
 } from "@/server/records/records"
 import { getRecordScreen } from "@/server/records/screen"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
-import { availableTools } from "@/server/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

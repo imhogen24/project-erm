@@ -1,5 +1,5 @@
 import { REVISION_LOG, YES, revisionStatuses, yesNo } from "@/lib/revision-log"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const tracking = "1.0 Tracking metadata"
 

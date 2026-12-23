@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import {
   EMPTY,

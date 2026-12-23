@@ -6,16 +6,16 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { computedCells } from "@/lib/computed-columns"
+import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { eddmsHubStart, eddmsHubValues } from "@/server/drafting/eddms-hub"
 import { stalePicks } from "@imhogen/engine/fields/people-columns"
 import { sectionsOf } from "@/server/pdf/record-document"
-import { can } from "@/server/permissions/permissions"
-import { withPeopleOptions } from "@/server/records/people-options"
+import { can } from "@imhogen/engine/permissions"
+import { withPeopleOptions } from "@imhogen/engine/records/people-options"
 import { saveDraft, submitRecord } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
-import { availableTools } from "@/server/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { wb06 } from "@/server/workflow/wb06"
 import { allTools } from "@/workbooks"
 

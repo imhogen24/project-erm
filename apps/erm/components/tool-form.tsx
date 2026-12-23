@@ -72,7 +72,7 @@ import {
   amountOf,
   computedCells,
   hasComputedColumns,
-} from "@/lib/computed-columns"
+} from "@imhogen/engine/fields/computed-columns"
 import { hasLiveValues, liveValues } from "@/lib/live-values"
 import {
   peopleColumnSources,
@@ -90,16 +90,18 @@ import { shownFromSources, shownFromValues } from "@/lib/shown-from"
 import { shownFields } from "@imhogen/engine/fields/skippable"
 import type {
   CellValue,
-  Column,
-  ConceptGridValue,
-  Field as ToolField,
-  FieldError as ToolFieldError,
   FieldValue,
   FormValues,
-  TableField,
   TableRow,
+} from "@imhogen/engine/fields/values"
+import type {
+  Column,
+  Field as ToolField,
+  TableField,
   ToolDefinition,
-} from "@/lib/tool-definition"
+} from "@imhogen/engine/tools/define-tool"
+import type { ConceptGridValue } from "@imhogen/engine/fields/concept-grid"
+import type { FieldError as ToolFieldError } from "@imhogen/engine/records/validate"
 import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
 import {
   sameRow,

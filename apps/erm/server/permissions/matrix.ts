@@ -4,7 +4,7 @@ import type { Role } from "@/db/schema"
 
 // The ERM's permissions, as its app definition gives them to the engine
 // (server/app-definition.ts). The checks are the engine's
-// (@/server/permissions/permissions).
+// (@imhogen/engine/permissions).
 
 // For each tool, the access each role has. A role that is missing has none.
 export const permissionMatrix = {

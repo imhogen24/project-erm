@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   NotQualifiedError,
   ProjectNotFoundError,

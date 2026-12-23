@@ -11,7 +11,7 @@ import {
 } from "@/server/payments/payment-receipt"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { receiptPdf } from "@/server/pdf/receipt-pdf"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 // The payment receipt of one payment milestone cycle, as the client receives
 // it, for anyone who may read D3.9: made from the locked D3.9 once it is

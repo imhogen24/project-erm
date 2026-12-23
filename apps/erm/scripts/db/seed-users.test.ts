@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { createAuth } from "@/server/auth/auth"
-import { validateRecord } from "@/server/records/validate"
-import { availableTools, opensByJob } from "@/server/workflow/workflow"
-import { tools } from "@/server/tools/registry"
+import { validateRecord } from "@imhogen/engine/records/validate"
+import { availableTools, opensByJob } from "@imhogen/engine/workflow/workflow"
+import { tools } from "@imhogen/engine/tools/registry"
 
 import { registerAllTools } from "@/workbooks"
-import { listProjectsFor } from "@/server/projects/projects"
+import { listProjectsFor } from "@imhogen/engine/projects/projects"
 import { projectsNeedingTeam } from "@/server/staff/team"
 import { workloadOf } from "@/server/staff/staff"
 

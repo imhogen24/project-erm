@@ -13,12 +13,10 @@ import { opensEveryTool } from "@/server/workflow/dev-unlocked"
 import { workflowMaps } from "@/server/workflow/maps"
 
 // The ERM as the engine reads it: its roles, tracks, workbooks, running
-// numbers, permissions and workflow maps. The ERM's own modules for the
-// engine load this first (server/tools/define-tool.ts,
-// server/tools/registry.ts, server/workflow/tracks.ts,
-// server/workflow/check.ts, server/workflow/workflow.ts,
-// server/permissions/permissions.ts), so it is in place before a tool is
-// defined or a check runs. It holds only data: a hook
+// numbers, permissions and workflow maps. It loads once as the server starts
+// (instrumentation.ts), in the test setup and scripts, and before the tools
+// (workbooks/index.ts), so it is in place before a tool is defined or a check
+// runs. It holds only data: a hook
 // imports its code when it is first called, so loading the definition never
 // loads the code that uses it.
 
@@ -84,6 +82,8 @@ export const ermApp = {
     extraChangeRequesters,
     everyProjectRoles: ["IT/Admin", "MKT"],
     changeDeciders: ["PM"],
+    admin: "IT/Admin",
+    statusSetter: "PM",
   },
   // A halted project's later workbooks only read (permissions/work-halted.ts).
   readOnlyNow: async (database, projectId, toolId) => {

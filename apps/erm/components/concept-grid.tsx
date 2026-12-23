@@ -20,7 +20,7 @@ import {
 } from "@imhogen/engine/fields/concept-grid"
 import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@/lib/emphasis"
-import type { ConceptGridField } from "@/lib/tool-definition"
+import type { ConceptGridField } from "@imhogen/engine/tools/define-tool"
 import type { ConceptGridOption } from "@imhogen/engine/fields/concept-grid"
 
 type Props = {

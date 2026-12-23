@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P4.2a, the concept synthesis of the main functions, Workbook 5 Tier 1.
 // It opens once P4.1b locks. It starts on one row per function of the

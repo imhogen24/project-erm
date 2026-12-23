@@ -12,10 +12,10 @@ import {
 } from "@/lib/incoming-inspection"
 import { PURCHASE_ORDER } from "@/lib/purchase-order"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf } from "@/server/handoff/handoff"
-import { tableRows } from "@/server/records/sourced-rows"
+import { holderOf } from "@imhogen/engine/records/project-reads"
+import { tableRows } from "@imhogen/engine/records/sourced-rows"
 import type { ShownRecord } from "@/server/records/system-values"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

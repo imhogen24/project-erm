@@ -3,7 +3,7 @@ import {
   t3Exclusions,
   t3PricingLines,
 } from "@/lib/project-brief"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const scope = "1.0 Scope of deliverables"
 

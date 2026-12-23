@@ -8,21 +8,21 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { prepChecks } from "@/lib/qa-checklist"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   getRecord,
   saveDraft,
   signField,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   qaChecklistStart,
   qaChecklistValues,
 } from "@/server/testing/qa-checklist"
-import { tools } from "@/server/tools/registry"
-import { availableTools } from "@/server/workflow/workflow"
+import { tools } from "@imhogen/engine/tools/registry"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

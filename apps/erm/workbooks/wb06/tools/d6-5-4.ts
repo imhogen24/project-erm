@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // D6.5.4, Final QA & Drawing Review, Workbook 6 Tier 1, the last tool of
 // the Drafting folder. It opens once D6.5.3 locks. The Lead Draftsman logs

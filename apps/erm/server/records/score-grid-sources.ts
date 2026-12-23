@@ -6,10 +6,13 @@ import {
 } from "@imhogen/engine/fields/score-grid"
 import type { Transaction } from "@imhogen/engine/audit"
 import { lockedConceptCount } from "@/server/design/concept-synthesis"
-import type { ScoreGridField, ToolDefinition } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import type {
+  ScoreGridField,
+  ToolDefinition,
+} from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 
-import type { FieldError } from "./validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

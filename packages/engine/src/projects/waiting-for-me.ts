@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm"
 
-import type { Database } from "@/db"
-import { notifications } from "@/db/schema"
+import type { Database } from "../db"
+import { notifications } from "../db/schema"
 
 // The projects where something waits for this person, for the home page's
 // "Needs me" filter: a notification about the project they haven't read, or a

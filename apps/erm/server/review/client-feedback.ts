@@ -4,7 +4,8 @@ import { z } from "zod"
 import { projects, toolRecords, type JsonObject } from "@/db/schema"
 import { PRESENTATION_NOTES } from "@/lib/presentation-notes"
 import type { Transaction } from "@imhogen/engine/audit"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 import { clientAttendees } from "@/server/meetings/attendees"
 
 type Reader = Pick<Transaction, "select">

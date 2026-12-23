@@ -12,8 +12,8 @@ import {
   mayRequestChange,
   roleAllows,
   rolesOn,
-} from "@/server/permissions/permissions"
-import { getTool } from "@/server/tools/registry"
+} from "@imhogen/engine/permissions"
+import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { ChangeRequestStatus } from "./change-requests"
 

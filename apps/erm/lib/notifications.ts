@@ -5,7 +5,7 @@ import { getDatabase } from "@/server/database"
 import {
   listNotifications,
   unreadCount,
-} from "@/server/notifications/notifications"
+} from "@imhogen/engine/notifications/notifications"
 
 // The list shows the latest 20. Older ones are out of scope.
 const latest = 20

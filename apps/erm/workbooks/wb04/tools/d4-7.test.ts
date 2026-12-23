@@ -7,9 +7,9 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
-import { withPeopleOptions } from "@/server/records/people-options"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
+import { withPeopleOptions } from "@imhogen/engine/records/people-options"
 import {
   saveDraft,
   sendBackRecord,
@@ -17,16 +17,16 @@ import {
   submitRecord,
   type ToolRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   kickoffMinutesStart,
   kickoffMinutesValues,
 } from "@/server/team/kickoff-notes"
-import type { TableField } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import type { TableField } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 
 import { d41 } from "./d4-1"
 import { d42 } from "./d4-2"

@@ -4,7 +4,7 @@ import { roles, type Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 
 import { extraApprovers, extraWriters, permissionMatrix } from "./matrix"
-import { accessRow } from "./permissions"
+import { accessRow } from "@imhogen/engine/permissions"
 import {
   PermissionDeniedError,
   assertCan,
@@ -15,7 +15,7 @@ import {
   rolesOn,
   type Action,
   mayRequestChange,
-} from "./permissions"
+} from "@imhogen/engine/permissions"
 
 const database = createTestDatabase()
 

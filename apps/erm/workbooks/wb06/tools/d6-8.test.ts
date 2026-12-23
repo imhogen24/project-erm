@@ -11,7 +11,7 @@ import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { NATIVE_CAD_ASSEMBLY, revisedFiles } from "@/lib/revised-tdp"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { sectionsOf } from "@/server/pdf/record-document"
-import { can } from "@/server/permissions/permissions"
+import { can } from "@imhogen/engine/permissions"
 import { systemFillsOf } from "@/server/records/fills"
 import {
   getRecord,
@@ -22,12 +22,12 @@ import {
 import {
   toolAsShown,
   withoutInternalValues,
-} from "@/server/records/shown-fields"
-import { ValidationError } from "@/server/records/validate"
+} from "@imhogen/engine/records/shown-fields"
+import { ValidationError } from "@imhogen/engine/records/validate"
 import { revisedTdpStart, revisedTdpValues } from "@/server/review/revised-tdp"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
-import { availableTools } from "@/server/workflow/workflow"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { wb06 } from "@/server/workflow/wb06"
 import { allTools } from "@/workbooks"
 

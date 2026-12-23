@@ -9,9 +9,9 @@ import { RECONCILED_PAYMENT, YES } from "@/lib/reconciled-payment"
 import { TRANSMITTED_INVOICE } from "@/lib/transmitted-invoice"
 import type { Transaction } from "@imhogen/engine/audit"
 import { contractValueOf } from "@/server/contract/advance"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 import { cycleRecord } from "@/server/payments/approved-invoice"
-import { snOf } from "@/server/records/options-from"
+import { snOf } from "@imhogen/engine/records/options-from"
 
 // What D3.2 works out of what has been paid, kept apart from its screen so
 // a tool such as D10.6 reads the totals without what D3.2's screen needs.

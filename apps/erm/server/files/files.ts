@@ -10,9 +10,9 @@ import {
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import { listItems } from "@imhogen/engine/fields/list-cell"
 import { drawingOfSignature } from "@/lib/on-site-signature"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError, getRecord } from "@/server/records/records"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 
 import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
 

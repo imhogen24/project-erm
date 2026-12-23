@@ -1,5 +1,5 @@
 import { RECEIPT_SEQUENCE, paymentMethods, yesNo } from "@/lib/payment-receipt"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Receipt Metadata"
 

@@ -12,8 +12,11 @@ import {
 import { engineeringRoles } from "@/lib/resource-request"
 import { rosterEngineers } from "@/lib/team-assignment"
 import type { Transaction } from "@imhogen/engine/audit"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
-import { notifyAssigned, type PendingEmail } from "@/server/notifications/raise"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
+import {
+  notifyAssigned,
+  type PendingEmail,
+} from "@imhogen/engine/notifications/raise"
 import { systemActor } from "@imhogen/engine/system"
 import { approvedRows } from "@/server/team/resource-request"
 

@@ -19,7 +19,7 @@ import {
   MeetingNotReadyError,
   schedulingContext,
 } from "@/server/meetings/meeting-proposal"
-import { assertCan, rolesOn } from "@/server/permissions/permissions"
+import { assertCan, rolesOn } from "@imhogen/engine/permissions"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
@@ -27,7 +27,7 @@ import {
   setSystemValues,
   type ToolRecord,
 } from "@/server/records/records"
-import { assertProjectActive } from "@/server/projects/projects"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import { reviewValues } from "@/server/review/internal-review"
 import { riskValues } from "@/server/risk/risk"
 

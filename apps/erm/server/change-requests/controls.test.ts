@@ -2,12 +2,9 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import {
-  createRecord,
-  transitionRecord,
-  type RecordState,
-} from "@/server/records/records"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { createRecord, transitionRecord } from "@/server/records/records"
+import { type RecordState } from "@/db/schema"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 

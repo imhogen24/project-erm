@@ -2,7 +2,10 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, toolRecords, type JsonObject } from "@/db/schema"
-import { amountOf, computedCells } from "@/lib/computed-columns"
+import {
+  amountOf,
+  computedCells,
+} from "@imhogen/engine/fields/computed-columns"
 import { ghs } from "@/lib/cost-estimation"
 import {
   PURCHASE_ORDER,
@@ -16,10 +19,10 @@ import {
 } from "@/lib/request-for-quotation"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
 import type { Transaction } from "@imhogen/engine/audit"
-import { tableRows } from "@/server/records/sourced-rows"
+import { tableRows } from "@imhogen/engine/records/sourced-rows"
 import type { ShownRecord } from "@/server/records/system-values"
-import type { FieldError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 
 type Reader = Pick<Transaction, "select">
 

@@ -14,11 +14,11 @@ import {
 import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
 import { newRow, rowNumber, serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { withoutRow } from "@imhogen/engine/fields/row-options"
-import type { TableField } from "@/lib/tool-definition"
+import type { TableField } from "@imhogen/engine/tools/define-tool"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { listNotifications } from "@/server/notifications/notifications"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
-import { can } from "@/server/permissions/permissions"
+import { can } from "@imhogen/engine/permissions"
 import {
   approveRecord,
   getRecord,
@@ -26,11 +26,11 @@ import {
   sendBackRecord,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
-import { availableTools } from "@/server/workflow/workflow"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { wb05 } from "@/server/workflow/wb05"
 
 import { p22 } from "./p2-2"

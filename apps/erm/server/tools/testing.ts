@@ -1,5 +1,6 @@
-import { defineTool, type Workbook } from "./define-tool"
-import { tools } from "./registry"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { type Workbook } from "@/server/app-definition"
+import { tools } from "@imhogen/engine/tools/registry"
 
 // Gives each tool a test uses a definition in its workbook if it has no real
 // one yet. The one field is optional, so an empty payload is valid and can be

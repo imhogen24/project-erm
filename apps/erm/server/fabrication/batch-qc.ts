@@ -11,7 +11,7 @@ import {
   YES,
 } from "@/lib/routing-traveler"
 import type { Transaction } from "@imhogen/engine/audit"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

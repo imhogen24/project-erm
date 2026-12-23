@@ -12,7 +12,7 @@ import {
   resolveComment,
 } from "@/server/comments/comments"
 import { getDatabase } from "@/server/database"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 
 export type CommentResult =

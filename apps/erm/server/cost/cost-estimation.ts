@@ -4,7 +4,7 @@ import { z } from "zod"
 import { toolRecords, type JsonObject, type RecordState } from "@/db/schema"
 import { costSummary, ghs, withTotals } from "@/lib/cost-estimation"
 import type { Transaction } from "@imhogen/engine/audit"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

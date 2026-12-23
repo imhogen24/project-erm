@@ -2,7 +2,7 @@
 
 import type { JsonObject } from "@/db/schema"
 import { NO, YES } from "@/lib/visual-content-manifest"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 const text = z.string().optional().catch("")
 

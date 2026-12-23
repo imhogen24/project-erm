@@ -4,7 +4,7 @@ import { macroRisks, signOffCheckpoints } from "@/lib/executive-review"
 import type { Transaction } from "@imhogen/engine/audit"
 import { draftValues } from "@/server/contract/initial-draft"
 import { lockedOn } from "@/server/contract/pm-review"
-import { holderOf } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

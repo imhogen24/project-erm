@@ -7,8 +7,8 @@ import {
   staffRoles,
   yesNo,
 } from "@/lib/technical-authoring"
-import { defineTool } from "@/server/tools/define-tool"
-import type { Column } from "@/lib/tool-definition"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import type { Column } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Authoring metadata"
 

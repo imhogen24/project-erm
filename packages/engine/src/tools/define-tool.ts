@@ -526,7 +526,9 @@ const columnRequired = {
   // percentage, of the tool's `by` field, an amount, such as D3.1's Amount
   // Due as the row's percentage of the Total Project Value; or the row's
   // `times` column, a number, times its `by` column, such as D3.4's Total
-  // Amount as the quantity times the unit price. Or the weekdays, Monday to
+  // Amount as the quantity times the unit price. Either is shown to two
+  // decimal places, after its `currency` code when it has one, such as
+  // "GHS 37,760.00". Or the weekdays, Monday to
   // Friday, from the row's `weekdaysFrom` date column to its `to` date
   // column, both counted, such as D4.8's Allocated Working Days. Or the
   // calendar days from the row's `daysFrom` date column to its `to` date
@@ -534,7 +536,7 @@ const columnRequired = {
   // the row's `difference` column less its `less` column, a system text
   // column empty unless both read as numbers, a trailing % allowed, such as
   // P2.2's Variance, `signed` to show a + before a rise, such as D9.3's
-  // "+1.5" (lib/computed-columns.ts). Or `joined`, a system text
+  // "+1.5" (fields/computed-columns.ts). Or `joined`, a system text
   // column built from its parts in order: a `column` of the row, a `field`
   // of the tool outside the table, or `text` between them, such as D6.5.1's
   // file name "MSL-FB-100-A00 Base Frame". It stays empty while any
@@ -554,7 +556,11 @@ const columnRequired = {
   // Status, "Valid" or "Missing prefix".
   computed: z
     .union([
-      z.strictObject({ times: fieldKey, by: fieldKey }),
+      z.strictObject({
+        times: fieldKey,
+        by: fieldKey,
+        currency: z.string().min(1).optional(),
+      }),
       z.strictObject({ weekdaysFrom: fieldKey, to: fieldKey }),
       z.strictObject({ daysFrom: fieldKey, to: fieldKey }),
       z.strictObject({
@@ -615,7 +621,7 @@ const columnRequired = {
   // the named columns of the other tool's row the source picks, joined with
   // " - " (those it has), such as D7.3's quantity from the D7.1 part picked.
   // The page turns `picked` into a `map` read live (pickedMapsOf in
-  // server/records/options-from.ts).
+  // records/options-from.ts).
   startsFrom: z
     .strictObject({
       column: fieldKey,
@@ -1003,7 +1009,7 @@ const column = z.discriminatedUnion("type", [
     // several tools' tables, each named by its ID and description, such as
     // P1.6's Source Requirement from P1.3, P1.4 and P1.5; a
     // picked ID then opens its tool as a PDF. Submitting checks each pick
-    // against the project's rows (server/records/options-from.ts). With
+    // against the project's rows (records/options-from.ts). With
     // `matchedOn`, the rows are those of `tool`'s locked record whose
     // `matchedOn` field holds what this record's does, such as D8.1's
     // technicians from the same shift's D8.3.
@@ -1034,7 +1040,7 @@ const column = z.discriminatedUnion("type", [
     dependsOn: fieldKey.optional(),
     // A select of the project's people whose pick is told in the app as soon
     // as a save puts them in a row, such as D6.7's Assigned Engineer, told
-    // which ticket is theirs (server/records/picked.ts). Nobody is told of
+    // which ticket is theirs (records/picked.ts). Nobody is told of
     // their own pick, or again while the row keeps them.
     tellsPicked: z.literal(true).optional(),
   }),
@@ -1255,7 +1261,7 @@ const table = z
     // category. On a tool of one record, one per locked record of the tool,
     // whatever its `field`, such as D7.7's deliveries. Each system cell takes the record's field of the same key,
     // and a pdfPreview column shows that record's PDF
-    // (server/records/record-rows.ts).
+    // (records/record-rows.ts).
     rowsFrom: z
       .strictObject({
         tool: z.string().min(1).optional(),
@@ -2651,7 +2657,7 @@ const toolDefinition = z
     // With `onePerRow`, a row takes one record at most, such as D7.4's one
     // comparison per category. With `needsLocked`, a row can be picked only
     // once that other tool of many records has a locked record raised for
-    // it, such as a category with a locked D7.3 RFQ (server/records/raised.ts).
+    // it, such as a category with a locked D7.3 RFQ (records/raised.ts).
     // With `startsOnLock`, nobody raises one: the app starts it, for the
     // same row, when a record of `needsLocked` locks, such as D7.5's order
     // when its category's D7.4 comparison locks, so the page has no New
@@ -2665,7 +2671,7 @@ const toolDefinition = z
     // one shift: `field` is then a system-filled date, a day takes one
     // record at most, and the list shows the newest day first. With
     // `needsLocked`, a day can be picked only once that other tool has a
-    // locked record for the same day (server/records/raised.ts).
+    // locked record for the same day (records/raised.ts).
     manyRecords: z
       .strictObject({
         noun: z.string().min(1),

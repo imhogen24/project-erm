@@ -7,7 +7,7 @@ import { ensureToolsRegistered } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { recordPdf } from "@/server/pdf/record-pdf"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 
 // Downloads a tool record as a PDF. Every refusal is the same not-found answer

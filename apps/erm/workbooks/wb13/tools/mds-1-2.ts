@@ -1,5 +1,5 @@
 ﻿import { MDS_1_2 } from "@/lib/asset-marketing-brief"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const strategy = "1.0 Campaign strategy"
 

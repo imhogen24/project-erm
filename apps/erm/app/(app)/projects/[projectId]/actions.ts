@@ -14,7 +14,7 @@ import {
   type ChangeRequest,
 } from "@/server/change-requests/change-requests"
 import { getDatabase } from "@/server/database"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@/server/records/records"
 
 const requestInput = z.object({

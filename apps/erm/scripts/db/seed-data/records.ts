@@ -10,7 +10,7 @@ import {
   qaChecks,
   supervisorChecks,
 } from "@/lib/completion-notice"
-import { differenceText } from "@/lib/computed-columns"
+import { differenceText } from "@imhogen/engine/fields/computed-columns"
 import { FAIL as AUDIT_FAIL, PASS as AUDIT_PASS } from "@/lib/dimensional-audit"
 import { FAIL as LOAD_FAIL, PASS as LOAD_PASS } from "@/lib/load-function-test"
 import { MAJOR, REWORK as NCR_REWORK, USE_AS_IS } from "@/lib/ncr"
@@ -184,7 +184,7 @@ import {
 } from "@/lib/overdue-account"
 import { addDays } from "@/lib/follow-dates"
 import { DEV_LOCKED, DEV_UNLOCKED } from "@/server/workflow/dev-unlocked"
-import { opensByJob } from "@/server/workflow/workflow"
+import { opensByJob } from "@imhogen/engine/workflow/workflow"
 import {
   APPROVED,
   maintenanceSections,
@@ -12890,7 +12890,7 @@ Accra`,
 }
 
 // The check the PM failed on the sent-back project, and the reason the app
-// writes on the draft when a review sends work back (server/records/send-back).
+// writes on the draft when a review sends work back (@imhogen/engine/records/send-back).
 const SENT_BACK_NOTE = "VAT should be 15% of the subtotal"
 
 const SENT_BACK_REASON = `D3.5 sent it back: ${NO}. 2.2: ${SENT_BACK_NOTE}`

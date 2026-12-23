@@ -2,7 +2,11 @@ import { shownFields } from "@imhogen/engine/fields/skippable"
 import { z } from "zod"
 
 import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
-import { amountOf, countsDays, daysText } from "@/lib/computed-columns"
+import {
+  amountOf,
+  countsDays,
+  daysText,
+} from "@imhogen/engine/fields/computed-columns"
 import { drawingOf, type Drawing } from "@/lib/diagrams"
 import { drawingOfValue } from "@imhogen/engine/fields/drawing-value"
 import { drawingOfSignature } from "@/lib/on-site-signature"
@@ -39,7 +43,7 @@ import type {
   Field,
   TableField,
   ToolDefinition,
-} from "@/server/tools/define-tool"
+} from "@imhogen/engine/tools/define-tool"
 
 // What an empty answer shows.
 export const EMPTY = "—"

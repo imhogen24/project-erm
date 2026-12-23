@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // P5a.3, Constructional Concept & Math Models, Workbook 5 Tier 1. It opens
 // once P5a.2 locks. The Assigned Engineer sketches the ways the product

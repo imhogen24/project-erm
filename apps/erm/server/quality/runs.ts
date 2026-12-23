@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { toolRecords, type JsonObject, type RecordState } from "@/db/schema"
 import type { Transaction } from "@imhogen/engine/audit"
-import { tools } from "@/server/tools/registry"
+import { tools } from "@imhogen/engine/tools/registry"
 
 type Reader = Pick<Transaction, "select">
 

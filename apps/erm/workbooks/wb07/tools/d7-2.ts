@@ -1,6 +1,6 @@
 import { BILL_OF_MATERIALS } from "@/lib/bill-of-materials"
 import { NO, PROCUREMENT_LIST, YES, yesNo } from "@/lib/procurement-list"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Procurement metadata"
 

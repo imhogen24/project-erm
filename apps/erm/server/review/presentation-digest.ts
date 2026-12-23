@@ -8,7 +8,7 @@ import { fillText } from "@imhogen/engine/tools/placeholders"
 import { MEETING_WHEN } from "@/lib/presentation-invite"
 import { clientAttendees, projectTeam } from "@/server/meetings/attendees"
 import { inviteDigest } from "@/server/meetings/invite-email"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 // D6.2's invite as the draft would send it, and the Submit check that it
 // went as it stands. Kept apart from the send, which reaches the records

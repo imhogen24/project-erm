@@ -1,7 +1,7 @@
 import { INCOMING_INSPECTION } from "@/lib/incoming-inspection"
 import { INVENTORY_LEDGER } from "@/lib/inventory-ledger"
 import { YES, yesNo } from "@/lib/procurement-list"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Ledger metadata"
 

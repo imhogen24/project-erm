@@ -6,7 +6,7 @@ import {
   stages,
   yesNo,
 } from "@/lib/routing-traveler"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Batch metadata"
 

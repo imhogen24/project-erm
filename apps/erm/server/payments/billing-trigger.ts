@@ -6,8 +6,8 @@ import { ghs } from "@/lib/cost-estimation"
 import { PAYMENT_TERMS } from "@/lib/payment-terms"
 import type { Transaction } from "@imhogen/engine/audit"
 import { baselineValues } from "@/server/contract/baseline"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
-import { snOf } from "@/server/records/options-from"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
+import { snOf } from "@imhogen/engine/records/options-from"
 
 type Reader = Pick<Transaction, "select">
 

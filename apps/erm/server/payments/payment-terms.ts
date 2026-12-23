@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, projects, toolRecords, type JsonObject } from "@/db/schema"
-import { computedCells } from "@/lib/computed-columns"
+import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { ghs } from "@/lib/cost-estimation"
 import {
   complianceRules,
@@ -12,9 +12,9 @@ import {
 import type { Transaction } from "@imhogen/engine/audit"
 import { contractValueOf } from "@/server/contract/advance"
 import { baselineValues } from "@/server/contract/baseline"
-import { lockedPayload } from "@/server/handoff/handoff"
-import type { FieldError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
 import { PAYMENT_TERMS } from "@/lib/payment-terms"
 
 type Reader = Pick<Transaction, "select">

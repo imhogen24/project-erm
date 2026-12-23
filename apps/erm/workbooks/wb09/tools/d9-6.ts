@@ -1,6 +1,6 @@
 import { NCR } from "@/lib/ncr"
 import { REWORK_ORDER, YES, yesNo } from "@/lib/rework-order"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Rework metadata"
 

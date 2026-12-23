@@ -14,10 +14,11 @@ import { FAIL as TEST_FAIL, LOAD_FUNCTION_TEST } from "@/lib/load-function-test"
 import { NCR, USE_AS_IS } from "@/lib/ncr"
 import { FAIL as VISUAL_FAIL, VISUAL_INSPECTION } from "@/lib/visual-inspection"
 import type { Transaction } from "@imhogen/engine/audit"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
-import { tools } from "@/server/tools/registry"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
+import { tools } from "@imhogen/engine/tools/registry"
 
-import type { PreviewSource } from "@/server/tools/define-tool"
+import type { PreviewSource } from "@imhogen/engine/tools/define-tool"
 
 type Reader = Pick<Transaction, "select">
 

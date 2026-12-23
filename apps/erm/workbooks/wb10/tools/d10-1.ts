@@ -1,6 +1,6 @@
 import { AS_BUILT_MODIFICATION, YES, yesNo } from "@/lib/as-built-modification"
 import { MASTER_MODEL_DECOMPOSITION } from "@/server/drafting/model-decomposition"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 As-built metadata"
 

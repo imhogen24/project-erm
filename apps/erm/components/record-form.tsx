@@ -16,11 +16,9 @@ import {
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { ToolForm } from "@/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
-import type {
-  FieldError,
-  FormValues,
-  ToolDefinition,
-} from "@/lib/tool-definition"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
 import type { Fills } from "@imhogen/engine/tools/placeholders"
 import type { OnSiteInput } from "@/lib/on-site-signature"

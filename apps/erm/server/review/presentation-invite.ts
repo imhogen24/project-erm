@@ -15,15 +15,15 @@ import {
 import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import type { Transport } from "@/server/email/email"
-import { holderOf } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 import { clientAttendees } from "@/server/meetings/attendees"
 import {
   InviteRefusedError,
   emailInvite,
   inviteSequence,
 } from "@/server/meetings/invite-email"
-import { assertCan } from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+import { assertCan } from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotFoundError,

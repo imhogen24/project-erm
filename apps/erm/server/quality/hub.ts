@@ -10,8 +10,8 @@ import {
 } from "@/lib/release-certificate"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import type { Transaction } from "@imhogen/engine/audit"
-import { accessRow } from "@/server/permissions/permissions"
-import { companyRolesOf } from "@/server/permissions/permissions"
+import { accessRow } from "@imhogen/engine/permissions"
+import { companyRolesOf } from "@imhogen/engine/permissions"
 
 import { openNcrs } from "./ncrs"
 import { PASSED, runResult } from "./runs"

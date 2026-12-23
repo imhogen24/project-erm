@@ -19,9 +19,9 @@ import type { Transaction } from "@imhogen/engine/audit"
 import { namesOf } from "@/server/contract/transmittal"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
-import { holderOf } from "@/server/handoff/handoff"
-import { assertCan } from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+import { holderOf } from "@imhogen/engine/records/project-reads"
+import { assertCan } from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotFoundError,

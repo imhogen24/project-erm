@@ -10,8 +10,8 @@ import {
   toolRecords,
   type Role,
 } from "@/db/schema"
-import { writingRoles } from "@/server/permissions/permissions"
-import { roleAllows } from "@/server/permissions/permissions"
+import { writingRoles } from "@imhogen/engine/permissions"
+import { roleAllows } from "@imhogen/engine/permissions"
 import { getRecord } from "@/server/records/records"
 import { systemActor } from "@imhogen/engine/system"
 

@@ -51,7 +51,8 @@ import {
   zoneLabel,
 } from "@/lib/meeting-time"
 import { widthsOf } from "@/lib/column-widths"
-import type { FieldError, FormValues } from "@/lib/tool-definition"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import type { FormValues } from "@imhogen/engine/fields/values"
 import { useAutosave } from "@/lib/use-autosave"
 
 type Result =

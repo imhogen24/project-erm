@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getTool, listTools } from "@/server/tools/registry"
+import { getTool, listTools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
 
 import { ensureToolsRegistered } from "./tools"

@@ -7,7 +7,7 @@
   processMilestones,
   yesNo,
 } from "@/lib/content-feed"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const inputs = "1.0 Inputs and outputs"
 

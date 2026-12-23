@@ -22,7 +22,7 @@ import { addCompanyRoles } from "@/server/company-roles/company-roles"
 import {
   PermissionDeniedError,
   companyRolesOf,
-} from "@/server/permissions/permissions"
+} from "@imhogen/engine/permissions"
 import { systemActor } from "@imhogen/engine/system"
 
 export class InvalidInviteInputError extends Error {}

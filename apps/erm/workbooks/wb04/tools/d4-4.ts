@@ -5,7 +5,7 @@ import {
   workspaces,
   yesNo,
 } from "@/lib/access-log"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Onboarding Metadata"
 

@@ -6,7 +6,7 @@ import {
   yesNo,
 } from "@/lib/safety-briefing"
 import { TOOLING_CHECKLIST } from "@/lib/tooling-checklist"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Briefing metadata"
 

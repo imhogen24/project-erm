@@ -16,7 +16,7 @@ import {
   pickPreviewKey,
   picksOf,
 } from "@imhogen/engine/fields/multi-pick"
-import type { Column, Field } from "@/lib/tool-definition"
+import type { Column, Field } from "@imhogen/engine/tools/define-tool"
 
 type Props = {
   // The table the cell is in, or "" for a field of its own.

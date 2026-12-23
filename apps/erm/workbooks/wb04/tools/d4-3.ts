@@ -1,7 +1,7 @@
 import { engineeringRoles, RESOURCE_REQUEST } from "@/lib/resource-request"
 import { phaseInvolvements, provisioningStatuses } from "@/lib/team-assignment"
 import { yesNo } from "@/lib/technical-notes"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Assignment Metadata"
 

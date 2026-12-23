@@ -5,7 +5,7 @@ import { toolRecords, type JsonObject } from "@/db/schema"
 import { accountChecked, varianceOf } from "@/lib/bank-statement-log"
 import { DRAFT_INVOICE } from "@/lib/draft-invoice"
 import type { Transaction } from "@imhogen/engine/audit"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 // Kept apart from server/payments/bank-statement-log, with only light
 // imports: server/records/records reads it on submit, and the reminder's

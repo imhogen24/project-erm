@@ -2,17 +2,13 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { roles, type RecordState, type ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
-import { loadWorkflow } from "@/server/workflow/workflow"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
+import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
-import {
-  ValidationError,
-  getRecord,
-  transitionRecord,
-  updateRecord,
-  type JsonObject,
-} from "./records"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { getRecord, transitionRecord, updateRecord } from "./records"
+import { type JsonObject } from "@/db/schema"
 
 const database = createTestDatabase()
 

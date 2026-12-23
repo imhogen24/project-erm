@@ -1,7 +1,7 @@
 import { PROCUREMENT_LIST, YES, yesNo } from "@/lib/procurement-list"
 import { PURCHASE_ORDER, PURCHASE_ORDER_SEQUENCE } from "@/lib/purchase-order"
 import { VENDOR_SELECTION } from "@/lib/vendor-selection"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 PO metadata"
 
@@ -136,7 +136,7 @@ export const d75 = defineTool({
           label: "Total Price (GHS)",
           type: "currency",
           systemFilled: true,
-          computed: { times: "quantity", by: "unitPrice" },
+          computed: { times: "quantity", by: "unitPrice", currency: "GHS" },
         },
       ],
     },

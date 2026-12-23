@@ -17,7 +17,8 @@ import {
   SIGNATURE_CONTRACT,
   signatureSubjectFor,
 } from "@/lib/signature-contract"
-import type { FormValues, ToolDefinition } from "@/lib/tool-definition"
+import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { TRANSMITTAL } from "@/lib/transmittal"
 import {
   DELIVERY_TRANSMITTAL,

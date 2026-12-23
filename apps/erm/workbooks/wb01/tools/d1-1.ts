@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The client's own web form, Tier 1 or Tier 3. The answers are kept in the
 // saved request (intake_submissions), which the D1.1 screen draws; the record

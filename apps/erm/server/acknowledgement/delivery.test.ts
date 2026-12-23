@@ -20,10 +20,10 @@ import {
   type DeliveryLookup,
   type FakeTransport,
 } from "@/server/email/email"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import { ValidationError } from "@/server/records/records"
-import { defineTool } from "@/server/tools/define-tool"
-import { tools } from "@/server/tools/registry"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
 import { sendAcknowledgement } from "./acknowledgement"

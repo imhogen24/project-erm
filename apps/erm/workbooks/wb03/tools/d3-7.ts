@@ -6,7 +6,7 @@ import {
   actions,
   yesNo,
 } from "@/lib/bank-statement-log"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const audit = "1.0 Audit Metadata"
 

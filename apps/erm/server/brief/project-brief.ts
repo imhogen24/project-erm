@@ -10,7 +10,7 @@ import {
 import { ghs } from "@/lib/cost-estimation"
 import { pricedLines, quoteSummary, t3Deliverables } from "@/lib/project-brief"
 import type { Transaction } from "@imhogen/engine/audit"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 import { reviewValues } from "@/server/review/internal-review"
 
 type Reader = Pick<Transaction, "select">

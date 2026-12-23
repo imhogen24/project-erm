@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The TS function structure diagram, the last tool of the P3b folder of
 // Workbook 5, on Tier 1 only, opened once P3b.2 locks. The LE draws the

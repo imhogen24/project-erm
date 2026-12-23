@@ -9,7 +9,7 @@ import {
   submitRecord,
 } from "@/server/records/records"
 import { registerTestTools } from "@/server/tools/testing"
-import { loadWorkflow } from "@/server/workflow/workflow"
+import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
 import { getDocumentControl } from "./document-control"
 

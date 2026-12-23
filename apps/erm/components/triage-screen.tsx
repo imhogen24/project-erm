@@ -29,7 +29,8 @@ import {
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { widthsOf } from "@/lib/column-widths"
 import type { ClientFile } from "@/lib/client-files"
-import type { FieldError, FormValues, TableRow } from "@/lib/tool-definition"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import type { FormValues, TableRow } from "@imhogen/engine/fields/values"
 import { PROCEED, REJECT, type TriageValues } from "@/lib/triage"
 import { useAutosave } from "@/lib/use-autosave"
 

@@ -47,8 +47,8 @@ import {
 } from "@/server/payments/draft-invoice"
 import { isCyclePaid } from "@/server/payments/reconciled-submit"
 import { invoicePdf } from "@/server/pdf/invoice-pdf"
-import { assertCan } from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+import { assertCan } from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
   InvalidTransitionError,
   RecordNotFoundError,

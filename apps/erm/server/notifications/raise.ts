@@ -1,8 +1,5 @@
-// The engine's notifications for records, with the ERM's app definition loaded
-// first, and what only the ERM does with them: telling the PM and OM when the
+// What only the ERM does with notifications: telling the PM and OM when the
 // client changes their request, and sending the emails in the ERM's words.
-import "@/server/app-definition"
-
 import type { Database } from "@/db"
 import { env } from "@/env"
 import type { Transaction } from "@imhogen/engine/audit"
@@ -14,8 +11,6 @@ import {
   type PendingEmail,
 } from "@imhogen/engine/notifications/raise"
 import { sendEmail, type Transport } from "@/server/email/email"
-
-export * from "@imhogen/engine/notifications/raise"
 
 type RecordRef = { id: string; projectId: string; toolId: string }
 

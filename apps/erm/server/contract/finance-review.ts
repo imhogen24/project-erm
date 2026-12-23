@@ -13,7 +13,7 @@ import type { Fills } from "@imhogen/engine/tools/placeholders"
 import type { Transaction } from "@imhogen/engine/audit"
 import { lockedOn } from "@/server/contract/pm-review"
 import { draftValues } from "@/server/contract/initial-draft"
-import { holderOf, lockedPayload } from "@/server/handoff/handoff"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

@@ -6,8 +6,8 @@ import { MAX_FILES } from "@imhogen/engine/fields/file-reference"
 import { getAuth } from "@/server/auth"
 import { getDatabase } from "@/server/database"
 import { isClientAccount } from "@/server/intake/client-requests"
-import { can } from "@/server/permissions/permissions"
-import { assertProjectActive } from "@/server/projects/projects"
+import { can } from "@imhogen/engine/permissions"
+import { assertProjectActive } from "@imhogen/engine/projects/projects"
 
 import { recordUpload } from "./uploads"
 

@@ -5,9 +5,9 @@ import { people, toolRecords, type JsonObject } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { NO, YES, startingCategories } from "@/lib/procurement-list"
 import type { Transaction } from "@imhogen/engine/audit"
-import { lockedPayload } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 import type { ShownRecord } from "@/server/records/system-values"
-import type { FieldError } from "@/server/records/validate"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 type Reader = Pick<Transaction, "select">
 

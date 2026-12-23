@@ -9,7 +9,7 @@ import {
   type RequestMetadata,
 } from "@/lib/request-details"
 import { clientFilesPayload } from "@/lib/client-files"
-import { roleAllows, rolesOn } from "@/server/permissions/permissions"
+import { roleAllows, rolesOn } from "@imhogen/engine/permissions"
 
 // The two columns of the website row that D1.2 shows.
 const copyColumns = z.object({

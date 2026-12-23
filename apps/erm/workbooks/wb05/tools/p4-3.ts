@@ -1,4 +1,4 @@
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // The ten evaluation criteria, as the sheet writes them, its spelling fixed.
 export const criteria = [

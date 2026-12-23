@@ -7,7 +7,7 @@ import {
   prepChecks,
   yesNo,
 } from "@/lib/qa-checklist"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Preparation metadata"
 

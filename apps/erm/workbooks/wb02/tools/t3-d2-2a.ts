@@ -6,7 +6,7 @@ import {
   signOff,
   signatureKey,
 } from "@/lib/t3-contract"
-import { defineTool, type ToolInput } from "@/server/tools/define-tool"
+import { defineTool, type ToolInput } from "@imhogen/engine/tools/define-tool"
 
 // The sheet gives the waiver and the sign-off the same title.
 const boilerplate = "D2.1 Standard contract template (Boilerplate clauses)"

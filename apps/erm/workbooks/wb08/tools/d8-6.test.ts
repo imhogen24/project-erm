@@ -10,17 +10,17 @@ import {
 import { qaChecks, supervisorChecks } from "@/lib/completion-notice"
 import { completionValues } from "@/server/fabrication/completion"
 import { addWorkCell, workCellList } from "@/server/fabrication/hub"
-import { listNotifications } from "@/server/notifications/notifications"
-import { can } from "@/server/permissions/permissions"
+import { listNotifications } from "@imhogen/engine/notifications/notifications"
+import { can } from "@imhogen/engine/permissions"
 import {
   getRecord,
   saveDraft,
   signField,
   submitRecord,
 } from "@/server/records/records"
-import { ValidationError } from "@/server/records/validate"
-import { tools } from "@/server/tools/registry"
-import { availableTools } from "@/server/workflow/workflow"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { tools } from "@imhogen/engine/tools/registry"
+import { availableTools } from "@imhogen/engine/workflow/workflow"
 import { allTools } from "@/workbooks"
 
 const database = createTestDatabase()

@@ -4,7 +4,7 @@ import {
   REVISED_TDP,
   revisedFiles,
 } from "@/lib/revised-tdp"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Package metadata"
 

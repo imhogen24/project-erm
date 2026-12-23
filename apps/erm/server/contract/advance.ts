@@ -4,7 +4,8 @@ import { z } from "zod"
 import { projects } from "@/db/schema"
 import { INITIAL_DRAFT, coreVariables } from "@/lib/initial-draft"
 import type { Transaction } from "@imhogen/engine/audit"
-import { clientAndValue, lockedPayload } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { lockedPayload } from "@imhogen/engine/records/project-reads"
 
 type Reader = Pick<Transaction, "select">
 

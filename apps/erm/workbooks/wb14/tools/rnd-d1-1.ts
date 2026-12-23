@@ -2,7 +2,7 @@ import {
   RENDERING_EXECUTION,
   renderingStages,
 } from "@/server/rendering/rendering-execution"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const configuration = "1.0 Render configuration & hardware metadata"
 

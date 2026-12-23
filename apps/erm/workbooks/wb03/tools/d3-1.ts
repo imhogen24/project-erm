@@ -1,5 +1,5 @@
 import { complianceRules, paymentMilestones, yesNo } from "@/lib/payment-terms"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const metadata = "1.0 Contract Metadata"
 
@@ -115,7 +115,11 @@ export const d31 = defineTool({
           label: "Amount Due (GHS)",
           type: "currency",
           systemFilled: true,
-          computed: { times: "percentage", by: "totalProjectValue" },
+          computed: {
+            times: "percentage",
+            by: "totalProjectValue",
+            currency: "GHS",
+          },
         },
         {
           key: "clauseRef",

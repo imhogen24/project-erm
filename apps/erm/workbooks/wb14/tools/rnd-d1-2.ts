@@ -5,7 +5,7 @@ import {
   gateStatuses,
   qualityGates,
 } from "@/lib/stage-verification"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const interlocks = "2.0 System hardware release interlocks"
 

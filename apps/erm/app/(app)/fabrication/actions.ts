@@ -11,7 +11,7 @@ import {
   removeWorkCell,
   type WorkCellInput,
 } from "@/server/fabrication/hub"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 export type WorkCellResult =
   { status: "saved" } | { status: "error"; message: string }

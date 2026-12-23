@@ -15,11 +15,9 @@ import { createFakeTransport } from "@/server/email/email"
 import { recordUpload } from "@/server/files/uploads"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { getDocumentControl } from "@/server/document-control/document-control"
-import { PermissionDeniedError } from "@/server/permissions/permissions"
-import {
-  InvalidTransitionError,
-  ValidationError,
-} from "@/server/records/records"
+import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { InvalidTransitionError } from "@/server/records/records"
+import { ValidationError } from "@imhogen/engine/records/validate"
 
 import {
   NotAClientError,

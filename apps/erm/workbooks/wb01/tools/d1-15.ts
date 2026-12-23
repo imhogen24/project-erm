@@ -1,5 +1,5 @@
 import { briefNotice } from "@/lib/project-brief"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const overview = "1.0 Project & client overview"
 

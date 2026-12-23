@@ -13,11 +13,8 @@ import type { Fills } from "@imhogen/engine/tools/placeholders"
 import { PROJECT_BRIEF } from "@/lib/project-brief"
 import type { Transaction } from "@imhogen/engine/audit"
 import { briefValues } from "@/server/brief/project-brief"
-import {
-  clientAndValue,
-  holderOf,
-  lockedPayload,
-} from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf, lockedPayload } from "@imhogen/engine/records/project-reads"
 import { shownTool } from "@/server/pdf/preview-source"
 
 type Reader = Pick<Transaction, "select">

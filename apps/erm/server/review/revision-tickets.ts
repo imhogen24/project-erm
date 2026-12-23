@@ -2,11 +2,12 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { projects, toolRecords, type JsonObject } from "@/db/schema"
-import { columnSum } from "@/lib/computed-columns"
+import { columnSum } from "@imhogen/engine/fields/computed-columns"
 import { PENDING } from "@/lib/revision-tickets"
 import { SCOPE_ASSESSMENT, executeDirectives } from "@/lib/scope-assessment"
 import type { Transaction } from "@imhogen/engine/audit"
-import { clientAndValue, holderOf } from "@/server/handoff/handoff"
+import { clientAndValue } from "@/server/handoff/handoff"
+import { holderOf } from "@imhogen/engine/records/project-reads"
 import type { ShownRecord } from "@/server/records/system-values"
 
 type Reader = Pick<Transaction, "select">

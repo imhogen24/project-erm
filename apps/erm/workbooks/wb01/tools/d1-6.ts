@@ -1,5 +1,5 @@
 import { checkStatuses, preMeetingChecks } from "@/lib/calendar-agenda"
-import { defineTool } from "@/server/tools/define-tool"
+import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 const details = "1.0 Finalized meeting details"
 

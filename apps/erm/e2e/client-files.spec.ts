@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./support/test"
 
 import { d11FilesOf, makeClient, sidewaysScroll, signIn } from "./support/data"
 import { standInForUploadThing } from "./support/upload-thing"

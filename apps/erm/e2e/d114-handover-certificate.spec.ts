@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 

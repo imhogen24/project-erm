@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 
 // A production build runs on its own port (see playwright.config.ts).
 test.use({ baseURL: "http://localhost:3100" })

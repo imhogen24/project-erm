@@ -1,63 +1,17 @@
-import { and, desc, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { z } from "zod"
 
-import {
-  intakeSubmissions,
-  people,
-  personProjectRoles,
-  projects,
-  toolRecords,
-  type JsonObject,
-  type Role,
-} from "@/db/schema"
+import { intakeSubmissions, projects, type JsonObject } from "@/db/schema"
 import { ghs } from "@/lib/cost-estimation"
 import { handoffChecklist, handoffDirectives } from "@/lib/handoff"
 import type { Transaction } from "@imhogen/engine/audit"
 
+import { holderOf, lockedPayload } from "@/server/records/project-reads"
+
+// The project reads the engine shares, kept here for the ERM's callers.
+export { holderOf, lockedPayload }
+
 type Reader = Pick<Transaction, "select">
-
-// The payload of the project's latest locked record of the tool, or empty.
-export async function lockedPayload(
-  database: Reader,
-  projectId: string,
-  toolId: string
-): Promise<JsonObject> {
-  const [record] = await database
-    .select({ payload: toolRecords.payload })
-    .from(toolRecords)
-    .where(
-      and(
-        eq(toolRecords.projectId, projectId),
-        eq(toolRecords.toolId, toolId),
-        eq(toolRecords.state, "locked")
-      )
-    )
-    .orderBy(desc(toolRecords.cycle))
-    .limit(1)
-
-  return record?.payload ?? {}
-}
-
-// The name of the person holding the role on the project, or empty.
-export async function holderOf(
-  database: Reader,
-  projectId: string,
-  role: Role
-) {
-  const [person] = await database
-    .select({ name: people.name })
-    .from(personProjectRoles)
-    .innerJoin(people, eq(people.id, personProjectRoles.personId))
-    .where(
-      and(
-        eq(personProjectRoles.projectId, projectId),
-        eq(personProjectRoles.role, role)
-      )
-    )
-    .limit(1)
-
-  return person?.name ?? ""
-}
 
 // The brief the handoff transfers: D1.15 on Tier 1, T3.D1.15a on Tier 3.
 function briefOf(track: string) {

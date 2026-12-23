@@ -1,3 +1,6 @@
+// The ERM's engine setup: these helpers call engine actions directly.
+import "@/lib/tools"
+
 import { randomUUID } from "node:crypto"
 
 import { expect, type Page } from "@playwright/test"
@@ -7,7 +10,7 @@ import { and, eq } from "drizzle-orm"
 
 import { createDatabase } from "@/db"
 
-import { requestChange } from "@/server/change-requests/change-requests"
+import { requestChange } from "@imhogen/engine/change-requests/change-requests"
 import { qualificationsOf } from "@/server/company-roles/company-roles"
 import { acceptInvite, createInvite } from "@/server/invites/invites"
 import {

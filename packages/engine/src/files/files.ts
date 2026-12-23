@@ -1,20 +1,17 @@
 import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 
-import type { Database } from "@/db"
-import { files, type JsonObject } from "@/db/schema"
-import {
-  drawingOfValue,
-  drawingValue,
-} from "@imhogen/engine/fields/drawing-value"
-import { fileIdOf } from "@imhogen/engine/fields/file-reference"
-import { listItems } from "@imhogen/engine/fields/list-cell"
-import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
-import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError, getRecord } from "@imhogen/engine/records/records"
-import { tools } from "@imhogen/engine/tools/registry"
+import type { Database } from "../db"
+import { files, type JsonObject } from "../db/schema"
+import { drawingOfValue, drawingValue } from "../fields/drawing-value"
+import { fileIdOf } from "../fields/file-reference"
+import { listItems } from "../fields/list-cell"
+import { drawingOfSignature } from "../fields/on-site-signature"
+import { PermissionDeniedError } from "../permissions/permissions"
+import { RecordNotFoundError, getRecord } from "../records/records"
+import { tools } from "../tools/registry"
 
-import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"
+import { storages, storeOf, type Storages } from "./storage"
 
 // Every refusal carries the same message, so a record a person may not read
 // looks the same as one that does not exist, and a link not on the record looks

@@ -8,8 +8,11 @@ import { type RecordState } from "@/db/schema"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
-import { decideChange, requestChange } from "./change-requests"
-import { changeControlsFor } from "./controls"
+import {
+  decideChange,
+  requestChange,
+} from "@imhogen/engine/change-requests/change-requests"
+import { changeControlsFor } from "@imhogen/engine/change-requests/controls"
 
 const database = createTestDatabase()
 
@@ -188,7 +191,7 @@ describe("the requests waiting for the PM", () => {
 
     const controls = await changeControlsFor(database, pm, projectId)
 
-    expect(controls.isPm).toBe(true)
+    expect(controls.decides).toBe(true)
     expect(controls.waiting).toHaveLength(1)
     expect(controls.waiting[0]).toMatchObject({
       id: request.id,
@@ -207,7 +210,7 @@ describe("the requests waiting for the PM", () => {
 
     const controls = await changeControlsFor(database, writer, projectId)
 
-    expect(controls.isPm).toBe(false)
+    expect(controls.decides).toBe(false)
     expect(controls.waiting).toEqual([])
   })
 

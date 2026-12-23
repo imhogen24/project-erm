@@ -1,18 +1,17 @@
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
-import type { Database } from "@/db"
-import { people, recordComments, toolRecords, type Role } from "@/db/schema"
-import { writeAudit } from "@imhogen/engine/audit"
-import {
-  notifyCommented,
-  notifyReplied,
-} from "@imhogen/engine/notifications/raise"
+import type { Database } from "../db"
+import { getApp } from "../app/app-definition"
+import { people, recordComments, toolRecords } from "../db/schema"
+import { writeAudit } from "../audit/audit"
+import { notifyCommented, notifyReplied } from "../notifications/raise"
 import {
   PermissionDeniedError,
   roleAllows,
   rolesOn,
-} from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@imhogen/engine/records/records"
+} from "../permissions/permissions"
+import { RecordNotFoundError } from "../records/records"
+import type { AppRole } from "../register"
 
 export class CommentNotFoundError extends Error {}
 
@@ -21,7 +20,7 @@ export class CommentBodyMissingError extends Error {}
 export type Comment = {
   id: string
   authorName: string
-  authorRole: Role
+  authorRole: AppRole
   body: string
   createdAt: Date
 }
@@ -37,23 +36,23 @@ export type Thread = Comment & {
 type Target = { id: string; projectId: string; toolId: string }
 
 // The roles a person may comment as on a tool: those they hold on the project
-// that may open it. The Client is never one: the team's comments are the
-// team's own.
-function commentingRoles(held: readonly Role[], toolId: string): Role[] {
+// that may open it. The app's client role is never one: the team's comments
+// are the team's own.
+function commentingRoles(held: readonly AppRole[], toolId: string): AppRole[] {
   return held.filter(
-    (role) => role !== "Client" && roleAllows([role], toolId, "read")
+    (role) => role !== getApp().clientRole && roleAllows([role], toolId, "read")
   )
 }
 
 // Whether someone holding these roles may read and write the team's comments
 // on a tool.
-export function mayComment(held: readonly Role[], toolId: string): boolean {
+export function mayComment(held: readonly AppRole[], toolId: string): boolean {
   return commentingRoles(held, toolId).length > 0
 }
 
 // The role a comment is signed with: one that approves the tool, else one
 // that writes it, else the first other role that may open it.
-function speakingAs(held: readonly Role[], toolId: string): Role {
+function speakingAs(held: readonly AppRole[], toolId: string): AppRole {
   const fitting = commentingRoles(held, toolId)
 
   return (
@@ -88,7 +87,7 @@ async function assertMayComment(
   database: Reader,
   actor: string,
   record: Target
-): Promise<Role[]> {
+): Promise<AppRole[]> {
   const held = await rolesOn(database, actor, record.projectId)
 
   if (!mayComment(held, record.toolId)) {

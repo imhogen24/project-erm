@@ -1,34 +1,31 @@
 import { and, eq, inArray, ne } from "drizzle-orm"
 
-import type { Database } from "@/db"
+import { getApp } from "../app/app-definition"
+import type { Database } from "../db"
 import {
   changeRequests,
   toolRecords,
   type ChangeRequestStatus,
-} from "@/db/schema"
+} from "../db/schema"
 import {
   changeRequestChange,
   stateChange,
   writeAudit,
   type Transaction,
-} from "@imhogen/engine/audit"
+} from "../audit/audit"
 import {
   notifyChangeDecided,
   notifyChangeWaiting,
-} from "@imhogen/engine/notifications/raise"
+} from "../notifications/raise"
 import {
   PermissionDeniedError,
   assertHoldsRole,
   mayRequestChange,
   rolesOn,
-} from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  lockRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
-import { UnknownToolError } from "@imhogen/engine/records/validate"
-import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"
+} from "../permissions/permissions"
+import { getRecord, lockRecord, type ToolRecord } from "../records/records"
+import { UnknownToolError } from "../records/validate"
+import { getTool, workbookNumber } from "../tools/registry"
 
 export type { ChangeRequestStatus }
 
@@ -191,7 +188,12 @@ export async function decideChange(
     )
   }
 
-  await assertHoldsRole(database, actor, request.projectId, "PM")
+  await assertHoldsRole(
+    database,
+    actor,
+    request.projectId,
+    getApp().access.changeDeciders
+  )
 
   const rejection =
     decision.outcome === "rejected"

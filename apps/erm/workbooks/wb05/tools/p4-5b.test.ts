@@ -14,7 +14,7 @@ import {
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { finalOrganStructureStart } from "@/server/design/final-organ-structure"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { fileLinkFor } from "@/server/files/files"
+import { fileLinkFor } from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"

@@ -23,7 +23,7 @@ import {
   ChangeRequestReasonMissingError,
   decideChange,
   requestChange,
-} from "./change-requests"
+} from "@imhogen/engine/change-requests/change-requests"
 
 const database = createTestDatabase()
 

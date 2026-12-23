@@ -8,7 +8,7 @@ import {
   FileNotFoundError,
   fileContentFor,
   fileLinkFor,
-} from "@/server/files/files"
+} from "@imhogen/engine/files/files"
 
 // Sends a person to a client file stored on a record. Every refusal is the same
 // not-found answer, so it never tells anyone whether a record or a file exists.

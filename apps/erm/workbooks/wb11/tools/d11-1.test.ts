@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { waybillStart } from "@/server/delivery/dispatch-waybill"
-import { fileLinkFor } from "@/server/files/files"
+import { fileLinkFor } from "@imhogen/engine/files/files"
 import type { FileStorage } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import {

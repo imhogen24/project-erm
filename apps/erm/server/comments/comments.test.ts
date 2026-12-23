@@ -12,7 +12,7 @@ import {
   listComments,
   mayComment,
   resolveComment,
-} from "./comments"
+} from "@imhogen/engine/comments/comments"
 
 const database = createTestDatabase()
 

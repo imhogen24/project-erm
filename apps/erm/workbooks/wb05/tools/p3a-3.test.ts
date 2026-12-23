@@ -16,7 +16,7 @@ import {
   FileNotFoundError,
   fileContentFor,
   fileLinkFor,
-} from "@/server/files/files"
+} from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"

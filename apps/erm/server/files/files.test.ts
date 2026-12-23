@@ -7,7 +7,7 @@ import { createRecord } from "@imhogen/engine/records/records"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
-import { FileNotFoundError, fileLinkFor } from "./files"
+import { FileNotFoundError, fileLinkFor } from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 
 const database = createTestDatabase()

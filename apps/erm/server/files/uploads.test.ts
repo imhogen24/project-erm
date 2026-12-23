@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { createTestDatabase, resetTestData } from "@/db/testing"
 
-import { recordUpload } from "./uploads"
+import { recordUpload } from "@imhogen/engine/files/uploads"
 
 const database = createTestDatabase()
 

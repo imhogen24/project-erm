@@ -450,7 +450,7 @@ export async function hiddenFromClient(
 
   const held = await rolesOn(database, actor, record.projectId)
 
-  return held.length > 0 && held.every((role) => role === "Client")
+  return held.length > 0 && held.every((role) => role === getApp().clientRole)
 }
 
 async function asShownTo(
@@ -3125,7 +3125,7 @@ export async function recordClientOpened(
 
   const held = await rolesOn(database, actor, record.projectId)
 
-  if (!held.includes("Client")) {
+  if (!held.includes(getApp().clientRole)) {
     return false
   }
 

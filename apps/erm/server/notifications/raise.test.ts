@@ -5,7 +5,7 @@ import { createTestDatabase, resetTestData } from "@/db/testing"
 import {
   decideChange,
   requestChange,
-} from "@/server/change-requests/change-requests"
+} from "@imhogen/engine/change-requests/change-requests"
 import { createFakeTransport, type Transport } from "@/server/email/email"
 import {
   SelfApprovalError,

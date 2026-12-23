@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { ProjectStatus, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { requestChange } from "@/server/change-requests/change-requests"
+import { requestChange } from "@imhogen/engine/change-requests/change-requests"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { UnknownToolError } from "@imhogen/engine/records/validate"
 import {

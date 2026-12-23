@@ -227,12 +227,9 @@ export async function setProjectStatus(
   status: ProjectStatus,
   reason: string
 ): Promise<Project> {
-  await assertHoldsRole(
-    database,
-    actor,
-    projectId,
-    getApp().access.statusSetter
-  )
+  await assertHoldsRole(database, actor, projectId, [
+    getApp().access.statusSetter,
+  ])
 
   const trimmed = reason.trim()
 

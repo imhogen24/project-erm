@@ -346,7 +346,7 @@ import {
 } from "@/server/records/client-email"
 import { inheritedValues } from "@imhogen/engine/records/inherited"
 import { systemValuesOf } from "@/server/records/system-values"
-import { listComments, type Comment } from "@/server/comments/comments"
+import { listComments, type Comment } from "@imhogen/engine/comments/comments"
 import { UnknownToolError } from "@imhogen/engine/records/validate"
 
 import {

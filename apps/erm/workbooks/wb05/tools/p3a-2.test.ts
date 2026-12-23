@@ -6,7 +6,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { drawingOf } from "@/lib/diagrams"
+import { drawingOf } from "@imhogen/ui/lib/diagrams"
 import { rowPickOptions, withoutRow } from "@imhogen/engine/fields/row-options"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"

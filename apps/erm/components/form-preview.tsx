@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 
-import { ToolForm } from "@/components/tool-form"
+import { ToolForm } from "@imhogen/ui/components/tool-form"
+import { ErmRecordApp } from "@/components/record-app"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
@@ -24,13 +25,15 @@ export function FormPreview({
 
   return (
     <div className="flex flex-col gap-8">
-      <ToolForm
-        tool={tool}
-        values={values}
-        errors={errors}
-        onSave={(held) => setSent({ action: "save", values: held })}
-        onSubmit={(held) => setSent({ action: "submit", values: held })}
-      />
+      <ErmRecordApp>
+        <ToolForm
+          tool={tool}
+          values={values}
+          errors={errors}
+          onSave={(held) => setSent({ action: "save", values: held })}
+          onSubmit={(held) => setSent({ action: "submit", values: held })}
+        />
+      </ErmRecordApp>
       <div className="flex flex-col gap-2 border-t pt-6">
         <p className="text-sm font-medium">Last sent</p>
         <pre

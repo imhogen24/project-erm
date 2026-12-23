@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import { Grain } from "@imhogen/ui/components/grain"
-import { RecordTopBar } from "@/components/record-top-bar"
+import { RecordTopBar } from "@imhogen/ui/components/record-top-bar"
 
 // Every tool is drawn the same way, in two boxes beside the sidebar: the bar
 // with the project, the tool's name and state and the document control, then

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { headingOf } from "@/lib/headings"
+import { headingOf } from "@imhogen/ui/lib/headings"
 
 describe("headingOf", () => {
   it("puts a title in capitals into sentence case", () => {

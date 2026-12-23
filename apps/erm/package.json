@@ -25,7 +25,6 @@
   "dependencies": {
     "@dotenvx/dotenvx": "catalog:",
     "@dotenvx/next-env": "catalog:",
-    "@excalidraw/excalidraw": "catalog:",
     "@hookform/resolvers": "catalog:",
     "@imhogen/engine": "workspace:*",
     "@imhogen/ui": "workspace:*",

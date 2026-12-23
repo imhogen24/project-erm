@@ -12,12 +12,12 @@ import {
   type RawCell,
   type RawRow,
   type RawValue,
-} from "@/components/field-control"
-import { ConceptGrid } from "@/components/concept-grid"
-import { ScoreGrid } from "@/components/score-grid"
-import { DiagramField } from "@/components/diagram-field"
-import { DrawingField } from "@/components/drawing-field"
-import { FileCell } from "@/components/file-cell"
+} from "@imhogen/ui/components/field-control"
+import { ConceptGrid } from "@imhogen/ui/components/concept-grid"
+import { ScoreGrid } from "@imhogen/ui/components/score-grid"
+import { DiagramField } from "@imhogen/ui/components/diagram-field"
+import { DrawingField } from "@imhogen/ui/components/drawing-field"
+import { FileCell } from "@imhogen/ui/components/file-cell"
 import {
   ActionButton,
   SheetActions,
@@ -28,8 +28,8 @@ import {
   DataTable,
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
-import { PdfPreviewField } from "@/components/pdf-preview-field"
-import { TableEditor } from "@/components/table-editor"
+import { PdfPreviewField } from "@imhogen/ui/components/pdf-preview-field"
+import { TableEditor } from "@imhogen/ui/components/table-editor"
 import {
   Field,
   FieldDescription,
@@ -39,8 +39,8 @@ import {
   FieldSet,
 } from "@imhogen/ui/components/ui/field"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import { widthsOf, type ColumnKind } from "@/lib/column-widths"
-import { drawingOf } from "@/lib/diagrams"
+import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
+import { drawingOf } from "@imhogen/ui/lib/diagrams"
 import {
   drawingOfText,
   drawingOfValue,
@@ -64,16 +64,16 @@ import {
   nextFollowed,
   type AppliedCells,
   rowFollowersOf,
-} from "@/lib/follow-dates"
+} from "@imhogen/engine/fields/follow-dates"
 import { newRow, startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
-import { headingOf } from "@/lib/headings"
+import { headingOf } from "@imhogen/ui/lib/headings"
 import { cn } from "@imhogen/ui/lib/utils"
 import {
   amountOf,
   computedCells,
   hasComputedColumns,
 } from "@imhogen/engine/fields/computed-columns"
-import { hasLiveValues, liveValues } from "@/lib/live-values"
+import { useRecordApp } from "@imhogen/ui/components/record-app"
 import {
   peopleColumnSources,
   withColumnPeople,
@@ -86,7 +86,10 @@ import {
   type Fills,
 } from "@imhogen/engine/tools/placeholders"
 import { sendsBackOnSubmit } from "@imhogen/engine/fields/send-back"
-import { shownFromSources, shownFromValues } from "@/lib/shown-from"
+import {
+  shownFromSources,
+  shownFromValues,
+} from "@imhogen/engine/fields/shown-from"
 import { shownFields } from "@imhogen/engine/fields/skippable"
 import type {
   CellValue,
@@ -616,6 +619,8 @@ export function ToolForm({
 }: Props) {
   // Whether the person may not change the field here.
   const shut = (key: string) => readOnly || heldBack.includes(key)
+
+  const { hasLiveValues, liveValues } = useRecordApp()
 
   const defaultValues: Record<
     string,

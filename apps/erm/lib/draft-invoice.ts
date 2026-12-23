@@ -6,7 +6,7 @@ import {
   computedProduct,
 } from "@imhogen/engine/fields/computed-columns"
 import { ghs } from "@/lib/cost-estimation"
-import { daysIn } from "@/lib/follow-dates"
+import { daysIn } from "@imhogen/engine/fields/follow-dates"
 
 // D3.4, the draft invoice: once Finance accepts a milestone's billing trigger
 // (D3.3), the Finance Officer drafts its invoice. The app numbers it and

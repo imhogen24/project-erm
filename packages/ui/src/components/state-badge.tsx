@@ -1,6 +1,6 @@
 import { CheckIcon, LockSimpleIcon } from "@phosphor-icons/react/ssr"
 
-import type { ToolState } from "@/lib/tool-state"
+import type { ToolState } from "@imhogen/engine/projects/projects"
 
 // A state is a filled chip that gets stronger as the tool firms up: grey for
 // not started, darker for draft, soft orange once submitted, soft orange with a

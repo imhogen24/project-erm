@@ -7,7 +7,12 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { addDays, daysIn, followedDate, nextFollowed } from "@/lib/follow-dates"
+import {
+  addDays,
+  daysIn,
+  followedDate,
+  nextFollowed,
+} from "@imhogen/engine/fields/follow-dates"
 import { launchTasks } from "@/lib/initiation"
 import { initiationStart, initiationValues } from "@/server/contract/initiation"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"

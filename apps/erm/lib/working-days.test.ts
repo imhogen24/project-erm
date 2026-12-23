@@ -6,7 +6,7 @@ import {
   daysText,
   weekdaysBetween,
 } from "@imhogen/engine/fields/computed-columns"
-import { alignApplied, followRows } from "@/lib/follow-dates"
+import { alignApplied, followRows } from "@imhogen/engine/fields/follow-dates"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 describe("weekdaysBetween", () => {

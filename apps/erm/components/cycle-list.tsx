@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-import { StateBadge } from "@/components/state-badge"
+import { StateBadge } from "@imhogen/ui/components/state-badge"
 import { Button } from "@imhogen/ui/components/ui/button"
 import type { CycleEntry } from "@/lib/cycles"
 

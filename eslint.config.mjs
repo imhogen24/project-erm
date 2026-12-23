@@ -169,6 +169,86 @@ const engineRules = {
   },
 }
 
+// Engine code runs on the server and in jobs, never on a screen. A screen may
+// read the engine's types (`import type`) and use its pure helpers, which hold
+// nothing but rules and types: the field helpers, the placeholders and the
+// running-number formats. This stands in for `import "server-only"`, which
+// the seed script and Vitest cannot load.
+const screenSafeEngine = [
+  /^@imhogen\/engine\/fields\/[^/]+$/,
+  /^@imhogen\/engine\/tools\/placeholders$/,
+  /^@imhogen\/engine\/numbering\/sequences$/,
+]
+
+const engineTypesOnly = {
+  meta: {
+    type: "problem",
+    schema: [
+      {
+        type: "object",
+        properties: { clientFilesOnly: { type: "boolean" } },
+        additionalProperties: false,
+      },
+    ],
+    messages: {
+      typesOnly:
+        'A screen never runs engine code: use "import type" from {{from}}, or a pure helper from @imhogen/engine/fields/*.',
+    },
+  },
+  create(context) {
+    const [{ clientFilesOnly = false } = {}] = context.options
+
+    const isClient = context.sourceCode.ast.body.some(
+      (node) => node.directive === "use client"
+    )
+
+    if (clientFilesOnly && !isClient) {
+      return {}
+    }
+
+    const check = (node, typeOnly) => {
+      // A dynamic import of a worked-out name names no module to check.
+      const from =
+        node.source?.type === "Literal" ? String(node.source.value) : ""
+
+      if (
+        !/^@imhogen\/engine(\/|$)/.test(from) ||
+        screenSafeEngine.some((safe) => safe.test(from)) ||
+        typeOnly
+      ) {
+        return
+      }
+
+      context.report({ node, messageId: "typesOnly", data: { from } })
+    }
+
+    return {
+      ImportDeclaration: (node) => check(node, node.importKind === "type"),
+      ExportNamedDeclaration: (node) => check(node, node.exportKind === "type"),
+      ExportAllDeclaration: (node) => check(node, node.exportKind === "type"),
+      ImportExpression: (node) => check(node, false),
+    }
+  },
+}
+
+const imhogen = { rules: { "engine-types-only": engineTypesOnly } }
+
+// packages/ui never runs engine code, and neither does an app's "use client"
+// file, which runs in the browser.
+const screensUseEngineTypes = [
+  { plugins: { imhogen } },
+  {
+    files: ["packages/ui/**/*.{ts,tsx}"],
+    rules: { "imhogen/engine-types-only": "error" },
+  },
+  {
+    files: ["apps/*/**/*.{ts,tsx}"],
+    rules: {
+      "imhogen/engine-types-only": ["error", { clientFilesOnly: true }],
+    },
+  },
+]
+
 // Environment variables are checked in one place, env.ts, and read from it.
 // Tests, scripts, browser tests and tool configs set up their own.
 // instrumentation.ts reads NEXT_RUNTIME, which Next.js fills in as it builds.
@@ -227,6 +307,7 @@ const eslintConfig = defineConfig([
   ...apps.flatMap(appRules),
   packageRules,
   engineRules,
+  ...screensUseEngineTypes,
   noReachingIntoApps,
   envFromEnvTs,
 ])

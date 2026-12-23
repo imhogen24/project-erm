@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 
-import { DrawingField } from "@/components/drawing-field"
+import { DrawingField } from "@imhogen/ui/components/drawing-field"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Select,
@@ -19,7 +19,7 @@ import {
   type ConceptGridValue,
 } from "@imhogen/engine/fields/concept-grid"
 import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
-import { firstWordOf } from "@/lib/emphasis"
+import { firstWordOf } from "@imhogen/ui/lib/emphasis"
 import type { ConceptGridField } from "@imhogen/engine/tools/define-tool"
 import type { ConceptGridOption } from "@imhogen/engine/fields/concept-grid"
 

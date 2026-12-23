@@ -3,8 +3,8 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
-import { DrawingField } from "@/components/drawing-field"
-import { controlClass } from "@/components/field-control"
+import { DrawingField } from "@imhogen/ui/components/drawing-field"
+import { controlClass } from "@imhogen/ui/components/field-control"
 import {
   AlertDialog,
   AlertDialogAction,

@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from "react"
 
-import { RecordUploads } from "@/components/file-cell"
+import { RecordUploads } from "@imhogen/ui/components/file-cell"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
@@ -21,7 +21,7 @@ import { Field, FieldError, FieldLabel } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import type { OnSiteInput } from "@imhogen/engine/fields/on-site-signature"
-import { useUploadThing } from "@/lib/uploadthing"
+import { useRecordApp } from "@imhogen/ui/components/record-app"
 
 type Props = {
   // The signature being given, such as D11.1's Driver Signature.
@@ -97,7 +97,7 @@ function Pad({
     }
   }, [])
 
-  const { startUpload } = useUploadThing("recordFiles")
+  const { upload } = useRecordApp()
 
   // The pad is drawn at the screen's pixel density on white, so the saved
   // picture is sharp and reads the same on a dark screen and in the PDF.
@@ -182,12 +182,13 @@ function Pad({
         throw new Error("The pad could not be read")
       }
 
-      const done = await startUpload(
+      const done = await upload(
+        "file",
         [new File([blob], "signature.png", { type: "image/png" })],
         uploads
       )
 
-      const file = done?.[0]
+      const file = done[0]
 
       if (!file) {
         throw new Error("Upload refused")
@@ -199,7 +200,7 @@ function Pad({
 
       onSign({
         name: name.trim(),
-        drawing: fileReference(file.serverData.id),
+        drawing: fileReference(file.id),
       })
     } catch {
       setFailed("The signature did not save. Try again.")

@@ -15,12 +15,12 @@ import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/db"
 import { files, projects, type RecordState } from "@/db/schema"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
-import { firstWordOf } from "@/lib/emphasis"
+import { firstWordOf } from "@imhogen/ui/lib/emphasis"
 import {
   stageNotes,
   type OperationsFlowDrawing,
   type TransformationDrawing,
-} from "@/lib/diagrams"
+} from "@imhogen/ui/lib/diagrams"
 import { liveValues } from "@/lib/live-values"
 import { uploadedFileContent } from "@imhogen/engine/files/files"
 import { storages, type Storages } from "@imhogen/engine/files/storage"
@@ -285,7 +285,7 @@ function Heading({ title }: { title: string }) {
 }
 
 // A cell's first word in bold, such as the action word of P3b.1's function
-// names (lib/emphasis.ts).
+// names (packages/ui/src/lib/emphasis.ts).
 function BoldFirstWord({ text }: { text: string }) {
   const { first, rest } = firstWordOf(text)
 

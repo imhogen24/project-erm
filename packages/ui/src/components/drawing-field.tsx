@@ -7,9 +7,9 @@ import { useTheme } from "next-themes"
 import { z } from "zod"
 import type { ExcalidrawInitialDataState } from "@excalidraw/excalidraw/types"
 
-import type { CanvasHandle } from "@/components/drawing-canvas"
+import type { CanvasHandle } from "@imhogen/ui/components/drawing-canvas"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
-import { RecordUploads } from "@/components/file-cell"
+import { RecordUploads } from "@imhogen/ui/components/file-cell"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,14 +30,19 @@ import {
 import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
 import { cn } from "@imhogen/ui/lib/utils"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { useUploadThing } from "@/lib/uploadthing"
+import { useRecordApp } from "@imhogen/ui/components/record-app"
 
 // Excalidraw needs the browser, so it loads only there, and only once the
 // canvas is opened.
-const DrawingCanvas = dynamic(() => import("@/components/drawing-canvas"), {
-  ssr: false,
-  loading: () => <p className="p-4 text-sm text-muted-foreground">Loading…</p>,
-})
+const DrawingCanvas = dynamic(
+  () => import("@imhogen/ui/components/drawing-canvas"),
+  {
+    ssr: false,
+    loading: () => (
+      <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+    ),
+  }
+)
 
 type Props = {
   id: string
@@ -138,7 +143,7 @@ export function DrawingField({
   // Counts each read of a saved scene, so one abandoned never lands.
   const loading = useRef(0)
 
-  const { startUpload } = useUploadThing("drawingFiles")
+  const { upload } = useRecordApp()
 
   const editable = !readOnly && uploads !== null
 
@@ -239,7 +244,8 @@ export function DrawingField({
         return
       }
 
-      const done = await startUpload(
+      const done = await upload(
+        "drawing",
         [
           new File([made.scene], "technical-diagram.excalidraw.json", {
             type: "application/json",
@@ -251,16 +257,16 @@ export function DrawingField({
         uploads
       )
 
-      const sceneFile = done?.find((file) => file.type === "application/json")
-      const imageFile = done?.find((file) => file.type === "image/png")
+      const sceneFile = done.find((file) => file.type === "application/json")
+      const imageFile = done.find((file) => file.type === "image/png")
 
       if (!sceneFile || !imageFile) {
         throw new Error("Upload refused")
       }
 
       const saved = {
-        scene: fileReference(sceneFile.serverData.id),
-        image: fileReference(imageFile.serverData.id),
+        scene: fileReference(sceneFile.id),
+        image: fileReference(imageFile.id),
       }
 
       lastScene.current = {

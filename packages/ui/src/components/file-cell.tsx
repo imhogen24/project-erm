@@ -17,14 +17,14 @@ import {
 } from "@imhogen/ui/components/ui/dialog"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
-import { useUploadThing } from "@/lib/uploadthing"
+import {
+  useRecordApp,
+  type UploadTarget,
+} from "@imhogen/ui/components/record-app"
 
 // The project and tool a record screen is for, so a file cell can upload
 // straight onto it. Without it, a cell only takes a link.
-export const RecordUploads = createContext<{
-  projectId: string
-  toolId: string
-} | null>(null)
+export const RecordUploads = createContext<UploadTarget | null>(null)
 
 type Props = {
   id: string
@@ -105,9 +105,7 @@ export function FileCell({
   const [progress, setProgress] = useState<number>()
   const [failed, setFailed] = useState<string>()
 
-  const { startUpload } = useUploadThing(large ? "largeFiles" : "recordFiles", {
-    onUploadProgress: setProgress,
-  })
+  const { upload: uploadTo } = useRecordApp()
 
   async function upload(chosen: File | undefined) {
     if (!chosen || !uploads) {
@@ -162,16 +160,22 @@ export function FileCell({
     setProgress(0)
 
     try {
-      const done = await startUpload([chosen], uploads)
-      const file = done?.[0]
+      const done = await uploadTo(
+        large ? "large" : "file",
+        [chosen],
+        uploads,
+        setProgress
+      )
+
+      const file = done[0]
 
       if (!file) {
         throw new Error("Upload refused")
       }
 
-      const reference = fileReference(file.serverData.id)
+      const reference = fileReference(file.id)
 
-      setNames((known) => ({ ...known, [reference]: file.serverData.name }))
+      setNames((known) => ({ ...known, [reference]: file.name }))
 
       if (picture) {
         localPictures.set(reference, URL.createObjectURL(chosen))

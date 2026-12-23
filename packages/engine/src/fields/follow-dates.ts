@@ -1,7 +1,7 @@
 import { z } from "zod"
 
-import type { JsonValue } from "@/db/schema"
-import type { FieldValue } from "@imhogen/engine/fields/values"
+import type { JsonValue } from "../db/schema"
+import type { FieldValue } from "./values"
 
 // A date field that follows another as it is typed (`follows`), such as
 // D2.14's start date following the day the payment cleared.

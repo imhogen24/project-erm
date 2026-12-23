@@ -9,10 +9,10 @@ import type {
 import { z } from "zod"
 
 import { DatePicker } from "@imhogen/ui/components/date-picker"
-import { PdfPreviewField } from "@/components/pdf-preview-field"
+import { PdfPreviewField } from "@imhogen/ui/components/pdf-preview-field"
 import { TimeInput } from "@imhogen/ui/components/time-input"
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
-import { MultiPickCell } from "@/components/multi-pick-cell"
+import { MultiPickCell } from "@imhogen/ui/components/multi-pick-cell"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { Input } from "@imhogen/ui/components/ui/input"
 import {
@@ -24,7 +24,7 @@ import {
 } from "@imhogen/ui/components/ui/select"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import { firstWordOf } from "@/lib/emphasis"
+import { firstWordOf } from "@imhogen/ui/lib/emphasis"
 import { initialsOf } from "@imhogen/engine/fields/initials"
 import type { Column, Field } from "@imhogen/engine/tools/define-tool"
 import type { FieldValue } from "@imhogen/engine/fields/values"
@@ -469,10 +469,10 @@ export function FieldControl({
 }
 
 // A text input whose first word reads in bold while it is not being typed
-// in, such as the action word of P3b.1's function names (lib/emphasis.ts):
-// the input's own text turns clear and a copy of it, the first word bold,
-// sits over it. Typing shows the plain text again, so the stored value
-// stays plain.
+// in, such as the action word of P3b.1's function names
+// (packages/ui/src/lib/emphasis.ts): the input's own text turns clear and a
+// copy of it, the first word bold, sits over it. Typing shows the plain text
+// again, so the stored value stays plain.
 export function FirstWordInput({
   value,
   onChange,

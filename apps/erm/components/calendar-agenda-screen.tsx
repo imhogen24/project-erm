@@ -33,14 +33,14 @@ import {
   type CalendarAgenda,
   type MeetingDetails,
 } from "@/lib/calendar-agenda"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { meetingInstant, sheetDate, zoneLabel } from "@/lib/meeting-time"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import {
   useAutosave,
   type SaveInput,
   type SaveResult,
-} from "@/lib/use-autosave"
+} from "@imhogen/ui/lib/use-autosave"
 
 type Member = { personId: string; name: string; roles: string[] }
 

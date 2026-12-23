@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest"
 
 import { allTools } from "@/workbooks"
-
-import { kindOf, tableLayout, widthsOf } from "./column-widths"
+import { kindOf, tableLayout, widthsOf } from "@imhogen/ui/lib/column-widths"
 
 function tableOf(toolId: string, key: string) {
   const field = allTools

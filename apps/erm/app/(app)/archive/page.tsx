@@ -13,7 +13,7 @@ import {
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
 import { ARCHIVE_WORKBOOK, archiveQuery } from "@/lib/archive-hub"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"
 import { ensureToolsRegistered } from "@/lib/tools"

@@ -7,7 +7,7 @@ import {
   countsDays,
   daysText,
 } from "@imhogen/engine/fields/computed-columns"
-import { drawingOf, type Drawing } from "@/lib/diagrams"
+import { drawingOf, type Drawing } from "@imhogen/ui/lib/diagrams"
 import { drawingOfValue } from "@imhogen/engine/fields/drawing-value"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"

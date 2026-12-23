@@ -50,10 +50,10 @@ import {
   sheetDate,
   zoneLabel,
 } from "@/lib/meeting-time"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
-import { useAutosave } from "@/lib/use-autosave"
+import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
 type Result =
   | { status: "done"; recordId: string; updatedAt: string }

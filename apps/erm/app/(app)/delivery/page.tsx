@@ -11,7 +11,7 @@ import {
   DataTable,
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
-import { widthsOf } from "@/lib/column-widths"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { DELIVERY_WORKBOOK, NOT_DISPATCHED } from "@/lib/delivery-hub"
 import { isItAdmin } from "@/lib/roles"
 import { requireSession } from "@/lib/session"

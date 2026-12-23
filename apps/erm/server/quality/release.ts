@@ -2,7 +2,7 @@ import { and, asc, eq, ne } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, projects, toolRecords, type JsonObject } from "@/db/schema"
-import { initialsOf } from "@/lib/initials"
+import { initialsOf } from "@imhogen/engine/fields/initials"
 import { previewCellKey } from "@imhogen/engine/fields/pdf-preview"
 import { NCR, USE_AS_IS } from "@/lib/ncr"
 import {

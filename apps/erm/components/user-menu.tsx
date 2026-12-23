@@ -10,7 +10,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@imhogen/ui/components/ui/tooltip"
-import { initialsOf } from "@/lib/initials"
+import { initialsOf } from "@imhogen/engine/fields/initials"
 
 // Who is signed in: an avatar, the name and a second line (the role or the
 // email), and the way to sign out. The avatar also has a tooltip.

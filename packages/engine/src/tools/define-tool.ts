@@ -239,7 +239,7 @@ const select = z.object({
   optionsFromPeople: peopleSource.optional(),
   // A pick of a person shown by their initials, such as D6.5.1's Modeler
   // "AO" for Ama Owusu, as their avatar shows them: the list names each in
-  // full, and the record keeps the full name (lib/initials.ts).
+  // full, and the record keeps the full name (fields/initials.ts).
   showsInitials: z.literal(true).optional(),
   // The field or cell holds several picks, stored as one text, such as
   // P1.6's "SR-005, ER-006" or D10.5's team members (fields/multi-pick.ts).

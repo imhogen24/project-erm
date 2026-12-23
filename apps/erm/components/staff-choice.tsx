@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
-import { initialsOf } from "@/lib/initials"
+import { initialsOf } from "@imhogen/engine/fields/initials"
 
 export type StaffOption = {
   personId: string

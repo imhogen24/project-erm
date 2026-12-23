@@ -15,7 +15,7 @@ import {
 } from "@imhogen/ui/components/ui/collapsible"
 import { Label } from "@imhogen/ui/components/ui/label"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
-import { initialsOf } from "@/lib/initials"
+import { initialsOf } from "@imhogen/engine/fields/initials"
 import { roleInfo } from "@/lib/role-titles"
 
 type Result = { status: "done" } | { status: "error"; message: string }

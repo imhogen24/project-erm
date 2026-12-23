@@ -47,9 +47,9 @@ const appPackages = (names) => [
 
 // The engine's modules that read the app's definition, such as its roles and
 // workbooks. An app imports each through its own module of the same name,
-// which loads the app's definition first: the ERM's
-// @/server/tools/define-tool, @/server/tools/registry and
-// @/server/workflow/tracks and @/server/permissions/permissions.
+// which loads the app's definition first, such as the ERM's
+// @/server/tools/registry for @imhogen/engine/tools/registry, and
+// @/server/records/validate for @imhogen/engine/records/validate.
 const appAwareEngine = [
   "@imhogen/engine/tools/define-tool",
   "@imhogen/engine/tools/registry",
@@ -57,7 +57,7 @@ const appAwareEngine = [
   "@imhogen/engine/workflow/check",
   "@imhogen/engine/workflow/workflow",
   "@imhogen/engine/permissions",
-  "@imhogen/engine/records/validate",
+  "@imhogen/engine/records/*",
 ]
 
 const throughTheApp = [
@@ -72,7 +72,10 @@ const appModulesForEngine = [
   "server/workflow/check.ts",
   "server/workflow/workflow.ts",
   "server/permissions/permissions.ts",
-  "server/records/validate.ts",
+  // One for each of the engine's records modules, at the same name.
+  ...readdirSync(new URL("./packages/engine/src/records/", import.meta.url))
+    .filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+    .map((name) => `server/records/${name}`),
 ]
 
 // Within an app: db/ uses nothing, server/ uses db/ and lib/, components/ use

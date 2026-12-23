@@ -25,7 +25,7 @@ import {
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import { shownDay } from "@/lib/shown-day"
 import { firstWordOf } from "@/lib/emphasis"
-import { initialsOf } from "@/lib/initials"
+import { initialsOf } from "@imhogen/engine/fields/initials"
 import type { Column, Field, FieldValue } from "@/lib/tool-definition"
 import { cn } from "@imhogen/ui/lib/utils"
 

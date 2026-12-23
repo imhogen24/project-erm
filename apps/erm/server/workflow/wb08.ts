@@ -1,4 +1,4 @@
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Fabrication opens on both tiers once D7.7, the IO's inventory ledger and
 // handover, locks. D8.2, the Workshop Supervisor's tooling and setup

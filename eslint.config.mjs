@@ -54,6 +54,8 @@ const appAwareEngine = [
   "@imhogen/engine/tools/define-tool",
   "@imhogen/engine/tools/registry",
   "@imhogen/engine/workflow/tracks",
+  "@imhogen/engine/workflow/check",
+  "@imhogen/engine/workflow/workflow",
   "@imhogen/engine/permissions",
 ]
 
@@ -66,6 +68,8 @@ const appModulesForEngine = [
   "server/tools/define-tool.ts",
   "server/tools/registry.ts",
   "server/workflow/tracks.ts",
+  "server/workflow/check.ts",
+  "server/workflow/workflow.ts",
   "server/permissions/permissions.ts",
 ]
 

@@ -1,4 +1,4 @@
-﻿import type { WorkbookMap } from "./map"
+﻿import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Workbook 13 opens on both tiers once D12.4 locks. MDS.1.1 is the first
 // tool; nothing waits on Workbook 13.

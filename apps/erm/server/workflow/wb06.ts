@@ -1,6 +1,6 @@
 import { ACCEPT, REQUEST_REVISIONS } from "@/lib/acceptance-form"
 
-import type { WorkbookMap } from "./map"
+import type { WorkbookMap } from "@imhogen/engine/workflow/map"
 
 // Drafting and detailing opens once P6.2, Workbook 5's last tool, is
 // locked. Tier 3 projects skip it. D6.5.1, the EDDMS project hub, opens with

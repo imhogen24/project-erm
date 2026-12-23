@@ -19,6 +19,9 @@
     "./tools/registry": "./src/tools/registry.ts",
     "./tools/placeholders": "./src/tools/placeholders.ts",
     "./workflow/tracks": "./src/workflow/tracks.ts",
+    "./workflow/map": "./src/workflow/map.ts",
+    "./workflow/check": "./src/workflow/check.ts",
+    "./workflow/workflow": "./src/workflow/workflow.ts",
     "./permissions": "./src/permissions/permissions.ts"
   },
   "scripts": {

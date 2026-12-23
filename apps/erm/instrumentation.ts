@@ -1,10 +1,13 @@
 import { checkEnv } from "@/env"
 
-// Next.js runs this once as each server starts. The ERM's app definition and
-// record hooks are loaded here, before any request reaches the engine.
+// Next.js runs this once as each server starts. On the Node.js server it
+// loads the ERM's engine setup (lib/tools.ts) before any request reaches the
+// engine. Next.js fills in NEXT_RUNTIME as it builds, so the edge build leaves
+// this code out.
 export async function register() {
   checkEnv()
 
-  await import("@/server/app-definition")
-  await import("@/server/records/hooks")
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    await import("@/lib/tools")
+  }
 }

@@ -10,7 +10,7 @@ import {
   signField,
   transitionRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { type RecordState } from "@/db/schema"
 import { signatureFields } from "@imhogen/engine/records/signatures"
 import { tools } from "@imhogen/engine/tools/registry"

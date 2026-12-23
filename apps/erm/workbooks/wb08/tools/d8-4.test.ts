@@ -10,7 +10,7 @@ import {
 import { stages } from "@/lib/routing-traveler"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import { raiseRecord, recordListOf } from "@/server/records/many"
+import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
 import {
   approveRecord,
@@ -19,7 +19,7 @@ import {
   signField,
   signRow,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { getRecordScreen } from "@/server/records/screen"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"

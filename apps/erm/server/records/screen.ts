@@ -33,7 +33,7 @@ import {
 } from "@imhogen/engine/workflow/workflow"
 
 import { cyclesOf, type CycleEntry } from "@imhogen/engine/records/cycles"
-import { getRecord } from "./records"
+import { getRecord } from "@imhogen/engine/records/records"
 import {
   approvingTurn,
   nextTurn,

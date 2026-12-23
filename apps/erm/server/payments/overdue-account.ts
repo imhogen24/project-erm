@@ -19,7 +19,7 @@ import { notify } from "@imhogen/engine/notifications/notifications"
 import { cyclePayload } from "@/server/payments/draft-invoice"
 import { isCyclePaid } from "@/server/payments/reconciled-submit"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
-import { createRecord } from "@/server/records/records"
+import { createRecord } from "@imhogen/engine/records/records"
 import { systemActor } from "@imhogen/engine/system"
 
 const text = z.string().catch("")

@@ -8,7 +8,7 @@ import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { storedPdf } from "@/server/pdf/previews"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 
 // A PDF kept with the app, such as the company SLA, for a PDF preview field
 // on a tool of this project. It shows in the page; `?download=1` saves it as

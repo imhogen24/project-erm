@@ -11,7 +11,7 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { clientEmailOf } from "@/server/records/client-email"
-import { saveDraft, submitRecord } from "@/server/records/records"
+import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   PresentationNotReadyError,

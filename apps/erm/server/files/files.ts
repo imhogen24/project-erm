@@ -11,7 +11,7 @@ import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import { listItems } from "@imhogen/engine/fields/list-cell"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError, getRecord } from "@/server/records/records"
+import { RecordNotFoundError, getRecord } from "@imhogen/engine/records/records"
 import { tools } from "@imhogen/engine/tools/registry"
 
 import { storages, storeOf, type Storages } from "@imhogen/engine/files/storage"

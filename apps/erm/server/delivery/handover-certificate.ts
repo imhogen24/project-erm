@@ -11,7 +11,7 @@ import {
   notifyLockAnnounced,
   type PendingEmail,
 } from "@imhogen/engine/notifications/raise"
-import type { ToolRecord } from "@/server/records/records"
+import type { ToolRecord } from "@imhogen/engine/records/records"
 
 import { clientOf } from "./dispatch-waybill"
 

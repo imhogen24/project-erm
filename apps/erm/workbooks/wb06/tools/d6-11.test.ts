@@ -11,7 +11,11 @@ import { DONE, PENDING, closingTasks } from "@/lib/phase-closure"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import { saveDraft, signField, submitRecord } from "@/server/records/records"
+import {
+  saveDraft,
+  signField,
+  submitRecord,
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { phaseClosureValues } from "@/server/review/phase-closure"
 import { tools } from "@imhogen/engine/tools/registry"

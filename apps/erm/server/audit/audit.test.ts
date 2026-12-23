@@ -10,7 +10,7 @@ import {
   getRecord,
   transitionRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { type JsonObject } from "@/db/schema"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"

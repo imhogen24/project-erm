@@ -18,7 +18,8 @@ import { paymentTerms, termOf } from "@/server/payments/draft-invoice"
 import { isCyclePaid, matchingIn } from "@/server/payments/reconciled-submit"
 
 // Kept apart from server/payments/overdue-account, with only light imports:
-// server/records/records reads it as D3.11 locks, and the opening job's
+// the ERM's valuesOnLock record hook reads it as D3.11 locks, and the opening
+// job's
 // imports lead back to records.
 
 type Reader = Pick<Transaction, "select">

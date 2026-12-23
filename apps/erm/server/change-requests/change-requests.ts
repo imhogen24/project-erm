@@ -26,7 +26,7 @@ import {
   getRecord,
   lockRecord,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { UnknownToolError } from "@imhogen/engine/records/validate"
 import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"
 

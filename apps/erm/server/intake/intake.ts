@@ -17,7 +17,7 @@ import { env } from "@/env"
 import { sendEmail, type Transport } from "@/server/email/email"
 import { notify } from "@imhogen/engine/notifications/notifications"
 import { createProjectIn } from "@imhogen/engine/projects/projects"
-import { createRecordIn, lockDraftIn } from "@/server/records/records"
+import { createRecordIn, lockDraftIn } from "@imhogen/engine/records/records"
 import { systemActor } from "@imhogen/engine/system"
 
 import {

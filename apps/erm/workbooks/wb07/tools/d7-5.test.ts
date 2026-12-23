@@ -11,14 +11,14 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
-import { raiseRecord, recordListOf } from "@/server/records/many"
+import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import {
   getRecord,
   saveDraft,
   signField,
   submitRecord,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"

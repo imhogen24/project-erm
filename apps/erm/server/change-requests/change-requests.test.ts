@@ -11,7 +11,7 @@ import {
   getRecord,
   transitionRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { type RecordState } from "@/db/schema"
 import { rollBackWorkbook } from "@/server/rollbacks/rollbacks"
 import { registerTestTools } from "@/server/tools/testing"

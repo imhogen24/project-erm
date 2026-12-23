@@ -12,7 +12,7 @@ import {
   roleAllows,
   rolesOn,
 } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 
 export class CommentNotFoundError extends Error {}
 

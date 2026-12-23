@@ -16,7 +16,7 @@ import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { RaiseRecord } from "@/components/raise-record"
 import { RecordList } from "@/components/record-list"
-import { recordListOf } from "@/server/records/many"
+import { recordListOf } from "@imhogen/engine/records/many"
 import { PdfPreviews } from "@/components/pdf-preview-field"
 import { RecordComments } from "@/components/record-comments"
 import { RecordForm } from "@/components/record-form"
@@ -88,7 +88,7 @@ import {
   recordClientOpened,
   recordViewed,
   sentBackReason,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { SCOPE_OF_WORK, clientMeeting } from "@/server/scope/scope-of-work"
 import { AlignmentMeetingActions } from "@/components/alignment-meeting-actions"
 import { roleList } from "@/lib/role-titles"

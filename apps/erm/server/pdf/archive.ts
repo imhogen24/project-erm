@@ -8,7 +8,7 @@ import {
 import { fillText } from "@imhogen/engine/tools/placeholders"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { systemFillsOf } from "@/server/records/fills"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 import { cellPreviewSource } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 

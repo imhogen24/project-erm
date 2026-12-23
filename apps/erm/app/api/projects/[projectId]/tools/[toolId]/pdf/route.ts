@@ -8,7 +8,7 @@ import { getDatabase } from "@/server/database"
 import { pdfResponse } from "@/server/pdf/pdf-response"
 import { toolPdf } from "@/server/pdf/previews"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import { RecordNotFoundError } from "@/server/records/records"
+import { RecordNotFoundError } from "@imhogen/engine/records/records"
 
 // The project's record of a tool as it is now, as a PDF, for a PDF preview
 // field. It shows in the page; `?download=1` saves it as a file instead, and

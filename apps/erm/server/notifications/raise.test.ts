@@ -14,7 +14,7 @@ import {
   getRecord,
   lockSentDraft,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { assignStaff } from "@/server/staff/staff"
 import { registerTestD11, registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"

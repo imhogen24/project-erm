@@ -12,7 +12,7 @@ import { safetyBriefingValues } from "@/server/fabrication/safety-briefing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
-import { raiseRecord, recordListOf } from "@/server/records/many"
+import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import {
   approveRecord,
   getRecord,
@@ -24,7 +24,7 @@ import {
   StaleRecordError,
   submitRecord,
   withdrawRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { getRecordScreen } from "@/server/records/screen"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"

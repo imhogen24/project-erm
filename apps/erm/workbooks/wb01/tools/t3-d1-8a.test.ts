@@ -12,7 +12,7 @@ import {
   approveRecord,
   signField,
   submitRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 

@@ -12,14 +12,14 @@ import { batchResult } from "@/server/fabrication/batch-qc"
 import { inProcessQcValues } from "@/server/fabrication/in-process-qc"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import { raiseRecord, recordListOf } from "@/server/records/many"
+import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import {
   getRecord,
   saveDraft,
   signField,
   submitRecord,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"

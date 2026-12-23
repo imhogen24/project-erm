@@ -50,7 +50,7 @@ import {
   lockRecord,
   setSystemValues,
   type ToolRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 
 export { EmailRefusedError, SendNotReadyError }
 

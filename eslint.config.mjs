@@ -171,6 +171,7 @@ const engineRules = {
 
 // Environment variables are checked in one place, env.ts, and read from it.
 // Tests, scripts, browser tests and tool configs set up their own.
+// instrumentation.ts reads NEXT_RUNTIME, which Next.js fills in as it builds.
 const envFromEnvTs = {
   files: ["apps/*/**/*.{ts,tsx}"],
   ignores: [
@@ -181,6 +182,7 @@ const envFromEnvTs = {
     "apps/*/*.config.ts",
     "apps/*/vitest.*.ts",
     "apps/*/db/testing.ts",
+    "apps/*/instrumentation.ts",
   ],
   rules: {
     "no-restricted-properties": [

@@ -13,7 +13,7 @@ import {
   createRecord,
   transitionRecord,
   updateRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { type RecordState } from "@/db/schema"
 import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"

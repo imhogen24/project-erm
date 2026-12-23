@@ -16,7 +16,7 @@ import {
   transitionRecord,
   updateRecord,
   type ToolRecord,
-} from "./records"
+} from "@imhogen/engine/records/records"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { type JsonObject, type RecordState } from "@/db/schema"
 import {

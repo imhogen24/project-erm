@@ -11,7 +11,7 @@ import {
   saveDraft,
   submitRecord,
   transitionRecord,
-} from "@/server/records/records"
+} from "@imhogen/engine/records/records"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 

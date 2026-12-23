@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from "node:util"
 
 import { DrizzleQueryError, and, desc, eq, ne } from "drizzle-orm"
-import { DatabaseError } from "pg"
 import { z } from "zod"
 
-import type { Database } from "@/db"
+import { getApp } from "../app/app-definition"
+
+import type { Database } from "../db"
 import {
   auditLog,
   changeRequests,
@@ -14,22 +15,21 @@ import {
   toolRecords,
   type JsonObject,
   type RecordState,
-} from "@/db/schema"
+} from "../db/schema"
 import {
   changeRequestChange,
   payloadChanges,
   stateChange,
   writeAudit,
   type Transaction,
-} from "@imhogen/engine/audit"
+} from "../audit/audit"
 import {
   PermissionDeniedError,
   assertCan,
   rolesOn,
   type Action,
-} from "@imhogen/engine/permissions"
-import { haltedFor } from "@/server/permissions/work-halted"
-import type { Transport } from "@/server/email/email"
+} from "../permissions/permissions"
+import type { Transport } from "../email/send"
 import {
   clearApprovalNeeded,
   clearSignatureNeeded,
@@ -39,95 +39,60 @@ import {
   notifyRowSignaturesNeeded,
   notifyRolesSentBack,
   notifySentBack,
-  notifyRaised,
   notifyRowAnnounced,
   notifySignatureNeeded,
   notifySubmitAnnounced,
   notifyToolsOpened,
   type PendingEmail,
-} from "@imhogen/engine/notifications/raise"
-import { sendNotificationEmails } from "@/server/notifications/raise"
-import { assertProjectActive } from "@imhogen/engine/projects/projects"
-import { systemActor } from "@imhogen/engine/system"
-import type {
-  TableField,
-  ToolDefinition,
-} from "@imhogen/engine/tools/define-tool"
-import { tools } from "@imhogen/engine/tools/registry"
+} from "../notifications/raise"
+import { assertProjectActive } from "../projects/projects"
+import { systemActor } from "../system/system"
+import type { TableField, ToolDefinition } from "../tools/define-tool"
+import { tools } from "../tools/registry"
 import {
   ToolNotAvailableError,
   applyHardStop,
   assertAvailable,
   openToolsIn,
   type OpenTool,
-} from "@imhogen/engine/workflow/workflow"
+} from "../workflow/workflow"
 
 import {
   inheritedValues,
   readPayload,
   withoutHiddenAnswers,
   withoutInherited,
-} from "@imhogen/engine/records/inherited"
-import {
-  lockValues,
-  setOnLockValues,
-  unmetSubmitRules,
-} from "@imhogen/engine/records/filled-on-lock"
-import { rowsNotNeeded } from "@imhogen/engine/records/not-needed"
-import { fieldsOff } from "@imhogen/engine/records/only-when"
-import { repeatIfAsked } from "@imhogen/engine/records/repeat"
-import { keepReadOnly } from "@imhogen/engine/records/read-only"
+} from "./inherited"
+import { lockValues, setOnLockValues, unmetSubmitRules } from "./filled-on-lock"
+import { rowsNotNeeded } from "./not-needed"
+import { fieldsOff } from "./only-when"
+import { repeatIfAsked } from "./repeat"
+import { keepReadOnly } from "./read-only"
 import {
   keepReviewed,
   reviewKeys,
   unmetReview,
   withReview,
   withoutReview,
-} from "@imhogen/engine/records/review"
-import { DRAFTING_ASSIGNMENT } from "@/lib/drafting-assignment"
-import { TEAM_ASSIGNMENT } from "@/lib/team-assignment"
-import { ROUTING_TRAVELER } from "@/lib/routing-traveler"
-import { COMPLETION_NOTICE } from "@/lib/completion-notice"
-import { VAULT_LOCK } from "@/lib/vault-lock"
-import { HANDOVER_CERTIFICATE } from "@/lib/handover-certificate"
-import { ghs } from "@/lib/cost-estimation"
-import { joinRoster } from "@/server/team/team-assignment"
+} from "./review"
 import {
   hasInternalFields,
   readsAsClient,
   withoutInternalValues,
-} from "@imhogen/engine/records/shown-fields"
-import { applySendBack } from "@imhogen/engine/records/send-back"
-import {
-  answersSendBack,
-  sendsBackOnSubmit,
-} from "@imhogen/engine/fields/send-back"
-import { fillText, placeholdersIn } from "@imhogen/engine/tools/placeholders"
-import { shownDay } from "@imhogen/engine/fields/shown-day"
-import { submittedValues } from "./submitted-values"
-import {
-  columnsWrittenBy,
-  withWrittenColumns,
-} from "@imhogen/engine/records/column-writers"
-import { tellPicked } from "@imhogen/engine/records/picked"
-import {
-  decisionValues,
-  heldDecision,
-  withoutDecision,
-} from "@imhogen/engine/records/decision"
-import { heldIssued, issuedValues } from "@imhogen/engine/records/issued"
-import {
-  heldRaised,
-  raisedOptions,
-  raisedValues,
-} from "@imhogen/engine/records/raised"
-import { startOf } from "./start-of"
-import { datedKeys, datedOnSave } from "@imhogen/engine/records/dated-on-save"
-import { figuresOnLock } from "./figures-on-lock"
-import { announceWorkResumed } from "./work-resumed"
-import { unmetKeptRows } from "./kept-rows"
-import { withLoggedBy } from "@imhogen/engine/records/logged-by"
-import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
+} from "./shown-fields"
+import { applySendBack } from "./send-back"
+import { answersSendBack, sendsBackOnSubmit } from "../fields/send-back"
+import { fillText, placeholdersIn } from "../tools/placeholders"
+import { moneyText } from "../fields/money"
+import { shownDay } from "../fields/shown-day"
+import { columnsWrittenBy, withWrittenColumns } from "./column-writers"
+import { tellPicked } from "./picked"
+import { decisionValues, heldDecision, withoutDecision } from "./decision"
+import { heldIssued, issuedValues } from "./issued"
+import { heldRaised, raisedOptions, raisedValues } from "./raised"
+import { datedKeys, datedOnSave } from "./dated-on-save"
+import { withLoggedBy } from "./logged-by"
+import { unmetOptionsFrom } from "./options-from"
 import {
   approvingTurn,
   isSigned,
@@ -153,32 +118,48 @@ import {
   withoutSignatures,
   type RowSignature,
   type SignatureColumn,
-} from "@imhogen/engine/records/signatures"
-import {
-  ValidationError,
-  assertValid,
-  withoutBlankRows,
-} from "@imhogen/engine/records/validate"
-import {
-  coatingClearedError,
-  routingTravelerOnSubmit,
-} from "@/server/fabrication/batch-qc"
-import { completionSignErrors } from "@/server/fabrication/completion"
-import { freeWorkCells } from "@/server/fabrication/hub"
-import { lockArchive } from "@/server/documentation/vault-lock"
-import { PROJECT_CLOSURE } from "@/lib/project-ledger-closure"
-import { closeProject } from "@/server/support/project-ledger-closure"
-import { lockHandover } from "@/server/delivery/handover-certificate"
-import { NCR } from "@/lib/ncr"
-import { fileIdOf } from "@imhogen/engine/fields/file-reference"
-import {
-  onSiteInput,
-  type OnSiteInput,
-} from "@imhogen/engine/fields/on-site-signature"
-import { REWORK_ORDER, YES } from "@/lib/rework-order"
-import { ncrStarts } from "@/server/quality/ncrs"
-import { failedToolOf, reworkStart } from "@/server/quality/rework"
-import { latestRun, nextRunStart } from "@imhogen/engine/records/runs"
+} from "./signatures"
+import { ValidationError, assertValid, withoutBlankRows } from "./validate"
+import { fileIdOf } from "../fields/file-reference"
+import { onSiteInput, type OnSiteInput } from "../fields/on-site-signature"
+import { recordHooks } from "./hooks"
+import { latestRun, nextRunStart } from "./runs"
+
+// The driver's error when a second live record of a tool's cycle is saved.
+const liveRecordRule = z.object({
+  constraint: z.literal("tool_records_one_live_per_cycle"),
+})
+
+// Whether the app makes the tool only read on the project for now, such as
+// the ERM's later workbooks while its work is halted.
+async function readOnlyNow(
+  database: Pick<Database, "select">,
+  projectId: string,
+  toolId: string
+): Promise<boolean> {
+  return (await getApp().readOnlyNow?.(database, projectId, toolId)) === true
+}
+
+// What a record the app starts holds at first (the app's `startOf` hook),
+// such as the ERM's D7.5 order from its category's D7.4 comparison. `writer`
+// is the person it starts for, when there is one. Nothing for most tools.
+export async function startOf(
+  database: Pick<Transaction, "select">,
+  projectId: string,
+  toolId: string,
+  raisedFor: string,
+  writer?: string
+): Promise<JsonObject> {
+  return (
+    (await recordHooks().startOf?.(
+      database,
+      projectId,
+      toolId,
+      raisedFor,
+      writer
+    )) ?? {}
+  )
+}
 
 // `updatedAt` is what a screen sends back with its next save, so a save made
 // over someone else's newer one is refused.
@@ -321,15 +302,14 @@ export async function createRecord(
       return created
     })
 
-    await sendNotificationEmails(database, outbox, transport)
+    await recordHooks().sendEmails?.(database, outbox, transport)
 
     return record
   } catch (error) {
     // Drizzle wraps the driver's error, so the broken rule is on its cause.
     if (
       error instanceof DrizzleQueryError &&
-      error.cause instanceof DatabaseError &&
-      error.cause.constraint === "tool_records_one_live_per_cycle"
+      liveRecordRule.safeParse(error.cause).success
     ) {
       throw new ToolNotAvailableError(
         `${input.toolId} cannot be started: ${input.toolId} already has a record`
@@ -606,7 +586,13 @@ async function submitChecks(transaction: Transaction, current: ToolRecord) {
 
   // What submitting works out, such as D3.7's variance, is what the
   // submit rules read beside the answers.
-  const worked = await submittedValues(transaction, current)
+  const worked = (await recordHooks().submittedValues?.(
+    transaction,
+    current
+  )) ?? {
+    values: {},
+    errors: [],
+  }
 
   const unmet = [
     ...(tools.getTool(current.toolId)?.submitNeeds ?? []).filter(
@@ -636,7 +622,7 @@ async function submitChecks(transaction: Transaction, current: ToolRecord) {
   const errors = [
     ...worked.errors,
     ...(await unmetOptionsFrom(transaction, current)),
-    ...(await unmetKeptRows(transaction, current)),
+    ...((await recordHooks().submitProblems?.(transaction, current)) ?? []),
   ]
 
   if (errors.length > 0) {
@@ -753,7 +739,7 @@ async function move(
     payload = {
       ...payload,
       ...setOnLockValues(current.toolId, payload),
-      ...(await figuresOnLock(transaction, current, now)),
+      ...(await recordHooks().valuesOnLock?.(transaction, current, now)),
     }
   }
 
@@ -801,16 +787,11 @@ async function move(
     await applySendBack(transaction, actor, moved!, outbox, said)
     await applyHardStop(transaction, actor, current)
 
-    // A locked team assignment (D4.3), or Tier 3's drafting assignment
-    // (T3.D4.8a), adds its roster to the project.
-    if (
-      current.toolId === TEAM_ASSIGNMENT ||
-      current.toolId === DRAFTING_ASSIGNMENT
-    ) {
-      outbox.push(
-        ...(await joinRoster(transaction, current.projectId, moved!.payload))
-      )
-    }
+    // Who the record adds to the project, such as the ERM's D4.3 team,
+    // before the tools it opens are announced.
+    outbox.push(
+      ...((await recordHooks().joinOnLock?.(transaction, moved!)) ?? [])
+    )
 
     const openAfter = await openToolsIn(transaction, current.projectId)
 
@@ -833,38 +814,13 @@ async function move(
         openAfter
       ))
     )
-    await raiseNcrs(transaction, moved!)
-    await raiseReworkOrder(transaction, moved!)
-    outbox.push(...(await retestAfterRework(transaction, moved!)))
-
     outbox.push(...(await announceLock(transaction, actor, moved!)))
-    outbox.push(...(await announceWorkResumed(transaction, actor, moved!)))
 
-    // The project leaves fabrication: its machines go Idle.
-    if (moved!.toolId === COMPLETION_NOTICE) {
-      await freeWorkCells(transaction, actor, moved!.projectId)
-    }
-
-    // The project's CAD archive is locked (the archive screen).
-    if (moved!.toolId === VAULT_LOCK) {
-      await lockArchive(transaction, actor, moved!.projectId, now)
-    }
-
-    // The project is closed for good.
-    if (moved!.toolId === PROJECT_CLOSURE) {
-      await closeProject(
-        transaction,
-        actor,
-        moved!.projectId,
-        moved!.payload,
-        now
-      )
-    }
-
-    // The machine is handed over, and its warranty starts.
-    if (moved!.toolId === HANDOVER_CERTIFICATE) {
-      outbox.push(...(await lockHandover(transaction, actor, moved!)))
-    }
+    // What the lock does beyond the record, such as the ERM's NCRs, archive,
+    // project closure and handover.
+    outbox.push(
+      ...((await recordHooks().onLock?.(transaction, actor, moved!, now)) ?? [])
+    )
   }
 
   if (submitting) {
@@ -974,94 +930,6 @@ async function startRunsOnOpen(
   return outbox
 }
 
-// One D9.5 NCR for each failed line of an inspection run as it locks, each
-// numbered and filled from its line, and the QA Officer told of each.
-async function raiseNcrs(transaction: Transaction, run: ToolRecord) {
-  if (!tools.getTool(run.toolId)?.manyRecords?.runs) {
-    return
-  }
-
-  for (const start of await ncrStarts(transaction, run)) {
-    const ncr = await createRecordIn(transaction, systemActor, {
-      projectId: run.projectId,
-      toolId: NCR,
-      payload: start.payload,
-      systemValues: start.systemValues,
-    })
-
-    await notifyRaised(
-      transaction,
-      systemActor,
-      ncr,
-      `${String(ncr.payload.ncrNumber)} raised from ${String(start.systemValues.failedRef)}: describe the defect and submit it`
-    )
-  }
-}
-
-// The D9.6 rework order a D9.5 NCR starts as it locks with a fix decision,
-// and the Workshop Supervisor told of it.
-async function raiseReworkOrder(transaction: Transaction, ncr: ToolRecord) {
-  if (ncr.toolId !== NCR) {
-    return
-  }
-
-  const start = await reworkStart(transaction, ncr)
-
-  if (!start) {
-    return
-  }
-
-  const order = await createRecordIn(transaction, systemActor, {
-    projectId: ncr.projectId,
-    toolId: REWORK_ORDER,
-    payload: start.payload,
-    systemValues: start.systemValues,
-  })
-
-  await notifyRaised(
-    transaction,
-    systemActor,
-    order,
-    `fix the part ${String(start.systemValues.ncrNumber)} names, then sign off and submit`
-  )
-}
-
-// The next run of the inspection a D9.6 rework order sends the part back
-// to, as it locks with 4.0 Yes, and the QA Officer told of it. A run of
-// that inspection still open re-checks the line instead.
-async function retestAfterRework(
-  transaction: Transaction,
-  order: ToolRecord
-): Promise<PendingEmail[]> {
-  if (order.toolId !== REWORK_ORDER || order.payload.readyForTesting !== YES) {
-    return []
-  }
-
-  const toolId = await failedToolOf(transaction, order.projectId, order.payload)
-
-  const started =
-    toolId &&
-    (await startNextRun(transaction, order.projectId, toolId, {
-      unlessOpen: true,
-    }))
-
-  if (!started) {
-    return []
-  }
-
-  const { record, emails } = started
-
-  await notifyRaised(
-    transaction,
-    systemActor,
-    record,
-    `Run ${record.cycle} is open to check the part ${String(order.payload.ncrNumber)} reworked`,
-    `${toolId} Run ${record.cycle} is open`
-  )
-
-  return emails
-}
-
 // Starts the next run of an inspection, such as D9.2's Run 2 once a rework
 // order for one of its NCRs locks, on the last run's answers for the QA
 // Officer to check again, and tells them. Refused while a run is still
@@ -1126,8 +994,8 @@ export async function startNextRun(
 }
 
 // What a tool's announcement says of the record, each [key] filled from
-// it, a date as people read it, such as "21 Jun 2027", and an amount in
-// cedis, such as D10.6's "GHS 250,000.00"; or nothing when the record's
+// it, a date as people read it, such as "21 Jun 2027", and an amount in the
+// app's currency, such as D10.6's "GHS 250,000.00"; or nothing when the record's
 // answer does not call for it (`when`).
 function announced(
   record: ToolRecord,
@@ -1151,7 +1019,7 @@ function announced(
       const money = z.number().safeParse(held)
 
       if (type === "currency" && money.success) {
-        return [key, ghs(money.data)]
+        return [key, moneyText(money.data, getApp().currency)]
       }
 
       return [key, type === "date" ? shownDay(value) : value]
@@ -1366,7 +1234,7 @@ export async function transitionRecord(
     }
   })
 
-  await sendNotificationEmails(database, emails, transport)
+  await recordHooks().sendEmails?.(database, emails, transport)
 
   return moved
 }
@@ -1666,7 +1534,7 @@ export async function saveDraft(
     }
   })
 
-  await sendNotificationEmails(database, saved.emails, transport)
+  await recordHooks().sendEmails?.(database, saved.emails, transport)
 
   return saved.written
 }
@@ -1698,9 +1566,9 @@ async function saveColumns(
   input: DraftSave,
   rule: NonNullable<ToolDefinition["columnWriters"]>
 ): Promise<ToolRecord> {
-  if (await haltedFor(database, input.projectId, input.toolId)) {
+  if (await readOnlyNow(database, input.projectId, input.toolId)) {
     throw new PermissionDeniedError(
-      `Work is halted on this project, so ${input.toolId} cannot be changed`
+      `${input.toolId} cannot be changed on this project for now`
     )
   }
 
@@ -2046,9 +1914,9 @@ async function signerChecks(
     )
   }
 
-  if (await haltedFor(database, record.projectId, record.toolId)) {
+  if (await readOnlyNow(database, record.projectId, record.toolId)) {
     throw new PermissionDeniedError(
-      `Work is halted on this project, so ${record.toolId} cannot be signed`
+      `${record.toolId} cannot be signed on this project for now`
     )
   }
 
@@ -2109,16 +1977,10 @@ async function assertSignableNow(
       throw new ValidationError(unanswered)
     }
 
-    // D8.6's QA Officer and Lead Engineer sign only with the rework row
-    // Done, no batch held and every traveler approved.
+    // What the project's other records still hold back, such as the ERM's
+    // D8.6 until every traveler is approved.
     const open =
-      current.toolId === COMPLETION_NOTICE
-        ? await completionSignErrors(
-            transaction,
-            current.projectId,
-            current.payload
-          )
-        : []
+      (await recordHooks().signProblems?.(transaction, current)) ?? []
 
     if (open.length > 0) {
       throw new ValidationError(open)
@@ -2315,7 +2177,7 @@ export async function signField(
       : updated!
   })
 
-  await sendNotificationEmails(database, outbox, transport)
+  await recordHooks().sendEmails?.(database, outbox, transport)
 
   return signed
 }
@@ -2366,9 +2228,9 @@ export async function signRow(
 
   await assertMay(database, actor, record.projectId, record.toolId, "read")
 
-  if (await haltedFor(database, record.projectId, record.toolId)) {
+  if (await readOnlyNow(database, record.projectId, record.toolId)) {
     throw new PermissionDeniedError(
-      `Work is halted on this project, so ${record.toolId} cannot be signed`
+      `${record.toolId} cannot be signed on this project for now`
     )
   }
 
@@ -2506,7 +2368,7 @@ export async function signRow(
     return move(transaction, actor, approved, "locked", outbox)
   })
 
-  await sendNotificationEmails(database, outbox, transport)
+  await recordHooks().sendEmails?.(database, outbox, transport)
 
   return signed
 }
@@ -2614,14 +2476,7 @@ async function signOff(
     // coat before a locked D8.5 clears the batch.
     const waits =
       signOffWaits(current.toolId, current.payload, cell) ??
-      (current.toolId === ROUTING_TRAVELER
-        ? await coatingClearedError(
-            transaction,
-            current.projectId,
-            current.payload,
-            cell.row
-          )
-        : undefined)
+      (await recordHooks().signOffRefused?.(transaction, current, cell.row))
 
     if (waits) {
       throw new ValidationError([{ ...cell, message: waits }])
@@ -2733,18 +2588,13 @@ export async function approveRecord(
       assertDecided(tool, current.payload, "approve")
     }
 
-    // A D8.4 batch held by a D8.5 locked since it was submitted is not
-    // approved until a later inspection clears it.
-    if (current.toolId === ROUTING_TRAVELER) {
-      const { errors } = await routingTravelerOnSubmit(
-        transaction,
-        current.projectId,
-        current.payload
-      )
+    // What the project's other records still hold back, such as the ERM's
+    // D8.4 batch held by a D8.5 locked since it was submitted.
+    const held =
+      (await recordHooks().approveProblems?.(transaction, current)) ?? []
 
-      if (errors.length > 0) {
-        throw new ValidationError(errors)
-      }
+    if (held.length > 0) {
+      throw new ValidationError(held)
     }
 
     const approved = await move(transaction, actor, current, "approved", outbox)
@@ -2752,7 +2602,7 @@ export async function approveRecord(
     return move(transaction, actor, approved, "locked", outbox)
   })
 
-  await sendNotificationEmails(database, outbox, transport)
+  await recordHooks().sendEmails?.(database, outbox, transport)
 
   return locked
 }
@@ -2939,7 +2789,7 @@ export async function sendBackRecord(
     return returned!
   })
 
-  await sendNotificationEmails(database, outbox, transport)
+  await recordHooks().sendEmails?.(database, outbox, transport)
 
   return moved
 }

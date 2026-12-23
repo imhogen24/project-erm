@@ -12,7 +12,8 @@ import {
 } from "@/server/drafting/model-decomposition"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -276,14 +277,22 @@ describe("D6.5.2 master model decomposition", () => {
 
     rows[2] = { ...rows[2], material: "" }
 
-    const record = await saveDraft(database, le, {
-      projectId,
-      toolId: "D6.5.2",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "D6.5.2",
+        cycle: 1,
+        values,
+      },
     })
 
-    const errors = await refusal(submitRecord(database, le, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: le },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -302,14 +311,22 @@ describe("D6.5.2 master model decomposition", () => {
 
     rows[2] = { ...rows[2], partNumber: " imho-frm-001 " }
 
-    const record = await saveDraft(database, le, {
-      projectId,
-      toolId: "D6.5.2",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "D6.5.2",
+        cycle: 1,
+        values,
+      },
     })
 
-    const errors = await refusal(submitRecord(database, le, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: le },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -326,14 +343,20 @@ describe("D6.5.2 master model decomposition", () => {
   })
 
   it("locks on the LE's submit", async () => {
-    const record = await saveDraft(database, le, {
-      projectId,
-      toolId: "D6.5.2",
-      cycle: 1,
-      values: filled(),
+    const record = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "D6.5.2",
+        cycle: 1,
+        values: filled(),
+      },
     })
 
-    const submitted = await submitRecord(database, le, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
   })

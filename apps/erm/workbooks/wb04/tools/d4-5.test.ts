@@ -10,11 +10,9 @@ import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { briefingTopics } from "@/lib/kickoff-deck"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { kickoffDeckValues } from "@/server/team/kickoff-deck"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -159,14 +157,17 @@ async function addFile(name: string) {
 
 // The PM's D4.5, ready to submit once signed.
 async function draft() {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D4.5",
-    cycle: 1,
-    values: {
-      deck: await addFile("Kick-off Deck.pdf"),
-      slideChecklist: allIncluded,
-      deckReady: "Yes",
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D4.5",
+      cycle: 1,
+      values: {
+        deck: await addFile("Kick-off Deck.pdf"),
+        slideChecklist: allIncluded,
+        deckReady: "Yes",
+      },
     },
   })
 }
@@ -263,40 +264,66 @@ describe("D4.5 internal kick-off deck", () => {
     const unsigned = await draft()
 
     expect(
-      await refusal(submitRecord(database, pm, unsigned.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm, transport },
+          input: { recordId: unsigned.id },
+        })
+      )
     ).toContain("Sign as the Project Manager before submitting")
 
-    const signed = await signField(database, pm, unsigned.id, "pmSignature")
+    const signed = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: unsigned.id, fieldKey: "pmSignature" },
+    })
 
     // Without the deck.
-    const noDeck = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D4.5",
-      cycle: 1,
-      values: { slideChecklist: allIncluded, deckReady: "Yes" },
-      expectedUpdatedAt: signed.updatedAt,
+    const noDeck = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D4.5",
+        cycle: 1,
+        values: { slideChecklist: allIncluded, deckReady: "Yes" },
+        expectedUpdatedAt: signed.updatedAt,
+      },
     })
 
     expect(
-      await refusal(submitRecord(database, pm, noDeck.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm, transport },
+          input: { recordId: noDeck.id },
+        })
+      )
     ).toEqual(["Required"])
 
     // With the deck, a topic answered No and 3.0 answered No.
-    const no = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D4.5",
-      cycle: 1,
-      values: {
-        deck: await addFile("Kick-off Deck.pdf"),
-        slideChecklist: allIncluded.map((row, index) =>
-          index === 3 ? { ...row, included: "No" } : row
-        ),
-        deckReady: "No",
+    const no = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D4.5",
+        cycle: 1,
+        values: {
+          deck: await addFile("Kick-off Deck.pdf"),
+          slideChecklist: allIncluded.map((row, index) =>
+            index === 3 ? { ...row, included: "No" } : row
+          ),
+          deckReady: "No",
+        },
+        expectedUpdatedAt: noDeck.updatedAt,
       },
-      expectedUpdatedAt: noDeck.updatedAt,
     })
 
-    expect(await refusal(submitRecord(database, pm, no.id, transport))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm, transport },
+          input: { recordId: no.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         "Answer Yes for every topic once it is in the deck",
         "Answer Yes once the deck is complete and ready for the Internal Kick-off Meeting",
@@ -309,9 +336,15 @@ describe("D4.5 internal kick-off deck", () => {
 
     const record = await draft()
 
-    const signed = await signField(database, pm, record.id, "pmSignature")
+    const signed = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    const submitted = await submitRecord(database, pm, record.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
     expect(

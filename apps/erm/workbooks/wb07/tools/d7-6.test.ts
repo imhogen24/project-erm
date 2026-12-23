@@ -17,13 +17,11 @@ import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { incomingInspectionValues } from "@/server/procurement/incoming-inspection"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -156,18 +154,28 @@ async function deliveries(): Promise<ToolRecord[]> {
     [projectId]
   )
 
-  return Promise.all(rows.map((row) => getRecord(database, io, row.id)))
+  return Promise.all(
+    rows.map((row) =>
+      getRecord({ ctx: { database, actor: io }, input: { recordId: row.id } })
+    )
+  )
 }
 
 async function save(actor: string, record: ToolRecord, values: JsonObject) {
-  const current = await getRecord(database, actor, record.id)
+  const current = await getRecord({
+    ctx: { database, actor },
+    input: { recordId: record.id },
+  })
 
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D7.6",
-    cycle: current.cycle,
-    values,
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D7.6",
+      cycle: current.cycle,
+      values,
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -270,7 +278,10 @@ describe("what an order still owes", () => {
 
 describe("D7.6 incoming inspection report", () => {
   it("starts with the order's lines when the order is sent, and is never raised by hand", async () => {
-    await signField(database, po, order, "dispatchSignature")
+    await signField({
+      ctx: { database, actor: po },
+      input: { recordId: order, fieldKey: "dispatchSignature" },
+    })
 
     const [started] = await deliveries()
 
@@ -310,13 +321,19 @@ describe("D7.6 incoming inspection report", () => {
   })
 
   it("goes to QA, who passes one item and rejects the other, and starts a follow-up for what is still owed", async () => {
-    await signField(database, po, order, "dispatchSignature")
+    await signField({
+      ctx: { database, actor: po },
+      input: { recordId: order, fieldKey: "dispatchSignature" },
+    })
 
     const [delivery] = await deliveries()
 
     // QA cannot sign before the IO submits.
     await expect(
-      signField(database, qa, delivery!.id, "qaSignature")
+      signField({
+        ctx: { database, actor: qa },
+        input: { recordId: delivery!.id, fieldKey: "qaSignature" },
+      })
     ).rejects.toThrow()
 
     await save(io, delivery!, {
@@ -328,9 +345,14 @@ describe("D7.6 incoming inspection report", () => {
     })
 
     expect(
-      (await refusal(submitRecord(database, io, delivery!.id))).map(
-        (error) => error.field
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: io },
+            input: { recordId: delivery!.id },
+          })
+        )
+      ).map((error) => error.field)
     ).toContain("items")
 
     await save(io, delivery!, {
@@ -341,7 +363,10 @@ describe("D7.6 incoming inspection report", () => {
       ],
     })
 
-    const submitted = await submitRecord(database, io, delivery!.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: io },
+      input: { recordId: delivery!.id },
+    })
 
     expect(submitted.payload).toMatchObject({
       dateReceived: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
@@ -372,7 +397,12 @@ describe("D7.6 incoming inspection report", () => {
     })
 
     const fields = (
-      await refusal(signField(database, qa, submitted.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: submitted.id, fieldKey: "qaSignature" },
+        })
+      )
     ).map((error) => error.field)
 
     expect(fields).toEqual(
@@ -400,7 +430,10 @@ describe("D7.6 incoming inspection report", () => {
       handover: "Yes",
     })
 
-    const locked = await signField(database, qa, submitted.id, "qaSignature")
+    const locked = await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: submitted.id, fieldKey: "qaSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect((await shown(locked)).signedDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
@@ -431,7 +464,10 @@ describe("D7.6 incoming inspection report", () => {
   })
 
   it("starts no follow-up once every line is passed in full", async () => {
-    await signField(database, po, order, "dispatchSignature")
+    await signField({
+      ctx: { database, actor: po },
+      input: { recordId: order, fieldKey: "dispatchSignature" },
+    })
 
     const [delivery] = await deliveries()
 
@@ -443,7 +479,10 @@ describe("D7.6 incoming inspection report", () => {
       ],
     })
 
-    const submitted = await submitRecord(database, io, delivery!.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: io },
+      input: { recordId: delivery!.id },
+    })
 
     await save(qa, submitted, {
       inspection: ["2.1", "2.2"].map((sn) => ({
@@ -456,13 +495,19 @@ describe("D7.6 incoming inspection report", () => {
       handover: "Yes",
     })
 
-    await signField(database, qa, submitted.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: submitted.id, fieldKey: "qaSignature" },
+    })
 
     expect(await deliveries()).toHaveLength(1)
   })
 
   it("is read by the PM, LE, PO and CR, and hidden from everyone else", async () => {
-    await signField(database, po, order, "dispatchSignature")
+    await signField({
+      ctx: { database, actor: po },
+      input: { recordId: order, fieldKey: "dispatchSignature" },
+    })
 
     for (const role of ["PM", "LE", "PO", "CR"] as const) {
       const reader = await addPerson(`Reader ${role}`, [role])

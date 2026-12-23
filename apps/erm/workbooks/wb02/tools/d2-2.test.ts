@@ -18,13 +18,11 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -370,23 +368,33 @@ describe("submitting", () => {
   async function drafted(values: JsonObject = draft) {
     await addRecord("D2.1", "locked", {})
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.2",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.2",
+        cycle: 1,
+        values,
+      },
     })
 
-    return (await signField(database, ca, record.id, "caSignature")).id
+    return (
+      await signField({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id, fieldKey: "caSignature" },
+      })
+    ).id
   }
 
   it("is refused while either routing answer is No", async () => {
     const id = await drafted({ ...draft, readyForPmReview: "No" })
 
-    await expect(submitRecord(database, ca, id)).rejects.toThrow(
-      ValidationError
-    )
-    await expect(submitRecord(database, ca, id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({ ctx: { database, actor: ca }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
+    await expect(
+      submitRecord({ ctx: { database, actor: ca }, input: { recordId: id } })
+    ).rejects.toMatchObject({
       errors: [
         {
           field: "readyForPmReview",
@@ -394,12 +402,24 @@ describe("submitting", () => {
         },
       ],
     })
-    expect((await getRecord(database, ca, id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("locks it with both Yes, filling in who drafted it and the dates", async () => {
     const id = await drafted()
-    const locked = await submitRecord(database, ca, id)
+
+    const locked = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: id },
+    })
+
     const today = new Date().toISOString().slice(0, 10)
 
     expect(locked).toMatchObject({
@@ -439,7 +459,10 @@ describe("who sees it", () => {
     const id = await addRecord("D2.2", "draft", draft)
 
     await expect(
-      updateRecord(database, pm, id, { ...draft, readyForPmReview: "No" })
+      updateRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: id, payload: { ...draft, readyForPmReview: "No" } },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

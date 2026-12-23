@@ -98,11 +98,10 @@ export default async function Page({
     projectId
   )
 
-  const controls = await changeControlsFor(
-    getDatabase(),
-    session.user.id,
-    projectId
-  )
+  const controls = await changeControlsFor({
+    ctx: { database: getDatabase(), actor: session.user.id },
+    input: { projectId },
+  })
 
   // D1.4's tile says whether the client got the email. Only read when the
   // person sees that tile.

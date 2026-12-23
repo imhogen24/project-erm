@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { createRecord } from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
@@ -72,10 +72,13 @@ async function addPerson(name: string, held: readonly Role[], on = projectId) {
 }
 
 async function addRecord(payload: JsonObject, on = projectId, by = actor) {
-  const record = await createRecord(database, by, {
-    projectId: on,
-    toolId: "D1.1",
-    payload,
+  const record = await createRecord({
+    ctx: { database, actor: by },
+    input: {
+      projectId: on,
+      toolId: "D1.1",
+      payload,
+    },
   })
 
   return record.id

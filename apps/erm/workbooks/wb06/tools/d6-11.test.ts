@@ -11,11 +11,9 @@ import { DONE, PENDING, closingTasks } from "@/lib/phase-closure"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { phaseClosureValues } from "@/server/review/phase-closure"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -133,14 +131,20 @@ const complete: JsonObject = {
 }
 
 async function signed(values: JsonObject) {
-  const record = await saveDraft(database, pm, {
-    projectId,
-    toolId: "D6.11",
-    cycle: 1,
-    values,
+  const record = await saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D6.11",
+      cycle: 1,
+      values,
+    },
   })
 
-  await signField(database, pm, record.id, "pmSignature")
+  await signField({
+    ctx: { database, actor: pm },
+    input: { recordId: record.id, fieldKey: "pmSignature" },
+  })
 
   return record
 }
@@ -249,7 +253,14 @@ describe("D6.11 project phase closure notice", () => {
       phaseClosed: "No",
     })
 
-    expect(await refusal(submitRecord(database, pm, pending.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: pending.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           field: "tasks",
@@ -265,25 +276,36 @@ describe("D6.11 project phase closure notice", () => {
     await round(1)
     await decided(1, ACCEPT)
 
-    const unsigned = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D6.11",
-      cycle: 1,
-      values: complete,
+    const unsigned = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D6.11",
+        cycle: 1,
+        values: complete,
+      },
     })
-
-    expect(await refusal(submitRecord(database, pm, unsigned.id))).toEqual([
-      expect.objectContaining({ field: "pmSignature" }),
-    ])
 
     expect(
       await refusal(
-        saveDraft(database, pm, {
-          projectId,
-          toolId: "D6.11",
-          cycle: 1,
-          values: { ...complete, tasks: allDone.slice(1) },
-          expectedUpdatedAt: unsigned.updatedAt,
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "pmSignature" })])
+
+    expect(
+      await refusal(
+        saveDraft({
+          ctx: { database, actor: pm },
+          input: {
+            projectId,
+            toolId: "D6.11",
+            cycle: 1,
+            values: { ...complete, tasks: allDone.slice(1) },
+            expectedUpdatedAt: unsigned.updatedAt,
+          },
         })
       )
     ).toEqual([
@@ -298,7 +320,10 @@ describe("D6.11 project phase closure notice", () => {
     await round(1)
     await decided(1, ACCEPT)
 
-    const locked = await submitRecord(database, pm, (await signed(complete)).id)
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: (await signed(complete)).id },
+    })
 
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE person_id = $1",
@@ -320,7 +345,11 @@ describe("D6.11 project phase closure notice", () => {
 
     const engineer = await addPerson("Kojo Lead", ["LE"])
     const record = await signed(complete)
-    const locked = await submitRecord(database, pm, record.id)
+
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

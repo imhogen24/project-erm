@@ -8,7 +8,8 @@ import { fileIdOf } from "../fields/file-reference"
 import { listItems } from "../fields/list-cell"
 import { drawingOfSignature } from "../fields/on-site-signature"
 import { PermissionDeniedError } from "../permissions/permissions"
-import { RecordNotFoundError, getRecord } from "../records/records"
+import { getRecord } from "../records/get-record"
+import { RecordNotFoundError } from "../records/record-errors"
 import { tools } from "../tools/registry"
 
 import { storages, storeOf, type Storages } from "./storage"
@@ -197,7 +198,7 @@ async function recordHolding(
   let record
 
   try {
-    record = await getRecord(database, actor, recordId)
+    record = await getRecord({ ctx: { database, actor }, input: { recordId } })
   } catch (error) {
     if (
       error instanceof RecordNotFoundError ||

@@ -12,13 +12,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 import { withPeopleOptions } from "@imhogen/engine/records/people-options"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   resourceRequestStart,
@@ -180,17 +178,20 @@ async function openD42(on = projectId) {
 async function draft(values: JsonObject = {}) {
   const start = await resourceRequestStart(database, projectId)
 
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "D4.2",
-    cycle: 1,
-    values: {
-      resourceRequests: z(start.resourceRequests).map((row, index) => ({
-        ...row,
-        preferredEngineer: index === 0 ? "Fiifi Acquah" : ANY_AVAILABLE,
-        dates: "04/01 to 22/01",
-      })),
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "D4.2",
+      cycle: 1,
+      values: {
+        resourceRequests: z(start.resourceRequests).map((row, index) => ({
+          ...row,
+          preferredEngineer: index === 0 ? "Fiifi Acquah" : ANY_AVAILABLE,
+          dates: "04/01 to 22/01",
+        })),
+        ...values,
+      },
     },
   })
 }
@@ -204,14 +205,20 @@ function z(value: JsonObject[string] | undefined): JsonObject[] {
 
 // The HE's answers saved on the submitted record.
 async function review(values: JsonObject) {
-  const record = await getRecord(database, he, (await current()).id)
+  const record = await getRecord({
+    ctx: { database, actor: he },
+    input: { recordId: (await current()).id },
+  })
 
-  return saveDraft(database, he, {
-    projectId,
-    toolId: "D4.2",
-    cycle: 1,
-    values: { ...record.payload, ...values },
-    expectedUpdatedAt: record.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: he },
+    input: {
+      projectId,
+      toolId: "D4.2",
+      cycle: 1,
+      values: { ...record.payload, ...values },
+      expectedUpdatedAt: record.updatedAt,
+    },
   })
 }
 
@@ -368,7 +375,10 @@ describe("D4.2 resource request form", () => {
     expect(record.payload).not.toHaveProperty("rolesApproved")
     expect(record.payload.conflictCheck).toBeUndefined()
 
-    const submitted = await submitRecord(database, le, record.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
 
@@ -381,12 +391,18 @@ describe("D4.2 resource request form", () => {
 
   it("takes only the HE's answers while submitted, and signs once they are given", async () => {
     await unblocked()
-    await submitRecord(database, le, (await draft()).id, transport)
+    await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
     // Signing before answering is refused, on the fields left.
     expect(
       await refusal(
-        signField(database, he, (await current()).id, "heSignature")
+        signField({
+          ctx: { database, actor: he },
+          input: { recordId: (await current()).id, fieldKey: "heSignature" },
+        })
       )
     ).toContain("Required")
 
@@ -400,14 +416,24 @@ describe("D4.2 resource request form", () => {
     })
 
     expect(answered.payload.resourceRequests).toEqual(
-      (await getRecord(database, le, answered.id)).payload.resourceRequests
+      (
+        await getRecord({
+          ctx: { database, actor: le },
+          input: { recordId: answered.id },
+        })
+      ).payload.resourceRequests
     )
     expect(z(answered.payload.resourceRequests)[0]?.role).toBe(
       "Mid-Level CAD Engineer"
     )
 
     expect(
-      await refusal(signField(database, he, answered.id, "heSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: he },
+          input: { recordId: answered.id, fieldKey: "heSignature" },
+        })
+      )
     ).toEqual(
       expect.arrayContaining([
         "Name an alternative engineer for a No",
@@ -423,13 +449,10 @@ describe("D4.2 resource request form", () => {
       rolesApproved: "Yes",
     })
 
-    const signed = await signField(
-      database,
-      he,
-      (await current()).id,
-      "heSignature",
-      transport
-    )
+    const signed = await signField({
+      ctx: { database, actor: he, transport },
+      input: { recordId: (await current()).id, fieldKey: "heSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -440,46 +463,61 @@ describe("D4.2 resource request form", () => {
 
   it("does not let the LE answer for the HE, nor sign", async () => {
     await unblocked()
-    await submitRecord(database, le, (await draft()).id, transport)
+    await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
 
-    const record = await getRecord(database, le, (await current()).id)
+    const record = await getRecord({
+      ctx: { database, actor: le },
+      input: { recordId: (await current()).id },
+    })
 
     await expect(
-      saveDraft(database, le, {
-        projectId,
-        toolId: "D4.2",
-        cycle: 1,
-        values: { ...record.payload, rolesApproved: "Yes" },
-        expectedUpdatedAt: record.updatedAt,
+      saveDraft({
+        ctx: { database, actor: le },
+        input: {
+          projectId,
+          toolId: "D4.2",
+          cycle: 1,
+          values: { ...record.payload, rolesApproved: "Yes" },
+          expectedUpdatedAt: record.updatedAt,
+        },
       })
     ).rejects.toThrow()
 
     await expect(
-      signField(database, le, (await current()).id, "heSignature")
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: (await current()).id, fieldKey: "heSignature" },
+      })
     ).rejects.toThrow()
   })
 
   it("keeps the HE's answers when sent back, out of the LE's reach", async () => {
     await unblocked()
-    await submitRecord(database, le, (await draft()).id, transport)
+    await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft()).id },
+    })
     await review({ rolesApproved: "Yes" })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      (await current()).id,
-      "Name the dates",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: (await current()).id, reason: "Name the dates" },
+    })
 
     expect(back.state).toBe("draft")
 
-    const saved = await saveDraft(database, le, {
-      projectId,
-      toolId: "D4.2",
-      cycle: 1,
-      values: { ...back.payload, rolesApproved: "No" },
-      expectedUpdatedAt: back.updatedAt,
+    const saved = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "D4.2",
+        cycle: 1,
+        values: { ...back.payload, rolesApproved: "No" },
+        expectedUpdatedAt: back.updatedAt,
+      },
     })
 
     expect(saved.payload.rolesApproved).toBe("Yes")

@@ -19,16 +19,14 @@ import { reconciledValues } from "@/server/payments/reconciled-payment"
 import { isCyclePaid } from "@/server/payments/reconciled-submit"
 import { sendInvoiceReminders } from "@/server/payments/transmitted-invoice"
 import { can } from "@imhogen/engine/permissions"
-import {
-  InvalidTransitionError,
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { InvalidTransitionError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -153,22 +151,37 @@ async function check(values: JsonObject) {
   const open = rows[0]
 
   const record = open
-    ? await updateRecord(database, fo, open.id, {
-        ...values,
-        ...(open.payload.earlierChecks !== undefined && {
-          earlierChecks: open.payload.earlierChecks,
-        }),
+    ? await updateRecord({
+        ctx: { database, actor: fo },
+        input: {
+          recordId: open.id,
+          payload: {
+            ...values,
+            ...(open.payload.earlierChecks !== undefined && {
+              earlierChecks: open.payload.earlierChecks,
+            }),
+          },
+        },
       })
-    : await saveDraft(database, fo, {
-        projectId,
-        toolId: "D3.7",
-        cycle: 1,
-        values,
+    : await saveDraft({
+        ctx: { database, actor: fo },
+        input: {
+          projectId,
+          toolId: "D3.7",
+          cycle: 1,
+          values,
+        },
       })
 
-  await signField(database, fo, record.id, "foSignature")
+  await signField({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id, fieldKey: "foSignature" },
+  })
 
-  return submitRecord(database, fo, record.id)
+  return submitRecord({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id },
+  })
 }
 
 const deposit = (amount: number, day = "2026-11-18") => ({
@@ -182,14 +195,20 @@ const deposit = (amount: number, day = "2026-11-18") => ({
 
 // The FO's D3.8 for 2.2, saved with `values` and signed.
 async function reconcile(values: JsonObject) {
-  const record = await saveDraft(database, fo, {
-    projectId,
-    toolId: "D3.8",
-    cycle: 1,
-    values,
+  const record = await saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D3.8",
+      cycle: 1,
+      values,
+    },
   })
 
-  await signField(database, fo, record.id, "foSignature")
+  await signField({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id, fieldKey: "foSignature" },
+  })
 
   return record
 }
@@ -297,19 +316,35 @@ describe("submitting", () => {
       readyForReceipt: NO,
     })
 
-    expect(await refusal(submitRecord(database, fo, disagree.id))).toEqual([
-      "fundsAccounted",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: disagree.id },
+        })
+      )
+    ).toEqual(["fundsAccounted"])
 
     // Editing the answers clears the signature.
-    const unsigned = await updateRecord(database, fo, disagree.id, {
-      fundsAccounted: YES,
-      readyForReceipt: YES,
+    const unsigned = await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: disagree.id,
+        payload: {
+          fundsAccounted: YES,
+          readyForReceipt: YES,
+        },
+      },
     })
 
-    expect(await refusal(submitRecord(database, fo, unsigned.id))).toEqual([
-      "foSignature",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual(["foSignature"])
   })
 })
 
@@ -323,9 +358,15 @@ describe("a bank-fee gap the PM approves", () => {
       readyForReceipt: YES,
     })
 
-    await submitRecord(database, fo, record.id)
+    await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
-    const submitted = await getRecord(database, pm, record.id)
+    const submitted = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.payload).toMatchObject({
       actualCleared: TOTAL - 15,
@@ -343,9 +384,15 @@ describe("a bank-fee gap the PM approves", () => {
 
     expect(await isCyclePaid(database, projectId, 1)).toBe(false)
 
-    await approveRecord(database, pm, record.id)
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
-    const locked = await getRecord(database, pm, record.id)
+    const locked = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.accounting).toMatchObject([
@@ -370,15 +417,31 @@ describe("a shortfall", () => {
 
     const record = await reconcile({ fundsAccounted: NO, readyForReceipt: NO })
 
-    await submitRecord(database, fo, record.id)
+    await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
-    await expect(approveRecord(database, pm, record.id)).rejects.toThrow(
-      InvalidTransitionError
-    )
+    await expect(
+      approveRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
 
-    await sendBackRecord(database, pm, record.id, "Half the money is in")
+    await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, reason: "Half the money is in" },
+    })
 
-    expect((await getRecord(database, pm, record.id)).state).toBe("locked")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
     expect(await isCyclePaid(database, projectId, 1)).toBe(false)
 
     const [log] = (
@@ -395,7 +458,10 @@ describe("a shortfall", () => {
 
     await check(deposit(TOTAL / 2, "2026-11-24"))
 
-    const again = await getRecord(database, fo, record.id)
+    const again = await getRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(again.state).toBe("draft")
 
@@ -422,10 +488,23 @@ describe("a shortfall", () => {
       readyForReceipt: YES,
     })
 
-    await submitRecord(database, fo, record.id)
-    await sendBackRecord(database, pm, record.id, "Check the reference")
+    await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
+    await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, reason: "Check the reference" },
+    })
 
-    expect((await getRecord(database, fo, record.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 })
 

@@ -12,13 +12,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   defineTool,
@@ -244,16 +242,22 @@ function ready() {
 }
 
 async function draft(values: JsonObject = ready()) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P3a.1",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P3a.1",
+      cycle: 1,
+      values,
+    },
   })
 }
 
 async function submitted() {
-  return submitRecord(database, le, (await draft()).id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: (await draft()).id },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -397,19 +401,19 @@ describe("P3a.1 transformation process diagram", () => {
 
   it("refuses a missing process statement, input, output or operator", async () => {
     const said = await refusal(
-      submitRecord(
-        database,
-        le,
-        (
-          await draft({
-            operators: [{}, {}, {}, {}],
-            transformationProcess: "",
-            inputOperands: [{}],
-            outputOperands: [{ operand: "Sliced Meat" }],
-          })
-        ).id,
-        transport
-      )
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: {
+          recordId: (
+            await draft({
+              operators: [{}, {}, {}, {}],
+              transformationProcess: "",
+              inputOperands: [{}],
+              outputOperands: [{ operand: "Sliced Meat" }],
+            })
+          ).id,
+        },
+      })
     )
 
     expect(
@@ -443,19 +447,28 @@ describe("P3a.1 transformation process diagram", () => {
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const shown = await getRecord(database, he, record.id)
+    const shown = await getRecord({
+      ctx: { database, actor: he },
+      input: { recordId: record.id },
+    })
 
-    const reviewed = await saveDraft(database, he, {
-      projectId,
-      toolId: "P3a.1",
-      cycle: 1,
-      values: { ...ready(), reviewComments: "Add water as an input" },
-      expectedUpdatedAt: shown.updatedAt,
+    const reviewed = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P3a.1",
+        cycle: 1,
+        values: { ...ready(), reviewComments: "Add water as an input" },
+        expectedUpdatedAt: shown.updatedAt,
+      },
     })
 
     expect(reviewed.payload.reviewComments).toBe("Add water as an input")
 
-    const locked = await approveRecord(database, he, record.id, transport)
+    const locked = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.reviewComments).toBe("Add water as an input")
@@ -470,13 +483,13 @@ describe("P3a.1 transformation process diagram", () => {
   it("lets the HE send it back instead", async () => {
     const record = await submitted()
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Name the operators of the information system",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: {
+        recordId: record.id,
+        reason: "Name the operators of the information system",
+      },
+    })
 
     expect(back.state).toBe("draft")
   })

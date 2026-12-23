@@ -43,14 +43,16 @@ import { holderOf } from "@imhogen/engine/records/project-reads"
 import { notify } from "@imhogen/engine/notifications/notifications"
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
+import { askNextSignature } from "@imhogen/engine/records/ask-signatures"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  askNextSignature,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 
 export { EmailRefusedError, SendNotReadyError }
 
@@ -348,7 +350,7 @@ export async function sendSignatureRequest(
   const prepared = await database.transaction(async (transaction) => {
     await assertProjectActive(transaction, projectId)
 
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
 
     if (current.state !== "draft") {
       throw new InvalidTransitionError(
@@ -371,17 +373,18 @@ export async function sendSignatureRequest(
 
     // A Send cut short keeps the time it started.
     if (!values.dateDispatched) {
-      await setSystemValues(
-        transaction,
-        actor,
-        recordId,
-        {
-          dateDispatched: started.toISOString().slice(0, 10),
-          dispatchedAt: started.toISOString(),
+      await unsafeSetSystemValues({
+        ctx: { transaction, actor },
+        input: {
+          recordId,
+          systemValues: {
+            dateDispatched: started.toISOString().slice(0, 10),
+            dispatchedAt: started.toISOString(),
+          },
+          reason: "Sending the final contract for signature",
+          state: "draft",
         },
-        "Sending the final contract for signature",
-        "draft"
-      )
+      })
     }
 
     return {
@@ -438,14 +441,19 @@ export async function sendSignatureRequest(
     // which records itself.
     if (sent.status === "failed") {
       await database.transaction((transaction) =>
-        setSystemValues(
-          transaction,
-          actor,
-          recordId,
-          { dateDispatched: null, dispatchedAt: null, dispatchConfirmed: null },
-          "The email service refused the final contract",
-          "draft"
-        )
+        unsafeSetSystemValues({
+          ctx: { transaction, actor },
+          input: {
+            recordId,
+            systemValues: {
+              dateDispatched: null,
+              dispatchedAt: null,
+              dispatchConfirmed: null,
+            },
+            reason: "The email service refused the final contract",
+            state: "draft",
+          },
+        })
       )
     }
 
@@ -459,25 +467,26 @@ export async function sendSignatureRequest(
   const confirmedAt = (options.now ?? new Date()).toISOString()
 
   return database.transaction(async (transaction) => {
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
 
     // Another press confirmed it already.
     if (savedOf(current.payload).dispatchConfirmed) {
       return current
     }
 
-    const confirmed = await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        dateDispatched: confirmedAt.slice(0, 10),
-        dispatchConfirmed: confirmedAt,
-        ...(prepared.digital && { signatureLink: path }),
+    const confirmed = await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          dateDispatched: confirmedAt.slice(0, 10),
+          dispatchConfirmed: confirmedAt,
+          ...(prepared.digital && { signatureLink: path }),
+        },
+        reason: "Final contract sent for signature",
+        state: "draft",
       },
-      "Final contract sent for signature",
-      "draft"
-    )
+    })
 
     // The client is asked in the app too; their email is the one just sent.
     if (prepared.digital) {
@@ -620,7 +629,7 @@ export async function sendSignatureReminders(
 // Whether the record still waits for a signature, read while holding it, so
 // a signature given meanwhile is seen.
 async function stillWaiting(transaction: Transaction, recordId: string) {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
   const values = savedOf(current.payload)
 
   return (

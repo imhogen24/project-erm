@@ -15,7 +15,8 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { clientEmailOf } from "@/server/records/client-email"
 import { cyclesOf } from "@imhogen/engine/records/cycles"
-import { recordClientOpened, saveDraft } from "@imhogen/engine/records/records"
+import { recordClientOpened } from "@imhogen/engine/records/record-opened"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   deliveryTransmittalStart,
@@ -156,12 +157,15 @@ async function filled(qa = ["Yes", "Yes", "Yes"]): Promise<JsonObject> {
 }
 
 async function draftWith(values: JsonObject, expectedUpdatedAt?: Date) {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D6.1",
-    cycle: 1,
-    values,
-    expectedUpdatedAt,
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D6.1",
+      cycle: 1,
+      values,
+      expectedUpdatedAt,
+    },
   })
 }
 
@@ -339,26 +343,32 @@ describe("D6.1 client delivery transmittal", () => {
     const client = await addPerson("Client Contact", ["Client"])
     const draft = await draftWith(await filled())
 
-    expect(await recordClientOpened(database, client, draft.id)).toBe(false)
+    expect(
+      await recordClientOpened({
+        ctx: { database, actor: client },
+        input: { recordId: draft.id },
+      })
+    ).toBe(false)
 
     const sent = await send(draft.id)
 
-    expect(await recordClientOpened(database, pm, sent.id)).toBe(false)
     expect(
-      await recordClientOpened(
-        database,
-        client,
-        sent.id,
-        new Date("2027-04-19T08:00:00Z")
-      )
+      await recordClientOpened({
+        ctx: { database, actor: pm },
+        input: { recordId: sent.id },
+      })
+    ).toBe(false)
+    expect(
+      await recordClientOpened({
+        ctx: { database, actor: client },
+        input: { recordId: sent.id, now: new Date("2027-04-19T08:00:00Z") },
+      })
     ).toBe(true)
     expect(
-      await recordClientOpened(
-        database,
-        client,
-        sent.id,
-        new Date("2027-04-20T08:00:00Z")
-      )
+      await recordClientOpened({
+        ctx: { database, actor: client },
+        input: { recordId: sent.id, now: new Date("2027-04-20T08:00:00Z") },
+      })
     ).toBe(false)
 
     const { rows } = await database.pool.query<{ payload: JsonObject }>(

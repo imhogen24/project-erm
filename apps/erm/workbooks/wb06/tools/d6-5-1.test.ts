@@ -12,7 +12,8 @@ import { stalePicks } from "@imhogen/engine/fields/people-columns"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { withPeopleOptions } from "@imhogen/engine/records/people-options"
-import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -297,14 +298,22 @@ describe("D6.5.1 EDDMS project hub", () => {
     delete values.projectCode
     delete values.notesDeadline
 
-    const record = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D6.5.1",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D6.5.1",
+        cycle: 1,
+        values,
+      },
     })
 
-    const errors = await refusal(submitRecord(database, pm, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual(
       expect.arrayContaining([
@@ -321,14 +330,22 @@ describe("D6.5.1 EDDMS project hub", () => {
     const values = filled()
     values.keyD = [{ variant: "HB", subsystem: "100", element: "", name: "X" }]
 
-    const record = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D6.5.1",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D6.5.1",
+        cycle: 1,
+        values,
+      },
     })
 
-    const errors = await refusal(submitRecord(database, pm, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual(
       expect.arrayContaining([
@@ -350,14 +367,20 @@ describe("D6.5.1 EDDMS project hub", () => {
   })
 
   it("locks on the PM's submit", async () => {
-    const record = await saveDraft(database, pm, {
-      projectId,
-      toolId: "D6.5.1",
-      cycle: 1,
-      values: filled(),
+    const record = await saveDraft({
+      ctx: { database, actor: pm },
+      input: {
+        projectId,
+        toolId: "D6.5.1",
+        cycle: 1,
+        values: filled(),
+      },
     })
 
-    const submitted = await submitRecord(database, pm, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
   })

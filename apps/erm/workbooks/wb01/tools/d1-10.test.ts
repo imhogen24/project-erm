@@ -6,11 +6,9 @@ import { commercialCriteria, technicalCriteria } from "@/lib/capability"
 import { capabilityValues } from "@/server/capability/capability"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -121,10 +119,23 @@ describe("submitting and approving D1.10", () => {
   it("the LE signs and submits, and the PM's approval locks it", async () => {
     const id = await addRecord(complete)
 
-    await signField(database, le, id, "assessorSignature")
-    await submitRecord(database, le, id)
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: id, fieldKey: "assessorSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
-    expect((await approveRecord(database, pm, id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("locked")
   })
 
   it("needs every fixed criterion answered and the conclusion", async () => {
@@ -134,16 +145,19 @@ describe("submitting and approving D1.10", () => {
       })),
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the Lead Engineer signs", async () => {
     const id = await addRecord(complete)
 
     await expect(
-      signField(database, pm, id, "assessorSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: id, fieldKey: "assessorSignature" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 })

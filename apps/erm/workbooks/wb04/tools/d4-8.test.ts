@@ -10,13 +10,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 
-import {
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   lockedBaselineStart,
@@ -180,12 +178,15 @@ function ready(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values = ready(), before?: ToolRecord) {
-  return saveDraft(database, he, {
-    projectId,
-    toolId: "D4.8",
-    cycle: 1,
-    values,
-    ...(before && { expectedUpdatedAt: before.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: he },
+    input: {
+      projectId,
+      toolId: "D4.8",
+      cycle: 1,
+      values,
+      ...(before && { expectedUpdatedAt: before.updatedAt }),
+    },
   })
 }
 
@@ -308,7 +309,12 @@ describe("submitting and signing", () => {
     )
 
     expect(
-      await refusal(submitRecord(database, he, missing.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: missing.id },
+        })
+      )
     ).toContain("Required")
 
     const backwards = await draft(
@@ -321,25 +327,33 @@ describe("submitting and signing", () => {
     )
 
     expect(
-      await refusal(submitRecord(database, he, backwards.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: backwards.id },
+        })
+      )
     ).toContain("Must be on or after the start date")
 
     const no = await draft(ready({ matchesContract: "No" }), backwards)
 
     expect(
-      await refusal(submitRecord(database, he, no.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: no.id },
+        })
+      )
     ).toContain(
       "Answer Yes once the baseline matches the timeline promised in the Contract (D2.12)"
     )
   })
 
   it("stores each phase's working days, tells the PM, who signs and locks it", async () => {
-    const submitted = await submitRecord(
-      database,
-      he,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: (await draft()).id },
+    })
 
     expect(submitted.payload.phases).toMatchObject([
       { workingDays: 15 },
@@ -352,13 +366,10 @@ describe("submitting and signing", () => {
       transport.sent.some((each) => each.to.includes("ama.owusu@imhogen.test"))
     ).toBe(true)
 
-    const signed = await signField(
-      database,
-      pm,
-      submitted.id,
-      "pmSignature",
-      transport
-    )
+    const signed = await signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: submitted.id, fieldKey: "pmSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -374,20 +385,15 @@ describe("submitting and signing", () => {
   })
 
   it("lets the PM send it back instead", async () => {
-    const submitted = await submitRecord(
-      database,
-      he,
-      (await draft()).id,
-      transport
-    )
+    const submitted = await submitRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: (await draft()).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      pm,
-      submitted.id,
-      "Phase 3 runs too long",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: submitted.id, reason: "Phase 3 runs too long" },
+    })
 
     expect(back.state).toBe("draft")
   })

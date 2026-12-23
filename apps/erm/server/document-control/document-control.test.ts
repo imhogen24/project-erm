@@ -3,12 +3,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  saveDraft,
-  submitRecord,
-  transitionRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
@@ -43,11 +41,14 @@ async function addPerson(name: string, held: Role[] = []) {
 }
 
 function draft(actor: string) {
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D1.3",
-    cycle: 1,
-    values: { note: "Ready" },
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D1.3",
+      cycle: 1,
+      values: { note: "Ready" },
+    },
   })
 }
 
@@ -95,7 +96,10 @@ describe("getDocumentControl", () => {
     const other = await addPerson("Kojo", ["OM"])
     const record = await draft(om)
 
-    await submitRecord(database, other, record.id)
+    await submitRecord({
+      ctx: { database, actor: other },
+      input: { recordId: record.id },
+    })
 
     expect((await block(om, record.id)).preparedBy).toEqual({
       personId: other,
@@ -110,7 +114,10 @@ describe("getDocumentControl", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
     expect((await block(om, record.id)).checkedBy).toEqual({
       personId: pm,
@@ -125,8 +132,14 @@ describe("getDocumentControl", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     // A second PM joins later; the checker stays the one who approved.
     await database.pool.query(
@@ -176,8 +189,14 @@ describe("getDocumentControl", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
     await database.pool.query(
       "UPDATE tool_records SET created_at = locked_at - interval '90 seconds' WHERE id = $1",
       [record.id]
@@ -194,7 +213,10 @@ describe("getDocumentControl", () => {
     const om = await addPerson("Efua", ["OM"])
     const record = await draft(om)
 
-    await transitionRecord(database, om, record.id, "submitted")
+    await unsafeTransitionRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, to: "submitted" },
+    })
 
     const control = await block(om, record.id)
 
@@ -208,7 +230,10 @@ describe("getDocumentControl", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE person_id = $1",
       [om]

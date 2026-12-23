@@ -13,14 +13,12 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 import { latestRun } from "@imhogen/engine/records/runs"
 import { recordListOf } from "@imhogen/engine/records/many"
-import {
-  createRecord,
-  getRecord,
-  saveDraft,
-  signField,
-  startNextRun,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { unsafeStartNextRun } from "@imhogen/engine/records/start-next-run"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
@@ -86,22 +84,31 @@ const tableRows = z.array(z.record(z.string(), z.json())).catch([])
 
 // The QA locks D9.1, which opens D9.2 with Run 1.
 async function lockChecklist() {
-  const draft = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.1",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      prepDate: "2027-07-05",
-      unitLocation: "Testing Bay 2",
-      leadEngineer: "Efua Mensah",
-      checks: prepChecks.map((row) => ({ ...row, status: "Pass" })),
-      latestRevisions: "Yes",
+  const draft = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.1",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        prepDate: "2027-07-05",
+        unitLocation: "Testing Bay 2",
+        leadEngineer: "Efua Mensah",
+        checks: prepChecks.map((row) => ({ ...row, status: "Pass" })),
+        latestRevisions: "Yes",
+      },
     },
   })
 
-  await signField(database, qa, draft.id, "qaSignature")
-  await submitRecord(database, qa, draft.id)
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: draft.id, fieldKey: "qaSignature" },
+  })
+  await submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: draft.id },
+  })
 }
 
 // The five checks, each Pass unless a failing one is given.
@@ -134,27 +141,39 @@ async function runOf(cycle: number) {
     [projectId, cycle]
   )
 
-  return getRecord(database, qa, rows[0]!.id)
+  return getRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: rows[0]!.id },
+  })
 }
 
 async function answer(cycle: number, values: JsonObject) {
   const run = await runOf(cycle)
 
-  return saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.2",
-    cycle,
-    values,
-    expectedUpdatedAt: run.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.2",
+      cycle,
+      values,
+      expectedUpdatedAt: run.updatedAt,
+    },
   })
 }
 
 async function lockRun(cycle: number, values: JsonObject) {
   const saved = await answer(cycle, values)
 
-  await signField(database, qa, saved.id, "qaSignature")
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id, fieldKey: "qaSignature" },
+  })
 
-  return submitRecord(database, qa, saved.id)
+  return submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -205,7 +224,10 @@ describe("D9.2 Visual Inspection Log", () => {
     await lockChecklist()
 
     await expect(
-      createRecord(database, qa, { projectId, toolId: "D9.2" })
+      createRecord({
+        ctx: { database, actor: qa },
+        input: { projectId, toolId: "D9.2" },
+      })
     ).rejects.toThrow("D9.2 runs are started by the app")
     expect((await recordListOf(database, qa, projectId, "D9.2")).raisable).toBe(
       null
@@ -222,9 +244,19 @@ describe("D9.2 Visual Inspection Log", () => {
       ),
     })
 
-    await signField(database, qa, bare.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: bare.id, fieldKey: "qaSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, qa, bare.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: qa },
+          input: { recordId: bare.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({ field: "checks", row: 1, column: "location" }),
       expect.objectContaining({ field: "checks", row: 1, column: "action" }),
     ])
@@ -234,9 +266,19 @@ describe("D9.2 Visual Inspection Log", () => {
       ncrIssued: "N/A",
     })
 
-    await signField(database, qa, unrated.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: unrated.id, fieldKey: "qaSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, qa, unrated.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: qa },
+          input: { recordId: unrated.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "checks",
         row: 1,
@@ -254,9 +296,19 @@ describe("D9.2 Visual Inspection Log", () => {
       passedVisual: "Yes",
     })
 
-    await signField(database, qa, high.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: high.id, fieldKey: "qaSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, qa, high.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: qa },
+          input: { recordId: high.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "passedVisual",
         message: "A High severity defect failed: answer No",
@@ -265,9 +317,19 @@ describe("D9.2 Visual Inspection Log", () => {
 
     const passed = await answer(1, { ...answered(), ncrIssued: "Yes" })
 
-    await signField(database, qa, passed.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: passed.id, fieldKey: "qaSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, qa, passed.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: qa },
+          input: { recordId: passed.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "ncrIssued",
         message: "Answer N/A: every check passed",
@@ -287,7 +349,10 @@ describe("D9.2 Visual Inspection Log", () => {
     })
 
     const next = await database.transaction((transaction) =>
-      startNextRun(transaction, projectId, "D9.2")
+      unsafeStartNextRun({
+        ctx: { transaction },
+        input: { projectId, toolId: "D9.2" },
+      })
     )
 
     expect(next.record.cycle).toBe(2)
@@ -299,7 +364,10 @@ describe("D9.2 Visual Inspection Log", () => {
     expect(next.record.payload).not.toHaveProperty("qaSignature")
     await expect(
       database.transaction((transaction) =>
-        startNextRun(transaction, projectId, "D9.2")
+        unsafeStartNextRun({
+          ctx: { transaction },
+          input: { projectId, toolId: "D9.2" },
+        })
       )
     ).rejects.toThrow("Run 2 of D9.2 is still open")
 

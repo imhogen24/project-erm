@@ -17,7 +17,8 @@ import { env } from "@/env"
 import { sendEmail, type Transport } from "@/server/email/email"
 import { notify } from "@imhogen/engine/notifications/notifications"
 import { createProjectIn } from "@imhogen/engine/projects/projects"
-import { createRecordIn, lockDraftIn } from "@imhogen/engine/records/records"
+import { createRecordIn } from "@imhogen/engine/records/create-record"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
 import { systemActor } from "@imhogen/engine/system"
 
 import {
@@ -153,18 +154,24 @@ export async function pullIn(
   }
 
   // The client's answers stay in the copy, which the D1.1 screen reads.
-  const record = await createRecordIn(transaction, systemActor, {
-    projectId: project.id,
-    toolId: "D1.1",
-    payload: {
-      attachedFiles: [
-        ...attachedFiles(submission),
-        ...(await uploads(project.id)),
-      ],
+  const record = await createRecordIn({
+    ctx: { transaction, actor: systemActor },
+    input: {
+      projectId: project.id,
+      toolId: "D1.1",
+      payload: {
+        attachedFiles: [
+          ...attachedFiles(submission),
+          ...(await uploads(project.id)),
+        ],
+      },
     },
   })
 
-  await lockDraftIn(transaction, systemActor, record.id)
+  await unsafeLockDraftIn({
+    ctx: { transaction, actor: systemActor },
+    input: { recordId: record.id },
+  })
 
   const email = requestEmail.safeParse(submission.row.email)
 

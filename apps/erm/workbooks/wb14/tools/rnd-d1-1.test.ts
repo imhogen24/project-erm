@@ -10,7 +10,8 @@ import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { unmetSubmitRules } from "@imhogen/engine/records/filled-on-lock"
-import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   renderingExecutionStart,
@@ -232,19 +233,27 @@ describe("RND.D1.1 KeyShot 3D rendering execution engine", () => {
   })
 
   it("refuses a submit while a stage is not Done, naming the row and passing the blank ones by", async () => {
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "RND.D1.1",
-      cycle: 1,
-      values: tracked(
-        component("Frame Assembly"),
-        blankRow,
-        { ...component("Worktable"), studioLighting: "WIP" },
-        blankRow
-      ),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "RND.D1.1",
+        cycle: 1,
+        values: tracked(
+          component("Frame Assembly"),
+          blankRow,
+          { ...component("Worktable"), studioLighting: "WIP" },
+          blankRow
+        ),
+      },
     })
 
-    const errors = await refusal(submitRecord(database, ae, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -255,17 +264,25 @@ describe("RND.D1.1 KeyShot 3D rendering execution engine", () => {
   })
 
   it("refuses a submit while a render is still In Progress, naming the component", async () => {
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "RND.D1.1",
-      cycle: 1,
-      values: tracked(component("Frame Assembly"), {
-        ...component("Base Frame"),
-        renderStatus: "In Progress",
-      }),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "RND.D1.1",
+        cycle: 1,
+        values: tracked(component("Frame Assembly"), {
+          ...component("Base Frame"),
+          renderStatus: "In Progress",
+        }),
+      },
     })
 
-    const errors = await refusal(submitRecord(database, ae, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -292,14 +309,22 @@ describe("RND.D1.1 KeyShot 3D rendering execution engine", () => {
   })
 
   it("refuses a submit with only blank rows", async () => {
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "RND.D1.1",
-      cycle: 1,
-      values: tracked(blankRow, blankRow),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "RND.D1.1",
+        cycle: 1,
+        values: tracked(blankRow, blankRow),
+      },
     })
 
-    const errors = await refusal(submitRecord(database, ae, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({ field: "components", message: "Required" }),
@@ -307,19 +332,25 @@ describe("RND.D1.1 KeyShot 3D rendering execution engine", () => {
   })
 
   it("locks on the AE's submit, keeping only the rows written in", async () => {
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "RND.D1.1",
-      cycle: 1,
-      values: tracked(
-        component("Frame Assembly"),
-        blankRow,
-        { ...component("Base Frame"), renderStatus: "Complete" },
-        blankRow
-      ),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "RND.D1.1",
+        cycle: 1,
+        values: tracked(
+          component("Frame Assembly"),
+          blankRow,
+          { ...component("Base Frame"), renderStatus: "Complete" },
+          blankRow
+        ),
+      },
     })
 
-    const submitted = await submitRecord(database, ae, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
     expect(submitted.payload.components).toEqual([

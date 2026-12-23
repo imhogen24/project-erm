@@ -6,12 +6,10 @@ import {
   decideChange,
   requestChange,
 } from "@imhogen/engine/change-requests/change-requests"
-import {
-  approveRecord,
-  saveDraft,
-  submitRecord,
-  transitionRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -44,11 +42,14 @@ async function addPerson(name: string, held: Role[] = []) {
 }
 
 function draft(actor: string) {
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D1.3",
-    cycle: 1,
-    values: { note: "Site visit booked" },
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D1.3",
+      cycle: 1,
+      values: { note: "Site visit booked" },
+    },
   })
 }
 
@@ -75,7 +76,10 @@ describe("date checked, date approved and iteration", () => {
     const om = await addPerson("Efua", ["OM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
     expect(await block(om, record.id)).toMatchObject({
       checkedAt: null,
@@ -89,8 +93,14 @@ describe("date checked, date approved and iteration", () => {
     const reviewer = await addPerson("Esi", ["OM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await transitionRecord(database, reviewer, record.id, "draft")
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: reviewer },
+      input: { recordId: record.id, to: "draft" },
+    })
 
     const control = await block(om, record.id)
 
@@ -105,13 +115,25 @@ describe("date checked, date approved and iteration", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await transitionRecord(database, reviewer, record.id, "draft")
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: reviewer },
+      input: { recordId: record.id, to: "draft" },
+    })
 
     const rejected = (await block(om, record.id)).checkedAt!
 
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     const control = await block(om, record.id)
 
@@ -125,8 +147,14 @@ describe("date checked, date approved and iteration", () => {
     const om = await addPerson("Efua", ["OM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await transitionRecord(database, om, record.id, "draft")
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, to: "draft" },
+    })
 
     expect(await block(om, record.id)).toMatchObject({
       checkedAt: null,
@@ -139,20 +167,38 @@ describe("date checked, date approved and iteration", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect((await block(om, record.id)).iteration).toBe(1)
 
-    const request = await requestChange(database, om, record.id, "Wrong date")
+    const request = await requestChange({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, reason: "Wrong date" },
+    })
 
-    await decideChange(database, pm, request.id, { outcome: "approved" })
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
 
     // Reopened but not yet locked again: still the same version.
     expect((await block(om, record.id)).iteration).toBe(1)
 
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect((await block(om, record.id)).iteration).toBe(2)
   })
@@ -163,17 +209,41 @@ describe("date checked, date approved and iteration", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await transitionRecord(database, reviewer, record.id, "draft")
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await unsafeTransitionRecord({
+      ctx: { database, actor: reviewer },
+      input: { recordId: record.id, to: "draft" },
+    })
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     for (const reason of ["Wrong date", "Wrong site"]) {
-      const request = await requestChange(database, om, record.id, reason)
+      const request = await requestChange({
+        ctx: { database, actor: om },
+        input: { recordId: record.id, reason },
+      })
 
-      await decideChange(database, pm, request.id, { outcome: "approved" })
-      await submitRecord(database, om, record.id)
-      await approveRecord(database, pm, record.id)
+      await decideChange({
+        ctx: { database, actor: pm },
+        input: { requestId: request.id, decision: { outcome: "approved" } },
+      })
+      await submitRecord({
+        ctx: { database, actor: om },
+        input: { recordId: record.id },
+      })
+      await approveRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
     }
 
     expect((await block(om, record.id)).iteration).toBe(4)
@@ -184,14 +254,29 @@ describe("date checked, date approved and iteration", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om)
 
-    await submitRecord(database, om, record.id)
-    await approveRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
-    const request = await requestChange(database, om, record.id, "Wrong date")
+    const request = await requestChange({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, reason: "Wrong date" },
+    })
 
-    await decideChange(database, pm, request.id, {
-      outcome: "rejected",
-      reason: "The date is right",
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: {
+        requestId: request.id,
+        decision: {
+          outcome: "rejected",
+          reason: "The date is right",
+        },
+      },
     })
 
     expect((await block(om, record.id)).iteration).toBe(1)

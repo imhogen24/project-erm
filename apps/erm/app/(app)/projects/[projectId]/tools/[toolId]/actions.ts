@@ -56,6 +56,9 @@ import {
   InviteNotSentError,
   sendAlignmentInvite,
 } from "@/server/scope/scope-of-work"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { checkSignature } from "@imhogen/engine/records/check-signature"
+import { type ToolRecord } from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
@@ -63,16 +66,13 @@ import {
   SelfApprovalError,
   SendBackReasonError,
   StaleRecordError,
-  approveRecord,
-  checkSignature,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  signRow,
-  submitRecord,
-  withdrawRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { signRow } from "@imhogen/engine/records/sign-row"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { withdrawRecord } from "@imhogen/engine/records/withdraw-record"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
@@ -216,14 +216,17 @@ export async function saveDraftAction(
 
   return attempt(async (actor) =>
     done(
-      await saveDraft(getDatabase(), actor, {
-        projectId: input.projectId,
-        toolId: input.toolId,
-        cycle: input.cycle,
-        values: input.values,
-        expectedUpdatedAt: input.expectedUpdatedAt
-          ? new Date(input.expectedUpdatedAt)
-          : undefined,
+      await saveDraft({
+        ctx: { database: getDatabase(), actor },
+        input: {
+          projectId: input.projectId,
+          toolId: input.toolId,
+          cycle: input.cycle,
+          values: input.values,
+          expectedUpdatedAt: input.expectedUpdatedAt
+            ? new Date(input.expectedUpdatedAt)
+            : undefined,
+        },
       })
     )
   )
@@ -241,18 +244,26 @@ export async function submitRecordAction(
   }
 
   return attempt(async (actor) => {
-    const saved = await saveDraft(getDatabase(), actor, {
-      projectId: input.projectId,
-      toolId: input.toolId,
-      cycle: input.cycle,
-      values: input.values,
-      expectedUpdatedAt: input.expectedUpdatedAt
-        ? new Date(input.expectedUpdatedAt)
-        : undefined,
+    const saved = await saveDraft({
+      ctx: { database: getDatabase(), actor },
+      input: {
+        projectId: input.projectId,
+        toolId: input.toolId,
+        cycle: input.cycle,
+        values: input.values,
+        expectedUpdatedAt: input.expectedUpdatedAt
+          ? new Date(input.expectedUpdatedAt)
+          : undefined,
+      },
     })
 
     try {
-      return done(await submitRecord(getDatabase(), actor, saved.id))
+      return done(
+        await submitRecord({
+          ctx: { database: getDatabase(), actor },
+          input: { recordId: saved.id },
+        })
+      )
     } catch (error) {
       if (error instanceof ValidationError) {
         return {
@@ -283,14 +294,14 @@ export async function signFieldAction(values: {
 
   return attempt(async (actor) =>
     done(
-      await signField(
-        getDatabase(),
-        actor,
-        input.recordId,
-        input.fieldKey,
-        undefined,
-        input.onSite
-      )
+      await signField({
+        ctx: { database: getDatabase(), actor },
+        input: {
+          recordId: input.recordId,
+          fieldKey: input.fieldKey,
+          given: input.onSite,
+        },
+      })
     )
   )
 }
@@ -311,7 +322,10 @@ export async function checkSignatureAction(values: {
 
   return attempt(async (actor) =>
     done(
-      await checkSignature(getDatabase(), actor, input.recordId, input.fieldKey)
+      await checkSignature({
+        ctx: { database: getDatabase(), actor },
+        input: { recordId: input.recordId, fieldKey: input.fieldKey },
+      })
     )
   )
 }
@@ -339,10 +353,9 @@ export async function signRowAction(values: {
 
   return attempt(async (actor) =>
     done(
-      await signRow(getDatabase(), actor, recordId, cell, {
-        submittedAt,
-        updatedAt,
-        onSite,
+      await signRow({
+        ctx: { database: getDatabase(), actor },
+        input: { recordId, cell, submittedAt, updatedAt, onSite },
       })
     )
   )
@@ -361,7 +374,12 @@ export async function approveRecordAction(values: {
 
   return attempt(async (actor) => {
     try {
-      return done(await approveRecord(getDatabase(), actor, input.recordId))
+      return done(
+        await approveRecord({
+          ctx: { database: getDatabase(), actor },
+          input: { recordId: input.recordId },
+        })
+      )
     } catch (error) {
       if (error instanceof ValidationError) {
         return {
@@ -395,7 +413,10 @@ export async function sendBackRecordAction(values: {
 
   return attempt(async (actor) =>
     done(
-      await sendBackRecord(getDatabase(), actor, input.recordId, input.reason)
+      await sendBackRecord({
+        ctx: { database: getDatabase(), actor },
+        input: { recordId: input.recordId, reason: input.reason },
+      })
     )
   )
 }
@@ -412,7 +433,12 @@ export async function withdrawRecordAction(values: {
   }
 
   return attempt(async (actor) =>
-    done(await withdrawRecord(getDatabase(), actor, parsed.data.recordId))
+    done(
+      await withdrawRecord({
+        ctx: { database: getDatabase(), actor },
+        input: { recordId: parsed.data.recordId },
+      })
+    )
   )
 }
 

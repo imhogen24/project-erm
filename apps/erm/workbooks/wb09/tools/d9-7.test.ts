@@ -14,12 +14,10 @@ import { z } from "zod"
 import { systemValuesOf } from "@/server/records/system-values"
 import { sourceName } from "@/server/pdf/preview-source"
 import { releasePreviewSources } from "@/server/quality/release"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { allTools } from "@/workbooks"
@@ -87,22 +85,31 @@ async function refusal(promise: Promise<unknown>) {
 
 // The QA locks D9.1, which opens D9.2 with Run 1.
 async function lockChecklist() {
-  const draft = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.1",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      prepDate: "2027-07-05",
-      unitLocation: "Testing Bay 2",
-      leadEngineer: "Efua Mensah",
-      checks: prepChecks.map((row) => ({ ...row, status: "Pass" })),
-      latestRevisions: "Yes",
+  const draft = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.1",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        prepDate: "2027-07-05",
+        unitLocation: "Testing Bay 2",
+        leadEngineer: "Efua Mensah",
+        checks: prepChecks.map((row) => ({ ...row, status: "Pass" })),
+        latestRevisions: "Yes",
+      },
     },
   })
 
-  await signField(database, qa, draft.id, "qaSignature")
-  await submitRecord(database, qa, draft.id)
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: draft.id, fieldKey: "qaSignature" },
+  })
+  await submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: draft.id },
+  })
 }
 
 // D9.2's Run 1 locks with the weld spatter and the paint failing, which
@@ -110,34 +117,43 @@ async function lockChecklist() {
 async function lockFailedRun() {
   const run = await runOf("D9.2", 1)
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.2",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      timeStarted: "09:30",
-      inspectionDate: "2027-07-06",
-      method: "Visual",
-      checks: surfaceChecks.map((row, index) =>
-        index === 1 || index === 2
-          ? {
-              ...row,
-              result: "Fail",
-              location: index === 1 ? "Hopper weld seam" : "Left side panel",
-              severity: index === 1 ? "High" : "Low",
-              action: index === 1 ? "Grind smooth" : "Respray",
-            }
-          : { ...row, result: "Pass", severity: "N/A" }
-      ),
-      passedVisual: "No",
-      ncrIssued: "Yes",
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.2",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        timeStarted: "09:30",
+        inspectionDate: "2027-07-06",
+        method: "Visual",
+        checks: surfaceChecks.map((row, index) =>
+          index === 1 || index === 2
+            ? {
+                ...row,
+                result: "Fail",
+                location: index === 1 ? "Hopper weld seam" : "Left side panel",
+                severity: index === 1 ? "High" : "Low",
+                action: index === 1 ? "Grind smooth" : "Respray",
+              }
+            : { ...row, result: "Pass", severity: "N/A" }
+        ),
+        passedVisual: "No",
+        ncrIssued: "Yes",
+      },
+      expectedUpdatedAt: run.updatedAt,
     },
-    expectedUpdatedAt: run.updatedAt,
   })
 
-  await signField(database, qa, saved.id, "qaSignature")
-  await submitRecord(database, qa, saved.id)
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id, fieldKey: "qaSignature" },
+  })
+  await submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 async function runOf(toolId: string, cycle: number) {
@@ -146,7 +162,10 @@ async function runOf(toolId: string, cycle: number) {
     [projectId, toolId, cycle]
   )
 
-  return getRecord(database, qa, rows[0]!.id)
+  return getRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: rows[0]!.id },
+  })
 }
 
 // The QA submits NCR `cycle` and the LE decides it, which locks it.
@@ -164,28 +183,37 @@ async function decideNcr(cycle: number, decision: string) {
 async function lockVisualRun() {
   const run = await runOf("D9.2", 1)
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.2",
-    cycle: 1,
-    values: {
-      qaOfficer: "Kojo Asante",
-      timeStarted: "09:30",
-      inspectionDate: "2027-07-06",
-      method: "Visual",
-      checks: surfaceChecks.map((row) => ({
-        ...row,
-        result: "Pass",
-        severity: "N/A",
-      })),
-      passedVisual: "Yes",
-      ncrIssued: "N/A",
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.2",
+      cycle: 1,
+      values: {
+        qaOfficer: "Kojo Asante",
+        timeStarted: "09:30",
+        inspectionDate: "2027-07-06",
+        method: "Visual",
+        checks: surfaceChecks.map((row) => ({
+          ...row,
+          result: "Pass",
+          severity: "N/A",
+        })),
+        passedVisual: "Yes",
+        ncrIssued: "N/A",
+      },
+      expectedUpdatedAt: run.updatedAt,
     },
-    expectedUpdatedAt: run.updatedAt,
   })
 
-  await signField(database, qa, saved.id, "qaSignature")
-  await submitRecord(database, qa, saved.id)
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id, fieldKey: "qaSignature" },
+  })
+  await submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 // D9.3's Run 1 and D9.4's Run 1 locked as passed, as the LE approved them.
@@ -206,7 +234,12 @@ async function certificate() {
     [projectId]
   )
 
-  return rows[0] ? getRecord(database, qa, rows[0].id) : undefined
+  return rows[0]
+    ? getRecord({
+        ctx: { database, actor: qa },
+        input: { recordId: rows[0].id },
+      })
+    : undefined
 }
 
 // The QA fills in the certificate with the 3.0 answers given, signs and
@@ -214,22 +247,31 @@ async function certificate() {
 async function submitCertificate(ncrsRaised: string, allReworked: string) {
   const record = await certificate()
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.7",
-    cycle: 1,
-    values: {
-      serialNumber: "IMHO-26-001",
-      releaseDate: "2027-07-12",
-      ncrsRaised,
-      allReworked,
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.7",
+      cycle: 1,
+      values: {
+        serialNumber: "IMHO-26-001",
+        releaseDate: "2027-07-12",
+        ncrsRaised,
+        allReworked,
+      },
+      ...(record && { expectedUpdatedAt: record.updatedAt }),
     },
-    ...(record && { expectedUpdatedAt: record.updatedAt }),
   })
 
-  await signField(database, qa, saved.id, "qaSignature")
+  await signField({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id, fieldKey: "qaSignature" },
+  })
 
-  return submitRecord(database, qa, saved.id)
+  return submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 // The certificate's values as its page shows them.
@@ -273,30 +315,45 @@ const written = (payload: JsonObject) =>
 async function submitNcr(cycle: number, values: JsonObject) {
   const ncr = await runOf("D9.5", cycle)
 
-  const saved = await saveDraft(database, qa, {
-    projectId,
-    toolId: "D9.5",
-    cycle,
-    values: { ...written(ncr.payload), ...values },
-    expectedUpdatedAt: ncr.updatedAt,
+  const saved = await saveDraft({
+    ctx: { database, actor: qa },
+    input: {
+      projectId,
+      toolId: "D9.5",
+      cycle,
+      values: { ...written(ncr.payload), ...values },
+      expectedUpdatedAt: ncr.updatedAt,
+    },
   })
 
-  return submitRecord(database, qa, saved.id)
+  return submitRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: saved.id },
+  })
 }
 
 // The LE writes the root cause and decision, then signs.
 async function decide(id: string, values: JsonObject) {
-  const ncr = await getRecord(database, le, id)
-
-  await saveDraft(database, le, {
-    projectId,
-    toolId: "D9.5",
-    cycle: ncr.cycle,
-    values: { ...written(ncr.payload), ...values },
-    expectedUpdatedAt: ncr.updatedAt,
+  const ncr = await getRecord({
+    ctx: { database, actor: le },
+    input: { recordId: id },
   })
 
-  return signField(database, le, id, "leSignature")
+  await saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "D9.5",
+      cycle: ncr.cycle,
+      values: { ...written(ncr.payload), ...values },
+      expectedUpdatedAt: ncr.updatedAt,
+    },
+  })
+
+  return signField({
+    ctx: { database, actor: le },
+    input: { recordId: id, fieldKey: "leSignature" },
+  })
 }
 
 beforeEach(async () => {
@@ -345,14 +402,23 @@ describe("D9.7 Final QA Release Certificate", () => {
 
     expect(submitted.state).toBe("submitted")
     await expect(
-      signField(database, he, submitted.id, "heSignature")
+      signField({
+        ctx: { database, actor: he },
+        input: { recordId: submitted.id, fieldKey: "heSignature" },
+      })
     ).rejects.toThrow(
       "Head of Engineering Signature is signed after Lead Engineer Signature"
     )
 
-    await signField(database, le, submitted.id, "leSignature")
+    await signField({
+      ctx: { database, actor: le },
+      input: { recordId: submitted.id, fieldKey: "leSignature" },
+    })
 
-    const locked = await signField(database, he, submitted.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
 

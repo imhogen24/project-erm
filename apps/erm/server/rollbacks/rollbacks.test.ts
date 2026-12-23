@@ -7,13 +7,13 @@ import {
   ProjectNotActiveError,
   getProjectOverview,
 } from "@imhogen/engine/projects/projects"
+import { createRecord } from "@imhogen/engine/records/create-record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
-  createRecord,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { type RecordState } from "@/db/schema"
 import { getTool, workbookNumber } from "@imhogen/engine/tools/registry"
@@ -109,16 +109,22 @@ async function recordIn(
   toolId: string,
   project = projectId
 ) {
-  const record = await createRecord(database, actor, {
-    projectId: project,
-    toolId,
-    payload: { note: `${toolId} on ${project}` },
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId: project,
+      toolId,
+      payload: { note: `${toolId} on ${project}` },
+    },
   })
 
   const order: RecordState[] = ["draft", "submitted", "approved", "locked"]
 
   for (const step of order.slice(1, order.indexOf(state) + 1)) {
-    await transitionRecord(database, actor, record.id, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: step },
+    })
   }
 
   return record
@@ -533,10 +539,16 @@ describe("void and reopened records", () => {
     await rollBack(1)
 
     await expect(
-      updateRecord(database, actor, voided!.id, { note: "changed" })
+      updateRecord({
+        ctx: { database, actor },
+        input: { recordId: voided!.id, payload: { note: "changed" } },
+      })
     ).rejects.toThrow(RecordNotEditableError)
     await expect(
-      transitionRecord(database, actor, voided!.id, "submitted")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: voided!.id, to: "submitted" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
   })
 
@@ -544,7 +556,10 @@ describe("void and reopened records", () => {
     const draft = await recordIn("draft", "D1.8")
 
     await expect(
-      transitionRecord(database, actor, draft.id, "void")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: draft.id, to: "void" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
   })
 
@@ -552,7 +567,10 @@ describe("void and reopened records", () => {
     const locked = await recordIn("locked", "D1.8")
 
     await expect(
-      transitionRecord(database, actor, locked.id, "draft")
+      unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: locked.id, to: "draft" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
   })
 
@@ -565,12 +583,18 @@ describe("void and reopened records", () => {
     const [gate] = (await rowsOf()).filter((row) => row.toolId === "D1.16")
 
     for (const step of ["submitted", "approved", "locked"] as const) {
-      await transitionRecord(database, actor, gate!.id, step)
+      await unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: gate!.id, to: step },
+      })
     }
 
-    const fresh = await createRecord(database, actor, {
-      projectId,
-      toolId: "D2.14",
+    const fresh = await createRecord({
+      ctx: { database, actor },
+      input: {
+        projectId,
+        toolId: "D2.14",
+      },
     })
 
     const states = Object.fromEntries(
@@ -590,10 +614,16 @@ describe("void and reopened records", () => {
     const [gate] = (await rowsOf()).filter((row) => row.toolId === "D1.16")
 
     for (const step of ["submitted", "approved", "locked"] as const) {
-      await transitionRecord(database, actor, gate!.id, step)
+      await unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: gate!.id, to: step },
+      })
     }
 
-    await createRecord(database, actor, { projectId, toolId: "D2.14" })
+    await createRecord({
+      ctx: { database, actor },
+      input: { projectId, toolId: "D2.14" },
+    })
 
     const tools = ["D2.14", "D3.1"].map((id) => getTool(id)!)
 
@@ -613,7 +643,10 @@ describe("void and reopened records", () => {
     await rollBack(1)
 
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D2.14" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.14" },
+      })
     ).rejects.toThrow(ToolNotAvailableError)
   })
 

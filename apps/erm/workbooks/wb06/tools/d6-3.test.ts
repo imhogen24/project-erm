@@ -8,11 +8,9 @@ import {
 } from "@/db/testing"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   presentationNotesStart,
@@ -155,12 +153,15 @@ async function ready(extra: JsonObject = {}): Promise<JsonObject> {
 }
 
 async function draft(values: JsonObject, expectedUpdatedAt?: Date) {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D6.3",
-    cycle: 1,
-    values,
-    expectedUpdatedAt,
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D6.3",
+      cycle: 1,
+      values,
+      expectedUpdatedAt,
+    },
   })
 }
 
@@ -252,9 +253,19 @@ describe("D6.3 presentation meeting minutes", () => {
       await ready({ closure: closure("Done", "Pending") })
     )
 
-    await signField(database, pm, pending.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: pending.id, fieldKey: "pmSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, pm, pending.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: pending.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "closure",
         message: expect.stringContaining(
@@ -270,9 +281,15 @@ describe("D6.3 presentation meeting minutes", () => {
 
     const done = await draft(await ready(), rows[0]!.updated_at)
 
-    await signField(database, pm, done.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: done.id, fieldKey: "pmSignature" },
+    })
 
-    const locked = await submitRecord(database, pm, done.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: done.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(presentationNotesValues(locked.payload).signedDate).toMatch(
@@ -296,7 +313,14 @@ describe("D6.3 presentation meeting minutes", () => {
   it("refuses Submit unsigned", async () => {
     const record = await draft(await ready())
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "pmSignature" }),
       ])

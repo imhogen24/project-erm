@@ -10,13 +10,11 @@ import { DONE, workspaces } from "@/lib/access-log"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { accessLogValues } from "@/server/team/access-log"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -163,16 +161,19 @@ const allDone = workspaces.map(({ workspace, action }) => ({
 
 // The HE's D4.4, ready to submit once signed unless `values` change it.
 async function draft(values: JsonObject = {}, expectedUpdatedAt?: Date) {
-  return saveDraft(database, he, {
-    projectId,
-    toolId: "D4.4",
-    cycle: 1,
-    values: {
-      accessChecklist: allDone,
-      engineersConfirmed: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: he },
+    input: {
+      projectId,
+      toolId: "D4.4",
+      cycle: 1,
+      values: {
+        accessChecklist: allDone,
+        engineersConfirmed: "Yes",
+        ...values,
+      },
+      ...(expectedUpdatedAt && { expectedUpdatedAt }),
     },
-    ...(expectedUpdatedAt && { expectedUpdatedAt }),
   })
 }
 
@@ -284,7 +285,12 @@ describe("D4.4 access confirmation log", () => {
     const unsigned = await draft()
 
     expect(
-      await refusal(submitRecord(database, he, unsigned.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: unsigned.id },
+        })
+      )
     ).toContain("Sign as the Head of Engineering before submitting")
 
     const checks = allDone.map((row, index) =>
@@ -301,9 +307,19 @@ describe("D4.4 access confirmation log", () => {
       unsigned.updatedAt
     )
 
-    await signField(database, he, no.id, "adminSignature")
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: no.id, fieldKey: "adminSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, he, no.id, transport))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: he, transport },
+          input: { recordId: no.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         "Answer every Verification Check Yes before submitting",
         "Mark every workspace Done before submitting",
@@ -317,9 +333,15 @@ describe("D4.4 access confirmation log", () => {
 
     const record = await draft()
 
-    await signField(database, he, record.id, "adminSignature")
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: record.id, fieldKey: "adminSignature" },
+    })
 
-    const submitted = await submitRecord(database, he, record.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await listNotifications(database, pm)).not.toEqual([])
@@ -335,20 +357,33 @@ describe("D4.4 access confirmation log", () => {
       teamSize: "2 Engineers",
     })
 
-    const back = await sendBackRecord(
-      database,
-      pm,
-      submitted.id,
-      "Add the client to the chat group",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: pm, transport },
+      input: {
+        recordId: submitted.id,
+        reason: "Add the client to the chat group",
+      },
+    })
 
     expect(back.state).toBe("draft")
 
-    await signField(database, he, back.id, "adminSignature")
+    await signField({
+      ctx: { database, actor: he },
+      input: { recordId: back.id, fieldKey: "adminSignature" },
+    })
 
-    const again = await submitRecord(database, he, back.id, transport)
+    const again = await submitRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: back.id },
+    })
 
-    expect((await approveRecord(database, pm, again.id)).state).toBe("locked")
+    expect(
+      (
+        await approveRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: again.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })

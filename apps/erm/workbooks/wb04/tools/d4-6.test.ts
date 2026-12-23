@@ -13,12 +13,10 @@ import {
   type Transport,
 } from "@/server/email/email"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   InviteRefusedError,
@@ -164,12 +162,15 @@ function ready(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values = ready(), before?: ToolRecord) {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D4.6",
-    cycle: 1,
-    values,
-    ...(before && { expectedUpdatedAt: before.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D4.6",
+      cycle: 1,
+      values,
+      ...(before && { expectedUpdatedAt: before.updatedAt }),
+    },
   })
 }
 
@@ -330,7 +331,10 @@ describe("sending the invite", () => {
 
     await expect(send(record.id, failing)).rejects.toThrow(InviteRefusedError)
 
-    const after = await getRecord(database, pm, record.id)
+    const after = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(after.payload.inviteSentAt).toBeUndefined()
 
@@ -358,14 +362,24 @@ describe("submitting", () => {
     const unsent = await draft(ready({ roomBooked: "Yes" }))
 
     expect(
-      await refusal(submitRecord(database, pm, unsent.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm, transport },
+          input: { recordId: unsent.id },
+        })
+      )
     ).toContain("Send the invite to the rostered engineers first")
 
     const sent = await send(unsent.id)
     const notBooked = await draft(ready({ roomBooked: "No" }), sent)
 
     expect(
-      await refusal(submitRecord(database, pm, notBooked.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm, transport },
+          input: { recordId: notBooked.id },
+        })
+      )
     ).toContain("Answer Yes once the room or platform is booked")
   })
 
@@ -374,7 +388,10 @@ describe("submitting", () => {
 
     await send(record.id)
 
-    const submitted = await submitRecord(database, pm, record.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
   })

@@ -26,15 +26,13 @@ import {
 import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
-import {
-  RecordNotEditableError,
-  getRecord,
-  recordViewed,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
+import { recordViewed } from "@imhogen/engine/records/record-opened"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -188,15 +186,18 @@ async function reachSignature() {
 }
 
 async function ready(values: JsonObject = {}) {
-  return saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.11",
-    cycle: 1,
-    values: {
-      ...(await signatureStart(database, projectId, "Gifty Ofori")),
-      autoReminder: "Yes",
-      finalContract: await addFile(),
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.11",
+      cycle: 1,
+      values: {
+        ...(await signatureStart(database, projectId, "Gifty Ofori")),
+        autoReminder: "Yes",
+        finalContract: await addFile(),
+        ...values,
+      },
     },
   })
 }
@@ -309,7 +310,10 @@ describe("who writes it", () => {
 
     for (const signer of [client, he]) {
       await expect(
-        updateRecord(database, signer, record.id, { actionTaken: "x" })
+        updateRecord({
+          ctx: { database, actor: signer },
+          input: { recordId: record.id, payload: { actionTaken: "x" } },
+        })
       ).rejects.toBeInstanceOf(PermissionDeniedError)
     }
   })
@@ -321,29 +325,31 @@ describe("sending", () => {
   it("is refused without the PDF, or with a file that is not one", async () => {
     const none = await ready()
 
-    await updateRecord(
-      database,
-      ca,
-      none.id,
-      Object.fromEntries(
-        Object.entries(form(none.payload)).filter(
-          ([key]) => key !== "finalContract"
-        )
-      )
-    )
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: none.id,
+        payload: Object.fromEntries(
+          Object.entries(form(none.payload)).filter(
+            ([key]) => key !== "finalContract"
+          )
+        ),
+      },
+    })
 
     await expect(send(none.id)).rejects.toThrow(
       "upload the final contract as a PDF"
     )
 
-    const photo = await updateRecord(
-      database,
-      ca,
-      none.id,
-      form(none.payload, {
-        finalContract: await addFile("plate.jpg", "image/jpeg"),
-      })
-    )
+    const photo = await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: none.id,
+        payload: form(none.payload, {
+          finalContract: await addFile("plate.jpg", "image/jpeg"),
+        }),
+      },
+    })
 
     const error = await send(photo.id).catch((caught: Error) => caught)
 
@@ -378,12 +384,13 @@ describe("sending", () => {
     expect(transport.sent).toHaveLength(1)
 
     await expect(
-      updateRecord(
-        database,
-        ca,
-        record.id,
-        form(sent.payload, { sentTo: "someone@else.test" })
-      )
+      updateRecord({
+        ctx: { database, actor: ca },
+        input: {
+          recordId: record.id,
+          payload: form(sent.payload, { sentTo: "someone@else.test" }),
+        },
+      })
     ).rejects.toBeInstanceOf(ValidationError)
   })
 
@@ -400,7 +407,10 @@ describe("sending", () => {
     )
 
     await expect(
-      signField(database, client, record.id, "clientSignature")
+      signField({
+        ctx: { database, actor: client },
+        input: { recordId: record.id, fieldKey: "clientSignature" },
+      })
     ).rejects.toBeInstanceOf(RecordNotEditableError)
 
     const retried = await send(record.id)
@@ -442,7 +452,10 @@ describe("sending", () => {
       EmailRefusedError
     )
 
-    const after = await getRecord(database, ca, record.id)
+    const after = await getRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     expect(after.payload.dateDispatched).toBeUndefined()
   })
@@ -455,22 +468,25 @@ describe("signing in the app", () => {
     const record = await ready()
 
     await expect(
-      signField(database, client, record.id, "clientSignature")
+      signField({
+        ctx: { database, actor: client },
+        input: { recordId: record.id, fieldKey: "clientSignature" },
+      })
     ).rejects.toBeInstanceOf(RecordNotEditableError)
 
     await send(record.id)
 
     await expect(
-      signField(database, he, record.id, "heSignature")
+      signField({
+        ctx: { database, actor: he },
+        input: { recordId: record.id, fieldKey: "heSignature" },
+      })
     ).rejects.toThrow("is signed after Client Signature")
 
-    const signed = await signField(
-      database,
-      client,
-      record.id,
-      "clientSignature",
-      transport
-    )
+    const signed = await signField({
+      ctx: { database, actor: client, transport },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
     expect(signed.state).toBe("draft")
     expect(await titlesFor(he)).toContain("D2.11 is waiting for your signature")
@@ -479,16 +495,20 @@ describe("signing in the app", () => {
     )
 
     // The CA's note keeps the client's signature.
-    const noted = await updateRecord(
-      database,
-      ca,
-      record.id,
-      form(signed.payload, { actionTaken: "Called Client" })
-    )
+    const noted = await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: form(signed.payload, { actionTaken: "Called Client" }),
+      },
+    })
 
     expect(noted.payload.clientSignature).toBeDefined()
 
-    const locked = await signField(database, he, record.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
   })
@@ -496,34 +516,56 @@ describe("signing in the app", () => {
   it("keeps when each signer first opened it, once it was their turn", async () => {
     const record = await ready()
 
-    expect(await recordViewed(database, client, record.id)).toBe(false)
+    expect(
+      await recordViewed({
+        ctx: { database, actor: client },
+        input: { recordId: record.id },
+      })
+    ).toBe(false)
 
     await send(record.id)
 
-    expect(await recordViewed(database, ca, record.id)).toBe(false)
-    expect(await recordViewed(database, he, record.id)).toBe(false)
     expect(
-      await recordViewed(
-        database,
-        client,
-        record.id,
-        new Date(NOW.getTime() + DAY)
-      )
+      await recordViewed({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id },
+      })
+    ).toBe(false)
+    expect(
+      await recordViewed({
+        ctx: { database, actor: he },
+        input: { recordId: record.id },
+      })
+    ).toBe(false)
+    expect(
+      await recordViewed({
+        ctx: { database, actor: client },
+        input: { recordId: record.id, now: new Date(NOW.getTime() + DAY) },
+      })
     ).toBe(true)
-    expect(await recordViewed(database, client, record.id)).toBe(false)
+    expect(
+      await recordViewed({
+        ctx: { database, actor: client },
+        input: { recordId: record.id },
+      })
+    ).toBe(false)
 
-    await signField(database, client, record.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
     expect(
-      await recordViewed(
-        database,
-        he,
-        record.id,
-        new Date(NOW.getTime() + 2 * DAY)
-      )
+      await recordViewed({
+        ctx: { database, actor: he },
+        input: { recordId: record.id, now: new Date(NOW.getTime() + 2 * DAY) },
+      })
     ).toBe(true)
 
-    const current = await getRecord(database, ca, record.id)
+    const current = await getRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     const values = await signatureValues(
       database,
@@ -549,7 +591,12 @@ describe("signing in the app", () => {
 
     await send(record.id)
 
-    await expect(submitRecord(database, ca, record.id)).rejects.toThrow(
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(
       "With Digital Signature, the client and the Head of Engineering sign it here"
     )
   })
@@ -564,60 +611,80 @@ describe("signed on paper", () => {
     await send(record.id)
 
     await expect(
-      signField(database, client, record.id, "clientSignature")
+      signField({
+        ctx: { database, actor: client },
+        input: { recordId: record.id, fieldKey: "clientSignature" },
+      })
     ).rejects.toBeInstanceOf(ValidationError)
 
-    const current = await getRecord(database, ca, record.id)
+    const current = await getRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
-    const pending = await updateRecord(
-      database,
-      ca,
-      record.id,
-      form(current.payload, {
-        signatories: [
-          {
-            signatory: "[Client Name]",
-            role: "Client Representative",
-            dateSigned: "2026-12-10",
-            status: "Signed",
-          },
-          {
-            signatory: "[IMHOGEN Rep]",
-            role: "IMHOGEN Representative",
-            dateSigned: "2026-12-11",
-            status: "Pending",
-          },
-        ],
+    const pending = await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: form(current.payload, {
+          signatories: [
+            {
+              signatory: "[Client Name]",
+              role: "Client Representative",
+              dateSigned: "2026-12-10",
+              status: "Signed",
+            },
+            {
+              signatory: "[IMHOGEN Rep]",
+              role: "IMHOGEN Representative",
+              dateSigned: "2026-12-11",
+              status: "Pending",
+            },
+          ],
+        }),
+      },
+    })
+
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: pending.id },
       })
-    )
-
-    await expect(submitRecord(database, ca, pending.id)).rejects.toThrow(
+    ).rejects.toThrow(
       "Set both signatories to Signed once the signed copy is back"
     )
 
-    await updateRecord(
-      database,
-      ca,
-      record.id,
-      form(pending.payload, {
-        signatories: [
-          {
-            signatory: "[Client Name]",
-            role: "Client Representative",
-            dateSigned: "2026-12-10",
-            status: "Signed",
-          },
-          {
-            signatory: "[IMHOGEN Rep]",
-            role: "IMHOGEN Representative",
-            dateSigned: "2026-12-11",
-            status: "Signed",
-          },
-        ],
-      })
-    )
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: form(pending.payload, {
+          signatories: [
+            {
+              signatory: "[Client Name]",
+              role: "Client Representative",
+              dateSigned: "2026-12-10",
+              status: "Signed",
+            },
+            {
+              signatory: "[IMHOGEN Rep]",
+              role: "IMHOGEN Representative",
+              dateSigned: "2026-12-11",
+              status: "Signed",
+            },
+          ],
+        }),
+      },
+    })
 
-    expect((await submitRecord(database, ca, record.id)).state).toBe("locked")
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 
@@ -648,7 +715,10 @@ describe("reminders and the 7-day flag", () => {
       CLIENT_EMAIL,
     ])
 
-    await signField(database, client, record.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
     expect(await remind(9)).toBe(0)
   })
@@ -681,7 +751,10 @@ describe("reminders and the 7-day flag", () => {
 
     await send(record.id)
 
-    const sent = await getRecord(database, ca, record.id)
+    const sent = await getRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     expect(
       (await signatureValues(database, projectId, sent.payload, at(6))).overdue

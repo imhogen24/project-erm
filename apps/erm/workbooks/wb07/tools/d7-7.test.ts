@@ -19,14 +19,12 @@ import {
   inventoryLedgerValues,
 } from "@/server/procurement/inventory-ledger"
 import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -193,14 +191,22 @@ async function refusal(promise: Promise<unknown>) {
 }
 
 async function save(record: ToolRecord | undefined, values: JsonObject) {
-  const current = record ? await getRecord(database, io, record.id) : undefined
+  const current = record
+    ? await getRecord({
+        ctx: { database, actor: io },
+        input: { recordId: record.id },
+      })
+    : undefined
 
-  return saveDraft(database, io, {
-    projectId,
-    toolId: "D7.7",
-    cycle: 1,
-    values,
-    ...(current && { expectedUpdatedAt: current.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: io },
+    input: {
+      projectId,
+      toolId: "D7.7",
+      cycle: 1,
+      values,
+      ...(current && { expectedUpdatedAt: current.updatedAt }),
+    },
   })
 }
 
@@ -363,7 +369,12 @@ describe("D7.7 Updated Inventory Ledger & Handover", () => {
     })
 
     expect(
-      await refusal(signField(database, io, record.id, "ioSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: io },
+          input: { recordId: record.id, fieldKey: "ioSignature" },
+        })
+      )
     ).toEqual([expect.objectContaining({ field: "withdrawalAuthorized" })])
   })
 
@@ -372,18 +383,33 @@ describe("D7.7 Updated Inventory Ledger & Handover", () => {
 
     const record = await save(undefined, complete)
 
-    expect(await refusal(submitRecord(database, io, record.id))).toEqual([
-      expect.objectContaining({ field: "ioSignature" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: io },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "ioSignature" })])
 
     const binless = await save(record, {
       ...complete,
       stock: [{ ...complete.stock[0]!, binRef: "" }, complete.stock[1]!],
     })
 
-    await signField(database, io, binless.id, "ioSignature")
+    await signField({
+      ctx: { database, actor: io },
+      input: { recordId: binless.id, fieldKey: "ioSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, io, binless.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: io },
+          input: { recordId: binless.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({ field: "stock", row: 0, column: "binRef" }),
     ])
   })
@@ -393,14 +419,23 @@ describe("D7.7 Updated Inventory Ledger & Handover", () => {
 
     const record = await save(undefined, complete)
 
-    await signField(database, io, record.id, "ioSignature")
+    await signField({
+      ctx: { database, actor: io },
+      input: { recordId: record.id, fieldKey: "ioSignature" },
+    })
 
-    const submitted = await submitRecord(database, io, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: io },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await can(database, io, projectId, "D7.7", "approve")).toBe(false)
 
-    const locked = await approveRecord(database, lo, submitted.id)
+    const locked = await approveRecord({
+      ctx: { database, actor: lo },
+      input: { recordId: submitted.id },
+    })
 
     expect(locked.state).toBe("locked")
 

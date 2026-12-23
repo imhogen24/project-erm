@@ -23,12 +23,10 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -159,11 +157,14 @@ function ready(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values = ready()) {
-  return saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.7",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.7",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -320,9 +321,14 @@ describe("sending", () => {
     await Promise.allSettled([send(record.id), send(record.id)])
 
     expect(transport.sent).toHaveLength(1)
-    expect((await getRecord(database, ca, record.id)).payload.dateSent).toBe(
-      "2026-11-20"
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).payload.dateSent
+    ).toBe("2026-11-20")
   })
 
   it("keeps a copy of the email as it went out", async () => {
@@ -377,7 +383,12 @@ describe("sending", () => {
 
     await expect(send(record.id, failing)).rejects.toThrow(EmailRefusedError)
     expect(
-      (await getRecord(database, ca, record.id)).payload.dateSent
+      (
+        await getRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).payload.dateSent
     ).toBeUndefined()
 
     await send(record.id)
@@ -393,12 +404,13 @@ describe("sending", () => {
     const slow: Transport = {
       name: "slow",
       send: async (message) => {
-        edit = updateRecord(
-          database,
-          ca,
-          record.id,
-          ready({ script: "Changed while sending" })
-        )
+        edit = updateRecord({
+          ctx: { database, actor: ca },
+          input: {
+            recordId: record.id,
+            payload: ready({ script: "Changed while sending" }),
+          },
+        })
 
         await edit.catch(() => undefined)
 
@@ -409,9 +421,14 @@ describe("sending", () => {
     await send(record.id, slow)
 
     await expect(edit).rejects.toThrow(ValidationError)
-    expect((await getRecord(database, ca, record.id)).payload.script).toBe(
-      ready().script
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).payload.script
+    ).toBe(ready().script)
   })
 
   it("lets nobody but the CA send", async () => {
@@ -429,19 +446,29 @@ describe("sending", () => {
     await send(record.id)
 
     await expect(
-      updateRecord(database, ca, record.id, ready({ script: "Changed" }))
+      updateRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id, payload: ready({ script: "Changed" }) },
+      })
     ).rejects.toThrow(ValidationError)
 
     await expect(
-      updateRecord(database, ca, record.id, ready({ followUpScheduled: "No" }))
+      updateRecord({
+        ctx: { database, actor: ca },
+        input: {
+          recordId: record.id,
+          payload: ready({ followUpScheduled: "No" }),
+        },
+      })
     ).rejects.toThrow(ValidationError)
 
-    const answered = await updateRecord(
-      database,
-      ca,
-      record.id,
-      ready({ initialResponse: "Requested Negotiation" })
-    )
+    const answered = await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: ready({ initialResponse: "Requested Negotiation" }),
+      },
+    })
 
     expect(answered.payload).toMatchObject({
       script: ready().script,
@@ -459,7 +486,12 @@ describe("submitting", () => {
   it("is refused before sending, and while the reply is Pending", async () => {
     const record = await draft()
 
-    await expect(submitRecord(database, ca, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: expect.arrayContaining([
         expect.objectContaining({ field: "sentBy" }),
         {
@@ -471,7 +503,12 @@ describe("submitting", () => {
 
     await send(record.id)
 
-    await expect(submitRecord(database, ca, record.id)).rejects.toMatchObject({
+    await expect(
+      submitRecord({
+        ctx: { database, actor: ca },
+        input: { recordId: record.id },
+      })
+    ).rejects.toMatchObject({
       errors: [expect.objectContaining({ field: "initialResponse" })],
     })
   })
@@ -480,14 +517,22 @@ describe("submitting", () => {
     const record = await draft()
 
     await send(record.id)
-    await updateRecord(
-      database,
-      ca,
-      record.id,
-      ready({ initialResponse: "Accepted as-is" })
-    )
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: ready({ initialResponse: "Accepted as-is" }),
+      },
+    })
 
-    expect((await submitRecord(database, ca, record.id)).state).toBe("locked")
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 
@@ -571,12 +616,13 @@ describe("the follow-up", () => {
   it("sends nothing once the client has answered", async () => {
     const id = await sentWith()
 
-    await updateRecord(
-      database,
-      ca,
-      id,
-      ready({ initialResponse: "Accepted as-is" })
-    )
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: id,
+        payload: ready({ initialResponse: "Accepted as-is" }),
+      },
+    })
 
     expect(
       await sendTransmittalFollowUps(database, { transport, now: after(5) })

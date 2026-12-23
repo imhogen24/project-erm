@@ -22,13 +22,11 @@ import { previewStates } from "@/server/pdf/previews"
 import { can } from "@imhogen/engine/permissions"
 import { cyclesOf } from "@imhogen/engine/records/cycles"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -215,7 +213,10 @@ function invoice(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(cycle: number, values: JsonObject = invoice()) {
-  return saveDraft(database, fo, { projectId, toolId: "D3.4", cycle, values })
+  return saveDraft({
+    ctx: { database, actor: fo },
+    input: { projectId, toolId: "D3.4", cycle, values },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -389,12 +390,15 @@ describe("invoice number", () => {
 
     expect(record.payload.invoiceNumber).toBe(`IMHO-INV${year}-001`)
 
-    const saved = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.4",
-      cycle: 1,
-      values: invoice({ billingAddress: "PO Box 12, Tema" }),
-      expectedUpdatedAt: record.updatedAt,
+    const saved = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.4",
+        cycle: 1,
+        values: invoice({ billingAddress: "PO Box 12, Tema" }),
+        expectedUpdatedAt: record.updatedAt,
+      },
     })
 
     expect(saved.payload.invoiceNumber).toBe(`IMHO-INV${year}-001`)
@@ -408,12 +412,13 @@ describe("invoice number", () => {
 
     expect(
       await refusal(
-        updateRecord(
-          database,
-          fo,
-          record.id,
-          invoice({ invoiceNumber: "IMHO-INV26-999" })
-        )
+        updateRecord({
+          ctx: { database, actor: fo },
+          input: {
+            recordId: record.id,
+            payload: invoice({ invoiceNumber: "IMHO-INV26-999" }),
+          },
+        })
       )
     ).toEqual(["invoiceNumber"])
   })
@@ -429,11 +434,14 @@ describe("invoice number", () => {
 
     const [first, second] = await Promise.all([
       draft(1),
-      saveDraft(database, otherFo, {
-        projectId: other,
-        toolId: "D3.4",
-        cycle: 1,
-        values: invoice(),
+      saveDraft({
+        ctx: { database, actor: otherFo },
+        input: {
+          projectId: other,
+          toolId: "D3.4",
+          cycle: 1,
+          values: invoice(),
+        },
       }),
     ])
 
@@ -455,7 +463,10 @@ describe("submitting", () => {
 
     const record = await draft(1, values)
 
-    await signField(database, fo, record.id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "foSignature" },
+    })
 
     return record
   }
@@ -463,9 +474,14 @@ describe("submitting", () => {
   it("refuses without an address", async () => {
     const record = await signed(invoice({ billingAddress: "" }))
 
-    expect(await refusal(submitRecord(database, fo, record.id))).toContain(
-      "billingAddress"
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      )
+    ).toContain("billingAddress")
   })
 
   it("refuses a half-filled line, and no lines at all", async () => {
@@ -473,17 +489,32 @@ describe("submitting", () => {
       invoice({ lineItems: [line, { description: "Site visit" }] })
     )
 
-    expect(await refusal(submitRecord(database, fo, half.id))).toEqual([
-      "lineItems",
-      "lineItems",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: half.id },
+        })
+      )
+    ).toEqual(["lineItems", "lineItems"])
 
-    await updateRecord(database, fo, half.id, invoice({ lineItems: [{}, {}] }))
-    await signField(database, fo, half.id, "foSignature")
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: half.id, payload: invoice({ lineItems: [{}, {}] }) },
+    })
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: half.id, fieldKey: "foSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, fo, half.id))).toEqual([
-      "lineItems",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: half.id },
+        })
+      )
+    ).toEqual(["lineItems"])
   })
 
   it("refuses with 4.0 No, or unsigned", async () => {
@@ -492,9 +523,14 @@ describe("submitting", () => {
 
     const record = await draft(1, invoice({ draftComplete: "No" }))
 
-    expect(await refusal(submitRecord(database, fo, record.id))).toEqual(
-      expect.arrayContaining(["draftComplete", "foSignature"])
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(expect.arrayContaining(["draftComplete", "foSignature"]))
   })
 
   it("locks on submit, storing the sums and who drafted it", async () => {
@@ -508,7 +544,10 @@ describe("submitting", () => {
       })
     )
 
-    const locked = await submitRecord(database, fo, record.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload).toMatchObject({
@@ -529,7 +568,10 @@ describe("submitting", () => {
     })
     expect(locked.payload.dateDrafted).toMatch(/^\d{4}-\d{2}-\d{2}$/)
 
-    const read = await getRecord(database, pm, record.id)
+    const read = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(read.state).toBe("locked")
   })

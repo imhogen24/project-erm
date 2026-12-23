@@ -25,15 +25,17 @@ import {
   rolesOn,
 } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
+import { askNextSignature } from "@imhogen/engine/records/ask-signatures"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  askNextSignature,
-  lockDraftIn,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import type { ShownRecord } from "@/server/records/system-values"
 
@@ -179,7 +181,7 @@ export async function sendAcceptanceForm(
   const sent = await database.transaction(async (transaction) => {
     await assertProjectActive(transaction, projectId)
 
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
 
     if (current.state !== "draft") {
       throw new InvalidTransitionError(
@@ -197,14 +199,18 @@ export async function sendAcceptanceForm(
       throw new SendNotReadyError(missing)
     }
 
-    const confirmed = await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      { dateDispatched: now.slice(0, 10), dispatchConfirmed: now },
-      "Acceptance form sent to the client",
-      "draft"
-    )
+    const confirmed = await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          dateDispatched: now.slice(0, 10),
+          dispatchConfirmed: now,
+        },
+        reason: "Acceptance form sent to the client",
+        state: "draft",
+      },
+    })
 
     outbox.push(...(await askNextSignature(transaction, actor, confirmed)))
 
@@ -246,7 +252,7 @@ export async function requestFurtherRevisions(
   const locked = await database.transaction(async (transaction) => {
     await assertProjectActive(transaction, projectId)
 
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
     const values = saved.parse(current.payload)
 
     if (current.state !== "draft" || !values.dispatchConfirmed) {
@@ -261,13 +267,13 @@ export async function requestFurtherRevisions(
       )
     }
 
-    return lockDraftIn(
-      transaction,
-      actor,
-      recordId,
-      { decision: REQUEST_REVISIONS, revisionReason: why },
-      outbox
-    )
+    return unsafeLockDraftIn({
+      ctx: { transaction, actor, outbox },
+      input: {
+        recordId,
+        systemValues: { decision: REQUEST_REVISIONS, revisionReason: why },
+      },
+    })
   })
 
   await sendNotificationEmails(database, outbox, options.transport)

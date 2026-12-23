@@ -12,14 +12,12 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  signField,
-  signRow,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { signRow } from "@imhogen/engine/records/sign-row"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { getRecordScreen } from "@/server/records/screen"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -113,7 +111,10 @@ async function save(
   change: (rows: JsonObject[]) => JsonObject[],
   values: JsonObject = {}
 ) {
-  const current = await getRecord(database, ws, await recordId())
+  const current = await getRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: await recordId() },
+  })
 
   const answers = Object.fromEntries(
     Object.entries(current.payload).filter(
@@ -129,12 +130,15 @@ async function save(
     )
   )
 
-  return saveDraft(database, ws, {
-    projectId,
-    toolId: "D8.4",
-    cycle: 1,
-    values: { ...answers, ...values },
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: ws },
+    input: {
+      projectId,
+      toolId: "D8.4",
+      cycle: 1,
+      values: { ...answers, ...values },
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -152,12 +156,18 @@ const done =
 async function started() {
   await raiseRecord(database, ws, projectId, "D8.4", BATCH, "Kwame Boateng")
 
-  return getRecord(database, ws, await recordId())
+  return getRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: await recordId() },
+  })
 }
 
 async function signStages(id: string, count: number) {
   for (let row = 0; row < count; row += 1) {
-    await signRow(database, ws, id, { ...signOff, row })
+    await signRow({
+      ctx: { database, actor: ws },
+      input: { recordId: id, cell: { ...signOff, row } },
+    })
   }
 }
 
@@ -231,7 +241,12 @@ describe("D8.4 Fabrication Routing Traveler", () => {
     const { id } = await started()
 
     expect(
-      await refusal(signRow(database, ws, id, { ...signOff, row: 0 }))
+      await refusal(
+        signRow({
+          ctx: { database, actor: ws },
+          input: { recordId: id, cell: { ...signOff, row: 0 } },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         row: 0,
@@ -246,7 +261,12 @@ describe("D8.4 Fabrication Routing Traveler", () => {
       (await getRecordScreen(database, ws, projectId, "D8.4", 1)).can.signRows
     ).toEqual([{ ...signOff, row: 0 }])
     expect(
-      await refusal(signRow(database, ws, id, { ...signOff, row: 1 }))
+      await refusal(
+        signRow({
+          ctx: { database, actor: ws },
+          input: { recordId: id, cell: { ...signOff, row: 1 } },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         row: 1,
@@ -286,19 +306,27 @@ describe("D8.4 Fabrication Routing Traveler", () => {
     expect(second).toMatchObject({ tools: "Plasma cutter" })
 
     // A save that leaves the table out keeps the signed stage too.
-    const current = await getRecord(database, ws, await recordId())
+    const current = await getRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: await recordId() },
+    })
 
-    const without = await saveDraft(database, ws, {
-      projectId,
-      toolId: "D8.4",
-      cycle: 1,
-      values: Object.fromEntries(
-        Object.entries(current.payload).filter(
-          ([key]) =>
-            !["stages", "batchName", "wsSignature", "signedDate"].includes(key)
-        )
-      ),
-      expectedUpdatedAt: current.updatedAt,
+    const without = await saveDraft({
+      ctx: { database, actor: ws },
+      input: {
+        projectId,
+        toolId: "D8.4",
+        cycle: 1,
+        values: Object.fromEntries(
+          Object.entries(current.payload).filter(
+            ([key]) =>
+              !["stages", "batchName", "wsSignature", "signedDate"].includes(
+                key
+              )
+          )
+        ),
+        expectedUpdatedAt: current.updatedAt,
+      },
     })
 
     expect(rowsOf(without.payload)[0]).toMatchObject({
@@ -320,7 +348,12 @@ describe("D8.4 Fabrication Routing Traveler", () => {
     await save((rows) => rows, { qcAttached: "Yes" })
 
     expect(
-      await refusal(signRow(database, ws, id, { ...signOff, row: 5 }))
+      await refusal(
+        signRow({
+          ctx: { database, actor: ws },
+          input: { recordId: id, cell: { ...signOff, row: 5 } },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         row: 5,
@@ -332,7 +365,12 @@ describe("D8.4 Fabrication Routing Traveler", () => {
     await addLocked("D8.5", { batchName: "Hopper Assembly", cleared: "Yes" }, 2)
 
     expect(
-      await refusal(signRow(database, ws, id, { ...signOff, row: 5 }))
+      await refusal(
+        signRow({
+          ctx: { database, actor: ws },
+          input: { recordId: id, cell: { ...signOff, row: 5 } },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         message: "No locked D8.5 has cleared this batch yet",
@@ -348,7 +386,10 @@ describe("D8.4 Fabrication Routing Traveler", () => {
       })
     ).toEqual([["qcLog", { tool: "D8.5", cycle: 3 }]])
 
-    const signed = await signRow(database, ws, id, { ...signOff, row: 5 })
+    const signed = await signRow({
+      ctx: { database, actor: ws },
+      input: { recordId: id, cell: { ...signOff, row: 5 } },
+    })
 
     expect(rowsOf(signed.payload)[5]).toMatchObject({
       signOff: { signedBy: ws },
@@ -360,10 +401,17 @@ describe("D8.4 Fabrication Routing Traveler", () => {
 
     await save(done(0, 5), { qcRequired: "No", complete: "Yes" })
     await signStages(id, 6)
-    await signField(database, ws, id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: id, fieldKey: "wsSignature" },
+    })
     await addLocked("D8.5", { batchName: BATCH, cleared: "No" })
 
-    expect(await refusal(submitRecord(database, ws, id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({ ctx: { database, actor: ws }, input: { recordId: id } })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "qcRequired",
         message:
@@ -377,9 +425,16 @@ describe("D8.4 Fabrication Routing Traveler", () => {
 
     await save(done(0, 5), { qcRequired: "No", complete: "Yes" })
     await signStages(id, 4)
-    await signField(database, ws, id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({ ctx: { database, actor: ws }, input: { recordId: id } })
+      )
+    ).toEqual([
       expect.objectContaining({
         ...signOff,
         row: 4,
@@ -392,21 +447,32 @@ describe("D8.4 Fabrication Routing Traveler", () => {
       }),
     ])
 
-    const record = await getRecord(database, ws, id)
+    const record = await getRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: id },
+    })
 
-    await signRow(
-      database,
-      ws,
-      id,
-      { ...signOff, row: 4 },
-      {
+    await signRow({
+      ctx: { database, actor: ws },
+      input: {
+        recordId: id,
+        cell: { ...signOff, row: 4 },
         updatedAt: record.updatedAt.toISOString(),
-      }
-    )
-    await signRow(database, ws, id, { ...signOff, row: 5 })
-    await signField(database, ws, id, "wsSignature")
+      },
+    })
+    await signRow({
+      ctx: { database, actor: ws },
+      input: { recordId: id, cell: { ...signOff, row: 5 } },
+    })
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: id, fieldKey: "wsSignature" },
+    })
 
-    const submitted = await submitRecord(database, ws, id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await kinds(le)).toEqual(["approval_needed"])
@@ -415,13 +481,18 @@ describe("D8.4 Fabrication Routing Traveler", () => {
     // until a later one clears it.
     await addLocked("D8.5", { batchName: BATCH, cleared: "No" }, 1)
 
-    expect(await refusal(approveRecord(database, le, id))).toEqual([
-      expect.objectContaining({ field: "qcRequired" }),
-    ])
+    expect(
+      await refusal(
+        approveRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+      )
+    ).toEqual([expect.objectContaining({ field: "qcRequired" })])
 
     await addLocked("D8.5", { batchName: BATCH, cleared: "Yes" }, 2)
 
-    const locked = await approveRecord(database, le, id)
+    const locked = await approveRecord({
+      ctx: { database, actor: le },
+      input: { recordId: id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await kinds(ws)).toContain("lock_announced")

@@ -11,12 +11,10 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -223,11 +221,14 @@ describe("D6.5.4 final QA and drawing review", () => {
   })
 
   it("signs each row with the initials of whoever first logged it, and keeps them", async () => {
-    const record = await saveDraft(database, ld, {
-      projectId,
-      toolId: "D6.5.4",
-      cycle: 1,
-      values: sample(),
+    const record = await saveDraft({
+      ctx: { database, actor: ld },
+      input: {
+        projectId,
+        toolId: "D6.5.4",
+        cycle: 1,
+        values: sample(),
+      },
     })
 
     // SAFETY: the tool's checks field is a table, saved as an array of rows.
@@ -239,18 +240,21 @@ describe("D6.5.4 final QA and drawing review", () => {
     // the record never held and a new row are signed by them.
     const other = await addPerson("Kofi Mensah", ["LD"])
 
-    const kept = await saveDraft(database, other, {
-      projectId,
-      toolId: "D6.5.4",
-      cycle: 1,
-      values: {
-        checks: [
-          rows[0]!,
-          { ...rows[1], auditor: "XY" },
-          check("Disc 152F-406", "5. Title Block", "Pass"),
-        ],
+    const kept = await saveDraft({
+      ctx: { database, actor: other },
+      input: {
+        projectId,
+        toolId: "D6.5.4",
+        cycle: 1,
+        values: {
+          checks: [
+            rows[0]!,
+            { ...rows[1], auditor: "XY" },
+            check("Disc 152F-406", "5. Title Block", "Pass"),
+          ],
+        },
+        expectedUpdatedAt: record.updatedAt,
       },
-      expectedUpdatedAt: record.updatedAt,
     })
 
     // SAFETY: the tool's checks field is a table, saved as an array of rows.
@@ -260,15 +264,21 @@ describe("D6.5.4 final QA and drawing review", () => {
   })
 
   it("refuses a submit while a Fail is still Pending Fix, naming the drawing and focus area", async () => {
-    const record = await saveDraft(database, ld, {
-      projectId,
-      toolId: "D6.5.4",
-      cycle: 1,
-      values: sample(),
+    const record = await saveDraft({
+      ctx: { database, actor: ld },
+      input: {
+        projectId,
+        toolId: "D6.5.4",
+        cycle: 1,
+        values: sample(),
+      },
     })
 
     const errors = await refusal(
-      submitRecord(database, ld, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: ld, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors).toEqual([
@@ -281,15 +291,22 @@ describe("D6.5.4 final QA and drawing review", () => {
   })
 
   it("submits once every issue is Closed, tells the HE, who sends it back or approves, which locks it", async () => {
-    const record = await saveDraft(database, ld, {
-      projectId,
-      toolId: "D6.5.4",
-      cycle: 1,
-      values: sample("Closed"),
+    const record = await saveDraft({
+      ctx: { database, actor: ld },
+      input: {
+        projectId,
+        toolId: "D6.5.4",
+        cycle: 1,
+        values: sample("Closed"),
+      },
     })
 
     const le = await addPerson("Lead Engineer", ["LE"])
-    const submitted = await submitRecord(database, ld, record.id, transport)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: ld, transport },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
 
@@ -300,23 +317,22 @@ describe("D6.5.4 final QA and drawing review", () => {
     // The LE holds RA too, but only the HE approves, so only the HE is told.
     expect(await listNotifications(database, le)).toEqual([])
 
-    const sentBack = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Recheck the title block."
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, reason: "Recheck the title block." },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(
-      database,
-      ld,
-      submitted.id,
-      transport
-    )
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: ld, transport },
+      input: { recordId: submitted.id },
+    })
 
-    const approved = await approveRecord(database, he, resubmitted.id)
+    const approved = await approveRecord({
+      ctx: { database, actor: he },
+      input: { recordId: resubmitted.id },
+    })
 
     expect(approved.state).toBe("locked")
   })

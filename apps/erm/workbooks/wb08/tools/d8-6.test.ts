@@ -12,12 +12,10 @@ import { completionValues } from "@/server/fabrication/completion"
 import { addWorkCell, workCellList } from "@/server/fabrication/hub"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -132,16 +130,21 @@ const systemKeys = new Set([
 
 // What the form sends: never a system field or a signature.
 async function save(actor: string, values: JsonObject, id?: string) {
-  const current = id ? await getRecord(database, actor, id) : undefined
+  const current = id
+    ? await getRecord({ ctx: { database, actor }, input: { recordId: id } })
+    : undefined
 
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D8.6",
-    cycle: 1,
-    values: Object.fromEntries(
-      Object.entries(values).filter(([key]) => !systemKeys.has(key))
-    ),
-    expectedUpdatedAt: current?.updatedAt,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D8.6",
+      cycle: 1,
+      values: Object.fromEntries(
+        Object.entries(values).filter(([key]) => !systemKeys.has(key))
+      ),
+      expectedUpdatedAt: current?.updatedAt,
+    },
   })
 }
 
@@ -149,7 +152,10 @@ async function save(actor: string, values: JsonObject, id?: string) {
 async function signedDraft(values: JsonObject = filled) {
   const draft = await save(ws, values)
 
-  await signField(database, ws, draft.id, "wsSignature")
+  await signField({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id, fieldKey: "wsSignature" },
+  })
 
   return draft
 }
@@ -162,7 +168,10 @@ const lockTravelers = () =>
 
 // The QA Officer marks their rework row.
 async function qaMarks(id: string, status: string) {
-  const current = await getRecord(database, qa, id)
+  const current = await getRecord({
+    ctx: { database, actor: qa },
+    input: { recordId: id },
+  })
 
   return save(
     qa,
@@ -232,7 +241,14 @@ describe("D8.6 Fabrication Completion Notice", () => {
   it("refuses the travelers row Done while a D8.4 is open, naming each", async () => {
     const draft = await signedDraft()
 
-    expect(await refusal(submitRecord(database, ws, draft.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "supervisorChecks",
         row: 0,
@@ -249,9 +265,14 @@ describe("D8.6 Fabrication Completion Notice", () => {
 
     const unsigned = await save(ws, filled)
 
-    expect(await refusal(submitRecord(database, ws, unsigned.id))).toEqual([
-      expect.objectContaining({ field: "wsSignature" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "wsSignature" })])
 
     await save(
       ws,
@@ -261,9 +282,19 @@ describe("D8.6 Fabrication Completion Notice", () => {
       },
       unsigned.id
     )
-    await signField(database, ws, unsigned.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: unsigned.id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, unsigned.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "supervisorChecks",
         message: "Mark every item Done before submitting",
@@ -272,9 +303,19 @@ describe("D8.6 Fabrication Completion Notice", () => {
 
     // A change after signing takes the signature off, so the WS signs again.
     await save(ws, { ...filled, targetDate: "2020-01-01" }, unsigned.id)
-    await signField(database, ws, unsigned.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: unsigned.id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, unsigned.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "targetDate",
         message: "The testing start date cannot be before today",
@@ -303,20 +344,32 @@ describe("D8.6 Fabrication Completion Notice", () => {
     })
 
     const draft = await signedDraft()
-    const sent = await submitRecord(database, ws, draft.id)
+
+    const sent = await submitRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id },
+    })
 
     expect(sent.state).toBe("submitted")
     expect(await kinds(qa)).toEqual(["signature_needed"])
 
     // The LE waits for the QA.
     await expect(
-      signField(database, le, draft.id, "leSignature")
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: draft.id, fieldKey: "leSignature" },
+      })
     ).rejects.toThrow()
 
     await qaMarks(draft.id, "Pending")
 
     expect(
-      await refusal(signField(database, qa, draft.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: draft.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "qaChecks",
@@ -327,7 +380,12 @@ describe("D8.6 Fabrication Completion Notice", () => {
     await qaMarks(draft.id, "Done")
 
     expect(
-      await refusal(signField(database, qa, draft.id, "qaSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: qa },
+          input: { recordId: draft.id, fieldKey: "qaSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "qaChecks",
@@ -344,7 +402,10 @@ describe("D8.6 Fabrication Completion Notice", () => {
       10
     )
 
-    await signField(database, qa, draft.id, "qaSignature")
+    await signField({
+      ctx: { database, actor: qa },
+      input: { recordId: draft.id, fieldKey: "qaSignature" },
+    })
 
     expect(await kinds(le)).toEqual(["signature_needed"])
 
@@ -357,7 +418,12 @@ describe("D8.6 Fabrication Completion Notice", () => {
     await addRecord("D8.5", "locked", { batchName: BATCH, cleared: "No" }, 3, 5)
 
     expect(
-      await refusal(signField(database, le, draft.id, "leSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: le },
+          input: { recordId: draft.id, fieldKey: "leSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         message: `Batch ${BATCH} is held by its latest D8.5`,
@@ -372,7 +438,10 @@ describe("D8.6 Fabrication Completion Notice", () => {
       1
     )
 
-    const locked = await signField(database, le, draft.id, "leSignature")
+    const locked = await signField({
+      ctx: { database, actor: le },
+      input: { recordId: draft.id, fieldKey: "leSignature" },
+    })
 
     expect(locked.state).toBe("locked")
 

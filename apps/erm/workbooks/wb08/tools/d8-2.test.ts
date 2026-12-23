@@ -12,12 +12,10 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { raisedOptions, raisedValues } from "@imhogen/engine/records/raised"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
@@ -124,19 +122,25 @@ async function save(cycle: number, values: JsonObject) {
     )
   ).rows
 
-  const current = await getRecord(database, ws, row!.id)
+  const current = await getRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: row!.id },
+  })
 
   // The form sends what the WS answers, never the shift's day.
   const answers = Object.fromEntries(
     Object.entries(current.payload).filter(([key]) => key !== "shiftDate")
   )
 
-  return saveDraft(database, ws, {
-    projectId,
-    toolId: "D8.2",
-    cycle,
-    values: { ...answers, ...values },
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: ws },
+    input: {
+      projectId,
+      toolId: "D8.2",
+      cycle,
+      values: { ...answers, ...values },
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -258,15 +262,30 @@ describe("D8.2 Tooling & Setup Checklist", () => {
 
     const unsigned = await save(1, complete)
 
-    expect(await refusal(submitRecord(database, ws, unsigned.id))).toEqual([
-      expect.objectContaining({ field: "wsSignature" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "wsSignature" })])
 
     const failed = await save(1, { ...complete, checks: answered("Fail") })
 
-    await signField(database, ws, failed.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: failed.id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, failed.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: failed.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "checks",
         row: 0,
@@ -278,11 +297,19 @@ describe("D8.2 Tooling & Setup Checklist", () => {
 
     const unauthorized = await save(2, { ...complete, authorized: "No" })
 
-    await signField(database, ws, unauthorized.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: unauthorized.id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, unauthorized.id))).toEqual([
-      expect.objectContaining({ field: "authorized" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: unauthorized.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "authorized" })])
   })
 
   it("locks on the WS's signed submit, with the day signed and who checked each row", async () => {
@@ -298,9 +325,15 @@ describe("D8.2 Tooling & Setup Checklist", () => {
       startingChecks.map(() => expect.objectContaining({ checkedBy: "KB" }))
     )
 
-    await signField(database, ws, record.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: record.id, fieldKey: "wsSignature" },
+    })
 
-    const locked = await submitRecord(database, ws, record.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
 

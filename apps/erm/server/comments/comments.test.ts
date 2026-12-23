@@ -106,9 +106,12 @@ describe("comments and replies", () => {
     const cr = await addPerson("Kofi", ["CR"])
     const recordId = await addRecord()
 
-    const comment = await addComment(database, pm, {
-      recordId,
-      body: "Is the second photo the right site?",
+    const comment = await addComment({
+      ctx: { database, actor: pm },
+      input: {
+        recordId,
+        body: "Is the second photo the right site?",
+      },
     })
 
     expect(await notificationsOf(om)).toEqual([
@@ -120,10 +123,13 @@ describe("comments and replies", () => {
     expect(await notificationsOf(pm)).toEqual([])
     expect(await notificationsOf(cr)).toEqual([])
 
-    const reply = await addComment(database, om, {
-      recordId,
-      body: "Yes, the client confirmed it.",
-      parentId: comment.id,
+    const reply = await addComment({
+      ctx: { database, actor: om },
+      input: {
+        recordId,
+        body: "Yes, the client confirmed it.",
+        parentId: comment.id,
+      },
     })
 
     expect(await notificationsOf(pm)).toEqual([
@@ -133,7 +139,10 @@ describe("comments and replies", () => {
       },
     ])
 
-    const threads = await listComments(database, cr, recordId)
+    const threads = await listComments({
+      ctx: { database, actor: cr },
+      input: { recordId },
+    })
 
     expect(threads).toMatchObject([
       {
@@ -161,21 +170,33 @@ describe("comments and replies", () => {
     const cr = await addPerson("Kofi", ["CR"])
     const recordId = await addRecord()
 
-    const comment = await addComment(database, pm, { recordId, body: "One" })
-
-    const reply = await addComment(database, om, {
-      recordId,
-      body: "Two",
-      parentId: comment.id,
+    const comment = await addComment({
+      ctx: { database, actor: pm },
+      input: { recordId, body: "One" },
     })
 
-    await addComment(database, cr, {
-      recordId,
-      body: "Three",
-      parentId: reply.id,
+    const reply = await addComment({
+      ctx: { database, actor: om },
+      input: {
+        recordId,
+        body: "Two",
+        parentId: comment.id,
+      },
     })
 
-    const [thread] = (await listComments(database, pm, recordId))!
+    await addComment({
+      ctx: { database, actor: cr },
+      input: {
+        recordId,
+        body: "Three",
+        parentId: reply.id,
+      },
+    })
+
+    const [thread] = (await listComments({
+      ctx: { database, actor: pm },
+      input: { recordId },
+    }))!
 
     expect(thread!.replies.map((each) => each.body)).toEqual(["Two", "Three"])
     expect(
@@ -191,9 +212,17 @@ describe("comments and replies", () => {
     for (const state of ["draft", "submitted", "locked"] as const) {
       const recordId = await addRecord(state)
 
-      await addComment(database, pm, { recordId, body: `On a ${state}` })
+      await addComment({
+        ctx: { database, actor: pm },
+        input: { recordId, body: `On a ${state}` },
+      })
 
-      expect(await listComments(database, pm, recordId)).toHaveLength(1)
+      expect(
+        await listComments({
+          ctx: { database, actor: pm },
+          input: { recordId },
+        })
+      ).toHaveLength(1)
     }
   })
 
@@ -202,7 +231,10 @@ describe("comments and replies", () => {
     const recordId = await addRecord()
 
     await expect(
-      addComment(database, pm, { recordId, body: "   " })
+      addComment({
+        ctx: { database, actor: pm },
+        input: { recordId, body: "   " },
+      })
     ).rejects.toBeInstanceOf(CommentBodyMissingError)
   })
 
@@ -211,16 +243,22 @@ describe("comments and replies", () => {
     const first = await addRecord()
     const second = await addRecord("locked")
 
-    const comment = await addComment(database, pm, {
-      recordId: first,
-      body: "One",
+    const comment = await addComment({
+      ctx: { database, actor: pm },
+      input: {
+        recordId: first,
+        body: "One",
+      },
     })
 
     await expect(
-      addComment(database, pm, {
-        recordId: second,
-        body: "Two",
-        parentId: comment.id,
+      addComment({
+        ctx: { database, actor: pm },
+        input: {
+          recordId: second,
+          body: "Two",
+          parentId: comment.id,
+        },
       })
     ).rejects.toBeInstanceOf(CommentNotFoundError)
   })
@@ -233,13 +271,24 @@ describe("who sees comments", () => {
     const outsider = await addPerson("Yaw")
     const recordId = await addRecord()
 
-    await addComment(database, pm, { recordId, body: "For the team" })
+    await addComment({
+      ctx: { database, actor: pm },
+      input: { recordId, body: "For the team" },
+    })
 
     for (const person of [client, outsider]) {
-      expect(await listComments(database, person, recordId)).toBeNull()
+      expect(
+        await listComments({
+          ctx: { database, actor: person },
+          input: { recordId },
+        })
+      ).toBeNull()
 
       await expect(
-        addComment(database, person, { recordId, body: "Hello" })
+        addComment({
+          ctx: { database, actor: person },
+          input: { recordId, body: "Hello" },
+        })
       ).rejects.toBeInstanceOf(PermissionDeniedError)
     }
   })
@@ -251,23 +300,38 @@ describe("resolving", () => {
     const pm = await addPerson("Ama", ["PM"])
     const recordId = await addRecord()
 
-    const comment = await addComment(database, pm, { recordId, body: "One" })
-
-    const reply = await addComment(database, om, {
-      recordId,
-      body: "Two",
-      parentId: comment.id,
+    const comment = await addComment({
+      ctx: { database, actor: pm },
+      input: { recordId, body: "One" },
     })
 
-    await resolveComment(database, om, reply.id)
+    const reply = await addComment({
+      ctx: { database, actor: om },
+      input: {
+        recordId,
+        body: "Two",
+        parentId: comment.id,
+      },
+    })
 
-    const [thread] = (await listComments(database, pm, recordId))!
+    await resolveComment({
+      ctx: { database, actor: om },
+      input: { commentId: reply.id },
+    })
+
+    const [thread] = (await listComments({
+      ctx: { database, actor: pm },
+      input: { recordId },
+    }))!
 
     expect(thread!.resolvedAt).toBeInstanceOf(Date)
     expect(thread!.resolvedByName).toBe("Efua")
     expect(thread!.replies).toHaveLength(1)
 
-    await resolveComment(database, pm, comment.id)
+    await resolveComment({
+      ctx: { database, actor: pm },
+      input: { commentId: comment.id },
+    })
 
     expect(
       (await auditActions(recordId)).filter(
@@ -280,10 +344,17 @@ describe("resolving", () => {
     const pm = await addPerson("Ama", ["PM"])
     const outsider = await addPerson("Yaw")
     const recordId = await addRecord()
-    const comment = await addComment(database, pm, { recordId, body: "One" })
+
+    const comment = await addComment({
+      ctx: { database, actor: pm },
+      input: { recordId, body: "One" },
+    })
 
     await expect(
-      resolveComment(database, outsider, comment.id)
+      resolveComment({
+        ctx: { database, actor: outsider },
+        input: { commentId: comment.id },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })

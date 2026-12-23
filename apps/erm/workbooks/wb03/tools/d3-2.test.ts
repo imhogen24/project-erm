@@ -12,11 +12,9 @@ import { paymentStatuses, shownDate } from "@/lib/payment-record"
 import { DIGITAL } from "@/lib/signature-contract"
 import { paymentRecordValues } from "@/server/payments/payment-record"
 import { can } from "@imhogen/engine/permissions"
-import {
-  InvalidTransitionError,
-  saveDraft,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { InvalidTransitionError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -335,17 +333,20 @@ describe("keeping it up to date", () => {
 
     const start = await shown()
 
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.2",
-      cycle: 1,
-      values: {
-        paymentSchedule: rowsOf(start).map((row) => ({
-          sn: row.sn,
-          ...(row.sn === "2.2" && { expectedTriggerDate: "2027-03-15" }),
-          ...(row.sn === "2.1" && { expectedTriggerDate: "2027-01-02" }),
-        })),
-        financialStatus: "At Risk",
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.2",
+        cycle: 1,
+        values: {
+          paymentSchedule: rowsOf(start).map((row) => ({
+            sn: row.sn,
+            ...(row.sn === "2.2" && { expectedTriggerDate: "2027-03-15" }),
+            ...(row.sn === "2.1" && { expectedTriggerDate: "2027-01-02" }),
+          })),
+          financialStatus: "At Risk",
+        },
       },
     })
 
@@ -358,18 +359,21 @@ describe("keeping it up to date", () => {
       financialStatus: "At Risk",
     })
 
-    const again = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.2",
-      cycle: 1,
-      expectedUpdatedAt: record.updatedAt,
-      values: {
-        paymentSchedule: [
-          { sn: "2.1", expectedTriggerDate: "2027-01-02" },
-          { sn: "2.2", expectedTriggerDate: "2027-04-01" },
-          { sn: "2.3" },
-        ],
-        financialStatus: "Healthy",
+    const again = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.2",
+        cycle: 1,
+        expectedUpdatedAt: record.updatedAt,
+        values: {
+          paymentSchedule: [
+            { sn: "2.1", expectedTriggerDate: "2027-01-02" },
+            { sn: "2.2", expectedTriggerDate: "2027-04-01" },
+            { sn: "2.3" },
+          ],
+          financialStatus: "Healthy",
+        },
       },
     })
 
@@ -382,16 +386,22 @@ describe("keeping it up to date", () => {
   it("is never submitted", async () => {
     await lockTerms()
 
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.2",
-      cycle: 1,
-      values: { financialStatus: "Healthy" },
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.2",
+        cycle: 1,
+        values: { financialStatus: "Healthy" },
+      },
     })
 
-    await expect(submitRecord(database, fo, record.id)).rejects.toThrow(
-      InvalidTransitionError
-    )
+    await expect(
+      submitRecord({
+        ctx: { database, actor: fo },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
   })
 
   it("lets the FO write it, the PM and CR read it, and no one else", async () => {

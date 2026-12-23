@@ -9,12 +9,10 @@ import {
 import { competencyTasks } from "@/lib/competency-log"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -124,36 +122,46 @@ async function saved(cycle: number, start: JsonObject, values: JsonObject) {
     [projectId, cycle]
   )
 
-  return saveDraft(database, lfe, {
-    projectId,
-    toolId: "D12.2",
-    cycle,
-    expectedUpdatedAt: rows[0]?.updated_at,
-    values: {
-      // The operator it was raised for is the system's.
-      ...Object.fromEntries(
-        Object.entries(start).filter(([key]) => key !== "operator")
-      ),
-      evaluationDate: today,
-      tasks: observed(),
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: lfe },
+    input: {
+      projectId,
+      toolId: "D12.2",
+      cycle,
+      expectedUpdatedAt: rows[0]?.updated_at,
+      values: {
+        // The operator it was raised for is the system's.
+        ...Object.fromEntries(
+          Object.entries(start).filter(([key]) => key !== "operator")
+        ),
+        evaluationDate: today,
+        tasks: observed(),
+        ...values,
+      },
     },
   })
 }
 
 async function signBoth(record: ToolRecord) {
-  const operator = await signField(
-    database,
-    lfe,
-    record.id,
-    "operatorSignature",
-    undefined,
-    { name: KWAME, drawing: await upload(lfe) }
-  )
+  const operator = await signField({
+    ctx: { database, actor: lfe },
+    input: {
+      recordId: record.id,
+      fieldKey: "operatorSignature",
+      given: { name: KWAME, drawing: await upload(lfe) },
+    },
+  })
 
-  return signField(database, lfe, operator.id, "managerSignature", undefined, {
-    name: "Ama Mensah",
-    drawing: await upload(lfe),
+  return signField({
+    ctx: { database, actor: lfe },
+    input: {
+      recordId: operator.id,
+      fieldKey: "managerSignature",
+      given: {
+        name: "Ama Mensah",
+        drawing: await upload(lfe),
+      },
+    },
   })
 }
 
@@ -252,7 +260,14 @@ describe("D12.2 Operator Competency Log", () => {
       await saved(cycle, start, { evaluationDate: "2027-03-09" })
     )
 
-    expect(await refusal(submitRecord(database, lfe, draft.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: lfe },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toEqual([
       {
         field: "evaluationDate",
         message: "Can't be before the training on 10 Mar 2027",
@@ -273,20 +288,25 @@ describe("D12.2 Operator Competency Log", () => {
 
     expect(
       await refusal(
-        signField(
-          database,
-          lfe,
-          retraining.id,
-          "operatorSignature",
-          undefined,
-          { name: KWAME, drawing: await upload(lfe) }
-        )
+        signField({
+          ctx: { database, actor: lfe },
+          input: {
+            recordId: retraining.id,
+            fieldKey: "operatorSignature",
+            given: { name: KWAME, drawing: await upload(lfe) },
+          },
+        })
       )
     ).toEqual([
       { field: "tasks", message: "Every task must be at Pass before signing" },
     ])
     expect(
-      await refusal(submitRecord(database, lfe, retraining.id))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: lfe },
+          input: { recordId: retraining.id },
+        })
+      )
     ).toContainEqual(
       expect.objectContaining({
         field: "tasks",
@@ -329,13 +349,27 @@ describe("D12.2 Operator Competency Log", () => {
       ),
     })
 
-    expect(await refusal(submitRecord(database, lfe, draft.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: lfe },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({ field: "tasks", row: 3, column: "initials" }),
     ])
 
     const unsigned = await saved(cycle, start, {})
 
-    expect(await refusal(submitRecord(database, lfe, unsigned.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: lfe },
+          input: { recordId: unsigned.id },
+        })
+      )
+    ).toEqual([
       { field: "operatorSignature", message: "The operator must sign" },
       { field: "managerSignature", message: "The client's manager must sign" },
     ])
@@ -349,7 +383,10 @@ describe("D12.2 Operator Competency Log", () => {
       managerSignedDate: today,
     })
 
-    const locked = await submitRecord(database, lfe, signed.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: lfe },
+      input: { recordId: signed.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await told(pm)).toContain(

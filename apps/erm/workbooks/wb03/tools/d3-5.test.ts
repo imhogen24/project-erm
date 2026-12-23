@@ -32,14 +32,12 @@ import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { cyclesOf } from "@imhogen/engine/records/cycles"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  sentBackReason,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -273,13 +271,19 @@ function approval(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values: JsonObject = approval(), cycle = 1) {
-  return saveDraft(database, pm, { projectId, toolId: "D3.5", cycle, values })
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: { projectId, toolId: "D3.5", cycle, values },
+  })
 }
 
 async function signed(values: JsonObject = approval(), cycle = 1) {
   const record = await draft(values, cycle)
 
-  await signField(database, pm, record.id, "pmSignature")
+  await signField({
+    ctx: { database, actor: pm },
+    input: { recordId: record.id, fieldKey: "pmSignature" },
+  })
 
   return record
 }
@@ -419,9 +423,14 @@ describe("submitting", () => {
 
     const record = await draft()
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      "pmSignature",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["pmSignature"])
   })
 
   it("refuses Yes while any check is Fail", async () => {
@@ -429,9 +438,14 @@ describe("submitting", () => {
 
     const record = await signed(approval({ checklist: checks([1]) }))
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      "authorized",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["authorized"])
   })
 
   it("refuses No while every check is Pass", async () => {
@@ -439,9 +453,14 @@ describe("submitting", () => {
 
     const record = await signed(approval({ authorized: NO }))
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      "authorized",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["authorized"])
   })
 
   it("refuses a Fail with no comment, and a check with no answer", async () => {
@@ -453,33 +472,48 @@ describe("submitting", () => {
 
     const record = await signed(approval({ checklist: failed, authorized: NO }))
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      "checklist",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["checklist"])
 
-    await updateRecord(
-      database,
-      pm,
-      record.id,
-      approval({
-        checklist: qualityChecks.map((check, index) => ({
-          ...check,
-          ...(index > 0 && { status: PASS }),
-        })),
-        authorized: NO,
-      })
-    )
+    await updateRecord({
+      ctx: { database, actor: pm },
+      input: {
+        recordId: record.id,
+        payload: approval({
+          checklist: qualityChecks.map((check, index) => ({
+            ...check,
+            ...(index > 0 && { status: PASS }),
+          })),
+          authorized: NO,
+        }),
+      },
+    })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      "checklist",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["checklist"])
   })
 
   it("locks on Yes and sets both conversion tasks Done", async () => {
     await openApproval()
 
     const record = await signed()
-    const lockedRecord = await submitRecord(database, pm, record.id)
+
+    const lockedRecord = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(lockedRecord.state).toBe("locked")
     expect(lockedRecord.payload.conversion).toMatchObject(
@@ -494,7 +528,10 @@ describe("submitting", () => {
       approval({ checklist: checks([1]), authorized: NO })
     )
 
-    const lockedRecord = await submitRecord(database, pm, record.id)
+    const lockedRecord = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(lockedRecord.state).toBe("locked")
     expect(lockedRecord.payload.conversion).toMatchObject(
@@ -511,7 +548,10 @@ describe("approving", () => {
 
     expect(await shownInvoice(database, pm, projectId, 1)).toBeNull()
 
-    await submitRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     const invoice = await shownInvoice(database, pm, projectId, 1)
 
@@ -551,7 +591,10 @@ describe("approving", () => {
       approval({ checklist: checks([1]), authorized: NO })
     )
 
-    await submitRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(await shownInvoice(database, pm, projectId, 1)).toBeNull()
 
@@ -569,8 +612,15 @@ describe("sending back", () => {
       approval({ checklist: checks([1]), authorized: NO })
     )
 
-    const lockedRecord = await submitRecord(database, pm, record.id)
-    const back = await getRecord(database, fo, d34)
+    const lockedRecord = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
+
+    const back = await getRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: d34 },
+    })
 
     expect(lockedRecord.state).toBe("locked")
     expect(back.state).toBe("draft")
@@ -589,33 +639,60 @@ describe("sending back", () => {
       approval({ checklist: checks([1]), authorized: NO })
     )
 
-    await submitRecord(database, pm, record.id)
-
-    await updateRecord(database, fo, d34, {
-      billingAddress: "PO Box 12, Tema",
-      lineItems: [
-        {
-          description: line.description,
-          quantity: line.quantity,
-          unitPrice: line.unitPrice,
-        },
-        {},
-      ],
-      vat: 5664,
-      draftComplete: "Yes",
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
     })
-    await signField(database, fo, d34, "foSignature")
-    await submitRecord(database, fo, d34)
 
-    const again = await getRecord(database, pm, record.id)
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: d34,
+        payload: {
+          billingAddress: "PO Box 12, Tema",
+          lineItems: [
+            {
+              description: line.description,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+            },
+            {},
+          ],
+          vat: 5664,
+          draftComplete: "Yes",
+        },
+      },
+    })
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: d34, fieldKey: "foSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: d34 },
+    })
+
+    const again = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(again.state).toBe("draft")
     expect(again.payload.pmSignature).toBeUndefined()
     expect(await titlesFor(pm)).toContain("D3.5 is open again")
 
-    await updateRecord(database, pm, record.id, approval())
-    await signField(database, pm, record.id, "pmSignature")
-    await submitRecord(database, pm, record.id)
+    await updateRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, payload: approval() },
+    })
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(
       (await shownInvoice(database, pm, projectId, 1))?.billingAddress
@@ -632,7 +709,10 @@ describe("sending back", () => {
       2
     )
 
-    await submitRecord(database, pm, record.id)
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     const { rows } = await database.pool.query<{
       cycle: number
@@ -656,7 +736,10 @@ describe("cycles", () => {
 
     const first = await signed()
 
-    await submitRecord(database, pm, first.id)
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: first.id },
+    })
 
     await lockInvoice(2, handover, invoice({ invoiceNumber: "IMHO-INV26-002" }))
 
@@ -697,11 +780,14 @@ describe("who sees it", () => {
     await openApproval()
 
     await expect(
-      saveDraft(database, fo, {
-        projectId,
-        toolId: "D3.5",
-        cycle: 1,
-        values: approval(),
+      saveDraft({
+        ctx: { database, actor: fo },
+        input: {
+          projectId,
+          toolId: "D3.5",
+          cycle: 1,
+          values: approval(),
+        },
       })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
 

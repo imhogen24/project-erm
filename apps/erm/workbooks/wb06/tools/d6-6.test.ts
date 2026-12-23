@@ -10,13 +10,11 @@ import { createFakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   scopeAssessmentStart,
@@ -160,11 +158,14 @@ const FILLED = {
 }
 
 async function draft(values: JsonObject) {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D6.6",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D6.6",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -271,7 +272,14 @@ describe("D6.6 scope assessment report", () => {
   it("refuses Submit while a Change Order row has the Change Order answer No", async () => {
     const record = await draft({ ...FILLED, changeOrderNeeded: "No" })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "changes",
         row: 0,
@@ -288,31 +296,52 @@ describe("D6.6 scope assessment report", () => {
       changeOrderNeeded: "No",
     })
 
-    expect((await submitRecord(database, pm, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("refuses Submit until the 4.0 answer is Yes", async () => {
     const record = await draft({ ...FILLED, readyForTickets: "No" })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
-      expect.objectContaining({ field: "readyForTickets" }),
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([expect.objectContaining({ field: "readyForTickets" })])
   })
 
   it("tells the LE on submit, then locks as the LE signs, filling in the Date", async () => {
     const transport = createFakeTransport()
     const record = await draft(FILLED)
 
-    expect((await submitRecord(database, pm, record.id, transport)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: pm, transport },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
     expect(await listNotifications(database, le)).not.toEqual([])
 
-    await signField(database, le, record.id, "leSignature", transport)
+    await signField({
+      ctx: { database, actor: le, transport },
+      input: { recordId: record.id, fieldKey: "leSignature" },
+    })
 
-    const locked = await getRecord(database, le, record.id)
+    const locked = await getRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(
@@ -324,10 +353,23 @@ describe("D6.6 scope assessment report", () => {
   it("goes back to the PM when the LE sends it back", async () => {
     const record = await draft(FILLED)
 
-    await submitRecord(database, pm, record.id)
-    await sendBackRecord(database, le, record.id, "Recheck the hours")
+    await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
+    await sendBackRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id, reason: "Recheck the hours" },
+    })
 
-    expect((await getRecord(database, pm, record.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("prints every section in the PDF", async () => {

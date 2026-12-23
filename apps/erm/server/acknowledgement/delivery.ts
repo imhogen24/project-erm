@@ -20,12 +20,12 @@ import {
 import { notify } from "@imhogen/engine/notifications/notifications"
 import { type NotificationKind } from "@/db/schema"
 import { assertCan } from "@imhogen/engine/permissions"
+import { type ToolRecord } from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { systemActor } from "@imhogen/engine/system"
@@ -145,13 +145,14 @@ async function settle(database: Database, email: Checked, answer: Delivery) {
     const status: DeliveryStatus =
       answer === "delivered" ? "Delivered" : "Bounced"
 
-    await setSystemValues(
-      transaction,
-      systemActor,
-      email.recordId!,
-      { deliveryStatus: status },
-      "Delivery status from the email service"
-    )
+    await unsafeSetSystemValues({
+      ctx: { transaction, actor: systemActor },
+      input: {
+        recordId: email.recordId!,
+        systemValues: { deliveryStatus: status },
+        reason: "Delivery status from the email service",
+      },
+    })
 
     if (status === "Bounced") {
       await tellPm(transaction, email, {
@@ -508,18 +509,19 @@ export async function retryAcknowledgement(
       .where(eq(emailLog.id, sent.id))
       .for("update")
 
-    return setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        sentTo: address.data,
-        ...(sentBy && { sentBy }),
-        dateSent: at.slice(0, 10),
-        timeSent: at.slice(11, 16),
-        deliveryStatus: statusFor(now?.status ?? "sent"),
+    return unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          sentTo: address.data,
+          ...(sentBy && { sentBy }),
+          dateSent: at.slice(0, 10),
+          timeSent: at.slice(11, 16),
+          deliveryStatus: statusFor(now?.status ?? "sent"),
+        },
+        reason: "Retried to a corrected address",
       },
-      "Retried to a corrected address"
-    )
+    })
   })
 }

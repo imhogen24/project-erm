@@ -18,12 +18,10 @@ import { SendNotReadyError } from "@/server/acknowledgement/acknowledgement"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
@@ -127,11 +125,14 @@ async function unblocked(withD69 = true, version = "v2.0") {
 }
 
 async function start(cycle = 1) {
-  return saveDraft(database, head, {
-    projectId,
-    toolId: "D6.10",
-    cycle,
-    values: await acceptanceFormStart(database, projectId, cycle),
+  return saveDraft({
+    ctx: { database, actor: head },
+    input: {
+      projectId,
+      toolId: "D6.10",
+      cycle,
+      values: await acceptanceFormStart(database, projectId, cycle),
+    },
   })
 }
 
@@ -143,7 +144,10 @@ async function sent(cycle = 1) {
 
 // The HE's own answers, changed by `values`, as the form saves them.
 async function edit(recordId: string, values: JsonObject) {
-  const { payload } = await getRecord(database, head, recordId)
+  const { payload } = await getRecord({
+    ctx: { database, actor: head },
+    input: { recordId },
+  })
 
   const own = Object.fromEntries(
     ["signatory", ...termKeys, "vaultSaved"].flatMap((key) =>
@@ -151,7 +155,10 @@ async function edit(recordId: string, values: JsonObject) {
     )
   )
 
-  return updateRecord(database, head, recordId, { ...own, ...values })
+  return updateRecord({
+    ctx: { database, actor: head },
+    input: { recordId, payload: { ...own, ...values } },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -267,7 +274,10 @@ describe("D6.10 delivery & acceptance form", () => {
     ).rejects.toBeInstanceOf(SendNotReadyError)
 
     await expect(
-      updateRecord(database, client, record.id, { signatory: "Someone" })
+      updateRecord({
+        ctx: { database, actor: client },
+        input: { recordId: record.id, payload: { signatory: "Someone" } },
+      })
     ).rejects.toThrow()
   })
 
@@ -331,7 +341,14 @@ describe("D6.10 delivery & acceptance form", () => {
     }
 
     // Round 1's records stay readable under their round.
-    expect((await getRecord(database, manager, record.id)).state).toBe("locked")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: manager },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
 
     const pdf = JSON.stringify(
       (await recordContent(database, manager, record.id)).content
@@ -345,10 +362,16 @@ describe("D6.10 delivery & acceptance form", () => {
     const record = await sent()
 
     await expect(
-      signField(database, head, record.id, "heSignature")
+      signField({
+        ctx: { database, actor: head },
+        input: { recordId: record.id, fieldKey: "heSignature" },
+      })
     ).rejects.toThrow()
 
-    await signField(database, client, record.id, "clientSignature")
+    await signField({
+      ctx: { database, actor: client },
+      input: { recordId: record.id, fieldKey: "clientSignature" },
+    })
 
     expect(await titlesFor(head)).toContain(
       "D6.10 is waiting for your signature"
@@ -360,12 +383,20 @@ describe("D6.10 delivery & acceptance form", () => {
     await edit(record.id, { vaultSaved: NO })
 
     expect(
-      await refusal(signField(database, head, record.id, "heSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: head },
+          input: { recordId: record.id, fieldKey: "heSignature" },
+        })
+      )
     ).toEqual([expect.objectContaining({ field: "vaultSaved" })])
 
     await edit(record.id, { vaultSaved: YES })
 
-    const locked = await signField(database, head, record.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: head },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

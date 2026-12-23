@@ -14,7 +14,8 @@ import { sentEmailOf } from "@/server/contract/transmittal"
 import { getDatabase } from "@/server/database"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { getProjectOverview } from "@imhogen/engine/projects/projects"
-import { RecordNotFoundError, getRecord } from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 
 import { projectNav } from "../../../sidebar"
 
@@ -76,7 +77,10 @@ export default async function Page({
   let overview
 
   try {
-    await getRecord(database, session.user.id, newest.id)
+    await getRecord({
+      ctx: { database, actor: session.user.id },
+      input: { recordId: newest.id },
+    })
     overview = await getProjectOverview(
       database,
       session.user.id,

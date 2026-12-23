@@ -12,7 +12,7 @@ import {
 } from "@/db/schema"
 import { writingRoles } from "@imhogen/engine/permissions"
 import { roleAllows } from "@imhogen/engine/permissions"
-import { getRecord } from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import { systemActor } from "@imhogen/engine/system"
 
 import { departments } from "./departments"
@@ -111,7 +111,10 @@ export async function getDocumentControl(
   actor: string,
   recordId: string
 ): Promise<DocumentControl> {
-  const record = await getRecord(database, actor, recordId)
+  const record = await getRecord({
+    ctx: { database, actor },
+    input: { recordId },
+  })
 
   const [project] = await database
     .select({ requestId: projects.requestId, startedAt: toolRecords.createdAt })

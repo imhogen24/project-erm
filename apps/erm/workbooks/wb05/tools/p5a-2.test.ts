@@ -11,13 +11,11 @@ import { detailedConstructionalRequirementsStart } from "@/server/design/constru
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -266,18 +264,24 @@ const seededRows: JsonObject[] = [
 ]
 
 async function draft(rows: JsonObject[]) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P5a.2",
-    cycle: 1,
-    values: { requirements: rows },
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P5a.2",
+      cycle: 1,
+      values: { requirements: rows },
+    },
   })
 }
 
 async function submitted(rows: JsonObject[] = seededRows) {
   const record = await draft(rows)
 
-  return submitRecord(database, le, record.id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: record.id },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -403,7 +407,11 @@ describe("P5a.2 detailed constructional requirements", () => {
     ]
 
     const record = await draft(added)
-    const held = await getRecord(database, le, record.id)
+
+    const held = await getRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     // SAFETY: this test reads the same object shape it just saved.
     const rows = (held.payload.requirements as JsonObject[]) ?? []
@@ -424,7 +432,10 @@ describe("P5a.2 detailed constructional requirements", () => {
     ])
 
     const errors = await refusal(
-      submitRecord(database, le, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors[0]?.message).toBe("Required")
@@ -442,16 +453,17 @@ describe("P5a.2 detailed constructional requirements", () => {
       seededRows[2]!,
     ])
 
-    const p5a1Record = await getRecord(
-      database,
-      le,
-      (
-        await database.pool.query<{ id: string }>(
-          "SELECT id FROM tool_records WHERE project_id = $1 AND tool_id = 'P5a.1'",
-          [projectId]
-        )
-      ).rows[0]!.id
-    )
+    const p5a1Record = await getRecord({
+      ctx: { database, actor: le },
+      input: {
+        recordId: (
+          await database.pool.query<{ id: string }>(
+            "SELECT id FROM tool_records WHERE project_id = $1 AND tool_id = 'P5a.1'",
+            [projectId]
+          )
+        ).rows[0]!.id,
+      },
+    })
 
     // SAFETY: this test reads the same object shape it just saved.
     const rows = (p5a1Record.payload.requirements as JsonObject[]) ?? []
@@ -470,29 +482,39 @@ describe("P5a.2 detailed constructional requirements", () => {
 
     expect(notes.some((note) => note.kind === "approval_needed")).toBe(true)
 
-    const sentBack = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Add the missing tolerance units."
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: {
+        recordId: record.id,
+        reason: "Add the missing tolerance units.",
+      },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(database, le, record.id, transport)
-
-    const withNotes = await saveDraft(database, he, {
-      projectId,
-      toolId: "P5a.2",
-      cycle: 1,
-      values: {
-        requirements: seededRows,
-        reviewNotes: "Requirements are measurable and traceable.",
-      },
-      expectedUpdatedAt: resubmitted.updatedAt,
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: record.id },
     })
 
-    const approved = await approveRecord(database, he, withNotes.id)
+    const withNotes = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P5a.2",
+        cycle: 1,
+        values: {
+          requirements: seededRows,
+          reviewNotes: "Requirements are measurable and traceable.",
+        },
+        expectedUpdatedAt: resubmitted.updatedAt,
+      },
+    })
+
+    const approved = await approveRecord({
+      ctx: { database, actor: he },
+      input: { recordId: withNotes.id },
+    })
 
     expect(approved.state).toBe("locked")
     expect(approved.payload.reviewNotes).toBe(

@@ -6,15 +6,15 @@ import { defaultAgenda } from "@/lib/calendar-agenda"
 import { notesStart } from "@/lib/meeting-notes"
 import { lockedCalendar } from "@/server/meetings/meeting-notes"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
   InvalidTransitionError,
   SendBackReasonError,
-  approveRecord,
-  getRecord,
-  sendBackRecord,
-  sentBackReason,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
@@ -111,7 +111,7 @@ async function addRecord(toolId: string, state: string, payload: JsonObject) {
 async function submitted(payload: JsonObject = complete) {
   const id = await addRecord("D1.7", "draft", payload)
 
-  await submitRecord(database, om, id)
+  await submitRecord({ ctx: { database, actor: om }, input: { recordId: id } })
 
   return id
 }
@@ -181,9 +181,9 @@ describe("submitting and approving D1.7", () => {
       discussion: [{ minutes: 5, topic: "Introductions", rawNotes: "" }],
     })
 
-    await expect(submitRecord(database, om, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: om }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("refuses to submit without the close-out", async () => {
@@ -192,15 +192,18 @@ describe("submitting and approving D1.7", () => {
       primaryOutcome: "",
     })
 
-    await expect(submitRecord(database, om, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: om }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("the PM's approval locks it", async () => {
     const id = await submitted()
 
-    const locked = await approveRecord(database, pm, id)
+    const locked = await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id },
+    })
 
     expect(locked.state).toBe("locked")
   })
@@ -208,9 +211,9 @@ describe("submitting and approving D1.7", () => {
   it("the OM cannot approve it", async () => {
     const id = await submitted()
 
-    await expect(approveRecord(database, om, id)).rejects.toThrow(
-      PermissionDeniedError
-    )
+    await expect(
+      approveRecord({ ctx: { database, actor: om }, input: { recordId: id } })
+    ).rejects.toThrow(PermissionDeniedError)
   })
 })
 
@@ -218,12 +221,10 @@ describe("sending D1.7 back", () => {
   it("returns it to the OM as a draft with the reason, and tells the OM", async () => {
     const id = await submitted()
 
-    const back = await sendBackRecord(
-      database,
-      pm,
-      id,
-      "Add the client's budget remark."
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id, reason: "Add the client's budget remark." },
+    })
 
     expect(back.state).toBe("draft")
     expect(back.payload).toMatchObject(complete)
@@ -241,9 +242,15 @@ describe("sending D1.7 back", () => {
   it("forgets the reason once it is submitted again", async () => {
     const id = await submitted()
 
-    await sendBackRecord(database, pm, id, "Add the budget remark.")
+    await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id, reason: "Add the budget remark." },
+    })
 
-    const again = await submitRecord(database, om, id)
+    const again = await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: id },
+    })
 
     expect(await sentBackReason(database, again)).toBeNull()
   })
@@ -251,16 +258,22 @@ describe("sending D1.7 back", () => {
   it("needs a reason", async () => {
     const id = await submitted()
 
-    await expect(sendBackRecord(database, pm, id, "  ")).rejects.toThrow(
-      SendBackReasonError
-    )
+    await expect(
+      sendBackRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: id, reason: "  " },
+      })
+    ).rejects.toThrow(SendBackReasonError)
   })
 
   it("only the approver may send it back", async () => {
     const id = await submitted()
 
     await expect(
-      sendBackRecord(database, om, id, "Not mine to send back")
+      sendBackRecord({
+        ctx: { database, actor: om },
+        input: { recordId: id, reason: "Not mine to send back" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
@@ -268,7 +281,10 @@ describe("sending D1.7 back", () => {
     const id = await addRecord("D1.7", "draft", complete)
 
     await expect(
-      sendBackRecord(database, pm, id, "Not submitted yet")
+      sendBackRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: id, reason: "Not submitted yet" },
+      })
     ).rejects.toThrow(InvalidTransitionError)
   })
 })
@@ -277,17 +293,39 @@ describe("what the client reads", () => {
   it("nothing before the PM approves", async () => {
     const id = await submitted()
 
-    expect((await getRecord(database, client, id)).payload).toEqual({})
-    expect((await getRecord(database, pm, id)).payload).toMatchObject(complete)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toEqual({})
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toMatchObject(complete)
   })
 
   it("the notes once locked", async () => {
     const id = await submitted()
 
-    await approveRecord(database, pm, id)
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: id },
+    })
 
-    expect((await getRecord(database, client, id)).payload).toMatchObject(
-      complete
-    )
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId: id },
+        })
+      ).payload
+    ).toMatchObject(complete)
   })
 })

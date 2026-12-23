@@ -8,15 +8,13 @@ import {
 } from "@/db/testing"
 import { acceptanceStart } from "@/server/delivery/site-acceptance"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  signRow,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { signRow } from "@imhogen/engine/records/sign-row"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -114,18 +112,27 @@ async function current() {
     [projectId]
   )
 
-  return rows[0] && (await getRecord(database, engineer, rows[0].id))
+  return (
+    rows[0] &&
+    (await getRecord({
+      ctx: { database, actor: engineer },
+      input: { recordId: rows[0].id },
+    }))
+  )
 }
 
 async function saveD113(values: JsonObject, by = engineer) {
   const existing = await current()
 
-  return saveDraft(database, by, {
-    projectId,
-    toolId: "D11.3",
-    cycle: 1,
-    values: { ...filled, ...values },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: by },
+    input: {
+      projectId,
+      toolId: "D11.3",
+      cycle: 1,
+      values: { ...filled, ...values },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
+    },
   })
 }
 
@@ -134,16 +141,15 @@ async function signOperators(record: ToolRecord) {
   let signed = record
 
   for (const [row, name] of ["Kwame Asante", "Efua Mensah"].entries()) {
-    signed = await signRow(
-      database,
-      engineer,
-      signed.id,
-      { field: "operators", row, column: "operatorSignature" },
-      {
+    signed = await signRow({
+      ctx: { database, actor: engineer },
+      input: {
+        recordId: signed.id,
+        cell: { field: "operators", row, column: "operatorSignature" },
         updatedAt: signed.updatedAt.toISOString(),
         onSite: { name, drawing: await upload(engineer) },
-      }
-    )
+      },
+    })
   }
 
   return signed
@@ -155,18 +161,21 @@ async function answer(
   acknowledged: string[],
   satisfied: string
 ) {
-  return saveDraft(database, client, {
-    projectId,
-    toolId: "D11.3",
-    cycle: 1,
-    values: {
-      acknowledgements: acknowledged.map((each, index) => ({
-        sn: `2.${index + 1}`,
-        acknowledged: each,
-      })),
-      satisfied,
+  return saveDraft({
+    ctx: { database, actor: client },
+    input: {
+      projectId,
+      toolId: "D11.3",
+      cycle: 1,
+      values: {
+        acknowledgements: acknowledged.map((each, index) => ({
+          sn: `2.${index + 1}`,
+          acknowledged: each,
+        })),
+        satisfied,
+      },
+      expectedUpdatedAt: record.updatedAt,
     },
-    expectedUpdatedAt: record.updatedAt,
   })
 }
 
@@ -249,17 +258,27 @@ describe("D11.3 Site Acceptance & Training Record", () => {
     // Drawn and named, never signed in the app.
     expect(
       await refusal(
-        signRow(database, engineer, saved.id, cell, {
-          updatedAt: saved.updatedAt.toISOString(),
+        signRow({
+          ctx: { database, actor: engineer },
+          input: {
+            recordId: saved.id,
+            cell,
+            updatedAt: saved.updatedAt.toISOString(),
+          },
         })
       )
     ).toEqual([
       { ...cell, message: "Draw the signature and type the signer's name" },
     ])
 
-    const signed = await signRow(database, engineer, saved.id, cell, {
-      updatedAt: saved.updatedAt.toISOString(),
-      onSite: { name: " Kwame Asante ", drawing: await upload(engineer) },
+    const signed = await signRow({
+      ctx: { database, actor: engineer },
+      input: {
+        recordId: saved.id,
+        cell,
+        updatedAt: saved.updatedAt.toISOString(),
+        onSite: { name: " Kwame Asante ", drawing: await upload(engineer) },
+      },
     })
 
     expect(signed.payload.operators).toEqual([
@@ -289,16 +308,15 @@ describe("D11.3 Site Acceptance & Training Record", () => {
     // An operator still to be retrained can't sign yet.
     expect(
       await refusal(
-        signRow(
-          database,
-          engineer,
-          kept.id,
-          { ...cell, row: 1 },
-          {
+        signRow({
+          ctx: { database, actor: engineer },
+          input: {
+            recordId: kept.id,
+            cell: { ...cell, row: 1 },
             updatedAt: kept.updatedAt.toISOString(),
             onSite: { name: "Efua Mensah", drawing: await upload(engineer) },
-          }
-        )
+          },
+        })
       )
     ).toEqual([
       expect.objectContaining({
@@ -330,7 +348,12 @@ describe("D11.3 Site Acceptance & Training Record", () => {
       ],
     })
 
-    const errors = await refusal(submitRecord(database, engineer, saved.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: engineer },
+        input: { recordId: saved.id },
+      })
+    )
 
     expect(errors).toEqual(
       expect.arrayContaining([
@@ -347,27 +370,43 @@ describe("D11.3 Site Acceptance & Training Record", () => {
       await saveD113({ walkthroughDate: "2027-01-11" })
     )
 
-    expect(await refusal(submitRecord(database, engineer, trained.id))).toEqual(
-      [
-        {
-          field: "walkthroughDate",
-          message: "Must be on or after the arrival date, 12 Jan 2027",
-        },
-      ]
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: engineer },
+          input: { recordId: trained.id },
+        })
+      )
+    ).toEqual([
+      {
+        field: "walkthroughDate",
+        message: "Must be on or after the arrival date, 12 Jan 2027",
+      },
+    ])
 
     const unsigned = await saveD113({
       operators: [operator("Kwame Asante"), operator("Efua Mensah Jnr")],
     })
 
     expect(
-      (await refusal(submitRecord(database, engineer, unsigned.id))).length
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: engineer },
+            input: { recordId: unsigned.id },
+          })
+        )
+      ).length
     ).toBeGreaterThan(0)
   })
 
   it("lets the client sign only with every feature and 4.0 at Yes, and send it back otherwise", async () => {
     const signed = await signOperators(await saveD113({}))
-    const submitted = await submitRecord(database, engineer, signed.id)
+
+    const submitted = await submitRecord({
+      ctx: { database, actor: engineer },
+      input: { recordId: signed.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(await told(client)).toEqual([
@@ -376,19 +415,27 @@ describe("D11.3 Site Acceptance & Training Record", () => {
 
     // The Field Engineer can't answer for the client.
     await expect(
-      saveDraft(database, engineer, {
-        projectId,
-        toolId: "D11.3",
-        cycle: 1,
-        values: { ...filled, satisfied: "Yes" },
-        expectedUpdatedAt: submitted.updatedAt,
+      saveDraft({
+        ctx: { database, actor: engineer },
+        input: {
+          projectId,
+          toolId: "D11.3",
+          cycle: 1,
+          values: { ...filled, satisfied: "Yes" },
+          expectedUpdatedAt: submitted.updatedAt,
+        },
       })
     ).rejects.toThrow()
 
     const doubtful = await answer(submitted, ["Yes", "No"], "Yes")
 
     expect(
-      await refusal(signField(database, client, doubtful.id, "clientSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: client },
+          input: { recordId: doubtful.id, fieldKey: "clientSignature" },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         field: "acknowledgements",
@@ -396,12 +443,13 @@ describe("D11.3 Site Acceptance & Training Record", () => {
       }),
     ])
 
-    const back = await sendBackRecord(
-      database,
-      client,
-      doubtful.id,
-      "The E-stop was not shown under load"
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: client },
+      input: {
+        recordId: doubtful.id,
+        reason: "The E-stop was not shown under load",
+      },
+    })
 
     expect(back.state).toBe("draft")
     expect(await told(engineer)).toEqual([
@@ -412,19 +460,20 @@ describe("D11.3 Site Acceptance & Training Record", () => {
     ])
 
     // Shown again and submitted; the client accepts and signs.
-    const again = await submitRecord(database, engineer, back.id)
+    const again = await submitRecord({
+      ctx: { database, actor: engineer },
+      input: { recordId: back.id },
+    })
 
     // Answered afresh each round.
     expect(again.payload).not.toHaveProperty("acknowledgements")
     expect(again.payload).not.toHaveProperty("satisfied")
     const accepted = await answer(again, ["Yes", "Yes"], "Yes")
 
-    const locked = await signField(
-      database,
-      client,
-      accepted.id,
-      "clientSignature"
-    )
+    const locked = await signField({
+      ctx: { database, actor: client },
+      input: { recordId: accepted.id, fieldKey: "clientSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await told(lo)).toEqual([

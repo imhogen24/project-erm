@@ -9,13 +9,11 @@ import {
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { toolStatus } from "@imhogen/engine/workflow/workflow"
 import { asBuiltStart } from "@/server/records/as-built-modification"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -90,30 +88,41 @@ async function submitD101(answers: {
     [projectId]
   )
 
-  const existing = rows[0] && (await getRecord(database, ae, rows[0].id))
+  const existing =
+    rows[0] &&
+    (await getRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: rows[0].id },
+    }))
 
-  const saved = await saveDraft(database, ae, {
-    projectId,
-    toolId: "D10.1",
-    cycle: 1,
-    values: {
-      executingCadEngineer: "Fiifi Acquah",
-      dateOfReview: today,
-      modifications: [
-        {
-          component: "Hopper Lip Guard",
-          originalSpec: "2 mm Mild Steel Sheet",
-          actualModification: "Drilled out to M10 Clearance",
-        },
-      ],
-      modelUpdated: answers.modelUpdated,
-      drawingsExported: answers.drawingsExported,
-      bomUpdated: answers.bomUpdated,
+  const saved = await saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "D10.1",
+      cycle: 1,
+      values: {
+        executingCadEngineer: "Fiifi Acquah",
+        dateOfReview: today,
+        modifications: [
+          {
+            component: "Hopper Lip Guard",
+            originalSpec: "2 mm Mild Steel Sheet",
+            actualModification: "Drilled out to M10 Clearance",
+          },
+        ],
+        modelUpdated: answers.modelUpdated,
+        drawingsExported: answers.drawingsExported,
+        bomUpdated: answers.bomUpdated,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 
-  return submitRecord(database, ae, saved.id)
+  return submitRecord({
+    ctx: { database, actor: ae },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -221,17 +230,22 @@ describe("D10.1 As-Built Modification Record", () => {
       )
     ).toContain("signature_needed")
 
-    const sentBack = await sendBackRecord(
-      database,
-      le,
-      submitted.id,
-      "Add the bracket change"
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: le },
+      input: { recordId: submitted.id, reason: "Add the bracket change" },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(database, ae, sentBack.id)
-    const locked = await signField(database, le, resubmitted.id, "leSignature")
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: sentBack.id },
+    })
+
+    const locked = await signField({
+      ctx: { database, actor: le },
+      input: { recordId: resubmitted.id, fieldKey: "leSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

@@ -17,7 +17,8 @@ import {
 } from "@/lib/stage-verification"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -205,14 +206,22 @@ describe("RND.D1.2 KeyShot stage verification", () => {
   })
 
   it("refuses a submit while a gate is FALSE, naming it", async () => {
-    const record = await saveDraft(database, le, {
-      projectId,
-      toolId: "RND.D1.2",
-      cycle: 1,
-      values: gates(3),
+    const record = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "RND.D1.2",
+        cycle: 1,
+        values: gates(3),
+      },
     })
 
-    const errors = await refusal(submitRecord(database, le, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: le },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -225,11 +234,14 @@ describe("RND.D1.2 KeyShot stage verification", () => {
   it("shows the AE the LE's notes and the count on the draft, with no token yet", async () => {
     const ae = await addPerson("Assigned Engineer", ["AE"])
 
-    const record = await saveDraft(database, le, {
-      projectId,
-      toolId: "RND.D1.2",
-      cycle: 1,
-      values: gates(4),
+    const record = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "RND.D1.2",
+        cycle: 1,
+        values: gates(4),
+      },
     })
 
     expect(await can(database, ae, projectId, "RND.D1.2", "read")).toBe(true)
@@ -244,14 +256,20 @@ describe("RND.D1.2 KeyShot stage verification", () => {
   })
 
   it("locks on the LE's submit with every gate TRUE, stamping the token once, shown and in the PDF", async () => {
-    const record = await saveDraft(database, le, {
-      projectId,
-      toolId: "RND.D1.2",
-      cycle: 1,
-      values: gates(5),
+    const record = await saveDraft({
+      ctx: { database, actor: le },
+      input: {
+        projectId,
+        toolId: "RND.D1.2",
+        cycle: 1,
+        values: gates(5),
+      },
     })
 
-    const submitted = await submitRecord(database, le, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
     expect(submitted.payload).toMatchObject({

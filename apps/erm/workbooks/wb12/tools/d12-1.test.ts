@@ -9,12 +9,10 @@ import {
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { trainingModules } from "@/lib/training-syllabus"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { trainingStart } from "@/server/support/training-syllabus"
@@ -91,18 +89,21 @@ const filled = (rows: JsonObject[]) =>
 async function saved(values: JsonObject = {}) {
   const start = await trainingStart(database, projectId)
 
-  return saveDraft(database, lfe, {
-    projectId,
-    toolId: "D12.1",
-    cycle: 1,
-    values: {
-      ...start,
-      scheduledDate: today,
-      audience: "Machine Operators & Floor Managers",
-      // SAFETY: the start builds the modules as rows.
-      modules: filled(start.modules as JsonObject[]),
-      clientAgreed: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: lfe },
+    input: {
+      projectId,
+      toolId: "D12.1",
+      cycle: 1,
+      values: {
+        ...start,
+        scheduledDate: today,
+        audience: "Machine Operators & Floor Managers",
+        // SAFETY: the start builds the modules as rows.
+        modules: filled(start.modules as JsonObject[]),
+        clientAgreed: "Yes",
+        ...values,
+      },
     },
   })
 }
@@ -151,27 +152,36 @@ describe("D12.1 Operator Training Syllabus & Schedule", () => {
       await lock(toolId)
     }
 
-    const billing = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D11.5",
-      cycle: 1,
-      values: {
-        projectManager: "Abena Boateng",
-        noticeDate: today,
-        contractValue: 250000,
-        handoverVerified: "Yes",
-        invoiceAuthorized: "Yes",
-        paymentTerms: "Net 15 Days",
-        phaseClosed: "Yes",
+    const billing = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D11.5",
+        cycle: 1,
+        values: {
+          projectManager: "Abena Boateng",
+          noticeDate: today,
+          contractValue: 250000,
+          handoverVerified: "Yes",
+          invoiceAuthorized: "Yes",
+          paymentTerms: "Net 15 Days",
+          phaseClosed: "Yes",
+        },
       },
     })
 
-    await signField(
-      database,
-      he,
-      (await submitRecord(database, fo, billing.id)).id,
-      "heSignature"
-    )
+    await signField({
+      ctx: { database, actor: he },
+      input: {
+        recordId: (
+          await submitRecord({
+            ctx: { database, actor: fo },
+            input: { recordId: billing.id },
+          })
+        ).id,
+        fieldKey: "heSignature",
+      },
+    })
 
     expect(await toolStatus(database, projectId, "D12.1")).toMatchObject({
       missing: [],
@@ -201,19 +211,36 @@ describe("D12.1 Operator Training Syllabus & Schedule", () => {
     it("refuses a past date or a No in 3.0, and takes a module the LFE adds", async () => {
       const past = await saved({ scheduledDate: "2026-01-05" })
 
-      expect(await refusal(submitRecord(database, lfe, past.id))).toEqual([
+      expect(
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: lfe },
+            input: { recordId: past.id },
+          })
+        )
+      ).toEqual([
         { field: "scheduledDate", message: "The date can't be in the past" },
       ])
 
-      const notAgreed = await saveDraft(database, lfe, {
-        projectId,
-        toolId: "D12.1",
-        cycle: 1,
-        expectedUpdatedAt: past.updatedAt,
-        values: { ...past.payload, scheduledDate: today, clientAgreed: "No" },
+      const notAgreed = await saveDraft({
+        ctx: { database, actor: lfe },
+        input: {
+          projectId,
+          toolId: "D12.1",
+          cycle: 1,
+          expectedUpdatedAt: past.updatedAt,
+          values: { ...past.payload, scheduledDate: today, clientAgreed: "No" },
+        },
       })
 
-      expect(await refusal(submitRecord(database, lfe, notAgreed.id))).toEqual([
+      expect(
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: lfe },
+            input: { recordId: notAgreed.id },
+          })
+        )
+      ).toEqual([
         {
           field: "clientAgreed",
           message:
@@ -223,35 +250,49 @@ describe("D12.1 Operator Training Syllabus & Schedule", () => {
 
       const start = await trainingStart(database, projectId)
 
-      const added = await saveDraft(database, lfe, {
-        projectId,
-        toolId: "D12.1",
-        cycle: 1,
-        expectedUpdatedAt: notAgreed.updatedAt,
-        values: {
-          ...notAgreed.payload,
-          clientAgreed: "Yes",
-          modules: filled([
-            // SAFETY: the start builds the modules as rows.
-            ...(start.modules as JsonObject[]),
-            { module: "Emergency Recovery", topics: "Clearing a jam." },
-          ]),
+      const added = await saveDraft({
+        ctx: { database, actor: lfe },
+        input: {
+          projectId,
+          toolId: "D12.1",
+          cycle: 1,
+          expectedUpdatedAt: notAgreed.updatedAt,
+          values: {
+            ...notAgreed.payload,
+            clientAgreed: "Yes",
+            modules: filled([
+              // SAFETY: the start builds the modules as rows.
+              ...(start.modules as JsonObject[]),
+              { module: "Emergency Recovery", topics: "Clearing a jam." },
+            ]),
+          },
         },
       })
 
       expect(
-        (await submitRecord(database, lfe, added.id)).payload.modules
+        (
+          await submitRecord({
+            ctx: { database, actor: lfe },
+            input: { recordId: added.id },
+          })
+        ).payload.modules
       ).toHaveLength(5)
     })
 
     it("asks the PM to sign; the signature locks it and tells the client the training date", async () => {
-      const record = await submitRecord(database, lfe, (await saved()).id)
+      const record = await submitRecord({
+        ctx: { database, actor: lfe },
+        input: { recordId: (await saved()).id },
+      })
 
       expect(await told(pm)).toEqual([
         "D12.1 is waiting for your signature: Project Manager Signature on Operator Training Syllabus & Schedule, Meat Slicer",
       ])
 
-      const locked = await signField(database, pm, record.id, "pmSignature")
+      const locked = await signField({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id, fieldKey: "pmSignature" },
+      })
 
       expect(locked.state).toBe("locked")
       expect(await told(client)).toContain(
@@ -263,14 +304,15 @@ describe("D12.1 Operator Training Syllabus & Schedule", () => {
     })
 
     it("can be sent back by the PM", async () => {
-      const record = await submitRecord(database, lfe, (await saved()).id)
+      const record = await submitRecord({
+        ctx: { database, actor: lfe },
+        input: { recordId: (await saved()).id },
+      })
 
-      const back = await sendBackRecord(
-        database,
-        pm,
-        record.id,
-        "Add the client's shift times"
-      )
+      const back = await sendBackRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id, reason: "Add the client's shift times" },
+      })
 
       expect(back.state).toBe("draft")
       expect(await told(lfe)).toContain(

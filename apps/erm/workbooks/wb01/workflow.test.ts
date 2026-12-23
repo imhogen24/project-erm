@@ -4,13 +4,11 @@ import { roles, type JsonObject, type ServiceTrack } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { handoffChecklist, handoffDirectives } from "@/lib/handoff"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
-import {
-  createRecord,
-  lockSentDraft,
-  signField,
-  transitionRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { createRecord } from "@imhogen/engine/records/create-record"
+import { unsafeLockSentDraft } from "@imhogen/engine/records/lock-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { type RecordState } from "@/db/schema"
 import { signatureFields } from "@imhogen/engine/records/signatures"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -324,16 +322,22 @@ async function recordIn(
   toolId: string,
   payload = answers.get(toolId) ?? {}
 ) {
-  const record = await createRecord(database, actor, {
-    projectId,
-    toolId,
-    payload,
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId,
+      payload,
+    },
   })
 
   // D1.1 is the client's web form: it has no approver and locks the moment
   // it is sent. D1.5 and D1.6 have none either: the OM's own step locks each.
   if (["D1.1", "D1.5", "D1.6"].includes(toolId) && state !== "draft") {
-    return lockSentDraft(database, actor, record.id, {})
+    return unsafeLockSentDraft({
+      ctx: { database, actor },
+      input: { recordId: record.id, systemValues: {} },
+    })
   }
 
   // Only the alignment meeting's invite records it was sent; on the route it
@@ -351,12 +355,18 @@ async function recordIn(
   // is signed first.
   if (state !== "draft") {
     for (const field of signatureFields(toolId)) {
-      await signField(database, actor, record.id, field.key)
+      await signField({
+        ctx: { database, actor },
+        input: { recordId: record.id, fieldKey: field.key },
+      })
     }
   }
 
   for (const step of order.slice(1, order.indexOf(state) + 1)) {
-    await transitionRecord(database, actor, record.id, step)
+    await unsafeTransitionRecord({
+      ctx: { database, actor },
+      input: { recordId: record.id, to: step },
+    })
   }
 
   // Only the delivery check fills in D1.4's status. On the route the email
@@ -435,10 +445,16 @@ describe("the Tier 1 route", () => {
 
     expect(await open()).not.toContain("D1.9")
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.9" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.9" },
+      })
     ).rejects.toThrow(ToolNotAvailableError)
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.9" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.9" },
+      })
     ).rejects.toThrow(/D1\.8 is not locked/)
   })
 
@@ -466,7 +482,10 @@ describe("the Tier 1 route", () => {
     await recordIn("draft", "D1.3")
 
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.3" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.3" },
+      })
     ).rejects.toThrow(/D1\.3 already has a record/)
   })
 
@@ -477,7 +496,10 @@ describe("the Tier 1 route", () => {
     expect(await open()).toEqual([])
     expect(await status()).toBe("active")
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.15" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.15" },
+      })
     ).rejects.toThrow(/D1\.14 is not locked with minimumOverheadMet true/)
   })
 })
@@ -490,7 +512,10 @@ describe("hard stops", () => {
     expect(await open()).toEqual([])
     expect(await status()).toBe("rejected")
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.3" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.3" },
+      })
     ).rejects.toThrow()
   })
 
@@ -550,10 +575,16 @@ describe("hard stops", () => {
 
     expect(await status()).toBe("active")
 
-    await updateRecord(database, actor, draft.id, answers.get("D1.2")!)
+    await updateRecord({
+      ctx: { database, actor },
+      input: { recordId: draft.id, payload: answers.get("D1.2")! },
+    })
 
     for (const step of ["submitted", "approved", "locked"] as const) {
-      await transitionRecord(database, actor, draft.id, step)
+      await unsafeTransitionRecord({
+        ctx: { database, actor },
+        input: { recordId: draft.id, to: step },
+      })
     }
 
     expect(await open()).toEqual(["D1.3"])
@@ -575,7 +606,10 @@ describe("the Tier 3 route", () => {
 
     expect(await open()).toEqual(["T3.D1.3a"])
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.3" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.3" },
+      })
     ).rejects.toThrow(/Tier_3 projects do not use D1\.3/)
   })
 
@@ -590,7 +624,10 @@ describe("the Tier 3 route", () => {
 
     for (const skipped of ["D1.5", "D1.6", "D1.7"]) {
       await expect(
-        createRecord(database, actor, { projectId, toolId: skipped })
+        createRecord({
+          ctx: { database, actor },
+          input: { projectId, toolId: skipped },
+        })
       ).rejects.toThrow(ToolNotAvailableError)
     }
   })
@@ -630,7 +667,10 @@ describe("D1.4 delivery", () => {
     expect(await open()).toEqual([])
     expect((await toolStatus(database, projectId, "D1.5")).note).toBe(waitNote)
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D1.5" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D1.5" },
+      })
     ).rejects.toThrow(ToolNotAvailableError)
   })
 
@@ -685,7 +725,10 @@ describe("D1.4 delivery", () => {
 
       for (const skipped of ["D1.5", "D1.6", "D1.7"]) {
         await expect(
-          createRecord(database, actor, { projectId, toolId: skipped })
+          createRecord({
+            ctx: { database, actor },
+            input: { projectId, toolId: skipped },
+          })
         ).rejects.toThrow(ToolNotAvailableError)
       }
     })
@@ -705,7 +748,10 @@ describe("opening WB02", () => {
 
     expect(await open()).toEqual([])
     await expect(
-      createRecord(database, actor, { projectId, toolId: "D2.1" })
+      createRecord({
+        ctx: { database, actor },
+        input: { projectId, toolId: "D2.1" },
+      })
     ).rejects.toThrow(/D1\.16 is not locked/)
   })
 })

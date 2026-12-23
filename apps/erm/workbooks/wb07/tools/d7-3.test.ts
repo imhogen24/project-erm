@@ -12,11 +12,9 @@ import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { requestForQuotationValues } from "@/server/procurement/request-for-quotation"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { pickedMapsOf } from "@imhogen/engine/records/options-from"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -143,12 +141,15 @@ async function save(cycle: number, values: JsonObject) {
     )
   ).rows
 
-  return saveDraft(database, po, {
-    projectId,
-    toolId: "D7.3",
-    cycle,
-    values,
-    expectedUpdatedAt: row?.updated_at,
+  return saveDraft({
+    ctx: { database, actor: po },
+    input: {
+      projectId,
+      toolId: "D7.3",
+      cycle,
+      values,
+      expectedUpdatedAt: row?.updated_at,
+    },
   })
 }
 
@@ -268,12 +269,20 @@ describe("D7.3 request for quotation", () => {
     const draft = await save(1, { quoteDeadline: "2027-02-01" })
 
     expect(
-      await refusal(signField(database, po, draft.id, "poSignature"))
+      await refusal(
+        signField({
+          ctx: { database, actor: po },
+          input: { recordId: draft.id, fieldKey: "poSignature" },
+        })
+      )
     ).toEqual(expect.arrayContaining(["requiredDate", "vendorName", "items"]))
 
     await save(1, complete)
 
-    const signed = await signField(database, po, draft.id, "poSignature")
+    const signed = await signField({
+      ctx: { database, actor: po },
+      input: { recordId: draft.id, fieldKey: "poSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -336,7 +345,10 @@ describe("D7.3 request for quotation", () => {
   it("prints the items with the vendor's price columns blank", async () => {
     await raiseRecord(database, po, projectId, "D7.3", STEEL)
 
-    const record = await getRecord(database, po, (await save(1, complete)).id)
+    const record = await getRecord({
+      ctx: { database, actor: po },
+      input: { recordId: (await save(1, complete)).id },
+    })
 
     const titles = sectionsOf(d73, record.payload).map(
       (section) => section.title

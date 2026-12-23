@@ -39,14 +39,16 @@ import {
   can,
 } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
+import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockDraftIn,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 
 type Reader = Pick<Transaction, "select">
 
@@ -350,7 +352,7 @@ async function draftToSend(
   transaction: Transaction,
   recordId: string
 ): Promise<ToolRecord> {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(
@@ -418,18 +420,19 @@ export async function sendPaymentReceipt(
       throw new SendNotReadyError(missing)
     }
 
-    const filled = await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        ...timeOf(now),
-        receivedFrom: facts.clientName,
-        amountReceived: facts.received ?? null,
+    const filled = await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          ...timeOf(now),
+          receivedFrom: facts.clientName,
+          amountReceived: facts.received ?? null,
+        },
+        reason: "Sending the receipt to the client",
+        state: "draft",
       },
-      "Sending the receipt to the client",
-      "draft"
-    )
+    })
 
     return filled.payload
   })
@@ -452,19 +455,20 @@ export async function sendPaymentReceipt(
     // which records itself.
     if (sent.status === "failed") {
       await database.transaction((transaction) =>
-        setSystemValues(
-          transaction,
-          actor,
-          recordId,
-          {
-            dateIssued: null,
-            timeSent: null,
-            receivedFrom: null,
-            amountReceived: null,
+        unsafeSetSystemValues({
+          ctx: { transaction, actor },
+          input: {
+            recordId,
+            systemValues: {
+              dateIssued: null,
+              timeSent: null,
+              receivedFrom: null,
+              amountReceived: null,
+            },
+            reason: "The email service refused the receipt",
+            state: "draft",
           },
-          "The email service refused the receipt",
-          "draft"
-        )
+        })
       )
     }
 
@@ -476,9 +480,15 @@ export async function sendPaymentReceipt(
   }
 
   return database.transaction((transaction) =>
-    lockDraftIn(transaction, actor, recordId, {
-      receiptAttached: YES,
-      sentEmailLink: sentReceiptEmailPath(projectId, cycle),
+    unsafeLockDraftIn({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          receiptAttached: YES,
+          sentEmailLink: sentReceiptEmailPath(projectId, cycle),
+        },
+      },
     })
   )
 }

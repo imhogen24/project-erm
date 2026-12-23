@@ -7,11 +7,9 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { vaultChecks } from "@/lib/vault-lock"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
@@ -93,21 +91,27 @@ const rows = (status: (index: number) => string = () => "Pass") =>
   vaultChecks.map((row, index) => ({ ...row, status: status(index) }))
 
 async function submitD104(values: JsonObject) {
-  const saved = await saveDraft(database, cr, {
-    projectId,
-    toolId: "D10.4",
-    cycle: 1,
-    values: {
-      itAdmin: "Ama Server",
-      dateExecuted: today,
-      checks: rows(),
-      localCopiesDeleted: "Yes",
-      vaultClosed: "Yes",
-      ...values,
+  const saved = await saveDraft({
+    ctx: { database, actor: cr },
+    input: {
+      projectId,
+      toolId: "D10.4",
+      cycle: 1,
+      values: {
+        itAdmin: "Ama Server",
+        dateExecuted: today,
+        checks: rows(),
+        localCopiesDeleted: "Yes",
+        vaultClosed: "Yes",
+        ...values,
+      },
     },
   })
 
-  return submitRecord(database, cr, saved.id)
+  return submitRecord({
+    ctx: { database, actor: cr },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -214,7 +218,10 @@ describe("D10.4 Digital Archiving & Vault Lock Record", () => {
       (await listNotifications(database, he, { unreadOnly: true })).length
     ).toBeGreaterThan(0)
 
-    const locked = await signField(database, he, submitted.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
 

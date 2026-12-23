@@ -11,13 +11,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { previewSourcesOf } from "@/server/pdf/previews"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+import { type ToolRecord } from "@imhogen/engine/records/record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   draftingAssignmentStart,
@@ -172,12 +170,15 @@ function ready(values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values = ready(), earlier?: ToolRecord) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "T3.D4.8a",
-    cycle: 1,
-    values,
-    ...(earlier && { expectedUpdatedAt: earlier.updatedAt }),
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "T3.D4.8a",
+      cycle: 1,
+      values,
+      ...(earlier && { expectedUpdatedAt: earlier.updatedAt }),
+    },
   })
 }
 
@@ -301,10 +302,16 @@ describe("submitting and signing", () => {
       })
     )
 
-    await signField(database, ae, pending.id, "aeSignature", transport)
+    await signField({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: pending.id, fieldKey: "aeSignature" },
+    })
 
     const messages = await refusal(
-      submitRecord(database, ae, pending.id, transport)
+      submitRecord({
+        ctx: { database, actor: ae, transport },
+        input: { recordId: pending.id },
+      })
     )
 
     expect(messages).toContain(
@@ -322,26 +329,34 @@ describe("submitting and signing", () => {
     const unsigned = await draft()
 
     expect(
-      await refusal(submitRecord(database, ae, unsigned.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: unsigned.id },
+        })
+      )
     ).toContain("Sign as the Assigned Engineer before submitting")
   })
 
   it("tells the PM, who signs and locks it, and adds engineers as AE", async () => {
     const drafted = await draft()
 
-    await signField(database, ae, drafted.id, "aeSignature", transport)
+    await signField({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: drafted.id, fieldKey: "aeSignature" },
+    })
 
-    const submitted = await submitRecord(database, ae, drafted.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: drafted.id },
+    })
 
     expect(await listNotifications(database, pm)).not.toEqual([])
 
-    const signed = await signField(
-      database,
-      pm,
-      submitted.id,
-      "pmSignature",
-      transport
-    )
+    const signed = await signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: submitted.id, fieldKey: "pmSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -362,17 +377,20 @@ describe("submitting and signing", () => {
   it("lets the PM send it back instead", async () => {
     const drafted = await draft()
 
-    await signField(database, ae, drafted.id, "aeSignature", transport)
+    await signField({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: drafted.id, fieldKey: "aeSignature" },
+    })
 
-    const submitted = await submitRecord(database, ae, drafted.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: drafted.id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      pm,
-      submitted.id,
-      "Allocate more hours",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: submitted.id, reason: "Allocate more hours" },
+    })
 
     expect(back.state).toBe("draft")
   })

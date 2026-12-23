@@ -13,12 +13,10 @@ import { recordContent } from "@/server/pdf/record-pdf"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { systemFillsOf } from "@/server/records/fills"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import {
   toolAsShown,
   withoutInternalValues,
@@ -145,12 +143,15 @@ async function filled(missing: number[] = []): Promise<JsonObject> {
 }
 
 async function save(values: JsonObject, at?: Date) {
-  return saveDraft(database, engineer, {
-    projectId,
-    toolId: "D6.8",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: at,
+  return saveDraft({
+    ctx: { database, actor: engineer },
+    input: {
+      projectId,
+      toolId: "D6.8",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: at,
+    },
   })
 }
 
@@ -191,9 +192,15 @@ async function signedAndLocked(added = false) {
       : values
   )
 
-  await signField(database, engineer, record.id, "aeSignature")
+  await signField({
+    ctx: { database, actor: engineer },
+    input: { recordId: record.id, fieldKey: "aeSignature" },
+  })
 
-  return submitRecord(database, engineer, record.id)
+  return submitRecord({
+    ctx: { database, actor: engineer },
+    input: { recordId: record.id },
+  })
 }
 
 beforeEach(async () => {
@@ -295,9 +302,19 @@ describe("D6.8 revised technical data package", () => {
   it("refuses Submit while a file is missing, naming its row", async () => {
     const record = await save(await filled([1]))
 
-    await signField(database, engineer, record.id, "aeSignature")
+    await signField({
+      ctx: { database, actor: engineer },
+      input: { recordId: record.id, fieldKey: "aeSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, engineer, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: engineer },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "files",
         message: expect.stringContaining("Final Bill of Materials"),
@@ -308,7 +325,14 @@ describe("D6.8 revised technical data package", () => {
   it("refuses Submit until both answers are Yes and the AE signs", async () => {
     const record = await save({ ...(await filled()), archived: "No" })
 
-    expect(await refusal(submitRecord(database, engineer, record.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: engineer },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "archived" }),
         expect.objectContaining({ field: "aeSignature" }),
@@ -345,10 +369,24 @@ describe("D6.8 revised technical data package", () => {
         .map((row) => row.description)
 
     expect(
-      descriptions((await getRecord(database, client, locked.id)).payload)
+      descriptions(
+        (
+          await getRecord({
+            ctx: { database, actor: client },
+            input: { recordId: locked.id },
+          })
+        ).payload
+      )
     ).toEqual([...revisedFiles.slice(0, 3), WELD_MAP.description])
     expect(
-      descriptions((await getRecord(database, pm, locked.id)).payload)
+      descriptions(
+        (
+          await getRecord({
+            ctx: { database, actor: pm },
+            input: { recordId: locked.id },
+          })
+        ).payload
+      )
     ).toEqual([...revisedFiles, WELD_MAP.description])
 
     const table = toolAsShown(d68, { client: true }).fields.find(

@@ -13,17 +13,17 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
-  approveRecord,
-  getRecord,
   InvalidTransitionError,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  signRow,
   StaleRecordError,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { signRow } from "@imhogen/engine/records/sign-row"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { getRecordScreen } from "@/server/records/screen"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -139,7 +139,10 @@ const rowsOf = (payload: JsonObject) => tableRows.parse(payload.tasks)
 // What the form sends: the WS's answers, never the shift's day, the
 // project's name, or a signature, their own or a row's.
 async function save(values: JsonObject, cycle = 1) {
-  const current = await getRecord(database, ws, await recordId(cycle))
+  const current = await getRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: await recordId(cycle) },
+  })
 
   const answers = Object.fromEntries(
     Object.entries(current.payload).filter(
@@ -154,12 +157,15 @@ async function save(values: JsonObject, cycle = 1) {
     )
   )
 
-  return saveDraft(database, ws, {
-    projectId,
-    toolId: "D8.1",
-    cycle,
-    values: { ...answers, ...values },
-    expectedUpdatedAt: current.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: ws },
+    input: {
+      projectId,
+      toolId: "D8.1",
+      cycle,
+      values: { ...answers, ...values },
+      expectedUpdatedAt: current.updatedAt,
+    },
   })
 }
 
@@ -199,10 +205,19 @@ async function drafted(values: JsonObject = {}) {
 async function submitted(values: JsonObject = {}) {
   const draft = await drafted(values)
 
-  await signRow(database, ws, draft.id, { ...signOff, row: 0 })
-  await signField(database, ws, draft.id, "wsSignature")
+  await signRow({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id, cell: { ...signOff, row: 0 } },
+  })
+  await signField({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id, fieldKey: "wsSignature" },
+  })
 
-  return submitRecord(database, ws, draft.id)
+  return submitRecord({
+    ctx: { database, actor: ws },
+    input: { recordId: draft.id },
+  })
 }
 
 const kinds = async (person: string) =>
@@ -260,7 +275,10 @@ describe("D8.1 Job Process Sheet", () => {
       "Kwame Boateng"
     )
 
-    const record = await getRecord(database, ws, await recordId(cycle))
+    const record = await getRecord({
+      ctx: { database, actor: ws },
+      input: { recordId: await recordId(cycle) },
+    })
 
     expect(record.payload).toMatchObject({
       shiftDate: SHIFT,
@@ -289,9 +307,19 @@ describe("D8.1 Job Process Sheet", () => {
       tasks: [task("Grind the welds", "Pending", "Ama Serwaa")],
     })
 
-    await signField(database, ws, draft.id, "wsSignature")
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id, fieldKey: "wsSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ws, draft.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "tasks",
         row: 0,
@@ -312,7 +340,12 @@ describe("D8.1 Job Process Sheet", () => {
     ).toEqual([])
 
     expect(
-      await refusal(signRow(database, ws, draft.id, { ...signOff, row: 1 }))
+      await refusal(
+        signRow({
+          ctx: { database, actor: ws },
+          input: { recordId: draft.id, cell: { ...signOff, row: 1 } },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         ...signOff,
@@ -322,14 +355,23 @@ describe("D8.1 Job Process Sheet", () => {
     ])
 
     await expect(
-      signRow(database, le, draft.id, { ...signOff, row: 0 })
+      signRow({
+        ctx: { database, actor: le },
+        input: { recordId: draft.id, cell: { ...signOff, row: 0 } },
+      })
     ).rejects.toThrow(
       new PermissionDeniedError("Only WS may sign Supervisor Sign-off, row 2.1")
     )
 
-    const signed = await signRow(database, ws, draft.id, {
-      ...signOff,
-      row: 0,
+    const signed = await signRow({
+      ctx: { database, actor: ws },
+      input: {
+        recordId: draft.id,
+        cell: {
+          ...signOff,
+          row: 0,
+        },
+      },
     })
 
     expect(signed.state).toBe("draft")
@@ -338,7 +380,10 @@ describe("D8.1 Job Process Sheet", () => {
     })
 
     await expect(
-      signRow(database, ws, draft.id, { ...signOff, row: 0 })
+      signRow({
+        ctx: { database, actor: ws },
+        input: { recordId: draft.id, cell: { ...signOff, row: 0 } },
+      })
     ).rejects.toThrow(
       new InvalidTransitionError(
         "Supervisor Sign-off, row 2.1 is already signed"
@@ -355,8 +400,14 @@ describe("D8.1 Job Process Sheet", () => {
   it("keeps a task's sign-off while its row is unchanged, wherever it moves", async () => {
     const draft = await drafted()
 
-    await signRow(database, ws, draft.id, { ...signOff, row: 0 })
-    await signField(database, ws, draft.id, "wsSignature")
+    await signRow({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id, cell: { ...signOff, row: 0 } },
+    })
+    await signField({
+      ctx: { database, actor: ws },
+      input: { recordId: draft.id, fieldKey: "wsSignature" },
+    })
 
     const grind = task("Grind the welds")
     const moved = await save({ tasks: [grind, cut, tack] })
@@ -381,20 +432,28 @@ describe("D8.1 Job Process Sheet", () => {
     await save({ target: "Weld the main chassis" })
 
     await expect(
-      signRow(
-        database,
-        ws,
-        draft.id,
-        { ...signOff, row: 0 },
-        { updatedAt: shown }
-      )
+      signRow({
+        ctx: { database, actor: ws },
+        input: {
+          recordId: draft.id,
+          cell: { ...signOff, row: 0 },
+          updatedAt: shown,
+        },
+      })
     ).rejects.toBeInstanceOf(StaleRecordError)
   })
 
   it("needs each Done task signed off, 4.0 at Yes, the details of a breakdown and the WS's signature", async () => {
     const draft = await drafted({ roadblocks: "Yes", verified: "No" })
 
-    expect(await refusal(submitRecord(database, ws, draft.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ws },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           field: "escalationNotes",
@@ -436,7 +495,10 @@ describe("D8.1 Job Process Sheet", () => {
       ]
     )
 
-    const locked = await approveRecord(database, le, record.id)
+    const locked = await approveRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(await kinds(ws)).toEqual(["lock_announced"])
@@ -447,12 +509,13 @@ describe("D8.1 Job Process Sheet", () => {
 
     expect(await kinds(pm)).toEqual([])
 
-    const back = await sendBackRecord(
-      database,
-      le,
-      record.id,
-      "Task 2.1 still needs its welds ground"
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: le },
+      input: {
+        recordId: record.id,
+        reason: "Task 2.1 still needs its welds ground",
+      },
+    })
 
     expect(back.state).toBe("draft")
     expect(await kinds(ws)).toEqual(["sent_back"])

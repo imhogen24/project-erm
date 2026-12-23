@@ -21,12 +21,14 @@ import {
 } from "@/server/meetings/meeting-proposal"
 import { assertCan, rolesOn } from "@imhogen/engine/permissions"
 import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
+import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import { reviewValues } from "@/server/review/internal-review"
 import { riskValues } from "@/server/risk/risk"
@@ -140,7 +142,7 @@ async function lockedDraft(
   transaction: Transaction,
   recordId: string
 ): Promise<{ current: ToolRecord; saved: MeetingProposal }> {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(
@@ -202,14 +204,15 @@ export async function sendAlignmentInvite(
 
     const sequence = (proposalOf(current.payload).inviteSequence ?? -1) + 1
 
-    await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      { inviteSequence: sequence, inviteSentAt: null },
-      "Calendar invite prepared",
-      "draft"
-    )
+    await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: { inviteSequence: sequence, inviteSentAt: null },
+        reason: "Calendar invite prepared",
+        state: "draft",
+      },
+    })
 
     return { saved, at, sequence }
   })
@@ -289,14 +292,15 @@ export async function sendAlignmentInvite(
       return current
     }
 
-    return setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      { inviteSentAt: now.toISOString() },
-      "Calendar invite sent",
-      "draft"
-    )
+    return unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: { inviteSentAt: now.toISOString() },
+        reason: "Calendar invite sent",
+        state: "draft",
+      },
+    })
   })
 }
 

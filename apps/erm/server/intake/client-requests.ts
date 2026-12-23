@@ -23,11 +23,11 @@ import type { Transport } from "@/server/email/email"
 import { attachedFilesIn } from "@imhogen/engine/files/uploads"
 import { notifyClientChanged } from "@/server/notifications/raise"
 import { assertCan } from "@imhogen/engine/permissions"
+import { unsafeLockDraftIn } from "@imhogen/engine/records/lock-draft"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockDraftIn,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
 import { ValidationError } from "@imhogen/engine/records/validate"
 
 import { emailAdmins, pullIn } from "./intake"
@@ -231,7 +231,10 @@ export async function resubmitClientRequest(
       )
       .limit(1)
 
-    await lockDraftIn(transaction, actor, record.id, { attachedFiles })
+    await unsafeLockDraftIn({
+      ctx: { transaction, actor },
+      input: { recordId: record.id, systemValues: { attachedFiles } },
+    })
 
     if (approvedChange) {
       await notifyClientChanged(transaction, actor, {

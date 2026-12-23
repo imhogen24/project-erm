@@ -14,12 +14,10 @@ import { archiveOf, archivedPdf } from "@/server/pdf/archive"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -300,26 +298,44 @@ describe("submitting", () => {
   it("refuses while a row is Pending, 3.0 is No or the CA has not signed, then locks", async () => {
     await reachArchive()
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.13",
-      cycle: 1,
-      values: { vault: vault(["Done", "Pending"]), allPresent: "No" },
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.13",
+        cycle: 1,
+        values: { vault: vault(["Done", "Pending"]), allPresent: "No" },
+      },
     })
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toEqual([
-      "caSignature",
-      "vault",
-      "allPresent",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["caSignature", "vault", "allPresent"])
 
-    await updateRecord(database, ca, record.id, {
-      vault: vault([]),
-      allPresent: "Yes",
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: record.id,
+        payload: {
+          vault: vault([]),
+          allPresent: "Yes",
+        },
+      },
     })
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
-    const locked = await submitRecord(database, ca, record.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.archivedBy).toBe("Gifty Ofori")
@@ -328,19 +344,32 @@ describe("submitting", () => {
   it("does not wait for a row the project does not need", async () => {
     await reachArchive("accepted")
 
-    const record = await saveDraft(database, ca, {
-      projectId,
-      toolId: "D2.13",
-      cycle: 1,
-      values: {
-        vault: vault(["Done", "Done", "Pending"]),
-        allPresent: "Yes",
+    const record = await saveDraft({
+      ctx: { database, actor: ca },
+      input: {
+        projectId,
+        toolId: "D2.13",
+        cycle: 1,
+        values: {
+          vault: vault(["Done", "Done", "Pending"]),
+          allPresent: "Yes",
+        },
       },
     })
 
-    await signField(database, ca, record.id, "caSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "caSignature" },
+    })
 
-    expect((await submitRecord(database, ca, record.id)).state).toBe("locked")
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("locked")
   })
 })
 

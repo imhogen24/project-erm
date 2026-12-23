@@ -22,14 +22,12 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  getRecord,
-  saveDraft,
-  sentBackReason,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { toolAsShown } from "@imhogen/engine/records/shown-fields"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -144,7 +142,10 @@ async function current(toolId: string) {
     [projectId, toolId]
   )
 
-  return getRecord(database, ca, rows[0]!.id)
+  return getRecord({
+    ctx: { database, actor: ca },
+    input: { recordId: rows[0]!.id },
+  })
 }
 
 async function titlesFor(person: string) {
@@ -206,11 +207,14 @@ function notes(outcome: string, values: JsonObject = {}): JsonObject {
 }
 
 async function draft(values: JsonObject, cycle = 1) {
-  return saveDraft(database, ca, {
-    projectId,
-    toolId: "D2.9",
-    cycle,
-    values,
+  return saveDraft({
+    ctx: { database, actor: ca },
+    input: {
+      projectId,
+      toolId: "D2.9",
+      cycle,
+      values,
+    },
   })
 }
 
@@ -218,9 +222,15 @@ async function draft(values: JsonObject, cycle = 1) {
 async function lockNotes(outcome: string, values: JsonObject = {}) {
   const record = await draft(notes(outcome, values))
 
-  await signField(database, ca, record.id, "leadSignature")
+  await signField({
+    ctx: { database, actor: ca },
+    input: { recordId: record.id, fieldKey: "leadSignature" },
+  })
 
-  return submitRecord(database, ca, record.id, transport)
+  return submitRecord({
+    ctx: { database, actor: ca, transport },
+    input: { recordId: record.id },
+  })
 }
 
 // The fields a refused submit names.
@@ -305,7 +315,11 @@ describe("where it starts", () => {
     await reachNotes()
 
     const record = await draft(notes(TERMS_AGREED))
-    const signed = await signField(database, ca, record.id, "leadSignature")
+
+    const signed = await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
 
     const values = await negotiationNotesValues(
       database,
@@ -341,11 +355,19 @@ describe("submitting", () => {
 
     const record = await draft(unanswered)
 
-    await signField(database, ca, record.id, "leadSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: record.id, fieldKey: "leadSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toContain(
-      "meetingOutcome"
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toContain("meetingOutcome")
   })
 
   it("refuses with an empty 2.0 cell, or no clause at all", async () => {
@@ -353,34 +375,53 @@ describe("submitting", () => {
       notes(TERMS_AGREED, { redlines: [{ ...clause, resolution: "" }] })
     )
 
-    await signField(database, ca, gap.id, "leadSignature")
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: gap.id, fieldKey: "leadSignature" },
+    })
 
     expect(
-      (await refusal(submitRecord(database, ca, gap.id))).some((field) =>
-        field.startsWith("redlines")
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: ca },
+            input: { recordId: gap.id },
+          })
+        )
+      ).some((field) => field.startsWith("redlines"))
     ).toBe(true)
 
-    await updateRecord(
-      database,
-      ca,
-      gap.id,
-      notes(TERMS_AGREED, { redlines: [] })
-    )
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: {
+        recordId: gap.id,
+        payload: notes(TERMS_AGREED, { redlines: [] }),
+      },
+    })
 
     expect(
-      (await refusal(submitRecord(database, ca, gap.id))).some((field) =>
-        field.startsWith("redlines")
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: ca },
+            input: { recordId: gap.id },
+          })
+        )
+      ).some((field) => field.startsWith("redlines"))
     ).toBe(true)
   })
 
   it("refuses without the signature", async () => {
     const record = await draft(notes(TERMS_AGREED))
 
-    expect(await refusal(submitRecord(database, ca, record.id))).toContain(
-      "leadSignature"
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ca },
+          input: { recordId: record.id },
+        })
+      )
+    ).toContain("leadSignature")
   })
 
   it("submits with an empty parking lot", async () => {
@@ -393,7 +434,10 @@ describe("submitting", () => {
     const record = await draft(notes(TERMS_AGREED))
 
     await expect(
-      signField(database, pm, record.id, "leadSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id, fieldKey: "leadSignature" },
+      })
     ).rejects.toBeInstanceOf(PermissionDeniedError)
   })
 })
@@ -446,7 +490,10 @@ describe("the outcome", () => {
 
     // The CA plans the next meeting and locks D2.8 again: its second
     // iteration, and D2.9 reopens for the next meeting's notes.
-    const relocked = await submitRecord(database, ca, back.id)
+    const relocked = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: back.id },
+    })
 
     expect(relocked.state).toBe("locked")
     expect((await getDocumentControl(database, ca, back.id)).iteration).toBe(2)
@@ -457,10 +504,19 @@ describe("the outcome", () => {
     expect(again.state).toBe("draft")
     expect(again.payload.leadSignature).toBeUndefined()
 
-    await updateRecord(database, ca, again.id, notes(TERMS_AGREED))
-    await signField(database, ca, again.id, "leadSignature")
+    await updateRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: again.id, payload: notes(TERMS_AGREED) },
+    })
+    await signField({
+      ctx: { database, actor: ca },
+      input: { recordId: again.id, fieldKey: "leadSignature" },
+    })
 
-    const agreed = await submitRecord(database, ca, again.id)
+    const agreed = await submitRecord({
+      ctx: { database, actor: ca },
+      input: { recordId: again.id },
+    })
 
     expect(agreed.state).toBe("locked")
     expect((await getDocumentControl(database, ca, again.id)).iteration).toBe(2)
@@ -481,13 +537,23 @@ describe("what the client gets", () => {
     const rows = (payload: JsonObject) =>
       z.array(z.record(z.string(), z.unknown())).parse(payload.redlines)
 
-    const asClient = rows((await getRecord(database, client, recordId)).payload)
+    const asClient = rows(
+      (
+        await getRecord({
+          ctx: { database, actor: client },
+          input: { recordId },
+        })
+      ).payload
+    )
 
     expect(asClient).toHaveLength(1)
     expect(asClient[0]).not.toHaveProperty("baselineLimit")
     expect(asClient[0]!.resolution).toBe(clause.resolution)
 
-    const asCa = rows((await getRecord(database, ca, recordId)).payload)
+    const asCa = rows(
+      (await getRecord({ ctx: { database, actor: ca }, input: { recordId } }))
+        .payload
+    )
 
     expect(asCa[0]!.baselineLimit).toBe(clause.baselineLimit)
   })

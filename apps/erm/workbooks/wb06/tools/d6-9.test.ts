@@ -13,14 +13,12 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  sentBackReason,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { revisionQaValues } from "@/server/review/revision-qa"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -143,11 +141,14 @@ async function addFile(name: string) {
 }
 
 async function save(values: JsonObject) {
-  return saveDraft(database, draftsman, {
-    projectId,
-    toolId: "D6.9",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: draftsman },
+    input: {
+      projectId,
+      toolId: "D6.9",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -269,7 +270,14 @@ describe("D6.9 revision QA sign-off", () => {
       readyForLock: NO,
     })
 
-    expect(await refusal(submitRecord(database, draftsman, record.id))).toEqual(
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: draftsman },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(
       expect.arrayContaining([expect.objectContaining({ field: "checklist" })])
     )
   })
@@ -277,22 +285,43 @@ describe("D6.9 revision QA sign-off", () => {
   it("refuses Yes with a Fail, and No with every check Pass", async () => {
     const yes = await save({ checklist: checks([0]), readyForLock: YES })
 
-    expect(await refusal(submitRecord(database, draftsman, yes.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: draftsman },
+          input: { recordId: yes.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         message: "Answer Yes only when every check is Pass",
       }),
     ])
 
-    const no = await saveDraft(database, draftsman, {
-      projectId,
-      toolId: "D6.9",
-      cycle: 1,
-      values: { checklist: checks(), readyForLock: NO },
-      expectedUpdatedAt: (await getRecord(database, draftsman, yes.id))
-        .updatedAt,
+    const no = await saveDraft({
+      ctx: { database, actor: draftsman },
+      input: {
+        projectId,
+        toolId: "D6.9",
+        cycle: 1,
+        values: { checklist: checks(), readyForLock: NO },
+        expectedUpdatedAt: (
+          await getRecord({
+            ctx: { database, actor: draftsman },
+            input: { recordId: yes.id },
+          })
+        ).updatedAt,
+      },
     })
 
-    expect(await refusal(submitRecord(database, draftsman, no.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: draftsman },
+          input: { recordId: no.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         message: "Answer No only when a check is Fail",
       }),
@@ -302,8 +331,15 @@ describe("D6.9 revision QA sign-off", () => {
   it("sends D6.8 back to the AE on submit with a Fail, then reopens once D6.8 is signed again", async () => {
     const record = await save({ checklist: checks([1]), readyForLock: NO })
 
-    const locked = await submitRecord(database, draftsman, record.id)
-    const back = await getRecord(database, engineer, d68Id!)
+    const locked = await submitRecord({
+      ctx: { database, actor: draftsman },
+      input: { recordId: record.id },
+    })
+
+    const back = await getRecord({
+      ctx: { database, actor: engineer },
+      input: { recordId: d68Id! },
+    })
 
     expect(locked.state).toBe("locked")
     expect(back.state).toBe("draft")
@@ -315,23 +351,38 @@ describe("D6.9 revision QA sign-off", () => {
       false
     )
 
-    await updateRecord(database, engineer, d68Id!, {
-      newVersion: "v2.0",
-      files: await Promise.all(
-        revisedFiles.map(async (description, index) => ({
-          description,
-          format: "PDF",
-          file: await addFile(`file-${index + 1}.pdf`),
-          version: "v2.0",
-        }))
-      ),
-      archived: YES,
-      readyForQa: YES,
+    await updateRecord({
+      ctx: { database, actor: engineer },
+      input: {
+        recordId: d68Id!,
+        payload: {
+          newVersion: "v2.0",
+          files: await Promise.all(
+            revisedFiles.map(async (description, index) => ({
+              description,
+              format: "PDF",
+              file: await addFile(`file-${index + 1}.pdf`),
+              version: "v2.0",
+            }))
+          ),
+          archived: YES,
+          readyForQa: YES,
+        },
+      },
     })
-    await signField(database, engineer, d68Id!, "aeSignature")
-    await submitRecord(database, engineer, d68Id!)
+    await signField({
+      ctx: { database, actor: engineer },
+      input: { recordId: d68Id!, fieldKey: "aeSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: engineer },
+      input: { recordId: d68Id! },
+    })
 
-    const again = await getRecord(database, draftsman, record.id)
+    const again = await getRecord({
+      ctx: { database, actor: draftsman },
+      input: { recordId: record.id },
+    })
 
     expect(again.state).toBe("draft")
     expect(await titlesFor(draftsman)).toContain("D6.9 is open again")
@@ -340,18 +391,34 @@ describe("D6.9 revision QA sign-off", () => {
   it("goes to the HE with every check Pass and Yes; the HE's signature locks it", async () => {
     const record = await save({ checklist: checks(), readyForLock: YES })
 
-    const submitted = await submitRecord(database, draftsman, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: draftsman },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
-    expect((await getRecord(database, engineer, d68Id!)).state).toBe("locked")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: engineer },
+          input: { recordId: d68Id! },
+        })
+      ).state
+    ).toBe("locked")
 
     const lead = await addPerson("Kofi Lead", ["LE"])
 
     await expect(
-      signField(database, lead, record.id, "heSignature")
+      signField({
+        ctx: { database, actor: lead },
+        input: { recordId: record.id, fieldKey: "heSignature" },
+      })
     ).rejects.toThrow()
 
-    const signed = await signField(database, head, record.id, "heSignature")
+    const signed = await signField({
+      ctx: { database, actor: head },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
 
     expect(signed.state).toBe("locked")
 
@@ -368,12 +435,23 @@ describe("D6.9 revision QA sign-off", () => {
   it("prints the checklist with Pass and Fail toned, the answer and the HE's signature", async () => {
     const record = await save({ checklist: checks(), readyForLock: YES })
 
-    await submitRecord(database, draftsman, record.id)
-    await signField(database, head, record.id, "heSignature")
+    await submitRecord({
+      ctx: { database, actor: draftsman },
+      input: { recordId: record.id },
+    })
+    await signField({
+      ctx: { database, actor: head },
+      input: { recordId: record.id, fieldKey: "heSignature" },
+    })
 
     const sections = sectionsOf(
       d69,
-      (await getRecord(database, head, record.id)).payload
+      (
+        await getRecord({
+          ctx: { database, actor: head },
+          input: { recordId: record.id },
+        })
+      ).payload
     )
 
     const table = sections.find((section) => section.kind === "table")

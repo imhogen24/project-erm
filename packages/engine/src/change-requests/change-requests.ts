@@ -1,7 +1,7 @@
+import type { ActionContext } from "../context"
 import { and, eq, inArray, ne } from "drizzle-orm"
 
 import { getApp } from "../app/app-definition"
-import type { Database } from "../db"
 import {
   changeRequests,
   toolRecords,
@@ -23,7 +23,8 @@ import {
   mayRequestChange,
   rolesOn,
 } from "../permissions/permissions"
-import { getRecord, lockRecord, type ToolRecord } from "../records/records"
+import { getRecord } from "../records/get-record"
+import { unsafeLockRecord, type ToolRecord } from "../records/record"
 import { UnknownToolError } from "../records/validate"
 import { getTool, workbookNumber } from "../tools/registry"
 
@@ -93,13 +94,17 @@ function requireReason(reason: string, what: string): string {
 
 // Anyone who may write the record's tool may ask, but only for a locked record
 // with no open request. The project's PM is notified.
-export async function requestChange(
-  database: Database,
-  actor: string,
-  recordId: string,
-  reason: string
-): Promise<ChangeRequest> {
-  const record = await getRecord(database, actor, recordId)
+export async function requestChange({
+  ctx: { database, actor },
+  input: { recordId, reason },
+}: {
+  ctx: ActionContext
+  input: { recordId: string; reason: string }
+}): Promise<ChangeRequest> {
+  const record = await getRecord({
+    ctx: { database, actor },
+    input: { recordId },
+  })
 
   if (
     !mayRequestChange(
@@ -116,7 +121,7 @@ export async function requestChange(
 
   return database.transaction(async (transaction) => {
     // Held until the end, so a second request waits and then sees this one.
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
 
     if (current.state !== "locked") {
       throw new ChangeRequestNotAllowedError(
@@ -171,12 +176,13 @@ export async function requestChange(
 // Only the project's PM decides. Approving moves the record from locked back to
 // draft; rejecting needs a reason and leaves the record locked. The person who
 // asked is notified either way.
-export async function decideChange(
-  database: Database,
-  actor: string,
-  requestId: string,
-  decision: Decision
-): Promise<ChangeRequest> {
+export async function decideChange({
+  ctx: { database, actor },
+  input: { requestId, decision },
+}: {
+  ctx: ActionContext
+  input: { requestId: string; decision: Decision }
+}): Promise<ChangeRequest> {
   const [request] = await database
     .select(columns)
     .from(changeRequests)
@@ -203,7 +209,7 @@ export async function decideChange(
   return database.transaction(async (transaction) => {
     // The record is held first, as moving it does, then the request, so a
     // second decision waits and then sees this one.
-    const record = await lockRecord(transaction, request.recordId)
+    const record = await unsafeLockRecord(transaction, request.recordId)
 
     const [current] = await transaction
       .select({ status: changeRequests.status })

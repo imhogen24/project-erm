@@ -28,12 +28,14 @@ import {
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
+import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 import { rosterStaff } from "@/server/team/team-assignment"
 
 export { InviteRefusedError }
@@ -217,7 +219,7 @@ async function loadInvite(database: Reader, recordId: string) {
 }
 
 async function heldDraft(transaction: Transaction, recordId: string) {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(
@@ -280,14 +282,19 @@ export async function sendKickoffInvite(
     const sequence = inviteSequence(values, digest)
 
     if (sequence !== values.inviteSequence) {
-      await setSystemValues(
-        transaction,
-        actor,
-        recordId,
-        { inviteSequence: sequence, inviteDigest: digest, inviteSentAt: null },
-        "Calendar invite prepared",
-        "draft"
-      )
+      await unsafeSetSystemValues({
+        ctx: { transaction, actor },
+        input: {
+          recordId,
+          systemValues: {
+            inviteSequence: sequence,
+            inviteDigest: digest,
+            inviteSentAt: null,
+          },
+          reason: "Calendar invite prepared",
+          state: "draft",
+        },
+      })
     }
 
     return { at, meeting, sequence }
@@ -330,13 +337,14 @@ export async function sendKickoffInvite(
       return current
     }
 
-    return setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      { inviteSentAt: now.toISOString() },
-      "Calendar invite sent",
-      "draft"
-    )
+    return unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: { inviteSentAt: now.toISOString() },
+        reason: "Calendar invite sent",
+        state: "draft",
+      },
+    })
   })
 }

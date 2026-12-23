@@ -12,12 +12,12 @@ import {
 } from "@/db/schema"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { assertCan } from "@imhogen/engine/permissions"
+import { unsafeLockSentDraft } from "@imhogen/engine/records/lock-draft"
+import { type ToolRecord } from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockSentDraft,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
 import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
 import { ValidationError } from "@imhogen/engine/records/validate"
 
@@ -316,14 +316,23 @@ export async function sendAcknowledgement(
 
     const at = sent.updatedAt.toISOString()
 
-    return lockSentDraft(database, actor, recordId, {
-      sentTo,
-      ...(sentBy && { sentBy }),
-      dateSent: at.slice(0, 10),
-      timeSent: at.slice(11, 16),
-      deliveryStatus: SENT,
+    return unsafeLockSentDraft({
+      ctx: { database, actor, transport },
+      input: {
+        recordId,
+        systemValues: {
+          sentTo,
+          ...(sentBy && { sentBy }),
+          dateSent: at.slice(0, 10),
+          timeSent: at.slice(11, 16),
+          deliveryStatus: SENT,
+        },
+      },
     })
   }
 
-  return lockSentDraft(database, actor, recordId, {})
+  return unsafeLockSentDraft({
+    ctx: { database, actor, transport },
+    input: { recordId, systemValues: {} },
+  })
 }

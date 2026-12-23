@@ -15,13 +15,11 @@ import {
   liveColumnOptionsOf,
   pickPreviewSources,
 } from "@imhogen/engine/records/options-from"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  sentBackReason,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -250,16 +248,22 @@ function ready() {
 }
 
 async function draft(values: JsonObject = ready()) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P1.6",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P1.6",
+      cycle: 1,
+      values,
+    },
   })
 }
 
 async function submitted() {
-  return submitRecord(database, le, (await draft()).id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: (await draft()).id },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -415,7 +419,10 @@ describe("submitting", () => {
     values.specifications[3]!.sourceRequirement = ""
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said.map(({ row, column }) => [row, column])).toEqual([
@@ -430,7 +437,10 @@ describe("submitting", () => {
     values.specifications[0]!.sourceRequirement = "SR-001, SR-002"
 
     const said = await refusal(
-      submitRecord(database, le, (await draft(values)).id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: (await draft(values)).id },
+      })
     )
 
     expect(said.map((each) => each.message)).toEqual([
@@ -447,8 +457,12 @@ describe("submitting", () => {
     })
 
     expect(
-      (await submitRecord(database, le, (await draft(values)).id, transport))
-        .state
+      (
+        await submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: (await draft(values)).id },
+        })
+      ).state
     ).toBe("submitted")
   })
 
@@ -468,25 +482,20 @@ describe("the HE's approval", () => {
   })
 
   it("locks on Approve, with the specifications kept", async () => {
-    const record = await approveRecord(
-      database,
-      he,
-      (await submitted()).id,
-      transport
-    )
+    const record = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: (await submitted()).id },
+    })
 
     expect(record.state).toBe("locked")
     expect(record.payload.specifications).toEqual(ready().specifications)
   })
 
   it("sends it back with the HE's reason", async () => {
-    const back = await sendBackRecord(
-      database,
-      he,
-      (await submitted()).id,
-      "Tighten DS-004",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: (await submitted()).id, reason: "Tighten DS-004" },
+    })
 
     expect(back.state).toBe("draft")
     expect(await sentBackReason(database, back)).toBe("Tighten DS-004")

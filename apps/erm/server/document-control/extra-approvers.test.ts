@@ -2,12 +2,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import {
-  approveRecord,
-  lockSentDraft,
-  saveDraft,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { unsafeLockSentDraft } from "@imhogen/engine/records/lock-draft"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
@@ -42,11 +40,14 @@ async function addPerson(name: string, held: Role[] = []) {
 }
 
 function draft(actor: string, toolId: string) {
-  return saveDraft(database, actor, {
-    projectId,
-    toolId,
-    cycle: 1,
-    values: { note: "Ready" },
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId,
+      cycle: 1,
+      values: { note: "Ready" },
+    },
   })
 }
 
@@ -84,7 +85,10 @@ describe("checked by on a tool the PM approves without RA", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om, "D1.2")
 
-    await submitRecord(database, om, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
     const control = await getDocumentControl(database, om, record.id)
 
@@ -97,9 +101,16 @@ describe("checked by on a tool the PM approves without RA", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om, "D1.2")
 
-    await submitRecord(database, om, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
-    const approved = await approveRecord(database, pm, record.id)
+    const approved = await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
+
     const control = await getDocumentControl(database, om, record.id)
 
     expect(control.checkedBy).toEqual({ personId: pm, ...ama })
@@ -111,7 +122,11 @@ describe("checked by on a tool the PM approves without RA", () => {
     const pm = await addPerson("Ama", ["PM"])
     const record = await draft(om, "D1.4")
 
-    const sent = await lockSentDraft(database, pm, record.id, {})
+    const sent = await unsafeLockSentDraft({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, systemValues: {} },
+    })
+
     const control = await getDocumentControl(database, om, record.id)
 
     expect(control.checkedBy).toEqual({ personId: pm, ...ama })

@@ -13,20 +13,20 @@ import {
 } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { type ToolRecord } from "@imhogen/engine/records/record"
 import {
   InvalidTransitionError,
   RecordNotEditableError,
   SelfApprovalError,
   StaleRecordError,
-  approveRecord,
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-  withdrawRecord,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
+import { withdrawRecord } from "@imhogen/engine/records/withdraw-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { type JsonObject } from "@/db/schema"
 
@@ -90,12 +90,15 @@ function save(
   values: JsonObject,
   expectedUpdatedAt?: Date
 ): Promise<ToolRecord> {
-  return saveDraft(database, actor, {
-    projectId,
-    toolId: "D1.3",
-    cycle: 1,
-    values,
-    expectedUpdatedAt,
+  return saveDraft({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId: "D1.3",
+      cycle: 1,
+      values,
+      expectedUpdatedAt,
+    },
   })
 }
 
@@ -103,10 +106,19 @@ function save(
 async function readyToApprove() {
   const record = await save(om, ACME)
 
-  await signField(database, om, record.id, "omSignature")
-  await signField(database, pm, record.id, "pmSignature")
+  await signField({
+    ctx: { database, actor: om },
+    input: { recordId: record.id, fieldKey: "omSignature" },
+  })
+  await signField({
+    ctx: { database, actor: pm },
+    input: { recordId: record.id, fieldKey: "pmSignature" },
+  })
 
-  return submitRecord(database, om, record.id)
+  return submitRecord({
+    ctx: { database, actor: om },
+    input: { recordId: record.id },
+  })
 }
 
 async function auditLines(recordId: string) {
@@ -146,7 +158,14 @@ describe("saveDraft", () => {
 
     expect(record.state).toBe("draft")
     expect(record.payload).toEqual(ACME)
-    expect((await getRecord(database, om, record.id)).payload).toEqual(ACME)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om },
+          input: { recordId: record.id },
+        })
+      ).payload
+    ).toEqual(ACME)
   })
 
   it("saves over a draft opened at its latest save", async () => {
@@ -176,7 +195,14 @@ describe("saveDraft", () => {
     await expect(refused).rejects.toMatchObject({
       record: { payload: { ...ACME, notes: "First" } },
     })
-    expect((await getRecord(database, om, opened.id)).payload).toEqual({
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om },
+          input: { recordId: opened.id },
+        })
+      ).payload
+    ).toEqual({
       ...ACME,
       notes: "First",
     })
@@ -209,7 +235,11 @@ describe("saveDraft", () => {
 
   it("refuses to edit a locked record", async () => {
     const submitted = await readyToApprove()
-    const locked = await approveRecord(database, pm, submitted.id)
+
+    const locked = await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: submitted.id },
+    })
 
     await expect(
       save(om, { clientName: "Beta" }, locked.updatedAt)
@@ -221,7 +251,10 @@ describe("submitRecord", () => {
   it("refuses a draft with a required field empty, naming the field", async () => {
     const record = await save(om, { notes: "Started" })
 
-    const refused = submitRecord(database, om, record.id)
+    const refused = submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
     await expect(refused).rejects.toBeInstanceOf(ValidationError)
     await expect(refused).rejects.toMatchObject({
@@ -232,7 +265,10 @@ describe("submitRecord", () => {
   it("submits a complete draft and records who submitted it and when", async () => {
     const record = await save(om, ACME)
 
-    const submitted = await submitRecord(database, om, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(submitted.submittedBy).toBe(om)
@@ -242,17 +278,28 @@ describe("submitRecord", () => {
   it("does not need the signatures", async () => {
     const record = await save(om, ACME)
 
-    expect((await submitRecord(database, om, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: om },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("keeps the signatures already given", async () => {
     const record = await save(om, ACME)
 
-    await signField(database, om, record.id, "omSignature")
+    await signField({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, fieldKey: "omSignature" },
+    })
 
-    const submitted = await submitRecord(database, om, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.payload.omSignature).toEqual({
       signedBy: om,
@@ -265,7 +312,10 @@ describe("signField", () => {
   it("writes the signer and the time into the field", async () => {
     const record = await save(om, ACME)
 
-    const signed = await signField(database, pm, record.id, "pmSignature")
+    const signed = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
     expect(signed.payload.pmSignature).toEqual({
       signedBy: pm,
@@ -277,7 +327,10 @@ describe("signField", () => {
     const record = await save(om, ACME)
 
     await expect(
-      signField(database, om, record.id, "pmSignature")
+      signField({
+        ctx: { database, actor: om },
+        input: { recordId: record.id, fieldKey: "pmSignature" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
@@ -285,16 +338,25 @@ describe("signField", () => {
     const record = await save(om, ACME)
 
     await expect(
-      signField(database, om, record.id, "clientName")
+      signField({
+        ctx: { database, actor: om },
+        input: { recordId: record.id, fieldKey: "clientName" },
+      })
     ).rejects.toThrow(ValidationError)
   })
 
   it("can sign a submitted record", async () => {
     const record = await save(om, ACME)
 
-    await submitRecord(database, om, record.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
-    const signed = await signField(database, pm, record.id, "pmSignature")
+    const signed = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
     expect(signed.payload.pmSignature).toMatchObject({ signedBy: pm })
   })
@@ -302,19 +364,31 @@ describe("signField", () => {
   it("refuses to sign a locked record", async () => {
     const submitted = await readyToApprove()
 
-    await approveRecord(database, pm, submitted.id)
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: submitted.id },
+    })
 
     await expect(
-      signField(database, pm, submitted.id, "pmSignature")
+      signField({
+        ctx: { database, actor: pm },
+        input: { recordId: submitted.id, fieldKey: "pmSignature" },
+      })
     ).rejects.toThrow(RecordNotEditableError)
   })
 
   it("clears every signature when another field is edited, and logs it", async () => {
     const record = await save(om, ACME)
 
-    await signField(database, om, record.id, "omSignature")
+    await signField({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, fieldKey: "omSignature" },
+    })
 
-    const signed = await signField(database, pm, record.id, "pmSignature")
+    const signed = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
     const edited = await save(
       om,
@@ -336,7 +410,11 @@ describe("signField", () => {
 
   it("keeps the signatures when a save changes nothing", async () => {
     const record = await save(om, ACME)
-    const signed = await signField(database, pm, record.id, "pmSignature")
+
+    const signed = await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
     const saved = await save(om, ACME, signed.updatedAt)
 
@@ -346,10 +424,19 @@ describe("signField", () => {
   it("clears the signatures on an edit through updateRecord too", async () => {
     const record = await save(om, ACME)
 
-    await signField(database, pm, record.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    const edited = await updateRecord(database, om, record.id, {
-      clientName: "Beta",
+    const edited = await updateRecord({
+      ctx: { database, actor: om },
+      input: {
+        recordId: record.id,
+        payload: {
+          clientName: "Beta",
+        },
+      },
     })
 
     expect(edited.payload).toEqual({ clientName: "Beta" })
@@ -360,22 +447,41 @@ describe("approveRecord", () => {
   it("refuses a record with an unsigned signature field", async () => {
     const record = await save(om, ACME)
 
-    await signField(database, om, record.id, "omSignature")
-    await submitRecord(database, om, record.id)
+    await signField({
+      ctx: { database, actor: om },
+      input: { recordId: record.id, fieldKey: "omSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: record.id },
+    })
 
-    const refused = approveRecord(database, pm, record.id)
+    const refused = approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     await expect(refused).rejects.toBeInstanceOf(ValidationError)
     await expect(refused).rejects.toMatchObject({
       errors: [{ field: "pmSignature", message: "Must be signed" }],
     })
-    expect((await getRecord(database, pm, record.id)).state).toBe("submitted")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("approves and locks a signed, submitted record, recording who and when", async () => {
     const submitted = await readyToApprove()
 
-    const locked = await approveRecord(database, pm, submitted.id)
+    const locked = await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: submitted.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.approvedBy).toBe(pm)
@@ -399,31 +505,56 @@ describe("approveRecord", () => {
     const both = await addPerson(["OM", "PM"])
     const record = await save(both, ACME)
 
-    await signField(database, both, record.id, "omSignature")
-    await signField(database, both, record.id, "pmSignature")
-    await submitRecord(database, both, record.id)
+    await signField({
+      ctx: { database, actor: both },
+      input: { recordId: record.id, fieldKey: "omSignature" },
+    })
+    await signField({
+      ctx: { database, actor: both },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
+    await submitRecord({
+      ctx: { database, actor: both },
+      input: { recordId: record.id },
+    })
 
-    await expect(approveRecord(database, both, record.id)).rejects.toThrow(
-      SelfApprovalError
-    )
-    expect((await getRecord(database, both, record.id)).state).toBe("submitted")
+    await expect(
+      approveRecord({
+        ctx: { database, actor: both },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(SelfApprovalError)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: both },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("refuses a person without the right to approve", async () => {
     const submitted = await readyToApprove()
     const other = await addPerson(["OM"])
 
-    await expect(approveRecord(database, other, submitted.id)).rejects.toThrow(
-      PermissionDeniedError
-    )
+    await expect(
+      approveRecord({
+        ctx: { database, actor: other },
+        input: { recordId: submitted.id },
+      })
+    ).rejects.toThrow(PermissionDeniedError)
   })
 
   it("refuses a draft", async () => {
     const record = await save(om, ACME)
 
-    await expect(approveRecord(database, pm, record.id)).rejects.toThrow(
-      InvalidTransitionError
-    )
+    await expect(
+      approveRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
   })
 
   it("lets only one of two simultaneous approvals through", async () => {
@@ -431,8 +562,14 @@ describe("approveRecord", () => {
     const otherPm = await addPerson(["PM"])
 
     const results = await Promise.allSettled([
-      approveRecord(database, pm, submitted.id),
-      approveRecord(database, otherPm, submitted.id),
+      approveRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: submitted.id },
+      }),
+      approveRecord({
+        ctx: { database, actor: otherPm },
+        input: { recordId: submitted.id },
+      }),
     ])
 
     const refused = results.filter(
@@ -454,7 +591,10 @@ describe("withdrawRecord", () => {
   it("takes a submitted record back to a draft the writer can edit and submit again", async () => {
     const submitted = await readyToApprove()
 
-    const withdrawn = await withdrawRecord(database, om, submitted.id)
+    const withdrawn = await withdrawRecord({
+      ctx: { database, actor: om },
+      input: { recordId: submitted.id },
+    })
 
     expect(withdrawn.state).toBe("draft")
 
@@ -464,15 +604,23 @@ describe("withdrawRecord", () => {
       withdrawn.updatedAt
     )
 
-    expect((await submitRecord(database, om, edited.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: om },
+          input: { recordId: edited.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("records who withdrew it and when, with no reason", async () => {
     const submitted = await readyToApprove()
 
-    await withdrawRecord(database, om, submitted.id)
+    await withdrawRecord({
+      ctx: { database, actor: om },
+      input: { recordId: submitted.id },
+    })
 
     const { rows } = await database.pool.query<{
       actor_id: string
@@ -500,7 +648,10 @@ describe("withdrawRecord", () => {
       recordId: submitted.id,
     })
 
-    await withdrawRecord(database, om, submitted.id)
+    await withdrawRecord({
+      ctx: { database, actor: om },
+      input: { recordId: submitted.id },
+    })
 
     expect(await listNotifications(database, pm, { unreadOnly: true })).toEqual(
       []
@@ -513,7 +664,10 @@ describe("withdrawRecord", () => {
   it("does not raise the iteration", async () => {
     const submitted = await readyToApprove()
 
-    await withdrawRecord(database, om, submitted.id)
+    await withdrawRecord({
+      ctx: { database, actor: om },
+      input: { recordId: submitted.id },
+    })
 
     expect(
       (await getDocumentControl(database, om, submitted.id)).iteration
@@ -525,31 +679,57 @@ describe("withdrawRecord", () => {
     const otherOm = await addPerson(["OM"])
 
     await expect(
-      withdrawRecord(database, otherOm, submitted.id)
+      withdrawRecord({
+        ctx: { database, actor: otherOm },
+        input: { recordId: submitted.id },
+      })
     ).rejects.toThrow(PermissionDeniedError)
-    await expect(withdrawRecord(database, pm, submitted.id)).rejects.toThrow(
-      PermissionDeniedError
-    )
-    expect((await getRecord(database, om, submitted.id)).state).toBe(
-      "submitted"
-    )
+    await expect(
+      withdrawRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: submitted.id },
+      })
+    ).rejects.toThrow(PermissionDeniedError)
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: om },
+          input: { recordId: submitted.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 
   it("refuses a draft and a locked record", async () => {
     const submitted = await readyToApprove()
 
-    await withdrawRecord(database, om, submitted.id)
+    await withdrawRecord({
+      ctx: { database, actor: om },
+      input: { recordId: submitted.id },
+    })
 
-    await expect(withdrawRecord(database, om, submitted.id)).rejects.toThrow(
-      InvalidTransitionError
-    )
+    await expect(
+      withdrawRecord({
+        ctx: { database, actor: om },
+        input: { recordId: submitted.id },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
 
-    await submitRecord(database, om, submitted.id)
-    await approveRecord(database, pm, submitted.id)
+    await submitRecord({
+      ctx: { database, actor: om },
+      input: { recordId: submitted.id },
+    })
+    await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: submitted.id },
+    })
 
-    await expect(withdrawRecord(database, om, submitted.id)).rejects.toThrow(
-      InvalidTransitionError
-    )
+    await expect(
+      withdrawRecord({
+        ctx: { database, actor: om },
+        input: { recordId: submitted.id },
+      })
+    ).rejects.toThrow(InvalidTransitionError)
   })
 })
 

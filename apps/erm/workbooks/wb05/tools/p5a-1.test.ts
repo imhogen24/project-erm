@@ -10,13 +10,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -231,18 +229,24 @@ const sample: JsonObject[] = [
 ]
 
 async function draft(rows: JsonObject[]) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P5a.1",
-    cycle: 1,
-    values: { requirements: rows },
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P5a.1",
+      cycle: 1,
+      values: { requirements: rows },
+    },
   })
 }
 
 async function submitted(rows: JsonObject[] = sample) {
   const record = await draft(rows)
 
-  return submitRecord(database, le, record.id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: record.id },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -332,7 +336,11 @@ describe("P5a.1 constructional requirements", () => {
     })
 
     const record = await draft(sample)
-    const held = await getRecord(database, le, record.id)
+
+    const held = await getRecord({
+      ctx: { database, actor: le },
+      input: { recordId: record.id },
+    })
 
     // SAFETY: this test reads the same object shape it just saved.
     const rows = (held.payload.requirements as JsonObject[]) ?? []
@@ -355,7 +363,10 @@ describe("P5a.1 constructional requirements", () => {
     ])
 
     const errors = await refusal(
-      submitRecord(database, le, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors[0]?.message).toBe("Required")
@@ -374,7 +385,10 @@ describe("P5a.1 constructional requirements", () => {
     ])
 
     const errors = await refusal(
-      submitRecord(database, le, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors[0]?.column).toBe("relatedFunctions")
@@ -389,29 +403,39 @@ describe("P5a.1 constructional requirements", () => {
 
     expect(notes.some((note) => note.kind === "approval_needed")).toBe(true)
 
-    const sentBack = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Name the safety group more clearly."
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: {
+        recordId: record.id,
+        reason: "Name the safety group more clearly.",
+      },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(database, le, record.id, transport)
-
-    const withNotes = await saveDraft(database, he, {
-      projectId,
-      toolId: "P5a.1",
-      cycle: 1,
-      values: {
-        requirements: sample,
-        reviewNotes: "Requirements are measurable and traceable.",
-      },
-      expectedUpdatedAt: resubmitted.updatedAt,
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: record.id },
     })
 
-    const approved = await approveRecord(database, he, withNotes.id)
+    const withNotes = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P5a.1",
+        cycle: 1,
+        values: {
+          requirements: sample,
+          reviewNotes: "Requirements are measurable and traceable.",
+        },
+        expectedUpdatedAt: resubmitted.updatedAt,
+      },
+    })
+
+    const approved = await approveRecord({
+      ctx: { database, actor: he },
+      input: { recordId: withNotes.id },
+    })
 
     expect(approved.state).toBe("locked")
     expect(approved.payload.reviewNotes).toBe(

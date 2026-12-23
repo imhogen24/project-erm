@@ -13,13 +13,11 @@ import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -228,12 +226,15 @@ function row(cells: Record<string, string> = {}) {
 }
 
 async function draft(values: JsonObject, after?: { updatedAt: Date }) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P3b.2",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: after?.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P3b.2",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: after?.updatedAt,
+    },
   })
 }
 
@@ -387,16 +388,16 @@ describe("P3b.2 evoked function structure", () => {
 
   it("refuses a row missing a needed cell, and says which row", async () => {
     const said = await refusal(
-      submitRecord(
-        database,
-        le,
-        (
-          await draft({
-            evokedFunctions: [row(), row({ units: "", linkedFid: "" })],
-          })
-        ).id,
-        transport
-      )
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: {
+          recordId: (
+            await draft({
+              evokedFunctions: [row(), row({ units: "", linkedFid: "" })],
+            })
+          ).id,
+        },
+      })
     )
 
     expect(
@@ -411,7 +412,12 @@ describe("P3b.2 evoked function structure", () => {
     const removed = await draft({ evokedFunctions: [] })
 
     expect(
-      await refusal(submitRecord(database, le, removed.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: removed.id },
+        })
+      )
     ).toEqual([expect.objectContaining({ field: "evokedFunctions" })])
 
     const moved = await draft(
@@ -420,7 +426,12 @@ describe("P3b.2 evoked function structure", () => {
     )
 
     expect(
-      await refusal(submitRecord(database, le, moved.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: moved.id },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         row: 0,
@@ -435,7 +446,12 @@ describe("P3b.2 evoked function structure", () => {
     )
 
     expect(
-      await refusal(submitRecord(database, le, stray.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: le, transport },
+          input: { recordId: stray.id },
+        })
+      )
     ).toEqual([
       expect.objectContaining({
         row: 1,
@@ -458,7 +474,10 @@ describe("P3b.2 evoked function structure", () => {
       stray
     )
 
-    const submitted = await submitRecord(database, le, added.id, transport)
+    const submitted = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: added.id },
+    })
 
     expect(submitted.state).toBe("submitted")
   })
@@ -487,16 +506,16 @@ describe("P3b.2 evoked function structure", () => {
     )
 
     const said = await refusal(
-      submitRecord(
-        database,
-        le,
-        (
-          await draft({
-            evokedFunctions: [row({ linkedFid: "6: Rotate Blade" })],
-          })
-        ).id,
-        transport
-      )
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: {
+          recordId: (
+            await draft({
+              evokedFunctions: [row({ linkedFid: "6: Rotate Blade" })],
+            })
+          ).id,
+        },
+      })
     )
 
     expect(said).toEqual([
@@ -544,50 +563,52 @@ describe("P3b.2 evoked function structure", () => {
   it("tells the HE on submit, who writes the Review Comments and approves it to lock it", async () => {
     const evokedFunctions = [row()]
 
-    const record = await submitRecord(
-      database,
-      le,
-      (await draft({ evokedFunctions })).id,
-      transport
-    )
+    const record = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft({ evokedFunctions })).id },
+    })
 
     expect(await listNotifications(database, he)).not.toEqual([])
     expect(
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const shown = await getRecord(database, he, record.id)
+    const shown = await getRecord({
+      ctx: { database, actor: he },
+      input: { recordId: record.id },
+    })
 
-    const reviewed = await saveDraft(database, he, {
-      projectId,
-      toolId: "P3b.2",
-      cycle: 1,
-      values: { evokedFunctions, reviewComments: "Add the clamp force" },
-      expectedUpdatedAt: shown.updatedAt,
+    const reviewed = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P3b.2",
+        cycle: 1,
+        values: { evokedFunctions, reviewComments: "Add the clamp force" },
+        expectedUpdatedAt: shown.updatedAt,
+      },
     })
 
     expect(reviewed.payload.reviewComments).toBe("Add the clamp force")
 
-    const locked = await approveRecord(database, he, record.id, transport)
+    const locked = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
   })
 
   it("lets the HE send it back, so the LE can change it", async () => {
-    const record = await submitRecord(
-      database,
-      le,
-      (await draft({ evokedFunctions: [row()] })).id,
-      transport
-    )
+    const record = await submitRecord({
+      ctx: { database, actor: le, transport },
+      input: { recordId: (await draft({ evokedFunctions: [row()] })).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Give the hold its clamp force",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id, reason: "Give the hold its clamp force" },
+    })
 
     expect(back.state).toBe("draft")
   })

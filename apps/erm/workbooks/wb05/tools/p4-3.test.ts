@@ -18,12 +18,10 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
-import {
-  approveRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { scoreGridStart } from "@/server/records/score-grid-sources"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -253,11 +251,14 @@ function checkpoints(responsible?: string): JsonObject[] {
 const chosen = ["Selected", "Not Selected", "Not Selected"]
 
 async function draft(values: JsonObject) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "P4.3",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "P4.3",
+      cycle: 1,
+      values,
+    },
   })
 }
 
@@ -468,7 +469,10 @@ describe("P4.3 Believe evaluation matrix", () => {
     })
 
     const errors = await refusal(
-      submitRecord(database, ae, record.id, transport)
+      submitRecord({
+        ctx: { database, actor: ae, transport },
+        input: { recordId: record.id },
+      })
     )
 
     expect(errors).toEqual(
@@ -504,7 +508,10 @@ describe("P4.3 Believe evaluation matrix", () => {
       const record = await complete(filled(...decisions))
 
       const errors = await refusal(
-        submitRecord(database, ae, record.id, transport)
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: record.id },
+        })
       )
 
       expect(errors).toEqual([
@@ -521,9 +528,14 @@ describe("P4.3 Believe evaluation matrix", () => {
       filled("Not Selected", "Not Selected", "Not Selected", "Selected")
     )
 
-    expect((await submitRecord(database, ae, added.id, transport)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: added.id },
+        })
+      ).state
+    ).toBe("submitted")
 
     await resetTestData(database)
     await restoreSystemPerson(database)
@@ -534,7 +546,10 @@ describe("P4.3 Believe evaluation matrix", () => {
     const removed = await complete(filled("Selected", "Not Selected"))
 
     const errors = await refusal(
-      submitRecord(database, ae, removed.id, transport)
+      submitRecord({
+        ctx: { database, actor: ae, transport },
+        input: { recordId: removed.id },
+      })
     )
 
     expect(errors).toEqual([
@@ -546,38 +561,37 @@ describe("P4.3 Believe evaluation matrix", () => {
   })
 
   it("tells the HE on submit, who approves it to lock", async () => {
-    const record = await submitRecord(
-      database,
-      ae,
-      (await complete()).id,
-      transport
-    )
+    const record = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: (await complete()).id },
+    })
 
     expect(await listNotifications(database, he)).not.toEqual([])
     expect(
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const locked = await approveRecord(database, he, record.id, transport)
+    const locked = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
   })
 
   it("lets the HE send it back to the AE", async () => {
-    const record = await submitRecord(
-      database,
-      ae,
-      (await complete()).id,
-      transport
-    )
+    const record = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: (await complete()).id },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Justify the confidence scores of Synthesis 2",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: {
+        recordId: record.id,
+        reason: "Justify the confidence scores of Synthesis 2",
+      },
+    })
 
     expect(back.state).toBe("draft")
   })

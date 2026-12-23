@@ -18,13 +18,11 @@ import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { evokedMatrixStart } from "@/server/design/evoked-morphological-matrix"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -240,12 +238,15 @@ function matrixWith(options: JsonObject[]) {
 }
 
 async function draft(values: JsonObject, after?: { updatedAt: Date }) {
-  return saveDraft(database, ae, {
-    projectId,
-    toolId: "P4.1b",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: after?.updatedAt,
+  return saveDraft({
+    ctx: { database, actor: ae },
+    input: {
+      projectId,
+      toolId: "P4.1b",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: after?.updatedAt,
+    },
   })
 }
 
@@ -387,7 +388,12 @@ describe("P4.1b morphological matrix (evoked functions)", () => {
     })
 
     expect(
-      await refusal(submitRecord(database, ae, unnamed.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: unnamed.id },
+        })
+      )
     ).toEqual([
       {
         field: "matrix",
@@ -400,7 +406,12 @@ describe("P4.1b morphological matrix (evoked functions)", () => {
     const empty = await draft({ matrix: matrixWith([]) }, unnamed)
 
     expect(
-      await refusal(submitRecord(database, ae, empty.id, transport))
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: ae, transport },
+          input: { recordId: empty.id },
+        })
+      )
     ).toEqual([
       {
         field: "matrix",
@@ -424,10 +435,18 @@ describe("P4.1b morphological matrix (evoked functions)", () => {
       record = await draft({ matrix: wrong }, record)
 
       expect(
-        await refusal(submitRecord(database, ae, record.id, transport))
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: ae, transport },
+            input: { recordId: record.id },
+          })
+        )
       ).not.toEqual([])
 
-      record = await getRecord(database, ae, record.id)
+      record = await getRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
     }
   })
 
@@ -436,50 +455,56 @@ describe("P4.1b morphological matrix (evoked functions)", () => {
       { name: "Spiked carriage", picture: await drawn() },
     ])
 
-    const record = await submitRecord(
-      database,
-      ae,
-      (await draft({ matrix })).id,
-      transport
-    )
+    const record = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: { recordId: (await draft({ matrix })).id },
+    })
 
     expect(await listNotifications(database, he)).not.toEqual([])
     expect(
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const shown = await getRecord(database, he, record.id)
+    const shown = await getRecord({
+      ctx: { database, actor: he },
+      input: { recordId: record.id },
+    })
 
-    const reviewed = await saveDraft(database, he, {
-      projectId,
-      toolId: "P4.1b",
-      cycle: 1,
-      values: { matrix, reviewComments: "Add a magnetic clamp option" },
-      expectedUpdatedAt: shown.updatedAt,
+    const reviewed = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P4.1b",
+        cycle: 1,
+        values: { matrix, reviewComments: "Add a magnetic clamp option" },
+        expectedUpdatedAt: shown.updatedAt,
+      },
     })
 
     expect(reviewed.payload.reviewComments).toBe("Add a magnetic clamp option")
 
-    const locked = await approveRecord(database, he, record.id, transport)
+    const locked = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
   })
 
   it("lets the HE send it back to the AE", async () => {
-    const record = await submitRecord(
-      database,
-      ae,
-      (await draft({ matrix: matrixWith([{ name: "Spiked carriage" }]) })).id,
-      transport
-    )
+    const record = await submitRecord({
+      ctx: { database, actor: ae, transport },
+      input: {
+        recordId: (
+          await draft({ matrix: matrixWith([{ name: "Spiked carriage" }]) })
+        ).id,
+      },
+    })
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Give each option a picture",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id, reason: "Give each option a picture" },
+    })
 
     expect(back.state).toBe("draft")
   })

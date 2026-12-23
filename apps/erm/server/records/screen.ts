@@ -33,7 +33,7 @@ import {
 } from "@imhogen/engine/workflow/workflow"
 
 import { cyclesOf, type CycleEntry } from "@imhogen/engine/records/cycles"
-import { getRecord } from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import {
   approvingTurn,
   nextTurn,
@@ -424,7 +424,10 @@ export async function getRecordScreen(
     }
   }
 
-  const record = await getRecord(database, actor, newest)
+  const record = await getRecord({
+    ctx: { database, actor },
+    input: { recordId: newest },
+  })
 
   const shown = await withSignerNames(database, toolId, record.payload)
 

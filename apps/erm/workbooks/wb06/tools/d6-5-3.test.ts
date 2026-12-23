@@ -10,7 +10,8 @@ import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { draftingExecutionStart } from "@/server/drafting/drafting-execution"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import { saveDraft, submitRecord } from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { availableTools } from "@imhogen/engine/workflow/workflow"
@@ -260,14 +261,22 @@ describe("D6.5.3 drafting execution engine", () => {
 
     rows[2] = { ...rows[2], dimensions: "WIP" }
 
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "D6.5.3",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "D6.5.3",
+        cycle: 1,
+        values,
+      },
     })
 
-    const errors = await refusal(submitRecord(database, ae, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -284,14 +293,22 @@ describe("D6.5.3 drafting execution engine", () => {
 
     rows[1] = { ...rows[1], componentName: "Renamed" }
 
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "D6.5.3",
-      cycle: 1,
-      values,
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "D6.5.3",
+        cycle: 1,
+        values,
+      },
     })
 
-    const errors = await refusal(submitRecord(database, ae, record.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: ae },
+        input: { recordId: record.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({ row: 1, column: "componentName" }),
@@ -299,14 +316,20 @@ describe("D6.5.3 drafting execution engine", () => {
   })
 
   it("locks on the AE's submit with every row Ready for QA, an added row included", async () => {
-    const record = await saveDraft(database, ae, {
-      projectId,
-      toolId: "D6.5.3",
-      cycle: 1,
-      values: tracked(component("Wheel nut")),
+    const record = await saveDraft({
+      ctx: { database, actor: ae },
+      input: {
+        projectId,
+        toolId: "D6.5.3",
+        cycle: 1,
+        values: tracked(component("Wheel nut")),
+      },
     })
 
-    const submitted = await submitRecord(database, ae, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: ae },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("locked")
   })

@@ -13,11 +13,9 @@ import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { vendorSelectionValues } from "@/server/procurement/vendor-selection"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { recordRowPreviews } from "@imhogen/engine/records/record-rows"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -138,12 +136,15 @@ async function save(person: string, cycle: number, values: JsonObject) {
     )
   ).rows
 
-  return saveDraft(database, person, {
-    projectId,
-    toolId: "D7.4",
-    cycle,
-    values,
-    expectedUpdatedAt: row?.updated_at,
+  return saveDraft({
+    ctx: { database, actor: person },
+    input: {
+      projectId,
+      toolId: "D7.4",
+      cycle,
+      values,
+      expectedUpdatedAt: row?.updated_at,
+    },
   })
 }
 
@@ -283,7 +284,12 @@ describe("D7.4 vendor selection matrix", () => {
       ...award,
     })
 
-    const errors = await refusal(submitRecord(database, po, draft.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: po },
+        input: { recordId: draft.id },
+      })
+    )
 
     expect(errors).toEqual([
       expect.objectContaining({
@@ -307,15 +313,25 @@ describe("D7.4 vendor selection matrix", () => {
     })
 
     expect(
-      (await refusal(submitRecord(database, po, draft.id))).map(
-        (each) => each.field
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: po },
+            input: { recordId: draft.id },
+          })
+        )
+      ).map((each) => each.field)
     ).toEqual(["readyForOrder"])
 
     // The third RFQ's vendor was never priced.
     await save(po, 1, { vendors: quotes([18500, 16200]), ...award })
 
-    const errors = await refusal(submitRecord(database, po, draft.id))
+    const errors = await refusal(
+      submitRecord({
+        ctx: { database, actor: po },
+        input: { recordId: draft.id },
+      })
+    )
 
     expect(errors.map((each) => [each.field, each.row, each.column])).toEqual(
       expect.arrayContaining([
@@ -332,20 +348,31 @@ describe("D7.4 vendor selection matrix", () => {
     })
 
     expect(
-      (await refusal(submitRecord(database, po, draft.id))).map(
-        (each) => each.field
-      )
+      (
+        await refusal(
+          submitRecord({
+            ctx: { database, actor: po },
+            input: { recordId: draft.id },
+          })
+        )
+      ).map((each) => each.field)
     ).toEqual(["selectedVendor"])
 
     await save(po, 1, { vendors: quotes([18500, 16200, 17900]), ...award })
 
-    const submitted = await submitRecord(database, po, draft.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: po },
+      input: { recordId: draft.id },
+    })
 
     expect(
       (await listNotifications(database, he)).map((each) => each.kind)
     ).toContain("signature_needed")
 
-    const locked = await signField(database, he, submitted.id, "heSignature")
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
 

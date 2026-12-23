@@ -8,11 +8,9 @@ import {
 } from "@/db/testing"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import {
   revisionLogStart,
@@ -143,12 +141,15 @@ const SCOPE_ROW = {
 }
 
 async function draft(values: JsonObject, expectedUpdatedAt?: Date) {
-  return saveDraft(database, pm, {
-    projectId,
-    toolId: "D6.5",
-    cycle: 1,
-    values,
-    expectedUpdatedAt,
+  return saveDraft({
+    ctx: { database, actor: pm },
+    input: {
+      projectId,
+      toolId: "D6.5",
+      cycle: 1,
+      values,
+      expectedUpdatedAt,
+    },
   })
 }
 
@@ -281,9 +282,19 @@ describe("D6.5 master revision log", () => {
     const start = await revisionLogStart(database, projectId, 1)
     const record = await draft({ ...start, allTransferred: "No" })
 
-    await signField(database, pm, record.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "allTransferred",
         message: "Answer Yes once every D6.4 request is in the log",
@@ -295,9 +306,15 @@ describe("D6.5 master revision log", () => {
       await updatedAt(record.id)
     )
 
-    await signField(database, pm, yes.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: yes.id, fieldKey: "pmSignature" },
+    })
 
-    const locked = await submitRecord(database, pm, yes.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: yes.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(
@@ -311,9 +328,19 @@ describe("D6.5 master revision log", () => {
       allTransferred: "Yes",
     })
 
-    await signField(database, pm, record.id, "pmSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "pmSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, pm, record.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: pm },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual([
       expect.objectContaining({
         field: "revisions",
         column: "status",

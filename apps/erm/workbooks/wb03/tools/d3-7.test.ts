@@ -25,13 +25,11 @@ import {
   sendBankCheckReminders,
 } from "@/server/payments/bank-statement-log"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -178,16 +176,25 @@ async function refusal(promise: Promise<unknown>) {
 
 // The FO's check for 2.2, signed and submitted.
 async function check(values: JsonObject) {
-  const record = await saveDraft(database, fo, {
-    projectId,
-    toolId: "D3.7",
-    cycle: 1,
-    values,
+  const record = await saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D3.7",
+      cycle: 1,
+      values,
+    },
   })
 
-  await signField(database, fo, record.id, "foSignature")
+  await signField({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id, fieldKey: "foSignature" },
+  })
 
-  return submitRecord(database, fo, record.id)
+  return submitRecord({
+    ctx: { database, actor: fo },
+    input: { recordId: record.id },
+  })
 }
 
 const noFunds = { fundsDeposited: NO, actionRequired: CONTINUE_WAITING }
@@ -376,13 +383,26 @@ describe("checking each day", () => {
       ],
     })
 
-    await updateRecord(database, fo, next.id, {
-      ...noFunds,
-      earlierChecks: next.payload.earlierChecks!,
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: next.id,
+        payload: {
+          ...noFunds,
+          earlierChecks: next.payload.earlierChecks!,
+        },
+      },
     })
-    await signField(database, fo, next.id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: next.id, fieldKey: "foSignature" },
+    })
 
-    const third = await submitRecord(database, fo, next.id)
+    const third = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: next.id },
+    })
+
     const before = next.payload.earlierChecks
 
     expect(third.state).toBe("draft")
@@ -390,31 +410,65 @@ describe("checking each day", () => {
       expect.objectContaining({ actionRequired: CONTINUE_WAITING }),
       ...(Array.isArray(before) ? before : []),
     ])
-    expect((await getRecord(database, fo, next.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: next.id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("refuses 3.0 Yes while the deposit is 15.00 short, and takes No", async () => {
     await sendInvoice()
 
-    const record = await saveDraft(database, fo, {
-      projectId,
-      toolId: "D3.7",
-      cycle: 1,
-      values: paid(TOTAL - 15),
+    const record = await saveDraft({
+      ctx: { database, actor: fo },
+      input: {
+        projectId,
+        toolId: "D3.7",
+        cycle: 1,
+        values: paid(TOTAL - 15),
+      },
     })
 
-    await signField(database, fo, record.id, "foSignature")
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "foSignature" },
+    })
 
-    expect(await refusal(submitRecord(database, fo, record.id))).toEqual([
-      "amountMatches",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      )
+    ).toEqual(["amountMatches"])
 
-    expect((await getRecord(database, fo, record.id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("draft")
 
-    await updateRecord(database, fo, record.id, paid(TOTAL - 15, NO))
-    await signField(database, fo, record.id, "foSignature")
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, payload: paid(TOTAL - 15, NO) },
+    })
+    await signField({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id, fieldKey: "foSignature" },
+    })
 
-    const locked = await submitRecord(database, fo, record.id)
+    const locked = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.variance).toBe(-15)

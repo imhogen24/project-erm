@@ -4,10 +4,8 @@ import type { JsonObject, Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
-import {
-  InvalidTransitionError,
-  saveDraft,
-} from "@imhogen/engine/records/records"
+import { InvalidTransitionError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { meetingInstant } from "@/lib/meeting-time"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -230,12 +228,15 @@ describe("sendMeetingTimes", () => {
     const recordId = await sent()
 
     for (const offer of [[slots[0]!], slots]) {
-      await saveDraft(database, om, {
-        projectId,
-        toolId: "D1.5",
-        cycle: 1,
-        values: { slots: offer },
-        expectedUpdatedAt: (await record(recordId)).updated_at,
+      await saveDraft({
+        ctx: { database, actor: om },
+        input: {
+          projectId,
+          toolId: "D1.5",
+          cycle: 1,
+          values: { slots: offer },
+          expectedUpdatedAt: (await record(recordId)).updated_at,
+        },
       })
       await sendMeetingTimes(database, om, recordId, {
         transport,
@@ -277,12 +278,15 @@ describe("sendMeetingTimes", () => {
     const recordId = await sent()
     const before = await record(recordId)
 
-    await saveDraft(database, om, {
-      projectId,
-      toolId: "D1.5",
-      cycle: 1,
-      values: { slots: [slots[0]!] },
-      expectedUpdatedAt: before.updated_at,
+    await saveDraft({
+      ctx: { database, actor: om },
+      input: {
+        projectId,
+        toolId: "D1.5",
+        cycle: 1,
+        values: { slots: [slots[0]!] },
+        expectedUpdatedAt: before.updated_at,
+      },
     })
 
     const saved = proposalOf((await record(recordId)).payload)
@@ -346,12 +350,15 @@ describe("chooseMeetingTime", () => {
 
     await chooseMeetingTime(database, client, recordId, { slot: 2 }, NOW)
 
-    await saveDraft(database, om, {
-      projectId,
-      toolId: "D1.5",
-      cycle: 1,
-      values: { slots, platform: "Google Meet" },
-      expectedUpdatedAt: (await record(recordId)).updated_at,
+    await saveDraft({
+      ctx: { database, actor: om },
+      input: {
+        projectId,
+        toolId: "D1.5",
+        cycle: 1,
+        values: { slots, platform: "Google Meet" },
+        expectedUpdatedAt: (await record(recordId)).updated_at,
+      },
     })
 
     expect(proposalOf((await record(recordId)).payload)).toMatchObject({
@@ -469,16 +476,19 @@ describe("proposeMeetingTime", () => {
       NOW
     )
 
-    await saveDraft(database, om, {
-      projectId,
-      toolId: "D1.5",
-      cycle: 1,
-      values: {
-        slots: [
-          { date: "2026-11-19", time: "15:30", timeZone: "Africa/Accra" },
-        ],
+    await saveDraft({
+      ctx: { database, actor: om },
+      input: {
+        projectId,
+        toolId: "D1.5",
+        cycle: 1,
+        values: {
+          slots: [
+            { date: "2026-11-19", time: "15:30", timeZone: "Africa/Accra" },
+          ],
+        },
+        expectedUpdatedAt: (await record(recordId)).updated_at,
       },
-      expectedUpdatedAt: (await record(recordId)).updated_at,
     })
 
     await sendMeetingTimes(database, om, recordId, {

@@ -8,13 +8,11 @@ import {
 } from "@/db/testing"
 import { authoringStart } from "@/server/documentation/technical-authoring"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -107,24 +105,35 @@ async function submitD102(values: JsonObject) {
     [projectId]
   )
 
-  const existing = rows[0] && (await getRecord(database, le, rows[0].id))
+  const existing =
+    rows[0] &&
+    (await getRecord({
+      ctx: { database, actor: le },
+      input: { recordId: rows[0].id },
+    }))
 
-  const saved = await saveDraft(database, le, {
-    projectId,
-    toolId: "D10.2",
-    cycle: 1,
-    values: {
-      writer: "Kojo Mensah",
-      startDate: "2027-07-01",
-      targetDate: "2027-07-20",
-      complete: "Yes",
-      ...sections("Approved"),
-      ...values,
+  const saved = await saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "D10.2",
+      cycle: 1,
+      values: {
+        writer: "Kojo Mensah",
+        startDate: "2027-07-01",
+        targetDate: "2027-07-20",
+        complete: "Yes",
+        ...sections("Approved"),
+        ...values,
+      },
+      ...(existing && { expectedUpdatedAt: existing.updatedAt }),
     },
-    ...(existing && { expectedUpdatedAt: existing.updatedAt }),
   })
 
-  return submitRecord(database, le, saved.id)
+  return submitRecord({
+    ctx: { database, actor: le },
+    input: { recordId: saved.id },
+  })
 }
 
 beforeEach(async () => {
@@ -216,17 +225,22 @@ describe("D10.2 Technical Authoring Tracker", () => {
       )
     ).toContain("signature_needed")
 
-    const sentBack = await sendBackRecord(
-      database,
-      he,
-      submitted.id,
-      "Add the guard photos"
-    )
+    const sentBack = await sendBackRecord({
+      ctx: { database, actor: he },
+      input: { recordId: submitted.id, reason: "Add the guard photos" },
+    })
 
     expect(sentBack.state).toBe("draft")
 
-    const resubmitted = await submitRecord(database, le, sentBack.id)
-    const locked = await signField(database, he, resubmitted.id, "heSignature")
+    const resubmitted = await submitRecord({
+      ctx: { database, actor: le },
+      input: { recordId: sentBack.id },
+    })
+
+    const locked = await signField({
+      ctx: { database, actor: he },
+      input: { recordId: resubmitted.id, fieldKey: "heSignature" },
+    })
 
     expect(locked.state).toBe("locked")
     expect(

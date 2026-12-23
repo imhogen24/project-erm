@@ -24,13 +24,11 @@ import { openOverdueReports } from "@/server/payments/overdue-account"
 import { overdueValues } from "@/server/payments/overdue-figures"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"
 import { isWorkHalted } from "@/server/permissions/work-halted"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -215,12 +213,15 @@ async function save(values: JsonObject) {
     [projectId]
   )
 
-  return saveDraft(database, fo, {
-    projectId,
-    toolId: "D3.11",
-    cycle: 1,
-    values,
-    expectedUpdatedAt: rows[0]!.updated_at,
+  return saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D3.11",
+      cycle: 1,
+      values,
+      expectedUpdatedAt: rows[0]!.updated_at,
+    },
   })
 }
 
@@ -381,11 +382,14 @@ describe("the report", () => {
     await open()
 
     await expect(
-      saveDraft(database, pm, {
-        projectId,
-        toolId: "D3.11",
-        cycle: 1,
-        values: { escalated: "No" },
+      saveDraft({
+        ctx: { database, actor: pm },
+        input: {
+          projectId,
+          toolId: "D3.11",
+          cycle: 1,
+          values: { escalated: "No" },
+        },
       })
     ).rejects.toThrow(PermissionDeniedError)
 
@@ -400,9 +404,14 @@ describe("the report", () => {
 
     const draft = await save({ escalated: "Yes" })
 
-    expect(await refusal(submitRecord(database, fo, draft.id))).toContain(
-      "Answer whether engineering work must halt"
-    )
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: draft.id },
+        })
+      )
+    ).toContain("Answer whether engineering work must halt")
   })
 })
 
@@ -413,9 +422,15 @@ describe("signing and the halt", () => {
 
     const draft = await save({ escalated: "Yes", haltWork: "Yes" })
 
-    await submitRecord(database, fo, draft.id, transport)
+    await submitRecord({
+      ctx: { database, actor: fo, transport },
+      input: { recordId: draft.id },
+    })
 
-    return signField(database, pm, draft.id, "hofSignature", transport)
+    return signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: draft.id, fieldKey: "hofSignature" },
+    })
   }
 
   it("locks on the PM's signature, keeping the figures it showed", async () => {
@@ -428,7 +443,10 @@ describe("signing and the halt", () => {
       penaltyAccrued: 1388,
     })
 
-    const shown = await getRecord(database, fo, locked.id)
+    const shown = await getRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: locked.id },
+    })
 
     expect(shown.payload.penaltyAccrued).toBe(1388)
   })
@@ -461,7 +479,10 @@ describe("signing and the halt", () => {
       "submitted"
     )
 
-    await approveRecord(database, pm, reconciled, transport)
+    await approveRecord({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: reconciled },
+    })
 
     expect(await isWorkHalted(database, projectId)).toBe(false)
     expect(await can(database, le, projectId, "D4.1", "write")).toBe(true)
@@ -477,8 +498,14 @@ describe("signing and the halt", () => {
 
     const draft = await save({ escalated: "No", haltWork: "No" })
 
-    await submitRecord(database, fo, draft.id, transport)
-    await signField(database, pm, draft.id, "hofSignature", transport)
+    await submitRecord({
+      ctx: { database, actor: fo, transport },
+      input: { recordId: draft.id },
+    })
+    await signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: draft.id, fieldKey: "hofSignature" },
+    })
 
     expect(await isWorkHalted(database, projectId)).toBe(false)
     expect(await listNotifications(database, le)).toEqual([])

@@ -37,12 +37,14 @@ import { recordPdf } from "@/server/pdf/record-pdf"
 import { assertCan } from "@imhogen/engine/permissions"
 import { assertProjectActive } from "@imhogen/engine/projects/projects"
 import {
+  unsafeLockRecord,
+  type ToolRecord,
+} from "@imhogen/engine/records/record"
+import {
   InvalidTransitionError,
   RecordNotFoundError,
-  lockRecord,
-  setSystemValues,
-  type ToolRecord,
-} from "@imhogen/engine/records/records"
+} from "@imhogen/engine/records/record-errors"
+import { unsafeSetSystemValues } from "@imhogen/engine/records/set-system-values"
 
 type Reader = Pick<Transaction, "select">
 
@@ -191,7 +193,7 @@ async function unsentDraft(
   transaction: Transaction,
   recordId: string
 ): Promise<ToolRecord> {
-  const current = await lockRecord(transaction, recordId)
+  const current = await unsafeLockRecord(transaction, recordId)
 
   if (current.state !== "draft") {
     throw new InvalidTransitionError(`A ${current.state} record cannot be sent`)
@@ -256,14 +258,15 @@ export async function sendTransmittal(
       followUp: values.followUpScheduled === "Yes",
     }
 
-    await setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      timeOf(started),
-      "Sending the draft contract to the client",
-      "draft"
-    )
+    await unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: timeOf(started),
+        reason: "Sending the draft contract to the client",
+        state: "draft",
+      },
+    })
 
     return sending
   })
@@ -282,14 +285,15 @@ export async function sendTransmittal(
     // which records itself.
     if (sent.status === "failed") {
       await database.transaction((transaction) =>
-        setSystemValues(
-          transaction,
-          actor,
-          recordId,
-          { dateSent: null, timeSent: null },
-          "The email service refused the draft contract",
-          "draft"
-        )
+        unsafeSetSystemValues({
+          ctx: { transaction, actor },
+          input: {
+            recordId,
+            systemValues: { dateSent: null, timeSent: null },
+            reason: "The email service refused the draft contract",
+            state: "draft",
+          },
+        })
       )
     }
 
@@ -308,30 +312,31 @@ export async function sendTransmittal(
     .where(eq(people.id, actor))
 
   return database.transaction(async (transaction) => {
-    const current = await lockRecord(transaction, recordId)
+    const current = await unsafeLockRecord(transaction, recordId)
 
     // A second press already recorded it.
     if (savedOf(current.payload).sentBy) {
       return current
     }
 
-    return setSystemValues(
-      transaction,
-      actor,
-      recordId,
-      {
-        sentTo: prepared.to,
-        sentBy: person?.name ?? "",
-        subject: subjectFor(projectName),
-        ...timeOf(at),
-        sentEmailLink: sentEmailPath(projectId, TRANSMITTAL),
-        followUpDate: prepared.followUp
-          ? dayOf(new Date(at.getTime() + FOLLOW_UP_DAYS * DAY))
-          : null,
+    return unsafeSetSystemValues({
+      ctx: { transaction, actor },
+      input: {
+        recordId,
+        systemValues: {
+          sentTo: prepared.to,
+          sentBy: person?.name ?? "",
+          subject: subjectFor(projectName),
+          ...timeOf(at),
+          sentEmailLink: sentEmailPath(projectId, TRANSMITTAL),
+          followUpDate: prepared.followUp
+            ? dayOf(new Date(at.getTime() + FOLLOW_UP_DAYS * DAY))
+            : null,
+        },
+        reason: "Draft contract sent to the client",
+        state: "draft",
       },
-      "Draft contract sent to the client",
-      "draft"
-    )
+    })
   })
 }
 

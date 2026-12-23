@@ -6,12 +6,10 @@ import { allocationCheck, costCells, costSummary } from "@/lib/cost-estimation"
 import { costStart, costValues } from "@/server/cost/cost-estimation"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import {
-  approveRecord,
-  getRecord,
-  signField,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { tools } from "@imhogen/engine/tools/registry"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
@@ -76,9 +74,12 @@ async function addRecord(toolId: string, state: string, payload: JsonObject) {
 async function submitted(payload: JsonObject = sheet) {
   const id = await addRecord("D1.14", "draft", payload)
 
-  await signField(database, le, id, "leadEngineerSignature")
+  await signField({
+    ctx: { database, actor: le },
+    input: { recordId: id, fieldKey: "leadEngineerSignature" },
+  })
 
-  return submitRecord(database, le, id)
+  return submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
 }
 
 beforeEach(async () => {
@@ -169,9 +170,15 @@ describe("submitting and approving", () => {
       minimumOverheadMet: true,
     })
 
-    await signField(database, pm, record.id, "financeSignature")
+    await signField({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, fieldKey: "financeSignature" },
+    })
 
-    const locked = await approveRecord(database, pm, record.id)
+    const locked = await approveRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(
@@ -200,11 +207,20 @@ describe("submitting and approving", () => {
       allocations: [{ deliverable: "CAD", cost: 90000 }],
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(
       /allocationCheck: The allocations must add up to the total project value, GHS 94,400.00/
     )
 
-    expect((await getRecord(database, le, id)).state).toBe("draft")
+    expect(
+      (
+        await getRecord({
+          ctx: { database, actor: le },
+          input: { recordId: id },
+        })
+      ).state
+    ).toBe("draft")
   })
 
   it("needs the labor and the three markup rates", async () => {
@@ -212,24 +228,30 @@ describe("submitting and approving", () => {
       allocations: sheet.allocations,
     })
 
-    await expect(submitRecord(database, le, id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      submitRecord({ ctx: { database, actor: le }, input: { recordId: id } })
+    ).rejects.toThrow(ValidationError)
   })
 
   it("only the PM signs the Head of R&D / Finance line", async () => {
     const record = await submitted()
 
     await expect(
-      signField(database, le, record.id, "financeSignature")
+      signField({
+        ctx: { database, actor: le },
+        input: { recordId: record.id, fieldKey: "financeSignature" },
+      })
     ).rejects.toThrow(PermissionDeniedError)
   })
 
   it("the PM cannot approve before signing", async () => {
     const record = await submitted()
 
-    await expect(approveRecord(database, pm, record.id)).rejects.toThrow(
-      ValidationError
-    )
+    await expect(
+      approveRecord({
+        ctx: { database, actor: pm },
+        input: { recordId: record.id },
+      })
+    ).rejects.toThrow(ValidationError)
   })
 })

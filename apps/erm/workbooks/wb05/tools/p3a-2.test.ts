@@ -12,13 +12,11 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
 import { can } from "@imhogen/engine/permissions"
-import {
-  approveRecord,
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  submitRecord,
-} from "@imhogen/engine/records/records"
+import { approveRecord } from "@imhogen/engine/records/approve-record"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -244,16 +242,22 @@ function ready(): JsonObject {
 }
 
 async function draft(values: JsonObject = ready()) {
-  return saveDraft(database, le, {
-    projectId,
-    toolId: "P3a.2",
-    cycle: 1,
-    values,
+  return saveDraft({
+    ctx: { database, actor: le },
+    input: {
+      projectId,
+      toolId: "P3a.2",
+      cycle: 1,
+      values,
+    },
   })
 }
 
 async function submitted() {
-  return submitRecord(database, le, (await draft()).id, transport)
+  return submitRecord({
+    ctx: { database, actor: le, transport },
+    input: { recordId: (await draft()).id },
+  })
 }
 
 async function refusal(promise: Promise<unknown>) {
@@ -439,19 +443,19 @@ describe("P3a.2 technical operations process", () => {
     const [first, second] = stages()
 
     const said = await refusal(
-      submitRecord(
-        database,
-        le,
-        (
-          await draft({
-            operations: [
-              { ...first!, operators: "", effects: "" },
-              { ...second!, stage: "", downstream: "-" },
-            ],
-          })
-        ).id,
-        transport
-      )
+      submitRecord({
+        ctx: { database, actor: le, transport },
+        input: {
+          recordId: (
+            await draft({
+              operations: [
+                { ...first!, operators: "", effects: "" },
+                { ...second!, stage: "", downstream: "-" },
+              ],
+            })
+          ).id,
+        },
+      })
     )
 
     expect(
@@ -501,19 +505,28 @@ describe("P3a.2 technical operations process", () => {
       transport.sent.some((each) => each.to.includes("yaw.asante@imhogen.test"))
     ).toBe(true)
 
-    const shown = await getRecord(database, he, record.id)
+    const shown = await getRecord({
+      ctx: { database, actor: he },
+      input: { recordId: record.id },
+    })
 
-    const reviewed = await saveDraft(database, he, {
-      projectId,
-      toolId: "P3a.2",
-      cycle: 1,
-      values: { ...ready(), reviewComments: "Add a cleaning stage" },
-      expectedUpdatedAt: shown.updatedAt,
+    const reviewed = await saveDraft({
+      ctx: { database, actor: he },
+      input: {
+        projectId,
+        toolId: "P3a.2",
+        cycle: 1,
+        values: { ...ready(), reviewComments: "Add a cleaning stage" },
+        expectedUpdatedAt: shown.updatedAt,
+      },
     })
 
     expect(reviewed.payload.reviewComments).toBe("Add a cleaning stage")
 
-    const locked = await approveRecord(database, he, record.id, transport)
+    const locked = await approveRecord({
+      ctx: { database, actor: he, transport },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
   })
@@ -527,13 +540,13 @@ describe("P3a.2 technical operations process", () => {
   it("lets the HE send it back instead", async () => {
     const record = await submitted()
 
-    const back = await sendBackRecord(
-      database,
-      he,
-      record.id,
-      "Name the operators of the feeding stage",
-      transport
-    )
+    const back = await sendBackRecord({
+      ctx: { database, actor: he, transport },
+      input: {
+        recordId: record.id,
+        reason: "Name the operators of the feeding stage",
+      },
+    })
 
     expect(back.state).toBe("draft")
   })

@@ -13,7 +13,8 @@ import { toolStatus } from "../workflow/workflow"
 import { namedRows } from "./options-from"
 import { raisedOptions } from "./raised"
 import { isSignedCell, rowsOf } from "./signatures"
-import { createRecord, startOf } from "./records"
+import { createRecord } from "./create-record"
+import { startOf } from "./start-of"
 
 export type RecordList = {
   noun: string
@@ -217,11 +218,14 @@ export async function raiseRecord(
   raisedFor: string,
   writer?: string
 ): Promise<number> {
-  const record = await createRecord(database, actor, {
-    projectId,
-    toolId,
-    payload: await startOf(database, projectId, toolId, raisedFor, writer),
-    raisedFor,
+  const record = await createRecord({
+    ctx: { database, actor },
+    input: {
+      projectId,
+      toolId,
+      payload: await startOf(database, projectId, toolId, raisedFor, writer),
+      raisedFor,
+    },
   })
 
   return record.cycle

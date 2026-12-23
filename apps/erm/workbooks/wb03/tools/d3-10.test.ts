@@ -13,14 +13,12 @@ import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { unblockStart, unblockValues } from "@/server/payments/unblock-notice"
 import { can } from "@imhogen/engine/permissions"
-import {
-  getRecord,
-  saveDraft,
-  sendBackRecord,
-  signField,
-  submitRecord,
-  updateRecord,
-} from "@imhogen/engine/records/records"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
+import { signField } from "@imhogen/engine/records/sign-field"
+import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
 import { registerTestTools } from "@/server/tools/testing"
@@ -176,16 +174,19 @@ const acknowledged = () => ({
 async function draft(values: JsonObject = {}) {
   const start = await unblockStart(database, projectId, 1)
 
-  return saveDraft(database, fo, {
-    projectId,
-    toolId: "D3.10",
-    cycle: 1,
-    values: {
-      ...start,
-      financialHolds: "No",
-      routingTasks: [tracking("Done"), acknowledged()],
-      authorized: "Yes",
-      ...values,
+  return saveDraft({
+    ctx: { database, actor: fo },
+    input: {
+      projectId,
+      toolId: "D3.10",
+      cycle: 1,
+      values: {
+        ...start,
+        financialHolds: "No",
+        routingTasks: [tracking("Done"), acknowledged()],
+        authorized: "Yes",
+        ...values,
+      },
     },
   })
 }
@@ -285,22 +286,40 @@ describe("submitting", () => {
 
     const held = await draft({ financialHolds: "Yes" })
 
-    expect(await refusal(submitRecord(database, fo, held.id))).toEqual([
-      "The next phase stays locked while financial holds remain",
-    ])
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: held.id },
+        })
+      )
+    ).toEqual(["The next phase stays locked while financial holds remain"])
 
-    await updateRecord(database, fo, held.id, {
-      ...held.payload,
-      financialHolds: "No",
-      routingTasks: [
-        tracking("Done"),
-        acknowledged(),
-        { task: "Brief the site team", assignee: "HE", status: "Pending" },
-      ],
-      authorized: "No",
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: held.id,
+        payload: {
+          ...held.payload,
+          financialHolds: "No",
+          routingTasks: [
+            tracking("Done"),
+            acknowledged(),
+            { task: "Brief the site team", assignee: "HE", status: "Pending" },
+          ],
+          authorized: "No",
+        },
+      },
     })
 
-    expect(await refusal(submitRecord(database, fo, held.id))).toEqual([
+    expect(
+      await refusal(
+        submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: held.id },
+        })
+      )
+    ).toEqual([
       "Mark every routing task Done before submitting",
       "Answer Yes once engineering may resume billable work",
     ])
@@ -317,7 +336,10 @@ describe("submitting", () => {
       ],
     })
 
-    const submitted = await submitRecord(database, fo, record.id)
+    const submitted = await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(submitted.state).toBe("submitted")
     expect(
@@ -332,10 +354,19 @@ describe("signing", () => {
 
     const record = await draft()
 
-    await submitRecord(database, fo, record.id)
-    await signField(database, pm, record.id, "hofSignature", transport)
+    await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
+    await signField({
+      ctx: { database, actor: pm, transport },
+      input: { recordId: record.id, fieldKey: "hofSignature" },
+    })
 
-    const locked = await getRecord(database, pm, record.id)
+    const locked = await getRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id },
+    })
 
     expect(locked.state).toBe("locked")
     expect(locked.payload.routingTasks).toMatchObject([
@@ -370,21 +401,41 @@ describe("signing", () => {
 
     const record = await draft()
 
-    await submitRecord(database, fo, record.id)
-    await sendBackRecord(database, pm, record.id, "Name the phase in full")
+    await submitRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
+    await sendBackRecord({
+      ctx: { database, actor: pm },
+      input: { recordId: record.id, reason: "Name the phase in full" },
+    })
 
-    const back = await getRecord(database, fo, record.id)
+    const back = await getRecord({
+      ctx: { database, actor: fo },
+      input: { recordId: record.id },
+    })
 
     expect(back.state).toBe("draft")
 
-    await updateRecord(database, fo, record.id, {
-      ...back.payload,
-      phaseAuthorized: `${NEXT_PHASE} and commissioning`,
+    await updateRecord({
+      ctx: { database, actor: fo },
+      input: {
+        recordId: record.id,
+        payload: {
+          ...back.payload,
+          phaseAuthorized: `${NEXT_PHASE} and commissioning`,
+        },
+      },
     })
 
-    expect((await submitRecord(database, fo, record.id)).state).toBe(
-      "submitted"
-    )
+    expect(
+      (
+        await submitRecord({
+          ctx: { database, actor: fo },
+          input: { recordId: record.id },
+        })
+      ).state
+    ).toBe("submitted")
   })
 })
 

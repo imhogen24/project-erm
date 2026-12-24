@@ -20,6 +20,10 @@ const INVITE_ROUTES = "/invite/"
 // and checks the session itself before any upload.
 const UPLOAD_ROUTE = "/api/uploadthing"
 
+// Inngest calls here with no session to list and run the scheduled jobs; the
+// route checks its signature.
+const INNGEST_ROUTE = "/api/inngest"
+
 // Pages for developers, such as the form preview. Production answers not found.
 const DEV_ROUTES = "/dev/"
 
@@ -29,6 +33,7 @@ function isPublic(pathname: string) {
     pathname === SIGN_IN_PATH ||
     SIGN_UP_PATHS.has(pathname) ||
     pathname === UPLOAD_ROUTE ||
+    pathname === INNGEST_ROUTE ||
     pathname.startsWith(AUTH_ROUTES) ||
     pathname.startsWith(INVITE_ROUTES)
   )

@@ -136,6 +136,13 @@ describe("route protection", () => {
     ).toBe(true)
   })
 
+  it("leaves the Inngest route open for its calls, which carry a signature and no session", async () => {
+    expect(redirectsToSignIn(await proxy(request("/api/inngest")))).toBe(false)
+    expect(redirectsToSignIn(await proxy(request("/api/inngest/other")))).toBe(
+      true
+    )
+  })
+
   it("does not open a path that only starts like /sign-in", async () => {
     expect(redirectsToSignIn(await proxy(request("/sign-in-admin")))).toBe(true)
   })

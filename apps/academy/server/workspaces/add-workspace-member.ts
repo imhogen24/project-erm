@@ -11,6 +11,8 @@ import {
   workspaces,
 } from "@/db/schema"
 
+import { workspacePath } from "@/lib/workspace-path"
+
 import { workspaceNotFound } from "./workspace-errors"
 
 // Adds a person as a member and tells them, unless they added themselves, as
@@ -68,7 +70,7 @@ export async function addWorkspaceMember({
         personIds: [personId],
         kind: "added_to_workspace",
         title: `You were added to ${workspace.name}`,
-        path: `/w/${workspaceId}`,
+        path: workspacePath(workspaceId),
       })
     }
   })

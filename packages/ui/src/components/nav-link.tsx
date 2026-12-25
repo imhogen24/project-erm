@@ -7,6 +7,7 @@ export function NavLink({
   icon,
   active,
   badge,
+  title,
   children,
 }: {
   href: string
@@ -14,12 +15,15 @@ export function NavLink({
   active: boolean
   // A count after the name, such as the projects waiting for a team.
   badge?: ReactNode
+  // The whole name on hover, for one that may be cut off.
+  title?: string
   children: ReactNode
 }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
+      title={title}
       className="nav-link"
     >
       {icon}

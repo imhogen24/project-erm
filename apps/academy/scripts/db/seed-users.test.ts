@@ -40,7 +40,7 @@ const seeded = async () => ({
 })
 
 describe("seed", () => {
-  it("adds two students and a lecturer, who can sign in, and nobody twice", async () => {
+  it("adds three students and a lecturer, who can sign in, and nobody twice", async () => {
     await seed(testDatabaseUrl())
     await seed(testDatabaseUrl())
 
@@ -49,6 +49,11 @@ describe("seed", () => {
     )
 
     expect(rows).toEqual([
+      {
+        name: "Yaw Frimpong",
+        email: "analysis.eng@university.example",
+        account_type: "client",
+      },
       {
         name: "Esi Mansah",
         email: "design.lead@university.example",
@@ -92,37 +97,58 @@ describe("seed", () => {
     expect(rows).toEqual([{ password: "theirs" }])
   })
 
-  it("adds a workspace on each plan, with both students in each", async () => {
+  it("adds each workspace with its plan and people, and Esi joins her own first", async () => {
     await seed(testDatabaseUrl())
 
     expect(
       await rowsOf(
-        `SELECT w.name, w.plan, owner.name AS owner, member.name AS member
-         FROM workspaces w
-         JOIN workspace_members o ON o.workspace_id = w.id AND o.role = 'owner'
-         JOIN people owner ON owner.id = o.person_id
-         JOIN workspace_members m ON m.workspace_id = w.id AND m.role = 'member'
-         JOIN people member ON member.id = m.person_id
-         ORDER BY w.plan`
+        `SELECT person.name AS person, m.role, w.name, w.plan
+         FROM workspace_members m
+         JOIN workspaces w ON w.id = m.workspace_id
+         JOIN people person ON person.id = m.person_id
+         ORDER BY person.name, m.joined_at`
       )
     ).toEqual([
       {
+        person: "Dr. K. Mensah-Bonsu",
+        role: "owner",
+        name: "Mensah-Bonsu Capstone Teams 2026",
+        plan: "academy_free",
+      },
+      {
+        person: "Esi Mansah",
+        role: "owner",
+        name: "Cassava Processing Group 2026",
+        plan: "capstone_pro",
+      },
+      {
+        person: "Esi Mansah",
+        role: "member",
         name: "KNUST MechEng Capstone 2026",
         plan: "academy_free",
-        owner: "Kwaku Boateng",
-        member: "Esi Mansah",
       },
       {
-        name: "KNUST Cassava Line 2026",
-        plan: "capstone_pro",
-        owner: "Esi Mansah",
-        member: "Kwaku Boateng",
+        person: "Kwaku Boateng",
+        role: "owner",
+        name: "KNUST MechEng Capstone 2026",
+        plan: "academy_free",
       },
+    ])
+  })
+
+  it("leaves one unread notification, Esi's", async () => {
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT person.name, n.title, n.read_at
+         FROM notifications n JOIN people person ON person.id = n.person_id`
+      )
+    ).toEqual([
       {
-        name: "KNUST Solar Drying Lab",
-        plan: "studio_ai",
-        owner: "Kwaku Boateng",
-        member: "Esi Mansah",
+        name: "Esi Mansah",
+        title: "You were added to KNUST MechEng Capstone 2026",
+        read_at: null,
       },
     ])
   })

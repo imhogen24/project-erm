@@ -35,7 +35,13 @@ export type Limits = z.output<typeof limitsSchema>
 
 export type Limit = keyof Limits
 
-export type Plan = { key: PlanKey; name: string; limits: Limits }
+export type Plan = {
+  key: PlanKey
+  name: string
+  // Where there is room for one word, as on the sidebar's workspace card.
+  shortName: string
+  limits: Limits
+}
 
 const capstonePro = limitsSchema.parse({
   activeProjects: 3,
@@ -53,16 +59,19 @@ export const plans = {
   academy_free: {
     key: "academy_free",
     name: "Academy Free",
+    shortName: "Free",
     limits: limitsSchema.parse({}),
   },
   capstone_pro: {
     key: "capstone_pro",
     name: "Capstone Pro",
+    shortName: "Pro",
     limits: capstonePro,
   },
   studio_ai: {
     key: "studio_ai",
     name: "Studio AI",
+    shortName: "AI",
     limits: limitsSchema.parse({
       ...capstonePro,
       activeProjects: null,

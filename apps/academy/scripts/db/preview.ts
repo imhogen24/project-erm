@@ -11,6 +11,10 @@ export type Preview = {
 
 const KWAKU = "student.lead@university.example"
 
+const ESI = "design.lead@university.example"
+
+const YAW = "analysis.eng@university.example"
+
 export const previews: Preview[] = [
   {
     screen: "Sign in (RDP-364)",
@@ -32,10 +36,31 @@ export const previews: Preview[] = [
       'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Your projects. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
-    screen: "Your projects, with no projects (RDP-362)",
+    screen: "A workspace (RDP-365)",
     loginAs: KWAKU,
     path: "/",
     expect:
-      'One sheet on the drafting grid, titled "Your projects", with a small drawing and "No projects yet" in it, and Sign out at the right of the title. Any other address, such as /nothing, shows "Page not found" with a Your projects button that leads back here. On a phone (375px) nothing scrolls sideways. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "0 projects" and "No projects yet" on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; then KB, the name, the email and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+  },
+  {
+    screen: "Two workspaces and the bell (RDP-365)",
+    loginAs: ESI,
+    path: "/",
+    expect:
+      "Opens Cassava Processing Group 2026, marked Pro. The Workspaces group, in the sidebar and in the phone's Menu, lists it first and marked, then KNUST MechEng Capstone 2026, which opens Kwaku's workspace. The bell shows 1. Opening \"You were added to KNUST MechEng Capstone 2026\" goes to that workspace, and the count is gone; it stays gone until the database is reset.",
+  },
+  {
+    screen: "Someone else's workspace (RDP-365)",
+    loginAs: KWAKU,
+    path: "/w/<the id of Cassava Processing Group 2026, from Esi's address bar>",
+    expect:
+      '"Page not found", exactly as at /nothing, with a Your projects button that leads back to Kwaku\'s workspace. Signed out, the same address leads to Sign in.',
+  },
+  {
+    screen: "Your projects, in no workspace (RDP-365)",
+    loginAs: YAW,
+    path: "/",
+    expect:
+      'Stays on /, with "Your projects", "0 projects" and "No projects yet". The sidebar has Work with Your projects, and no workspace card or Workspaces group. The bell reads "You have no notifications."',
   },
 ]

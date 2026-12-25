@@ -1780,7 +1780,7 @@ export const previews: Preview[] = [
     email: "nobody: sign up with an email you can open",
     path: () => "/sign-up",
     expect:
-      "Create your account asks for full name, email and password; the sign-in page links here with Create an account. Create account opens Check your email with the address and Send the link again; signing in before confirming opens it too. The link really is emailed (an address ending in .test or example.com never is). Once confirmed, the client lands on Your projects with only Start new project, and any website request made with that email is already theirs.",
+      "Create your account asks for full name, email and password; the sign-in page links here with Create an account. Create account opens Check your email with the address and Send the link again; signing in before confirming opens it too. The link really is emailed (an address ending in .test or example.com never is). Opened in another browser, the link asks for a password first (Choose a password). Once confirmed, the client lands on Your projects with only Start new project, and any website request made with that email is already theirs.",
   },
   {
     screen: "Form tools on the same sheet (dev preview)",

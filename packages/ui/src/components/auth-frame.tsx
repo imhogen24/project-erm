@@ -7,7 +7,7 @@ import {
 } from "@imhogen/ui/components/sign-in-art"
 
 // What the frame takes from its app: its name, under the form, the logo's alt
-// text, and the two lines beside the drawing.
+// text, and what it says beside the drawing.
 export type AuthFrameApp = {
   name: string
   logoAlt: string

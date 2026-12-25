@@ -1,4 +1,4 @@
-import { APIError } from "better-auth/api"
+import { APIError, createEmailVerificationToken } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
@@ -131,6 +131,24 @@ describe("signing in", () => {
 
 const CLIENT = { name: "Kwaku", email: "kwaku@temafoods.example" }
 
+// Opens the last link in the browser that signed up.
+async function signUpAndConfirm() {
+  const { headers } = await auth.api.signUpEmail({
+    body: { ...CLIENT, password: PASSWORD, callbackURL: "/" },
+    returnHeaders: true,
+  })
+
+  const cookie = headers
+    .getSetCookie()
+    .map((each) => each.split(";")[0])
+    .join("; ")
+
+  await auth.api.verifyEmail({
+    query: { token: lastToken(CLIENT.email) },
+    headers: new Headers({ cookie }),
+  })
+}
+
 async function signUp(email = CLIENT.email) {
   return auth.api.signUpEmail({
     body: { name: CLIENT.name, email, password: PASSWORD, callbackURL: "/" },
@@ -239,16 +257,14 @@ describe("signing up", () => {
   })
 
   it("confirms the email from the link, then lets the client sign in", async () => {
-    await signUp()
-
-    await auth.api.verifyEmail({ query: { token: lastToken(CLIENT.email) } })
+    await signUpAndConfirm()
 
     expect((await personByEmail(CLIENT.email))?.email_verified).toBe(true)
     expect(await signIn(CLIENT.email, PASSWORD)).not.toBe("")
   })
 
   it("logs the sign-up once, and nothing for an email that already has an account", async () => {
-    await signUp()
+    await signUpAndConfirm()
     await signUp()
 
     const { rows } = await database.pool.query<{ email: string }>(
@@ -287,11 +303,280 @@ describe("signing up", () => {
 
     expect(await projectRolesOf(id)).toEqual([])
 
-    await auth.api.verifyEmail({ query: { token: lastToken(CLIENT.email) } })
+    await auth.api.confirmSignUp({
+      body: { ...CLIENT, password: PASSWORD, token: lastToken(CLIENT.email) },
+    })
 
     expect(await projectRolesOf(id)).toEqual([
       { project_id: theirs, role: "Client" },
     ])
+  })
+})
+
+// A browser: signs up, opens links and keeps its cookies.
+function browser() {
+  let cookie = ""
+
+  const keep = (headers: Headers) => {
+    cookie = headers
+      .getSetCookie()
+      .map((each) => each.split(";")[0])
+      .join("; ")
+  }
+
+  return {
+    async signUp(body: { name: string; email: string; password: string }) {
+      const { headers } = await auth.api.signUpEmail({
+        body,
+        returnHeaders: true,
+      })
+
+      keep(headers)
+    },
+    // Where the link leads, and whether it signed the person in.
+    async open(link: string) {
+      const response = await auth.handler(
+        new Request(link, { headers: { cookie } })
+      )
+
+      return {
+        to: response.headers.get("location"),
+        signedIn: response.headers
+          .getSetCookie()
+          .some((each) => each.includes("session_token")),
+      }
+    },
+  }
+}
+
+const sentLinks = () =>
+  transport.sent.map((message) => message.text.match(/https?:\/\/\S+/)![0])
+
+describe("two sign-ups for one address that nobody has confirmed", () => {
+  const FIRST = { ...CLIENT, name: "Kofi Prank", password: "first-password" }
+
+  const SECOND = { ...CLIENT, password: "second-password" }
+
+  const CHOSEN = { name: "Ama Owusu", password: "chosen-password" }
+
+  const trySignIn = ({ password }: { password: string }) =>
+    auth.api
+      .signInEmail({ body: { email: CLIENT.email, password } })
+      .then(({ user }) => user.name)
+      .catch(() => "refused")
+
+  const tokenOf = (link: string) => new URL(link).searchParams.get("token")!
+
+  it("keeps only the last name and password, and sends it a link", async () => {
+    const first = browser()
+    const second = browser()
+
+    await first.signUp(FIRST)
+    await second.signUp(SECOND)
+
+    const [older, newer] = sentLinks()
+
+    expect(sentLinks()).toHaveLength(2)
+    expect((await first.open(older!)).signedIn).toBe(false)
+    expect(await trySignIn(SECOND)).toBe("refused")
+
+    expect((await second.open(newer!)).signedIn).toBe(true)
+    expect(await trySignIn(FIRST)).toBe("refused")
+    expect(await trySignIn(SECOND)).toBe(SECOND.name)
+  })
+
+  it("stops an older link even when both chose the same password", async () => {
+    const first = browser()
+
+    await first.signUp(FIRST)
+    await browser().signUp({ ...SECOND, password: FIRST.password })
+
+    expect((await first.open(sentLinks()[0]!)).signedIn).toBe(false)
+  })
+
+  it("keeps every link of one sign-up working, such as one sent again", async () => {
+    const person = browser()
+
+    await person.signUp(FIRST)
+    await auth.api.sendVerificationEmail({ body: { email: FIRST.email } })
+
+    expect(sentLinks()).toHaveLength(2)
+    expect((await person.open(sentLinks()[0]!)).signedIn).toBe(true)
+  })
+
+  it("changes nothing once the email is confirmed", async () => {
+    const person = browser()
+
+    await person.signUp(FIRST)
+    expect((await person.open(sentLinks()[0]!)).signedIn).toBe(true)
+
+    await browser().signUp(SECOND)
+
+    expect(sentLinks()).toHaveLength(1)
+    expect(await trySignIn(FIRST)).toBe(FIRST.name)
+    expect(await trySignIn(SECOND)).toBe("refused")
+  })
+
+  it("never touches the system person", async () => {
+    await browser().signUp({ ...SECOND, email: "system@erm.invalid" })
+
+    const { rows } = await database.pool.query(
+      "SELECT name FROM people WHERE email = 'system@erm.invalid'"
+    )
+
+    expect(rows).toEqual([{ name: "System" }])
+    expect(sentLinks()).toEqual([])
+  })
+
+  it("asks the owner for a password when somebody else signed up last", async () => {
+    const owner = browser()
+
+    // The owner signed up too, so their browser holds a key, but not for this.
+    await owner.signUp(SECOND)
+    await browser().signUp(FIRST)
+    await auth.api.sendVerificationEmail({ body: { email: FIRST.email } })
+
+    const link = sentLinks().at(-1)!
+    const token = tokenOf(link)
+
+    expect(await owner.open(link)).toEqual({
+      to: `/verify-email?token=${token}`,
+      signedIn: false,
+    })
+    expect(await trySignIn(FIRST)).toBe("refused")
+
+    const { headers } = await auth.api.confirmSignUp({
+      body: { ...CHOSEN, token },
+      returnHeaders: true,
+    })
+
+    expect(headers.getSetCookie().join()).toContain("session_token")
+    expect(await trySignIn(FIRST)).toBe("refused")
+    expect(await trySignIn(SECOND)).toBe("refused")
+    expect(await trySignIn(CHOSEN)).toBe(CHOSEN.name)
+  })
+
+  // What a sign-up that replaces the waiting one does, stopped halfway.
+  async function whileReplacing(open: () => Promise<{ signedIn: boolean }>) {
+    const client = await database.pool.connect()
+
+    try {
+      await client.query("BEGIN")
+      await client.query("SELECT 1 FROM people WHERE email = $1 FOR UPDATE", [
+        CLIENT.email,
+      ])
+
+      const opening = open()
+
+      // Until opening the link waits for the row.
+      await expect
+        .poll(async () => {
+          const { rows } = await database.pool.query<{ n: number }>(
+            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+          )
+
+          return rows[0]!.n
+        })
+        .toBe(1)
+      await client.query("UPDATE accounts SET password = 'of the attacker'")
+      await client.query("COMMIT")
+
+      return await opening
+    } finally {
+      client.release()
+    }
+  }
+
+  it("does not confirm a sign-up that takes its place while the link opens", async () => {
+    const owner = browser()
+
+    await owner.signUp(SECOND)
+
+    const { signedIn } = await whileReplacing(() => owner.open(sentLinks()[0]!))
+
+    const { rows } = await database.pool.query(
+      "SELECT email_verified FROM people WHERE email = $1",
+      [CLIENT.email]
+    )
+
+    const { rows: sessions } = await database.pool.query(
+      "SELECT 1 FROM sessions"
+    )
+
+    expect(signedIn).toBe(false)
+    expect(rows).toEqual([{ email_verified: false }])
+    expect(sessions).toEqual([])
+  })
+
+  it("sends a replaced or expired link to the page that says so, and a used one to the app", async () => {
+    const first = browser()
+    const second = browser()
+
+    await first.signUp(FIRST)
+    await second.signUp(SECOND)
+
+    const [older, newer] = sentLinks()
+
+    const expired = new URL(newer!)
+
+    expired.searchParams.set(
+      "token",
+      await createEmailVerificationToken(
+        "test-secret-test-secret-test-secret-123",
+        CLIENT.email,
+        undefined,
+        -60
+      )
+    )
+
+    for (const link of [older!, expired.toString()]) {
+      expect(await second.open(link)).toEqual({
+        to: `/verify-email?token=${tokenOf(link)}`,
+        signedIn: false,
+      })
+    }
+
+    expect(await second.open(newer!)).toEqual({ to: "/", signedIn: true })
+    expect(await second.open(newer!)).toEqual({ to: "/", signedIn: false })
+  })
+
+  it("never leads to another website", async () => {
+    const person = browser()
+
+    await person.signUp(FIRST)
+
+    const link = new URL(sentLinks()[0]!)
+
+    link.searchParams.set("callbackURL", "https://bad.example/")
+
+    expect(await person.open(link.toString())).toEqual({
+      to: "/",
+      signedIn: true,
+    })
+  })
+
+  it("takes a password only once, and only from the newest link", async () => {
+    await browser().signUp(FIRST)
+    await browser().signUp(SECOND)
+
+    const [older, newer] = sentLinks()
+
+    const choose = (link: string, password: string) =>
+      auth.api.confirmSignUp({
+        body: { name: CHOSEN.name, password, token: tokenOf(link) },
+      })
+
+    await expect(choose(older!, CHOSEN.password)).rejects.toThrow(
+      "This link no longer works."
+    )
+    await expect(choose(newer!, "1234567")).rejects.toThrow(
+      "Use at least 8 characters."
+    )
+    await choose(newer!, CHOSEN.password)
+    await expect(choose(newer!, "one-more-password")).rejects.toThrow(
+      "This link no longer works."
+    )
+    expect(await trySignIn(CHOSEN)).toBe(CHOSEN.name)
   })
 })
 

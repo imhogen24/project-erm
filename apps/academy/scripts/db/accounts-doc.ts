@@ -7,7 +7,7 @@ import { docsFolder } from "@/lib/docs-folder"
 import { plans } from "@/db/plans"
 
 import { previews } from "./preview"
-import { seededPeople, seededWorkspaces } from "./seed-data"
+import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
 
 export const ACCOUNTS_DOC = path.join(docsFolder, "ACADEMY_TEST_ACCOUNTS/_.md")
 
@@ -25,11 +25,13 @@ function screens() {
     .join("\n\n")
 }
 
-function peopleTable() {
+function accountsTable() {
   return [
-    "| Name | Email |",
-    "| ---- | ----- |",
-    ...seededPeople.map(({ name, email }) => `| ${name} | ${email} |`),
+    "| Name | Email | Who |",
+    "| ---- | ----- | --- |",
+    ...seededPeople.map(
+      ({ name, email, who }) => `| ${name} | ${email} | ${who} |`
+    ),
   ].join("\n")
 }
 
@@ -62,9 +64,9 @@ Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`preview.ts\` an
 
 ## Accounts
 
-The seed script adds these people. Academy has no sign-in yet, so nobody can log in as them.
+Sign in at http://localhost:3001/sign-in. Every account's password is \`${SEED_PASSWORD}\`, and every email is already confirmed. Nothing sent to these addresses reaches a real inbox.
 
-${peopleTable()}
+${accountsTable()}
 
 ## Workspaces
 

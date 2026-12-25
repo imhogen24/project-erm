@@ -24,7 +24,7 @@ export default defineConfig({
     command: process.env.CI
       ? "bunx next dev --turbopack --port 3001"
       : "bun run dev",
-    url: address,
+    url: `${address}/api/auth/ok`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

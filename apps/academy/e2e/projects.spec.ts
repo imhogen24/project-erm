@@ -1,12 +1,12 @@
-import { expect, test, type Page } from "./support/test"
+import { makePerson, sidewaysScroll, signIn } from "./support/data"
+import { expect, test } from "./support/test"
 
-function sidewaysScroll(page: Page) {
-  return page.evaluate(
-    () =>
-      document.documentElement.scrollWidth -
-      document.documentElement.clientWidth
-  )
-}
+// Every page here needs a session.
+test.beforeEach(async ({ page }) => {
+  const person = await makePerson()
+
+  await signIn(page, person.email)
+})
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`in ${colorScheme}`, () => {

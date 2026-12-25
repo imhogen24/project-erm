@@ -28,6 +28,7 @@
     "@dotenvx/next-env": "catalog:",
     "@imhogen/engine": "workspace:*",
     "@imhogen/ui": "workspace:*",
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "next": "catalog:",
     "pg": "catalog:",

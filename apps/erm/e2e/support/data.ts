@@ -371,7 +371,8 @@ export async function accountOf(email: string) {
 
 // The link in the confirm-email message. It is never stored, and a test never
 // reads a real inbox, so the test signs the same token the server would.
-export async function confirmLink(email: string) {
+// `lastsSeconds` below zero makes one that has expired.
+export async function confirmLink(email: string, lastsSeconds?: number) {
   const secret = process.env.BETTER_AUTH_SECRET
 
   if (!secret) {
@@ -380,7 +381,12 @@ export async function confirmLink(email: string) {
     )
   }
 
-  const token = await createEmailVerificationToken(secret, email)
+  const token = await createEmailVerificationToken(
+    secret,
+    email,
+    undefined,
+    lastsSeconds
+  )
 
   return `/api/auth/verify-email?token=${token}&callbackURL=%2F`
 }

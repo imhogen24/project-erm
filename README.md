@@ -39,6 +39,7 @@ Those docs describe the business. This README is about the codebase.
 
 ```
 apps/erm/           the ERM app (WB01 to WB14)
+apps/academy/       IMHOGEN Academy Studios, for student project teams
 packages/engine/    the engine every app shares: the shared tables, audit log, numbers, email, file storage
 packages/ui/        shared UI: shadcn, shared components, the design system's CSS
 packages/tsconfig/  shared TypeScript settings
@@ -58,7 +59,9 @@ bun install   # once, at the repository root
 bun run dev   # starts the database, applies new migrations, runs the ERM
 ```
 
-`bun run lint`, `typecheck`, `build` and `test` also run from the root, for every app. The ERM's own commands below run inside `apps/erm`.
+The ERM opens at http://localhost:3000. `bun run dev:academy`, also from the root, does the same for Academy, at http://localhost:3001. Both can run at once, each in its own terminal.
+
+`bun run lint`, `typecheck`, `build` and `test` also run from the root, for every app. Each app's own commands run inside its folder.
 
 The app uses a Postgres database in Docker. `bun dev` starts it if needed, applies any new migrations, and runs the seed script. Production uses Neon. The database runs on port 5433 so it does not clash with a Postgres you already have.
 
@@ -71,6 +74,8 @@ The app uses a Postgres database in Docker. `bun dev` starts it if needed, appli
 | `bun run db:reset` | Wipe `erm_dev`, add empty local copies of the website tables, then migrate and seed it again |
 | `bun run test` | Run the tests against `erm_test` |
 | `bun run test:e2e` | Run the Playwright browser tests |
+
+The same commands work in `apps/academy`, on Academy's own databases, `academy_dev` and `academy_test`. They are on the same Postgres server. `bun run dev:academy` creates them when they are missing (`db:create`), so a computer that already ran the ERM needs nothing extra. Academy has no sign-in and no seed users yet; its screens to check are in `docs/ACADEMY_TEST_ACCOUNTS/_.md`.
 
 ### Seed users
 
@@ -98,7 +103,7 @@ The seed script adds a project named "Demo Project" and one person per role, eac
 | IT/Admin | `it-admin@example.com` |
 | MKT | `mkt@example.com` |
 
-`.env.development` is encrypted and safe to have in git. To decrypt it locally you need the private key — ask a teammate for it (it's not in git) and either let dotenvx store it in your OS keychain on first use, or drop it into a local `apps/erm/.env.keys` file as `DOTENV_PRIVATE_KEY_DEVELOPMENT=...`.
+`.env.development` is encrypted and safe to have in git. To decrypt it locally you need the private key — ask a teammate for it (it's not in git) and either let dotenvx store it in your OS keychain on first use, or drop it into a local `apps/erm/.env.keys` file as `DOTENV_PRIVATE_KEY_DEVELOPMENT=...`. Academy's `.env.development` is encrypted with the same key and reads it from the same place, so there is no second key to set up.
 
 ## The first IT/Admin in production
 
@@ -110,7 +115,7 @@ A new production system has nobody who can invite staff. Make the first IT/Admin
 - `bun run typecheck`
 - `bun run build`
 - `bun run test`
-- `bun run test:e2e` (in `apps/erm`)
+- `bun run test:e2e` (in `apps/erm` or `apps/academy`, for the app you changed)
 - `coderabbit review`
 
 The full set of rules for how we work in this repo — docs conventions, what "always use bun" actually means, how skills get picked up, branch/commit rules — lives in `AGENTS.md`. Read it. It's short and it's enforced.

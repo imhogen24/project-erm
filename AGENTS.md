@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 
 IMPORTANT RULES: 
-- This is a monorepo (`docs/MONOREPO/_.md`). The ERM is in `apps/erm`; shared code goes in `packages/`. `bun install`, `dev`, `lint`, `typecheck`, `build` and `test` run from the root; an app's own commands (`db:*`, `test:e2e`, `accounts:doc`) run inside its folder. An app never imports another app.
+- This is a monorepo (`docs/MONOREPO/_.md`). The ERM is in `apps/erm` and Academy in `apps/academy`; shared code goes in `packages/`. `bun install`, `dev`, `lint`, `typecheck`, `build` and `test` run from the root; an app's own commands (`db:*`, `test:e2e`, `accounts:doc`) run inside its folder. An app never imports another app.
 - Read environment variables from the app's `env.ts` (`import { env } from "@/env"`), never `process.env`; a new variable goes into its schema first.
 - A table every app shares goes in `packages/engine/src/db/schema/`; a table, role or list only one app needs goes in that app's `db/schema/`. Migrations are made in the app (`bun run db:generate` in `apps/erm`).
 - Every dependency's version lives in the catalog in the root `package.json` (`workspaces.catalog`); an app or package lists it as `"name": "catalog:"`.
@@ -22,7 +22,7 @@ IMPORTANT RULES:
 - always use `bun` instead of `npm` or `pnpm`.
 - when implementing a new feature, check if the skill needed to complete the task is available.
 - In documentation, avoid phase 1, phase 2, and avoid indicating timelines on project stages.
-- When a task builds or changes a screen, add it to `apps/erm/scripts/db/preview.ts` (who to log in as, the route, what should be there), then run `bun run accounts:doc` in `apps/erm` so `docs/TEST_ACCOUNTS/_.md` lists it (a test fails if the doc is out of date). End the task by telling the user the same: who to log in as and which route to visit.
+- When a task builds or changes a screen, add it to `apps/erm/scripts/db/preview.ts` (who to log in as, the route, what should be there), then run `bun run accounts:doc` in `apps/erm` so `docs/TEST_ACCOUNTS/_.md` lists it (a test fails if the doc is out of date). For an Academy screen, use `apps/academy/scripts/db/preview.ts` and run `bun run accounts:doc` in `apps/academy`, which writes `docs/ACADEMY_TEST_ACCOUNTS/_.md`. End the task by telling the user the same: who to log in as and which route to visit.
 - Do NOT add `Co-Authored-By`, `Claude-Session`, "Generated with Claude Code", or any similar AI-attribution trailer or line to commit messages or PR bodies. Keep commit messages simple, eg. "feat(db): write db schema".
 
 

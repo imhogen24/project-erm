@@ -1,7 +1,7 @@
 import { DrizzleQueryError, and, asc, desc, eq, inArray } from "drizzle-orm"
 import { DatabaseError } from "pg"
 
-import { getApp } from "../app/app-definition"
+import { getApp, isClientRole } from "../app/app-definition"
 import { writeAudit } from "../audit/audit"
 import type { Database, Transaction } from "../db"
 
@@ -389,7 +389,7 @@ export async function getProjectOverview(
 
   const readable = ofTrack.filter((tool) => roleAllows(held, tool.id, "read"))
 
-  const noAccess = held.includes(getApp().clientRole)
+  const noAccess = held.some(isClientRole)
     ? []
     : ofTrack.flatMap(({ id, name, workbook }) =>
         roleAllows(held, id, "read") ? [] : [{ toolId: id, name, workbook }]

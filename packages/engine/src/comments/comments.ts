@@ -2,7 +2,7 @@ import type { ActionContext } from "../context"
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
 import type { Database } from "../db"
-import { getApp } from "../app/app-definition"
+import { isClientRole } from "../app/app-definition"
 import { people, recordComments, toolRecords } from "../db/schema"
 import { writeAudit } from "../audit/audit"
 import { notifyCommented, notifyReplied } from "../notifications/raise"
@@ -41,7 +41,7 @@ type Target = { id: string; projectId: string; toolId: string }
 // are the team's own.
 function commentingRoles(held: readonly AppRole[], toolId: string): AppRole[] {
   return held.filter(
-    (role) => role !== getApp().clientRole && roleAllows([role], toolId, "read")
+    (role) => !isClientRole(role) && roleAllows([role], toolId, "read")
   )
 }
 

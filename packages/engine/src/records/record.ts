@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 
-import { getApp } from "../app/app-definition"
+import { getApp, isClientRole } from "../app/app-definition"
 import type { Database } from "../db"
 import { toolRecords, type JsonObject, type RecordState } from "../db/schema"
 import type { Transaction } from "../audit/audit"
@@ -128,7 +128,7 @@ export async function hiddenFromClient(
 
   const held = await rolesOn(database, actor, record.projectId)
 
-  return held.length > 0 && held.every((role) => role === getApp().clientRole)
+  return held.length > 0 && held.every(isClientRole)
 }
 
 export async function asShownTo(

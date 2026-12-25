@@ -21,8 +21,9 @@ export type AppDefinition = {
   roleTitles: ReadonlyMap<AppRole, string>
   // The role of the people the app serves from outside, such as the ERM's
   // Client: team notifications leave them out, and they see only what is
-  // shown to clients.
-  clientRole: AppRole
+  // shown to clients. An app with no outside client leaves it out, and nobody
+  // is then treated as one.
+  clientRole?: AppRole
   // The service tracks a project can follow.
   tracks: readonly AppServiceTrack[]
   // What a tool names for each track it is for, such as 1 for Tier_1.
@@ -112,6 +113,19 @@ export function getApp(): AppDefinition {
 
 export function isAppRole(value: unknown): value is AppRole {
   return getApp().roles.some((role) => role === value)
+}
+
+// Whether a role is the app's client role. Never, in an app without one.
+export function isClientRole(role: AppRole): boolean {
+  return role === getApp().clientRole
+}
+
+// The app's client role as a list, to find who holds it: empty in an app
+// without one.
+export function clientRoles(): AppRole[] {
+  const { clientRole } = getApp()
+
+  return clientRole === undefined ? [] : [clientRole]
 }
 
 export function isAppTrack(value: unknown): value is AppServiceTrack {

@@ -8,6 +8,14 @@ pre-commit:
     protect-env:
       root: "apps/erm/"
       run: bunx dotenvx protect
+    encrypt-academy-env:
+      root: "apps/academy/"
+      glob: "apps/academy/.env.development"
+      run: bun run encrypt
+      stage_fixed: true
+    protect-academy-env:
+      root: "apps/academy/"
+      run: bunx dotenvx protect
     format:
       glob: "*.{ts,tsx}"
       run: bunx prettier --write {staged_files}

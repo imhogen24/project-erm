@@ -1,0 +1,48 @@
+import { pgEnum } from "drizzle-orm/pg-core"
+
+// Academy's own lists of values. The shared tables in @imhogen/engine store
+// them by name (role, service_track, notification_kind); the lists, and the
+// database types made from them, belong to Academy.
+
+// The student team, the supervisor who approves each step, an observer who
+// only reads, and IMHOGEN's own staff.
+export const roles = [
+  "PL",
+  "DE",
+  "AN",
+  "CA",
+  "TE",
+  "SUP",
+  "Observer",
+  "IMHOGEN",
+] as const
+
+export type Role = (typeof roles)[number]
+
+export const roleEnum = pgEnum("role", roles)
+
+// The routes a project can follow: product design, process design on an
+// existing line (A) or a new one (B), and applied research.
+export const serviceTracks = ["AC-PD", "AC-PR-A", "AC-PR-B", "AC-RD"] as const
+
+export type ServiceTrack = (typeof serviceTracks)[number]
+
+export const serviceTrackEnum = pgEnum("service_track", serviceTracks)
+
+export const notificationKinds = ["added_to_workspace"] as const
+
+export type NotificationKind = (typeof notificationKinds)[number]
+
+export const notificationKindEnum = pgEnum(
+  "notification_kind",
+  notificationKinds
+)
+
+// Tells the engine Academy's types, so its tables and functions use them.
+declare module "@imhogen/engine/register" {
+  interface Register {
+    role: Role
+    serviceTrack: ServiceTrack
+    notificationKind: NotificationKind
+  }
+}

@@ -1,5 +1,5 @@
 import type { ActionContext } from "../context"
-import { getApp } from "../app/app-definition"
+import { isClientRole } from "../app/app-definition"
 import { rolesOn } from "../permissions/permissions"
 import { tools } from "../tools/registry"
 import { nextTurn, turnsOpen } from "./signatures"
@@ -33,7 +33,7 @@ export async function recordClientOpened({
 
   const held = await rolesOn(database, actor, record.projectId)
 
-  if (!held.includes(getApp().clientRole)) {
+  if (!held.some(isClientRole)) {
     return false
   }
 

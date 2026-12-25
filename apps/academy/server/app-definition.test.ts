@@ -1,0 +1,108 @@
+import { getApp, isClientRole } from "@imhogen/engine/app-definition"
+import { readsAsClient } from "@imhogen/engine/records/shown-fields"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import {
+  people,
+  personCompanyRoles,
+  personProjectRoles,
+  projects,
+  roles,
+} from "@/db/schema"
+import { createTestDatabase, resetTestData } from "@/db/testing"
+
+import { workbooks } from "./app-definition"
+
+const database = createTestDatabase()
+
+beforeEach(async () => {
+  await resetTestData(database)
+})
+
+afterAll(async () => {
+  await database.pool.end()
+})
+
+async function valuesOf(type: "role" | "service_track" | "notification_kind") {
+  const { rows } = await database.pool.query<{ value: string }>(
+    `SELECT unnest(enum_range(NULL::${type}))::text AS value`
+  )
+
+  return rows.map((row) => row.value)
+}
+
+describe("Academy's lists", () => {
+  it("are in the database as the issue lists them", async () => {
+    expect(await valuesOf("role")).toEqual([
+      "PL",
+      "DE",
+      "AN",
+      "CA",
+      "TE",
+      "SUP",
+      "Observer",
+      "IMHOGEN",
+    ])
+    expect(await valuesOf("service_track")).toEqual([
+      "AC-PD",
+      "AC-PR-A",
+      "AC-PR-B",
+      "AC-RD",
+    ])
+    expect(await valuesOf("notification_kind")).toEqual(["added_to_workspace"])
+  })
+
+  it("name 24 workbooks, each once", () => {
+    expect(new Set(workbooks).size).toBe(24)
+  })
+})
+
+describe("who does what in Academy", () => {
+  it("has the supervisor decide changes, the lead set the status and IMHOGEN run the app", () => {
+    expect(getApp().access).toMatchObject({
+      changeDeciders: ["SUP"],
+      statusSetter: "PL",
+      admin: "IMHOGEN",
+      everyProjectRoles: [],
+    })
+  })
+})
+
+describe("Academy has no outside client", () => {
+  it("treats no role as a client", () => {
+    expect(roles.filter(isClientRole)).toEqual([])
+  })
+
+  it("reads a project as its team for whoever is on it", async () => {
+    const [project] = await database
+      .insert(projects)
+      .values({ name: "Peeler", requestId: "peeler", serviceTrack: "AC-PD" })
+      .returning()
+
+    for (const role of roles) {
+      const [person] = await database
+        .insert(people)
+        .values({ name: role, email: `${role.toLowerCase()}@example.com` })
+        .returning()
+
+      await database
+        .insert(personProjectRoles)
+        .values({ personId: person!.id, projectId: project!.id, role })
+
+      expect(await readsAsClient(database, person!.id, project!.id)).toBe(false)
+    }
+  })
+
+  it("lets a role be held company-wide", async () => {
+    const [person] = await database
+      .insert(people)
+      .values({ name: "Kofi", email: "kofi@example.com" })
+      .returning()
+
+    await expect(
+      database
+        .insert(personCompanyRoles)
+        .values({ personId: person!.id, role: "IMHOGEN" })
+    ).resolves.toBeDefined()
+  })
+})

@@ -64,7 +64,9 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
+      # Each app tests in its own database. Academy's test setup creates it.
       TEST_DATABASE_URL: postgres://erm:erm@localhost:5433/erm_test
+      ACADEMY_TEST_DATABASE_URL: postgres://erm:erm@localhost:5433/academy_test
       EMAIL_FROM: noreply@admin.imhogen.com
       BETTER_AUTH_URL: http://localhost:3000
     steps:
@@ -76,7 +78,7 @@ jobs:
   # The browser tests run on pull requests only: main gets the same code the
   # pull request already passed. They are split across twelve machines, each
   # with its own database, so the groups cannot touch each other's data.
-  # Twelve, with the five other jobs, stays inside the 20 jobs GitHub runs at
+  # Twelve, with the six other jobs, stays inside the 20 jobs GitHub runs at
   # once for a free account.
   e2e:
     if: github.event_name == 'pull_request'
@@ -162,11 +164,50 @@ jobs:
       - run: bun run test:e2e
         working-directory: apps/erm
 
+  # Academy's browser tests, on one machine with Academy's own database.
+  e2e-academy:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: erm
+          POSTGRES_PASSWORD: erm
+          POSTGRES_DB: academy_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U erm -d academy_dev"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://erm:erm@localhost:5433/academy_dev
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else
+      BETTER_AUTH_URL: http://localhost:3001
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run db:migrate
+        working-directory: apps/academy
+      - run: bun run db:seed
+        working-directory: apps/academy
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('bun.lock') }}
+      - run: bunx playwright install chromium
+        working-directory: apps/academy
+      - run: bun run test:e2e
+        working-directory: apps/academy
+
   # One check that is green only when every browser test group passed, so a
   # single name can be made required on main.
   e2e-done:
     if: always() && github.event_name == 'pull_request'
-    needs: [e2e, e2e-production]
+    needs: [e2e, e2e-production, e2e-academy]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

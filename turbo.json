@@ -13,6 +13,7 @@
       "cache": false,
       "passThroughEnv": [
         "TEST_DATABASE_URL",
+        "ACADEMY_TEST_DATABASE_URL",
         "DATABASE_URL",
         "EMAIL_FROM",
         "BETTER_AUTH_URL",

@@ -72,6 +72,7 @@
       "name": "@imhogen/engine",
       "version": "0.0.0",
       "dependencies": {
+        "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "resend": "catalog:",
         "uploadthing": "catalog:",
@@ -84,6 +85,9 @@
         "typescript": "catalog:",
         "vitest": "catalog:",
       },
+      "peerDependencies": {
+        "next": "catalog:",
+      },
     },
     "packages/tsconfig": {
       "name": "@imhogen/tsconfig",
@@ -94,8 +98,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@excalidraw/excalidraw": "catalog:",
+        "@hookform/resolvers": "catalog:",
         "@imhogen/engine": "workspace:*",
         "@phosphor-icons/react": "catalog:",
+        "better-auth": "catalog:",
         "class-variance-authority": "catalog:",
         "clsx": "catalog:",
         "next-themes": "catalog:",

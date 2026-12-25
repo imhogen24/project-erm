@@ -1,24 +1,15 @@
 import { cache } from "react"
 
-import { timeAgo } from "@/lib/time-ago"
 import { getDatabase } from "@/server/database"
 import {
   listNotifications,
   unreadCount,
 } from "@imhogen/engine/notifications/notifications"
+import type { NotificationView } from "@imhogen/ui/lib/notifications"
+import { timeAgo } from "@imhogen/ui/lib/time-ago"
 
 // The list shows the latest 20. Older ones are out of scope.
 const latest = 20
-
-// What the bell and its panel draw for one notification.
-export type NotificationView = {
-  id: string
-  title: string
-  path: string
-  createdAt: string
-  timeAgo: string
-  read: boolean
-}
 
 // The sidebar and the mobile bar both draw a bell on the same page, so this is
 // asked once per request, not once per bell. The times are worked out here, on

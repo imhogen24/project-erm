@@ -15,7 +15,7 @@ import {
 } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { PASSWORDS_DIFFER, PASSWORD_TOO_SHORT } from "@/lib/invite-messages"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@imhogen/ui/lib/auth-client"
 
 const schema = z
   .object({

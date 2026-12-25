@@ -12,6 +12,7 @@
     "./system": "./src/system/system.ts",
     "./numbering": "./src/numbering/counters.ts",
     "./numbering/sequences": "./src/numbering/sequences.ts",
+    "./auth/*": "./src/auth/*.ts",
     "./email": "./src/email/send.ts",
     "./files/*": "./src/files/*.ts",
     "./app-definition": "./src/app/app-definition.ts",
@@ -35,6 +36,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "resend": "catalog:",
     "uploadthing": "catalog:",
@@ -46,5 +48,8 @@
     "@types/pg": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "catalog:"
   }
 }

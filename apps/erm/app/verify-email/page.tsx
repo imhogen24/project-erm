@@ -1,7 +1,8 @@
 import Link from "next/link"
 
-import { AuthFrame } from "@/components/auth-frame"
-import { ResendVerification } from "@/components/resend-verification"
+import { AuthFrame } from "@imhogen/ui/components/auth-frame"
+import { ResendVerification } from "@imhogen/ui/components/resend-verification"
+import { authPage, CONFIRM_PATH } from "@/lib/auth-page"
 
 // After sign-up, or a sign-in before the email is confirmed. The link in the
 // email confirms it and signs the person in.
@@ -14,6 +15,7 @@ export default async function Page({
 
   return (
     <AuthFrame
+      app={authPage}
       title="Check your email"
       footer={
         <Link
@@ -34,7 +36,7 @@ export default async function Page({
         ) : null}{" "}
         to confirm your email and sign in.
       </p>
-      {email && <ResendVerification email={email} />}
+      {email && <ResendVerification email={email} confirmPath={CONFIRM_PATH} />}
     </AuthFrame>
   )
 }

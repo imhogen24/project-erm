@@ -20,11 +20,14 @@ export function verificationValues(record: ShownRecord): JsonObject {
 }
 
 // Submitting, which locks RND.D1.2 at once, keeps the count and the release
-// line and stamps the token. Nothing changes a locked record, so the token
-// is set this once.
+// line and stamps the token. An approved change reopens a locked record, and
+// locking it again keeps the token it already has.
 export function verificationOnSubmit(payload: JsonObject, now = new Date()) {
   return {
-    values: { ...verificationCells(payload), token: releaseToken(now) },
+    values: {
+      ...verificationCells(payload),
+      token: text.parse(payload.token) ?? releaseToken(now),
+    },
     errors: [],
   }
 }

@@ -195,6 +195,69 @@ describe("signing up", () => {
   })
 })
 
+describe("the time signing up takes", () => {
+  // Sends nothing until it is let go, as a slow email provider would.
+  function slowAuth() {
+    const { promise: letGo, resolve: release } = Promise.withResolvers<void>()
+    const tasks: Promise<unknown>[] = []
+
+    const slow = createAuth(database, {
+      ...config,
+      transport: {
+        name: "slow",
+        send: async (message, options) => {
+          await letGo
+
+          return transport.send(message, options)
+        },
+      },
+      runAfterAnswer: (task) => tasks.push(task),
+    })
+
+    return { slow, release, tasks }
+  }
+
+  it("does not wait for the email, which would tell a new address from one with an account", async () => {
+    const { slow, release, tasks } = slowAuth()
+
+    // Would never answer if it waited: the send is only let go below.
+    await slow.api.signUpEmail({ body: KWAKU })
+
+    expect(transport.sent).toEqual([])
+    expect(tasks).toHaveLength(1)
+
+    release()
+    await Promise.all(tasks)
+
+    expect(transport.sent.map((message) => message.to)).toEqual([KWAKU.email])
+  })
+
+  it("leaves asking for the link again waiting for the send, so it can say it failed", async () => {
+    const { slow, release, tasks } = slowAuth()
+
+    await signUp()
+    transport.sent.length = 0
+
+    const again = slow.api.sendVerificationEmail({
+      body: { email: KWAKU.email },
+    })
+
+    // Longer than the 500 ms Better-Auth takes at least.
+    const first = await Promise.race([
+      again.then(() => "answered"),
+      new Promise((resolve) => setTimeout(() => resolve("waiting"), 1000)),
+    ])
+
+    expect(first).toBe("waiting")
+    expect(tasks).toEqual([])
+
+    release()
+    await again
+
+    expect(transport.sent).toHaveLength(1)
+  })
+})
+
 describe("confirming the email", () => {
   it("is needed before signing in, which sends the link again", async () => {
     await signUp()

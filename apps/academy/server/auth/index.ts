@@ -1,3 +1,5 @@
+import { after } from "next/server"
+
 import { env } from "@/env"
 import { getDatabase } from "@/server/database"
 
@@ -10,6 +12,7 @@ export function getAuth() {
   auth ??= createAuth(getDatabase(), {
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
+    runAfterAnswer: (task) => after(task),
   })
 
   return auth

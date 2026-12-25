@@ -45,6 +45,12 @@ export type AuthConfig = {
   sendConfirmEmail: (
     email: ConfirmEmail
   ) => Promise<Pick<EmailLogRow, "status">>
+  // Keeps a task running after the answer has gone, such as with Next's after().
+  // With it, signing up answers before the confirm email is sent, so the time
+  // it takes does not tell whether the email already has an account. Left out,
+  // signing up waits for the send. Asking for the link again always waits, so
+  // it can say the link was not sent.
+  runAfterAnswer?: (task: Promise<unknown>) => void
   // What the app does once a person's email is confirmed.
   afterEmailConfirmed?: (personId: string) => Promise<void>
 }
@@ -135,8 +141,8 @@ export function createAuth(database: Database, config: AuthConfig) {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
-      // Awaited, so the email is sent before a serverless request ends. Each
-      // ask is its own email: two links made in the same second are the same
+      // Awaited, or kept running by the app's runAfterAnswer, so the email is
+      // sent before a serverless request ends. Each ask is its own email: two links made in the same second are the same
       // token, so the key is new each time and never holds the token.
       // A failed send throws, so the page that asked says the link was not
       // sent. Sign-up itself still succeeds; the person asks again.
@@ -156,7 +162,12 @@ export function createAuth(database: Database, config: AuthConfig) {
         await config.afterEmailConfirmed?.(user.id)
       },
     },
-    advanced: { database: { generateId: "uuid" } },
+    advanced: {
+      database: { generateId: "uuid" },
+      backgroundTasks: config.runAfterAnswer && {
+        handler: config.runAfterAnswer,
+      },
+    },
     // A throw in a "before" hook stops the change, so nobody signs in or out
     // without a log line.
     databaseHooks: {

@@ -16,6 +16,8 @@ export type AuthConfig = {
   baseURL: string
   // Tests pass a fake. Otherwise the transport the environment sets.
   transport?: Transport
+  // Keeps the confirm email sending after sign-up has answered.
+  runAfterAnswer?: (task: Promise<unknown>) => void
 }
 
 // The shared auth with Academy's confirm-email message and its rule for a
@@ -26,6 +28,7 @@ export function createAuth(database: Database, config: AuthConfig): Auth {
     secret: config.secret,
     baseURL: config.baseURL,
     nameRules: NAME_RULES,
+    runAfterAnswer: config.runAfterAnswer,
     sendConfirmEmail: ({ to, name, link, key }) =>
       sendEmail(
         database,

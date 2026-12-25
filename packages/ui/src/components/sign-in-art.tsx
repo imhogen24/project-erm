@@ -10,7 +10,11 @@ const outlines = [
 ]
 
 // What an app says beside the drawing.
-export type SignInArtProps = { heading: string; line: string }
+export type SignInArtProps = {
+  heading: string
+  // Smaller, under the heading. Left out, only the heading shows.
+  line?: string
+}
 
 export function SignInArt({ heading, line }: SignInArtProps) {
   return (
@@ -57,7 +61,11 @@ export function SignInArt({ heading, line }: SignInArtProps) {
         <h2 className="max-w-lg text-4xl leading-[1.1] font-medium tracking-tight text-balance lg:text-5xl">
           {heading}
         </h2>
-        <p className="mt-5 max-w-md text-base text-muted-foreground">{line}</p>
+        {line && (
+          <p className="mt-5 max-w-md text-base text-muted-foreground">
+            {line}
+          </p>
+        )}
       </div>
     </div>
   )

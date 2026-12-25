@@ -1,0 +1,70 @@
+import { fillSignIn, makePerson, signIn } from "./support/data"
+import { expect, test } from "./support/test"
+
+test("a signed-out person is sent to Sign in from any address", async ({
+  page,
+}) => {
+  for (const path of ["/", "/nothing"]) {
+    await page.goto(path)
+
+    await expect(page).toHaveURL(/\/sign-in$/)
+  }
+
+  await expect(
+    page.getByRole("heading", { name: "Sign in", level: 1 })
+  ).toBeVisible()
+  await expect(
+    page.getByText("Every project, from first brief to thesis, in one place.")
+  ).toBeVisible()
+})
+
+test("Kwaku Boateng signs in with the seeded account", async ({ page }) => {
+  await page.goto("/sign-in")
+  await fillSignIn(page, "student.lead@university.example", "password")
+
+  await expect(
+    page.getByRole("heading", { name: "Your projects", level: 1 })
+  ).toBeVisible({ timeout: 30_000 })
+})
+
+test("a wrong password and an unknown email show the same error", async ({
+  page,
+}) => {
+  const { email } = await makePerson()
+
+  for (const address of [email, "nobody-at-all@example.com"]) {
+    await page.goto("/sign-in")
+    await fillSignIn(page, address, "not-the-password")
+
+    await expect(page.getByText("Wrong email or password.")).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe("/sign-in")
+  }
+})
+
+test("both fields are required, and the email must be one", async ({
+  page,
+}) => {
+  await page.goto("/sign-in")
+  await page.getByRole("button", { name: "Sign in" }).click()
+
+  await expect(page.getByText("Enter your email.")).toBeVisible()
+  await expect(page.getByText("Enter your password.")).toBeVisible()
+
+  await page.getByLabel("Email").fill("kwaku")
+  await expect(
+    page.getByText("Enter an email address, such as name@university.edu.")
+  ).toBeVisible()
+})
+
+test("signing out leads back to Sign in and ends the session", async ({
+  page,
+}) => {
+  const { email } = await makePerson()
+
+  await signIn(page, email)
+  await page.getByRole("button", { name: "Sign out" }).click()
+  await expect(page).toHaveURL(/\/sign-in$/, { timeout: 30_000 })
+
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/sign-in$/)
+})

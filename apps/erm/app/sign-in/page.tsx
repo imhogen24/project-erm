@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { SignInForm } from "@imhogen/ui/components/sign-in-form"
-import { authPage } from "@/lib/auth-page"
+import { authPage, EXAMPLE_EMAIL } from "@/lib/auth-page"
 
 export default function Page() {
   return (
@@ -21,7 +21,7 @@ export default function Page() {
         </>
       }
     >
-      <SignInForm />
+      <SignInForm exampleEmail={EXAMPLE_EMAIL} />
     </AuthFrame>
   )
 }

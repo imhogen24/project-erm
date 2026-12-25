@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import { AuthFrame } from "@imhogen/ui/components/auth-frame"
 import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
 import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
+import { SignInForm } from "@imhogen/ui/components/sign-in-form"
 import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
 
 const nothing = () => undefined
@@ -55,13 +56,19 @@ describe("the shared frames say only what their app passes in", () => {
     expect(page).not.toMatch(/IMHO|ERM|workbooks/)
   })
 
-  it("the example email of the sign-up form", () => {
-    const form = html(
-      <SignUpForm confirmPath="/welcome" exampleEmail="name@school.edu" />
-    )
-
-    expect(form).toContain('placeholder="name@school.edu"')
-    expect(form).not.toContain("company.com")
+  it("the example email of the sign-in and sign-up forms", () => {
+    for (const form of [
+      <SignInForm key="in" exampleEmail="name@school.edu" />,
+      <SignUpForm
+        key="up"
+        confirmPath="/welcome"
+        exampleEmail="name@school.edu"
+        nameRules={{ min: 1, tooShort: "Enter your name." }}
+      />,
+    ]) {
+      expect(html(form)).toContain('placeholder="name@school.edu"')
+      expect(html(form)).not.toContain("company.com")
+    }
   })
 
   it("the sidebar and the phone top bar", () => {

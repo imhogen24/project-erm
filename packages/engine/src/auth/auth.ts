@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { eq } from "drizzle-orm"
 
 import type { Database } from "../db"
@@ -14,6 +15,7 @@ import {
   type AccessAction,
 } from "../db/schema"
 import type { EmailLogRow } from "../email/send"
+import { personName, type NameRules } from "../fields/person-name"
 
 // The requests where a person ends a session on purpose. A session that ran out
 // is cleaned up by other requests and writes nothing.
@@ -37,6 +39,8 @@ export type ConfirmEmail = {
 export type AuthConfig = {
   secret: string
   baseURL: string
+  // How long a name may be at sign-up. Left out, any name is taken as it is.
+  nameRules?: NameRules
   // Sends the message and returns its line in the email log.
   sendConfirmEmail: (
     email: ConfirmEmail
@@ -69,6 +73,27 @@ async function logSession(
   })
 }
 
+// Refuses a sign-up whose name breaks the app's rules, and trims the others.
+// It runs before the email is looked up, so the answer never tells whether the
+// email has an account.
+function checkSignUpName(rules: NameRules) {
+  return createAuthMiddleware(async (context) => {
+    if (context.path !== "/sign-up/email") {
+      return undefined
+    }
+
+    const name = personName(rules).safeParse(context.body?.name)
+
+    if (!name.success) {
+      throw new APIError("BAD_REQUEST", {
+        message: name.error.issues[0]?.message,
+      })
+    }
+
+    return { context: { body: { ...context.body, name: name.data } } }
+  })
+}
+
 // Sign-up, sign-in and sessions, the same for every app. Better-Auth's "user"
 // is the `people` table, so there is no second user table.
 export function createAuth(database: Database, config: AuthConfig) {
@@ -84,6 +109,7 @@ export function createAuth(database: Database, config: AuthConfig) {
         verification: verifications,
       },
     }),
+    hooks: config.nameRules && { before: checkSignUpName(config.nameRules) },
     session: { fields: { userId: "personId" } },
     account: { fields: { userId: "personId" } },
     // Sign-up makes client accounts only. Staff come by invite, which writes

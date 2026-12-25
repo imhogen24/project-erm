@@ -18,6 +18,7 @@ const optional = <T extends z.ZodType<unknown, string>>(schema: T) =>
 // cannot run without is required: the rest are checked when they are set, and
 // the code that uses them says what happens without them.
 const schema = z.object({
+  NODE_ENV: optional(z.enum(["development", "test", "production"])),
   VERCEL_ENV: optional(z.string()),
   DATABASE_URL: set(z.url({ protocol: /^postgres(ql)?$/ })),
   BETTER_AUTH_SECRET: set(z.string()),
@@ -48,6 +49,9 @@ function read<N extends Name>(name: N): Env[N] {
 // when it is used, not copied at start-up, so a test that changes one sees
 // the change.
 export const env = {
+  get NODE_ENV() {
+    return read("NODE_ENV")
+  },
   get VERCEL_ENV() {
     return read("VERCEL_ENV")
   },

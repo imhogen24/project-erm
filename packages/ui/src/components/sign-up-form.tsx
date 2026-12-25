@@ -19,14 +19,15 @@ import {
   FieldLabel,
 } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
+import { personName, type NameRules } from "@imhogen/engine/fields/person-name"
 import { authClient } from "@imhogen/ui/lib/auth-client"
 
 // The same as the server's and an invite's.
 const MIN_PASSWORD_LENGTH = 8
 
-const schemaWith = (exampleEmail: string) =>
+const schemaWith = (exampleEmail: string, nameRules: NameRules) =>
   z.object({
-    name: z.string().trim().min(1, "Enter your name."),
+    name: personName(nameRules),
     email: z.email(`Enter an email address, such as ${exampleEmail}.`),
     password: z
       .string()
@@ -46,18 +47,21 @@ const iconClass =
 export function SignUpForm({
   confirmPath,
   exampleEmail,
+  nameRules,
 }: {
   // The path the confirm link opens, signed in.
   confirmPath: string
   // Shown in the empty email field, and named when an address is refused.
   exampleEmail: string
+  // How long a name may be, and what a short one is told.
+  nameRules: NameRules
 }) {
   const router = useRouter()
   const [failed, setFailed] = useState<string | null>(null)
   const [shown, setShown] = useState(false)
 
   const form = useForm<Values>({
-    resolver: zodResolver(schemaWith(exampleEmail)),
+    resolver: zodResolver(schemaWith(exampleEmail, nameRules)),
     defaultValues: { name: "", email: "", password: "" },
   })
 

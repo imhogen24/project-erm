@@ -17,20 +17,30 @@ import {
 import { Input } from "@imhogen/ui/components/ui/input"
 import { authClient } from "@imhogen/ui/lib/auth-client"
 
-const schema = z.object({
-  email: z.string().trim().min(1, "Enter your email."),
-  password: z.string().min(1, "Enter your password."),
-})
+const schemaWith = (exampleEmail: string) =>
+  z.object({
+    email: z
+      .string()
+      .trim()
+      .min(1, "Enter your email.")
+      .pipe(z.email(`Enter an email address, such as ${exampleEmail}.`)),
+    password: z.string().min(1, "Enter your password."),
+  })
 
-type Values = z.infer<typeof schema>
+type Values = z.infer<ReturnType<typeof schemaWith>>
 
-export function SignInForm() {
+export function SignInForm({
+  exampleEmail,
+}: {
+  // Shown in the empty email field, and named when an address is refused.
+  exampleEmail: string
+}) {
   const router = useRouter()
   const [failed, setFailed] = useState<string | null>(null)
   const [shown, setShown] = useState(false)
 
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schemaWith(exampleEmail)),
     defaultValues: { email: "", password: "" },
   })
 
@@ -80,7 +90,7 @@ export function SignInForm() {
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="name@company.com"
+                  placeholder={exampleEmail}
                   className="h-12 bg-background ps-10 text-base md:text-base"
                   aria-invalid={fieldState.invalid}
                 />

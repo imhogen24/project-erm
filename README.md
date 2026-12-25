@@ -75,7 +75,7 @@ The app uses a Postgres database in Docker. `bun dev` starts it if needed, appli
 | `bun run test` | Run the tests against `erm_test` |
 | `bun run test:e2e` | Run the Playwright browser tests |
 
-The same commands work in `apps/academy`, on Academy's own databases, `academy_dev` and `academy_test`. They are on the same Postgres server. `bun run dev:academy` creates them when they are missing (`db:create`), so a computer that already ran the ERM needs nothing extra. Academy has no sign-in and no seed users yet; its screens to check are in `docs/ACADEMY_TEST_ACCOUNTS/_.md`.
+The same commands work in `apps/academy`, on Academy's own databases, `academy_dev` and `academy_test`. They are on the same Postgres server. `bun run dev:academy` creates them when they are missing (`db:create`), so a computer that already ran the ERM needs nothing extra. Its seeded people, all with the password `password`, and its screens to check are in `docs/ACADEMY_TEST_ACCOUNTS/_.md`.
 
 ### Seed users
 

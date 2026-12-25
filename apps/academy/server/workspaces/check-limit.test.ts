@@ -144,6 +144,14 @@ describe("the plan in force", () => {
   })
 })
 
+it("each plan has its one-word name", () => {
+  expect(Object.values(plans).map(({ shortName }) => shortName)).toEqual([
+    "Free",
+    "Pro",
+    "AI",
+  ])
+})
+
 describe("a workspace's limits", () => {
   it("keep its own value when the plan ends", () => {
     const workspace = on("capstone_pro", YESTERDAY, { activeProjects: 2 })

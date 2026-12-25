@@ -95,7 +95,10 @@ describe("ERM migrations", () => {
       expect(await existing(empty)).toEqual([])
     } finally {
       await empty.pool.end()
-      await database.pool.query(`DROP DATABASE ${scratch} WITH (FORCE)`)
+      // pool.end() answers before its connections have closed. WITH (FORCE) would
+      // kill one still closing, an error nobody catches; without it Postgres waits
+      // for them to leave.
+      await database.pool.query(`DROP DATABASE ${scratch}`)
     }
     // A fresh database runs every migration, which is slow under a full run.
   }, 60_000)

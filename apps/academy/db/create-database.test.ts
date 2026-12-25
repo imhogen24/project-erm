@@ -13,9 +13,12 @@ const missing = url.toString()
 
 const server = createDatabase(maintenanceUrl(missing))
 
+// pool.end() answers before its connections have closed. WITH (FORCE) would
+// kill one still closing, an error nobody catches; without it Postgres waits
+// for them to leave.
 async function drop() {
   await server.pool.query(
-    `DROP DATABASE IF EXISTS "${databaseNameOf(missing)}" WITH (FORCE)`
+    `DROP DATABASE IF EXISTS "${databaseNameOf(missing)}"`
   )
 }
 

@@ -103,6 +103,10 @@ export async function seed(url: string): Promise<void> {
       await addPerson(database, person, passwordHash)
     }
 
+    const made = []
+
+    // Every workspace before any member, so each person joins their own first
+    // and it is the one that opens when they sign in.
     for (const { name, plan, owner, members } of seededWorkspaces) {
       const ownerId = await idOf(database, owner.email)
 
@@ -112,6 +116,10 @@ export async function seed(url: string): Promise<void> {
         name
       )
 
+      made.push({ workspaceId, plan, ownerId, members })
+    }
+
+    for (const { workspaceId, plan, ownerId, members } of made) {
       for (const member of members) {
         await addWorkspaceMember({
           ctx: { database, actor: ownerId },

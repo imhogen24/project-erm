@@ -20,10 +20,11 @@ const server = createDatabase(maintenanceUrl(empty))
 
 let database: Database
 
+// pool.end() answers before its connections have closed. WITH (FORCE) would
+// kill one still closing, an error nobody catches; without it Postgres waits
+// for them to leave.
 function drop() {
-  return server.pool.query(
-    `DROP DATABASE IF EXISTS "${databaseNameOf(empty)}" WITH (FORCE)`
-  )
+  return server.pool.query(`DROP DATABASE IF EXISTS "${databaseNameOf(empty)}"`)
 }
 
 async function schemas() {

@@ -29,18 +29,24 @@ const esi: SeedPerson = {
   who: "Student",
 }
 
+// In no workspace, to see what that looks like.
+const yaw: SeedPerson = {
+  name: "Yaw Frimpong",
+  email: "analysis.eng@university.example",
+  who: "Student",
+}
+
 const mensahBonsu: SeedPerson = {
   name: "Dr. K. Mensah-Bonsu",
   email: "supervisor.cl3@university.example",
   who: "Lecturer",
 }
 
-export const seededPeople: SeedPerson[] = [kwaku, esi, mensahBonsu]
+export const seededPeople: SeedPerson[] = [kwaku, esi, yaw, mensahBonsu]
 
 // Everyone's, on a local database only.
 export const SEED_PASSWORD = "password"
 
-// One workspace on each plan.
 export const seededWorkspaces: SeedWorkspace[] = [
   {
     name: "KNUST MechEng Capstone 2026",
@@ -49,15 +55,15 @@ export const seededWorkspaces: SeedWorkspace[] = [
     members: [esi],
   },
   {
-    name: "KNUST Cassava Line 2026",
+    name: "Cassava Processing Group 2026",
     plan: "capstone_pro",
     owner: esi,
-    members: [kwaku],
+    members: [],
   },
   {
-    name: "KNUST Solar Drying Lab",
-    plan: "studio_ai",
-    owner: kwaku,
-    members: [esi],
+    name: "Mensah-Bonsu Capstone Teams 2026",
+    plan: "academy_free",
+    owner: mensahBonsu,
+    members: [],
   },
 ]

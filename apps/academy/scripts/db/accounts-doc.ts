@@ -70,7 +70,7 @@ ${accountsTable()}
 
 ## Workspaces
 
-No screen shows a workspace yet. These are in the local database.
+A person signs in to the workspace they joined first, and joins their own before anyone else's. A database seeded before these workspaces keeps its old ones too: run \`bun run db:reset\` in \`apps/academy\` to start again.
 
 ${workspacesTable()}
 

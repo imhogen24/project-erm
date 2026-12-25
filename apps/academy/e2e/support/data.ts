@@ -1,12 +1,19 @@
 import { randomUUID } from "node:crypto"
 
 import { expect, type Page } from "@playwright/test"
+import { unreadCount } from "@imhogen/engine/notifications/notifications"
+import { systemActor } from "@imhogen/engine/system"
 import { createEmailVerificationToken } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 
 import { createDatabase, type Database } from "@/db"
-import { accounts, people } from "@/db/schema"
+import type { PlanKey } from "@/db/plans"
+import { accounts, notifications, people } from "@/db/schema"
+import { workspacePath } from "@/lib/workspace-path"
+import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
+import { createWorkspace } from "@/server/workspaces/create-workspace"
+import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
 export const PASSWORD = "correct-horse-battery"
 
@@ -39,7 +46,7 @@ export function newEmail() {
 export async function makePerson(name = "Yaw Frimpong") {
   const email = newEmail()
 
-  await withDatabase(async (database) => {
+  const id = await withDatabase(async (database) => {
     const [person] = await database
       .insert(people)
       .values({ name, email, emailVerified: true, accountType: "client" })
@@ -51,9 +58,71 @@ export async function makePerson(name = "Yaw Frimpong") {
       providerId: "credential",
       password: await hashPassword(PASSWORD),
     })
+
+    return person!.id
   })
 
-  return { name, email }
+  return { id, name, email }
+}
+
+// Made as the app makes one, so its owner is its first member.
+export async function makeWorkspace(owner: string, name: string) {
+  return withDatabase(async (database) => {
+    const { id } = await createWorkspace({
+      ctx: { database, actor: owner },
+      input: { name },
+    })
+
+    return { id, name, path: workspacePath(id) }
+  })
+}
+
+// Adds them as the owner would, which tells them in the bell.
+export async function joinWorkspace(
+  workspaceId: string,
+  owner: string,
+  personId: string
+) {
+  await withDatabase((database) =>
+    addWorkspaceMember({
+      ctx: { database, actor: owner },
+      input: { workspaceId, personId },
+    })
+  )
+}
+
+export async function putOnPlan(
+  workspaceId: string,
+  plan: PlanKey,
+  endsOn: string | null = null
+) {
+  await withDatabase((database) =>
+    setWorkspacePlan({
+      ctx: { database, actor: systemActor },
+      input: { workspaceId, plan, endsOn },
+    })
+  )
+}
+
+// Inserted directly, so a test can pick when it was made.
+export async function addNotification(
+  personId: string,
+  title: string,
+  createdAt: Date,
+  path = "/"
+) {
+  return withDatabase(async (database) => {
+    const [added] = await database
+      .insert(notifications)
+      .values({ personId, kind: "added_to_workspace", title, path, createdAt })
+      .returning({ id: notifications.id })
+
+    return added!.id
+  })
+}
+
+export async function unreadOf(personId: string) {
+  return withDatabase((database) => unreadCount(database, personId))
 }
 
 export async function accountOf(email: string) {

@@ -16,9 +16,14 @@ import {
   releaseToken,
 } from "@/lib/stage-verification"
 import { sectionsOf } from "@/server/pdf/record-document"
+import {
+  decideChange,
+  requestChange,
+} from "@imhogen/engine/change-requests/change-requests"
 import { can } from "@imhogen/engine/permissions"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { submitRecord } from "@imhogen/engine/records/submit-record"
+import { updateRecord } from "@imhogen/engine/records/update-record"
 import { systemValuesOf } from "@/server/records/system-values"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { tools } from "@imhogen/engine/tools/registry"
@@ -293,5 +298,86 @@ describe("RND.D1.2 KeyShot stage verification", () => {
     const printed = sectionsOf(rndD12, { ...submitted.payload, ...shown })
 
     expect(JSON.stringify(printed)).toContain(String(token))
+  })
+
+  it("keeps the token when an approved change reopens it, hidden until it locks again", async () => {
+    const pm = await addPerson("Project Manager", ["PM"])
+
+    const draft = await saveDraft({
+      ctx: { database, actor: le },
+      input: { projectId, toolId: "RND.D1.2", cycle: 1, values: gates(5) },
+    })
+
+    const recordId = draft.id
+
+    const submit = () =>
+      submitRecord({ ctx: { database, actor: le }, input: { recordId } })
+
+    const first = await submit()
+
+    const request = await requestChange({
+      ctx: { database, actor: le },
+      input: { recordId, reason: "Gate 2 needs a second look" },
+    })
+
+    await decideChange({
+      ctx: { database, actor: pm },
+      input: { requestId: request.id, decision: { outcome: "approved" } },
+    })
+
+    const reopened = await updateRecord({
+      ctx: { database, actor: le },
+      input: { recordId, payload: gates(4) },
+    })
+
+    expect(reopened.state).toBe("draft")
+    expect(
+      await systemValuesOf(database, projectId, "RND.D1.2", reopened)
+    ).not.toHaveProperty("token")
+
+    await updateRecord({
+      ctx: { database, actor: le },
+      input: { recordId, payload: gates(5) },
+    })
+
+    const second = await submit()
+
+    expect(second.state).toBe("locked")
+    expect(second.payload.token).toBe(first.payload.token)
+  })
+
+  it("refuses a token written by a person, on a new draft and on a saved one", async () => {
+    const written = { ...gates(5), token: "RND-PASS-20260101-1234" }
+
+    const draft = await saveDraft({
+      ctx: { database, actor: le },
+      input: { projectId, toolId: "RND.D1.2", cycle: 1, values: gates(5) },
+    })
+
+    const onSaved = await refusal(
+      updateRecord({
+        ctx: { database, actor: le },
+        input: { recordId: draft.id, payload: written },
+      })
+    )
+
+    projectId = await addProject()
+    await addRecord("D6.5.2")
+    await addRecord("RND.D1.1")
+    await database.pool.query(
+      "INSERT INTO person_project_roles (person_id, project_id, role) VALUES ($1, $2, 'LE')",
+      [le, projectId]
+    )
+
+    const onNew = await refusal(
+      saveDraft({
+        ctx: { database, actor: le },
+        input: { projectId, toolId: "RND.D1.2", cycle: 1, values: written },
+      })
+    )
+
+    for (const errors of [onSaved, onNew]) {
+      expect(errors).toEqual([expect.objectContaining({ field: "token" })])
+    }
   })
 })

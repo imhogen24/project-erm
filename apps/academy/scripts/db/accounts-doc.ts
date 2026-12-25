@@ -4,7 +4,10 @@ import { format, resolveConfig } from "prettier"
 
 import { docsFolder } from "@/lib/docs-folder"
 
+import { plans } from "@/db/plans"
+
 import { previews } from "./preview"
+import { seededPeople, seededWorkspaces } from "./seed-data"
 
 export const ACCOUNTS_DOC = path.join(docsFolder, "ACADEMY_TEST_ACCOUNTS/_.md")
 
@@ -22,6 +25,25 @@ function screens() {
     .join("\n\n")
 }
 
+function peopleTable() {
+  return [
+    "| Name | Email |",
+    "| ---- | ----- |",
+    ...seededPeople.map(({ name, email }) => `| ${name} | ${email} |`),
+  ].join("\n")
+}
+
+function workspacesTable() {
+  return [
+    "| Workspace | Plan | Owner | Members |",
+    "| --------- | ---- | ----- | ------- |",
+    ...seededWorkspaces.map(
+      ({ name, plan, owner, members }) =>
+        `| ${name} | ${plans[plan].name} | ${owner.name} | ${members.map((member) => member.name).join(", ")} |`
+    ),
+  ].join("\n")
+}
+
 // Academy's local test accounts and the screens to check with them, written
 // from the seed and the previews, so it never drifts from them. Formatted as
 // the repo formats Markdown.
@@ -36,11 +58,19 @@ function markdown() {
 
 Who to log in as in IMHOGEN Academy Studios on your own computer, and the screens to check. Start it with \`bun run dev:academy\` at the repository root and open http://localhost:3001.
 
-Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`apps/academy/scripts/db/preview.ts\`; do not edit it by hand.
+Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`preview.ts\` and \`seed-data.ts\` in \`apps/academy/scripts/db/\`; do not edit it by hand.
 
 ## Accounts
 
-None yet. Academy has no sign-in, and its seed script adds nobody.
+The seed script adds these people. Academy has no sign-in yet, so nobody can log in as them.
+
+${peopleTable()}
+
+## Workspaces
+
+No screen shows a workspace yet. These are in the local database.
+
+${workspacesTable()}
 
 ## Screens to check
 

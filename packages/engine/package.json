@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./register": "./src/register.ts",
+    "./context": "./src/context.ts",
     "./db": "./src/db/index.ts",
     "./db/schema": "./src/db/schema/index.ts",
     "./errors": "./src/errors/engine-error.ts",

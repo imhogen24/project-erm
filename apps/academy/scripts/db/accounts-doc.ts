@@ -4,8 +4,10 @@ import { format, resolveConfig } from "prettier"
 
 import { docsFolder } from "@/lib/docs-folder"
 
+import { plans } from "@/db/plans"
+
 import { previews } from "./preview"
-import { SEED_PASSWORD, seedPeople } from "./seed-data/people"
+import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
 
 export const ACCOUNTS_DOC = path.join(docsFolder, "ACADEMY_TEST_ACCOUNTS/_.md")
 
@@ -27,8 +29,19 @@ function accountsTable() {
   return [
     "| Name | Email | Who |",
     "| ---- | ----- | --- |",
-    ...seedPeople.map(
+    ...seededPeople.map(
       ({ name, email, who }) => `| ${name} | ${email} | ${who} |`
+    ),
+  ].join("\n")
+}
+
+function workspacesTable() {
+  return [
+    "| Workspace | Plan | Owner | Members |",
+    "| --------- | ---- | ----- | ------- |",
+    ...seededWorkspaces.map(
+      ({ name, plan, owner, members }) =>
+        `| ${name} | ${plans[plan].name} | ${owner.name} | ${members.map((member) => member.name).join(", ")} |`
     ),
   ].join("\n")
 }
@@ -47,13 +60,19 @@ function markdown() {
 
 Who to log in as in IMHOGEN Academy Studios on your own computer, and the screens to check. Start it with \`bun run dev:academy\` at the repository root and open http://localhost:3001.
 
-Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`apps/academy/scripts/db/seed-data/\` and \`apps/academy/scripts/db/preview.ts\`; do not edit it by hand.
+Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`preview.ts\` and \`seed-data.ts\` in \`apps/academy/scripts/db/\`; do not edit it by hand.
 
 ## Accounts
 
 Sign in at http://localhost:3001/sign-in. Every account's password is \`${SEED_PASSWORD}\`, and every email is already confirmed. Nothing sent to these addresses reaches a real inbox.
 
 ${accountsTable()}
+
+## Workspaces
+
+No screen shows a workspace yet. These are in the local database.
+
+${workspacesTable()}
 
 ## Screens to check
 

@@ -1,11 +1,15 @@
 import { hashPassword } from "better-auth/crypto"
+import { systemActor } from "@imhogen/engine/system"
 import { and, eq } from "drizzle-orm"
 
 import { createDatabase, type Database } from "@/db"
 import { assertLocal } from "@/db/local"
-import { accounts, people } from "@/db/schema"
+import { accounts, people, workspaces } from "@/db/schema"
+import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
+import { createWorkspace } from "@/server/workspaces/create-workspace"
+import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
-import { SEED_PASSWORD, seedPeople } from "./seed-data/people"
+import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
 
 // Adds only what is missing, so a person already there keeps their name and
 // the password they set.
@@ -54,8 +58,39 @@ async function addPerson(
   })
 }
 
-// Puts the test accounts into a local database. Every step must be safe to run
-// again, because `bun run dev:academy` runs this on each start.
+async function idOf(database: Database, email: string) {
+  const [person] = await database
+    .select({ id: people.id })
+    .from(people)
+    .where(eq(people.email, email))
+
+  return person!.id
+}
+
+// A workspace is known by its name and who made it.
+async function findOrCreateWorkspace(
+  database: Database,
+  owner: string,
+  name: string
+) {
+  const [existing] = await database
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(and(eq(workspaces.name, name), eq(workspaces.createdBy, owner)))
+    .limit(1)
+
+  return (
+    existing ??
+    (await createWorkspace({
+      ctx: { database, actor: owner },
+      input: { name },
+    }))
+  )
+}
+
+// Puts the test accounts and their workspaces into a local database. Every step
+// must be safe to run again, because `bun run dev:academy` runs this on each
+// start.
 export async function seed(url: string): Promise<void> {
   assertLocal(url, "seed")
 
@@ -64,8 +99,30 @@ export async function seed(url: string): Promise<void> {
   try {
     const passwordHash = await hashPassword(SEED_PASSWORD)
 
-    for (const person of seedPeople) {
+    for (const person of seededPeople) {
       await addPerson(database, person, passwordHash)
+    }
+
+    for (const { name, plan, owner, members } of seededWorkspaces) {
+      const ownerId = await idOf(database, owner.email)
+
+      const { id: workspaceId } = await findOrCreateWorkspace(
+        database,
+        ownerId,
+        name
+      )
+
+      for (const member of members) {
+        await addWorkspaceMember({
+          ctx: { database, actor: ownerId },
+          input: { workspaceId, personId: await idOf(database, member.email) },
+        })
+      }
+
+      await setWorkspacePlan({
+        ctx: { database, actor: systemActor },
+        input: { workspaceId, plan, endsOn: null },
+      })
     }
   } finally {
     await database.pool.end()

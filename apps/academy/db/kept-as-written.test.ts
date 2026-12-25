@@ -66,6 +66,21 @@ describe.each([
       ),
     change: "email = 'kofi@example.com'",
   },
+  {
+    table: "workspace_log",
+    add: async () => {
+      const workspace = await insert(
+        "INSERT INTO workspaces (name, created_by) VALUES ($1, $2)",
+        ["KNUST MechEng Capstone 2026", person]
+      )
+
+      return insert(
+        "INSERT INTO workspace_log (workspace_id, actor_id, action) VALUES ($1, $2, 'created')",
+        [workspace, person]
+      )
+    },
+    change: "action = 'plan_changed'",
+  },
 ])("a line in $table", ({ table, add, change }) => {
   it("cannot be changed", async () => {
     const id = await add()

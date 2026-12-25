@@ -2,8 +2,14 @@ import { randomUUID } from "node:crypto"
 
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { APIError, createAuthMiddleware } from "better-auth/api"
+import {
+  APIError,
+  createAuthEndpoint,
+  createAuthMiddleware,
+} from "better-auth/api"
+import { setSessionCookie } from "better-auth/cookies"
 import { eq } from "drizzle-orm"
+import { z } from "zod"
 
 import type { Database } from "../db"
 import {
@@ -16,6 +22,17 @@ import {
 } from "../db/schema"
 import type { EmailLogRow } from "../email/send"
 import { personName, type NameRules } from "../fields/person-name"
+import {
+  BROWSER_KEY_SECONDS,
+  confirmWithPassword,
+  forgetBrowser,
+  isBrowserOf,
+  markedLink,
+  newBrowserKey,
+  readConfirmLink,
+  rememberBrowser,
+  replaceWaitingSignUp,
+} from "./waiting-sign-up"
 
 // The requests where a person ends a session on purpose. A session that ran out
 // is cleaned up by other requests and writes nothing.
@@ -58,6 +75,9 @@ export type AuthConfig = {
 // The same as an invite's.
 const MIN_PASSWORD_LENGTH = 8
 
+// Better-Auth's own default.
+const MAX_PASSWORD_LENGTH = 128
+
 // Signing up, in or out belongs to no project, so the line has no project or
 // roles.
 // The person is both the actor and the subject.
@@ -79,30 +99,208 @@ async function logSession(
   })
 }
 
-// Refuses a sign-up whose name breaks the app's rules, and trims the others.
-// It runs before the email is looked up, so the answer never tells whether the
-// email has an account.
-function checkSignUpName(rules: NameRules) {
-  return createAuthMiddleware(async (context) => {
-    if (context.path !== "/sign-up/email") {
-      return undefined
-    }
+const SIGN_UP = "/sign-up/email"
 
-    const name = personName(rules).safeParse(context.body?.name)
+// Every app's page for a waiting sign-up. With a token, it asks for a password.
+const CONFIRM_PAGE = "/verify-email"
 
-    if (!name.success) {
-      throw new APIError("BAD_REQUEST", {
-        message: name.error.issues[0]?.message,
-      })
-    }
+const BROWSER_COOKIE = "sign_up_browser"
 
-    return { context: { body: { ...context.body, name: name.data } } }
+type CookieContext = Pick<
+  Parameters<Parameters<typeof createAuthMiddleware>[0]>[0],
+  "context" | "setCookie"
+>
+
+// Gives the browser that signs up a key of its own. Every sign-up gives one,
+// so it never tells who has an account.
+function giveBrowserKey({ context, setCookie }: CookieContext) {
+  const key = newBrowserKey()
+
+  const { name, attributes } = context.createAuthCookie(BROWSER_COOKIE, {
+    maxAge: BROWSER_KEY_SECONDS,
   })
+
+  setCookie(name, key, attributes)
+
+  return key
 }
+
+// What signing up answers. For an email that already has an account,
+// Better-Auth makes the id up.
+const signUpAnswer = z.object({
+  user: z.object({ id: z.string(), name: z.string(), email: z.string() }),
+})
 
 // Sign-up, sign-in and sessions, the same for every app. Better-Auth's "user"
 // is the `people` table, so there is no second user table.
 export function createAuth(database: Database, config: AuthConfig) {
+  // A failed send throws, so the page that asked says the link was not sent.
+  // Each ask is its own email, so the key is new each time and never holds the
+  // token.
+  async function sendLink(
+    person: { id: string; name: string; email: string },
+    link: string
+  ) {
+    const sent = await config.sendConfirmEmail({
+      to: person.email,
+      name: person.name,
+      link: await markedLink(database, config.secret, person, link),
+      key: `verify_email:${person.id}:${randomUUID()}`,
+    })
+
+    if (sent.status === "failed") {
+      throw new Error("The confirm-email link was not sent")
+    }
+  }
+
+  const before = createAuthMiddleware(async (context) => {
+    if (context.path === SIGN_UP && config.nameRules) {
+      // Before the email is looked up, so a refusal never tells whether it has
+      // an account.
+      const name = personName(config.nameRules).safeParse(context.body?.name)
+
+      if (!name.success) {
+        throw new APIError("BAD_REQUEST", {
+          message: name.error.issues[0]?.message,
+        })
+      }
+
+      return { context: { body: { ...context.body, name: name.data } } }
+    }
+
+    const token = z.string().safeParse(context.query?.token)
+
+    if (context.path !== "/verify-email" || !token.success) {
+      return undefined
+    }
+
+    const link = await readConfirmLink(database, config.secret, token.data)
+
+    // With no token, Better-Auth answers as it does for any link that no
+    // longer works.
+    if (link.state === "replaced") {
+      return { context: { query: { ...context.query, token: "" } } }
+    }
+
+    if (link.state === "waiting") {
+      const cookie = context.context.createAuthCookie(BROWSER_COOKIE)
+      const browserKey = context.getCookie(cookie.name)
+
+      // Whoever opens it did not choose the waiting password, so they choose
+      // one before anything is confirmed.
+      if (
+        !browserKey ||
+        !(await isBrowserOf(database, config.secret, link, browserKey))
+      ) {
+        throw context.redirect(
+          `${CONFIRM_PAGE}?${new URLSearchParams({ token: token.data })}`
+        )
+      }
+    }
+
+    return undefined
+  })
+
+  // Better-Auth leaves the account alone when the email already has one. While
+  // that email is not confirmed, the new sign-up takes the place of the old.
+  // It runs as the first email does, so the answer takes no longer for it.
+  const after = createAuthMiddleware(async (context) => {
+    const answer = signUpAnswer.safeParse(context.context.returned)
+
+    if (context.path !== SIGN_UP || !answer.success) {
+      return
+    }
+
+    const { id, name, email } = answer.data.user
+
+    const [existing] = await database
+      .select({ id: people.id, emailVerified: people.emailVerified })
+      .from(people)
+      .where(eq(people.email, email))
+
+    // The account this very sign-up made. Its browser has its key already.
+    if (existing?.id === id) {
+      return
+    }
+
+    const browserKey = giveBrowserKey(context)
+
+    if (!existing || existing.emailVerified) {
+      return
+    }
+
+    const signUpAgain = async () => {
+      const person = await replaceWaitingSignUp(database, config.secret, {
+        email,
+        browserKey,
+        name,
+        storedPassword: await context.context.password.hash(
+          context.body.password
+        ),
+      })
+
+      if (person) {
+        const link = new URL(`${context.context.baseURL}/verify-email`)
+
+        link.searchParams.set("callbackURL", context.body.callbackURL ?? "/")
+        await sendLink(person, link.toString())
+      }
+    }
+
+    await context.context.runInBackgroundOrAwait(signUpAgain())
+  })
+
+  // The page a link opens in another browser sends the name and password here.
+  const confirmSignUp = createAuthEndpoint(
+    "/confirm-sign-up",
+    {
+      method: "POST",
+      body: z.object({
+        token: z.string(),
+        name: personName(
+          config.nameRules ?? { min: 1, tooShort: "Enter your name." }
+        ),
+        password: z
+          .string()
+          .min(
+            MIN_PASSWORD_LENGTH,
+            `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+          )
+          .max(
+            MAX_PASSWORD_LENGTH,
+            `Use at most ${MAX_PASSWORD_LENGTH} characters.`
+          ),
+      }),
+    },
+    async (context) => {
+      const { token, name, password } = context.body
+      const link = await readConfirmLink(database, config.secret, token)
+
+      const person =
+        link.state === "waiting" &&
+        (await confirmWithPassword(database, link, {
+          name,
+          storedPassword: await context.context.password.hash(password),
+        }))
+
+      if (!person) {
+        throw new APIError("BAD_REQUEST", {
+          message: "This link no longer works. Sign up again to get a new one.",
+        })
+      }
+
+      await config.afterEmailConfirmed?.(person.id)
+
+      const { internalAdapter } = context.context
+      const user = await internalAdapter.findUserById(person.id)
+      const session = await internalAdapter.createSession(person.id)
+
+      await setSessionCookie(context, { session, user: user! })
+
+      return context.json({ status: true })
+    }
+  )
+
   return betterAuth({
     secret: config.secret,
     baseURL: config.baseURL,
@@ -115,7 +313,8 @@ export function createAuth(database: Database, config: AuthConfig) {
         verification: verifications,
       },
     }),
-    hooks: config.nameRules && { before: checkSignUpName(config.nameRules) },
+    hooks: { before, after },
+    plugins: [{ id: "confirm-sign-up", endpoints: { confirmSignUp } }],
     session: { fields: { userId: "personId" } },
     account: { fields: { userId: "personId" } },
     // Sign-up makes client accounts only. Staff come by invite, which writes
@@ -136,29 +335,18 @@ export function createAuth(database: Database, config: AuthConfig) {
       enabled: true,
       requireEmailVerification: true,
       minPasswordLength: MIN_PASSWORD_LENGTH,
+      maxPasswordLength: MAX_PASSWORD_LENGTH,
     },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
       autoSignInAfterVerification: true,
       // Awaited, or kept running by the app's runAfterAnswer, so the email is
-      // sent before a serverless request ends. Each ask is its own email: two links made in the same second are the same
-      // token, so the key is new each time and never holds the token.
-      // A failed send throws, so the page that asked says the link was not
-      // sent. Sign-up itself still succeeds; the person asks again.
-      sendVerificationEmail: async ({ user, url }) => {
-        const sent = await config.sendConfirmEmail({
-          to: user.email,
-          name: user.name,
-          link: url,
-          key: `verify_email:${user.id}:${randomUUID()}`,
-        })
-
-        if (sent.status === "failed") {
-          throw new Error("The confirm-email link was not sent")
-        }
-      },
+      // sent before a serverless request ends. Sign-up itself still succeeds
+      // when the send fails; the person asks again.
+      sendVerificationEmail: ({ user, url }) => sendLink(user, url),
       afterEmailVerification: async (user) => {
+        await forgetBrowser(database, user.id)
         await config.afterEmailConfirmed?.(user.id)
       },
     },
@@ -172,11 +360,26 @@ export function createAuth(database: Database, config: AuthConfig) {
     // without a log line.
     databaseHooks: {
       // Only sign-up makes a person through Better-Auth, so every new user
-      // here is a sign-up. A duplicate email makes no user and logs nothing.
+      // here is a sign-up. A sign-up that replaces a waiting one
+      // logs itself, and one for a confirmed email logs nothing.
       user: {
         create: {
           after: async (user) => {
             await logSession(database, "signed_up", user.id)
+          },
+        },
+      },
+      // Signing up is all that makes an account through Better-Auth.
+      account: {
+        create: {
+          after: async (account, context) => {
+            if (context?.path === SIGN_UP && account.password) {
+              await rememberBrowser(database, config.secret, {
+                personId: account.userId,
+                storedPassword: account.password,
+                browserKey: giveBrowserKey(context),
+              })
+            }
           },
         },
       },

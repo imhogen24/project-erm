@@ -88,11 +88,23 @@ function lastLink() {
   return transport.sent.at(-1)!.text.match(/https?:\/\/\S+/)![0]
 }
 
-const cookieOf = (response: Response) =>
-  response.headers
+const cookieOf = ({ headers }: { headers: Headers }) =>
+  headers
     .getSetCookie()
     .map((cookie) => cookie.split(";")[0])
     .join("; ")
+
+// In one browser, so the link needs no password.
+async function signUpAndOpenLink() {
+  const { headers } = await auth.api.signUpEmail({
+    body: { ...KWAKU, callbackURL: "/" },
+    returnHeaders: true,
+  })
+
+  return auth.handler(
+    new Request(lastLink(), { headers: { cookie: cookieOf({ headers }) } })
+  )
+}
 
 beforeEach(async () => {
   await resetTestData(database)
@@ -166,8 +178,10 @@ describe("signing up", () => {
     expect(await refusal(signUp({ password: "12345678" }))).toBeUndefined()
   })
 
-  it("answers the same for an email that already has an account, and changes nothing", async () => {
+  it("answers the same for an email that already has a confirmed account, and changes nothing", async () => {
     const first = await signUp()
+
+    await database.pool.query("UPDATE people SET email_verified = true")
 
     const before = { people: await people(), passwords: await passwords() }
 
@@ -193,6 +207,195 @@ describe("signing up", () => {
       await refusal(signUp({ name: "Al", email: "new@example.com" }))
     )
   })
+})
+
+// A browser: signs up, opens links and keeps its cookies.
+function browser() {
+  let cookie = ""
+
+  const keep = (headers: Headers) => {
+    cookie = headers
+      .getSetCookie()
+      .map((each) => each.split(";")[0])
+      .join("; ")
+  }
+
+  return {
+    async signUp(body: { name: string; email: string; password: string }) {
+      const { headers } = await auth.api.signUpEmail({
+        body,
+        returnHeaders: true,
+      })
+
+      keep(headers)
+    },
+    // Where the link leads, and whether it signed the person in.
+    async open(link: string) {
+      const response = await auth.handler(
+        new Request(link, { headers: { cookie } })
+      )
+
+      return {
+        to: response.headers.get("location"),
+        signedIn: response.headers
+          .getSetCookie()
+          .some((each) => each.includes("session_token")),
+      }
+    },
+  }
+}
+
+const sentLinks = () =>
+  transport.sent.map((message) => message.text.match(/https?:\/\/\S+/)![0])
+
+describe("two sign-ups for one address that nobody has confirmed", () => {
+  const FIRST = { ...KWAKU, name: "Kofi Prank", password: "first-password" }
+
+  const SECOND = { ...KWAKU, password: "second-password" }
+
+  const CHOSEN = { name: "Ama Owusu", password: "chosen-password" }
+
+  const trySignIn = ({ password }: { password: string }) =>
+    auth.api
+      .signInEmail({ body: { email: KWAKU.email, password } })
+      .then(({ user }) => user.name)
+      .catch(() => "refused")
+
+  const tokenOf = (link: string) => new URL(link).searchParams.get("token")!
+
+  it("keeps only the last name and password, and sends it a link", async () => {
+    const first = browser()
+    const second = browser()
+
+    await first.signUp(FIRST)
+    await second.signUp(SECOND)
+
+    const [older, newer] = sentLinks()
+
+    expect(sentLinks()).toHaveLength(2)
+    expect((await first.open(older!)).signedIn).toBe(false)
+    expect(await trySignIn(SECOND)).toBe("refused")
+
+    expect((await second.open(newer!)).signedIn).toBe(true)
+    expect(await trySignIn(FIRST)).toBe("refused")
+    expect(await trySignIn(SECOND)).toBe(SECOND.name)
+  })
+
+  it("stops an older link even when both chose the same password", async () => {
+    const first = browser()
+
+    await first.signUp(FIRST)
+    await browser().signUp({ ...SECOND, password: FIRST.password })
+
+    expect((await first.open(sentLinks()[0]!)).signedIn).toBe(false)
+  })
+
+  it("keeps every link of one sign-up working, such as one sent again", async () => {
+    const person = browser()
+
+    await person.signUp(FIRST)
+    await auth.api.sendVerificationEmail({ body: { email: FIRST.email } })
+
+    expect(sentLinks()).toHaveLength(2)
+    expect((await person.open(sentLinks()[0]!)).signedIn).toBe(true)
+  })
+
+  it("changes nothing once the email is confirmed", async () => {
+    const person = browser()
+
+    await person.signUp(FIRST)
+    expect((await person.open(sentLinks()[0]!)).signedIn).toBe(true)
+
+    await browser().signUp(SECOND)
+
+    expect(sentLinks()).toHaveLength(1)
+    expect(await trySignIn(FIRST)).toBe(FIRST.name)
+    expect(await trySignIn(SECOND)).toBe("refused")
+  })
+
+  it("never touches the system person", async () => {
+    await browser().signUp({ ...SECOND, email: "system@erm.invalid" })
+
+    const { rows } = await database.pool.query(
+      "SELECT name FROM people WHERE email = 'system@erm.invalid'"
+    )
+
+    expect(rows).toEqual([{ name: "System" }])
+    expect(sentLinks()).toEqual([])
+  })
+
+  it("asks the owner for a password when somebody else signed up last", async () => {
+    const owner = browser()
+
+    // The owner signed up too, so their browser holds a key, but not for this.
+    await owner.signUp(SECOND)
+    await browser().signUp(FIRST)
+    await auth.api.sendVerificationEmail({ body: { email: FIRST.email } })
+
+    const link = sentLinks().at(-1)!
+    const token = tokenOf(link)
+
+    expect(await owner.open(link)).toEqual({
+      to: `/verify-email?token=${token}`,
+      signedIn: false,
+    })
+    expect(await trySignIn(FIRST)).toBe("refused")
+
+    const { headers } = await auth.api.confirmSignUp({
+      body: { ...CHOSEN, token },
+      returnHeaders: true,
+    })
+
+    expect(headers.getSetCookie().join()).toContain("session_token")
+    expect(await trySignIn(FIRST)).toBe("refused")
+    expect(await trySignIn(SECOND)).toBe("refused")
+    expect(await trySignIn(CHOSEN)).toBe(CHOSEN.name)
+  })
+
+  it("takes a password only once, and only from the newest link", async () => {
+    await browser().signUp(FIRST)
+    await browser().signUp(SECOND)
+
+    const [older, newer] = sentLinks()
+
+    const choose = (link: string, password: string) =>
+      auth.api.confirmSignUp({
+        body: { name: CHOSEN.name, password, token: tokenOf(link) },
+      })
+
+    await expect(choose(older!, CHOSEN.password)).rejects.toThrow(
+      "This link no longer works."
+    )
+    await expect(choose(newer!, "1234567")).rejects.toThrow(
+      "Use at least 8 characters."
+    )
+    await choose(newer!, CHOSEN.password)
+    await expect(choose(newer!, "one-more-password")).rejects.toThrow(
+      "This link no longer works."
+    )
+    expect(await trySignIn(CHOSEN)).toBe(CHOSEN.name)
+  })
+})
+
+it("gives every sign-up a browser key, so having an account does not show", async () => {
+  const cookies = async () => {
+    const { headers } = await auth.api.signUpEmail({
+      body: KWAKU,
+      returnHeaders: true,
+    })
+
+    return headers.getSetCookie().map((each) => each.replace(/=[^;]+/, "="))
+  }
+
+  const fresh = await cookies()
+  const unconfirmed = await cookies()
+
+  await database.pool.query("UPDATE people SET email_verified = true")
+
+  expect(fresh).toHaveLength(1)
+  expect(fresh[0]).toContain("HttpOnly")
+  expect(unconfirmed).toEqual(fresh)
+  expect(await cookies()).toEqual(fresh)
 })
 
 describe("the time signing up takes", () => {
@@ -230,6 +433,21 @@ describe("the time signing up takes", () => {
     await Promise.all(tasks)
 
     expect(transport.sent.map((message) => message.to)).toEqual([KWAKU.email])
+  })
+
+  it("does not wait for a second sign-up to replace the first", async () => {
+    await signUp()
+    transport.sent.length = 0
+
+    const { slow, release, tasks } = slowAuth()
+
+    await slow.api.signUpEmail({ body: KWAKU })
+    expect(transport.sent).toEqual([])
+    expect(tasks).toHaveLength(1)
+
+    release()
+    await Promise.all(tasks)
+    expect(transport.sent).toHaveLength(1)
   })
 
   it("leaves asking for the link again waiting for the send, so it can say it failed", async () => {
@@ -272,9 +490,7 @@ describe("confirming the email", () => {
   })
 
   it("happens by opening the link, which signs the person in and opens Your projects", async () => {
-    await signUp()
-
-    const response = await auth.handler(new Request(lastLink()))
+    const response = await signUpAndOpenLink()
 
     const session = await auth.api.getSession({
       headers: new Headers({ cookie: cookieOf(response) }),
@@ -306,9 +522,7 @@ describe("confirming the email", () => {
 
 describe("the access log", () => {
   it("has a line for signing up, signing in and signing out", async () => {
-    await signUp()
-
-    const response = await auth.handler(new Request(lastLink()))
+    const response = await signUpAndOpenLink()
 
     await auth.api.signOut({
       headers: new Headers({ cookie: cookieOf(response) }),

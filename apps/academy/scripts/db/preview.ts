@@ -29,7 +29,7 @@ export const previews: Preview[] = [
     screen: "Check your email (RDP-364)",
     path: "/verify-email?email=yaw@university.example",
     expect:
-      'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Your projects.',
+      'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Your projects. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
     screen: "Your projects, with no projects (RDP-362)",

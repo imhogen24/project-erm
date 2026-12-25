@@ -97,3 +97,48 @@ test("the link confirms the email, signs the client in and offers to start a pro
   ).toBeVisible()
   expect((await accountOf(email))?.emailVerified).toBe(true)
 })
+
+test("in another browser the link asks for a password, and only that one works", async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail()
+
+  await signUp(page, email)
+
+  const context = await browser.newContext()
+  const other = await context.newPage()
+
+  await other.goto(await confirmLink(email))
+  await expect(
+    other.getByRole("heading", { name: "Choose a password", level: 1 })
+  ).toBeVisible({ timeout: 30_000 })
+  await expect(other.getByText(email)).toBeVisible()
+  await expect(other.getByLabel("Full name")).toHaveValue(/Kwaku/)
+  expect((await accountOf(email))?.emailVerified).toBe(false)
+
+  await other.getByLabel("Password").fill("my-own-password")
+  await other.getByRole("button", { name: "Confirm and sign in" }).click()
+  await expect(
+    other.getByRole("heading", { name: "Your projects", level: 1 })
+  ).toBeVisible({ timeout: 30_000 })
+  expect((await accountOf(email))?.emailVerified).toBe(true)
+  await context.close()
+
+  await page.goto("/sign-in")
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Password").fill(PASSWORD)
+  await page.getByRole("button", { name: "Sign in" }).click()
+  await expect(page.getByText("Wrong email or password.")).toBeVisible()
+})
+
+test("a link that no longer works says how to get a new one", async ({
+  page,
+}) => {
+  await page.goto("/verify-email?token=old")
+
+  await expect(
+    page.getByRole("heading", { name: "This link no longer works", level: 1 })
+  ).toBeVisible()
+  await expect(page.getByRole("link", { name: "sign up again" })).toBeVisible()
+})

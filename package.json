@@ -62,6 +62,7 @@
   "scripts": {
     "postinstall": "lefthook install && node scripts/setup-git-filter.mjs",
     "dev": "turbo run dev --filter=@imhogen/erm --env-mode=loose",
+    "dev:academy": "turbo run dev --filter=@imhogen/academy --env-mode=loose",
     "build": "turbo run build",
     "lint": "oxlint && eslint",
     "typecheck": "turbo run typecheck",

@@ -1,0 +1,99 @@
+import { z } from "zod"
+
+// process.env holds strings, and an empty one counts as not set.
+const raw = z
+  .string()
+  .optional()
+  .transform((value) => value || undefined)
+
+const set = <T extends z.ZodType<unknown, string>>(schema: T) =>
+  raw.pipe(z.string()).pipe(schema)
+
+const optional = <T extends z.ZodType<unknown, string>>(schema: T) =>
+  raw.pipe(schema.optional())
+
+// Every environment variable Academy reads: the database, sign-in and email.
+// The server checks them all once when it starts (instrumentation.ts), so a
+// missing or malformed value is reported there, by name. Only what the app
+// cannot run without is required: the rest are checked when they are set, and
+// the code that uses them says what happens without them.
+const schema = z.object({
+  VERCEL_ENV: optional(z.string()),
+  DATABASE_URL: set(z.url({ protocol: /^postgres(ql)?$/ })),
+  BETTER_AUTH_SECRET: set(z.string()),
+  BETTER_AUTH_URL: set(z.url({ protocol: /^https?$/ })),
+  EMAIL_FROM: optional(z.string()),
+  RESEND_API_KEY: optional(z.string()),
+})
+
+type Env = z.output<typeof schema>
+
+type Name = keyof Env
+
+function read<N extends Name>(name: N): Env[N] {
+  const result = schema.shape[name].safeParse(process.env[name])
+
+  if (!result.success) {
+    throw new Error(
+      process.env[name] ? `${name} is not valid` : `${name} is not set`
+    )
+  }
+
+  // SAFETY: result came from schema.shape[name], whose output is Env[N];
+  // TypeScript cannot follow a generic key into the shape.
+  return result.data as Env[N]
+}
+
+// Code reads variables from here, never from process.env. Each value is read
+// when it is used, not copied at start-up, so a test that changes one sees
+// the change.
+export const env = {
+  get VERCEL_ENV() {
+    return read("VERCEL_ENV")
+  },
+  get DATABASE_URL() {
+    return read("DATABASE_URL")
+  },
+  get BETTER_AUTH_SECRET() {
+    return read("BETTER_AUTH_SECRET")
+  },
+  get BETTER_AUTH_URL() {
+    return read("BETTER_AUTH_URL")
+  },
+  get EMAIL_FROM() {
+    return read("EMAIL_FROM")
+  },
+  get RESEND_API_KEY() {
+    return read("RESEND_API_KEY")
+  },
+} satisfies Env
+
+// For a value the calling code cannot do without, even where the app can
+// start without it (the sender address, before an email is sent).
+export function requireEnv(name: Name): string {
+  const value = read(name)
+
+  if (!value) {
+    throw new Error(`${name} is not set`)
+  }
+
+  return value
+}
+
+// Run once at start-up. A production build runs without the app's secrets,
+// so the check waits for the server that runs it.
+export function checkEnv() {
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return
+  }
+
+  const result = schema.safeParse(process.env)
+
+  if (!result.success) {
+    const names = new Set(result.error.issues.map(({ path }) => path[0]))
+
+    throw new Error(
+      `Environment variables missing or not valid: ${[...names].join(", ")}. See apps/academy/env.ts.`
+    )
+  }
+}

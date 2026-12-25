@@ -13,8 +13,8 @@
 //     }
 //   }
 //
-// The ERM does this in apps/erm/db/schema/lists.ts (its database lists) and
-// apps/erm/server/app-definition.ts (the rest).
+// Each app does this in its db/schema/lists.ts (its database lists) and its
+// server/app-definition.ts (the rest).
 // Empty here on purpose: each app adds its types to it.
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Register {}
@@ -26,7 +26,27 @@ export type AppRole = Registered<"role", string>
 
 export type AppServiceTrack = Registered<"serviceTrack", string>
 
-export type AppNotificationKind = Registered<"notificationKind", string>
+// The notifications the engine writes itself, all about an app's tools
+// (notifications/raise.ts).
+type EngineNotificationKind =
+  | "assigned"
+  | "approval_needed"
+  | "signature_needed"
+  | "sent_back"
+  | "lock_announced"
+  | "submit_announced"
+  | "row_announced"
+  | "tool_open"
+  | "commented"
+  | "comment_replied"
+  | "change_waiting"
+  | "change_decided"
+
+// An app with no tools yet, such as Academy, leaves the engine's own kinds out
+// of its list. It adds them, in a migration, with its first tool: until then
+// its database refuses them.
+export type AppNotificationKind =
+  Registered<"notificationKind", string> | EngineNotificationKind
 
 export type AppWorkbook = Registered<"workbook", string>
 

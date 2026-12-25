@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull } from "drizzle-orm"
 
-import { getApp } from "../app/app-definition"
+import { clientRoles, getApp, isClientRole } from "../app/app-definition"
 import type { Transaction } from "../db"
 import {
   notifications,
@@ -160,7 +160,7 @@ async function withoutClients(
   projectId: string,
   personIds: readonly string[]
 ): Promise<string[]> {
-  const clients = await holdersOf(transaction, projectId, [getApp().clientRole])
+  const clients = await holdersOf(transaction, projectId, clientRoles())
 
   return personIds.filter((personId) => !clients.includes(personId))
 }
@@ -494,7 +494,7 @@ export async function notifyRolesSentBack(
   const holders = await holdersOf(
     transaction,
     record.projectId,
-    told.filter((role) => role !== getApp().clientRole)
+    told.filter((role) => !isClientRole(role))
   )
 
   const name = await projectName(transaction, record.projectId)
@@ -596,9 +596,7 @@ async function announce(
     transaction,
     record.projectId,
     told.filter(
-      (role) =>
-        role !== getApp().clientRole ||
-        roleAllows([getApp().clientRole], record.toolId, "read")
+      (role) => !isClientRole(role) || roleAllows([role], record.toolId, "read")
     )
   )
 
@@ -642,7 +640,7 @@ export async function notifyRaised(
   const writers = await holdersOf(
     transaction,
     record.projectId,
-    writingRoles(record.toolId).filter((role) => role !== getApp().clientRole)
+    writingRoles(record.toolId).filter((role) => !isClientRole(role))
   )
 
   const name = await projectName(transaction, record.projectId)
@@ -686,7 +684,7 @@ export async function notifyCommented(
     record.projectId,
     getApp().roles.filter(
       (role) =>
-        role !== getApp().clientRole &&
+        !isClientRole(role) &&
         (roleAllows([role], record.toolId, "write") ||
           roleAllows([role], record.toolId, "approve"))
     )
@@ -734,7 +732,7 @@ function rolesWith(toolId: string, access: Access): AppRole[] {
   const row = accessRow(toolId)
 
   return getApp().roles.filter(
-    (role) => role !== getApp().clientRole && row?.[role] === access
+    (role) => !isClientRole(role) && row?.[role] === access
   )
 }
 
@@ -770,7 +768,7 @@ export async function notifyToolsOpened(
     const writers = await holdersOf(
       transaction,
       projectId,
-      writes.filter((role) => role !== getApp().clientRole)
+      writes.filter((role) => !isClientRole(role))
     )
 
     const path = toolPath(projectId, tool.toolId)
@@ -786,14 +784,12 @@ export async function notifyToolsOpened(
 
     if (
       !getTool(tool.toolId)?.tellsClientOnOpen ||
-      !writes.includes(getApp().clientRole)
+      !writes.some(isClientRole)
     ) {
       continue
     }
 
-    const clients = await holdersOf(transaction, projectId, [
-      getApp().clientRole,
-    ])
+    const clients = await holdersOf(transaction, projectId, clientRoles())
 
     const written = await notify(transaction, {
       personIds: others(actor, clients),
@@ -833,7 +829,7 @@ export async function notifyReviewAgain(
   const writers = await holdersOf(
     transaction,
     record.projectId,
-    writingRoles(record.toolId).filter((role) => role !== getApp().clientRole)
+    writingRoles(record.toolId).filter((role) => !isClientRole(role))
   )
 
   await notify(transaction, {

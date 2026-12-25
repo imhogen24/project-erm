@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { getApp } from "../app/app-definition"
+import { isClientRole } from "../app/app-definition"
 
 import type { Database } from "../db"
 import type { JsonObject, JsonValue } from "../db/schema"
@@ -20,7 +20,7 @@ export async function readsAsClient(
 ): Promise<boolean> {
   const held = await rolesOn(database, actor, projectId)
 
-  return held.length > 0 && held.every((role) => role === getApp().clientRole)
+  return held.length > 0 && held.every(isClientRole)
 }
 
 type Field = ToolDefinition["fields"][number]

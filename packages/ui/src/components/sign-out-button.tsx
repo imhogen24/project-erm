@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import { useRouter } from "next/navigation"
 
 import { Button } from "@imhogen/ui/components/ui/button"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@imhogen/ui/lib/auth-client"
 
 // With an `icon` the button shows only the icon, and the name stays for
 // screen readers and the hover title.

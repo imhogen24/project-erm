@@ -15,8 +15,10 @@
   },
   "dependencies": {
     "@excalidraw/excalidraw": "catalog:",
+    "@hookform/resolvers": "catalog:",
     "@imhogen/engine": "workspace:*",
     "@phosphor-icons/react": "catalog:",
+    "better-auth": "catalog:",
     "class-variance-authority": "catalog:",
     "clsx": "catalog:",
     "next-themes": "catalog:",

@@ -1,12 +1,14 @@
 import Link from "next/link"
 
-import { AuthFrame } from "@/components/auth-frame"
-import { SignUpForm } from "@/components/sign-up-form"
+import { AuthFrame } from "@imhogen/ui/components/auth-frame"
+import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
+import { authPage, CONFIRM_PATH } from "@/lib/auth-page"
 
 // Clients make their own account here. Staff come by invite.
 export default function Page() {
   return (
     <AuthFrame
+      app={authPage}
       title="Create your account"
       footer={
         <>
@@ -20,7 +22,7 @@ export default function Page() {
         </>
       }
     >
-      <SignUpForm />
+      <SignUpForm confirmPath={CONFIRM_PATH} exampleEmail="name@company.com" />
     </AuthFrame>
   )
 }

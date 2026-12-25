@@ -132,10 +132,11 @@ test("in another browser the link asks for a password, and only that one works",
   await expect(page.getByText("Wrong email or password.")).toBeVisible()
 })
 
-test("a link that no longer works says how to get a new one", async ({
-  page,
-}) => {
-  await page.goto("/verify-email?token=old")
+test("a link that has expired says how to get a new one", async ({ page }) => {
+  const email = newEmail()
+
+  await signUp(page, email)
+  await page.goto(await confirmLink(email, -60))
 
   await expect(
     page.getByRole("heading", { name: "This link no longer works", level: 1 })

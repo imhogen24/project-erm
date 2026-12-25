@@ -1,5 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
-import { APIError } from "better-auth/api"
+import { APIError, createEmailVerificationToken } from "better-auth/api"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import {
@@ -350,6 +350,105 @@ describe("two sign-ups for one address that nobody has confirmed", () => {
     expect(await trySignIn(FIRST)).toBe("refused")
     expect(await trySignIn(SECOND)).toBe("refused")
     expect(await trySignIn(CHOSEN)).toBe(CHOSEN.name)
+  })
+
+  // What a sign-up that replaces the waiting one does, stopped halfway.
+  async function whileReplacing(open: () => Promise<{ signedIn: boolean }>) {
+    const client = await database.pool.connect()
+
+    try {
+      await client.query("BEGIN")
+      await client.query("SELECT 1 FROM people WHERE email = $1 FOR UPDATE", [
+        KWAKU.email,
+      ])
+
+      const opening = open()
+
+      // Until opening the link waits for the row.
+      await expect
+        .poll(async () => {
+          const { rows } = await database.pool.query<{ n: number }>(
+            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+          )
+
+          return rows[0]!.n
+        })
+        .toBe(1)
+      await client.query("UPDATE accounts SET password = 'of the attacker'")
+      await client.query("COMMIT")
+
+      return await opening
+    } finally {
+      client.release()
+    }
+  }
+
+  it("does not confirm a sign-up that takes its place while the link opens", async () => {
+    const owner = browser()
+
+    await owner.signUp(SECOND)
+
+    const { signedIn } = await whileReplacing(() => owner.open(sentLinks()[0]!))
+
+    const { rows } = await database.pool.query(
+      "SELECT email_verified FROM people WHERE email = $1",
+      [KWAKU.email]
+    )
+
+    const { rows: sessions } = await database.pool.query(
+      "SELECT 1 FROM sessions"
+    )
+
+    expect(signedIn).toBe(false)
+    expect(rows).toEqual([{ email_verified: false }])
+    expect(sessions).toEqual([])
+  })
+
+  it("sends a replaced or expired link to the page that says so, and a used one to the app", async () => {
+    const first = browser()
+    const second = browser()
+
+    await first.signUp(FIRST)
+    await second.signUp(SECOND)
+
+    const [older, newer] = sentLinks()
+
+    const expired = new URL(newer!)
+
+    expired.searchParams.set(
+      "token",
+      await createEmailVerificationToken(
+        config.secret,
+        KWAKU.email,
+        undefined,
+        -60
+      )
+    )
+
+    for (const link of [older!, expired.toString()]) {
+      expect(await second.open(link)).toEqual({
+        to: `/verify-email?token=${tokenOf(link)}`,
+        signedIn: false,
+      })
+    }
+
+    expect(await second.open(newer!)).toEqual({ to: "/", signedIn: true })
+    expect(await second.open(newer!)).toEqual({ to: "/", signedIn: false })
+  })
+
+  it("never leads to another website", async () => {
+    const person = browser()
+
+    await person.signUp(FIRST)
+
+    const link = new URL(sentLinks()[0]!)
+
+    link.searchParams.set("callbackURL", "https://bad.example/")
+
+    expect(await person.open(link.toString())).toEqual({
+      to: "/",
+      signedIn: true,
+    })
   })
 
   it("takes a password only once, and only from the newest link", async () => {

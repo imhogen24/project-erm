@@ -24,7 +24,7 @@ import type { EmailLogRow } from "../email/send"
 import { personName, type NameRules } from "../fields/person-name"
 import {
   BROWSER_KEY_SECONDS,
-  confirmWithPassword,
+  confirmWaitingSignUp,
   forgetBrowser,
   isBrowserOf,
   markedLink,
@@ -101,15 +101,20 @@ async function logSession(
 
 const SIGN_UP = "/sign-up/email"
 
-// Every app's page for a waiting sign-up. With a token, it asks for a password.
+// Every app's page for a waiting sign-up. With a token, it asks for a password,
+// or says that the link no longer works.
 const CONFIRM_PAGE = "/verify-email"
 
 const BROWSER_COOKIE = "sign_up_browser"
 
-type CookieContext = Pick<
-  Parameters<Parameters<typeof createAuthMiddleware>[0]>[0],
-  "context" | "setCookie"
->
+type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]
+
+type CookieContext = Pick<HookContext, "context" | "setCookie">
+
+const linkQuery = z.object({
+  token: z.string(),
+  callbackURL: z.string().default("/"),
+})
 
 // Gives the browser that signs up a key of its own. Every sign-up gives one,
 // so it never tells who has an account.
@@ -153,6 +158,57 @@ export function createAuth(database: Database, config: AuthConfig) {
     }
   }
 
+  async function signInConfirmed(context: HookContext, personId: string) {
+    await config.afterEmailConfirmed?.(personId)
+
+    const { internalAdapter } = context.context
+    const user = await internalAdapter.findUserById(personId)
+    const session = await internalAdapter.createSession(personId)
+
+    await setSessionCookie(context, { session, user: user! })
+  }
+
+  // Opens a confirm link before Better-Auth does, which would confirm whatever
+  // sign-up waits for the address by then. Returns where the link leads, or
+  // nothing when no sign-up waits: Better-Auth then opens the app.
+  async function openLink(
+    context: HookContext,
+    { token, callbackURL }: z.infer<typeof linkQuery>
+  ) {
+    const link = await readConfirmLink(database, config.secret, token)
+
+    if (link.state === "waiting") {
+      const cookie = context.context.createAuthCookie(BROWSER_COOKIE)
+      const browserKey = context.getCookie(cookie.name)
+
+      const confirmed =
+        browserKey &&
+        (await isBrowserOf(database, config.secret, link, browserKey)) &&
+        (await confirmWaitingSignUp(database, link))
+
+      if (confirmed) {
+        await signInConfirmed(context, confirmed.id)
+
+        // Better-Auth checks this too, but only after this hook.
+        const trusted = context.context.isTrustedOrigin(callbackURL, {
+          allowRelativePaths: true,
+        })
+
+        return context.redirect(trusted ? callbackURL : "/")
+      }
+    }
+
+    // Read again, since it may have been confirmed or replaced meanwhile.
+    const now = await readConfirmLink(database, config.secret, token)
+
+    // The page asks for a password while the sign-up still waits: whoever
+    // opened the link did not choose the waiting one. For any other link it
+    // says that it no longer works.
+    return now.state === "none"
+      ? undefined
+      : context.redirect(`${CONFIRM_PAGE}?${new URLSearchParams({ token })}`)
+  }
+
   const before = createAuthMiddleware(async (context) => {
     if (context.path === SIGN_UP && config.nameRules) {
       // Before the email is looked up, so a refusal never tells whether it has
@@ -168,37 +224,11 @@ export function createAuth(database: Database, config: AuthConfig) {
       return { context: { body: { ...context.body, name: name.data } } }
     }
 
-    const token = z.string().safeParse(context.query?.token)
+    const query = linkQuery.safeParse(context.query)
 
-    if (context.path !== "/verify-email" || !token.success) {
-      return undefined
-    }
-
-    const link = await readConfirmLink(database, config.secret, token.data)
-
-    // With no token, Better-Auth answers as it does for any link that no
-    // longer works.
-    if (link.state === "replaced") {
-      return { context: { query: { ...context.query, token: "" } } }
-    }
-
-    if (link.state === "waiting") {
-      const cookie = context.context.createAuthCookie(BROWSER_COOKIE)
-      const browserKey = context.getCookie(cookie.name)
-
-      // Whoever opens it did not choose the waiting password, so they choose
-      // one before anything is confirmed.
-      if (
-        !browserKey ||
-        !(await isBrowserOf(database, config.secret, link, browserKey))
-      ) {
-        throw context.redirect(
-          `${CONFIRM_PAGE}?${new URLSearchParams({ token: token.data })}`
-        )
-      }
-    }
-
-    return undefined
+    return context.path === "/verify-email" && query.success
+      ? openLink(context, query.data)
+      : undefined
   })
 
   // Better-Auth leaves the account alone when the email already has one. While
@@ -278,7 +308,7 @@ export function createAuth(database: Database, config: AuthConfig) {
 
       const person =
         link.state === "waiting" &&
-        (await confirmWithPassword(database, link, {
+        (await confirmWaitingSignUp(database, link, {
           name,
           storedPassword: await context.context.password.hash(password),
         }))
@@ -289,13 +319,7 @@ export function createAuth(database: Database, config: AuthConfig) {
         })
       }
 
-      await config.afterEmailConfirmed?.(person.id)
-
-      const { internalAdapter } = context.context
-      const user = await internalAdapter.findUserById(person.id)
-      const session = await internalAdapter.createSession(person.id)
-
-      await setSessionCookie(context, { session, user: user! })
+      await signInConfirmed(context, person.id)
 
       return context.json({ status: true })
     }

@@ -74,7 +74,9 @@ export type ConfirmLink =
     }
   // A later sign-up for the address took its place.
   | { state: "replaced" }
-  // Expired, made up, or for an email already confirmed.
+  // Expired or made up, or its account is gone.
+  | { state: "unreadable" }
+  // Nothing waits for it: the email is confirmed already.
   | { state: "none" }
 
 export async function readConfirmLink(
@@ -85,19 +87,28 @@ export async function readConfirmLink(
   const read = linkToken.safeParse(await verifyJWT(token, secret))
 
   if (!read.success) {
-    return { state: "none" }
+    return { state: "unreadable" }
   }
 
-  const [person] = await database
-    .select({ id: people.id, name: people.name, email: people.email })
+  const [found] = await database
+    .select({
+      person: { id: people.id, name: people.name, email: people.email },
+      emailVerified: people.emailVerified,
+    })
     .from(people)
-    .where(
-      and(eq(people.email, read.data.email), eq(people.emailVerified, false))
-    )
+    .where(eq(people.email, read.data.email))
 
-  const password = person && (await storedPasswordOf(database, person.id))
+  if (!found) {
+    return { state: "unreadable" }
+  }
 
-  if (!person || !password) {
+  const { person, emailVerified } = found
+
+  const password = emailVerified
+    ? undefined
+    : await storedPasswordOf(database, person.id)
+
+  if (!password) {
     return { state: "none" }
   }
 
@@ -162,18 +173,20 @@ export async function isBrowserOf(
   return found !== undefined
 }
 
-// Confirms the email with the name and password its owner chose, in place of
-// the waiting ones. Returns nothing, and changes nothing, when the sign-up the
+// Confirms the email of a waiting sign-up: as it is, or with the name and
+// password its owner chose in place of the waiting ones. Returns nothing, and changes nothing, when the sign-up the
 // link was read for no longer waits.
-export async function confirmWithPassword(
+export async function confirmWaitingSignUp(
   database: Database,
   link: Extract<ConfirmLink, { state: "waiting" }>,
-  chosen: { name: string; storedPassword: string }
+  chosen?: { name: string; storedPassword: string }
 ) {
   const personId = link.person.id
 
   return database.transaction(async (transaction) => {
     // Locked and checked again, in case it was confirmed or replaced meanwhile.
+    // Without the lock, a sign-up that replaces it at this moment would be
+    // confirmed in its place.
     const [person] = await transaction
       .select({ id: people.id })
       .from(people)
@@ -196,13 +209,15 @@ export async function confirmWithPassword(
 
     await transaction
       .update(people)
-      .set({ name: chosen.name, emailVerified: true, updatedAt })
+      .set({ name: chosen?.name, emailVerified: true, updatedAt })
       .where(eq(people.id, personId))
 
-    await transaction
-      .update(accounts)
-      .set({ password: chosen.storedPassword, updatedAt })
-      .where(passwordOf(personId))
+    if (chosen) {
+      await transaction
+        .update(accounts)
+        .set({ password: chosen.storedPassword, updatedAt })
+        .where(passwordOf(personId))
+    }
 
     await forgetBrowser(transaction, personId)
 

@@ -185,15 +185,52 @@ test("in another browser the link asks for a password, and only that one works",
   await expect(page.getByText("Wrong email or password.")).toBeVisible()
 })
 
-test("a link that no longer works says how to get a new one", async ({
-  page,
-}) => {
-  await page.goto("/verify-email?token=old")
+test("a link that has expired says how to get a new one", async ({ page }) => {
+  const email = newEmail()
+
+  await signUp(page, email)
+  await page.goto(await confirmLink(email, -60))
 
   await expect(
     page.getByRole("heading", { name: "This link no longer works", level: 1 })
   ).toBeVisible()
   await expect(page.getByRole("link", { name: "sign up again" })).toBeVisible()
+})
+
+test("a lost connection shows a message, and the button can be pressed again", async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail()
+
+  await signUp(page, email)
+  await page.route("**/api/auth/send-verification-email", (route) =>
+    route.abort()
+  )
+
+  const resend = page.getByRole("button", { name: "Send the link again" })
+
+  await resend.click()
+  await expect(
+    page.getByText("The link was not sent. Wait a minute, then try again.")
+  ).toBeVisible()
+  await expect(resend).toBeEnabled()
+
+  const context = await browser.newContext()
+  const other = await context.newPage()
+
+  await other.goto(await confirmLink(email))
+  await other.route("**/api/auth/confirm-sign-up", (route) => route.abort())
+  await other.getByLabel("Password").fill("my-own-password")
+
+  const confirm = other.getByRole("button", { name: "Confirm and sign in" })
+
+  await confirm.click()
+  await expect(
+    other.getByText("Your email was not confirmed. Try again.")
+  ).toBeVisible()
+  await expect(confirm).toBeEnabled()
+  await context.close()
 })
 
 for (const path of [

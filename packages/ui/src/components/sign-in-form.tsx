@@ -15,7 +15,7 @@ import {
   FieldLabel,
 } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@imhogen/ui/lib/auth-client"
 
 const schema = z.object({
   email: z.string().trim().min(1, "Enter your email."),

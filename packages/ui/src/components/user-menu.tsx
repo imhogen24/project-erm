@@ -2,7 +2,7 @@
 
 import { SignOutIcon } from "@phosphor-icons/react"
 
-import { SignOutButton } from "@/components/sign-out-button"
+import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
 import { Avatar, AvatarFallback } from "@imhogen/ui/components/ui/avatar"
 import {
   Tooltip,

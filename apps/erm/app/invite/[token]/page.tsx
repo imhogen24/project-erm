@@ -3,7 +3,8 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { AcceptInviteForm } from "@/components/accept-invite-form"
-import { SignInArt } from "@/components/sign-in-art"
+import { SignInArt } from "@imhogen/ui/components/sign-in-art"
+import { authPage } from "@/lib/auth-page"
 import { INVITE_EXPIRED, INVITE_USED } from "@/lib/invite-messages"
 import { getDatabase } from "@/server/database"
 import {
@@ -45,7 +46,7 @@ export default async function Page({
 
   return (
     <div className="grid min-h-svh w-full grid-cols-1 md:h-svh md:grid-cols-[minmax(0,1fr)_28rem] lg:grid-cols-[minmax(0,1fr)_34rem]">
-      <SignInArt />
+      <SignInArt {...authPage.art} />
       <main className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 md:min-h-0 lg:px-14 lg:py-12">
         <Image
           src="/logo.png"

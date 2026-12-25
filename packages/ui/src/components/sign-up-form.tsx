@@ -19,36 +19,45 @@ import {
   FieldLabel,
 } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@imhogen/ui/lib/auth-client"
 
 // The same as the server's and an invite's.
 const MIN_PASSWORD_LENGTH = 8
 
-const schema = z.object({
-  name: z.string().trim().min(1, "Enter your name."),
-  email: z.email("Enter an email address, such as name@company.com."),
-  password: z
-    .string()
-    .min(
-      MIN_PASSWORD_LENGTH,
-      `Use at least ${MIN_PASSWORD_LENGTH} characters.`
-    ),
-})
+const schemaWith = (exampleEmail: string) =>
+  z.object({
+    name: z.string().trim().min(1, "Enter your name."),
+    email: z.email(`Enter an email address, such as ${exampleEmail}.`),
+    password: z
+      .string()
+      .min(
+        MIN_PASSWORD_LENGTH,
+        `Use at least ${MIN_PASSWORD_LENGTH} characters.`
+      ),
+  })
 
-type Values = z.infer<typeof schema>
+type Values = z.infer<ReturnType<typeof schemaWith>>
 
 const inputClass = "h-12 bg-background ps-10 text-base md:text-base"
 
 const iconClass =
   "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 
-export function SignUpForm() {
+export function SignUpForm({
+  confirmPath,
+  exampleEmail,
+}: {
+  // The path the confirm link opens, signed in.
+  confirmPath: string
+  // Shown in the empty email field, and named when an address is refused.
+  exampleEmail: string
+}) {
   const router = useRouter()
   const [failed, setFailed] = useState<string | null>(null)
   const [shown, setShown] = useState(false)
 
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schemaWith(exampleEmail)),
     defaultValues: { name: "", email: "", password: "" },
   })
 
@@ -59,7 +68,7 @@ export function SignUpForm() {
     // never tells who has one.
     const { error } = await authClient.signUp.email({
       ...values,
-      callbackURL: "/",
+      callbackURL: confirmPath,
     })
 
     if (error) {
@@ -112,7 +121,7 @@ export function SignUpForm() {
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="name@company.com"
+                  placeholder={exampleEmail}
                   className={inputClass}
                   aria-invalid={fieldState.invalid}
                 />

@@ -1,7 +1,10 @@
+import {
+  markAllNotificationsReadAction,
+  markNotificationReadAction,
+} from "@/lib/notification-actions"
 import { loadNotifications } from "@/lib/notifications"
 import { requireSession } from "@/lib/session"
-
-import { NotificationMenu } from "./notification-menu"
+import { NotificationMenu } from "@imhogen/ui/components/notification-menu"
 
 // A Server Component. Every page behind the sign-in already has a person, so
 // the bell is only ever drawn for someone signed in.
@@ -19,6 +22,8 @@ export async function NotificationBell({
       variant={variant}
       unread={unread}
       notifications={notifications}
+      markRead={markNotificationReadAction}
+      markAllRead={markAllNotificationsReadAction}
     />
   )
 }

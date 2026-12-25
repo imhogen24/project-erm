@@ -1,15 +1,28 @@
 import type { ReactNode } from "react"
 import Image from "next/image"
 
-import { SignInArt } from "@/components/sign-in-art"
+import {
+  SignInArt,
+  type SignInArtProps,
+} from "@imhogen/ui/components/sign-in-art"
+
+// What the frame takes from its app: its name, under the form, the logo's alt
+// text, and the two lines beside the drawing.
+export type AuthFrameApp = {
+  name: string
+  logoAlt: string
+  art: SignInArtProps
+}
 
 // The frame of every page before a session: the drawing on the left, the
 // logo, the heading and its form on the right.
 export function AuthFrame({
+  app,
   title,
   children,
   footer,
 }: {
+  app: AuthFrameApp
   title: string
   children: ReactNode
   // Under the form, such as the link to the other of sign-in and sign-up.
@@ -17,11 +30,11 @@ export function AuthFrame({
 }) {
   return (
     <div className="grid min-h-svh w-full grid-cols-1 md:h-svh md:grid-cols-[minmax(0,1fr)_28rem] lg:grid-cols-[minmax(0,1fr)_34rem]">
-      <SignInArt />
+      <SignInArt {...app.art} />
       <main className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 md:min-h-0 lg:px-14 lg:py-12">
         <Image
           src="/logo.png"
-          alt="IMHO"
+          alt={app.logoAlt}
           width={160}
           height={39}
           priority
@@ -34,7 +47,7 @@ export function AuthFrame({
             <div className="text-sm text-muted-foreground">{footer}</div>
           )}
         </div>
-        <p className="text-sm text-muted-foreground">IMHOGEN ERM</p>
+        <p className="text-sm text-muted-foreground">{app.name}</p>
       </main>
     </div>
   )

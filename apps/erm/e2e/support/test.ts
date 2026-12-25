@@ -10,7 +10,7 @@ export * from "@playwright/test"
 // A page drops a click or a keystroke until React has hydrated it, and on a
 // CI machine that can be seconds after the network goes quiet: Approve did
 // nothing, or a typed time was cleared before it was saved. The root layout
-// marks the page once it is hydrated (components/hydration-mark.tsx), so
+// marks the page once it is hydrated (packages/ui/src/components/hydration-mark.tsx), so
 // every page load in a test waits for the mark before the test goes on.
 const HYDRATED = "html[data-hydrated]"
 

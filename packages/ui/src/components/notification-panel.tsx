@@ -6,14 +6,17 @@ import { useTransition, type MouseEvent, type ReactNode } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { Button } from "@imhogen/ui/components/ui/button"
-import {
-  markAllNotificationsReadAction,
-  markNotificationReadAction,
-} from "@/lib/notification-actions"
-import type { NotificationView } from "@/lib/notifications"
+import type { NotificationView } from "@imhogen/ui/lib/notifications"
 import { cn } from "@imhogen/ui/lib/utils"
 
-type Props = {
+// The app's server actions. Each one marks only the signed-in person's own
+// notifications, and sends the new count and list back.
+export type NotificationActions = {
+  markRead: (id: string) => Promise<void>
+  markAllRead: () => Promise<void>
+}
+
+type Props = NotificationActions & {
   heading: ReactNode
   // In the full-width sheet the title and the button sit on separate rows, and
   // the title row leaves room for the sheet's close button.
@@ -29,6 +32,8 @@ export function NotificationPanel({
   stacked,
   unread,
   notifications,
+  markRead,
+  markAllRead,
   className,
   onNavigate,
 }: Props) {
@@ -37,7 +42,7 @@ export function NotificationPanel({
 
   function markAll() {
     startTransition(async () => {
-      await markAllNotificationsReadAction()
+      await markAllRead()
     })
   }
 
@@ -53,7 +58,7 @@ export function NotificationPanel({
 
     if (modified) {
       if (!notification.read) {
-        void markNotificationReadAction(notification.id)
+        void markRead(notification.id)
       }
 
       return
@@ -64,7 +69,7 @@ export function NotificationPanel({
 
     try {
       if (!notification.read) {
-        await markNotificationReadAction(notification.id)
+        await markRead(notification.id)
       }
     } finally {
       // Go there even if saving failed. The bell shows the real count next time.

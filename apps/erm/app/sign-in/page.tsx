@@ -1,11 +1,13 @@
 import Link from "next/link"
 
-import { AuthFrame } from "@/components/auth-frame"
-import { SignInForm } from "@/components/sign-in-form"
+import { AuthFrame } from "@imhogen/ui/components/auth-frame"
+import { SignInForm } from "@imhogen/ui/components/sign-in-form"
+import { authPage } from "@/lib/auth-page"
 
 export default function Page() {
   return (
     <AuthFrame
+      app={authPage}
       title="Sign in"
       footer={
         <>

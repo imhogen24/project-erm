@@ -9,7 +9,10 @@ const outlines = [
   "M206 97 L241 36 L277 97",
 ]
 
-export function SignInArt() {
+// What an app says beside the drawing.
+export type SignInArtProps = { heading: string; line: string }
+
+export function SignInArt({ heading, line }: SignInArtProps) {
   return (
     <div className="relative hidden h-full overflow-hidden border-r bg-muted/40 md:block">
       <NoiseTexture />
@@ -52,11 +55,9 @@ export function SignInArt() {
       </svg>
       <div className="relative z-10 flex h-full flex-col justify-end p-12 lg:p-16">
         <h2 className="max-w-lg text-4xl leading-[1.1] font-medium tracking-tight text-balance lg:text-5xl">
-          Every project, from onboarding to handover, in one record.
+          {heading}
         </h2>
-        <p className="mt-5 max-w-md text-base text-muted-foreground">
-          Thirteen workbooks, one place, and a record of every change.
-        </p>
+        <p className="mt-5 max-w-md text-base text-muted-foreground">{line}</p>
       </div>
     </div>
   )

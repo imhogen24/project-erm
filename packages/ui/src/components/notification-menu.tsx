@@ -16,12 +16,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@imhogen/ui/components/ui/sheet"
+import {
+  NotificationPanel,
+  type NotificationActions,
+} from "@imhogen/ui/components/notification-panel"
+import type { NotificationView } from "@imhogen/ui/lib/notifications"
 
-import type { NotificationView } from "@/lib/notifications"
-
-import { NotificationPanel } from "./notification-panel"
-
-type Props = {
+type Props = NotificationActions & {
   variant: "popover" | "sheet"
   unread: number
   notifications: NotificationView[]
@@ -30,7 +31,13 @@ type Props = {
 // The bell and what it opens. The count and the list come from the server and
 // are replaced whenever a notification is read, so nothing is kept here but
 // whether the panel is open.
-export function NotificationMenu({ variant, unread, notifications }: Props) {
+export function NotificationMenu({
+  variant,
+  unread,
+  notifications,
+  markRead,
+  markAllRead,
+}: Props) {
   const [open, setOpen] = useState(false)
 
   const trigger = (
@@ -73,6 +80,8 @@ export function NotificationMenu({ variant, unread, notifications }: Props) {
             stacked={false}
             unread={unread}
             notifications={notifications}
+            markRead={markRead}
+            markAllRead={markAllRead}
             className="max-h-[32rem]"
             onNavigate={() => setOpen(false)}
           />
@@ -97,6 +106,8 @@ export function NotificationMenu({ variant, unread, notifications }: Props) {
           stacked
           unread={unread}
           notifications={notifications}
+          markRead={markRead}
+          markAllRead={markAllRead}
           className="h-full"
           onNavigate={() => setOpen(false)}
         />

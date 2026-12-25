@@ -1,0 +1,97 @@
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime"
+import type { ReactNode } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it } from "vitest"
+
+import { AuthFrame } from "@imhogen/ui/components/auth-frame"
+import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
+import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
+import { SignUpForm } from "@imhogen/ui/components/sign-up-form"
+
+const nothing = () => undefined
+
+// The buttons and forms ask for Next's router. Nothing here goes anywhere.
+const router = {
+  back: nothing,
+  forward: nothing,
+  refresh: nothing,
+  push: nothing,
+  replace: nothing,
+  prefetch: nothing,
+}
+
+const html = (children: ReactNode) =>
+  renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      {children}
+    </AppRouterContext.Provider>
+  )
+
+describe("the shared frames say only what their app passes in", () => {
+  it("the page before a session", () => {
+    const page = html(
+      <AuthFrame
+        app={{
+          name: "Another App",
+          logoAlt: "Another logo",
+          art: { heading: "First line.", line: "Second line." },
+        }}
+        title="Sign in"
+      >
+        the form
+      </AuthFrame>
+    )
+
+    for (const text of [
+      "Another App",
+      'alt="Another logo"',
+      "First line.",
+      "Second line.",
+      "the form",
+    ]) {
+      expect(page).toContain(text)
+    }
+
+    expect(page).not.toMatch(/IMHO|ERM|workbooks/)
+  })
+
+  it("the example email of the sign-up form", () => {
+    const form = html(
+      <SignUpForm confirmPath="/welcome" exampleEmail="name@school.edu" />
+    )
+
+    expect(form).toContain('placeholder="name@school.edu"')
+    expect(form).not.toContain("company.com")
+  })
+
+  it("the sidebar and the phone top bar", () => {
+    const sidebar = html(
+      <SidebarFrame
+        logoAlt="Another App"
+        bell="the bell"
+        name="Ama Owusu"
+        detail="Student"
+      >
+        the links
+      </SidebarFrame>
+    )
+
+    const bar = html(
+      <MobileBarFrame logoAlt="Another App" bell="the bell">
+        the links
+      </MobileBarFrame>
+    )
+
+    for (const frame of [sidebar, bar]) {
+      expect(frame).toContain('alt="Another App"')
+      expect(frame).toContain("the bell")
+      expect(frame).toContain("the links")
+      expect(frame).toContain('aria-label="Sign out"')
+      expect(frame).not.toMatch(/IMHO|ERM/)
+    }
+
+    expect(sidebar).toContain('aria-label="Close sidebar"')
+    expect(sidebar).toContain("Ama Owusu")
+    expect(sidebar).toContain("Student")
+  })
+})

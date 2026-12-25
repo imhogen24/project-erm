@@ -4,11 +4,18 @@ import { useState } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
-import { authClient } from "@/lib/auth-client"
+import { authClient } from "@imhogen/ui/lib/auth-client"
 
 type Status = "idle" | "sending" | "sent" | "failed"
 
-export function ResendVerification({ email }: { email: string }) {
+export function ResendVerification({
+  email,
+  confirmPath,
+}: {
+  email: string
+  // The path the confirm link opens, signed in.
+  confirmPath: string
+}) {
   const [status, setStatus] = useState<Status>("idle")
 
   async function resend() {
@@ -16,7 +23,7 @@ export function ResendVerification({ email }: { email: string }) {
 
     const { error } = await authClient.sendVerificationEmail({
       email,
-      callbackURL: "/",
+      callbackURL: confirmPath,
     })
 
     setStatus(error ? "failed" : "sent")

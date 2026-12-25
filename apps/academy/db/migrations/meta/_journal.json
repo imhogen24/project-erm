@@ -8,6 +8,13 @@
       "when": 1798219920799,
       "tag": "0000_light_grandmaster",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798225824374,
+      "tag": "0001_workspaces",
+      "breakpoints": true
     }
   ]
 }

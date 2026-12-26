@@ -26,12 +26,17 @@ import {
 import type { TeamKind } from "@/db/supervisor-lists"
 import { inboxOf } from "@/lib/email-address"
 import { groupShortName } from "@/lib/groups"
-import type { ReplaceStart } from "@/lib/replacement-fields"
+import type { LastChosen, ReplaceStart } from "@/lib/replacement-fields"
 import { SILENT_AFTER_WORKING_DAYS, waitedText } from "@/lib/working-days"
 
 import { inboxIn } from "./inbox-in"
 import { acceptedSupervisors, phaseWaits } from "./phase-waits"
-import { isOpenReplacement, isRequest, requestShownFor } from "./replacements"
+import {
+  isOpenReplacement,
+  isRequest,
+  lastChosenOf,
+  requestShownFor,
+} from "./replacements"
 import { requestNotFound } from "./supervisor-errors"
 import { deciderOf, notOnTeam, studentsOf, type DeciderSeen } from "./viewer"
 
@@ -40,9 +45,8 @@ export type TeamStatus =
   // The team or the supervisor asked for another, and this one is still there.
   | { kind: "asked" }
   | { kind: "waiting"; name: string; since: Date }
-  // Somebody must be chosen: the last one declined, or the student rule refused
-  // them.
-  | { kind: "declined" | "refused"; name: string }
+  // Somebody must be chosen.
+  | LastChosen
 
 export type SupervisedTeam = {
   projectId: string
@@ -51,7 +55,8 @@ export type SupervisedTeam = {
   // The department or association, such as "Mechanical, KNUST".
   group?: string
   students: string[]
-  // Who supervises, or was chosen to. None while somebody must be chosen.
+  // Who supervises, or was chosen to and may still accept. None once they declined
+  // or cannot supervise.
   supervisor?: { name: string; email: string; phone: string | null }
   // The phase that has waited the longest. "Today" or "6 working days".
   waiting?: { phase: number; text: string; isLong: boolean }
@@ -78,8 +83,7 @@ function statusOf(
   }
 
   if (replacement?.status === "choosing") {
-    // A decline withdraws the request, and the student rule refuses it.
-    return { kind: shown.status === "refused" ? "refused" : "declined", name }
+    return lastChosenOf(replacement, shown)
   }
 
   return hasAccepted && !replacement
@@ -87,8 +91,11 @@ function statusOf(
     : { kind: "waiting", name, since: shown.askedAt }
 }
 
-const isToChoose = ({ status }: SupervisedTeam) =>
-  status.kind === "declined" || status.kind === "refused"
+// Whether somebody must be chosen, whatever anyone says.
+export const isToChoose = (status: TeamStatus): status is LastChosen =>
+  status.kind === "declined" ||
+  status.kind === "refused" ||
+  status.kind === "unanswered"
 
 // Who the team suggested, for the form to start on. Left out once that person
 // declined or cannot supervise, and for somebody who cannot choose themselves.
@@ -326,7 +333,7 @@ export async function listTeams({
     })
     .toSorted(
       (one, other) =>
-        Number(isToChoose(other)) - Number(isToChoose(one)) ||
+        Number(isToChoose(other.status)) - Number(isToChoose(one.status)) ||
         other.phaseDays - one.phaseDays ||
         one.project.name.localeCompare(other.project.name)
     )

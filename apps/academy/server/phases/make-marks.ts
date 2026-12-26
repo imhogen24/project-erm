@@ -144,7 +144,14 @@ export async function markLaterPhases(
 
       await writeAudit(
         transaction,
-        { recordId, projectId: project.id, actor, action: "built_on_change" },
+        {
+          recordId,
+          projectId: project.id,
+          actor,
+          action: "built_on_change",
+          // The same day as the approval's other lines on the records.
+          at: now,
+        },
         records
           .filter((source) => sources.has(source.toolId))
           .map((source) => ({

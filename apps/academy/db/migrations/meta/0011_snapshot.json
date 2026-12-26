@@ -1,5 +1,5 @@
 {
-  "id": "bc560624-b9e9-400b-a341-4a617b2dfb52",
+  "id": "e1d7ba1b-5126-44ce-9b89-3c5b1ea3615c",
   "prevId": "b11820e7-797b-4e5f-b77d-f920173353c0",
   "version": "7",
   "dialect": "postgresql",
@@ -3092,6 +3092,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "reminders_sent": {
+          "name": "reminders_sent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "is_unanswered": {
+          "name": "is_unanswered",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "opened_by": {
           "name": "opened_by",
           "type": "uuid",
@@ -3273,6 +3287,14 @@
         "supervisor_replacements_waits": {
           "name": "supervisor_replacements_waits",
           "value": "\"supervisor_replacements\".\"status\" NOT IN ('choosing', 'invited')\n        OR (\"supervisor_replacements\".\"waits_for\" IS NOT NULL AND \"supervisor_replacements\".\"waiting_since\" IS NOT NULL)"
+        },
+        "supervisor_replacements_reminders_sent": {
+          "name": "supervisor_replacements_reminders_sent",
+          "value": "\"supervisor_replacements\".\"reminders_sent\" >= 0"
+        },
+        "supervisor_replacements_unanswered": {
+          "name": "supervisor_replacements_unanswered",
+          "value": "NOT \"supervisor_replacements\".\"is_unanswered\"\n        OR (\"supervisor_replacements\".\"new_request_id\" IS NOT NULL AND \"supervisor_replacements\".\"status\" IN ('choosing', 'ended'))"
         },
         "supervisor_replacements_with_imhogen": {
           "name": "supervisor_replacements_with_imhogen",
@@ -4455,6 +4477,84 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.phase_reminders": {
+      "name": "phase_reminders",
+      "schema": "",
+      "columns": {
+        "submission_id": {
+          "name": "submission_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "after_days": {
+          "name": "after_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "phase_reminders_submission_id_phase_submissions_id_fk": {
+          "name": "phase_reminders_submission_id_phase_submissions_id_fk",
+          "tableFrom": "phase_reminders",
+          "tableTo": "phase_submissions",
+          "columnsFrom": [
+            "submission_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "phase_reminders_request_id_supervisor_requests_id_fk": {
+          "name": "phase_reminders_request_id_supervisor_requests_id_fk",
+          "tableFrom": "phase_reminders",
+          "tableTo": "supervisor_requests",
+          "columnsFrom": [
+            "request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "phase_reminders_submission_id_request_id_after_days_pk": {
+          "name": "phase_reminders_submission_id_request_id_after_days_pk",
+          "columns": [
+            "submission_id",
+            "request_id",
+            "after_days"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "phase_reminders_after_days": {
+          "name": "phase_reminders_after_days",
+          "value": "\"phase_reminders\".\"after_days\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.phase_signatures": {
       "name": "phase_signatures",
       "schema": "",
@@ -5198,239 +5298,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.phase_marks": {
-      "name": "phase_marks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "change_request_id": {
-          "name": "change_request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "workbook": {
-          "name": "workbook",
-          "type": "workbook",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changes": {
-          "name": "changes",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "marked_at": {
-          "name": "marked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "answer": {
-          "name": "answer",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_by": {
-          "name": "answered_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "answered_at": {
-          "name": "answered_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "comment": {
-          "name": "comment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_again_by": {
-          "name": "asked_again_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_again_at": {
-          "name": "asked_again_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_by": {
-          "name": "closed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_at": {
-          "name": "closed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "closed_version": {
-          "name": "closed_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "phase_marks_change_unique": {
-          "name": "phase_marks_change_unique",
-          "columns": [
-            {
-              "expression": "change_request_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "phase_marks_phase_idx": {
-          "name": "phase_marks_phase_idx",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "phase_marks_change_request_id_phase_change_requests_id_fk": {
-          "name": "phase_marks_change_request_id_phase_change_requests_id_fk",
-          "tableFrom": "phase_marks",
-          "tableTo": "phase_change_requests",
-          "columnsFrom": [
-            "change_request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "phase_marks_answered_by_people_id_fk": {
-          "name": "phase_marks_answered_by_people_id_fk",
-          "tableFrom": "phase_marks",
-          "tableTo": "people",
-          "columnsFrom": [
-            "answered_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "phase_marks_asked_again_by_people_id_fk": {
-          "name": "phase_marks_asked_again_by_people_id_fk",
-          "tableFrom": "phase_marks",
-          "tableTo": "people",
-          "columnsFrom": [
-            "asked_again_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "phase_marks_closed_by_people_id_fk": {
-          "name": "phase_marks_closed_by_people_id_fk",
-          "tableFrom": "phase_marks",
-          "tableTo": "people",
-          "columnsFrom": [
-            "closed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "phase_marks_phase_fk": {
-          "name": "phase_marks_phase_fk",
-          "tableFrom": "phase_marks",
-          "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "phase_marks_changes": {
-          "name": "phase_marks_changes",
-          "value": "jsonb_array_length(\"phase_marks\".\"changes\") >= 1"
-        },
-        "phase_marks_answer": {
-          "name": "phase_marks_answer",
-          "value": "(\"phase_marks\".\"answer\" IS NULL) = (\"phase_marks\".\"answered_at\" IS NULL)\n        AND (\"phase_marks\".\"answered_by\" IS NULL) = (\"phase_marks\".\"answered_at\" IS NULL)\n        AND (\"phase_marks\".\"answer\" IS NULL OR char_length(\"phase_marks\".\"answer\") BETWEEN 1 AND 1000)"
-        },
-        "phase_marks_comment": {
-          "name": "phase_marks_comment",
-          "value": "(\"phase_marks\".\"comment\" IS NULL) = (\"phase_marks\".\"asked_again_at\" IS NULL)\n        AND (\"phase_marks\".\"asked_again_by\" IS NULL) = (\"phase_marks\".\"asked_again_at\" IS NULL)\n        AND (\"phase_marks\".\"comment\" IS NULL OR char_length(\"phase_marks\".\"comment\") BETWEEN 1 AND 1000)\n        AND (\"phase_marks\".\"comment\" IS NULL OR \"phase_marks\".\"answer\" IS NULL)"
-        },
-        "phase_marks_closed": {
-          "name": "phase_marks_closed",
-          "value": "(\"phase_marks\".\"closed_by\" IS NULL) = (\"phase_marks\".\"closed_at\" IS NULL)\n        AND (\"phase_marks\".\"closed_version\" IS NULL OR \"phase_marks\".\"closed_at\" IS NOT NULL)\n        AND (\"phase_marks\".\"closed_at\" IS NULL OR \"phase_marks\".\"closed_version\" IS NOT NULL OR \"phase_marks\".\"answer\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.phase_version_records": {
       "name": "phase_version_records",
       "schema": "",
@@ -5786,16 +5653,18 @@
         "phase_change_rejected",
         "phase_approved_again",
         "phase_put_back",
-        "phase_marked",
-        "phase_mark_answered",
-        "phase_mark_asked_again",
-        "phase_mark_agreed",
         "limit_changed",
         "supervisor_replaced",
         "supervisor_declined",
         "replacement_asked",
         "supervisor_asked_to_stop",
         "replacement_refused",
+        "phase_reminder",
+        "supervisor_silent",
+        "replacement_reminder",
+        "replacement_moved",
+        "invitation_reminder",
+        "replacement_unanswered",
         "commented",
         "comment_replied"
       ]
@@ -5964,6 +5833,9 @@
         "replacement_refused",
         "replacement_reason_changed",
         "replacement_ended",
+        "replacement_reminded",
+        "replacement_moved",
+        "replacement_unanswered",
         "account_made_lecturer"
       ]
     },

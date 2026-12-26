@@ -18,6 +18,7 @@ import { submitPhase } from "@/server/phases/submit-phase"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { seededChange } from "./seed-data"
+import { startScreens } from "./seed-reviews"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 // How many working days before the first seed each step was. The first phase was
@@ -213,6 +214,12 @@ export async function seedChange(
           DAYS_AGO.nextSubmitted,
           async (now) => {
             await save(next)
+            await startScreens(
+              database,
+              { projectId, workbook: second },
+              DAYS_AGO.nextSubmitted,
+              today
+            )
 
             return submit(second, now)
           },

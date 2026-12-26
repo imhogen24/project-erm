@@ -14,11 +14,13 @@ import {
   type SupervisorRequest,
 } from "@/db/schema"
 import type {
+  ImhogenReason,
   ReplacementAsker,
   ReplacementEnding,
   ReplacementReason,
 } from "@/db/supervisor-lists"
-import type { Suggestion } from "@/lib/replacement-fields"
+import type { LastChosen, Suggestion } from "@/lib/replacement-fields"
+import { imhogenReasonNames } from "@/lib/supervisor-requests"
 
 import { clearReplacementLines } from "./clear-replacement-lines"
 import { whyImhogen } from "./route-request"
@@ -26,8 +28,9 @@ import { teamOf } from "./team"
 
 // The rows of supervisor_replacements and how one moves. A project has one open
 // replacement at most: `choosing` while somebody must be chosen, `invited` while
-// the chosen person has not answered. Every function that changes one needs the
-// project locked (lockProject).
+// the chosen person has not answered. When they do not answer in time it is
+// `choosing` again, with isUnanswered, and they may still accept. Every function
+// that changes one needs the project locked (lockProject).
 
 export const isOpenReplacement = inArray(supervisorReplacements.status, [
   "choosing",
@@ -47,6 +50,14 @@ export async function openReplacementOf(
 
   return open
 }
+
+// Names the present wait in an email's key: a key is sent once, ever, and one
+// replacement can wait several times.
+export const waitOf = ({
+  id,
+  waitingSince,
+}: Pick<SupervisorReplacement, "id" | "waitingSince">) =>
+  `${id}-${waitingSince!.getTime()}`
 
 // The request of the person a replacement is about now: the last one chosen, or
 // until then the supervisor who is replaced.
@@ -68,15 +79,28 @@ export const isRequest = ({
   newRequestId === null &&
   reason !== "cannot_supervise"
 
-type Wait = Pick<
-  SupervisorReplacement,
-  "waitingSince" | "waitsFor" | "imhogenReason"
->
+// Why somebody must be chosen again, from the request it is about. A decline
+// withdraws that request, and the student rule refuses it.
+export function lastChosenOf(
+  { isUnanswered }: Pick<SupervisorReplacement, "isUnanswered">,
+  { status, supervisorName: name }: SupervisorRequest
+): LastChosen {
+  if (isUnanswered) {
+    return { kind: "unanswered", name }
+  }
 
-// Starts a wait: from now, for whoever decides about the team's supervisors
-// (whyImhogen). Returns what to save on the replacement. Call it whenever one
-// opens, somebody is chosen, or it comes back to be chosen. One that is with
-// IMHOGEN stays there.
+  return { kind: status === "refused" ? "refused" : "declined", name }
+}
+
+type Decided = Pick<SupervisorReplacement, "waitsFor" | "imhogenReason">
+
+type Wait = Decided &
+  Pick<SupervisorReplacement, "waitingSince" | "remindersSent" | "isUnanswered">
+
+// Starts a wait: from now, with no reminder sent, for whoever decides about the
+// team's supervisors (whyImhogen). Returns what to save on the replacement. Call it
+// whenever one opens, somebody is chosen, or it comes back to be chosen. One that is
+// with IMHOGEN stays there.
 export async function startWait(
   transaction: Transaction,
   {
@@ -86,13 +110,15 @@ export async function startWait(
   }: {
     // Of whoever the replacement is about now.
     aboutRequestId: string
-    before?: Pick<Wait, "waitsFor" | "imhogenReason">
+    before?: Decided
     now: Date
   }
 ): Promise<Wait> {
+  const fresh = { waitingSince: now, remindersSent: 0, isUnanswered: false }
+
   if (before?.waitsFor === "imhogen") {
     return {
-      waitingSince: now,
+      ...fresh,
       waitsFor: "imhogen",
       imhogenReason: before.imhogenReason,
     }
@@ -109,7 +135,7 @@ export async function startWait(
   })
 
   return {
-    waitingSince: now,
+    ...fresh,
     waitsFor: reason ? "imhogen" : "contact",
     imhogenReason: reason ?? null,
   }
@@ -125,6 +151,9 @@ type LogLine = {
     | "replacement_refused"
     | "replacement_reason_changed"
     | "replacement_ended"
+    | "replacement_reminded"
+    | "replacement_moved"
+    | "replacement_unanswered"
   reason?: string
   before?: SupervisorReplacement
 }
@@ -140,6 +169,8 @@ const logged = ({
   suggestedEmail,
   waitsFor,
   imhogenReason,
+  remindersSent,
+  isUnanswered,
   ending,
 }: SupervisorReplacement) => ({
   replacementId: id,
@@ -150,6 +181,8 @@ const logged = ({
   suggestedEmail,
   waitsFor,
   imhogenReason,
+  remindersSent,
+  isUnanswered,
   ending,
 })
 
@@ -200,7 +233,7 @@ export async function openReplacement(
     // When somebody asks for it, and does not replace the supervisor themselves.
     asked?: { by: ReplacementAsker; suggestion?: Suggestion }
     // The request whose place it takes.
-    before?: Pick<Wait, "waitsFor" | "imhogenReason">
+    before?: Decided
     now: Date
   }
 ): Promise<SupervisorReplacement> {
@@ -292,7 +325,78 @@ export async function chooseAgain(
   )
 }
 
-// The chosen person accepted. Nothing when no replacement is open.
+// The chosen person did not answer in time: somebody else may be chosen, and until
+// then they may still accept.
+export async function chooseUnanswered(
+  transaction: Transaction,
+  open: SupervisorReplacement,
+  now: Date
+): Promise<SupervisorReplacement> {
+  const changed = await change(transaction, open, {
+    status: "choosing",
+    ...(await startWait(transaction, {
+      aboutRequestId: requestShownFor(open),
+      before: open,
+      now,
+    })),
+    isUnanswered: true,
+  })
+
+  await logReplacement(transaction, changed, {
+    actor: systemActor,
+    now,
+    action: "replacement_unanswered",
+    before: open,
+  })
+
+  return changed
+}
+
+// Counts the reminders of the present wait. Reminding a contact is in the log.
+export async function countReminders(
+  transaction: Transaction,
+  open: SupervisorReplacement,
+  { remindersSent, now }: { remindersSent: number; now: Date }
+): Promise<SupervisorReplacement> {
+  const changed = await change(transaction, open, { remindersSent })
+
+  if (open.status === "choosing") {
+    await logReplacement(transaction, changed, {
+      actor: systemActor,
+      now,
+      action: "replacement_reminded",
+      before: open,
+    })
+  }
+
+  return changed
+}
+
+// Sends one that waits for a contact to IMHOGEN, for good. Its wait goes on, and the
+// contact may still act on it.
+export async function moveToImhogen(
+  transaction: Transaction,
+  open: SupervisorReplacement,
+  { reason, now }: { reason: ImhogenReason; now: Date }
+): Promise<SupervisorReplacement> {
+  const changed = await change(transaction, open, {
+    waitsFor: "imhogen",
+    imhogenReason: reason,
+  })
+
+  await logReplacement(transaction, changed, {
+    actor: systemActor,
+    now,
+    action: "replacement_moved",
+    reason: imhogenReasonNames[reason],
+    before: open,
+  })
+
+  return changed
+}
+
+// The chosen person accepted, also after they did not answer in time. Nothing when
+// no replacement is open.
 export async function completeReplacement(
   transaction: Transaction,
   projectId: string,
@@ -300,7 +404,17 @@ export async function completeReplacement(
 ): Promise<SupervisorReplacement | undefined> {
   const open = await openReplacementOf(transaction, projectId)
 
-  return open && change(transaction, open, { status: "done", endedAt: now })
+  if (!open) {
+    return undefined
+  }
+
+  await clearReplacementLines(transaction, projectId)
+
+  return change(transaction, open, {
+    status: "done",
+    isUnanswered: false,
+    endedAt: now,
+  })
 }
 
 const endingActions = {

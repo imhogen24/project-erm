@@ -117,16 +117,30 @@ export async function assertMaySend(
   }
 }
 
+// Whether the email has a confirmed account, and where its invitation is answered:
+// at Invitations, or at sign-up for anyone else. Which of the two it was is shown to
+// nobody.
+export async function answerAt(
+  transaction: Transaction,
+  { email, kind }: Pick<ProjectInvitation, "email" | "kind">
+): Promise<{ account?: string; link: string }> {
+  const account = await accountWith(transaction, email)
+  const as = kind === "student" ? "student" : "lecturer"
+
+  return {
+    account,
+    link: linkTo(account ? INVITATIONS_PATH : pathAs("/sign-up", as)),
+  }
+}
+
 // Tells the invited person: in the bell when they have an account, and by the
-// email it returns. Its link opens Invitations for someone with an account and
-// sign-up for anyone else. Which of the two it was is shown to nobody.
+// email it returns.
 export async function tellInvited(
   { transaction, actor, project }: InChange,
   invitation: ProjectInvitation
 ): Promise<QueuedEmail> {
   const { name: invitedBy } = await personOf(transaction, actor)
-  const account = await accountWith(transaction, invitation.email)
-  const as = invitation.kind === "student" ? "student" : "lecturer"
+  const { account, link } = await answerAt(transaction, invitation)
 
   await tellPeople(
     { transaction, actor, projectId: project.id },
@@ -151,7 +165,7 @@ export async function tellInvited(
         invitedBy,
         as: asKind[invitation.kind],
         isNew: account === undefined,
-        link: linkTo(account ? INVITATIONS_PATH : pathAs("/sign-up", as)),
+        link,
       }),
   }
 }

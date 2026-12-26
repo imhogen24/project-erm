@@ -70,6 +70,7 @@ export async function approveChange({
     await unsafeReopenGroupIn({
       ctx: { transaction, actor },
       input: { projectId, recordIds: records.map(({ id }) => id) },
+      now,
     })
     // The signatures stay with the submission that was approved.
     await clearReleases(by, { workbook, now })
@@ -81,7 +82,7 @@ export async function approveChange({
       replacesVersionId: versionId,
     })
     await auditChange(inside, request, { to: "approved" })
-    await clearWaiting(transaction, "phase_change_requested", request)
+    await clearWaiting(transaction, ["phase_change_requested"], request)
 
     return tellChangeApproved(inside, { phase, request })
   })
@@ -131,7 +132,7 @@ export async function rejectChange({
       rejectionReason: reason,
     })
     await auditChange(inside, request, { to: "rejected", reason })
-    await clearWaiting(transaction, "phase_change_requested", request)
+    await clearWaiting(transaction, ["phase_change_requested"], request)
 
     return tellChangeRejected(inside, { phase, request, reason })
   })

@@ -117,6 +117,7 @@ export async function putVersionBack({
         copies: await keptRecordsOf(transaction, version.id),
         reason,
       },
+      now,
     })
 
     const waiting = await waitingSubmission(transaction, at)

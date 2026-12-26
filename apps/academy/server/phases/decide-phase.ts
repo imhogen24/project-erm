@@ -120,6 +120,7 @@ export async function sendBackPhase({
     await unsafeSendBackGroupIn({
       ctx: { transaction, actor },
       input: { projectId, recordIds, reason },
+      now,
     })
     await saveDecision(
       inside,
@@ -185,6 +186,7 @@ export async function approvePhase({
     await unsafeApproveGroupIn({
       ctx: { transaction, actor },
       input: { projectId, recordIds },
+      now,
     })
     await saveDecision(
       inside,

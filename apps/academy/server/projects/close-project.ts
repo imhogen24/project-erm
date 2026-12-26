@@ -96,7 +96,7 @@ export async function closeProject({
       // A phase in review keeps its state and waits for nobody any more.
       await clearSubmitted(transaction, { projectId })
       // Nor does an answer about data that changed.
-      await clearWaiting(transaction, "phase_mark_answered", { projectId })
+      await clearWaiting(transaction, ["phase_mark_answered"], { projectId })
       await withdrawChangesOnClosing(transaction, { projectId, actor, now })
       await tellPeople(
         { transaction, actor, projectId },

@@ -1,6 +1,6 @@
 import Image from "next/image"
 import Link from "next/link"
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 
 import { Sheet } from "@imhogen/ui/components/sheet"
 import { SidebarToggle } from "@imhogen/ui/components/sidebar-toggle"
@@ -45,12 +45,13 @@ export function SidebarFrame({
               />
             </Link>
             <div className="flex items-center">
-              {bell}
+              {/* In a fragment with a key, as in MobileBarFrame. */}
+              <Fragment key="bell">{bell}</Fragment>
               <SidebarToggle action="close" />
             </div>
           </div>
           <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
-            {children}
+            <Fragment key="links">{children}</Fragment>
           </nav>
           <UserMenu name={name} detail={detail} />
         </aside>

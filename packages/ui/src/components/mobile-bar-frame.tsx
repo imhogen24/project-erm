@@ -1,7 +1,7 @@
 import { SignOutIcon } from "@phosphor-icons/react/ssr"
 import Image from "next/image"
 import Link from "next/link"
-import type { ReactNode } from "react"
+import { Fragment, type ReactNode } from "react"
 
 import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
 import { cn } from "@imhogen/ui/lib/utils"
@@ -39,8 +39,12 @@ export function MobileBarFrame({
         />
       </Link>
       <div className="flex items-center gap-4">
-        {children}
-        {bell}
+        {/* Each streams in on its own. As a direct child of the div, one that is
+            late as the page hydrates makes React look for the div a second time
+            and draw the whole page again (error 418). A fragment with a key
+            takes the wait instead; the server drops one without. */}
+        <Fragment key="links">{children}</Fragment>
+        <Fragment key="bell">{bell}</Fragment>
         <SignOutButton icon={<SignOutIcon aria-hidden className="size-5" />} />
       </div>
     </header>

@@ -1,5 +1,5 @@
 import type { Transaction } from "@imhogen/engine/audit"
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, inArray, isNull } from "drizzle-orm"
 
 import { notifications, type PhaseSubmission } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
@@ -33,7 +33,12 @@ type Waited = { projectId: string; workbook?: Workbook }
 // Without a workbook, those of every phase, for a project that closes.
 export async function clearWaiting(
   transaction: Transaction,
-  kind: "phase_submitted" | "phase_change_requested" | "phase_mark_answered",
+  kinds: (
+    | "phase_submitted"
+    | "phase_reminder"
+    | "phase_change_requested"
+    | "phase_mark_answered"
+  )[],
   { projectId, workbook }: Waited
 ): Promise<void> {
   await transaction
@@ -42,7 +47,7 @@ export async function clearWaiting(
     .where(
       and(
         eq(notifications.projectId, projectId),
-        eq(notifications.kind, kind),
+        inArray(notifications.kind, kinds),
         workbook && eq(notifications.path, phasePath(projectId, workbook)),
         isNull(notifications.readAt)
       )
@@ -50,7 +55,7 @@ export async function clearWaiting(
 }
 
 export const clearSubmitted = (transaction: Transaction, of: Waited) =>
-  clearWaiting(transaction, "phase_submitted", of)
+  clearWaiting(transaction, ["phase_submitted", "phase_reminder"], of)
 
 // The supervisor hears of a submission in the bell and by email. Every function
 // here returns the emails to send once the change is saved.

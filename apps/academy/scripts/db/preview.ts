@@ -444,6 +444,42 @@ export const previews: Preview[] = [
       'After the same request: the bell holds "The team asked for another supervisor for Cassava Slicer for Cooperatives" with "Does not answer", and the box shows the same without the text or who was suggested. Approving P1 or sending it back takes the request off the waiting list. Ask to stop asks "Stop supervising Cassava Slicer for Cooperatives?" with one optional field; her request then takes the place of the team\'s, and the waiting list has it with no Refuse. Withdraw request takes it off.',
   },
   {
+    screen: "Reminded of a phase that waits (RDP-382)",
+    loginAs: AKOSUA,
+    path: "/",
+    expect:
+      'Once the job waiting-reminder-run has run, on a working day after 9:00, the bell holds "P1 of Cassava Slicer for Cooperatives has waited 6 working days", 6 on the day the database was seeded and more later. It opens the phase page. Running the job again adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job.',
+  },
+  {
+    screen: "The team may ask for a replacement (RDP-382)",
+    loginAs: KOJO,
+    path: "/",
+    expect:
+      'After the same run the bell holds "P1 of Cassava Slicer for Cooperatives has waited 6 working days" with "You can ask for a replacement of the supervisor" under it, once. It opens the Team page, where Ask for a replacement is. In its dialog the reasons are Does not answer, Has left, Asked to stop.',
+  },
+  {
+    screen:
+      "No answer from the chosen supervisor, on the waiting list (RDP-382)",
+    loginAs: AKUA,
+    path: "/supervisors",
+    expect:
+      'First replace Dr. Akosua Tetteh with Dr. K. Mensah-Bonsu on Teams, and let 5 working days pass with the job running: or set waiting_since of the open row in supervisor_replacements a week back and run the job. Then Supervisors to replace has IGA-2026-009: None, "No answer from Dr. K. Mensah-Bonsu" in red, Asked by "-", Today, and only Choose someone else. The bell holds "No answer from Dr. K. Mensah-Bonsu about Cassava Slicer for Cooperatives". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "No answer from the chosen supervisor, on Teams (RDP-382)",
+    loginAs: AMA,
+    path: "/supervisors/teams",
+    expect:
+      'After the same: IGA-2026-009 is first, with Dr. K. Mensah-Bonsu still as the supervisor, "No answer from Dr. K. Mensah-Bonsu" in red and Choose someone else in orange. If supervisor.cl3@university.example then accepts at /invitations, it says In place.',
+  },
+  {
+    screen: "No answer from the chosen supervisor, for the team (RDP-382)",
+    loginAs: KOJO,
+    path: "/projects/<the id of IGA-2026-009, from its tile>/team",
+    expect:
+      'After the same: under Supervisor, "New supervisor needed" says "No answer from Dr. K. Mensah-Bonsu" in red, with whom it waits for and who was suggested. Suggest someone is there, and neither Withdraw request nor Invite someone else.',
+  },
+  {
     screen: "An earlier version of a phase (RDP-376)",
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",

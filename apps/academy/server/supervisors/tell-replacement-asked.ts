@@ -18,6 +18,7 @@ import {
 import { emailAbout, tellPeople } from "@/server/projects/tell-people"
 import type { InChange } from "@/server/projects/with-project"
 
+import { waitOf } from "./replacements"
 import { isOnTeam, teamOf } from "./team"
 import {
   accountsOf,
@@ -30,7 +31,7 @@ import {
 // takes what somebody typed under What happened or Why. Every function returns the
 // emails to send once the change is saved.
 
-type Asked = {
+export type Asked = {
   replacement: SupervisorReplacement
   // The supervisor it is about.
   request: SupervisorRequest
@@ -42,12 +43,8 @@ const about = ({ transaction, actor, project }: InChange) => ({
   projectId: project.id,
 })
 
-// One replacement can wait several times, and an email's key is sent once, ever.
-const waitOf = ({ id, waitingSince }: SupervisorReplacement) =>
-  `${id}-${waitingSince!.getTime()}`
-
 // Those who may decide it, and never someone on the team or its supervisor.
-async function decidersOf(
+export async function decidersOf(
   { transaction, project }: InChange,
   { replacement, request }: Asked
 ): Promise<Recipient[]> {

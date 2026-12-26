@@ -1,10 +1,16 @@
 import { and, asc, eq, inArray } from "drizzle-orm"
 
-import { stateChange, writeAudit, type Transaction } from "../audit/audit"
+import {
+  payloadChanges,
+  stateChange,
+  writeAudit,
+  type Transaction,
+} from "../audit/audit"
 import type { TransactionContext } from "../context"
-import { toolRecords } from "../db/schema"
+import { toolRecords, type JsonObject } from "../db/schema"
 import type { PendingEmail } from "../notifications/raise"
 import { assertProjectActive } from "../projects/projects"
+import { withLastNumbersOf, withoutLastNumbers } from "./kept-ids"
 import {
   approveLocked,
   assertHasApproval,
@@ -149,5 +155,91 @@ export async function unsafeReopenGroupIn({
     )
 
     return reopened!
+  })
+}
+
+// A record as it was once locked: its answers, and who submitted and approved it.
+export type LockedCopy = {
+  recordId: string
+  payload: JsonObject
+  submittedBy: string
+  submittedAt: Date
+  approvedBy: string
+  approvedAt: Date
+}
+
+// Gives every draft or submitted record of the group the copy it has, and locks it
+// again as it was then. Only the highest ID its tables gave stays (kept-ids.ts). A record with no copy was started since, and is voided. The
+// work was approved before, so nothing is checked, and nothing follows that follows
+// a lock: no tool is announced and no record started.
+export async function unsafePutBackGroupIn({
+  ctx: { transaction, actor },
+  input,
+}: GroupStep<{ copies: readonly LockedCopy[]; reason: string }>): Promise<
+  ToolRecord[]
+> {
+  const records = await lockGroup(transaction, input)
+
+  if (
+    input.copies.some(
+      ({ recordId }) => !records.some(({ id }) => id === recordId)
+    )
+  ) {
+    throw new RecordNotFoundError("A copy is of a record that is not there")
+  }
+
+  return each(records, async (record) => {
+    if (record.state !== "draft" && record.state !== "submitted") {
+      throw new InvalidTransitionError(
+        `A ${record.state} record cannot be put back`
+      )
+    }
+
+    const copy = input.copies.find(({ recordId }) => recordId === record.id)
+
+    const [moved] = await transaction
+      .update(toolRecords)
+      .set({
+        updatedAt: nextUpdatedAt(record),
+        ...(copy
+          ? {
+              state: "locked" as const,
+              payload: withLastNumbersOf(
+                record.toolId,
+                copy.payload,
+                record.payload
+              ),
+              submittedBy: copy.submittedBy,
+              submittedAt: copy.submittedAt,
+              approvedBy: copy.approvedBy,
+              approvedAt: copy.approvedAt,
+              // A group is locked as it is approved.
+              lockedAt: copy.approvedAt,
+            }
+          : { state: "void" as const }),
+      })
+      .where(eq(toolRecords.id, record.id))
+      .returning(columns)
+
+    const about = {
+      recordId: record.id,
+      projectId: record.projectId,
+      actor,
+      reason: input.reason,
+    }
+
+    await writeAudit(
+      transaction,
+      { ...about, action: "updated" },
+      payloadChanges(
+        withoutLastNumbers(record.toolId, record.payload),
+        withoutLastNumbers(record.toolId, moved!.payload)
+      )
+    )
+    await writeAudit(transaction, { ...about, action: "transitioned" }, [
+      stateChange(record.state, moved!.state),
+    ])
+
+    return moved!
   })
 }

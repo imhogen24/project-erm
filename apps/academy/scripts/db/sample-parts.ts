@@ -32,4 +32,5 @@ export const sampleParts: JsonObject = {
     unitMass,
     unitCost,
   })),
+  evidence: [{ description: "Field visit photo" }],
 }

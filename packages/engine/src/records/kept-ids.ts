@@ -114,6 +114,31 @@ export function withoutLastNumbers(
       )
 }
 
+// An older copy of a record's answers with the highest numbers given since, for a
+// record that gets the copy back: an ID given after the copy was made is never given
+// again, though its row is gone.
+export function withLastNumbersOf(
+  toolId: string,
+  copy: JsonObject,
+  now: JsonObject
+): JsonObject {
+  const kept = keptColumnsOf(tools.getTool(toolId)?.fields ?? [])
+
+  return {
+    ...copy,
+    ...Object.fromEntries(
+      kept.flatMap(({ keptIn }) => {
+        const last = Math.max(
+          number.parse(copy[keptIn]),
+          number.parse(now[keptIn])
+        )
+
+        return last > 0 ? [[keptIn, last]] : []
+      })
+    ),
+  }
+}
+
 // The values with every cell its row's choice does not use left out
 // (`usedWhen`), such as the second number of an "At least" target.
 export function withoutUnusedCells(

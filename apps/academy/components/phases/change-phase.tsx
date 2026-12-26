@@ -1,7 +1,6 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRouter } from "next/navigation"
 import { useEffect, useRef, type ReactNode, type Ref } from "react"
 import { Controller, useForm } from "react-hook-form"
 
@@ -17,15 +16,18 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { useReadAgain } from "@/components/phases/use-read-again"
 import { ReasonField } from "@/components/projects/reason-field"
 import { focusFirstOf } from "@/lib/focus"
 import {
   approveChangeAction,
   askForChangeAction,
+  putVersionBackAction,
   rejectChangeAction,
   withdrawChangeAction,
 } from "@/lib/phase-actions"
 import {
+  putBackFields,
   rejectChangeFields,
   requestChangeFields,
   type RejectChangeFields,
@@ -203,48 +205,49 @@ function RequestForm({
   )
 }
 
-// A dialog whose refusal may mean the page is out of date, such as a request
-// someone else decided first: closing it reads the page again. `onSaved` runs
-// once it was saved, before the page shows it.
+// A dialog that reads the page again when it is closed after a refusal.
 function ChangeDialog({
   title,
   trigger,
-  onSaved,
+  mayBeGone,
   children,
 }: {
   title: string
   trigger: ReactNode
-  onSaved?: () => void
+  mayBeGone?: () => void
   children: (save: SaveForm) => ReactNode
 }) {
-  const router = useRouter()
-  const refused = useRef(false)
-
-  const saving =
-    (save: SaveForm): SaveForm =>
-    (run, showErrors) =>
-      save(async (): Promise<SaveResult> => {
-        const result = await run()
-
-        refused.current = result.status === "refused"
-
-        if (result.status === "saved") {
-          onSaved?.()
-        }
-
-        return result
-      }, showErrors)
+  const { saving, onClose } = useReadAgain(mayBeGone)
 
   return (
-    <FormDialog
-      title={title}
-      trigger={trigger}
-      onClose={() => refused.current && router.refresh()}
-    >
+    <FormDialog title={title} trigger={trigger} onClose={onClose}>
       {(save) => children(saving(save))}
     </FormDialog>
   )
 }
+
+// For a button that is gone once its change is saved: the keyboard then goes on to
+// the first of `ids` on the page. Returns what to call when it may be gone.
+function useFocusAfter(ids: readonly string[]) {
+  const saved = useRef(false)
+
+  useEffect(
+    () => () => {
+      if (saved.current) {
+        focusFirstOf(ids)
+      }
+    },
+    [ids]
+  )
+
+  return () => {
+    saved.current = true
+  }
+}
+
+const AFTER_ASKING = [CHANGE_REQUEST_ID, PHASE_STATE_ID]
+
+const AFTER_PUTTING_BACK = [PHASE_STATE_ID]
 
 // A student's button on an approved phase. Once the request is sent the button is
 // gone, so the keyboard goes on to the request.
@@ -252,24 +255,13 @@ export function RequestChange({
   title,
   ...props
 }: OfPhase & { title: string; screens: readonly Screen[] }) {
-  const sent = useRef(false)
-
-  useEffect(
-    () => () => {
-      if (sent.current) {
-        focusFirstOf([CHANGE_REQUEST_ID, PHASE_STATE_ID])
-      }
-    },
-    []
-  )
+  const mayBeGone = useFocusAfter(AFTER_ASKING)
 
   return (
     <ChangeDialog
       title={`Change ${title}?`}
       trigger={<Button variant="secondary">Request a change</Button>}
-      onSaved={() => {
-        sent.current = true
-      }}
+      mayBeGone={mayBeGone}
     >
       {(save) => <RequestForm {...props} save={save} />}
     </ChangeDialog>
@@ -300,20 +292,29 @@ function ApproveForm({
   )
 }
 
-function RejectForm({
-  projectId,
-  requestId,
+// Asks why, for a decision the team is told of. `fields` checks it.
+function ReasonForm({
+  fields,
+  button,
+  busyButton,
+  run,
   save,
-}: OfRequest & { save: SaveForm }) {
+}: {
+  fields: typeof rejectChangeFields
+  button: string
+  busyButton: string
+  run: (values: RejectChangeFields) => Promise<SaveResult>
+  save: SaveForm
+}) {
   const { control, formState, handleSubmit, setError } =
     useForm<RejectChangeFields>({
-      resolver: zodResolver(rejectChangeFields, undefined, { raw: true }),
+      resolver: zodResolver(fields, undefined, { raw: true }),
       defaultValues: { reason: "" },
     })
 
   const submit = handleSubmit((values) =>
     save(
-      () => rejectChangeAction(projectId, requestId, values),
+      () => run(values),
       ({ reason }) => reason?.[0] && setError("reason", { message: reason[0] })
     )
   )
@@ -321,8 +322,8 @@ function RejectForm({
   return (
     <DialogForm
       busy={formState.isSubmitting}
-      button="Reject"
-      busyButton="Rejecting…"
+      button={button}
+      busyButton={busyButton}
       variant="destructive"
       onSubmit={submit}
     >
@@ -359,7 +360,17 @@ export function DecideChange({
         title={`Reject the change to ${title}?`}
         trigger={<Button variant="secondary">Reject</Button>}
       >
-        {(save) => <RejectForm {...props} save={save} />}
+        {(save) => (
+          <ReasonForm
+            fields={rejectChangeFields}
+            button="Reject"
+            busyButton="Rejecting…"
+            run={(values) =>
+              rejectChangeAction(props.projectId, props.requestId, values)
+            }
+            save={save}
+          />
+        )}
       </ChangeDialog>
     </>
   )
@@ -379,5 +390,33 @@ export function WithdrawChange({ projectId, requestId }: OfRequest) {
       focusAfter={PHASE_STATE_ID}
       readAgain
     />
+  )
+}
+
+// The confirmed supervisor's way out of a change that does not work out. The page
+// then shows the version in force again, and the keyboard goes on to its state.
+export function PutVersionBack({
+  projectId,
+  requestId,
+  version,
+}: OfRequest & { version: number }) {
+  const mayBeGone = useFocusAfter(AFTER_PUTTING_BACK)
+
+  return (
+    <ChangeDialog
+      title={`Put version ${version} back?`}
+      trigger={<Button variant="secondary">Put version {version} back</Button>}
+      mayBeGone={mayBeGone}
+    >
+      {(save) => (
+        <ReasonForm
+          fields={putBackFields}
+          button={`Put version ${version} back`}
+          busyButton="Putting back…"
+          run={(values) => putVersionBackAction(projectId, requestId, values)}
+          save={save}
+        />
+      )}
+    </ChangeDialog>
   )
 }

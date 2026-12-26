@@ -279,6 +279,67 @@ test("whoever decides second can read why it did not count", async ({
   await context.close()
 })
 
+test("after a lost connection, closing the dialog shows what was saved", async ({
+  page,
+}) => {
+  const { project, leader, supervisor } = await makeApprovedPhase()
+
+  await askToChange(project, leader, REASON)
+  await signIn(page, supervisor.email)
+  await page.goto(phaseOf(project))
+  await button(page, "Reject").click()
+  await dialog(page)
+    .getByLabel("Reason, sent to the team")
+    .fill("Buy two sets.")
+
+  // The server saves it, and its answer never arrives.
+  await page.route(`**${phaseOf(project)}`, async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fetch()
+      await route.abort()
+    } else {
+      await route.fallback()
+    }
+  })
+  await dialog(page).getByRole("button", { name: "Reject" }).click()
+  await expect(dialog(page)).toContainText("It was not saved. Try again.")
+  await page.keyboard.press("Escape")
+  await expect(box(page, "Change requested")).toHaveCount(0)
+  await expect(row(page, "Changes", REASON)).toContainText("Buy two sets.")
+  await expect(button(page, "Reject")).toHaveCount(0)
+})
+
+test("a very long word in the reason leaves the queue's other columns in view", async ({
+  page,
+}) => {
+  const { project, leader, supervisor } = await makeApprovedPhase()
+
+  await askToChange(project, leader, `${REASON} ${"Bearing".repeat(20)}`)
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await signIn(page, supervisor.email)
+  await page.goto("/reviews")
+
+  const waiting = row(page, "Change requests", project.title)
+  const reason = (await waiting.getByText(REASON).boundingBox())!
+  const asked = waiting.getByText(leader.name)
+  const review = (await waiting.getByRole("link").boundingBox())!
+
+  await expect(asked).toBeVisible()
+
+  const askedAt = (await asked.boundingBox())!
+
+  expect(askedAt.x).toBeGreaterThan(reason.x + reason.width)
+  expect(askedAt.x + askedAt.width).toBeLessThan(review.x)
+  // Its table does not scroll sideways.
+  expect(
+    await page
+      .getByRole("table", { name: "Change requests" })
+      .evaluate(({ parentElement: scroller }) =>
+        scroller ? scroller.scrollWidth - scroller.clientWidth : -1
+      )
+  ).toBe(0)
+})
+
 test("an observer reads the request with no button", async ({ page }) => {
   const { project, leader } = await makeApprovedPhase()
   const observer = await makePerson("Kofi Asante")

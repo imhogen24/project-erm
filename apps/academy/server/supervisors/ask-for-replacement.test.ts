@@ -790,8 +790,33 @@ describe("when the supervisor answers", () => {
     await isOver()
   })
 
-  // What putting an approved version back calls while its submission is in review:
-  // the button itself comes with the issue about earlier versions.
+  it("by putting the approved version back while the change is in review, the request ends", async () => {
+    await world.submitted(team, jan(4))
+    await world.approve(team, team.lecturer, { now: jan(4) })
+    await world.ask(team, team.kwaku, { now: jan(4) })
+    await world.reopen(team, team.lecturer, jan(4))
+    await world.submitAgain(team, jan(5))
+    await world.quiet()
+    await world.askTeam(team, team.esi, NO_ANSWER, jan(12))
+    expect(await statuses()).toEqual([["choosing", null]])
+
+    await world.putBack(team, team.lecturer, { now: jan(13) })
+    expect(await world.phaseState(team)).toBe("approved")
+    await isOver()
+  })
+
+  it("by putting it back before the change was submitted, another request stays", async () => {
+    await world.submitted(team, jan(4))
+    await world.approve(team, team.lecturer, { now: jan(4) })
+    await world.ask(team, team.kwaku, { now: jan(4) })
+    await world.reopen(team, team.lecturer, jan(4))
+    await world.askTeam(team, team.esi, { reason: "has_left" }, jan(5))
+    await world.putBack(team, team.lecturer, { now: jan(6) })
+
+    expect(await statuses()).toEqual([["choosing", null]])
+  })
+
+  // Whatever else answers calls the same function.
   it("in any other way that calls endSilence, the request ends with it", async () => {
     await silent()
     await database.transaction((transaction) =>

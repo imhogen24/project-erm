@@ -10,7 +10,8 @@ import type { SaveResult } from "@/lib/run-change"
 // For the dialogs of a row that may leave the page with the button that had the
 // focus once it is decided: focus then goes on to the first of `focusAfter` still
 // there. What the server refused may be out of date on the page too, such as a
-// row someone else decided first, so closing the dialog reads the page again.
+// row someone else decided first, so closing the dialog reads the page again. So does
+// a lost connection, after which nobody knows whether it was saved.
 export function useDecided(focusAfter: string[]) {
   const router = useRouter()
   const decided = useRef(false)
@@ -30,6 +31,8 @@ export function useDecided(focusAfter: string[]) {
     (run, showErrors) =>
       save(async (): Promise<SaveResult> => {
         decided.current = true
+        // Stays so when `run` throws.
+        refused.current = true
 
         const result = await run()
 

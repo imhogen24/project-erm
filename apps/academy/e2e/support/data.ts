@@ -437,7 +437,7 @@ export async function makeProject(
   return { id: projectId, title, workspace, path: projectPath(projectId) }
 }
 
-type Person = { id: string; name: string; email: string }
+export type Person = { id: string; name: string; email: string }
 
 // Invites them as the leader would. They have not answered.
 export async function inviteTo(
@@ -656,30 +656,36 @@ export async function makeApprovedPhase() {
 
 type FirstPhase = { project: { id: string }; supervisor: Person }
 
-export async function approveFirstPhase({ project, supervisor }: FirstPhase) {
+export async function approveFirstPhase(
+  { project, supervisor }: FirstPhase,
+  workbook = "02A"
+) {
   await withDatabase(async (database) => {
     const ctx = asPerson(database, supervisor)
-    const at = { projectId: project.id, workbook: "02A" }
+    const at = { projectId: project.id, workbook }
     const { waitingId } = await readPhase({ ctx, input: at })
 
     await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
   })
 }
 
+const SPEC_SCREEN: string = MASTER_SPEC
+
 // Asks to change the approved first phase, as the page's dialog does.
 export async function askToChange(
   project: { id: string },
   person: Person,
-  reason: string
+  reason: string,
+  { workbook = "02A", screen = SPEC_SCREEN } = {}
 ) {
   await withDatabase((database) =>
     askForChange({
       ctx: asPerson(database, person),
       input: {
         projectId: project.id,
-        workbook: "02A",
+        workbook,
         reason,
-        screens: [MASTER_SPEC],
+        screens: [screen],
         affectedIds: "",
       },
     })
@@ -687,13 +693,16 @@ export async function askToChange(
 }
 
 // The supervisor approves the request that waits.
-export async function reopenFirstPhase({ project, supervisor }: FirstPhase) {
+export async function reopenFirstPhase(
+  { project, supervisor }: FirstPhase,
+  workbook = "02A"
+) {
   await withDatabase(async (database) => {
     const ctx = asPerson(database, supervisor)
 
     const { changes } = await readPhase({
       ctx,
-      input: { projectId: project.id, workbook: "02A" },
+      input: { projectId: project.id, workbook },
     })
 
     await approveChange({
@@ -791,6 +800,23 @@ export async function recordOf(projectId: string, toolId: string) {
 
     return record
   })
+}
+
+// Puts these rows in the Evidence of S2, whatever state its phase is in.
+export async function setEvidence(
+  projectId: string,
+  evidence: { description: string; file: string }[]
+) {
+  const record = await recordOf(projectId, "S2")
+
+  await withDatabase((database) =>
+    database
+      .update(toolRecords)
+      .set({ payload: { ...record!.payload, evidence } })
+      .where(eq(toolRecords.id, record!.id))
+  )
+
+  return record!.id
 }
 
 // As the storage's callback saves one.

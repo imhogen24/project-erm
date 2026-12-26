@@ -11,6 +11,7 @@ import {
 } from "../db/schema"
 import { roleAllows, writingRoles } from "../permissions/permissions"
 import { getRecord } from "../records/get-record"
+import type { LockedCopy } from "../records/record-group"
 import type { AppRole } from "../register"
 import { systemActor } from "../system/system"
 
@@ -104,16 +105,29 @@ function actedBy(
 // role, the client aside; from submit on, the person who submitted. Until it
 // is approved, the checker is whoever holds the app's `checker` role, such as
 // the ERM's PM; from approval on, the person who approved. Reading it needs
-// read access to the record.
+// read access to the record. With `copy`, it is that of the record as it was locked
+// then.
 export async function getDocumentControl(
   database: Database,
   actor: string,
-  recordId: string
+  recordId: string,
+  copy?: Omit<LockedCopy, "recordId" | "payload">
 ): Promise<DocumentControl> {
-  const record = await getRecord({
+  const now = await getRecord({
     ctx: { database, actor },
     input: { recordId },
   })
+
+  const record = copy
+    ? {
+        ...now,
+        state: "locked" as const,
+        submittedBy: copy.submittedBy,
+        approvedBy: copy.approvedBy,
+        approvedAt: copy.approvedAt,
+        lockedAt: copy.approvedAt,
+      }
+    : now
 
   const [project] = await database
     .select({ requestId: projects.requestId, startedAt: toolRecords.createdAt })
@@ -213,7 +227,20 @@ export async function getDocumentControl(
   let checkedAt: Date | null = null
   let rejections = 0
 
+  const approvedAt = approved ? record.approvedAt : null
+
+  // A copy, and a record that was put back as one, is locked as of its approval.
+  // What was done to the record after that is not about it.
+  const until =
+    approvedAt && record.lockedAt?.getTime() === approvedAt.getTime()
+      ? approvedAt
+      : undefined
+
   for (const move of moves) {
+    if (until && move.at > until) {
+      break
+    }
+
     if (move.to === "submitted") {
       submitter = move.by
     } else if (
@@ -236,8 +263,6 @@ export async function getDocumentControl(
         eq(auditLog.action, "change_applied")
       )
     )
-
-  const approvedAt = approved ? record.approvedAt : null
 
   // An approval is a check, even one with no line in the audit log, unless
   // nobody checked it.

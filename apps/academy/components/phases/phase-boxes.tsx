@@ -15,9 +15,13 @@ import { ReleaseChoice } from "@/components/phases/release-choice"
 import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
 import { SIGN_OFF_ID, signButtonId } from "@/lib/phase-page"
-import { reviewDecisionNames, type ReviewDecision } from "@/lib/phase-state"
+import {
+  putBackName,
+  reviewDecisionNames,
+  type ReviewDecision,
+} from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
-import { toolPath } from "@/lib/project-paths"
+import { keptToolPath, toolPath } from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
 import { toolTitle } from "@/lib/tool-id"
 
@@ -33,15 +37,26 @@ function ScreenName({
   projectId,
   screen: { toolId, name },
   isOpened,
+  version,
 }: {
   projectId: string
   screen: { toolId: string; name: string }
   isOpened: boolean
+  // The earlier version it is of, on that version's page.
+  version?: number
 }) {
   const title = toolTitle({ toolId, name })
 
   return isOpened ? (
-    <LineLink href={toolPath(projectId, toolId)}>{title}</LineLink>
+    <LineLink
+      href={
+        version === undefined
+          ? toolPath(projectId, toolId)
+          : keptToolPath(projectId, toolId, version)
+      }
+    >
+      {title}
+    </LineLink>
   ) : (
     <Line>{title}</Line>
   )
@@ -64,13 +79,19 @@ export function ScreensBox({
   screens,
   noScreens,
   isOpened,
+  replaced,
 }: {
   projectId: string
   screens: { toolId: string; name: string; state: ToolState; wrong: number }[]
   // Said while the phase has no screens built.
   noScreens?: string
   isOpened: boolean
+  // While the phase is changed: the version the change replaced, and the labels of
+  // the fields that differ from it, by the screen's ID.
+  replaced?: { version: number; changed: ReadonlyMap<string, string[]> }
 }) {
+  const changedSince = replaced && `Changed since version ${replaced.version}`
+
   return (
     <TableBox title="Screens">
       {noScreens ? (
@@ -78,8 +99,18 @@ export function ScreensBox({
       ) : (
         <DataTable
           label="Screens"
-          columns={["Screen", "State", "What is missing"]}
-          widths={widthsOf(["long", "short", "standard"])}
+          columns={[
+            "Screen",
+            "State",
+            "What is missing",
+            ...(changedSince ? [changedSince] : []),
+          ]}
+          widths={widthsOf([
+            "long",
+            "short",
+            "standard",
+            ...(changedSince ? (["long"] as const) : []),
+          ])}
         >
           {screens.map((screen) => (
             <DataRow key={screen.toolId}>
@@ -98,6 +129,13 @@ export function ScreensBox({
               <DataCell label="What is missing">
                 <Line>{missingOf(screen)}</Line>
               </DataCell>
+              {changedSince && (
+                <DataCell label={changedSince}>
+                  <Line>
+                    {replaced.changed.get(screen.toolId)?.join(", ") || "-"}
+                  </Line>
+                </DataCell>
+              )}
             </DataRow>
           ))}
         </DataTable>
@@ -110,6 +148,7 @@ export function ChecksBox({
   projectId,
   checks,
   isOpened,
+  version,
 }: {
   projectId: string
   checks: {
@@ -125,6 +164,8 @@ export function ChecksBox({
   }[]
   // Nothing was checked yet in a phase that is not open.
   isOpened: boolean
+  // The earlier version these are of, on that version's page.
+  version?: number
 }) {
   return (
     <TableBox title="Checks">
@@ -177,6 +218,7 @@ export function ChecksBox({
                     projectId={projectId}
                     screen={screen}
                     isOpened={isOpened}
+                    version={version}
                   />
                   {alsoScreens.map((each) => (
                     <ScreenName
@@ -184,6 +226,7 @@ export function ChecksBox({
                       projectId={projectId}
                       screen={each}
                       isOpened={isOpened}
+                      version={version}
                     />
                   ))}
                 </DataCell>
@@ -294,19 +337,19 @@ export type SignOff = {
 }
 
 export function SignOffBox({
-  projectId,
-  workbook,
   rows,
-  version,
-  isComplete,
-}: OfPhase & {
+  signing,
+}: {
   rows: SignOff[]
-  version: string
-  // The screens, the checks and the release list are all in order.
-  isComplete: boolean
+  // Left out where nothing is ever signed: an earlier version.
+  signing?: OfPhase & {
+    version: string
+    // The screens, the checks and the release list are all in order.
+    isComplete: boolean
+  }
 }) {
   // The column is there only for whoever has a row to sign.
-  const signs = rows.filter(({ signAs }) => signAs !== undefined)
+  const signs = signing ? rows.filter(({ signAs }) => signAs !== undefined) : []
   const hasButtons = signs.length > 0
 
   const focusAfter = (key: string) => [
@@ -382,22 +425,20 @@ export function SignOffBox({
                 </Line>
               </DataCell>
               <DataCell label="Comment">
-                <Line className="[overflow-wrap:anywhere] whitespace-pre-line">
-                  {row.comment ?? "-"}
-                </Line>
+                <Line typed>{row.comment ?? "-"}</Line>
               </DataCell>
               {hasButtons && (
                 <DataCell label="Sign">
-                  {row.signAs ? (
+                  {signing && row.signAs ? (
                     <SignButton
-                      projectId={projectId}
-                      workbook={workbook}
+                      projectId={signing.projectId}
+                      workbook={signing.workbook}
                       role={row.signAs}
-                      version={version}
+                      version={signing.version}
                       rowKey={row.key}
                       roleName={roleNames[row.signAs]}
                       again={row.isChanged}
-                      isOff={!isComplete}
+                      isOff={!signing.isComplete}
                       focusAfter={focusAfter(row.key)}
                     />
                   ) : (
@@ -421,6 +462,7 @@ export function ReviewsBox({
     submittedAt: Date
     submittedBy: string
     decision: ReviewDecision
+    putBackVersion?: number
     decidedAt: Date
     decidedBy: string
     comment?: string
@@ -448,7 +490,9 @@ export function ReviewsBox({
                   review.decision === "sent_back" && "text-destructive"
                 )}
               >
-                {reviewDecisionNames[review.decision]}
+                {review.decision === "put_back"
+                  ? putBackName(review.putBackVersion ?? 1)
+                  : reviewDecisionNames[review.decision]}
               </Line>
             </DataCell>
             <DataCell label="Decided">
@@ -458,9 +502,7 @@ export function ReviewsBox({
               <Line quiet>{review.decidedBy}</Line>
             </DataCell>
             <DataCell label="Comment">
-              <Line className="[overflow-wrap:anywhere] whitespace-pre-line">
-                {review.comment ?? "-"}
-              </Line>
+              <Line typed>{review.comment ?? "-"}</Line>
             </DataCell>
           </DataRow>
         ))}

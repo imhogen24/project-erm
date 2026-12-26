@@ -272,6 +272,10 @@ export async function namedRows(
 // A row of another tool's table, as the record holds it.
 type SourceRow = z.output<typeof rows>[number]
 
+// Where a list reads the answers of another tool: the project's record as it is now,
+// or what an app kept of it, such as an earlier version of Academy's.
+export type SourceReader = (toolId: string) => Promise<JsonObject>
+
 type DescribedRow = { id: string; option: string; tool: string; row: SourceRow }
 
 // Each row of several tools' tables, in their order, as an option named by
@@ -282,7 +286,8 @@ type DescribedRow = { id: string; option: string; tool: string; row: SourceRow }
 export async function describedRows(
   database: Reader,
   projectId: string,
-  sources: DescribedSource[]
+  sources: DescribedSource[],
+  read: SourceReader = (tool) => pickedFrom(database, projectId, tool)
 ): Promise<DescribedRow[]> {
   const found: DescribedRow[] = []
 
@@ -303,7 +308,7 @@ export async function describedRows(
           )
         : undefined
 
-    const payload = await pickedFrom(database, projectId, tool)
+    const payload = await read(tool)
 
     rows.parse(payload[source.field]).forEach((row, index) => {
       const written = numbered
@@ -447,12 +452,14 @@ function tablesOf(toolId: string): TableField[] {
 
 // The options of each table column of the tool that takes them from another
 // tool's table, read live, by table and then column key. `payload` is the
-// record's, for a column read from the record that matches it (`matchedOn`).
+// record's, for a column read from the record that matches it (`matchedOn`). `read`
+// is for lists of rows named by their ID and description.
 export async function liveColumnOptionsOf(
   database: Reader,
   projectId: string,
   toolId: string,
-  payload: JsonObject = {}
+  payload: JsonObject = {},
+  read?: SourceReader
 ): Promise<Map<string, Map<string, string[]>>> {
   const result = new Map<string, Map<string, string[]>>()
 
@@ -460,9 +467,9 @@ export async function liveColumnOptionsOf(
     for (const column of table.columns) {
       if (column.type === "select" && column.optionsFrom) {
         const options = Array.isArray(column.optionsFrom)
-          ? (await describedRows(database, projectId, column.optionsFrom)).map(
-              (row) => row.option
-            )
+          ? (
+              await describedRows(database, projectId, column.optionsFrom, read)
+            ).map((row) => row.option)
           : await namedRows(database, projectId, column.optionsFrom, payload)
 
         const columns = result.get(table.key) ?? new Map<string, string[]>()

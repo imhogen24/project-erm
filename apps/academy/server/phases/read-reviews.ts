@@ -1,6 +1,6 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
 
 import {
   people,
@@ -11,7 +11,7 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
-import type { ReviewDecision } from "@/lib/phase-state"
+import type { SupervisorsDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { waitedText } from "@/lib/working-days"
@@ -44,7 +44,7 @@ export type WaitingChange = OfProject & {
 }
 
 export type DecidedReview = OfProject & {
-  decision: ReviewDecision | "change_approved" | "change_rejected"
+  decision: SupervisorsDecision | "change_approved" | "change_rejected"
   decidedAt: Date
 }
 
@@ -183,7 +183,8 @@ async function targetOf(database: Reader, projectId: string, phase: Phase) {
 }
 
 // What was decided last in these projects: the phases and the requests to change
-// one. A request that was withdrawn was not decided.
+// one. A request that was withdrawn was not decided, nor was a review that ended as
+// an earlier version was put back.
 async function decidedIn(database: Reader, supervised: string[]) {
   const phases = await database
     .select({
@@ -198,7 +199,7 @@ async function decidedIn(database: Reader, supervised: string[]) {
     .where(
       and(
         inArray(phaseSubmissions.projectId, supervised),
-        isNotNull(phaseSubmissions.decision)
+        inArray(phaseSubmissions.decision, ["approved", "sent_back"])
       )
     )
     .orderBy(desc(phaseSubmissions.decidedAt), desc(phaseSubmissions.id))
@@ -217,7 +218,12 @@ async function decidedIn(database: Reader, supervised: string[]) {
     .where(
       and(
         inArray(phaseChangeRequests.projectId, supervised),
-        inArray(phaseChangeRequests.status, ["approved", "applied", "rejected"])
+        inArray(phaseChangeRequests.status, [
+          "approved",
+          "applied",
+          "put_back",
+          "rejected",
+        ])
       )
     )
     .orderBy(desc(phaseChangeRequests.decidedAt), desc(phaseChangeRequests.id))
@@ -228,7 +234,10 @@ async function decidedIn(database: Reader, supervised: string[]) {
   return [
     ...phases.map(({ decision, decidedAt, ...row }) => ({
       ...row,
-      decision: decision!,
+      decision:
+        decision === "approved"
+          ? ("approved" as const)
+          : ("sent_back" as const),
       decidedAt: decidedAt!,
     })),
     ...changes.map(({ status, decidedAt, ...row }) => ({

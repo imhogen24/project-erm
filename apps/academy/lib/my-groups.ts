@@ -6,6 +6,7 @@ import {
   groupPath,
   GROUPS_PATH,
   SUPERVISORS_PATH,
+  TEAMS_PATH,
 } from "@/lib/groups"
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
@@ -44,6 +45,8 @@ export type SupervisorLink = {
   title?: string
   // How many requests wait, only on the waiting list's link.
   waiting?: number
+  // The link to the teams whose supervisor they may replace.
+  isTeams?: boolean
 }
 
 // The links of the menu's Supervisors group. None for someone who confirms no
@@ -61,6 +64,7 @@ export async function listSupervisorLinks(): Promise<SupervisorLink[]> {
       label: "Waiting list",
       waiting: await countMyRequests(),
     },
+    { href: TEAMS_PATH, label: "Teams", isTeams: true },
     ...(staff
       ? [{ href: GROUPS_PATH, label: "Departments and associations" }]
       : []),

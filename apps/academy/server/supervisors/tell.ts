@@ -8,7 +8,8 @@ import {
   projects,
   type SupervisorRequest,
 } from "@/db/schema"
-import { SUPERVISORS_PATH } from "@/lib/groups"
+import { inboxOf } from "@/lib/email-address"
+import { SUPERVISORS_PATH, TEAMS_PATH } from "@/lib/groups"
 import { teamPath } from "@/lib/project-paths"
 import { imhogenReasonNames } from "@/lib/supervisor-requests"
 import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
@@ -172,11 +173,16 @@ export async function remindContacts(
 }
 
 // Tells the project's leader of now that the request was confirmed or refused,
-// and IMHOGEN's staff too when `alsoStaff` is set.
+// and IMHOGEN's staff too when `alsoStaff` is set. With `isToChoose` another
+// supervisor must be chosen, so the contacts who may do it are told as well, and
+// Teams opens for them and for the staff.
 export async function tellDecided(
   transaction: Transaction,
   request: SupervisorRequest,
-  { alsoStaff = false }: { alsoStaff?: boolean } = {}
+  {
+    alsoStaff = false,
+    isToChoose = false,
+  }: { alsoStaff?: boolean; isToChoose?: boolean } = {}
 ): Promise<QueuedEmail[]> {
   const { project } = await namesOf(transaction, request)
   const reason = request.reason ?? undefined
@@ -229,10 +235,21 @@ export async function tellDecided(
       )
     : []
 
-  return alsoStaff
-    ? [
-        ...emails,
-        ...(await tell(await imhogenStaff(transaction), SUPERVISORS_PATH)),
-      ]
-    : emails
+  const staff = alsoStaff ? await imhogenStaff(transaction) : []
+
+  // A contact who is staff too hears it once.
+  const contacts = isToChoose
+    ? (await contactsToTell(transaction, request)).filter(
+        ({ email }) =>
+          !staff.some((each) => inboxOf(each.email) === inboxOf(email))
+      )
+    : []
+
+  return [
+    ...emails,
+    ...(await tell(
+      [...staff, ...contacts],
+      isToChoose ? TEAMS_PATH : SUPERVISORS_PATH
+    )),
+  ]
 }

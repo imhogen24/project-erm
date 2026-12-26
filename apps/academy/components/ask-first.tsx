@@ -29,6 +29,7 @@ export function AskFirst({
   busyButton,
   run,
   focusAfter,
+  readAgain = false,
 }: {
   trigger: ReactNode
   title: string
@@ -41,6 +42,9 @@ export function AskFirst({
   run: () => Promise<SaveResult>
   // The id of the button to go on to when the one that asked goes with its row.
   focusAfter?: string
+  // Whether a refusal may mean the page is out of date, so that closing the
+  // question reads it again.
+  readAgain?: boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -71,8 +75,8 @@ export function AskFirst({
     }))
 
     if (result.status === "saved" && result.path) {
+      // Never with a refresh: it stops the navigation (lib/run-change.ts).
       router.replace(result.path)
-      router.refresh()
 
       return
     }
@@ -92,6 +96,10 @@ export function AskFirst({
       open={open}
       onOpenChange={(next) => {
         if (!running) {
+          if (!next && message && readAgain) {
+            router.refresh()
+          }
+
           setOpen(next)
           setMessage(undefined)
         }

@@ -4,4 +4,6 @@ export const PHASE_STATE_ID = "phase-state"
 
 export const SIGN_OFF_ID = "sign-off"
 
+export const CHANGE_REQUEST_ID = "change-requested"
+
 export const signButtonId = (row: string) => `sign-${row}`

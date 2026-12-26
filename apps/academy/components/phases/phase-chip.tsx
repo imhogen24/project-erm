@@ -1,6 +1,17 @@
-import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
+import {
+  phaseStateNames,
+  versionName,
+  type ShownPhaseState,
+} from "@/lib/phase-state"
 
-// Sent back and In review are orange, as they need someone; the others are quiet.
+const NEEDS_SOMEONE: readonly ShownPhaseState[] = [
+  "sent_back",
+  "in_review",
+  "open_for_change",
+]
+
+// Sent back, In review and Open for a change are orange, as they need someone; the
+// others are quiet.
 // With its number it names the phase too, such as "P1 In review".
 export function PhaseChip({
   state,
@@ -11,11 +22,33 @@ export function PhaseChip({
 }) {
   return (
     <span
-      data-open={state === "sent_back" || state === "in_review"}
+      data-open={NEEDS_SOMEONE.includes(state)}
       className="status-chip w-fit"
     >
       {number === undefined ? "" : `P${number} `}
       {phaseStateNames[state]}
+    </span>
+  )
+}
+
+// The same with "Version 2" beside it, for an approved phase that was changed.
+export function PhaseStateLine({
+  state,
+  version,
+}: {
+  state: ShownPhaseState
+  version: number
+}) {
+  const changed = state === "approved" ? versionName(version) : undefined
+
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <PhaseChip state={state} />
+      {changed && (
+        <span className="text-sm whitespace-nowrap text-muted-foreground">
+          {changed}
+        </span>
+      )}
     </span>
   )
 }

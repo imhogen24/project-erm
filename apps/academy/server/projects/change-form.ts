@@ -15,6 +15,7 @@ import { projectFields, type ProjectForm } from "@/lib/project-fields"
 import { formPath } from "@/lib/project-paths"
 import { openTracks, routes, trackOf } from "@/lib/project-routes"
 import { takeAwayPhases } from "@/server/phases/change-phases"
+import { openReplacementOf } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import {
@@ -74,6 +75,14 @@ async function hasMentor({ transaction, project }: InProject) {
 // Who confirms the supervisor, and whose mentors read along, follow from the
 // kind of team and its department or association.
 async function assertTeamMayChange(inside: InProject) {
+  // It would change who chooses the new supervisor.
+  if (await openReplacementOf(inside.transaction, inside.project.id)) {
+    throw wrongField(
+      "teamKind",
+      "A new supervisor is being chosen, so this cannot change now."
+    )
+  }
+
   if (await hasSupervisorAsked(inside)) {
     throw wrongField(
       "teamKind",

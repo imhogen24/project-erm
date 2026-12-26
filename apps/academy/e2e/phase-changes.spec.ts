@@ -1,0 +1,322 @@
+import {
+  approveFirstPhase,
+  askToChange,
+  joinProject,
+  makeApprovedPhase,
+  makePerson,
+  reopenFirstPhase,
+  sidewaysScroll,
+  signIn,
+} from "./support/data"
+import { expect, test, type Page } from "./support/test"
+
+const PHONE = { width: 375, height: 812 }
+
+const REASON = "The bearing supplier only sells sets of three."
+
+const HELD = "P1 is open for a change. It must be approved again first."
+
+const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { name, level: 1 })
+
+const box = (page: Page, name: string) =>
+  page.getByRole("region", { name, exact: true })
+
+const row = (page: Page, table: string, text: string | RegExp) =>
+  page
+    .getByRole("table", { name: table, exact: true })
+    .getByRole("row")
+    .filter({ hasText: text })
+
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true })
+
+const dialog = (page: Page) => page.getByRole("dialog")
+
+const state = (page: Page, name: string) =>
+  expect(page.locator("#phase-state")).toHaveText(name)
+
+const phaseOf = (project: { path: string }, workbook = "02A") =>
+  `${project.path}/phases/${workbook}`
+
+test("a student asks for a change with the keyboard alone, and withdraws it", async ({
+  page,
+}) => {
+  const { project, leader } = await makeApprovedPhase()
+
+  await signIn(page, leader.email)
+  await page.goto(phaseOf(project))
+  await state(page, "Approved")
+
+  await button(page, "Request a change").focus()
+  await page.keyboard.press("Enter")
+  await expect(dialog(page)).toContainText(
+    "Change P1 Brief and specifications?"
+  )
+  await dialog(page)
+    .getByRole("button", { name: "Send request" })
+    .press("Enter")
+  await expect(dialog(page)).toContainText("Say what needs to change, and why.")
+  await expect(dialog(page)).toContainText("Pick at least one screen.")
+
+  // Closed and opened again, the form starts afresh.
+  await page.keyboard.press("Escape")
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(button(page, "Request a change")).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(dialog(page)).not.toContainText("Pick at least one screen.")
+
+  await dialog(page).getByLabel("What needs to change, and why?").focus()
+  await page.keyboard.type(REASON)
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Space")
+  await page.keyboard.press("Tab")
+  await page.keyboard.type("DS-014")
+  await page.keyboard.press("Enter")
+  await expect(dialog(page)).toHaveCount(0)
+
+  const requested = box(page, "Change requested")
+
+  await expect(requested).toContainText(REASON)
+  await expect(requested).toContainText("S2 Parts and cost")
+  await expect(requested).toContainText("DS-014")
+  await expect(page.locator("#change-requested")).toBeFocused()
+  await expect(button(page, "Request a change")).toHaveCount(0)
+  await expect(button(page, "Approve")).toHaveCount(0)
+  await expect(row(page, "Changes", REASON)).toContainText("Waiting")
+  await state(page, "Approved")
+
+  await button(page, "Withdraw request").focus()
+  await page.keyboard.press("Enter")
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Withdraw request" })
+    .press("Enter")
+  await expect(requested).toHaveCount(0)
+  await expect(page.locator("#phase-state")).toBeFocused()
+  await expect(row(page, "Changes", REASON)).toContainText("Withdrawn")
+  await expect(button(page, "Request a change")).toBeVisible()
+})
+
+test("the supervisor rejects a request from the queue, and the team reads why", async ({
+  page,
+  browser,
+}) => {
+  const { project, leader, supervisor } = await makeApprovedPhase()
+
+  await askToChange(project, leader, REASON)
+  await signIn(page, supervisor.email)
+  await page.goto("/reviews")
+  await expect(page.getByText("1 waiting", { exact: true })).toBeVisible()
+  await expect(
+    page
+      .getByRole("complementary", { name: "Sidebar" })
+      .getByRole("link", { name: /^Phases to review 1/ })
+  ).toBeVisible()
+  await expect(row(page, "Change requests", project.title)).toContainText(
+    REASON
+  )
+  await page.getByRole("link", { name: /^Review the change to P1/ }).click()
+  await expect(heading(page, "P1 Brief and specifications")).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(button(page, "Withdraw request")).toHaveCount(0)
+
+  await button(page, "Reject").click()
+  await dialog(page).getByRole("button", { name: "Reject" }).click()
+  await expect(dialog(page)).toContainText("Say why, so the team knows.")
+  await dialog(page)
+    .getByLabel("Reason, sent to the team")
+    .fill("Buy two sets.")
+  await dialog(page).getByRole("button", { name: "Reject" }).click()
+  await expect(page).toHaveURL(/\/reviews$/, { timeout: 30_000 })
+  await expect(page.getByText("No change requests")).toBeVisible()
+  await expect(page.getByText("0 waiting", { exact: true })).toBeVisible()
+  await expect(row(page, "Decided", "Change rejected")).toHaveCount(1)
+
+  const context = await browser.newContext()
+  const theirs = await context.newPage()
+
+  await signIn(theirs, leader.email)
+  await theirs.locator('[data-testid="notification-bell"]:visible').click()
+  await expect(theirs.getByText("Buy two sets.")).toBeVisible()
+  await theirs
+    .getByText(`The change to P1 of ${project.title} was rejected`)
+    .click()
+  await state(theirs, "Approved")
+  await expect(row(theirs, "Changes", REASON)).toContainText("Buy two sets.")
+  await context.close()
+})
+
+test("an approved request opens the phase, and approved again it is Version 2", async ({
+  page,
+  browser,
+}) => {
+  const made = await makeApprovedPhase()
+  const { project, leader, analyst, supervisor } = made
+
+  await askToChange(project, leader, REASON)
+  await signIn(page, supervisor.email)
+  await page.goto(phaseOf(project))
+  await button(page, "Approve").click()
+  await expect(dialog(page)).toContainText(
+    "Reopen P1 Brief and specifications?"
+  )
+  await dialog(page).getByRole("button", { name: "Approve" }).click()
+  await expect(page).toHaveURL(/\/reviews$/, { timeout: 30_000 })
+  await expect(row(page, "Decided", "Change approved")).toHaveCount(1)
+
+  const context = await browser.newContext()
+  const theirs = await context.newPage()
+
+  await signIn(theirs, leader.email)
+  await theirs.goto(project.path)
+  await expect(
+    row(theirs, "Phases", "P1 Brief and specifications")
+  ).toContainText("Open for a change")
+  await theirs.goto(phaseOf(project, "02B"))
+  await expect(theirs.getByText(HELD)).toBeVisible()
+  await theirs.goto(phaseOf(project))
+  await state(theirs, "Open for a change")
+  await expect(
+    theirs.getByRole("radio", { name: "No", checked: true })
+  ).toHaveCount(2)
+  await expect(row(theirs, "Sign-off", "Approved")).toHaveCount(0)
+
+  await theirs.goto(`${project.path}/tools/S2`)
+  await expect(theirs.getByText("Open for a change")).toBeVisible()
+  await expect(theirs.getByText(REASON)).toBeVisible()
+  await theirs.getByLabel(/^Qty/).nth(4).fill("3")
+  await expect(theirs.getByText("✓ Saved")).toBeVisible()
+
+  await theirs.goto(phaseOf(project))
+  await expect(row(theirs, "Checks", "C-2")).toContainText("GHS 4,040")
+
+  for (const id of ["REL-01", "REL-02"]) {
+    const release = row(theirs, "Release list", id)
+
+    await release.getByRole("radio", { name: "Yes" }).click()
+    await expect(
+      release.getByRole("radio", { name: "Yes", checked: true })
+    ).toBeVisible()
+  }
+
+  for (const role of ["Project Lead", "Design Lead"]) {
+    await button(theirs, `Sign as ${role}`).click()
+    await dialog(theirs)
+      .getByRole("button", { name: "Sign", exact: true })
+      .click()
+    await expect(dialog(theirs)).toHaveCount(0)
+  }
+
+  const other = await browser.newContext()
+  const second = await other.newPage()
+
+  await signIn(second, analyst.email)
+  await second.goto(phaseOf(project))
+  await button(second, "Sign as Analysis & Simulation Engineer").click()
+  await dialog(second)
+    .getByRole("button", { name: "Sign", exact: true })
+    .click()
+  await button(second, "Submit for review").click()
+  await state(second, "In review")
+  await other.close()
+
+  await approveFirstPhase(made)
+  await theirs.goto(phaseOf(project))
+  await state(theirs, "ApprovedVersion 2")
+  await expect(row(theirs, "Changes", REASON)).toContainText(
+    "Version 2 approved"
+  )
+  await theirs.goto(project.path)
+  await expect(
+    row(theirs, "Phases", "P1 Brief and specifications")
+  ).toContainText("Version 2")
+  await context.close()
+})
+
+test("whoever decides second can read why it did not count", async ({
+  page,
+  browser,
+}) => {
+  const { project, leader, supervisor } = await makeApprovedPhase()
+
+  await askToChange(project, leader, REASON)
+  await signIn(page, supervisor.email)
+  await page.goto(phaseOf(project))
+  await button(page, "Approve").click()
+
+  const context = await browser.newContext()
+  const theirs = await context.newPage()
+
+  await signIn(theirs, leader.email)
+  await theirs.goto(phaseOf(project))
+  await button(theirs, "Withdraw request").click()
+  await theirs
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Withdraw request" })
+    .click()
+  await expect(box(theirs, "Change requested")).toHaveCount(0)
+
+  await dialog(page).getByRole("button", { name: "Approve" }).click()
+  await expect(dialog(page)).toContainText("This request was withdrawn.")
+  await page.keyboard.press("Escape")
+  await expect(box(page, "Change requested")).toHaveCount(0)
+  await state(page, "Approved")
+  await context.close()
+})
+
+test("an observer reads the request with no button", async ({ page }) => {
+  const { project, leader } = await makeApprovedPhase()
+  const observer = await makePerson("Kofi Asante")
+
+  await joinProject(project.id, leader, observer, "observer")
+  await askToChange(project, leader, REASON)
+  await signIn(page, observer.email)
+  await page.goto(phaseOf(project))
+  await expect(box(page, "Change requested")).toContainText(REASON)
+  await expect(row(page, "Changes", REASON)).toContainText("Waiting")
+  await expect(page.locator("main").getByRole("button")).toHaveCount(0)
+})
+
+test("on a phone nothing scrolls sideways, in light and dark", async ({
+  page,
+}) => {
+  const made = await makeApprovedPhase()
+  const { project, leader, supervisor } = made
+
+  // One long word, which must break.
+  await askToChange(project, leader, `${"Bearing".repeat(30)} ${REASON}`)
+  await page.setViewportSize(PHONE)
+  await signIn(page, supervisor.email)
+
+  const check = async (paths: string[]) => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme })
+
+      for (const path of paths) {
+        await page.goto(path)
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+        expect(await sidewaysScroll(page)).toBe(0)
+      }
+    }
+  }
+
+  await check([phaseOf(project), "/reviews"])
+
+  // Each row is a card: its cells are under each other.
+  const waiting = row(page, "Change requests", project.title)
+  const name = (await waiting.getByText(project.title).boundingBox())!
+  const gate = (await waiting.getByText("AG-1").boundingBox())!
+
+  expect(gate.y).toBeGreaterThan(name.y + name.height)
+
+  await reopenFirstPhase(made)
+  await check([
+    phaseOf(project),
+    phaseOf(project, "02B"),
+    project.path,
+    `${project.path}/tools/S2`,
+  ])
+})

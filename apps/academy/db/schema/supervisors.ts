@@ -22,6 +22,8 @@ import {
 import {
   contactPositions,
   imhogenReasons,
+  replacementReasons,
+  replacementStatuses,
   requestDeciders,
   supervisorActions,
   supervisorGroupKinds,
@@ -51,6 +53,16 @@ export const supervisorRequestStatusEnum = pgEnum(
 export const supervisorActionEnum = pgEnum(
   "supervisor_action",
   supervisorActions
+)
+
+export const replacementReasonEnum = pgEnum(
+  "replacement_reason",
+  replacementReasons
+)
+
+export const replacementStatusEnum = pgEnum(
+  "replacement_status",
+  replacementStatuses
 )
 
 const personColumn = (name: string) =>
@@ -261,6 +273,56 @@ export const supervisorRequests = pgTable(
 )
 
 export type SupervisorRequest = typeof supervisorRequests.$inferSelect
+
+// One time a project's supervisor is replaced, from when it is opened until
+// somebody accepted. It may have had several chosen people: `new_request_id` is
+// the last of them. How it moves is in server/supervisors/replacements.ts.
+export const supervisorReplacements = pgTable(
+  "supervisor_replacements",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    reason: replacementReasonEnum().notNull(),
+    // What happened, which the team never sees. Empty when the app opened it.
+    details: text(),
+    // The System when the student rule refused the supervisor.
+    openedBy: personColumn("opened_by").notNull(),
+    openedAt: timeColumn("opened_at").notNull(),
+    oldRequestId: uuid("old_request_id")
+      .notNull()
+      .references(() => supervisorRequests.id, { onDelete: "restrict" }),
+    newRequestId: uuid("new_request_id").references(
+      () => supervisorRequests.id,
+      { onDelete: "restrict" }
+    ),
+    status: replacementStatusEnum().notNull().default("choosing"),
+    endedAt: timeColumn("ended_at"),
+  },
+  (table) => [
+    check(
+      "supervisor_replacements_details",
+      sql`CASE WHEN ${table.details} IS NULL
+        THEN ${table.reason} = 'cannot_supervise'
+        ELSE char_length(${table.details}) BETWEEN 1 AND 500 END`
+    ),
+    check(
+      "supervisor_replacements_chosen",
+      sql`${table.status} NOT IN ('invited', 'done') OR ${table.newRequestId} IS NOT NULL`
+    ),
+    check(
+      "supervisor_replacements_ended",
+      sql`(${table.status} IN ('done', 'ended')) = (${table.endedAt} IS NOT NULL)`
+    ),
+    uniqueIndex("supervisor_replacements_open_unique")
+      .on(table.projectId)
+      .where(sql`${table.status} IN ('choosing', 'invited')`),
+    index("supervisor_replacements_project_id_idx").on(table.projectId),
+  ]
+)
+
+export type SupervisorReplacement = typeof supervisorReplacements.$inferSelect
 
 // One line per change to a group, a contact, a list or a request, and one when
 // an account is changed from student to lecturer, which has no group and no

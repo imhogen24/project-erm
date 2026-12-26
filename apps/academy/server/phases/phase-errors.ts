@@ -27,8 +27,13 @@ export const roleIsVacant = (roles: readonly SigningRole[]) =>
 
 export const NO_CONFIRMED_SUPERVISOR = "Your supervisor is not confirmed yet."
 
-export const noConfirmedSupervisor = () =>
-  new EngineError("INVALID_STATE", NO_CONFIRMED_SUPERVISOR)
+export const NEW_SUPERVISOR_BEING_CHOSEN = "A new supervisor is being chosen."
+
+export const notAcceptedYet = (supervisor: string) =>
+  `${supervisor} has not accepted yet.`
+
+export const noSupervisor = (why: string) =>
+  new EngineError("INVALID_STATE", why)
 
 export const workChanged = () =>
   new EngineError(
@@ -56,3 +61,10 @@ export const cannotApprove = (problems: readonly string[]) =>
     "INVALID_STATE",
     `This phase cannot be approved: ${problems.join(" ")}`
   )
+
+// In the words of lib/phase-changes.ts.
+export const changeRefused = (message: string) =>
+  new EngineError("INVALID_STATE", message)
+
+export const heldByOthers = (messages: readonly string[]) =>
+  new EngineError("INVALID_STATE", messages.join(" "))

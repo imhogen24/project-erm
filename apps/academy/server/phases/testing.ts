@@ -4,6 +4,7 @@ import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import {
+  phaseChangeRequests,
   phaseSignatures,
   phaseSubmissions,
   projectPhases,
@@ -13,6 +14,7 @@ import {
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { ProjectForm } from "@/lib/project-fields"
+import type { RequestChangeFields } from "@/lib/phase-fields"
 import type { SigningRole } from "@/lib/phase-signers"
 import { gateOf } from "@/lib/gates"
 import { changeLimit } from "@/server/limits/change-limit"
@@ -20,6 +22,8 @@ import { changeForm } from "@/server/projects/change-form"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
 import { seededScreens } from "@/scripts/db/seed-data"
 
+import { askForChange, withdrawChange } from "./ask-change"
+import { approveChange, rejectChange } from "./decide-change"
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { readPhase } from "./read-phase"
 import { saveScreen } from "./save-screen"
@@ -48,6 +52,16 @@ export const partsWith = (extra: number): JsonObject => ({
       unitCost: extra,
     },
   ],
+})
+
+// The same parts with another quantity of the one whose name starts so.
+export const partsWithQuantity = (
+  name: string,
+  quantity: number
+): JsonObject => ({
+  parts: sheetParts.map((part) =>
+    String(part.name).startsWith(name) ? { ...part, quantity } : part
+  ),
 })
 
 export type Team = People & { id: string }
@@ -182,10 +196,11 @@ export function createReviewWorld() {
       .where(eq(phaseSubmissions.projectId, id))
       .orderBy(asc(phaseSubmissions.submittedAt))
 
-  async function waitingId(team: Pick<Team, "id">) {
+  async function waitingId(team: Pick<Team, "id">, ofPhase: string) {
     return (
-      (await submissions(team)).findLast(({ decision }) => !decision)?.id ??
-      "00000000-0000-4000-8000-000000000009"
+      (await submissions(team)).findLast(
+        ({ decision, workbook }) => !decision && workbook === ofPhase
+      )?.id ?? "00000000-0000-4000-8000-000000000009"
     )
   }
 
@@ -193,14 +208,15 @@ export function createReviewWorld() {
     team: Pick<Team, "id">,
     actor: string,
     reason = "Compare a second motor.",
-    now = NOW
+    now = NOW,
+    workbook = "02A"
   ) =>
     sendBackPhase({
       ctx: ctx(actor),
       input: {
         projectId: team.id,
-        workbook: "02A",
-        submissionId: await waitingId(team),
+        workbook,
+        submissionId: await waitingId(team, workbook),
         reason,
       },
       now,
@@ -216,10 +232,82 @@ export function createReviewWorld() {
       input: {
         projectId: team.id,
         workbook,
-        submissionId: await waitingId(team),
+        submissionId: await waitingId(team, workbook),
       },
       now,
     })
+
+  const requests = ({ id }: Pick<Team, "id">) =>
+    database
+      .select()
+      .from(phaseChangeRequests)
+      .where(eq(phaseChangeRequests.projectId, id))
+      .orderBy(asc(phaseChangeRequests.requestedAt))
+
+  const ask = (
+    { id }: Pick<Team, "id">,
+    actor: string,
+    {
+      workbook = "02A",
+      now = NOW,
+      ...fields
+    }: Partial<RequestChangeFields> & { workbook?: string; now?: Date } = {}
+  ) =>
+    askForChange({
+      ctx: ctx(actor),
+      input: {
+        projectId: id,
+        workbook,
+        reason: "The mill needs 180 kg/hr.",
+        screens: [workbook === "02B" ? "S3" : "S1"],
+        affectedIds: "",
+        ...fields,
+      },
+      now,
+    })
+
+  // The request that waits, or the last one.
+  async function requestId(team: Pick<Team, "id">) {
+    const all = await requests(team)
+
+    return (all.find(({ status }) => status === "requested") ?? all.at(-1))!.id
+  }
+
+  const withdraw = async (team: Pick<Team, "id">, actor: string, now = NOW) =>
+    withdrawChange({
+      ctx: ctx(actor),
+      input: { projectId: team.id, requestId: await requestId(team) },
+      now,
+    })
+
+  const reopen = async (team: Pick<Team, "id">, actor: string, now = NOW) =>
+    approveChange({
+      ctx: ctx(actor),
+      input: { projectId: team.id, requestId: await requestId(team) },
+      now,
+    })
+
+  const reject = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    reason = "The order is placed.",
+    now = NOW
+  ) =>
+    rejectChange({
+      ctx: ctx(actor),
+      input: { projectId: team.id, requestId: await requestId(team), reason },
+      now,
+    })
+
+  // Ticks, signs and submits a reopened first phase, as it is or as it was edited.
+  async function submitAgain(team: Team, now: Date) {
+    for (const { id } of gateOf("02A").releases) {
+      await tick(team, team.kwaku, id)
+    }
+
+    await signAll(team)
+    await submit(team, team.kwaku, now)
+  }
 
   const records = ({ id }: Pick<Team, "id">) =>
     database
@@ -288,6 +376,13 @@ export function createReviewWorld() {
     submissions,
     sendBack,
     approve,
+    requests,
+    requestId,
+    ask,
+    withdraw,
+    reopen,
+    reject,
+    submitAgain,
     records,
     statesOf,
     signatures,

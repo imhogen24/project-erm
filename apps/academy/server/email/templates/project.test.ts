@@ -2,12 +2,18 @@ import { describe, expect, it } from "vitest"
 
 import { calendarProposed } from "./calendar-proposed"
 import { calendarSentBack } from "./calendar-sent-back"
+import { changeApproved } from "./change-approved"
+import { changeRejected } from "./change-rejected"
+import { changeRequested } from "./change-requested"
 import { phaseApproved } from "./phase-approved"
 import { phaseSentBack } from "./phase-sent-back"
 import { phaseSubmitted } from "./phase-submitted"
 import { projectInvitation } from "./project-invitation"
 import { projectReady } from "./project-ready"
+import { replacementDeclined } from "./replacement-declined"
+import { supervisionEnded } from "./supervision-ended"
 import { supervisorDeclined } from "./supervisor-declined"
+import { supervisorReplaced } from "./supervisor-replaced"
 
 const link = "http://localhost:3001/invitations"
 
@@ -57,13 +63,45 @@ describe("what people typed", () => {
       calendarSentBack({ name, title: typed, reason: typed, link }),
       projectReady({ name, title: typed, link }),
       supervisorDeclined({ name, title: typed, link }),
+      supervisionEnded({ name, project: typed, link }),
+      supervisorReplaced({ name, title: typed, link }),
+      replacementDeclined({ name, title: typed, link }),
       phaseSubmitted({ name, title: typed, submittedBy: typed, link }),
       phaseSentBack({ name, title: typed, reason: typed, link }),
       phaseApproved({ name, title: typed, link }),
+      changeRequested({ name, title: typed, reason: typed, link }),
+      changeApproved({ name, title: typed, link }),
+      changeRejected({ name, title: typed, reason: typed, link }),
     ]) {
       expect(html).not.toContain("<b>")
       expect(text).toContain(typed)
     }
+  })
+})
+
+describe("the emails about a supervisor who is replaced", () => {
+  const title = "Dr. Efua Quaye was asked to supervise Peeler"
+
+  it("say what happened and what is next", () => {
+    expect(
+      plain(supervisionEnded({ name, project: "Peeler", link }).text)
+    ).toBe(
+      `Hello Yaw Frimpong, You no longer supervise Peeler. What you approved stays under your name. Open Academy: ${link}`
+    )
+    expect(plain(supervisorReplaced({ name, title, link }).text)).toBe(
+      `Hello Yaw Frimpong, ${title}. They still have to accept. Open the team: ${link}`
+    )
+    expect(
+      plain(
+        replacementDeclined({
+          name,
+          title: "Dr. Efua Quaye declined to supervise Peeler",
+          link,
+        }).text
+      )
+    ).toBe(
+      `Hello Yaw Frimpong, Dr. Efua Quaye declined to supervise Peeler. Choose someone else to supervise the project. Open the teams: ${link}`
+    )
   })
 })
 
@@ -114,5 +152,39 @@ describe("the emails about a phase", () => {
       "P2 is open."
     )
     expect(phaseApproved(data).text).not.toContain("is open")
+  })
+})
+
+describe("the emails about a change to a phase", () => {
+  it("say what happened and why", () => {
+    const reason = "The mill needs 180 kg/hr"
+
+    expect(
+      plain(
+        changeRequested({
+          name,
+          title: "Abena Darkoa asks to change P1 of Peeler",
+          reason,
+          link,
+        }).text
+      )
+    ).toBe(
+      `Hello Yaw Frimpong, Abena Darkoa asks to change P1 of Peeler. What needs to change: The mill needs 180 kg/hr Open the phase: ${link}`
+    )
+    expect(
+      changeRejected({
+        name,
+        title: "The change to P1 of Peeler was rejected",
+        reason: "Too late",
+        link,
+      }).text
+    ).toContain("Reason: Too late")
+    expect(
+      changeApproved({
+        name,
+        title: "P1 of Peeler is open for a change",
+        link,
+      }).text
+    ).toContain("P1 of Peeler is open for a change.")
   })
 })

@@ -1,6 +1,7 @@
 import { weekdaysBetween } from "@imhogen/engine/fields/computed-columns"
 
-// How long a supervisor request may wait for a contact. Change the numbers
+// How long a supervisor request may wait for a contact, and a phase for its
+// supervisor. Change the numbers
 // here and nowhere else.
 
 // The contact is reminded once the request has waited each of these.
@@ -8,6 +9,10 @@ export const REMIND_AFTER_WORKING_DAYS = [2, 4] as const
 
 // Then it goes to IMHOGEN.
 export const MOVE_AFTER_WORKING_DAYS = 5
+
+// A supervisor whose phase has waited this long may be replaced because they do
+// not answer.
+export const SILENT_AFTER_WORKING_DAYS = 5
 
 // The job that reminds and moves works from this hour, Ghana time (UTC).
 const REMINDER_HOUR = 9

@@ -4,9 +4,15 @@ import { and, desc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 
 import type { CheckResult } from "@/db/project-lists"
-import { people, phaseSubmissions, projectPhases } from "@/db/schema"
+import {
+  people,
+  phaseChangeRequests,
+  phaseSubmissions,
+  type PhaseChangeRequest,
+} from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
+import { changeRefusal, heldBy } from "@/lib/phase-changes"
 import { signerTitle, type SigningRole } from "@/lib/phase-signers"
 import {
   shownState,
@@ -24,11 +30,7 @@ import {
 } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import {
-  NO_CONFIRMED_SUPERVISOR,
-  nobodyIs,
-  SCREENS_NOT_READY,
-} from "./phase-errors"
+import { nobodyIs, SCREENS_NOT_READY } from "./phase-errors"
 import {
   rowsOf,
   signaturesOf,
@@ -36,6 +38,8 @@ import {
   type RowSignature,
 } from "./phase-signatures"
 import { workOf, type ReleaseAnswer, type ScreenWork } from "./phase-work"
+import { changeFacts } from "./read-changes"
+import { whyNoSupervisor } from "./why-no-supervisor"
 
 // How a row of the sign-off is decided, as the sheet's list has it.
 export type SignOffDecision = "Pending" | "Approved" | "Revision Required"
@@ -66,10 +70,37 @@ export type Review = {
   comment?: string
 }
 
+// Each request to change the phase, and what came of it.
+export type PhaseChange = {
+  id: string
+  askedAt: Date
+  askedBy: string
+  reason: string
+  screens: { toolId: string; name: string }[]
+  affectedIds?: string
+  // Left out while it waits.
+  decided?: {
+    as: "approved" | "rejected" | "withdrawn"
+    at: Date
+    by: string
+    reason?: string
+  }
+  result?:
+    | { kind: "open" }
+    | { kind: "approved"; version: number; at: Date }
+    | { kind: "project_closed" }
+}
+
 export type PhaseView = {
   opened: OpenedProject
   phase: Phase
   state: ShownPhaseState
+  // The number of the approved work, 1 until it was changed.
+  approvedVersion: number
+  // Why another phase stops this one from being submitted, or from being approved.
+  held: string[]
+  // The newest first. The first one may wait.
+  changes: PhaseChange[]
   targetDate?: string
   screens: ScreenWork[]
   // Said in place of the screens while none is built.
@@ -87,6 +118,8 @@ export type PhaseView = {
   waitingId?: string
   // What this person may do, all none on a closed project.
   may: { fillIn: boolean; decide: boolean }
+  // The same, about a change to the phase once it is approved.
+  mayChange: { ask: boolean; withdraw: boolean; decide: boolean }
 }
 
 async function submissionsOf(
@@ -122,6 +155,84 @@ async function submissionsOf(
 }
 
 type Submission = Awaited<ReturnType<typeof submissionsOf>>[number]
+
+async function changesOf(
+  transaction: Transaction,
+  projectId: string,
+  workbook: Workbook,
+  screens: readonly { toolId: string; name: string }[]
+): Promise<PhaseChange[]> {
+  const asker = alias(people, "asker")
+  const decider = alias(people, "decider")
+
+  const rows = await transaction
+    .select({
+      request: phaseChangeRequests,
+      askedBy: asker.name,
+      decidedBy: decider.name,
+    })
+    .from(phaseChangeRequests)
+    .innerJoin(asker, eq(asker.id, phaseChangeRequests.requestedBy))
+    .leftJoin(decider, eq(decider.id, phaseChangeRequests.decidedBy))
+    .where(
+      and(
+        eq(phaseChangeRequests.projectId, projectId),
+        eq(phaseChangeRequests.workbook, workbook)
+      )
+    )
+    .orderBy(
+      desc(phaseChangeRequests.requestedAt),
+      desc(phaseChangeRequests.id)
+    )
+
+  return rows.map(({ request, askedBy, decidedBy }) => ({
+    id: request.id,
+    askedAt: request.requestedAt,
+    askedBy,
+    reason: request.reason,
+    screens: request.screens.map((toolId) => ({
+      toolId,
+      name: screens.find((screen) => screen.toolId === toolId)?.name ?? "",
+    })),
+    affectedIds: request.affectedIds ?? undefined,
+    decided: decidedOf(request, decidedBy),
+    result: resultOf(request),
+  }))
+}
+
+function decidedOf(
+  { status, decidedAt, rejectionReason }: PhaseChangeRequest,
+  by: string | null
+): PhaseChange["decided"] {
+  if (status === "requested" || !decidedAt || !by) {
+    return undefined
+  }
+
+  return {
+    // An applied one was approved first.
+    as: status === "applied" ? "approved" : status,
+    at: decidedAt,
+    by,
+    reason: rejectionReason ?? undefined,
+  }
+}
+
+function resultOf({
+  status,
+  appliedVersion,
+  appliedAt,
+  endedByClosing,
+}: PhaseChangeRequest): PhaseChange["result"] {
+  if (status === "approved") {
+    return { kind: "open" }
+  }
+
+  if (appliedVersion && appliedAt) {
+    return { kind: "approved", version: appliedVersion, at: appliedAt }
+  }
+
+  return endedByClosing ? { kind: "project_closed" } : undefined
+}
 
 const reviewsOf = (submissions: readonly Submission[]): Review[] =>
   submissions.flatMap(
@@ -180,7 +291,7 @@ function supervisorRow(
   name: string | undefined,
   state: ShownPhaseState,
   last: Submission | undefined,
-  isConfirmed: boolean
+  problem: string | undefined
 ): SignOffRow {
   const decided =
     last && (state === "sent_back" || state === "approved") ? last : undefined
@@ -199,7 +310,7 @@ function supervisorRow(
     isChanged: false,
     date: decided?.decidedAt ?? undefined,
     comment: decided?.comment ?? undefined,
-    problem: isConfirmed ? undefined : NO_CONFIRMED_SUPERVISOR,
+    problem,
   }
 }
 
@@ -213,19 +324,16 @@ async function read(
   const projectId = project.id
   const { workbook } = phase
 
-  const [stored] = await transaction
-    .select()
-    .from(projectPhases)
-    .where(
-      and(
-        eq(projectPhases.projectId, projectId),
-        eq(projectPhases.workbook, workbook)
-      )
-    )
+  const facts = await changeFacts(transaction, project)
+  const stored = facts.phases.find((each) => each.workbook === workbook)
+
+  const inWork = facts.openChanges.find(
+    (change) => change.workbook === workbook && change.status === "approved"
+  )
 
   const submissions = await submissionsOf(transaction, projectId, workbook)
   const [last] = submissions
-  const state = shownState(stored?.state, last?.decision)
+  const state = shownState(stored?.state, last, inWork?.decidedAt)
   const isOpen = stored?.state === "open"
 
   const work = await workOf(
@@ -263,10 +371,34 @@ async function read(
   const isStudent = roles.some(isStudentRole)
   const mayFillIn = isActiveNow && isStudent && isOpen
 
+  const mayDecide =
+    isActiveNow &&
+    !isStudent &&
+    roles.includes("SUP") &&
+    isConfirmed &&
+    supervisor.id === actor
+
+  const held =
+    isActiveNow && (stored?.state === "open" || stored?.state === "in_review")
+      ? heldBy(facts, workbook, isOpen ? "submit" : "approve")
+      : []
+
+  const changes = await changesOf(
+    transaction,
+    projectId,
+    workbook,
+    work.screens
+  )
+
+  const isRequested = changes[0] !== undefined && !changes[0].decided
+
   return {
     opened,
     phase,
     state,
+    approvedVersion: stored?.version ?? 1,
+    held,
+    changes,
     targetDate: dates?.get(phase.number),
     screens: work.screens,
     noScreens: work.screens.length === 0 ? SCREENS_NOT_READY : undefined,
@@ -281,6 +413,8 @@ async function read(
         state,
         last,
         isConfirmed || stored?.state === "approved"
+          ? undefined
+          : await whyNoSupervisor(transaction, projectId)
       ),
     ],
     reviews: reviewsOf(submissions),
@@ -289,6 +423,7 @@ async function read(
     isReadyToSubmit:
       work.isComplete &&
       isConfirmed &&
+      held.length === 0 &&
       rows.every(({ holders, signed }) => holders.length > 0 && signed?.counts),
     waitingId:
       stored?.state === "in_review" && last && !last.decision
@@ -296,13 +431,15 @@ async function read(
         : undefined,
     may: {
       fillIn: mayFillIn,
-      decide:
+      decide: mayDecide && stored?.state === "in_review",
+    },
+    mayChange: {
+      ask:
         isActiveNow &&
-        stored?.state === "in_review" &&
-        !isStudent &&
-        roles.includes("SUP") &&
-        isConfirmed &&
-        supervisor.id === actor,
+        isStudent &&
+        changeRefusal(facts, workbook) === undefined,
+      withdraw: isActiveNow && isStudent && isRequested,
+      decide: mayDecide && isRequested,
     },
   }
 }

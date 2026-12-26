@@ -1,10 +1,33 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import { notify } from "@imhogen/engine/notifications/notifications"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray, isNull } from "drizzle-orm"
 
-import { personProjectRoles, projectInvitations, projects } from "@/db/schema"
+import {
+  notifications,
+  personProjectRoles,
+  projectInvitations,
+  projects,
+} from "@/db/schema"
 import { unproposeCalendar } from "@/server/projects/calendar-rows"
 import { emailsOf, logAccess } from "@/server/projects/project-people"
+
+// Marks what these people have not read about a project as read: its pages are
+// closed to them now.
+async function clearBell(
+  transaction: Transaction,
+  { projectId, personIds }: { projectId: string; personIds: string[] }
+) {
+  await transaction
+    .update(notifications)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notifications.projectId, projectId),
+        inArray(notifications.personId, personIds),
+        isNull(notifications.readAt)
+      )
+    )
+}
 
 // Ends the place of a project's supervisor, once their request is refused or
 // withdrawn: their role is taken away and they are told, an invitation that
@@ -42,6 +65,7 @@ export async function endSupervisorsPlace(
     })
   }
 
+  await clearBell(transaction, { projectId, personIds })
   await notify(transaction, {
     personIds: personIds.filter((personId) => personId !== actor),
     kind: "supervision_ended",

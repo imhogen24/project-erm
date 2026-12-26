@@ -1,5 +1,6 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
+import type { Reader } from "@imhogen/engine/permissions"
 import { and, eq, sql } from "drizzle-orm"
 
 import {
@@ -55,6 +56,20 @@ export async function lockRequest(transaction: Transaction, requestId: string) {
     .for("no key update")
 
   return { request: request!, group }
+}
+
+export async function confirmedRequestOf(database: Reader, projectId: string) {
+  const [request] = await database
+    .select()
+    .from(supervisorRequests)
+    .where(
+      and(
+        eq(supervisorRequests.projectId, projectId),
+        eq(supervisorRequests.status, "confirmed")
+      )
+    )
+
+  return request
 }
 
 // The confirmed account with this email, for the person a log line is about.

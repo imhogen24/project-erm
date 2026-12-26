@@ -3,6 +3,7 @@ import { and, eq, isNull } from "drizzle-orm"
 
 import { notifications, type PhaseSubmission } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { phaseCode } from "@/lib/phase-changes"
 import { phasePath } from "@/lib/project-paths"
 import type { Phase } from "@/lib/project-routes"
 import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
@@ -26,14 +27,14 @@ const about = ({ transaction, actor, project }: InProject) => ({
   projectId: project.id,
 })
 
-// "P1".
-const shortName = ({ number }: Phase) => `P${number}`
+type Waited = { projectId: string; workbook?: Workbook }
 
-// Marks the bell lines about a phase's submission read: it no longer waits.
+// Marks the bell lines about something of a phase read: it no longer waits.
 // Without a workbook, those of every phase, for a project that closes.
-export async function clearSubmitted(
+export async function clearWaiting(
   transaction: Transaction,
-  { projectId, workbook }: { projectId: string; workbook?: Workbook }
+  kind: "phase_submitted" | "phase_change_requested",
+  { projectId, workbook }: Waited
 ): Promise<void> {
   await transaction
     .update(notifications)
@@ -41,12 +42,15 @@ export async function clearSubmitted(
     .where(
       and(
         eq(notifications.projectId, projectId),
-        eq(notifications.kind, "phase_submitted"),
+        eq(notifications.kind, kind),
         workbook && eq(notifications.path, phasePath(projectId, workbook)),
         isNull(notifications.readAt)
       )
     )
 }
+
+export const clearSubmitted = (transaction: Transaction, of: Waited) =>
+  clearWaiting(transaction, "phase_submitted", of)
 
 // The supervisor hears of a submission in the bell and by email. Every function
 // here returns the emails to send once the change is saved.
@@ -56,7 +60,7 @@ export async function tellSubmitted(
 ): Promise<QueuedEmail[]> {
   const { transaction, actor, project } = inside
   const path = phasePath(project.id, phase.workbook)
-  const title = `${shortName(phase)} of ${project.name} waits for your review`
+  const title = `${phaseCode(phase)} of ${project.name} waits for your review`
   const { name: submittedBy } = await personOf(transaction, actor)
 
   await tellPeople(about(inside), {
@@ -80,9 +84,10 @@ export async function tellSubmitted(
 }
 
 // Every student hears in the bell, and the leader by email too.
-async function tellTeam(
+export async function tellTeam(
   inside: InProject,
-  submission: PhaseSubmission,
+  // What it is about, by its id, such as the submission.
+  { id }: { id: string },
   {
     write,
     ...told
@@ -99,11 +104,7 @@ async function tellTeam(
   })
 
   return leader
-    ? [
-        emailAbout(project.id, leader, told.kind, submission.id, () =>
-          write(leader)
-        ),
-      ]
+    ? [emailAbout(project.id, leader, told.kind, id, () => write(leader))]
     : []
 }
 
@@ -113,7 +114,7 @@ export function tellSentBack(
 ): Promise<QueuedEmail[]> {
   const { project } = inside
   const path = phasePath(project.id, phase.workbook)
-  const title = `${shortName(phase)} of ${project.name} was sent back`
+  const title = `${phaseCode(phase)} of ${project.name} was sent back`
 
   return tellTeam(inside, submission, {
     kind: "phase_sent_back",
@@ -127,15 +128,26 @@ export function tellSentBack(
 
 export function tellApproved(
   inside: InProject,
-  { phase, submission, next }: Told & { next?: Phase }
+  {
+    phase,
+    submission,
+    next,
+    isAgain,
+  }: Told & {
+    // The phase that opened with it.
+    next?: Phase
+    // After an approved change.
+    isAgain: boolean
+  }
 ): Promise<QueuedEmail[]> {
   const { project } = inside
   const path = phasePath(project.id, phase.workbook)
-  const opens = next && `${shortName(next)} is open`
+  const approved = isAgain ? "is approved again" : "is approved"
+  const opens = next && `${phaseCode(next)} is open`
 
   return tellTeam(inside, submission, {
-    kind: "phase_approved",
-    title: [`${shortName(phase)} is approved`, opens]
+    kind: isAgain ? "phase_approved_again" : "phase_approved",
+    title: [`${phaseCode(phase)} ${approved}`, opens]
       .filter((part) => part !== undefined)
       .join(". "),
     text: project.name,
@@ -143,7 +155,7 @@ export function tellApproved(
     write: ({ name }) =>
       phaseApproved({
         name,
-        title: `${shortName(phase)} of ${project.name} is approved`,
+        title: `${phaseCode(phase)} of ${project.name} ${approved}`,
         opens,
         link: linkTo(path),
       }),

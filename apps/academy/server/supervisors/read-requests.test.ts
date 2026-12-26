@@ -49,7 +49,15 @@ const LECTURER = "supervisor.cl3@university.example"
 
 // Each has a supervisor from the department's list, confirmed at once. The
 // latest is first.
-const LISTED = ["IGA-2026-006", "IGA-2026-001", "IGA-2026-007"]
+const LISTED = [
+  "IGA-2026-006",
+  "IGA-2026-001",
+  "IGA-2026-007",
+  "IGA-2026-008",
+]
+
+// Confirmed by IMHOGEN's staff, 20 working days ago, so it is the last.
+const COOPERATIVES = "IGA-2026-009"
 
 const FLOUR = "IGA-2026-002"
 
@@ -178,7 +186,7 @@ describe("who sees which requests", () => {
       forImhogen: [],
       forContact: [FLOUR],
       // Confirmed from the department's list.
-      decided: LISTED,
+      decided: [...LISTED, COOPERATIVES],
       count: 1,
     })
     expect((await list(AKUA)).isStaff).toBe(false)
@@ -195,7 +203,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AMA)).toEqual({
       forImhogen: [LAYOUT, DRYER, SLICER],
       forContact: [FLOUR],
-      decided: LISTED,
+      decided: [...LISTED, COOPERATIVES],
       count: 3,
     })
   })
@@ -269,7 +277,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AKUA)).toMatchObject({ forContact: [], count: 0 })
 
     await confirm(FLOUR, AMA)
-    expect((await boxes(AKUA)).decided).toEqual(LISTED)
+    expect((await boxes(AKUA)).decided).toEqual([...LISTED, COOPERATIVES])
   })
 })
 
@@ -424,7 +432,7 @@ describe("the decided requests", () => {
     expect(await boxes(AKUA)).toEqual({
       forImhogen: [],
       forContact: [],
-      decided: [FLOUR, ...LISTED],
+      decided: [FLOUR, ...LISTED, COOPERATIVES],
       count: 0,
     })
     expect((await list(AMA)).decided).toMatchObject([
@@ -442,6 +450,7 @@ describe("the decided requests", () => {
         project: { code },
         decidedBy: undefined,
       })),
+      { project: { code: COOPERATIVES }, decidedBy: "Ama Owusu" },
     ])
   })
 

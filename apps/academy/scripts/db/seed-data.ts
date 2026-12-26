@@ -91,6 +91,26 @@ const selorm: SeedPerson = {
   details: atKnust("student", "+233 26 123 4567"),
 }
 
+// A student who runs a project alone, and the lecturer who supervises it. She is
+// not on the list of Mechanical.
+const kojo: SeedPerson = {
+  name: "Kojo Antwi",
+  email: "test.engineer@university.example",
+  details: atKnust("student", "+233 57 123 4567"),
+}
+
+const akosua: SeedPerson = {
+  name: "Dr. Akosua Tetteh",
+  email: "visiting.lecturer@university.example",
+  details: atKnust("lecturer", "+233 56 123 4567"),
+}
+
+const nanaYaa: SeedPerson = {
+  name: "Nana Yaa Serwaa",
+  email: "test.lead@university.example",
+  details: atKnust("student", "+233 59 123 4567"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -101,6 +121,9 @@ export const seededPeople: SeedPerson[] = [
   kofi,
   abena,
   selorm,
+  kojo,
+  akosua,
+  nanaYaa,
 ]
 
 // Everyone's, on a local database only.
@@ -135,6 +158,18 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Flash Dryer Research 2026",
     plan: "academy_free",
     owner: kofi,
+    members: [],
+  },
+  {
+    name: "Grater Team 2026",
+    plan: "academy_free",
+    owner: nanaYaa,
+    members: [],
+  },
+  {
+    name: "Slicer Team 2026",
+    plan: "academy_free",
+    owner: kojo,
     members: [],
   },
 ]
@@ -207,6 +242,9 @@ type SeedProject = {
   teamKind: TeamKind
   group?: keyof typeof seededGroups
   supervisor: { name: string; email: string; phone?: string; title: string }
+  // Who confirmed the supervisor on the day they were asked for. Left out for one
+  // the list confirms, and for one who waits.
+  confirmedBy?: SeedPerson
   // Set for a supervisor who accepted. The others have a pending invitation.
   supervisorAccepted?: SeedPerson
   invited?: {
@@ -411,6 +449,65 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 3,
     askedDaysAgo: 4,
   },
+  {
+    requestId: "IGA-2026-008",
+    name: "Cassava Grater with Dust Cover",
+    serviceTrack: "AC-PD",
+    workspace: "Grater Team 2026",
+    team: [{ person: nanaYaa, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Dry peel dust and splashes from open graters settle on the mash and in the operator's lungs. Design a grater whose cover keeps both inside and lifts off for cleaning.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 12,
+    askedDaysAgo: 12,
+  },
+  {
+    requestId: "IGA-2026-009",
+    name: "Cassava Slicer for Cooperatives",
+    serviceTrack: "AC-PD",
+    workspace: "Slicer Team 2026",
+    team: [{ person: kojo, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Cooperatives around Ejura slice cassava for drying with kitchen knives, so the chips are uneven, dry badly and often mould. Design a slicer two members can run that cuts even chips safely.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: akosua.name,
+      email: akosua.email,
+      phone: "+233 56 123 4567",
+      title: "Visiting Lecturer, Machine Design",
+    },
+    confirmedBy: ama,
+    supervisorAccepted: akosua,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 18,
+    askedDaysAgo: 20,
+  },
 ]
 
 // The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
@@ -466,7 +563,7 @@ const problemAnswers = {
   evidence: [{ description: "Field visit photo" }],
 }
 
-// What two teams have filled in on the sample screens, and what was said about
+// What four teams have filled in on the sample screens, and what was said about
 // one of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -492,6 +589,20 @@ export const seededScreens: SeedScreens[] = [
       { by: kofi, toolId: "S2", values: { parts } },
     ],
   },
+  {
+    requestId: "IGA-2026-008",
+    records: [
+      { by: nanaYaa, toolId: "S1", values: problemAnswers },
+      { by: nanaYaa, toolId: "S2", values: { parts } },
+    ],
+  },
+  {
+    requestId: "IGA-2026-009",
+    records: [
+      { by: kojo, toolId: "S1", values: problemAnswers },
+      { by: kojo, toolId: "S2", values: { parts } },
+    ],
+  },
 ]
 
 type SeedReview = {
@@ -507,32 +618,33 @@ type SeedReview = {
   }
 }
 
-const sampleLimits: SeedReview["limits"] = [
+const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
   {
-    by: mensahBonsu,
+    by,
     limit: "budget_cap",
     value: "4200",
     reason: "The department pays for parts up to this amount.",
   },
   {
-    by: mensahBonsu,
+    by,
     limit: "max_dry_mass",
     value: "65",
     reason: "Two people must be able to lift it.",
   },
 ]
 
-// How far the first phase of two projects is: one ready to be signed, and one
-// that waits for its supervisor.
+// How far the first phase of four projects is: one ready to be signed, two that
+// wait for their supervisor, one of them for too long, and one that goes on in
+// seededChange.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
-    limits: sampleLimits,
+    limits: limitsSetBy(mensahBonsu),
     releasedBy: esi,
   },
   {
     requestId: "IGA-2026-007",
-    limits: sampleLimits,
+    limits: limitsSetBy(mensahBonsu),
     releasedBy: abena,
     submitted: {
       signatures: [
@@ -544,4 +656,88 @@ export const seededReviews: SeedReview[] = [
       daysAgo: 2,
     },
   },
+  {
+    requestId: "IGA-2026-008",
+    limits: limitsSetBy(mensahBonsu),
+    releasedBy: nanaYaa,
+    submitted: {
+      signatures: [
+        { by: nanaYaa, role: "PL" },
+        { by: nanaYaa, role: "DE" },
+        { by: nanaYaa, role: "AN" },
+      ],
+      by: nanaYaa,
+      daysAgo: 11,
+    },
+  },
+  {
+    requestId: "IGA-2026-009",
+    limits: limitsSetBy(akosua),
+    releasedBy: kojo,
+    submitted: {
+      signatures: [
+        { by: kojo, role: "PL" },
+        { by: kojo, role: "DE" },
+        { by: kojo, role: "AN" },
+      ],
+      by: kojo,
+      daysAgo: 6,
+    },
+  },
 ]
+
+type SeedChange = {
+  requestId: string
+  // Asks, edits, signs and submits.
+  student: SeedPerson
+  roles: SigningRole[]
+  // Approves.
+  supervisor: SeedPerson
+  // The approved change to the first phase, and what it left on one screen.
+  changed: {
+    reason: string
+    screens: string[]
+    affectedIds: string
+    edit: { toolId: string; values: JsonObject }
+  }
+  // The second phase, approved after it.
+  next: { toolId: string; values: JsonObject }
+  // The request that waits, on the first phase again.
+  waiting: { reason: string; screens: string[]; daysAgo: number }
+}
+
+// A project whose first phase was changed after it was approved, and may change
+// again.
+export const seededChange: SeedChange = {
+  requestId: "IGA-2026-008",
+  student: nanaYaa,
+  roles: ["PL", "DE", "AN"],
+  supervisor: mensahBonsu,
+  changed: {
+    reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
+    screens: ["S1"],
+    affectedIds: "DS-014",
+    edit: {
+      toolId: "S1",
+      values: {
+        ...problemAnswers,
+        primaryObjective: problemAnswers.primaryObjective.replace(
+          ">=150 kg/hr",
+          ">=180 kg/hr"
+        ),
+      },
+    },
+  },
+  next: {
+    toolId: "S3",
+    values: {
+      concept:
+        "A perforated stainless drum under a hinged cover with a rubber seal. Dust stays in the hood, and the cover lifts off with two latches for washing.",
+    },
+  },
+  waiting: {
+    reason: "The bearing supplier only sells sets of three.",
+    screens: ["S2"],
+    daysAgo: 1,
+  },
+}

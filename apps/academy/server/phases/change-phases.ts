@@ -1,11 +1,11 @@
 import { writeAudit, type Transaction } from "@imhogen/engine/audit"
-import { and, eq } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 
 import { phaseReleases, phaseSignatures, projectPhases } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 
-import { signatureField, signatureValue } from "./signature-audit"
+import { releaseField, signatureField, signatureValue } from "./signature-audit"
 
 type InProject = { transaction: Transaction; actor: string; projectId: string }
 
@@ -18,12 +18,15 @@ export async function movePhase(
     to,
     now,
     reason,
+    version,
   }: {
     workbook: Workbook
     from: PhaseState
     to: PhaseState
     now: Date
     reason?: string
+    // The number it is approved as, once it was changed.
+    version?: number
   }
 ): Promise<void> {
   await transaction
@@ -31,6 +34,7 @@ export async function movePhase(
     .set({
       state: to,
       ...(to === "approved" ? { approvedAt: now } : undefined),
+      version,
     })
     .where(
       and(
@@ -64,6 +68,40 @@ export async function openPhase(
       field: `phase.${workbook}`,
       oldValue: null,
       newValue: state,
+    }))
+  )
+}
+
+// Puts every row of a phase's release list back on No: the documents must be
+// checked again once the work behind them may change.
+export async function clearReleases(
+  { transaction, actor, projectId }: InProject,
+  { workbook, now }: { workbook: Workbook; now: Date }
+): Promise<void> {
+  const cleared = await transaction
+    .update(phaseReleases)
+    .set({
+      isChecked: false,
+      changedBy: actor,
+      changedAt: now,
+      revision: sql`${phaseReleases.revision} + 1`,
+    })
+    .where(
+      and(
+        eq(phaseReleases.projectId, projectId),
+        eq(phaseReleases.workbook, workbook),
+        eq(phaseReleases.isChecked, true)
+      )
+    )
+    .returning({ item: phaseReleases.item })
+
+  await writeAudit(
+    transaction,
+    { recordId: null, projectId, actor, action: "updated" },
+    cleared.map(({ item }) => ({
+      field: releaseField(workbook, item),
+      oldValue: true,
+      newValue: false,
     }))
   )
 }

@@ -12,13 +12,14 @@ import { movePhase } from "./change-phases"
 import { holdOpenPhase } from "./hold-phase"
 import {
   cannotSubmit,
-  noConfirmedSupervisor,
+  noSupervisor,
   roleIsVacant,
   screensNotReady,
 } from "./phase-errors"
 import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
 import { workOf } from "./phase-work"
 import { tellSubmitted } from "./tell-review"
+import { whyNoSupervisor } from "./why-no-supervisor"
 
 // Submits a whole phase to the supervisor, on any student's word. Everything it
 // needs is worked out again here, whatever the page said. Its records are all
@@ -79,7 +80,7 @@ export async function submitPhase({
     }
 
     if (!supervisor || !isConfirmed) {
-      throw noConfirmedSupervisor()
+      throw noSupervisor(await whyNoSupervisor(transaction, projectId))
     }
 
     const [submission] = await transaction

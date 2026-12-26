@@ -165,23 +165,24 @@ async function joinTeam({
   })
 }
 
-async function assertMaySupervise({ transaction, actor, project }: Answering) {
+// Whether the student rule lets the actor supervise.
+async function passesStudentRule({
+  transaction,
+  actor,
+  project,
+}: Answering): Promise<boolean> {
   const request = await requestOn(transaction, project.id)
 
   if (!request || request.status === "refused") {
     throw invitationClosed()
   }
 
-  if (
-    await isStudent(transaction, {
-      email: request.supervisorEmail,
-      phone: request.supervisorPhone,
-      personId: actor,
-      invitedStudents: await invitedStudentsOf(transaction, project.id),
-    })
-  ) {
-    throw isAStudent()
-  }
+  return !(await isStudent(transaction, {
+    email: request.supervisorEmail,
+    phone: request.supervisorPhone,
+    personId: actor,
+    invitedStudents: await invitedStudentsOf(transaction, project.id),
+  }))
 }
 
 type Input = {
@@ -198,7 +199,7 @@ export async function acceptInvitation({
   input: { invitationId },
   now = new Date(),
 }: Input): Promise<{ projectId: string; hasReview: boolean }> {
-  const { projectId, kind } = await ctx.database.transaction(
+  const { projectId, kind, isRefused } = await ctx.database.transaction(
     async (transaction) => {
       const answering = await lockMine(transaction, {
         actor: ctx.actor,
@@ -214,8 +215,12 @@ export async function acceptInvitation({
         await joinTeam(answering)
       }
 
-      if (invitation.kind === "supervisor") {
-        await assertMaySupervise(answering)
+      // Nothing is written yet. Refused below, once their request is.
+      if (
+        invitation.kind === "supervisor" &&
+        !(await passesStudentRule(answering))
+      ) {
+        return { projectId: project.id, kind: invitation.kind, isRefused: true }
       }
 
       const roles = rolesOfInvitation(invitation)
@@ -258,14 +263,19 @@ export async function acceptInvitation({
         )
       }
 
-      return { projectId: project.id, kind: invitation.kind }
+      return { projectId: project.id, kind: invitation.kind, isRefused: false }
     }
   )
 
   // Once it is saved: whoever joined may be the supervisor's match, or the
-  // supervisor may have become a student meanwhile.
+  // supervisor may have become a student meanwhile. For a supervisor who is a
+  // student already it ends their request and tells whoever chooses the next one.
   if (kind === "student" || kind === "supervisor") {
     await recheckSupervisor({ ctx, input: { projectId }, now })
+  }
+
+  if (isRefused) {
+    throw isAStudent()
   }
 
   return {

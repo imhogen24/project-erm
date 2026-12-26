@@ -24,11 +24,7 @@ import {
 } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import {
-  NO_CONFIRMED_SUPERVISOR,
-  nobodyIs,
-  SCREENS_NOT_READY,
-} from "./phase-errors"
+import { nobodyIs, SCREENS_NOT_READY } from "./phase-errors"
 import {
   rowsOf,
   signaturesOf,
@@ -36,6 +32,7 @@ import {
   type RowSignature,
 } from "./phase-signatures"
 import { workOf, type ReleaseAnswer, type ScreenWork } from "./phase-work"
+import { whyNoSupervisor } from "./why-no-supervisor"
 
 // How a row of the sign-off is decided, as the sheet's list has it.
 export type SignOffDecision = "Pending" | "Approved" | "Revision Required"
@@ -180,7 +177,7 @@ function supervisorRow(
   name: string | undefined,
   state: ShownPhaseState,
   last: Submission | undefined,
-  isConfirmed: boolean
+  problem: string | undefined
 ): SignOffRow {
   const decided =
     last && (state === "sent_back" || state === "approved") ? last : undefined
@@ -199,7 +196,7 @@ function supervisorRow(
     isChanged: false,
     date: decided?.decidedAt ?? undefined,
     comment: decided?.comment ?? undefined,
-    problem: isConfirmed ? undefined : NO_CONFIRMED_SUPERVISOR,
+    problem,
   }
 }
 
@@ -281,6 +278,8 @@ async function read(
         state,
         last,
         isConfirmed || stored?.state === "approved"
+          ? undefined
+          : await whyNoSupervisor(transaction, projectId)
       ),
     ],
     reviews: reviewsOf(submissions),

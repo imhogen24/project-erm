@@ -71,8 +71,8 @@ export function AskFirst({
     }))
 
     if (result.status === "saved" && result.path) {
+      // Never with a refresh: it stops the navigation (lib/run-change.ts).
       router.replace(result.path)
-      router.refresh()
 
       return
     }

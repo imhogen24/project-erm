@@ -250,6 +250,32 @@ describe("the team's page", () => {
   })
 })
 
+describe("the supervisor's row of the sign-off", () => {
+  const problem = async (workbook?: string) =>
+    (await world.view(team, team.kwaku, workbook)).signOffs.at(-1)!.problem
+
+  it("says who has not accepted, and that somebody is being chosen", async () => {
+    await world.submitted(team)
+    expect(await problem()).toBeUndefined()
+
+    await world.replace(team, team.akua)
+    expect(await problem()).toBe(`${EFUA.name} has not accepted yet.`)
+
+    await world.decline(team, team.efua)
+    expect(await problem()).toBe("A new supervisor is being chosen.")
+  })
+
+  it("says the same when the team submits meanwhile", async () => {
+    await world.complete(team)
+    await world.signAll(team)
+    await world.replace(team, team.akua)
+
+    expect(await refused(world.submit(team, team.kwaku))).toBe(
+      `${EFUA.name} has not accepted yet.`
+    )
+  })
+})
+
 describe("declining", () => {
   it("leaves the project with nobody, to be chosen again by the contact", async () => {
     await world.submitted(team)
@@ -383,6 +409,35 @@ describe("a supervisor the student rule refuses", () => {
       false
     )
     expect(await refused(invite())).toBe(FIXED)
+  })
+
+  it("as they press Accept, takes the replacement back and tells who may choose", async () => {
+    await world.replace(team, team.akua)
+    await becomesStudent(team.efua)
+    await world.quiet()
+
+    expect(await refused(world.accept(team.id, team.efua))).toBe(STUDENT)
+    expect(await world.rolesOf(team.id, team.efua)).toEqual([])
+    expect(await world.replacementsOf(team)).toMatchObject([
+      { status: "choosing", endedAt: null },
+    ])
+    expect(await statusOnTeams()).toEqual([
+      { kind: "refused", name: EFUA.name },
+    ])
+
+    const title = `${EFUA.name} was not confirmed for Peeler`
+
+    expect(world.sent()).toEqual([
+      ["student.lead@university.example", title],
+      ["ops@imhogen.example", title],
+      [AKUA, title],
+    ])
+
+    for (const chooser of [team.ama, team.akua]) {
+      expect(await world.bellOf(chooser)).toMatchObject([
+        { title, path: "/supervisors/teams" },
+      ])
+    }
   })
 
   it("before the first phase opened, is the leader's to replace as before", async () => {

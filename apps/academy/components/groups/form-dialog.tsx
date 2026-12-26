@@ -72,8 +72,8 @@ export function FormDialog({
 
     // Stays open, and its button off, while the next page opens.
     if (result.status === "saved" && result.path) {
+      // Never with a refresh: it stops the navigation (lib/run-change.ts).
       router.replace(result.path)
-      router.refresh()
 
       return
     }

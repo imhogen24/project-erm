@@ -31,7 +31,8 @@ export async function runChange(
   }
 
   // Reading the page again would show "Page not found" to someone who just left
-  // the project it is about. The page they go on to is read afresh.
+  // the project it is about. The page they go on to is read afresh by going there:
+  // a router.refresh() at the same moment stops the navigation in a built app.
   if (done) {
     return { status: "saved", path: done.path }
   }

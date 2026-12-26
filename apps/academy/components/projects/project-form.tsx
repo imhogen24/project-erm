@@ -274,8 +274,8 @@ export function ProjectForm({
 
     if (result.status === "saved" && result.path) {
       setOpening(true)
+      // Never with a refresh: it stops the navigation (lib/run-change.ts).
       router.replace(result.path)
-      router.refresh()
 
       return
     }

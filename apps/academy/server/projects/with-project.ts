@@ -11,6 +11,13 @@ import {
   type Role,
 } from "@/db/schema"
 
+import { standingOf, type Decider } from "@/server/supervisors/decider"
+import type { Group } from "@/server/supervisors/groups-of"
+import {
+  confirmedRequestOf,
+  lockGroup,
+} from "@/server/supervisors/request-rows"
+
 import { notTheLeader, projectClosed, projectNotFound } from "./project-errors"
 
 export type Project = typeof projects.$inferSelect
@@ -88,10 +95,14 @@ export async function lockProject(
     .for("no key update")
 }
 
-export type InProject = OpenedProject & {
+// A change of a project under way, whoever makes it.
+export type InChange = {
   transaction: Transaction
   actor: string
+  project: Project
 }
+
+export type InProject = OpenedProject & InChange
 
 // The same gate for every change of a project. It runs `change` with the
 // project locked, and refuses it once the project is closed. `leaderOnly`
@@ -118,5 +129,69 @@ export async function changeProject<Result>(
     }
 
     return change({ ...opened, transaction, actor })
+  })
+}
+
+export type InDecision = InChange & {
+  details: ProjectDetails
+  // The team's department or association, held too.
+  group?: Group
+  as: Decider
+}
+
+// The gate for whoever decides who supervises a team: a contact of its department
+// or association, or IMHOGEN's staff, who hold no role on the project. It runs
+// `change` with the project and its group locked. Someone on the team, the
+// supervisor and anyone else are refused as if the project did not exist, and so
+// is everyone until its first phase has opened: until then the leader changes the
+// supervisor (invite.ts).
+export async function changeAsDecider<Result>(
+  {
+    ctx: { database, actor },
+    projectId,
+  }: { ctx: ActionContext; projectId: string },
+  change: (inside: InDecision) => Promise<Result>
+): Promise<Result> {
+  return database.transaction(async (transaction) => {
+    await lockProject(transaction, projectId)
+
+    const [found] = await transaction
+      .select({ project: projects, details: projectDetails })
+      .from(projects)
+      .innerJoin(projectDetails, eq(projectDetails.projectId, projects.id))
+      .where(eq(projects.id, projectId))
+
+    if (!found?.details.firstReadyAt) {
+      throw projectNotFound()
+    }
+
+    const { project, details } = found
+
+    // Before the check, so a contact removed at this moment decides nothing.
+    const group = details.groupId
+      ? await lockGroup(transaction, details.groupId)
+      : undefined
+
+    const present = await confirmedRequestOf(transaction, projectId)
+
+    const { as, isOnTeam, isSupervisor } = await standingOf(
+      transaction,
+      actor,
+      {
+        projectId,
+        groupId: details.groupId,
+        supervisorEmail: present?.supervisorEmail,
+      }
+    )
+
+    if (!as || isOnTeam || isSupervisor) {
+      throw projectNotFound()
+    }
+
+    if (!isActive(project)) {
+      throw projectClosed()
+    }
+
+    return change({ transaction, actor, project, details, group, as })
   })
 }

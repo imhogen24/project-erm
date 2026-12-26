@@ -388,6 +388,40 @@ function SupervisorBox({
   )
 }
 
+// Who supervised before, and when. Never why they stopped.
+function EarlierSupervisorsBox({
+  supervisors,
+}: {
+  supervisors: Team["earlierSupervisors"]
+}) {
+  return (
+    <TableBox title="Earlier supervisors">
+      <DataTable
+        label="Earlier supervisors"
+        columns={["SN", "Name", "From", "To"]}
+        widths={widthsOf(["serial", "text", "standard", "standard"])}
+      >
+        {supervisors.map(({ id, name, from, to }, index) => (
+          <DataRow key={id}>
+            <DataCell label="SN">
+              <span className="tabular-nums">{index + 1}</span>
+            </DataCell>
+            <DataCell label="Name">
+              <span className="[overflow-wrap:anywhere]">{name}</span>
+            </DataCell>
+            <DataCell label="From">
+              <span className="whitespace-nowrap">{shownDay(dayOf(from))}</span>
+            </DataCell>
+            <DataCell label="To">
+              <span className="whitespace-nowrap">{shownDay(dayOf(to))}</span>
+            </DataCell>
+          </DataRow>
+        ))}
+      </DataTable>
+    </TableBox>
+  )
+}
+
 function ObserversBox({
   projectId,
   observers,
@@ -476,9 +510,8 @@ export default async function Page({
   const opened = await enterProject(projectId)
   const { project, details } = opened
 
-  const { students, observers, supervisor, may } = await orNotFound(
-    readTeam({ ctx: await myContext(), input: { projectId } })
-  )
+  const { students, observers, supervisor, earlierSupervisors, may } =
+    await orNotFound(readTeam({ ctx: await myContext(), input: { projectId } }))
 
   return (
     <AppFrame project={opened} current={teamPath(projectId)}>
@@ -511,6 +544,9 @@ export default async function Page({
             mayInvite={may.changeTeam}
             mayChange={may.changeSupervisor}
           />
+          {earlierSupervisors.length > 0 && (
+            <EarlierSupervisorsBox supervisors={earlierSupervisors} />
+          )}
           <ObserversBox
             projectId={projectId}
             observers={observers}

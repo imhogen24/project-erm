@@ -3,7 +3,7 @@ import { gateOf } from "@/lib/gates"
 import { signerTitle, type SigningRole } from "@/lib/phase-signers"
 import type { ShownPhaseState } from "@/lib/phase-state"
 
-import { NO_CONFIRMED_SUPERVISOR, nobodyIs } from "./phase-errors"
+import { nobodyIs } from "./phase-errors"
 import type { RowSignature } from "./phase-signatures"
 
 // How a row of the sign-off is decided, as the sheet's list has it.
@@ -63,7 +63,8 @@ export function supervisorRow(
   state: ShownPhaseState,
   // The review the state is from: the one that sent it back or approved it.
   decider: Decided | undefined,
-  isConfirmed: boolean
+  // Why nobody can decide it now.
+  problem: string | undefined
 ): SignOffRow {
   const decided =
     state === "sent_back" || state === "approved" ? decider : undefined
@@ -82,6 +83,6 @@ export function supervisorRow(
     isChanged: false,
     date: decided?.decidedAt ?? undefined,
     comment: decided?.comment ?? undefined,
-    problem: isConfirmed ? undefined : NO_CONFIRMED_SUPERVISOR,
+    problem,
   }
 }

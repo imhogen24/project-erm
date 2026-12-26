@@ -14,7 +14,7 @@ import type {
   ProjectForm,
   SendBackFields,
 } from "@/lib/project-fields"
-import { projectPath } from "@/lib/project-paths"
+import { projectPath, REVIEWS_PATH } from "@/lib/project-paths"
 import { runChange, type SaveResult } from "@/lib/run-change"
 import {
   acceptInvitation,
@@ -175,12 +175,13 @@ export async function acceptInvitationAction(
   invitationId: string
 ): Promise<SaveResult> {
   return runChange(async (ctx) => {
-    const { projectId } = await acceptInvitation({
+    const { projectId, hasReview } = await acceptInvitation({
       ctx,
       input: { invitationId },
     })
 
-    return { path: projectPath(projectId) }
+    // A new supervisor starts with the phase that waits for them.
+    return { path: hasReview ? REVIEWS_PATH : projectPath(projectId) }
   })
 }
 

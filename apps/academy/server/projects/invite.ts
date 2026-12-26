@@ -16,6 +16,7 @@ import { sendQueued } from "@/server/email/queued-email"
 import { askForSupervisorIn } from "@/server/supervisors/ask-for-supervisor"
 import { invitedStudentsOf } from "@/server/supervisors/invited-students"
 import { isStudent } from "@/server/supervisors/is-student"
+import { openReplacementOf } from "@/server/supervisors/replacements"
 import { isAStudent } from "@/server/supervisors/supervisor-errors"
 import { withdrawRequestIn } from "@/server/supervisors/withdraw-request"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -123,16 +124,19 @@ export async function inviteObserver({
 
 // Whether the leader may still change the supervisor. Once the project was
 // ready the first phase is open, and replacing them belongs to the contact or
-// IMHOGEN. With nobody asked, such as after a refusal, the leader can always
-// invite someone.
+// IMHOGEN, who also choose the next one while a replacement is open
+// (server/supervisors/replace-supervisor.ts). With nobody asked and no
+// replacement, the leader can invite someone.
 export function maySetSupervisor(
   firstReadyAt: Date | null,
-  request: { status: string } | undefined
+  request: { status: string } | undefined,
+  isReplacing: boolean
 ): boolean {
   return (
-    firstReadyAt === null ||
-    request === undefined ||
-    request.status === "refused"
+    !isReplacing &&
+    (firstReadyAt === null ||
+      request === undefined ||
+      request.status === "refused")
   )
 }
 
@@ -143,7 +147,10 @@ async function assertMaySetSupervisor({
 }: InProject) {
   const request = await requestOn(transaction, project.id)
 
-  if (!maySetSupervisor(details.firstReadyAt, request)) {
+  const isReplacing =
+    (await openReplacementOf(transaction, project.id)) !== undefined
+
+  if (!maySetSupervisor(details.firstReadyAt, request, isReplacing)) {
     throw supervisorIsFixed()
   }
 

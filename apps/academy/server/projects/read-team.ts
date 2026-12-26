@@ -14,6 +14,11 @@ import type { ImhogenReason } from "@/db/supervisor-lists"
 import { inboxOf } from "@/lib/email-address"
 import type { InvitationKind, InvitationStatus } from "@/lib/invitation-fields"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import {
+  earlierSupervisorsOf,
+  type EarlierSupervisor,
+} from "@/server/supervisors/earlier-supervisors"
+import { openReplacementOf } from "@/server/supervisors/replacements"
 
 import { maySetSupervisor } from "./invite"
 import { requestOn } from "./project-setup"
@@ -52,6 +57,7 @@ export type Team = {
   students: TeamRow[]
   observers: TeamRow[]
   supervisor?: TeamSupervisor
+  earlierSupervisors: EarlierSupervisor[]
   // What this person may do here, all none on a closed project.
   may: {
     changeTeam: boolean
@@ -196,8 +202,10 @@ export async function readTeam({
 
   const request = await requestOn(database, projectId)
   const isSupervisor = roles.includes("SUP")
+  const replacement = await openReplacementOf(database, projectId)
 
   return {
+    earlierSupervisors: await earlierSupervisorsOf(database, projectId),
     students,
     observers: rows.filter(
       ({ kind }) => kind === "observer" || kind === "mentor"
@@ -216,7 +224,11 @@ export async function readTeam({
       changeSupervisor:
         isLeader &&
         isActiveNow &&
-        maySetSupervisor(details.firstReadyAt, request),
+        maySetSupervisor(
+          details.firstReadyAt,
+          request,
+          replacement !== undefined
+        ),
       nameLeader:
         isActiveNow &&
         isSupervisor &&

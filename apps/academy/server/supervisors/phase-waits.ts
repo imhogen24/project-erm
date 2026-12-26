@@ -1,0 +1,111 @@
+import type { Reader } from "@imhogen/engine/permissions"
+import { and, eq, inArray, isNull, max } from "drizzle-orm"
+
+import {
+  personProjectRoles,
+  phaseSubmissions,
+  projectInvitations,
+  projects,
+} from "@/db/schema"
+import { phaseOfRoute } from "@/lib/project-routes"
+import { workingDaysWaited } from "@/lib/working-days"
+
+// The projects whose supervisor accepted, each with when they did. None for one
+// from before invitations were kept.
+export async function acceptedSupervisors(
+  database: Reader,
+  projectIds: readonly string[]
+): Promise<Map<string, Date | null>> {
+  if (projectIds.length === 0) {
+    return new Map()
+  }
+
+  const rows = await database
+    .select({
+      projectId: personProjectRoles.projectId,
+      acceptedAt: max(projectInvitations.answeredAt),
+    })
+    .from(personProjectRoles)
+    .leftJoin(
+      projectInvitations,
+      and(
+        eq(projectInvitations.projectId, personProjectRoles.projectId),
+        eq(projectInvitations.answeredBy, personProjectRoles.personId),
+        eq(projectInvitations.kind, "supervisor"),
+        eq(projectInvitations.status, "accepted")
+      )
+    )
+    .where(
+      and(
+        inArray(personProjectRoles.projectId, [...projectIds]),
+        eq(personProjectRoles.role, "SUP")
+      )
+    )
+    .groupBy(personProjectRoles.projectId)
+
+  return new Map(
+    rows.map(({ projectId, acceptedAt }) => [projectId, acceptedAt])
+  )
+}
+
+export type PhaseWait = {
+  // 1 for P1.
+  phase: number
+  // From when it counts, and how many working days that is.
+  since: Date
+  days: number
+}
+
+const later = (one: Date, other: Date | null | undefined) =>
+  other && other > one ? other : one
+
+// How long the phases in review of each project have waited for the supervisor of
+// now, the longest first: from the day a phase was submitted, or the day they
+// accepted when that is later, so a new supervisor starts at zero. While nobody
+// has accepted it counts from the submission.
+export async function phaseWaits(
+  database: Reader,
+  projectIds: readonly string[],
+  now: Date
+): Promise<Map<string, PhaseWait[]>> {
+  if (projectIds.length === 0) {
+    return new Map()
+  }
+
+  const accepted = await acceptedSupervisors(database, projectIds)
+
+  const submitted = await database
+    .select({
+      projectId: phaseSubmissions.projectId,
+      workbook: phaseSubmissions.workbook,
+      submittedAt: phaseSubmissions.submittedAt,
+      track: projects.serviceTrack,
+    })
+    .from(phaseSubmissions)
+    .innerJoin(projects, eq(projects.id, phaseSubmissions.projectId))
+    .where(
+      and(
+        inArray(phaseSubmissions.projectId, [...projectIds]),
+        isNull(phaseSubmissions.decision)
+      )
+    )
+
+  const waits = submitted
+    .map(({ projectId, workbook, submittedAt, track }) => {
+      const since = later(submittedAt, accepted.get(projectId))
+
+      return {
+        projectId,
+        // The route is fixed from the first submission on.
+        phase: phaseOfRoute(track, workbook)!.number,
+        since,
+        days: workingDaysWaited(since, now),
+      }
+    })
+    .toSorted(
+      (one, other) =>
+        one.since.getTime() - other.since.getTime() || one.phase - other.phase
+    )
+
+  return Map.groupBy(waits, ({ projectId }) => projectId)
+}

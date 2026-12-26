@@ -3,9 +3,35 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import { EngineError, isEngineError } from "@imhogen/engine/errors"
 
+import type { ReplacementForm, SeenSupervisor } from "@/lib/replacement-fields"
 import { runChange, type SaveResult } from "@/lib/run-change"
 import type { ConfirmFields, RefuseFields } from "@/lib/supervisor-fields"
 import { decideRequest } from "@/server/supervisors/decide-request"
+import { replaceSupervisor } from "@/server/supervisors/replace-supervisor"
+
+// changeAsDecider refuses whoever may not replace a supervisor as if the project
+// did not exist, which an open dialog says in words of its own.
+export async function replaceSupervisorAction(
+  projectId: string,
+  { requestId, replacementId }: SeenSupervisor,
+  form: ReplacementForm
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    try {
+      await replaceSupervisor({
+        ctx,
+        input: { projectId, seen: { requestId, replacementId }, form },
+      })
+    } catch (error) {
+      throw isEngineError(error, "NOT_FOUND")
+        ? new EngineError(
+            "NOT_FOUND",
+            "You can no longer choose this team's supervisor."
+          )
+        : error
+    }
+  })
+}
 
 type Decision = Parameters<typeof decideRequest>[0]["input"]
 

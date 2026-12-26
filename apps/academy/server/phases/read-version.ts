@@ -146,7 +146,7 @@ export async function readVersion({
             undefined,
             "approved",
             { ...submission, decidedBy: version.approvedBy },
-            true
+            undefined
           ),
         ],
       }

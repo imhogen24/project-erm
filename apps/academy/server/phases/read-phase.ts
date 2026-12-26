@@ -42,6 +42,7 @@ import {
 } from "./phase-work"
 import { changeFacts } from "./read-changes"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
+import { whyNoSupervisor } from "./why-no-supervisor"
 
 export type Review = {
   id: string
@@ -482,6 +483,8 @@ async function read(
         state,
         shown,
         isConfirmed || stored?.state === "approved"
+          ? undefined
+          : await whyNoSupervisor(transaction, projectId)
       ),
     ],
     reviews: reviewsOf(submissions),

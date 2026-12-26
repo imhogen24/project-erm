@@ -18,8 +18,17 @@ import { supervisorDeclined } from "@/server/email/templates/supervisor-declined
 import { recheckSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { invitedStudentsOf } from "@/server/supervisors/invited-students"
 import { isStudent } from "@/server/supervisors/is-student"
+import { phaseWaits } from "@/server/supervisors/phase-waits"
+import {
+  chooseAgain,
+  completeReplacement,
+} from "@/server/supervisors/replacements"
 import { lockRequest } from "@/server/supervisors/request-rows"
 import { isAStudent } from "@/server/supervisors/supervisor-errors"
+import {
+  tellAccepted,
+  tellDeclined,
+} from "@/server/supervisors/tell-replacement"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 
@@ -156,23 +165,24 @@ async function joinTeam({
   })
 }
 
-async function assertMaySupervise({ transaction, actor, project }: Answering) {
+// Whether the student rule lets the actor supervise.
+async function passesStudentRule({
+  transaction,
+  actor,
+  project,
+}: Answering): Promise<boolean> {
   const request = await requestOn(transaction, project.id)
 
   if (!request || request.status === "refused") {
     throw invitationClosed()
   }
 
-  if (
-    await isStudent(transaction, {
-      email: request.supervisorEmail,
-      phone: request.supervisorPhone,
-      personId: actor,
-      invitedStudents: await invitedStudentsOf(transaction, project.id),
-    })
-  ) {
-    throw isAStudent()
-  }
+  return !(await isStudent(transaction, {
+    email: request.supervisorEmail,
+    phone: request.supervisorPhone,
+    personId: actor,
+    invitedStudents: await invitedStudentsOf(transaction, project.id),
+  }))
 }
 
 type Input = {
@@ -182,13 +192,14 @@ type Input = {
 }
 
 // Accepts an invitation, which gives the actor their role on the project. A
-// student also joins its workspace. Returns the project.
+// student also joins its workspace. A chosen supervisor completes the replacement.
+// Returns the project, and whether a phase of it waits for the actor's review.
 export async function acceptInvitation({
   ctx,
   input: { invitationId },
   now = new Date(),
-}: Input): Promise<{ projectId: string }> {
-  const { projectId, kind } = await ctx.database.transaction(
+}: Input): Promise<{ projectId: string; hasReview: boolean }> {
+  const { projectId, kind, isRefused } = await ctx.database.transaction(
     async (transaction) => {
       const answering = await lockMine(transaction, {
         actor: ctx.actor,
@@ -204,8 +215,12 @@ export async function acceptInvitation({
         await joinTeam(answering)
       }
 
-      if (invitation.kind === "supervisor") {
-        await assertMaySupervise(answering)
+      // Nothing is written yet. Refused below, once their request is.
+      if (
+        invitation.kind === "supervisor" &&
+        !(await passesStudentRule(answering))
+      ) {
+        return { projectId: project.id, kind: invitation.kind, isRefused: true }
       }
 
       const roles = rolesOfInvitation(invitation)
@@ -228,33 +243,52 @@ export async function acceptInvitation({
         roles,
       })
 
-      const leader = await leaderOf(transaction, project.id)
+      const isReplacement =
+        invitation.kind === "supervisor" &&
+        (await completeReplacement(transaction, project.id, now)) !== undefined
 
-      await tellPeople(
-        { transaction, actor, projectId: project.id },
-        {
-          to: leader ? [leader] : [],
-          kind: "invitation_answered",
-          title: `${name} accepted your invitation to ${project.name}`,
-          path: teamPath(project.id),
-        }
-      )
+      if (isReplacement) {
+        await tellAccepted(answering, invitation.invitedBy)
+      } else {
+        const leader = await leaderOf(transaction, project.id)
 
-      return { projectId: project.id, kind: invitation.kind }
+        await tellPeople(
+          { transaction, actor, projectId: project.id },
+          {
+            to: leader ? [leader] : [],
+            kind: "invitation_answered",
+            title: `${name} accepted your invitation to ${project.name}`,
+            path: teamPath(project.id),
+          }
+        )
+      }
+
+      return { projectId: project.id, kind: invitation.kind, isRefused: false }
     }
   )
 
   // Once it is saved: whoever joined may be the supervisor's match, or the
-  // supervisor may have become a student meanwhile.
+  // supervisor may have become a student meanwhile. For a supervisor who is a
+  // student already it ends their request and tells whoever chooses the next one.
   if (kind === "student" || kind === "supervisor") {
     await recheckSupervisor({ ctx, input: { projectId }, now })
   }
 
-  return { projectId }
+  if (isRefused) {
+    throw isAStudent()
+  }
+
+  return {
+    projectId,
+    hasReview:
+      kind === "supervisor" &&
+      (await phaseWaits(ctx.database, [projectId], now)).has(projectId),
+  }
 }
 
 // Declines an invitation. A supervisor's request to be confirmed is withdrawn
-// with it, and the leader is also told by email.
+// with it, and the leader is also told by email. When the contact or IMHOGEN
+// chose them in place of another, those choose again and are told instead.
 export async function declineInvitation({
   ctx,
   input: { invitationId },
@@ -287,6 +321,13 @@ export async function declineInvitation({
 
     if (request && request.status !== "refused") {
       await withdrawLocked(transaction, request, { actor, now })
+    }
+
+    if (isSupervisor && (await chooseAgain(transaction, project.id))) {
+      return tellDeclined(answering, {
+        chosenBy: invitation.invitedBy,
+        invitationId: invitation.id,
+      })
     }
 
     const leader = await leaderOf(transaction, project.id)

@@ -2,7 +2,7 @@ import type { ActionContext } from "../context"
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
 import type { Database } from "../db"
-import { getApp, isClientRole } from "../app/app-definition"
+import { getApp, isClientRole, shownToolId } from "../app/app-definition"
 import { people, recordComments, toolRecords } from "../db/schema"
 import { writeAudit } from "../audit/audit"
 import { notifyCommented, notifyReplied } from "../notifications/raise"
@@ -103,7 +103,7 @@ async function assertMayComment(
 
   if (!mayComment(held, record.toolId)) {
     throw new PermissionDeniedError(
-      `This person may not comment on ${record.toolId}`
+      `This person may not comment on ${shownToolId(record.toolId)}`
     )
   }
 

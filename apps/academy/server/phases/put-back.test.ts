@@ -7,7 +7,7 @@ import { getDocumentControl } from "@imhogen/engine/document-control"
 import { unsafePutBackGroupIn } from "@imhogen/engine/records/record-group"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { and, eq, isNull } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   files,
@@ -23,6 +23,12 @@ import {
   type Role,
 } from "@/db/schema"
 import { phasePath } from "@/lib/project-paths"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
 
@@ -34,9 +40,13 @@ import {
   createReviewWorld,
   partsWithQuantity,
   refused,
-  S1,
+  BRIEF,
+  S2,
   type Team,
 } from "./testing"
+
+// Each test fills in a whole phase, which is slow while other files run too.
+vi.setConfig({ testTimeout: 20_000 })
 
 const world = createReviewWorld()
 
@@ -54,13 +64,15 @@ const NOT_FOUND = "Page not found"
 
 const REASON = "The bearings do not fit the budget."
 
-const S1_NEW: JsonObject = {
-  ...S1,
+const BRIEF_NEW: JsonObject = {
+  ...BRIEF,
   primaryObjective: "Deliver >=180 kg/hr.",
 }
 
-const bearings = (quantity: number) =>
-  partsWithQuantity("Pillow Block", quantity)
+const bearings = (quantity: number): JsonObject => ({
+  ...S2,
+  ...partsWithQuantity("Pillow Block", quantity),
+})
 
 beforeEach(async () => {
   team = await world.setUp()
@@ -108,7 +120,7 @@ const version = (number: string | number, actor = team.kwaku) =>
 
 const keptScreen = (
   number: string | number,
-  toolId = "S1",
+  toolId: string = DESIGN_BRIEF,
   actor = team.kwaku
 ) =>
   readKeptScreen({
@@ -116,11 +128,21 @@ const keptScreen = (
     input: { projectId: team.id, toolId, version: String(number) },
   })
 
+// The screens that changed, with their fields.
 const changedSince = async () => {
   const { replaced } = await view()
 
-  return replaced && [replaced.version, Object.fromEntries(replaced.changed)]
+  return (
+    replaced && [
+      replaced.version,
+      Object.fromEntries(
+        [...replaced.changed].filter(([, labels]) => labels.length > 0)
+      ),
+    ]
+  )
 }
+
+const BETWEEN = [LIFE_PHASE_ANALYSIS, PLAN_AND_STRATEGY, CYCLE_PLAN]
 
 async function addPersonAs(role: Role) {
   const personId = await world.addPerson(
@@ -150,7 +172,7 @@ const everything = async () => ({
 describe("reading an earlier version", () => {
   it("shows its checks and sign-off, with the phase going on", async () => {
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await world.save(team, team.kwaku, "S2", bearings(3))
     await world.setLimit(team, "budget_cap", "5000")
     await approveAgain(4)
@@ -170,11 +192,14 @@ describe("reading an earlier version", () => {
       number: 1,
       approvedAt: at(1),
       screens: [
-        { toolId: "S1", name: "Problem and objective" },
+        { toolId: DESIGN_BRIEF, name: "Design Brief" },
+        { toolId: LIFE_PHASE_ANALYSIS, name: "Life Phase Analysis" },
+        { toolId: PLAN_AND_STRATEGY, name: "Plan & Strategy" },
+        { toolId: CYCLE_PLAN, name: "Cycle Execution Plan" },
         { toolId: "S2", name: "Parts and cost" },
       ],
     })
-    expect(first.checks[1]).toMatchObject({
+    expect(first.checks[3]).toMatchObject({
       id: "C-2",
       found: "GHS 4,125",
       needed: expect.stringContaining("4,200"),
@@ -199,7 +224,7 @@ describe("reading an earlier version", () => {
     const control = await getDocumentControl(database, team.kwaku, before!.id)
 
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await world.submitAgain(team, at(4))
     await world.sendBack(team, team.lecturer, "Not yet", at(5))
 
@@ -248,7 +273,7 @@ describe("reading an earlier version", () => {
     // IMHOGEN's staff, and a student of another team.
     for (const actor of [team.ama, team.yaw]) {
       expect(await refused(version(1, actor))).toBe(NOT_FOUND)
-      expect(await refused(keptScreen(1, "S1", actor))).toBe(NOT_FOUND)
+      expect(await refused(keptScreen(1, DESIGN_BRIEF, actor))).toBe(NOT_FOUND)
     }
   })
 
@@ -279,17 +304,17 @@ describe("what changed since the version, on the phase page", () => {
   it("names the fields while it is open and in review, and nothing else", async () => {
     expect(await changedSince()).toBeUndefined()
     await reopen(2)
-    expect(await changedSince()).toEqual([1, { S1: [], S2: [] }])
+    expect(await changedSince()).toEqual([1, {}])
 
     // Saved again with the same values.
-    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF)
     await world.save(team, team.kwaku, "S2", bearings(4))
-    expect(await changedSince()).toEqual([1, { S1: [], S2: [] }])
+    expect(await changedSince()).toEqual([1, {}])
 
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await world.save(team, team.kwaku, "S2", bearings(3))
 
-    const both = [1, { S1: ["Primary Objective"], S2: ["Parts"] }]
+    const both = [1, { [DESIGN_BRIEF]: ["Primary Objective"], S2: ["Parts"] }]
 
     expect(await changedSince()).toEqual(both)
     await world.submitAgain(team, at(4))
@@ -299,7 +324,7 @@ describe("what changed since the version, on the phase page", () => {
 
     // Compared with the version the request replaced, not the first.
     await reopen(6)
-    expect(await changedSince()).toEqual([2, { S1: [], S2: [] }])
+    expect(await changedSince()).toEqual([2, {}])
   })
 })
 
@@ -311,8 +336,8 @@ describe("a change that cannot pass", () => {
   ])("with %i bearings", async (quantity, found, problem) => {
     await reopen(2)
     await world.save(team, team.kwaku, "S2", bearings(quantity))
-    expect((await view()).checks[1]).toMatchObject({ id: "C-2", found })
-    expect((await view()).checks[1]!.problem).toBe(problem)
+    expect((await view()).checks[3]).toMatchObject({ id: "C-2", found })
+    expect((await view()).checks[3]!.problem).toBe(problem)
 
     const submitted = await refused(world.submitAgain(team, at(4)))
 
@@ -355,13 +380,13 @@ describe("the version numbers", () => {
     ]
 
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await approveAgain(4)
     expect(await now()).toEqual([2, [1], [1]])
 
     await reopen(6)
     expect(await now()).toEqual([2, [1, 2], [2, 1]])
-    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF)
     expect(await putBack(at(8))).toBeUndefined()
     expect(await now()).toEqual([2, [1, 2], [1]])
     // The version in force is on the phase's own page.
@@ -379,7 +404,7 @@ describe("the version numbers", () => {
     expect((await keptScreen(2)).shown.primaryObjective).toBe(
       "Deliver >=180 kg/hr."
     )
-    expect((await view()).checks[1]!.found).toBe("GHS 4,040")
+    expect((await view()).checks[3]!.found).toBe("GHS 4,040")
   })
 })
 
@@ -394,11 +419,12 @@ describe("putting the approved version back", () => {
     const controlBefore = await control()
 
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await world.save(team, team.kwaku, "S2", bearings(3))
     // Signed for the change, and a cap the old parts no longer fit.
     await world.tick(team, team.kwaku, "REL-01")
     await world.tick(team, team.kwaku, "REL-02")
+    await world.tick(team, team.kwaku, "REL-04")
     await world.sign(team, team.esi, "DE")
     await world.setLimit(team, "budget_cap", "4050")
     await putBack()
@@ -462,10 +488,13 @@ describe("putting the approved version back", () => {
 
   it("puts back the version the request replaced, never an older one", async () => {
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await approveAgain(4)
     await reopen(6)
-    await world.save(team, team.kwaku, "S1", { ...S1, primaryObjective: "X" })
+    await world.save(team, team.kwaku, DESIGN_BRIEF, {
+      ...BRIEF,
+      primaryObjective: "X",
+    })
     await putBack()
 
     expect((await world.records(team))[0]!.payload).toEqual(
@@ -496,10 +525,11 @@ describe("putting the approved version back", () => {
     await database.pool.query(
       "ALTER TABLE phase_version_records ENABLE TRIGGER USER"
     )
-    expect((await changedSince())![1]).toEqual({ S1: [], S2: ["Parts"] })
+    expect((await changedSince())![1]).toEqual({ S2: ["Parts", "Evidence"] })
     await putBack()
     expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
+      [DESIGN_BRIEF, "locked"],
+      ...BETWEEN.map((toolId) => [toolId, "locked"]),
       ["S2", "void"],
     ])
   })
@@ -524,7 +554,7 @@ describe("putting the approved version back", () => {
       ).length
 
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await world.submitAgain(team, at(4))
     expect([
       (await queue()).waiting.length,
@@ -544,7 +574,8 @@ describe("putting the approved version back", () => {
       "approved",
     ])
     expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
+      [DESIGN_BRIEF, "locked"],
+      ...BETWEEN.map((toolId) => [toolId, "locked"]),
       ["S2", "locked"],
     ])
 
@@ -606,7 +637,7 @@ describe("putting the approved version back", () => {
 
   it("changes nothing when one record is refused", async () => {
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
     await database
       .update(toolRecords)
       .set({ state: "approved" })
@@ -752,7 +783,7 @@ describe("when no change is open", () => {
 })
 
 describe("two at once: the first counts", () => {
-  const saveS1 = () => world.save(team, team.kwaku, "S1", S1_NEW)
+  const saveBrief = () => world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
 
   beforeEach(async () => {
     await reopen(2)
@@ -794,7 +825,7 @@ describe("two at once: the first counts", () => {
 
     expect(request!.status).toBe(wasPutBack ? "put_back" : "applied")
     expect((await view()).approvedVersion).toBe(wasPutBack ? 1 : 2)
-    expect((await view()).checks[1]!.found).toBe(
+    expect((await view()).checks[3]!.found).toBe(
       wasPutBack ? "GHS 4,125" : "GHS 4,040"
     )
   })
@@ -819,9 +850,9 @@ describe("two at once: the first counts", () => {
     const answers = await Promise.all([refused(putBack()), refused(putBack())])
 
     expect(answers.toSorted()).toEqual([NONE_OPEN, DONE].toSorted())
-    expect(await refused(saveS1())).toBe("This phase is not open.")
+    expect(await refused(saveBrief())).toBe("This phase is not open.")
     expect((await world.records(team))[0]!.payload).toEqual(
-      expect.objectContaining({ primaryObjective: S1.primaryObjective })
+      expect.objectContaining({ primaryObjective: BRIEF.primaryObjective })
     )
   })
 })
@@ -863,7 +894,7 @@ describe("who is told", () => {
 
 it("the audit log holds the put-back with its reason, and what the team typed", async () => {
   await reopen(2)
-  await world.save(team, team.kwaku, "S1", S1_NEW)
+  await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF_NEW)
   await world.sign(team, team.esi, "DE").catch(() => undefined)
 
   const id = await world.openRequestId(team)
@@ -891,25 +922,25 @@ it("the audit log holds the put-back with its reason, and what the team typed", 
       ({ field, oldValue, newValue }) =>
         field === "state" && oldValue === "draft" && newValue === "locked"
     )
-  ).toHaveLength(2)
+  ).toHaveLength(5)
   expect(
     lines
       .filter(({ field }) => field === "payload.primaryObjective")
       .map(({ oldValue, newValue }) => [oldValue, newValue])
-  ).toContainEqual([S1_NEW.primaryObjective, S1.primaryObjective])
+  ).toContainEqual([BRIEF_NEW.primaryObjective, BRIEF.primaryObjective])
   expect(
     lines.filter(
       ({ field, newValue }) =>
         field.startsWith("release.02A.") && newValue === true
     )
-  ).toHaveLength(4)
+  ).toHaveLength(6)
 })
 
 describe("a file only an earlier version holds", () => {
   const LINK = "https://files.example/visit.pdf"
 
   const evidence = (file: string): JsonObject => ({
-    ...S1,
+    ...S2,
     evidence: [{ description: "Field visit", file }],
   })
 
@@ -925,12 +956,12 @@ describe("a file only an earlier version holds", () => {
   // Version 2 holds the file, and the change after it took the file away.
   async function removed(file: string) {
     await reopen(2)
-    await world.save(team, team.kwaku, "S1", evidence(file))
+    await world.save(team, team.kwaku, "S2", evidence(file))
     await approveAgain(4)
     await reopen(6)
-    await world.save(team, team.kwaku, "S1", { ...S1, evidence: [] })
+    await world.save(team, team.kwaku, "S2", { ...S2, evidence: [] })
 
-    return (await world.records(team))[0]!.id
+    return (await world.records(team)).at(-1)!.id
   }
 
   it("still opens for whoever may read the record, and is not found for anyone else", async () => {

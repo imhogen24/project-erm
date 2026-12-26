@@ -18,10 +18,12 @@ import { projectPath, toolPath, versionPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
+import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { phaseStatesOf } from "@/server/phases/phase-states"
 import { readKeptScreen } from "@/server/phases/read-version"
+import { startingValues } from "@/server/phases/starting-values"
 
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
@@ -54,7 +56,7 @@ export default async function Page({
   const { version } = await searchParams
 
   const topBar = {
-    title: `${toolId} ${tool.name}`,
+    title: toolTitle({ toolId, name: tool.name }),
     projectHref: projectPath(projectId),
     projectName: project.name,
     tier: route.name,
@@ -122,9 +124,10 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment, sentBack] = await Promise.all([
+  const [threads, noComment, start, sentBack] = await Promise.all([
     record && listComments({ ctx, input: { recordId: record.id } }),
     whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
+    record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
     record &&
       state !== "notStarted" &&
       sentBackReason(ctx.database, { id: record.id, state }),
@@ -148,8 +151,9 @@ export default async function Page({
               projectId={projectId}
               cycle={cycle}
               // SAFETY: a saved payload was checked against the tool's
-              // definition when it was written.
-              values={(record?.shown ?? {}) as FormValues}
+              // definition when it was written, and a starting one is made of
+              // its fields.
+              values={(record?.shown ?? start) as FormValues}
               recordId={record?.id}
               updatedAt={record?.updatedAt.toISOString()}
               canWrite={can.write}

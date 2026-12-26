@@ -283,6 +283,32 @@ export function filledText(
     : rule.otherwise
 }
 
+// Whether every one of the named columns of a row is filled in, such as
+// Academy's Mapped? on a life phase: `says` once they are, `otherwise` while
+// any is empty or only spaces.
+export function rowFilledText(
+  rule: { rowFilled: readonly string[]; says: string; otherwise: string },
+  row: JsonObject
+): string {
+  return rule.rowFilled.every((key) => partText.parse(row[key]) !== "")
+    ? rule.says
+    : rule.otherwise
+}
+
+// From one number to another, both counted, such as 5 for weeks 12 to 16.
+// Undefined while either is missing, or the last is before the first.
+export function countBetween(
+  first: JsonValue | undefined,
+  last: JsonValue | undefined
+): number | undefined {
+  const from = loadNumber.parse(first)
+  const to = loadNumber.parse(last)
+
+  return from === undefined || to === undefined || to < from
+    ? undefined
+    : to - from + 1
+}
+
 // How one computed column is worked out: working days between two dates,
 // or an amount from two others.
 type Rule =
@@ -309,6 +335,14 @@ type Rule =
       notStarted: string
       says: { done: string; started: string; notStarted: string }
     }
+  | {
+      key: string
+      kind: "rowFilled"
+      rowFilled: readonly string[]
+      says: string
+      otherwise: string
+    }
+  | { key: string; kind: "count"; countedFrom: string; to: string }
   | { key: string; kind: "weekdays"; weekdaysFrom: string; to: string }
   | { key: string; kind: "days"; daysFrom: string; to: string }
   | {
@@ -378,6 +412,14 @@ export function computedCells(
         return [{ key: column.key, kind: "filled", ...rule }]
       }
 
+      if ("rowFilled" in rule) {
+        return [{ key: column.key, kind: "rowFilled", ...rule }]
+      }
+
+      if ("countedFrom" in rule) {
+        return [{ key: column.key, kind: "count", ...rule }]
+      }
+
       // A percentage column is a share of `by`; any other is multiplied by
       // it. `by` is a column of the same row when the table has one, such
       // as D3.4's Unit Price, or else a field of the tool, such as D3.1's
@@ -426,6 +468,25 @@ export function computedCells(
 
         if (column.kind === "filled") {
           next[column.key] = filledText(column, values)
+
+          continue
+        }
+
+        if (column.kind === "rowFilled") {
+          next[column.key] = rowFilledText(column, row)
+
+          continue
+        }
+
+        if (column.kind === "count") {
+          const count = countBetween(row[column.countedFrom], row[column.to])
+
+          next[column.key] =
+            as === "stored"
+              ? (count ?? null)
+              : count === undefined
+                ? ""
+                : String(count)
 
           continue
         }

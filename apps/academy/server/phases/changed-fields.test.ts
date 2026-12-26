@@ -6,15 +6,21 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { answersNow, changedFields } from "./changed-fields"
 import {
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
+
+import {
   createReviewWorld,
   partsWith,
   partsWithQuantity,
-  S1,
+  BRIEF,
   S2,
   type Team,
 } from "./testing"
 
-// A screen of a phase no test here opens, with a value from S1 and one the app fills
+// A screen of a phase no test here opens, with a value from BRIEF and one the app fills
 // in as the record is submitted.
 registerTool(
   defineTool({
@@ -28,7 +34,7 @@ registerTool(
         key: "objective",
         label: "Objective",
         type: "longText",
-        inherited: { tool: "S1", field: "primaryObjective" },
+        inherited: { tool: DESIGN_BRIEF, field: "primaryObjective" },
       },
       { key: "token", label: "Token", type: "text", systemFilled: true },
     ],
@@ -46,34 +52,40 @@ describe("what changed since a version", () => {
   it.each<[string, string, JsonObject, JsonObject, string[]]>([
     [
       "another text",
-      "S1",
-      S1,
-      { ...S1, primaryObjective: "Deliver >=180 kg/hr." },
+      DESIGN_BRIEF,
+      BRIEF,
+      { ...BRIEF, primaryObjective: "Deliver >=180 kg/hr." },
       ["Primary Objective"],
     ],
     [
       "a quantity in a table",
       "S2",
       S2,
-      partsWithQuantity("Pillow Block", 3),
+      { ...S2, ...partsWithQuantity("Pillow Block", 3) },
       ["Parts"],
     ],
-    ["a row more", "S2", S2, partsWith(10), ["Parts"]],
-    ["the same values", "S1", S1, structuredClone(S1), []],
-    ["the same table", "S2", S2, partsWithQuantity("Pillow Block", 4), []],
+    ["a row more", "S2", S2, { ...S2, ...partsWith(10) }, ["Parts"]],
+    ["the same values", DESIGN_BRIEF, BRIEF, structuredClone(BRIEF), []],
+    [
+      "the same table",
+      "S2",
+      S2,
+      { ...S2, ...partsWithQuantity("Pillow Block", 4) },
+      [],
+    ],
     [
       "two fields, in the order of the screen",
-      "S1",
-      S1,
-      { ...S1, primaryObjective: "Other", problemStatement: "Other" },
+      DESIGN_BRIEF,
+      BRIEF,
+      { ...BRIEF, primaryObjective: "Other", problemStatement: "Other" },
       ["Problem Statement", "Primary Objective"],
     ],
-    ["an answer taken away", "S1", S1, { ...S1, evidence: [] }, ["Evidence"]],
+    ["an answer taken away", "S2", S2, { ...S2, evidence: [] }, ["Evidence"]],
     [
       "an empty answer, however it is stored",
-      "S1",
+      DESIGN_BRIEF,
       { problemStatement: "A" },
-      { problemStatement: "A", primaryObjective: "", evidence: [{}] },
+      { problemStatement: "A", primaryObjective: "", stakeholders: [{}] },
       [],
     ],
     [
@@ -104,6 +116,20 @@ describe("what changed since a version", () => {
       { note: "A", token: "U" },
       ["Token"],
     ],
+    [
+      "cells the screen fixes, stored or not",
+      PLAN_AND_STRATEGY,
+      { steps: [{ output: "A" }] },
+      { steps: [{ step: "P2.1", output: "A" }] },
+      [],
+    ],
+    [
+      "an answer that moved to another fixed row",
+      LIFE_PHASE_ANALYSIS,
+      { activities: [{ activity: "A" }, {}] },
+      { activities: [{}, { activity: "A" }] },
+      ["All 10 lifecycle phases"],
+    ],
   ])("%s", (_what, toolId, before, after, labels) => {
     expect(changed(toolId, before, after)).toEqual(labels)
   })
@@ -121,7 +147,7 @@ describe("a value copied from another screen", () => {
 
   beforeEach(async () => {
     team = await world.setUp()
-    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF)
   })
 
   afterAll(async () => {
@@ -145,7 +171,7 @@ describe("a value copied from another screen", () => {
 
   it("counts as it is there now for a draft, and as it was copied once submitted", async () => {
     const kept = new Map([
-      ["X1", { note: "A", objective: S1.primaryObjective! }],
+      ["X1", { note: "A", objective: BRIEF.primaryObjective! }],
     ])
 
     const since = async (state: ToolRecord["state"]) =>
@@ -157,8 +183,8 @@ describe("a value copied from another screen", () => {
     expect(await since("draft")).toEqual([])
     expect(await since("submitted")).toEqual(["Objective"])
 
-    await world.save(team, team.kwaku, "S1", {
-      ...S1,
+    await world.save(team, team.kwaku, DESIGN_BRIEF, {
+      ...BRIEF,
       primaryObjective: "Deliver >=180 kg/hr.",
     })
     expect(await since("draft")).toEqual(["Objective"])

@@ -14,6 +14,7 @@ import { Line } from "@/components/table-line"
 import { CHANGE_REQUEST_ID } from "@/lib/phase-page"
 import { putBackName, versionName } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
+import { toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
@@ -44,7 +45,7 @@ type Change = {
 }
 
 const screenNames = ({ screens }: Pick<Change, "screens">) =>
-  screens.map(({ toolId, name }) => `${toolId} ${name}`.trim()).join(", ")
+  screens.map((screen) => toolTitle(screen).trim()).join(", ")
 
 const decisionNames = {
   approved: "Approved",

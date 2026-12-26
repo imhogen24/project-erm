@@ -7,7 +7,7 @@ import {
 } from "@imhogen/engine/records/record-group"
 import { createRecord } from "@imhogen/engine/records/create-record"
 import { and, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   personProjectRoles,
@@ -20,15 +20,24 @@ import { phasePath } from "@/lib/project-paths"
 import { leaveProject } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
 
 import {
   createReviewWorld,
   partsWith,
   refused,
-  S1,
+  BRIEF,
   S2,
   type Team,
 } from "./testing"
+
+// Each test fills in a whole phase, which is slow while other files run too.
+vi.setConfig({ testTimeout: 20_000 })
 
 const world = createReviewWorld()
 
@@ -43,6 +52,11 @@ beforeEach(async () => {
 afterAll(async () => {
   await database.pool.end()
 })
+
+const inEveryScreen = (state: string) =>
+  [DESIGN_BRIEF, LIFE_PHASE_ANALYSIS, PLAN_AND_STRATEGY, CYCLE_PLAN, "S2"].map(
+    (toolId) => [toolId, state]
+  )
 
 const CANNOT = "This phase cannot be submitted yet."
 
@@ -90,7 +104,9 @@ const nothingMoved = async () => {
 
 describe("the phase page", () => {
   it("says what is missing: not started, a number of answers, or nothing", async () => {
-    await world.save(team, team.kwaku, "S1", { problemStatement: "By hand" })
+    await world.save(team, team.kwaku, DESIGN_BRIEF, {
+      problemStatement: "By hand",
+    })
 
     const { screens, state, targetDate, isComplete, checks } = await world.view(
       team,
@@ -100,12 +116,27 @@ describe("the phase page", () => {
     expect(state).toBe("open")
     expect(targetDate).toBe("2027-01-15")
     expect(screens).toMatchObject([
-      { toolId: "S1", state: "draft", wrong: 2 },
+      // Six texts, seven statuses and the two tables.
+      { toolId: DESIGN_BRIEF, state: "draft", wrong: 15 },
+      { toolId: LIFE_PHASE_ANALYSIS, state: "notStarted", wrong: 0 },
+      { toolId: PLAN_AND_STRATEGY, state: "notStarted", wrong: 0 },
+      { toolId: CYCLE_PLAN, state: "notStarted", wrong: 0 },
       { toolId: "S2", state: "notStarted", wrong: 0 },
     ])
     expect(isComplete).toBe(false)
     expect(checks.map(({ id, problem }) => [id, problem])).toEqual([
-      ["C-1", "The problem statement is not verified yet."],
+      [
+        "G-1.1",
+        "Not verified yet: Problem Statement, Background Context, Current Solutions, Gap Identified, Primary Objective and 12 more.",
+      ],
+      [
+        "G-1.2",
+        "Not mapped yet: 1. Planning & Design, 2. Material Sourcing, 3. Mfg / Fabrication, 4. Assembly, 5. Transportation and 5 more.",
+      ],
+      [
+        "G-1.5",
+        "Not done yet: P2.1 TrfP & TS Analysis, P2.2 Strategy Selection, P2.3 Difficulty Assessment, P2.4 Task Allocation, P2.5 Time-Based Planning and 7 more.",
+      ],
       ["C-2", "The budget cap is not set. Ask your supervisor to set it."],
       [
         "C-3",
@@ -192,6 +223,7 @@ describe("the release list", () => {
     expect(await releases()).toEqual([
       ["REL-01", false],
       ["REL-02", false],
+      ["REL-04", false],
     ])
 
     await world.tick(team, team.esi, "REL-02")
@@ -199,6 +231,7 @@ describe("the release list", () => {
     expect(await releases()).toEqual([
       ["REL-01", false],
       ["REL-02", true],
+      ["REL-04", false],
     ])
 
     for (const actor of [team.lecturer, await addReader("Observer")]) {
@@ -242,8 +275,9 @@ describe("signing", () => {
     expect(await sign()).toBe(CANNOT_SIGN)
 
     await world.setLimit(team, "budget_cap", "4200")
-    await world.save(team, team.kwaku, "S1", {
-      verificationStatus: "Verified",
+    await world.save(team, team.kwaku, DESIGN_BRIEF, {
+      ...BRIEF,
+      gapIdentified: "",
     })
     expect(await sign()).toBe(CANNOT_SIGN)
     expect(await world.signatures(team)).toEqual([])
@@ -394,7 +428,7 @@ describe("whether a signature still counts", () => {
     await world.setLimit(team, "budget_cap", "4000")
 
     expect(await counts()).toBe(true)
-    expect((await world.view(team, team.esi)).checks[1]!.problem).toBe(
+    expect((await world.view(team, team.esi)).checks[3]!.problem).toBe(
       "The parts cost GHS 4,125, GHS 125 over the budget cap."
     )
   })
@@ -444,14 +478,10 @@ describe("whether a signature still counts", () => {
     const view = await world.view(team, team.kwaku)
 
     expect(await world.records(team)).toEqual(drafts)
-    expect(view.screens.map(({ wrong, state }) => [state, wrong])).toEqual([
-      ["draft", 0],
-      ["draft", 0],
-    ])
-    expect(view.releases.map(({ isChecked }) => isChecked)).toEqual([
-      false,
-      false,
-    ])
+    expect(view.screens.map(({ wrong, state }) => [state, wrong])).toEqual(
+      Array.from({ length: 5 }, () => ["draft", 0])
+    )
+    expect(view.releases.some(({ isChecked }) => isChecked)).toBe(false)
     expect(view.signOffs.every(({ decision }) => decision === "Pending")).toBe(
       true
     )
@@ -471,10 +501,7 @@ describe("submitting", () => {
     await submit(team.abena)
 
     expect(await world.phaseState(team)).toBe("in_review")
-    expect(await world.statesOf(team)).toEqual([
-      ["S1", "submitted"],
-      ["S2", "submitted"],
-    ])
+    expect(await world.statesOf(team)).toEqual(inEveryScreen("submitted"))
 
     const [submission, ...none] = await world.submissions(team)
 
@@ -546,7 +573,11 @@ describe("submitting", () => {
   it.each<[string, () => Promise<object | void>]>([
     [
       "an answer is empty",
-      () => world.save(team, team.kwaku, "S1", { ...S1, primaryObjective: "" }),
+      () =>
+        world.save(team, team.kwaku, DESIGN_BRIEF, {
+          ...BRIEF,
+          primaryObjective: "",
+        }),
     ],
     ["a check fails", () => world.setLimit(team, "budget_cap", "4000")],
     ["a release row is No", () => world.tick(team, team.esi, "REL-02", false)],
@@ -669,7 +700,7 @@ describe("while a phase is in review", () => {
     await expect(
       createRecord({
         ctx: ctx(team.kwaku),
-        input: { projectId: team.id, toolId: "S1" },
+        input: { projectId: team.id, toolId: DESIGN_BRIEF },
       })
     ).rejects.toThrow()
     expect(await refused(world.tick(team, team.kwaku, "REL-01", false))).toBe(
@@ -768,7 +799,7 @@ describe("the engine's steps on a group of records", () => {
     )
 
   it("submit all of them, or none when one is refused", async () => {
-    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF)
     await world.save(team, team.kwaku, "S2", { parts: [{ name: "Frame" }] })
 
     const before = await world.records(team)
@@ -784,7 +815,7 @@ describe("the engine's steps on a group of records", () => {
   })
 
   it("send back and approve only what was submitted, and never one's own", async () => {
-    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF)
     await world.save(team, team.kwaku, "S2", S2)
 
     const all = await ids()
@@ -809,7 +840,7 @@ describe("the engine's steps on a group of records", () => {
     )
     await run(unsafeApproveGroupIn, team.lecturer, all)
     expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
+      [DESIGN_BRIEF, "locked"],
       ["S2", "locked"],
     ])
   })
@@ -832,24 +863,26 @@ describe("the engine's steps on a group of records", () => {
     await database
       .update(toolRecords)
       .set({ state: "submitted" })
-      .where(eq(toolRecords.id, before[1]!.id))
+      .where(eq(toolRecords.id, before.at(-1)!.id))
     expect(await refused(reopen())).toBe(
       "A submitted record cannot be reopened"
     )
     expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
+      ...inEveryScreen("locked").slice(0, -1),
       ["S2", "submitted"],
     ])
 
     await database
       .update(toolRecords)
       .set({ state: "locked" })
-      .where(eq(toolRecords.id, before[1]!.id))
+      .where(eq(toolRecords.id, before.at(-1)!.id))
     await reopen()
 
     const after = await world.records(team)
 
-    expect(after.map(({ state }) => state)).toEqual(["draft", "draft"])
+    expect(after.map(({ state }) => state)).toEqual(
+      Array.from({ length: 5 }, () => "draft")
+    )
     expect(after.map(({ payload }) => payload)).toEqual(
       before.map(({ payload }) => payload)
     )
@@ -865,14 +898,17 @@ describe("the engine's steps on a group of records", () => {
         ({ oldValue, newValue }) =>
           oldValue === "locked" && newValue === "draft"
       )
-    ).toMatchObject([
-      { action: "transitioned", field: "state", reason: null },
-      { action: "transitioned", field: "state", reason: null },
-    ])
+    ).toMatchObject(
+      recordIds.map(() => ({
+        action: "transitioned",
+        field: "state",
+        reason: null,
+      }))
+    )
   })
 
   it("refuse a record of another project", async () => {
-    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, DESIGN_BRIEF, BRIEF)
 
     expect(
       await refused(
@@ -882,6 +918,6 @@ describe("the engine's steps on a group of records", () => {
         ])
       )
     ).toBe("Not every record is on this project")
-    expect(await world.statesOf(team)).toEqual([["S1", "draft"]])
+    expect(await world.statesOf(team)).toEqual([[DESIGN_BRIEF, "draft"]])
   })
 })

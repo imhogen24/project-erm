@@ -35,6 +35,7 @@ import {
 } from "@/lib/phase-fields"
 import { CHANGE_REQUEST_ID, PHASE_STATE_ID } from "@/lib/phase-page"
 import type { SaveResult } from "@/lib/run-change"
+import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 type Screen = { toolId: string; name: string }
 
@@ -83,7 +84,7 @@ function ScreenTiles({
             <Checkbox
               ref={index === 0 ? firstRef : undefined}
               className="border-foreground/40"
-              aria-label={`${toolId} ${name}`}
+              aria-label={toolTitle({ toolId, name })}
               aria-invalid={error !== undefined}
               checked={value.includes(toolId)}
               onCheckedChange={(checked) =>
@@ -96,7 +97,7 @@ function ScreenTiles({
               onBlur={onBlur}
             />
             <span className="flex min-w-0 gap-2 text-sm">
-              <span className="font-semibold">{toolId}</span>
+              <span className="font-semibold">{shownToolId(toolId)}</span>
               <span className="text-muted-foreground">{name}</span>
             </span>
           </label>

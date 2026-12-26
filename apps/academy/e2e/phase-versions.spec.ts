@@ -137,6 +137,44 @@ test("a change that cannot pass ends by putting the version back, with the keybo
   await theirs.context().close()
 })
 
+test("every screen saved again with the same answers shows no change", async ({
+  page,
+}) => {
+  const { project, leader } = await makeReopenedPhase()
+
+  await signIn(page, leader.email)
+
+  for (const [toolId, label] of [
+    ["02A-P1.1", "Primary Objective *"],
+    ["02A-P1.2", "Outputs, row 9"],
+    ["02A-P2.1", "Key Output, row 1"],
+    ["02A-P2.2", "Est. Student Hrs, row 1"],
+  ] as const) {
+    await page.goto(`${project.path}/tools/${toolId}`)
+
+    const answer = page.getByLabel(label, { exact: true })
+    const before = await answer.inputValue()
+
+    await answer.fill("7")
+    await answer.fill(before)
+    await expect(page.getByText("✓ Saved")).toBeVisible()
+  }
+
+  await page.goto(phaseOf(project))
+
+  const screens = page.getByRole("table", { name: "Screens" })
+
+  await expect(screens.getByRole("row")).toHaveCount(6)
+
+  for (const name of await screens.getByRole("row").all()) {
+    if ((await name.getByRole("columnheader").count()) === 0) {
+      await expect(name.getByRole("cell").last()).toHaveText(
+        "Changed since version 1-"
+      )
+    }
+  }
+})
+
 test("an observer opens an earlier version and its screens, with nothing to press", async ({
   page,
   browser,
@@ -148,14 +186,16 @@ test("an observer opens an earlier version and its screens, with nothing to pres
 
   const theirs = await openAs(browser, leader)
 
-  await theirs.goto(`${project.path}/tools/S1`)
-  await theirs.getByLabel("Primary Objective").fill("Deliver >=180 kg/hr.")
+  await theirs.goto(`${project.path}/tools/02A-P1.1`)
+  await theirs
+    .getByLabel("Primary Objective *", { exact: true })
+    .fill("Deliver >=180 kg/hr.")
   await expect(theirs.getByText("✓ Saved")).toBeVisible()
   await theirs.context().close()
 
   await signIn(page, observer.email)
   await page.goto(phaseOf(project))
-  await expect(row(page, "Screens", "S1")).toContainText("Primary Objective")
+  await expect(row(page, "Screens", "P1.1")).toContainText("Primary Objective")
   await page.getByRole("link", { name: "Open version 1" }).click()
   await expect(
     heading(page, "P1 Brief and specifications, version 1")
@@ -167,12 +207,12 @@ test("an observer opens an earlier version and its screens, with nothing to pres
   await expect(
     page
       .getByRole("complementary", { name: "Sidebar" })
-      .getByRole("link", { name: /Problem and objective$/ })
+      .getByRole("link", { name: /Design Brief$/ })
   ).toBeVisible()
 
   await page
     .getByRole("table", { name: "Screens" })
-    .getByRole("link", { name: "S1 Problem and objective" })
+    .getByRole("link", { name: "P1.1 Design Brief" })
     .click()
   await expect(
     page.getByText(/^Version 1, approved \d+ \w+ \d{4}$/)
@@ -249,8 +289,8 @@ test("a number that is not listed, and anyone not on the project, get Page not f
   for (const path of [
     versionOf(project, 2),
     versionOf(project, 9),
-    `${project.path}/tools/S1?version=2`,
-    `${project.path}/tools/S1?version=1&version=1`,
+    `${project.path}/tools/02A-P1.1?version=2`,
+    `${project.path}/tools/02A-P1.1?version=1&version=1`,
   ]) {
     await page.goto(path)
     await expect(heading(page, "Page not found")).toBeVisible()
@@ -258,7 +298,7 @@ test("a number that is not listed, and anyone not on the project, get Page not f
 
   for (const path of [
     versionOf(project, 1),
-    `${project.path}/tools/S1?version=1`,
+    `${project.path}/tools/02A-P1.1?version=1`,
   ]) {
     await staff.goto(path)
     await expect(heading(staff, "Page not found")).toBeVisible()

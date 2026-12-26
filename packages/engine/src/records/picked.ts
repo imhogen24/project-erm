@@ -2,6 +2,7 @@ import { and, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 
 import { people, personProjectRoles, type JsonObject } from "../db/schema"
+import { shownToolId } from "../app/app-definition"
 import type { Transaction } from "../db"
 import { notify } from "../notifications/notifications"
 import { toolPath } from "../notifications/raise"
@@ -93,7 +94,7 @@ export async function tellPicked(
     )
 
   const tool = tools.getTool(record.toolId)
-  const title = `${record.toolId} ${tool?.name ?? ""}`.trim()
+  const title = `${shownToolId(record.toolId)} ${tool?.name ?? ""}`.trim()
 
   for (const pick of picks) {
     const personIds = onProject

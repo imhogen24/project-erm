@@ -6,6 +6,20 @@ import type { SigningRole } from "@/lib/phase-signers"
 import type { LimitKey } from "@/lib/project-limits"
 import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
+
+import {
+  sampleBrief,
+  sampleCycles,
+  sampleLifePhases,
+  samplePlan,
+  sampleTexts,
+} from "./seed-brief"
 
 type SeedPerson = {
   name: string
@@ -535,7 +549,14 @@ const masterBom: [string, number, "Make" | "Buy", number, number][] = [
 
 type SeedScreens = {
   requestId: string
-  records: { by: SeedPerson; toolId: string; values: JsonObject }[]
+  records: {
+    by: SeedPerson
+    toolId: string
+    values: JsonObject
+    // A drawing on one of its canvases: the name of its two files in
+    // public/seed-files, the scene to open again and its picture.
+    drawing?: { field: string; picture: string }
+  }[]
   comment?: {
     toolId: string
     by: SeedPerson
@@ -554,24 +575,33 @@ const parts = masterBom.map(
   })
 )
 
-const problemAnswers = {
-  problemStatement:
-    "Manual cassava peeling and grating by small-scale processors causes 18–25% tuber flesh waste, severe hand fatigue/lacerations, and inconsistent mash particle size.",
-  primaryObjective:
-    "Design a safe, hygienic integrated cassava peeler & grater delivering >=150 kg/hr throughput with <=10% peel loss and <=78 dBA noise.",
-  verificationStatus: "Verified",
-  evidence: [{ description: "Field visit photo" }],
-}
+// What a team fills in on the screens of the first phase, and who does it.
+const firstPhase = (
+  lead: SeedPerson,
+  other: SeedPerson
+): SeedScreens["records"] => [
+  {
+    by: lead,
+    toolId: DESIGN_BRIEF,
+    values: sampleBrief,
+    drawing: { field: "contextDiagram", picture: "system-boundary" },
+  },
+  { by: lead, toolId: LIFE_PHASE_ANALYSIS, values: sampleLifePhases },
+  { by: lead, toolId: PLAN_AND_STRATEGY, values: samplePlan },
+  { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
+  {
+    by: other,
+    toolId: "S2",
+    values: { parts, evidence: [{ description: "Field visit photo" }] },
+  },
+]
 
-// What four teams have filled in on the sample screens, and what was said about
-// one of them.
+// What four teams have filled in on the screens of their first phase, and what
+// was said about one of them.
 export const seededScreens: SeedScreens[] = [
   {
     requestId: "IGA-2026-006",
-    records: [
-      { by: esi, toolId: "S1", values: problemAnswers },
-      { by: abena, toolId: "S2", values: { parts } },
-    ],
+    records: firstPhase(esi, abena),
     comment: {
       toolId: "S2",
       by: mensahBonsu,
@@ -584,24 +614,15 @@ export const seededScreens: SeedScreens[] = [
   },
   {
     requestId: "IGA-2026-007",
-    records: [
-      { by: abena, toolId: "S1", values: problemAnswers },
-      { by: kofi, toolId: "S2", values: { parts } },
-    ],
+    records: firstPhase(abena, kofi),
   },
   {
     requestId: "IGA-2026-008",
-    records: [
-      { by: nanaYaa, toolId: "S1", values: problemAnswers },
-      { by: nanaYaa, toolId: "S2", values: { parts } },
-    ],
+    records: firstPhase(nanaYaa, nanaYaa),
   },
   {
     requestId: "IGA-2026-009",
-    records: [
-      { by: kojo, toolId: "S1", values: problemAnswers },
-      { by: kojo, toolId: "S2", values: { parts } },
-    ],
+    records: firstPhase(kojo, kojo),
   },
 ]
 
@@ -693,7 +714,8 @@ type SeedChange = {
   roles: SigningRole[]
   // Approves.
   supervisor: SeedPerson
-  // The approved change to the first phase, and what it left on one screen.
+  // The approved change to the first phase, and the answers it changed on one
+  // screen. The rest of that screen stays.
   changed: {
     reason: string
     screens: string[]
@@ -715,13 +737,12 @@ export const seededChange: SeedChange = {
   supervisor: mensahBonsu,
   changed: {
     reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
-    screens: ["S1"],
+    screens: [DESIGN_BRIEF],
     affectedIds: "DS-014",
     edit: {
-      toolId: "S1",
+      toolId: DESIGN_BRIEF,
       values: {
-        ...problemAnswers,
-        primaryObjective: problemAnswers.primaryObjective.replace(
+        primaryObjective: sampleTexts.primaryObjective.replace(
           ">=150 kg/hr",
           ">=180 kg/hr"
         ),

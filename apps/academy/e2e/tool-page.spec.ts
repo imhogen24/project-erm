@@ -1,6 +1,7 @@
 import {
   fillSignIn,
   joinProject,
+  makeCompletePhase,
   makePerson,
   makeProject,
   makeReadyProject,
@@ -12,6 +13,14 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
+
+const DESIGN_BRIEF = "02A-P1.1"
+
+const LIFE_PHASES = "02A-P1.2"
+
+const PLAN = "02A-P2.1"
+
+const CYCLES = "02A-P2.2"
 
 const PHONE = { width: 375, height: 812 }
 
@@ -72,10 +81,8 @@ test("the menu lists the phases, and only an open one's screens are links", asyn
   await expect(tree.getByText("No screens yet")).toBeVisible()
 
   // The phase that is open starts open.
-  await tree
-    .getByRole("link", { name: "Not started: Problem and objective" })
-    .click()
-  await expect(heading(page, "S1 Problem and objective")).toBeVisible({
+  await tree.getByRole("link", { name: "Not started: Design Brief" }).click()
+  await expect(heading(page, "P1.1 Design Brief")).toBeVisible({
     timeout: 30_000,
   })
 
@@ -100,18 +107,18 @@ test("a student types, which saves by itself, and nothing submits one screen", a
   const { project, leader } = await makeReadyProject()
 
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S1"))
+  await page.goto(toolOf(project, DESIGN_BRIEF))
   await page
-    .getByLabel("Problem Statement")
+    .getByLabel("Problem Statement *", { exact: true })
     .fill("Peeling cassava by hand cuts the hands.")
   await expect(saved(page)).toBeVisible()
   await expectNoPhaseButtons(page)
   await page.reload()
-  await expect(page.getByLabel("Problem Statement")).toHaveValue(
-    "Peeling cassava by hand cuts the hands."
-  )
   await expect(
-    phases(page).getByRole("link", { name: "Draft: Problem and objective" })
+    page.getByLabel("Problem Statement *", { exact: true })
+  ).toHaveValue("Peeling cassava by hand cuts the hands.")
+  await expect(
+    phases(page).getByRole("link", { name: "Draft: Design Brief" })
   ).toBeVisible()
 })
 
@@ -152,9 +159,9 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
 
   await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S1"))
+  await page.goto(toolOf(project, "S2"))
 
-  await page.getByRole("button", { name: "Add row" }).click()
+  await page.getByRole("button", { name: "Add row" }).last().click()
 
   await page
     .getByLabel(/^Description/)
@@ -187,7 +194,7 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
 
     await signIn(other, email, opens)
     expect((await other.request.get(address!)).status()).toBe(404)
-    await other.goto(toolOf(project, "S1"))
+    await other.goto(toolOf(project, "S2"))
     await expect(heading(other, "Page not found")).toBeVisible()
     await context.close()
   }
@@ -213,7 +220,7 @@ test("a drawing is made and opened again", async ({ page }) => {
       : route.fulfill({ contentType: "image/png", body: PIXEL })
   )
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S1"))
+  await page.goto(toolOf(project, DESIGN_BRIEF))
   await page.getByRole("button", { name: "Open canvas" }).click()
 
   const dialog = page.getByRole("dialog")
@@ -231,7 +238,9 @@ test("a drawing is made and opened again", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save and close" }).click()
   await expect(dialog).toHaveCount(0, { timeout: 30_000 })
   await expect(saved(page)).toBeVisible()
-  expect((await recordOf(project.id, "S1"))?.payload.systemBoundary).toEqual({
+  expect(
+    (await recordOf(project.id, DESIGN_BRIEF))?.payload.contextDiagram
+  ).toEqual({
     scene: expect.stringMatching(/^file:/),
     image: expect.stringMatching(/^file:/),
   })
@@ -253,9 +262,9 @@ test("an upload with no storage set up says so", async ({ page }) => {
     })
   )
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S1"))
+  await page.goto(toolOf(project, "S2"))
 
-  await page.getByRole("button", { name: "Add row" }).click()
+  await page.getByRole("button", { name: "Add row" }).last().click()
 
   await page.locator('input[type="file"]').first().setInputFiles({
     name: "field-visit.png",
@@ -274,21 +283,25 @@ test("the supervisor reads the screen and comments, and the student is told", as
   const { project, leader, supervisor } = await makeReadyProject()
 
   await signIn(page, supervisor.email)
-  await page.goto(toolOf(project, "S1"))
+  await page.goto(toolOf(project, DESIGN_BRIEF))
   await expect(page.getByText("Not started yet")).toBeVisible()
 
   const context = await browser.newContext()
   const theirs = await context.newPage()
 
   await signIn(theirs, leader.email)
-  await theirs.goto(toolOf(project, "S1"))
-  await theirs.getByLabel("Problem Statement").fill("Peeling by hand.")
+  await theirs.goto(toolOf(project, DESIGN_BRIEF))
+  await theirs
+    .getByLabel("Problem Statement *", { exact: true })
+    .fill("Peeling by hand.")
   await expect(saved(theirs)).toBeVisible()
 
   await page.reload()
-  await expect(page.getByLabel("Problem Statement")).toBeDisabled()
+  await expect(
+    page.getByLabel("Problem Statement *", { exact: true })
+  ).toBeDisabled()
 
-  for (const name of ["Open canvas", "Upload", "Add row"]) {
+  for (const name of ["Open canvas", "Edit", "Choose", "Change"]) {
     await expect(page.getByRole("button", { name })).toHaveCount(0)
   }
 
@@ -301,8 +314,8 @@ test("the supervisor reads the screen and comments, and the student is told", as
 
   await theirs.reload()
   await theirs.locator('[data-testid="notification-bell"]:visible').click()
-  await theirs.getByText("New comment on S1").click()
-  await expect(theirs).toHaveURL(/\/tools\/S1#comment-/)
+  await theirs.getByText("New comment on P1.1").click()
+  await expect(theirs).toHaveURL(/\/tools\/02A-P1\.1#comment-/)
   await expect(theirs.getByText("Where was this measured?")).toBeVisible()
   await context.close()
 })
@@ -316,8 +329,10 @@ test("an observer reads the comments and has nothing to write in", async ({
 
   await joinProject(project.id, leader, observer, "observer")
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S1"))
-  await page.getByLabel("Problem Statement").fill("Peeling by hand.")
+  await page.goto(toolOf(project, DESIGN_BRIEF))
+  await page
+    .getByLabel("Problem Statement *", { exact: true })
+    .fill("Peeling by hand.")
   await expect(saved(page)).toBeVisible()
   await page.reload()
   await page.getByLabel("Add a comment").fill("Ready to read.")
@@ -330,9 +345,11 @@ test("an observer reads the comments and has nothing to write in", async ({
   await theirs.goto("/sign-in")
   await fillSignIn(theirs, observer.email, PASSWORD)
   await expect(theirs).not.toHaveURL(/sign-in/, { timeout: 30_000 })
-  await theirs.goto(toolOf(project, "S1"))
+  await theirs.goto(toolOf(project, DESIGN_BRIEF))
   await expect(theirs.getByText("Ready to read.")).toBeVisible()
-  await expect(theirs.getByLabel("Problem Statement")).toBeDisabled()
+  await expect(
+    theirs.getByLabel("Problem Statement *", { exact: true })
+  ).toBeDisabled()
   await expect(theirs.getByLabel("Add a comment")).toHaveCount(0)
   await expect(theirs.getByRole("button", { name: /^Reply/ })).toHaveCount(0)
   await expect(theirs.getByRole("button", { name: "Resolve" })).toHaveCount(0)
@@ -346,30 +363,36 @@ for (const state of ["in_review", "approved"] as const) {
     const { project, leader } = await makeReadyProject()
 
     await signIn(page, leader.email)
-    await page.goto(toolOf(project, "S1"))
-    await page.getByLabel("Problem Statement").fill("Peeling by hand.")
+    await page.goto(toolOf(project, DESIGN_BRIEF))
+    await page
+      .getByLabel("Problem Statement *", { exact: true })
+      .fill("Peeling by hand.")
     await expect(saved(page)).toBeVisible()
 
     // Submitted by someone else, while this page is still open.
     await putPhaseIn(project.id, state)
-    await page.getByLabel("Problem Statement").fill("Too late.")
+    await page
+      .getByLabel("Problem Statement *", { exact: true })
+      .fill("Too late.")
     await expect(
       page.getByText("Not saved. This phase is not open.")
     ).toBeVisible()
-    expect((await recordOf(project.id, "S1"))?.payload.problemStatement).toBe(
-      "Peeling by hand."
-    )
+    expect(
+      (await recordOf(project.id, DESIGN_BRIEF))?.payload.problemStatement
+    ).toBe("Peeling by hand.")
 
     page.on("dialog", (dialog) => void dialog.accept())
     await page.goto(project.path)
     await phases(page)
-      .getByRole("link", { name: /Problem and objective/ })
+      .getByRole("link", { name: /Design Brief/ })
       .click()
-    await expect(heading(page, "S1 Problem and objective")).toBeVisible()
-    await expect(page.getByLabel("Problem Statement")).toBeDisabled()
-    await expect(page.getByLabel("Problem Statement")).toHaveValue(
-      "Peeling by hand."
-    )
+    await expect(heading(page, "P1.1 Design Brief")).toBeVisible()
+    await expect(
+      page.getByLabel("Problem Statement *", { exact: true })
+    ).toBeDisabled()
+    await expect(
+      page.getByLabel("Problem Statement *", { exact: true })
+    ).toHaveValue("Peeling by hand.")
     await page.getByLabel("Add a comment").fill("What happens now?")
     await page.getByRole("button", { name: "Comment", exact: true }).click()
     await expect(page.getByText("What happens now?")).toBeVisible()
@@ -383,10 +406,10 @@ test("a project that is not ready has no screen to open", async ({ page }) => {
   const project = await makeProject(leader)
 
   await signIn(page, leader.email)
-  await page.goto(toolOf(project, "S1"))
+  await page.goto(toolOf(project, DESIGN_BRIEF))
   await expect(page).toHaveURL(project.path)
   await expect(
-    phases(page).getByRole("link", { name: /Problem and objective/ })
+    phases(page).getByRole("link", { name: /Design Brief/ })
   ).toHaveCount(0)
 })
 
@@ -418,10 +441,199 @@ test("on a phone each row is a card, the menu has the phases, and nothing scroll
   await page.getByRole("button", { name: "Menu" }).click()
   await page
     .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: /Problem and objective/ })
+    .getByRole("link", { name: /Design Brief/ })
     .click()
-  await expect(heading(page, "S1 Problem and objective")).toBeVisible({
+  await expect(heading(page, "P1.1 Design Brief")).toBeVisible({
     timeout: 30_000,
   })
   expect(await sidewaysScroll(page)).toBe(0)
+})
+
+const phaseOf = (project: { path: string }) => `${project.path}/phases/02A`
+
+const check = (page: Page, id: string) =>
+  page
+    .getByRole("table", { name: "Checks" })
+    .getByRole("row")
+    .filter({ hasText: id })
+
+const table = (page: Page, name: string) => page.getByRole("table", { name })
+
+// "✓ Saved" may still be of the edit before, so this waits for the record.
+const keeps = (projectId: string, toolId: string, text: string) =>
+  expect
+    .poll(async () =>
+      JSON.stringify((await recordOf(projectId, toolId))?.payload)
+    )
+    .toContain(text)
+
+const tableRow = (page: Page, name: string, text: string) =>
+  table(page, name).getByRole("row").filter({ hasText: text })
+
+test("a new brief starts with the form's problem, and a new plan with the calendar's weeks", async ({
+  page,
+}) => {
+  const { project, leader } = await makeReadyProject()
+
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/form`)
+
+  const problem = await page
+    .getByLabel(/^Primary Problem Statement/)
+    .inputValue()
+
+  expect(problem.length).toBeGreaterThan(20)
+  await page.goto(toolOf(project, DESIGN_BRIEF))
+  await expect(
+    page.getByLabel("Problem Statement *", { exact: true })
+  ).toHaveValue(problem)
+  await page.goto(toolOf(project, CYCLES))
+  await expect(page.getByLabel("Start Week, row 1")).toHaveValue("1")
+  await expect(page.getByLabel("End Week, row 5")).not.toHaveValue("")
+  expect(await recordOf(project.id, CYCLES)).toBeUndefined()
+
+  // Kept with whatever else is typed first.
+  await page.getByLabel("Est. Student Hrs, row 1").fill("24")
+  await expect(saved(page)).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel("Start Week, row 1")).toHaveValue("1")
+  await expect(page.getByLabel("Est. Student Hrs, row 1")).toHaveValue("24")
+})
+
+test("emptying one cell of a life phase turns Mapped? to No and fails G-1.2, with the keyboard alone", async ({
+  page,
+}) => {
+  const { project, leader } = await makeCompletePhase()
+
+  await signIn(page, leader.email)
+  await page.goto(phaseOf(project))
+  await expect(check(page, "G-1.2")).toContainText("Passed")
+  await page.goto(toolOf(project, LIFE_PHASES))
+
+  const mapped = page.getByLabel("Mapped?, row 9")
+
+  await expect(mapped).toHaveValue("Yes")
+  await page.getByLabel("Outputs, row 9").focus()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.press("Backspace")
+  await expect(mapped).toHaveValue("No")
+  await expect(page.getByLabel("Mapped?, row 8")).toHaveValue("Yes")
+  await expect(saved(page)).toBeVisible()
+  await page.goto(phaseOf(project))
+  await expect(check(page, "G-1.2")).toContainText(
+    "Not mapped yet: 9. Storage / Idle."
+  )
+})
+
+test("an unverified text, an open boundary and a step in progress fail their checks by name", async ({
+  page,
+}) => {
+  const { project, leader } = await makeCompletePhase()
+
+  await signIn(page, leader.email)
+  await page.goto(toolOf(project, DESIGN_BRIEF))
+  await page.getByLabel(/^Gap Identified: Verification Status/).click()
+  await page.getByRole("option", { name: "Draft" }).click()
+  await page.getByLabel("Status, row 2").click()
+  await page.getByRole("option", { name: "Open" }).click()
+  await keeps(project.id, DESIGN_BRIEF, '"status":"Open"')
+
+  await page.goto(toolOf(project, PLAN))
+
+  const last = tableRow(page, "Design planning", "Overall Plan Review")
+
+  await expect(last).toContainText("On approval")
+  await expect(last.getByRole("combobox")).toHaveCount(0)
+  await expect(last.getByRole("textbox")).toHaveCount(2)
+  await page.getByLabel("Status, row 4").click()
+  await expect(page.getByRole("option")).toHaveText([
+    "Not Started",
+    "In Progress",
+    "Done",
+  ])
+  await page.getByRole("option", { name: "In Progress" }).click()
+  await page.getByLabel("Owner Role, row 4").click()
+  await expect(page.getByRole("checkbox")).toHaveCount(5)
+  await expect(
+    page.getByRole("checkbox", { name: "TE Prototype & Test Engineer" })
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+  await keeps(project.id, PLAN, "In Progress")
+
+  await page.goto(phaseOf(project))
+  await expect(check(page, "G-1.1")).toContainText(
+    "Not verified yet: Gap Identified, Energy Input/Output."
+  )
+  await expect(check(page, "G-1.5")).toContainText(
+    "Not done yet: P2.4 Task Allocation."
+  )
+})
+
+test("the weeks are added up as they are typed, and wrong ones say so and stop the phase", async ({
+  page,
+}) => {
+  const { project, leader } = await makeCompletePhase()
+
+  await signIn(page, leader.email)
+  await page.goto(toolOf(project, CYCLES))
+
+  const total = (name: string) => page.getByLabel(name, { exact: true })
+  const early = page.getByText("CATK2 cannot start before CATK1 ends.")
+
+  const backwards = page.getByText(
+    "The end week cannot be before the start week."
+  )
+
+  await expect(total("Total student hours")).toHaveText("194")
+  await expect(total("Total weeks")).toHaveText("16")
+  await page.getByLabel("End Week, row 5").fill("15")
+  await expect(page.getByLabel("Duration (Wks), row 5")).toHaveValue("4")
+  await expect(total("Total weeks")).toHaveText("15")
+
+  await page.getByLabel("End Week, row 5").fill("11")
+  await expect(backwards).toBeVisible()
+  await page.getByLabel("Start Week, row 2").fill("1")
+  await expect(early).toBeVisible()
+  await keeps(project.id, CYCLES, '"leadRole":"DE","startWeek":1')
+  await page.reload()
+  await expect(backwards).toBeVisible()
+  await expect(early).toBeVisible()
+
+  await page.goto(phaseOf(project))
+  await expect(
+    tableRow(page, "Screens", "P2.2 Cycle Execution Plan")
+  ).toContainText("2 answers")
+  await expect(
+    page.getByRole("button", { name: "Sign as Project Lead" })
+  ).toBeDisabled()
+
+  await page.goto(toolOf(project, CYCLES))
+  // The week the one above ends in may be shared.
+  await page.getByLabel("Start Week, row 2").fill("2")
+  await expect(early).toHaveCount(0)
+})
+
+test("the supervisor reads the four screens with nothing to type in, also on a phone", async ({
+  page,
+}) => {
+  const { project, supervisor } = await makeCompletePhase()
+
+  await signIn(page, supervisor.email)
+
+  for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
+    await page.setViewportSize(viewport)
+
+    for (const screen of [DESIGN_BRIEF, LIFE_PHASES, PLAN, CYCLES]) {
+      await page.goto(toolOf(project, screen))
+      await expect(page.getByRole("table").first()).toBeVisible()
+
+      // Only the box for a comment.
+      await expect(
+        page.locator(
+          "main input:enabled, main textarea:enabled, main .select-trigger:enabled"
+        )
+      ).toHaveCount(1)
+      expect(await sidewaysScroll(page)).toBe(0)
+    }
+  }
 })

@@ -590,7 +590,7 @@ export async function makeCompletePhase() {
       })
     }
 
-    for (const item of ["REL-01", "REL-02"]) {
+    for (const item of ["REL-01", "REL-02", "REL-04"]) {
       await tickRelease({
         ctx: lead,
         input: {
@@ -727,12 +727,12 @@ export async function recordOf(projectId: string, toolId: string) {
   })
 }
 
-// Puts these rows in the Evidence of S1, whatever state its phase is in.
+// Puts these rows in the Evidence of S2, whatever state its phase is in.
 export async function setEvidence(
   projectId: string,
   evidence: { description: string; file: string }[]
 ) {
-  const record = await recordOf(projectId, "S1")
+  const record = await recordOf(projectId, "S2")
 
   await withDatabase((database) =>
     database

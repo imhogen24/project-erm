@@ -39,17 +39,15 @@ export async function answersNow(
   return answers
 }
 
+type TableField = Extract<Field, { type: "table" }>
+
 // The columns of a table the app fills in from the row itself, by their keys. They
 // differ only when another cell of the row does.
-const workedOut = (field: Field): ReadonlySet<string> =>
-  new Set(
-    field.type === "table"
-      ? field.columns.flatMap((column) =>
-          ("computed" in column && column.computed) ||
-          ("numbered" in column && column.numbered)
-            ? [column.key]
-            : []
-        )
+const workedOut = ({ columns }: TableField): string[] =>
+  columns.flatMap((column) =>
+    ("computed" in column && column.computed) ||
+    ("numbered" in column && column.numbered)
+      ? [column.key]
       : []
   )
 
@@ -62,7 +60,7 @@ const jsonObject = z.record(z.string(), z.json())
 // as text. Undefined when nothing is left.
 function plain(
   value: JsonValue | undefined,
-  leftOut: ReadonlySet<string>
+  leftOut: ReadonlySet<string> = new Set()
 ): JsonValue | undefined {
   if (value === undefined || value === null || value === "") {
     return undefined
@@ -96,6 +94,37 @@ function plain(
   return String(value)
 }
 
+// A table's rows as `plain` has them, without the cells the screen fixes. A row of a
+// table with fixed rows stands for its place, so an empty one counts there: an
+// answer that moved to another row is a change.
+function plainRows(
+  field: TableField,
+  value: JsonValue | undefined
+): JsonValue | undefined {
+  const fixedRows = field.fixedRows ?? []
+
+  const rows = jsonRows
+    .catch([])
+    .parse(value)
+    .map((row, index) =>
+      plain(
+        row,
+        new Set([...workedOut(field), ...Object.keys(fixedRows[index] ?? {})])
+      )
+    )
+
+  const last = rows.findLastIndex((row) => row !== undefined)
+
+  return rows
+    .slice(0, last + 1)
+    .flatMap((row, index) =>
+      row !== undefined ? [row] : index < fixedRows.length ? [{}] : []
+    )
+}
+
+const shownOf = (field: Field, value: JsonValue | undefined) =>
+  field.type === "table" ? plainRows(field, value) : plain(value)
+
 function differs(field: Field, before: JsonObject, after: JsonObject) {
   const [old, now] = [before[field.key], after[field.key]]
 
@@ -110,9 +139,7 @@ function differs(field: Field, before: JsonObject, after: JsonObject) {
     return false
   }
 
-  const leftOut = workedOut(field)
-
-  return !isDeepStrictEqual(plain(old, leftOut), plain(now, leftOut))
+  return !isDeepStrictEqual(shownOf(field, old), shownOf(field, now))
 }
 
 // Which fields of a phase's screens differ between two versions of its answers, by

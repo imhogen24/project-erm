@@ -553,7 +553,12 @@ const columnRequired = {
   // Asset ID "RND-MSL-01". Or `filledOf`, a system text column saying
   // `says` once every one of the named fields of the tool is filled in, and
   // `otherwise` while any is empty, such as RND.D1.3's Naming Validation
-  // Status, "Valid" or "Missing prefix".
+  // Status, "Valid" or "Missing prefix". Or `rowFilled`, a system text
+  // column saying `says` once every one of the named columns of the row is
+  // filled in, and `otherwise` while any is empty, such as Academy's Mapped?
+  // on its life phases. Or the row's `countedFrom` number column to its `to`
+  // number column, both counted: last - first + 1, such as the weeks a cycle
+  // of Academy's execution plan takes.
   computed: z
     .union([
       z.strictObject({
@@ -607,6 +612,12 @@ const columnRequired = {
         says: z.string().min(1),
         otherwise: z.string().min(1),
       }),
+      z.strictObject({
+        rowFilled: z.array(fieldKey).min(1),
+        says: z.string().min(1),
+        otherwise: z.string().min(1),
+      }),
+      z.strictObject({ countedFrom: fieldKey, to: fieldKey }),
     ])
     .optional(),
   // A Copy button beside a system cell, such as D6.5.1's file name, to
@@ -2025,6 +2036,40 @@ const table = z
           path: ["columns", index, "computed"],
           message:
             "A filled check is a system text column that says each answer differently",
+        })
+      }
+
+      if (
+        entry.computed &&
+        "rowFilled" in entry.computed &&
+        (entry.type !== "text" ||
+          !entry.systemFilled ||
+          entry.computed.says === entry.computed.otherwise ||
+          entry.computed.rowFilled.some(
+            (key) => !joinableTypes.includes(typeOf(key) ?? "")
+          ))
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "computed"],
+          message:
+            "A row check is a system text column over columns of the table that each hold one value, and says each answer differently",
+        })
+      }
+
+      if (
+        entry.computed &&
+        "countedFrom" in entry.computed &&
+        (entry.type !== "number" ||
+          !entry.systemFilled ||
+          typeOf(entry.computed.countedFrom) !== "number" ||
+          typeOf(entry.computed.to) !== "number")
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "computed"],
+          message:
+            "A count is a system number column between two number columns of the table",
         })
       }
 

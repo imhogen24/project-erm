@@ -1,3 +1,6 @@
+import { stat } from "node:fs/promises"
+import path from "node:path"
+
 import {
   addComment,
   listComments,
@@ -7,6 +10,7 @@ import { currentRecordId } from "@imhogen/engine/records/screen"
 import { rolesOn } from "@imhogen/engine/permissions"
 
 import type { Database } from "@/db"
+import { files } from "@/db/schema"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -40,7 +44,7 @@ async function seedTeam(
 
   const projectId = project.id
 
-  for (const { by, toolId, values } of records) {
+  for (const { by, toolId, values, drawing } of records) {
     const actor = await idOf(by.email)
     const screen = { projectId, toolId }
 
@@ -51,13 +55,67 @@ async function seedTeam(
     ) {
       await saveScreen({
         ctx: { database, actor },
-        input: { ...screen, values },
+        input: {
+          ...screen,
+          values: {
+            ...values,
+            ...(drawing && {
+              [drawing.field]: await addDrawing(database, {
+                actor,
+                projectId,
+                // Each project has files of its own that open the same picture.
+                name: drawing.picture,
+                copy: requestId.toLowerCase().replaceAll("-", ""),
+              }),
+            }),
+          },
+        },
       })
     }
   }
 
   if (comment) {
     await addThread(database, projectId, comment, idOf)
+  }
+}
+
+// The two files of a sample drawing, which are kept with the app in
+// public/seed-files, so no storage is needed to open them.
+async function addDrawing(
+  database: Database,
+  {
+    actor,
+    projectId,
+    name,
+    copy,
+  }: { actor: string; projectId: string; name: string; copy: string }
+) {
+  const add = async (ending: "json" | "png", contentType: string) => {
+    const { size } = await stat(
+      path.join(process.cwd(), "public", "seed-files", `${name}.${ending}`)
+    )
+
+    // There already when its record was taken away by hand.
+    const [file] = await database
+      .insert(files)
+      .values({
+        storage: "seed",
+        key: `${name}--${copy}.${ending}`,
+        name: `${name}.${ending}`,
+        size,
+        contentType,
+        uploadedBy: actor,
+        projectId,
+      })
+      .onConflictDoUpdate({ target: files.key, set: { projectId } })
+      .returning({ id: files.id })
+
+    return `file:${file!.id}`
+  }
+
+  return {
+    scene: await add("json", "application/json"),
+    image: await add("png", "image/png"),
   }
 }
 

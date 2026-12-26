@@ -86,6 +86,8 @@ export type CheckResult = {
   found: string
   needed: string
   screen: { toolId: string; name: string }
+  // The second screen of a check that reads two.
+  alsoScreen?: { toolId: string; name: string }
   problem?: string
   // Said under Passed, such as "75 below the cap".
   note?: string

@@ -11,6 +11,7 @@ import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { Line, LineLink } from "@/components/table-line"
 import { dayOf } from "@/lib/project-calendar"
 import { keptToolPath, versionPath } from "@/lib/project-paths"
+import { toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
@@ -84,7 +85,7 @@ export function KeptScreensBox({
           <DataRow key={toolId}>
             <DataCell label="Screen">
               <LineLink href={keptToolPath(projectId, toolId, version)}>
-                {toolId} {name}
+                {toolTitle({ toolId, name })}
               </LineLink>
             </DataCell>
             <DataCell label="State">

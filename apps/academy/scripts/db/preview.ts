@@ -259,7 +259,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-001>/calendar",
     expect:
-      '4 Jan 2027, then 15 Jan, 29 Jan, 11 Feb, 24 Feb, 8 Mar, 26 Mar and 15 Apr 2027, and in red "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027." Send back with no reason says "Say what needs changing." Agree makes the project Ready and opens its first phase: under Phases, Problem and objective is a link, and Kwaku can type in it at once. Kwaku finds "Automated Cassava Peeler & Grater Prototype is ready to start" in the bell. The Team page has Name a new leader: with Esi and Yes, the project says "Page not found" for Kwaku. Reset the database afterwards.',
+      '4 Jan 2027, then 15 Jan, 29 Jan, 11 Feb, 24 Feb, 8 Mar, 26 Mar and 15 Apr 2027, and in red "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027." Send back with no reason says "Say what needs changing." Agree makes the project Ready and opens its first phase: under Phases, Design Brief is a link and starts with the problem statement of the project form, and Cycle Execution Plan starts with the weeks of the calendar. Kwaku finds "Automated Cassava Peeler & Grater Prototype is ready to start" in the bell. The Team page has Name a new leader: with Esi and Yes, the project says "Page not found" for Kwaku. Reset the database afterwards.',
   },
   {
     screen: "The calendar, as the leader (RDP-372)",
@@ -287,35 +287,56 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Problem and objective and Parts and cost, each with the mark of a draft. Concepts holds Checks and sign-off and Concept note, which is grey and no link, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/S3 under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Plan & Strategy, Cycle Execution Plan and Parts and cost, each with the mark of a draft. Concepts holds Checks and sign-off and Concept note, which is grey and no link, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/S3 under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
-    screen: "A screen with text, a drawing and files (RDP-373)",
+    screen: "Design Brief (RDP-378)",
     loginAs: ESI,
-    path: "/projects/<the id of IGA-2026-006>/tools/S1",
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
     expect:
-      'S1 Problem and objective, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The three answers are filled in, Verification Status is Verified, and Evidence has the row "Field visit photo". Typing saves by itself ("✓ Saved"), and is there after a reload. Open canvas takes a drawing, which opens again with Edit. Upload in Evidence takes a photo or PDF up to 16 MB, or a video up to 64 MB, and Open shows it. With no UPLOADTHING_TOKEN it says "Files cannot be uploaded right now." There is no Submit, Approve, Export PDF or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
+      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve, Export PDF or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
   },
   {
-    screen: "A table that works out its costs, and comments (RDP-373)",
+    screen: "Life Phase Analysis (RDP-378)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.2",
+    expect:
+      "P1.2 Life Phase Analysis: two tables with the same ten rows, 1. Planning & Design to 10. Disposal / Recycling, all filled in, with Mapped? and Complete? on Yes in every row. Emptying one cell of 9. Storage / Idle turns its Mapped? to No at once, and G-1.2 on the phase page fails and names that row. Check light, dark, the keyboard alone and 375px.",
+  },
+  {
+    screen: "Plan & Strategy (RDP-378)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P2.1",
+    expect:
+      "P2.1 Plan & Strategy: the steps P2.1 to P2.8, the first seven on Done. Owner Role takes one or more of the five student roles, each named in full. No list offers Approved. The owner of P2.8 is SUP and its status On approval, both plain text. P2.4 on In Progress fails G-1.5 on the phase page by its name. Check light, dark, the keyboard alone and 375px.",
+  },
+  {
+    screen: "Cycle Execution Plan (RDP-378)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P2.2",
+    expect:
+      'P2.2 Cycle Execution Plan: five cycles over weeks 1–2, 3–5, 6–8, 9–11 and 12–16. Under them First week 1, Last week 16, Total weeks 16 and Total student hours 194. End Week 15 in CATK5 turns its duration to 4 and Total weeks to 15 at once. End Week 11 there says "The end week cannot be before the start week." Start Week 1 in CATK2 says "CATK2 cannot start before CATK1 ends." Both count as missing on the phase page. Check light, dark, the keyboard alone and 375px.',
+  },
+  {
+    screen: "A table that works out its costs, files and comments (RDP-373)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/S2",
     expect:
-      "S2 Parts and cost, with the 18 parts of the sheet. The table scrolls sideways in its own box. Pillow Block Bearing Unit (UCP205) is 4 at 85, Total Cost 340.00; changing Qty to 5 shows 425.00 at once. Under it the supervisor's comment with Abena's reply, and Reply, Resolve and Add a comment.",
+      'S2 Parts and cost, with the 18 parts of the sheet. The table scrolls sideways in its own box. Pillow Block Bearing Unit (UCP205) is 4 at 85, Total Cost 340.00; changing Qty to 5 shows 425.00 at once. Evidence has the row "Field visit photo": Upload takes a photo or PDF up to 16 MB, or a video up to 64 MB, and Open shows it. With no UPLOADTHING_TOKEN it says "Files cannot be uploaded right now." Under it the supervisor\'s comment with Abena\'s reply, and Reply, Resolve and Add a comment.',
   },
   {
-    screen: "The same screen as the supervisor (RDP-373)",
+    screen: "The same screens as the supervisor (RDP-378)",
     loginAs: SUPERVISOR,
-    path: "/projects/<the id of IGA-2026-006>/tools/S1",
+    path: "/projects/<the id of IGA-2026-007>/tools/02A-P1.1",
     expect:
-      'The answers as plain text: nothing to type in, no Open canvas, no Upload, no Add row. A comment can be written, and Esi finds "New comment on S1" in the bell, which opens it.',
+      'The sheet\'s sample as plain text on all four screens: nothing to type in and no Edit under the diagram. A comment can be written, and Abena finds "New comment on P1.1" in the bell, which opens it.',
   },
   {
     screen: "The checks and sign-off of a phase (RDP-374)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/phases/02A",
     expect:
-      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. Two screens with Nothing missing, three checks Passed (75 below the cap, 7.4 below the limit), REL-01 and REL-02 on Yes, and nobody signed. Submit for review is off. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: changing a Qty in Parts and cost turns the signatures to "Changed since signed", and a Unit Cost of 545 in the first row says "The parts cost GHS 4,280, GHS 80 over the budget cap." The phase of Concepts says Not open yet. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. Five screens with Nothing missing, five checks Passed (G-1.1 with 17 of 17, G-1.2 with 20 of 20, G-1.5 with 7 of 7 steps and 5 of 5 cycles, then 75 below the cap and 7.4 below the limit), REL-01, REL-02 and REL-04 on Yes, and nobody signed. Submit for review is off. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: changing a Qty in Parts and cost turns the signatures to "Changed since signed", and a Unit Cost of 545 in the first row says "The parts cost GHS 4,280, GHS 80 over the budget cap." The phase of Concepts says Not open yet. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Phases to review (RDP-374)",
@@ -329,7 +350,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-007>/phases/02A",
     expect:
-      'In review, with Send back and Approve in the title row and three signatures Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above S1 and S2 and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the screens, says Issued twice and opens Concepts. With a budget cap of 4,000 it is refused: "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap." As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
+      'In review, with Send back and Approve in the title row and three signatures Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above each screen and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the screens, says Issued three times and opens Concepts. With a budget cap of 4,000 it is refused: "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap." As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
   },
   {
     screen: "The limits of a project (RDP-374)",
@@ -343,7 +364,7 @@ export const previews: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
     expect:
-      'P1 Brief and specifications, Approved, with Version 2 beside it, and no Request a change. Above the other boxes, Change requested: "The bearing supplier only sells sets of three.", S2 Parts and cost, no IDs, 1 working day before the database was seeded, by Nana Yaa Serwaa, and Withdraw request. At the end, Changes has two rows: this one, Waiting, and "The mill in Techiman needs 180 kg/hr, not 150 kg/hr." with S1 and DS-014 under it, Approved, "Version 2 approved". Withdraw request asks first; then the row says Withdrawn and Request a change is back. Sending it empty says "Say what needs to change, and why." and "Pick at least one screen." The project page says Version 2 in its table Phases. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P1 Brief and specifications, Approved, with Version 2 beside it, and no Request a change. Above the other boxes, Change requested: "The bearing supplier only sells sets of three.", S2 Parts and cost, no IDs, 1 working day before the database was seeded, by Nana Yaa Serwaa, and Withdraw request. At the end, Changes has two rows: this one, Waiting, and "The mill in Techiman needs 180 kg/hr, not 150 kg/hr." with P1.1 Design Brief and DS-014 under it, Approved, "Version 2 approved". Withdraw request asks first; then the row says Withdrawn and Request a change is back. Sending it empty says "Say what needs to change, and why." and "Pick at least one screen." The project page says Version 2 in its table Phases. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Change requests to decide (RDP-375)",
@@ -357,7 +378,7 @@ export const previews: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008>/tools/S2",
     expect:
-      'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the parts, which can be typed in. Change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 3. The phase says Open for a change, nobody has signed and REL-01 and REL-02 are on No. Set both to Yes, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
+      'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the parts, which can be typed in. Change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 3. The phase says Open for a change, nobody has signed and REL-01, REL-02 and REL-04 are on No. Set all three to Yes, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as a contact (RDP-380)",
@@ -399,12 +420,12 @@ export const previews: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
     expect:
-      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with a link back to the phase, two screens, three checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with a link back to the phase, five screens, five checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px, where each row is a card.',
   },
   {
     screen: "A screen of an earlier version (RDP-376)",
     loginAs: NANA_YAA,
-    path: "/projects/<the id of IGA-2026-008>/tools/S1?version=1",
+    path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.1?version=1",
     expect:
       '"Version 1, approved" with the date above the sheet, Primary Objective with >=150 kg/hr as text, no comments and nothing to type in. Back to version 1 leads to the version. Without ?version=1 it says >=180 kg/hr. With ?version=2 it says "Page not found", and as ops@imhogen.example with any.',
   },
@@ -413,6 +434,6 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-008>/phases/02A",
     expect:
-      'Approve the request that waits, and open the phase again. Screens has the column "Changed since version 2" with "-" twice, and Earlier versions lists 2 and 1. As test.lead@university.example, change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 5: the column says Parts, C-2 says "The parts cost GHS 4,210, GHS 10 over the budget cap.", and there is no button to put a version back. As the supervisor again, Put version 2 back with no reason says "Say why, so the team knows." With one, the page says Approved, Version 2, the three old signatures are back, Changes says "Version 2 put back" with the reason, and only version 1 is listed. Nana Yaa finds "P1 is back to version 2" with the reason in the bell, and the Qty is 4. Reset the database afterwards.',
+      'Approve the request that waits, and open the phase again. Screens has the column "Changed since version 2" with "-" in every row, and Earlier versions lists 2 and 1. As test.lead@university.example, change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 5: the column says Parts, C-2 says "The parts cost GHS 4,210, GHS 10 over the budget cap.", and there is no button to put a version back. As the supervisor again, Put version 2 back with no reason says "Say why, so the team knows." With one, the page says Approved, Version 2, the three old signatures are back, Changes says "Version 2 put back" with the reason, and only version 1 is listed. Nana Yaa finds "P1 is back to version 2" with the reason in the bell, and the Qty is 4. Reset the database afterwards.',
   },
 ]

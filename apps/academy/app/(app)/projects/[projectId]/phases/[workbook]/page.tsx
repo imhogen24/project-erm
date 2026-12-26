@@ -11,7 +11,16 @@ import {
   ScreensBox,
   SignOffBox,
 } from "@/components/phases/phase-boxes"
-import { PhaseChip } from "@/components/phases/phase-chip"
+import {
+  ChangeRequestedBox,
+  ChangesBox,
+} from "@/components/phases/change-boxes"
+import {
+  DecideChange,
+  RequestChange,
+  WithdrawChange,
+} from "@/components/phases/change-phase"
+import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { SubmitPhase } from "@/components/phases/submit-phase"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
 import { phasePath, projectPath } from "@/lib/project-paths"
@@ -23,7 +32,8 @@ import { readPhase } from "@/server/phases/read-phase"
 
 // The end of one phase: what is missing, what the checks found, who signed and
 // what the supervisor decided. The students sign and submit it, the confirmed
-// supervisor decides, and everyone else on the project reads it.
+// supervisor decides, and everyone else on the project reads it. Once it is approved,
+// a student may ask to change it, and the supervisor decides that here too.
 export default async function Page({
   params,
 }: {
@@ -36,9 +46,11 @@ export default async function Page({
     readPhase({ ctx: await myContext(), input: { projectId, workbook } })
   )
 
-  const { phase, state, may, waitingId } = view
+  const { phase, state, may, mayChange, waitingId, changes } = view
   const isOpened = state !== "not_open"
   const of = { projectId, workbook: phase.workbook }
+  const [newest] = changes
+  const requested = newest?.decided ? undefined : newest
 
   return (
     <AppFrame project={opened} current={phasePath(projectId, phase.workbook)}>
@@ -51,9 +63,10 @@ export default async function Page({
         title={phaseTitle(phase)}
         below={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
-            {/* Takes the focus once the phase is submitted. */}
+            {/* Takes the focus once the phase is submitted, or a request to
+                change it is withdrawn. */}
             <span id={PHASE_STATE_ID} tabIndex={-1} className="outline-none">
-              <PhaseChip state={state} />
+              <PhaseStateLine state={state} version={view.approvedVersion} />
             </span>
             <span>{phase.gate}</span>
             <span>
@@ -71,15 +84,53 @@ export default async function Page({
               title={phaseTitle(phase)}
             />
           ) : (
-            <SubmitPhase
-              {...of}
-              mayFillIn={may.fillIn}
-              isReady={view.isReadyToSubmit}
-            />
+            <>
+              <SubmitPhase
+                {...of}
+                mayFillIn={may.fillIn}
+                isReady={view.isReadyToSubmit}
+              />
+              {mayChange.ask && (
+                <RequestChange
+                  {...of}
+                  title={phaseTitle(phase)}
+                  screens={view.screens}
+                />
+              )}
+            </>
           )
         }
       >
         <div className="@container relative flex flex-col gap-6">
+          {view.held.length > 0 && (
+            <div
+              role="status"
+              data-tone="error"
+              className="note-panel flex flex-col gap-1 text-sm"
+            >
+              {view.held.map((why) => (
+                <p key={why}>{why}</p>
+              ))}
+            </div>
+          )}
+          {requested && (
+            <ChangeRequestedBox change={requested}>
+              {mayChange.decide ? (
+                <DecideChange
+                  projectId={projectId}
+                  requestId={requested.id}
+                  title={phaseTitle(phase)}
+                />
+              ) : (
+                mayChange.withdraw && (
+                  <WithdrawChange
+                    projectId={projectId}
+                    requestId={requested.id}
+                  />
+                )
+              )}
+            </ChangeRequestedBox>
+          )}
           <ScreensBox
             projectId={projectId}
             screens={view.screens}
@@ -104,6 +155,7 @@ export default async function Page({
             isComplete={view.isComplete}
           />
           {view.reviews.length > 0 && <ReviewsBox reviews={view.reviews} />}
+          {changes.length > 0 && <ChangesBox changes={changes} />}
         </div>
       </PageSheet>
     </AppFrame>

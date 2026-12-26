@@ -61,3 +61,10 @@ export const cannotApprove = (problems: readonly string[]) =>
     "INVALID_STATE",
     `This phase cannot be approved: ${problems.join(" ")}`
   )
+
+// In the words of lib/phase-changes.ts.
+export const changeRefused = (message: string) =>
+  new EngineError("INVALID_STATE", message)
+
+export const heldByOthers = (messages: readonly string[]) =>
+  new EngineError("INVALID_STATE", messages.join(" "))

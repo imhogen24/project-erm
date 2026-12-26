@@ -3,12 +3,14 @@ import type { PhaseState, ReviewDecision } from "@/db/project-lists"
 export type { ReviewDecision }
 
 // Where a phase stands, as people read it. "Sent back" is an open phase whose
-// last review sent it back.
-export type ShownPhaseState = PhaseState | "not_open" | "sent_back"
+// last review sent it back, and "Open for a change" one that was approved before.
+export type ShownPhaseState =
+  PhaseState | "not_open" | "sent_back" | "open_for_change"
 
 export const phaseStateNames = {
   not_open: "Not open yet",
   open: "Open",
+  open_for_change: "Open for a change",
   sent_back: "Sent back",
   in_review: "In review",
   approved: "Approved",
@@ -21,11 +23,31 @@ export const reviewDecisionNames = {
 
 export const shownState = (
   state: PhaseState | undefined,
-  lastDecision: ReviewDecision | null | undefined
+  // The last submission, if there is one.
+  last?: { decision: ReviewDecision | null; submittedAt: Date },
+  // When the change it is open for was approved. A submission from before that
+  // was for the work that was replaced.
+  reopenedAt?: Date | null
 ): ShownPhaseState => {
   if (state === undefined) {
     return "not_open"
   }
 
-  return state === "open" && lastDecision === "sent_back" ? "sent_back" : state
+  if (state !== "open") {
+    return state
+  }
+
+  if (
+    last?.decision === "sent_back" &&
+    (!reopenedAt || last.submittedAt >= reopenedAt)
+  ) {
+    return "sent_back"
+  }
+
+  return reopenedAt ? "open_for_change" : "open"
 }
+
+// "Version 2", for a phase that was changed after it was approved. The first
+// version needs no name.
+export const versionName = (version: number) =>
+  version > 1 ? `Version ${version}` : undefined

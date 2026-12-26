@@ -74,12 +74,19 @@ const seeded = async () => ({
   ),
   invitations: await rowsOf("SELECT * FROM project_invitations ORDER BY id"),
   counters: await rowsOf("SELECT * FROM counters"),
-  phases: await rowsOf("SELECT * FROM project_phases ORDER BY project_id"),
+  phases: await rowsOf(
+    "SELECT * FROM project_phases ORDER BY project_id, workbook"
+  ),
   records: await rowsOf("SELECT * FROM tool_records ORDER BY id"),
   submissions: await rowsOf("SELECT * FROM phase_submissions ORDER BY id"),
   signatures: await rowsOf("SELECT * FROM phase_signatures ORDER BY id"),
   releases: await rowsOf(
     "SELECT * FROM phase_releases ORDER BY project_id, workbook, item"
+  ),
+  changes: await rowsOf("SELECT * FROM phase_change_requests ORDER BY id"),
+  versions: await rowsOf("SELECT * FROM phase_versions ORDER BY id"),
+  versionRecords: await rowsOf(
+    "SELECT * FROM phase_version_records ORDER BY version_id, tool_id"
   ),
   limits: await rowsOf(
     'SELECT * FROM project_limits ORDER BY project_id, "limit"'
@@ -114,6 +121,7 @@ describe("seed", () => {
         email: "supervisor.cl3@university.example",
       },
       { name: "Kojo Antwi", email: "test.engineer@university.example" },
+      { name: "Nana Yaa Serwaa", email: "test.lead@university.example" },
       {
         name: "Dr. Akosua Tetteh",
         email: "visiting.lecturer@university.example",
@@ -219,6 +227,12 @@ describe("seed", () => {
         name: "KNUST MechEng Capstone 2026",
         plan: "academy_free",
       },
+      {
+        person: "Nana Yaa Serwaa",
+        role: "owner",
+        name: "Grater Team 2026",
+        plan: "academy_free",
+      },
     ])
   })
 
@@ -245,11 +259,12 @@ describe("seed", () => {
       { name: "Kofi Asante", persona: "student", ...knust },
       { name: "Kojo Antwi", persona: "student", ...knust },
       { name: "Kwaku Boateng", persona: "student", ...knust },
+      { name: "Nana Yaa Serwaa", persona: "student", ...knust },
       { name: "Prof. Akua Sarpong", persona: "lecturer", ...knust },
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the eight requests as the issues list them", async () => {
+  it("leaves Ama IMHOGEN staff, and the nine requests as the issues list them", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -343,6 +358,15 @@ describe("seed", () => {
         reason: null,
         decidedBy: systemActor,
         waited: 4,
+      },
+      {
+        project: "IGA-2026-008",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 12,
       },
       {
         project: "IGA-2026-009",
@@ -439,6 +463,17 @@ describe("seed", () => {
           "007",
           "AC-PD",
           "Flour Line Team 2026",
+          "final_year_capstone",
+          "2027-04-26",
+          16,
+          "machine",
+          false,
+          "university_course",
+        ],
+        [
+          "008",
+          "AC-PD",
+          "Grater Team 2026",
           "final_year_capstone",
           "2027-04-26",
           16,
@@ -590,6 +625,19 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-18",
+          "2027-02-01",
+          "2027-02-15",
+          "2027-03-01",
+          "2027-03-15",
+          "2027-04-05",
+          "2027-04-26",
+        ],
+      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
       { name: "project", period: "26", value: 9 },
@@ -598,9 +646,9 @@ describe("seed", () => {
 
   it("brings a database seeded before the project forms up to date, and keeps a higher count", async () => {
     await seed(testDatabaseUrl())
-    // With 007 in review, its calendar and team are never made again.
+    // With 007 in review, and 008 changed, its calendar and team are never made again.
     await database.pool.query(
-      "TRUNCATE phase_submissions, phase_signatures, project_details, project_calendars, project_calendar_dates, project_invitations"
+      "TRUNCATE phase_submissions, phase_signatures, phase_versions, phase_version_records, phase_change_requests, project_details, project_calendars, project_calendar_dates, project_invitations"
     )
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
@@ -609,12 +657,13 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
 
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      8
+      9
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -625,6 +674,7 @@ describe("seed", () => {
       )
     ).toEqual([
       { role: "CA" },
+      { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
@@ -649,13 +699,14 @@ describe("seed", () => {
     }
   })
 
-  it("leaves these unread: the workspaces joined, the requests, the invitations, the calendars, the limits, the comments and the submission", async () => {
+  it("leaves these unread: the workspaces joined, the requests, the invitations, the calendars, the limits, the comments, the reviews and the change requests", async () => {
     await seed(testDatabaseUrl())
 
     expect(
       await rowsOf(
         `SELECT person.name, n.title, n.read_at
          FROM notifications n JOIN people person ON person.id = n.person_id
+         WHERE n.read_at IS NULL
          ORDER BY person.name, n.title`
       )
     ).toEqual([
@@ -687,6 +738,8 @@ describe("seed", () => {
         "Abena Darkoa proposed the calendar of Cassava Grater with Interlocked Hopper",
         "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
         "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
+        "Nana Yaa Serwaa asks to change P1 of Cassava Grater with Dust Cover",
+        "Nana Yaa Serwaa proposed the calendar of Cassava Grater with Dust Cover",
         "New reply on S2",
         "P1 of Cassava Grater with Interlocked Hopper waits for your review",
       ].map((title) => ({ name: "Dr. K. Mensah-Bonsu", title, read_at: null })),
@@ -709,6 +762,15 @@ describe("seed", () => {
         "Dr. Akosua Tetteh is confirmed for Cassava Slicer for Cooperatives",
         "Maximum dry mass is now 65 kg",
       ].map((title) => ({ name: "Kojo Antwi", title, read_at: null })),
+      ...[
+        "Budget cap is now GHS 4,200",
+        "Cassava Grater with Dust Cover is ready to start",
+        "Maximum dry mass is now 65 kg",
+        "P1 is approved again",
+        "P1 is approved. P2 is open",
+        "P1 is open for a change",
+        "P2 is approved. P3 is open",
+      ].map((title) => ({ name: "Nana Yaa Serwaa", title, read_at: null })),
       ...[
         "Cassava Flour Line, 1,000 kg/hr",
         "Cassava Slicer for Cooperatives",
@@ -737,11 +799,14 @@ describe("seed", () => {
 
     expect(
       await rowsOf(
-        `SELECT p.request_id, f.workbook, f.state FROM project_phases f JOIN projects p ON p.id = f.project_id ORDER BY p.request_id`
+        `SELECT p.request_id, f.workbook, f.state FROM project_phases f JOIN projects p ON p.id = f.project_id ORDER BY p.request_id, f.workbook`
       )
     ).toEqual([
       { request_id: "IGA-2026-006", workbook: "02A", state: "open" },
       { request_id: "IGA-2026-007", workbook: "02A", state: "in_review" },
+      { request_id: "IGA-2026-008", workbook: "02A", state: "approved" },
+      { request_id: "IGA-2026-008", workbook: "02B", state: "approved" },
+      { request_id: "IGA-2026-008", workbook: "02C", state: "open" },
       { request_id: "IGA-2026-009", workbook: "02A", state: "in_review" },
     ])
     expect(
@@ -760,7 +825,7 @@ describe("seed", () => {
     ])
 
     // The sheet's own totals, the same for every team: 18 parts, 24 pieces, 57.6 kg and
-    // GHS 4,125. Two teams have submitted theirs.
+    // GHS 4,125. Two teams have submitted theirs, and one's is approved.
     expect(
       await rowsOf(
         `SELECT r.state, count(*)::int AS parts,
@@ -773,6 +838,7 @@ describe("seed", () => {
     ).toEqual([
       { state: "draft", parts: 18, pieces: 24, mass: 57.6, cost: 4125 },
       { state: "submitted", parts: 36, pieces: 48, mass: 115.2, cost: 8250 },
+      { state: "locked", parts: 18, pieces: 24, mass: 57.6, cost: 4125 },
     ])
     expect(
       await rowsOf(
@@ -782,6 +848,7 @@ describe("seed", () => {
       { state: "draft", status: "Verified" },
       { state: "submitted", status: "Verified" },
       { state: "submitted", status: "Verified" },
+      { state: "locked", status: "Verified" },
     ])
     expect(
       await rowsOf(
@@ -880,13 +947,101 @@ describe("seed", () => {
         { phase: 1, text: "2 working days", isLong: false },
         "in_place",
       ],
+      ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
     ])
     expect(seen[0]).toMatchObject({
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(3)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(4)
+  })
+
+  it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {
+    await seed(testDatabaseUrl())
+
+    const [{ id: projectId } = { id: "" }] = await database
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, "IGA-2026-008"))
+
+    const [student] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'test.lead@university.example'"
+    )
+
+    const ctx = { database, actor: student.id }
+
+    const view = await readPhase({ ctx, input: { projectId, workbook: "02A" } })
+
+    expect(view).toMatchObject({
+      state: "approved",
+      approvedVersion: 2,
+      mayChange: { ask: false, withdraw: true, decide: false },
+      changes: [
+        {
+          reason: "The bearing supplier only sells sets of three.",
+          screens: [{ toolId: "S2" }],
+          decided: undefined,
+        },
+        {
+          reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
+          affectedIds: "DS-014",
+          decided: { as: "approved" },
+          result: { kind: "approved", version: 2 },
+        },
+      ],
+    })
+    expect(workingDaysWaited(view.changes[0]!.askedAt, new Date())).toBe(1)
+
+    const objective = (rate: string) =>
+      `Design a safe, hygienic integrated cassava peeler & grater delivering >=${rate} kg/hr throughput with <=10% peel loss and <=78 dBA noise.`
+
+    expect(
+      await rowsOf(
+        `SELECT v.number, r.payload->>'primaryObjective' AS objective
+         FROM phase_versions v JOIN phase_version_records r ON r.version_id = v.id
+         WHERE r.tool_id = 'S1'`
+      )
+    ).toEqual([{ number: 1, objective: objective("150") }])
+    expect(
+      await rowsOf(
+        `SELECT payload->>'primaryObjective' AS objective
+         FROM tool_records WHERE tool_id = 'S1' AND project_id = '${projectId}'`
+      )
+    ).toEqual([{ objective: objective("180") }])
+    // The parts are the same in both.
+    expect(
+      await rowsOf(
+        `SELECT k.payload = r.payload AS same
+         FROM phase_version_records k JOIN tool_records r ON r.id = k.record_id
+         WHERE k.tool_id = 'S2'`
+      )
+    ).toEqual([{ same: true }])
+  })
+
+  it("goes on with IGA-2026-008 when a seed stopped halfway, and leaves a decided request alone", async () => {
+    await seed(testDatabaseUrl())
+    await database.pool.query(
+      "DELETE FROM phase_change_requests WHERE status = 'requested'"
+    )
+    await seed(testDatabaseUrl())
+
+    const statuses = () =>
+      rowsOf("SELECT status FROM phase_change_requests ORDER BY requested_at")
+
+    expect(await statuses()).toEqual([
+      { status: "applied" },
+      { status: "requested" },
+    ])
+    await database.pool.query(
+      `UPDATE phase_change_requests SET status = 'withdrawn', decided_by = requested_by, decided_at = now()
+       WHERE status = 'requested'`
+    )
+    await seed(testDatabaseUrl())
+    expect(await statuses()).toEqual([
+      { status: "applied" },
+      { status: "withdrawn" },
+    ])
   })
 
   it("changes nothing when it runs again", async () => {

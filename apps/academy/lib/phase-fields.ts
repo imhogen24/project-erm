@@ -6,6 +6,12 @@ const COMMENT_LENGTH = 500
 
 const CHANGES_LENGTH = 2000
 
+const AFFECTED_IDS_LENGTH = 200
+
+const REJECTION_LENGTH = 500
+
+const PICK_A_SCREEN = "Pick at least one screen."
+
 // What is typed in the dialogs of the phase page, checked in the browser and
 // again on the server.
 
@@ -23,3 +29,21 @@ export const sendBackPhaseFields = z.object({
 })
 
 export type SendBackPhaseFields = z.input<typeof sendBackPhaseFields>
+
+export const requestChangeFields = z.object({
+  reason: requiredText("Say what needs to change, and why.", CHANGES_LENGTH),
+  // The IDs of the screens.
+  screens: z.array(z.string(), PICK_A_SCREEN).min(1, PICK_A_SCREEN),
+  affectedIds: z
+    .string()
+    .trim()
+    .max(AFFECTED_IDS_LENGTH, `Use at most ${AFFECTED_IDS_LENGTH} characters.`),
+})
+
+export type RequestChangeFields = z.input<typeof requestChangeFields>
+
+export const rejectChangeFields = z.object({
+  reason: requiredText("Say why, so the team knows.", REJECTION_LENGTH),
+})
+
+export type RejectChangeFields = z.input<typeof rejectChangeFields>

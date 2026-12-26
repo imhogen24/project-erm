@@ -15,3 +15,5 @@ export * from "./projects"
 export * from "./phases"
 
 export * from "./reviews"
+
+export * from "./changes"

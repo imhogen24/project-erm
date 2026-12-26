@@ -102,7 +102,13 @@ const kojo: SeedPerson = {
 const akosua: SeedPerson = {
   name: "Dr. Akosua Tetteh",
   email: "visiting.lecturer@university.example",
-  details: atKnust("lecturer", "+233 59 123 4567"),
+  details: atKnust("lecturer", "+233 56 123 4567"),
+}
+
+const nanaYaa: SeedPerson = {
+  name: "Nana Yaa Serwaa",
+  email: "test.lead@university.example",
+  details: atKnust("student", "+233 59 123 4567"),
 }
 
 export const seededPeople: SeedPerson[] = [
@@ -117,6 +123,7 @@ export const seededPeople: SeedPerson[] = [
   selorm,
   kojo,
   akosua,
+  nanaYaa,
 ]
 
 // Everyone's, on a local database only.
@@ -151,6 +158,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Flash Dryer Research 2026",
     plan: "academy_free",
     owner: kofi,
+    members: [],
+  },
+  {
+    name: "Grater Team 2026",
+    plan: "academy_free",
+    owner: nanaYaa,
     members: [],
   },
   {
@@ -437,7 +450,35 @@ export const seededProjects: SeedProject[] = [
     askedDaysAgo: 4,
   },
   {
-    // 008 is left free.
+    requestId: "IGA-2026-008",
+    name: "Cassava Grater with Dust Cover",
+    serviceTrack: "AC-PD",
+    workspace: "Grater Team 2026",
+    team: [{ person: nanaYaa, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Dry peel dust and splashes from open graters settle on the mash and in the operator's lungs. Design a grater whose cover keeps both inside and lifts off for cleaning.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 12,
+    askedDaysAgo: 12,
+  },
+  {
     requestId: "IGA-2026-009",
     name: "Cassava Slicer for Cooperatives",
     serviceTrack: "AC-PD",
@@ -457,7 +498,7 @@ export const seededProjects: SeedProject[] = [
     supervisor: {
       name: akosua.name,
       email: akosua.email,
-      phone: "+233 59 123 4567",
+      phone: "+233 56 123 4567",
       title: "Visiting Lecturer, Machine Design",
     },
     confirmedBy: ama,
@@ -522,7 +563,7 @@ const problemAnswers = {
   evidence: [{ description: "Field visit photo" }],
 }
 
-// What three teams have filled in on the sample screens, and what was said about
+// What four teams have filled in on the sample screens, and what was said about
 // one of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -546,6 +587,13 @@ export const seededScreens: SeedScreens[] = [
     records: [
       { by: abena, toolId: "S1", values: problemAnswers },
       { by: kofi, toolId: "S2", values: { parts } },
+    ],
+  },
+  {
+    requestId: "IGA-2026-008",
+    records: [
+      { by: nanaYaa, toolId: "S1", values: problemAnswers },
+      { by: nanaYaa, toolId: "S2", values: { parts } },
     ],
   },
   {
@@ -585,8 +633,9 @@ const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
   },
 ]
 
-// How far the first phase of three projects is: one ready to be signed, and two
-// that wait for their supervisor, one of them for too long.
+// How far the first phase of four projects is: one ready to be signed, two that
+// wait for their supervisor, one of them for too long, and one that goes on in
+// seededChange.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
@@ -608,6 +657,20 @@ export const seededReviews: SeedReview[] = [
     },
   },
   {
+    requestId: "IGA-2026-008",
+    limits: limitsSetBy(mensahBonsu),
+    releasedBy: nanaYaa,
+    submitted: {
+      signatures: [
+        { by: nanaYaa, role: "PL" },
+        { by: nanaYaa, role: "DE" },
+        { by: nanaYaa, role: "AN" },
+      ],
+      by: nanaYaa,
+      daysAgo: 11,
+    },
+  },
+  {
     requestId: "IGA-2026-009",
     limits: limitsSetBy(akosua),
     releasedBy: kojo,
@@ -622,3 +685,59 @@ export const seededReviews: SeedReview[] = [
     },
   },
 ]
+
+type SeedChange = {
+  requestId: string
+  // Asks, edits, signs and submits.
+  student: SeedPerson
+  roles: SigningRole[]
+  // Approves.
+  supervisor: SeedPerson
+  // The approved change to the first phase, and what it left on one screen.
+  changed: {
+    reason: string
+    screens: string[]
+    affectedIds: string
+    edit: { toolId: string; values: JsonObject }
+  }
+  // The second phase, approved after it.
+  next: { toolId: string; values: JsonObject }
+  // The request that waits, on the first phase again.
+  waiting: { reason: string; screens: string[]; daysAgo: number }
+}
+
+// A project whose first phase was changed after it was approved, and may change
+// again.
+export const seededChange: SeedChange = {
+  requestId: "IGA-2026-008",
+  student: nanaYaa,
+  roles: ["PL", "DE", "AN"],
+  supervisor: mensahBonsu,
+  changed: {
+    reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
+    screens: ["S1"],
+    affectedIds: "DS-014",
+    edit: {
+      toolId: "S1",
+      values: {
+        ...problemAnswers,
+        primaryObjective: problemAnswers.primaryObjective.replace(
+          ">=150 kg/hr",
+          ">=180 kg/hr"
+        ),
+      },
+    },
+  },
+  next: {
+    toolId: "S3",
+    values: {
+      concept:
+        "A perforated stainless drum under a hinged cover with a rubber seal. Dust stays in the hood, and the cover lifts off with two latches for washing.",
+    },
+  },
+  waiting: {
+    reason: "The bearing supplier only sells sets of three.",
+    screens: ["S2"],
+    daysAgo: 1,
+  },
+}

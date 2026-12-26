@@ -20,7 +20,7 @@ import {
 } from "./phase-errors"
 import { isFor, signaturesOf, signersOf } from "./phase-signatures"
 import { workOf } from "./phase-work"
-import { signatureField, signatureValue } from "./signature-audit"
+import { releaseField, signatureField, signatureValue } from "./signature-audit"
 
 // Answers one row of a phase's release list, Yes or No. Any student on the
 // project, while the phase is open. The same answer again changes nothing.
@@ -86,7 +86,7 @@ export async function tickRelease({
       { recordId: null, projectId, actor, action: "updated" },
       [
         {
-          field: `release.${phase.workbook}.${item}`,
+          field: releaseField(phase.workbook, item),
           oldValue: !isChecked,
           newValue: isChecked,
         },

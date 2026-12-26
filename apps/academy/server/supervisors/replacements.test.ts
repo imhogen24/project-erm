@@ -124,6 +124,28 @@ describe("accepting", () => {
     expect(await world.phaseState(team, "02B")).toBe("open")
   })
 
+  it("leaves a change request that waits to them, and not to the old one", async () => {
+    await world.submitted(team)
+    await world.approve(team, team.lecturer)
+    await world.ask(team, team.kwaku)
+
+    const decide = (actor: string) =>
+      refused(world.reopen(team, actor, TOMORROW))
+
+    await world.replace(team, team.akua)
+    expect(await decide(team.lecturer)).toBe("Page not found")
+    expect(await decide(team.efua)).toBe("Page not found")
+
+    await world.accept(team.id, team.efua)
+    expect((await listReviews({ ctx: ctx(team.efua) })).changes).toMatchObject([
+      { project: { name: "Peeler" } },
+    ])
+    expect(await decide(team.efua)).toBe("it was not refused")
+    expect(await world.requests(team)).toMatchObject([
+      { status: "approved", decidedBy: team.efua },
+    ])
+  })
+
   it("leads to the project when no phase is in review", async () => {
     await world.replace(team, team.akua)
 

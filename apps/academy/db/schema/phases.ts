@@ -2,6 +2,7 @@ import { projects } from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
   check,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -29,6 +30,9 @@ export const projectPhases = pgTable(
     state: phaseStateEnum().notNull().default("open"),
     openedAt: timestamp("opened_at", { withTimezone: true }).notNull(),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
+    // The number of the approved work, or of the work being changed while the
+    // phase is open for a change (changes.ts).
+    version: integer().notNull().default(1),
   },
   (table) => [
     primaryKey({ columns: [table.projectId, table.workbook] }),
@@ -36,6 +40,7 @@ export const projectPhases = pgTable(
       "project_phases_approved",
       sql`${table.state} <> 'approved' OR ${table.approvedAt} IS NOT NULL`
     ),
+    check("project_phases_version", sql`${table.version} >= 1`),
   ]
 )
 

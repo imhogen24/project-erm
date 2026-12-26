@@ -112,6 +112,74 @@ describe.each([
   })
 })
 
+describe("a kept version of a phase", () => {
+  let version: string
+
+  const keep = async (number: number) => {
+    const submission = await insert(
+      `INSERT INTO phase_submissions (project_id, workbook, submitted_by, submitted_at, decision, decided_by, decided_at, check_results, limit_values)
+       VALUES ($1, '02A', $2, now(), 'approved', $2, now(), '[]', '{}')`,
+      [project, person]
+    )
+
+    return insert(
+      `INSERT INTO phase_versions (project_id, workbook, number, submission_id, kept_at)
+       VALUES ($1, '02A', ${number}, $2, now())`,
+      [project, submission]
+    )
+  }
+
+  beforeEach(async () => {
+    await database.pool.query(
+      "INSERT INTO project_phases (project_id, workbook, opened_at) VALUES ($1, '02A', now())",
+      [project]
+    )
+
+    const record = await insert(
+      "INSERT INTO tool_records (project_id, tool_id, payload) VALUES ($1, 'S1', '{}')",
+      [project]
+    )
+
+    version = await keep(1)
+    await database.pool.query(
+      `INSERT INTO phase_version_records (version_id, tool_id, record_id, payload, submitted_by, submitted_at, approved_by, approved_at)
+       VALUES ($1, 'S1', $2, '{"a": 1}', $3, now(), $3, now())`,
+      [version, record, person]
+    )
+  })
+
+  it.each([
+    "UPDATE phase_versions SET number = 5",
+    "UPDATE phase_versions SET kept_at = now()",
+    "DELETE FROM phase_versions",
+  ])("refuses %s", async (change) => {
+    await expect(database.pool.query(change)).rejects.toThrow(
+      "phase_versions lines cannot be changed or deleted"
+    )
+    expect(await rowOf("phase_versions", version)).toMatchObject({ number: 1 })
+  })
+
+  it.each([
+    "UPDATE phase_version_records SET payload = '{}'",
+    "DELETE FROM phase_version_records",
+  ])("refuses %s", async (change) => {
+    await expect(database.pool.query(change)).rejects.toThrow(
+      "phase_version_records lines cannot be changed or deleted"
+    )
+
+    const { rows } = await database.pool.query(
+      "SELECT payload FROM phase_version_records"
+    )
+
+    expect(rows).toEqual([{ payload: { a: 1 } }])
+  })
+
+  it("has each number once", async () => {
+    await expect(keep(1)).rejects.toThrow("phase_versions_number_unique")
+    await expect(keep(2)).resolves.toBeDefined()
+  })
+})
+
 describe("a notification", () => {
   let id: string
 

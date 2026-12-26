@@ -18,6 +18,7 @@ import {
 } from "./phase-errors"
 import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
 import { workOf } from "./phase-work"
+import { assertNotHeld } from "./read-changes"
 import { tellSubmitted } from "./tell-review"
 import { whyNoSupervisor } from "./why-no-supervisor"
 
@@ -48,6 +49,8 @@ export async function submitPhase({
 
     const { phase, stored } = await holdOpenPhase(inside, workbook)
     const at = { projectId, workbook: phase.workbook }
+
+    await assertNotHeld(transaction, project, phase.workbook, "submit")
 
     const work = await workOf(
       transaction,

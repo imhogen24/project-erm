@@ -2,6 +2,7 @@ import {
   BuildingsIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
+  SealCheckIcon,
   UserListIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -10,7 +11,11 @@ import Link from "next/link"
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import type { SupervisorLink } from "@/lib/my-groups"
-import { INVITATIONS_PATH, PROJECTS_PATH } from "@/lib/project-paths"
+import {
+  INVITATIONS_PATH,
+  PROJECTS_PATH,
+  REVIEWS_PATH,
+} from "@/lib/project-paths"
 import { workspacePath } from "@/lib/workspace-path"
 import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
 
@@ -18,8 +23,9 @@ import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
 const group = "nav-section not-last:border-b not-last:pb-3"
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open
-// workspace, its pages, the invitations that wait, the supervisors a contact or IMHOGEN's staff look
-// after, and the person's other workspaces.
+// workspace, its pages, the phases a supervisor reviews, the invitations that
+// wait, the supervisors a contact or IMHOGEN's staff look after, and the person's
+// other workspaces.
 export function AppNav({
   entered,
   current,
@@ -27,6 +33,7 @@ export function AppNav({
   supervisorLinks,
   isOnProject,
   invitations,
+  reviews,
 }: {
   // Left out on a page of no workspace.
   entered?: EnteredWorkspace
@@ -38,6 +45,8 @@ export function AppNav({
   isOnProject: boolean
   // How many invitations wait for them.
   invitations: number
+  // Whether they supervise any project, and how many phases wait for them.
+  reviews: { supervises: boolean; waiting: number }
 }) {
   const workspace = entered?.workspace ?? workspaces[0]?.workspace
   const home = workspace ? workspacePath(workspace.id) : PROJECTS_PATH
@@ -61,7 +70,7 @@ export function AppNav({
           </Link>
         </div>
       )}
-      {(hasProjects || invitations > 0) && (
+      {(hasProjects || reviews.supervises || invitations > 0) && (
         <div className={group}>
           <p className="nav-group-title">Work</p>
           {hasProjects && (
@@ -71,6 +80,22 @@ export function AppNav({
               active={current === undefined}
             >
               Your projects
+            </NavLink>
+          )}
+          {reviews.supervises && (
+            <NavLink
+              href={REVIEWS_PATH}
+              icon={<SealCheckIcon aria-hidden className="nav-icon" />}
+              active={current === REVIEWS_PATH}
+              badge={
+                <CountBadge
+                  count={reviews.waiting}
+                  one="phase to review"
+                  many="phases to review"
+                />
+              }
+            >
+              Phases to review
             </NavLink>
           )}
           {invitations > 0 && (

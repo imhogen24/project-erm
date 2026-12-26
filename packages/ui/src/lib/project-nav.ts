@@ -10,6 +10,9 @@ export type ProjectNav = {
   workbooks: {
     id: string
     label: string
+    // A page of the workbook itself, the first link in its folder, such as
+    // Academy's checks and sign-off of a phase.
+    page?: { href: string; label: string }
     // Folders inside the workbook's folder, such as WB05's P3a, each shown
     // where its first tool would be. A tool's `folder` names its own.
     folders?: { id: string; label: string }[]

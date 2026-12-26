@@ -2,6 +2,7 @@ import {
   ArrowLeftIcon,
   CalendarBlankIcon,
   ClipboardTextIcon,
+  GaugeIcon,
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -13,6 +14,7 @@ import type { PhaseTree } from "@/lib/phase-tree"
 import {
   calendarPath,
   formPath,
+  limitsPath,
   projectPath,
   teamPath,
 } from "@/lib/project-paths"
@@ -53,6 +55,7 @@ export function ProjectNav({
       label: "Calendar",
       Icon: CalendarBlankIcon,
     },
+    { href: limitsPath(projectId), label: "Limits", Icon: GaugeIcon },
   ]
 
   return (

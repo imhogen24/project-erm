@@ -1,3 +1,4 @@
+import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { Reader } from "@imhogen/engine/permissions"
 import { systemActor } from "@imhogen/engine/system"
@@ -52,6 +53,22 @@ export async function isConfirmedSupervisor(
       invitedStudents: await invitedStudentsOf(database, projectId),
     }))
   )
+}
+
+// The same, and holds the confirmed request until the transaction ends, so nobody
+// ends it while its supervisor decides something. The caller has the project
+// locked, which comes first.
+export async function holdConfirmedSupervisor(
+  transaction: Transaction,
+  { projectId, personId }: { projectId: string; personId: string }
+): Promise<boolean> {
+  const request = await confirmedRequestOf(transaction, projectId)
+
+  if (request) {
+    await lockRequest(transaction, request.id)
+  }
+
+  return isConfirmedSupervisor(transaction, { projectId, personId })
 }
 
 // Checks a project's confirmed supervisor against the student rule again. Call

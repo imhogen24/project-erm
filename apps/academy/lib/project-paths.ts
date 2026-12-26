@@ -1,3 +1,4 @@
+import type { Workbook } from "@/db/workbook-list"
 import { workspacePath } from "@/lib/workspace-path"
 
 // The addresses of a project's pages. They are not under a workspace, because a
@@ -15,6 +16,16 @@ export const teamPath = (projectId: string) => `${projectPath(projectId)}/team`
 
 export const calendarPath = (projectId: string) =>
   `${projectPath(projectId)}/calendar`
+
+export const limitsPath = (projectId: string) =>
+  `${projectPath(projectId)}/limits`
+
+// The checks and the sign-off of one of its phases.
+export const phasePath = (projectId: string, workbook: Workbook) =>
+  `${projectPath(projectId)}/phases/${workbook}`
+
+// Every phase that waits for a supervisor, from all their teams.
+export const REVIEWS_PATH = "/reviews"
 
 // A screen of one of its phases.
 export const toolPath = (projectId: string, toolId: string) =>

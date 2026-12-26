@@ -13,3 +13,5 @@ export * from "./supervisors"
 export * from "./projects"
 
 export * from "./phases"
+
+export * from "./reviews"

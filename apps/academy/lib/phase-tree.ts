@@ -3,6 +3,7 @@ import { getProjectOverview } from "@imhogen/engine/projects/projects"
 import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 
 import type { Workbook } from "@/db/workbook-list"
+import { phasePath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import { myContext, type EnteredProject } from "@/lib/projects"
 import { registeredTools } from "@/lib/tools"
@@ -14,10 +15,10 @@ export type PhaseTree = {
   newest?: Workbook
 }
 
-// The project's phases for its menu, in the order of its route, each with its
-// screens. A screen of a phase that has opened is a link, whatever state the
-// phase is in. One of a phase that has not is greyed, and says nothing of a
-// draft left there by an earlier route.
+// The project's phases for its menu, in the order of its route, each with the
+// page of its checks and sign-off, then its screens. A screen of a phase that has
+// opened is a link, whatever state the phase is in. One of a phase that has not is
+// greyed, and says nothing of a draft left there by an earlier route.
 export async function phaseTreeOf(
   { database, actor }: ActionContext,
   { project }: Pick<EnteredProject, "project">
@@ -35,6 +36,10 @@ export async function phaseTreeOf(
       return {
         id: workbook,
         label: name,
+        page: {
+          href: phasePath(project.id, workbook),
+          label: "Checks and sign-off",
+        },
         tools: overview.tools
           .filter((tool) => tool.workbook === workbook)
           .map((tool) => ({

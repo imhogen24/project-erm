@@ -1,15 +1,13 @@
 import { rolesOn, type Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
-import { projects, studentRoles, type Role } from "@/db/schema"
+import { projects } from "@/db/schema"
 import { refusals } from "@/lib/screen-refusals"
 import { notConfirmedYet } from "@/server/projects/project-errors"
+import { isStudentRole } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { phaseOfTool } from "./read-phases"
-
-const isStudentRole = (role: Role) =>
-  studentRoles.some((student) => student === role)
 
 // Why a person on the project may not write or resolve a comment on a screen, in
 // the words they see. The students and the confirmed supervisor may, whatever

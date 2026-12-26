@@ -47,9 +47,9 @@ const ABENA = "cad.specialist@university.example"
 
 const LECTURER = "supervisor.cl3@university.example"
 
-// Both have a supervisor from the department's list, confirmed at once. The
+// Each has a supervisor from the department's list, confirmed at once. The
 // latest is first.
-const LISTED = ["IGA-2026-006", "IGA-2026-001"]
+const LISTED = ["IGA-2026-006", "IGA-2026-001", "IGA-2026-007"]
 
 const FLOUR = "IGA-2026-002"
 

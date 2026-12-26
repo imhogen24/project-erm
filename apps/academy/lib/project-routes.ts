@@ -151,3 +151,21 @@ export const phaseTitle = ({ number, name }: Phase) => `P${number} ${name}`
 // whose phase is P3, on a new process line.
 export const firstWorkbook = (track: ServiceTrack): Workbook =>
   routes[track].phases[0]!.workbook
+
+// The phase of a route a workbook belongs to, if it has one there.
+export const phaseOfRoute = (
+  track: ServiceTrack,
+  workbook: string
+): Phase | undefined =>
+  routes[track].phases.find((phase) => phase.workbook === workbook)
+
+// The phase that opens once this one is approved. None after the last.
+export function phaseAfter(
+  track: ServiceTrack,
+  workbook: Workbook
+): Phase | undefined {
+  const { phases } = routes[track]
+  const at = phases.findIndex((phase) => phase.workbook === workbook)
+
+  return at === -1 ? undefined : phases[at + 1]
+}

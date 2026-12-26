@@ -17,6 +17,7 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { focusFirstOf } from "@/lib/focus"
 import type { SaveResult } from "@/lib/run-change"
 import {
   confirmSupervisorAction,
@@ -181,24 +182,11 @@ export function DecisionButtons({
   const decided = useRef(false)
   const refused = useRef(false)
 
-  // After the dialog has let go of the focus, hence the wait.
   useEffect(
     () => () => {
-      if (!decided.current) {
-        return
+      if (decided.current) {
+        focusFirstOf(focusAfter)
       }
-
-      setTimeout(() => {
-        // Somewhere else by now: leave the person where they are.
-        if (document.activeElement !== document.body) {
-          return
-        }
-
-        focusAfter
-          .map((id) => document.getElementById(id))
-          .find((element) => element !== null)
-          ?.focus()
-      })
     },
     [focusAfter]
   )

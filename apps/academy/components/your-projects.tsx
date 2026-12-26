@@ -6,8 +6,10 @@ import { Grain } from "@imhogen/ui/components/grain"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 import { Card, CardHeader, CardTitle } from "@imhogen/ui/components/ui/card"
+import { PhaseChip } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
 import { WorkspaceForm } from "@/components/workspace-form"
+import type { ShownPhaseState } from "@/lib/phase-state"
 import { projectPath } from "@/lib/project-paths"
 import type { ProjectState } from "@/lib/project-state"
 
@@ -18,6 +20,8 @@ export type ProjectTile = {
   route: string
   roles: string[]
   state: ProjectState
+  // The phase that opened last, once the project is ready.
+  phase?: { number: number; state: ShownPhaseState }
   // Named only on a tile of another workspace.
   workspace?: string
 }
@@ -57,7 +61,14 @@ function Tile({ project }: { project: ProjectTile }) {
             )}
           </CardHeader>
           <div className="flex items-center justify-between px-6 pb-6 text-muted-foreground transition-colors group-hover:text-primary">
-            <StateChip state={project.state} />
+            {project.state === "ready" && project.phase ? (
+              <PhaseChip
+                state={project.phase.state}
+                number={project.phase.number}
+              />
+            ) : (
+              <StateChip state={project.state} />
+            )}
             <ArrowUpRightIcon aria-hidden className="size-5" />
           </div>
         </Card>

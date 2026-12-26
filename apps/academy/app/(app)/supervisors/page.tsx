@@ -1,7 +1,6 @@
 import { isEngineError } from "@imhogen/engine/errors"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { notFound } from "next/navigation"
-import type { ReactNode } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
@@ -15,6 +14,7 @@ import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AppFrame } from "@/components/app-frame"
 import { DecisionButtons } from "@/components/supervisors/decision-dialogs"
+import { Line } from "@/components/table-line"
 import { listNames, SUPERVISORS_PATH } from "@/lib/groups"
 import { requireSession } from "@/lib/session"
 import {
@@ -31,30 +31,6 @@ import {
 } from "@/server/supervisors/read-requests"
 
 const dayOf = (time: Date) => shownDay(time.toISOString().slice(0, 10))
-
-// A line of a cell. A long word breaks only where a row is a card: it counts
-// towards its column's width, so it stays whole in a table.
-function Line({
-  quiet = false,
-  className,
-  children,
-}: {
-  quiet?: boolean
-  className?: string
-  children: ReactNode
-}) {
-  return (
-    <span
-      className={cn(
-        "break-words",
-        quiet && "text-sm text-muted-foreground",
-        className
-      )}
-    >
-      {children}
-    </span>
-  )
-}
 
 function ProjectCell({ project }: Pick<WaitingRequest, "project">) {
   return (

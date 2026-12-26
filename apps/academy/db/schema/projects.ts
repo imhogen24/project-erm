@@ -78,8 +78,8 @@ export const projectDetails = pgTable(
     readyAt: timeColumn("ready_at"),
     // The first time ever. Never emptied: from then on the supervisor is fixed.
     firstReadyAt: timeColumn("first_ready_at"),
-    // Nothing sets it yet: the stage that builds the phases will. From then on
-    // the form and the route cannot change.
+    // The first submission of a phase sets it (submitPhase), and nothing empties
+    // it. From then on the form and the route cannot change.
     firstPhaseSubmittedAt: timeColumn("first_phase_submitted_at"),
   },
   (table) => [

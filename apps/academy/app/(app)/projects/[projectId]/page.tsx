@@ -14,10 +14,12 @@ import { Badge } from "@imhogen/ui/components/ui/badge"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { CloseProject } from "@/components/projects/close-project"
+import { PhaseChip } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
 import {
   calendarPath,
   formPath,
+  phasePath,
   projectPath,
   teamPath,
 } from "@/lib/project-paths"
@@ -25,6 +27,7 @@ import { phaseTitle, routeName, routes } from "@/lib/project-routes"
 import { enterProject, myContext } from "@/lib/projects"
 import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces } from "@/lib/workspaces"
+import { phaseStatesOf } from "@/server/phases/phase-states"
 import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
 import { stateOf } from "@/server/projects/list-projects"
 import { projectSetup } from "@/server/projects/project-setup"
@@ -61,11 +64,17 @@ export default async function Page({
   const opened = await enterProject(projectId)
   const { project, details, isLeader } = opened
 
-  const [setup, dates, workspaces] = await Promise.all([
-    projectSetup((await myContext()).database, projectId),
+  const { database } = await myContext()
+
+  const [setup, dates, states, workspaces] = await Promise.all([
+    projectSetup(database, projectId),
     agreedDates(projectId),
+    phaseStatesOf(database, [projectId]),
     listMyWorkspaces(),
   ])
+
+  const stateOfPhase = (workbook: string) =>
+    states.find((each) => each.workbook === workbook)?.state ?? "not_open"
 
   const parts = [
     { name: "Project form", href: formPath(projectId), part: setup.form },
@@ -134,13 +143,21 @@ export default async function Page({
           <TableBox title="Phases">
             <DataTable
               label="Phases"
-              columns={["Phase", "Gate", "Target date"]}
-              widths={widthsOf(["long", "short", "standard"])}
+              columns={["Phase", "State", "Gate", "Target date"]}
+              widths={widthsOf(["long", "standard", "short", "standard"])}
             >
               {routes[project.serviceTrack].phases.map((phase) => (
-                <DataRow key={phase.number}>
+                <DataRow key={phase.number} className="link-tile relative">
                   <DataCell label="Phase">
-                    <span>{phaseTitle(phase)}</span>
+                    <Link
+                      href={phasePath(projectId, phase.workbook)}
+                      className="stretched-link font-medium"
+                    >
+                      {phaseTitle(phase)}
+                    </Link>
+                  </DataCell>
+                  <DataCell label="State">
+                    <PhaseChip state={stateOfPhase(phase.workbook)} />
                   </DataCell>
                   <DataCell label="Gate">
                     <span className="whitespace-nowrap">{phase.gate}</span>

@@ -1,0 +1,172 @@
+import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
+import { sql } from "drizzle-orm"
+import {
+  boolean,
+  check,
+  doublePrecision,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
+
+import {
+  reviewDecisions,
+  type CheckResult,
+  type LimitValues,
+} from "../project-lists"
+import { roleEnum } from "./lists"
+import { projectPhases, workbookEnum } from "./phases"
+
+export const reviewDecisionEnum = pgEnum("review_decision", reviewDecisions)
+
+const personColumn = (name: string) =>
+  uuid(name).references(() => people.id, { onDelete: "restrict" })
+
+const timeColumn = (name: string) => timestamp(name, { withTimezone: true })
+
+// Each time a team submitted a phase, and what the supervisor decided. One with
+// no decision is in review.
+export const phaseSubmissions = pgTable(
+  "phase_submissions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull(),
+    workbook: workbookEnum().notNull(),
+    submittedBy: personColumn("submitted_by").notNull(),
+    submittedAt: timeColumn("submitted_at").notNull(),
+    decision: reviewDecisionEnum(),
+    // What needs changing.
+    comment: text(),
+    decidedBy: personColumn("decided_by"),
+    decidedAt: timeColumn("decided_at"),
+    // As they came out when it was submitted, and once it is approved, what the
+    // approval was based on. They never follow a limit changed later.
+    checkResults: jsonb("check_results").$type<CheckResult[]>().notNull(),
+    limitValues: jsonb("limit_values").$type<LimitValues>().notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "phase_submissions_phase_fk",
+      columns: [table.projectId, table.workbook],
+      foreignColumns: [projectPhases.projectId, projectPhases.workbook],
+    }).onDelete("restrict"),
+    check("phase_submissions_not_system", notSystemPerson(table.submittedBy)),
+    check(
+      "phase_submissions_decided",
+      sql`(${table.decision} IS NULL) = (${table.decidedAt} IS NULL)
+        AND (${table.decidedBy} IS NULL) = (${table.decidedAt} IS NULL)`
+    ),
+    check(
+      "phase_submissions_comment",
+      sql`CASE WHEN ${table.decision} = 'sent_back'
+        THEN ${table.comment} IS NOT NULL AND char_length(${table.comment}) BETWEEN 1 AND 2000
+        ELSE ${table.comment} IS NULL END`
+    ),
+    uniqueIndex("phase_submissions_open_unique")
+      .on(table.projectId, table.workbook)
+      .where(sql`${table.decision} IS NULL`),
+    index("phase_submissions_phase_idx").on(
+      table.projectId,
+      table.workbook,
+      table.submittedAt
+    ),
+  ]
+)
+
+export type PhaseSubmission = typeof phaseSubmissions.$inferSelect
+
+// A student's signature on a phase, for a role they held. It holds the person,
+// so it stays theirs when their roles change.
+export const phaseSignatures = pgTable(
+  "phase_signatures",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull(),
+    workbook: workbookEnum().notNull(),
+    role: roleEnum().notNull(),
+    personId: personColumn("person_id").notNull(),
+    signedAt: timeColumn("signed_at").notNull(),
+    comment: text(),
+    // The work it was given for (versionOf in server/phases/phase-work.ts). It
+    // counts only while that is still the work.
+    version: text().notNull(),
+    // The submission it went with. Empty until then.
+    submissionId: uuid("submission_id").references(() => phaseSubmissions.id, {
+      onDelete: "restrict",
+    }),
+  },
+  (table) => [
+    foreignKey({
+      name: "phase_signatures_phase_fk",
+      columns: [table.projectId, table.workbook],
+      foreignColumns: [projectPhases.projectId, projectPhases.workbook],
+    }).onDelete("restrict"),
+    check("phase_signatures_not_system", notSystemPerson(table.personId)),
+    check(
+      "phase_signatures_comment_length",
+      sql`${table.comment} IS NULL OR char_length(${table.comment}) BETWEEN 1 AND 500`
+    ),
+    uniqueIndex("phase_signatures_current_unique")
+      .on(table.projectId, table.workbook, table.role)
+      .where(sql`${table.submissionId} IS NULL`),
+    uniqueIndex("phase_signatures_submission_unique")
+      .on(table.submissionId, table.role)
+      .where(sql`${table.submissionId} IS NOT NULL`),
+  ]
+)
+
+export type PhaseSignature = typeof phaseSignatures.$inferSelect
+
+// What the team answered on a phase's release list, by the row's ID, such as
+// REL-01. A row nobody answered is not stored, and is No.
+export const phaseReleases = pgTable(
+  "phase_releases",
+  {
+    projectId: uuid("project_id").notNull(),
+    workbook: workbookEnum().notNull(),
+    item: text().notNull(),
+    isChecked: boolean("is_checked").notNull(),
+    // Goes up with every change, so a signature given before one no longer
+    // counts, also when the answer is changed back.
+    revision: integer().notNull().default(1),
+    changedBy: personColumn("changed_by").notNull(),
+    changedAt: timeColumn("changed_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.workbook, table.item] }),
+    foreignKey({
+      name: "phase_releases_phase_fk",
+      columns: [table.projectId, table.workbook],
+      foreignColumns: [projectPhases.projectId, projectPhases.workbook],
+    }).onDelete("restrict"),
+  ]
+)
+
+export type PhaseRelease = typeof phaseReleases.$inferSelect
+
+// The limits a supervisor changed, by the key in lib/project-limits.ts. One
+// nobody changed is not stored.
+export const projectLimits = pgTable(
+  "project_limits",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    limit: text().notNull(),
+    value: doublePrecision().notNull(),
+    changedBy: personColumn("changed_by").notNull(),
+    changedAt: timeColumn("changed_at").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.limit] }),
+    check("project_limits_above_zero", sql`${table.value} > 0`),
+  ]
+)

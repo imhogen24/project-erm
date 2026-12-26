@@ -1,5 +1,6 @@
 "use client"
 
+import { SealCheckIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import { Fragment } from "react"
 import { usePathname } from "next/navigation"
@@ -28,7 +29,8 @@ export type TreeWords = {
 }
 
 // The project's workbooks as folders and their tools as links, so a tool opens
-// from anywhere in the project. The workbook of the open tool starts open, and
+// from anywhere in the project. The workbook of the open tool, or of the open
+// page of its own (`page`), starts open, and
 // otherwise the one the app names (`startsOpen`), or the first.
 export function ProjectTree({
   project,
@@ -43,8 +45,10 @@ export function ProjectTree({
   const current = pathname.split("/tools/")[1]
 
   const open =
-    project.workbooks.find((workbook) =>
-      workbook.tools.some((tool) => tool.toolId === current)
+    project.workbooks.find(
+      (workbook) =>
+        workbook.page?.href === pathname ||
+        workbook.tools.some((tool) => tool.toolId === current)
     ) ??
     project.workbooks.find((workbook) => workbook.id === startsOpen) ??
     project.workbooks[0]
@@ -71,6 +75,20 @@ export function ProjectTree({
           element={workbook.label}
           className="nav-folder"
         >
+          {workbook.page && (
+            <Link
+              href={workbook.page.href}
+              aria-current={
+                workbook.page.href === pathname ? "page" : undefined
+              }
+              className="nav-tool"
+            >
+              <SealCheckIcon aria-hidden className="size-3 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                {workbook.page.label}
+              </span>
+            </Link>
+          )}
           {workbook.tools.length === 0 && (
             <EmptyState
               size="inline"

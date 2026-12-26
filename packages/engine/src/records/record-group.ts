@@ -1,0 +1,118 @@
+import { and, asc, eq, inArray } from "drizzle-orm"
+
+import type { Transaction } from "../audit/audit"
+import type { TransactionContext } from "../context"
+import { toolRecords } from "../db/schema"
+import type { PendingEmail } from "../notifications/raise"
+import { assertProjectActive } from "../projects/projects"
+import {
+  approveLocked,
+  assertHasApproval,
+  assertNotApprovedBySigning,
+} from "./approve-record"
+import { move } from "./move-record"
+import { columns, type ToolRecord } from "./record"
+import {
+  InvalidTransitionError,
+  RecordNotFoundError,
+  SendBackReasonError,
+} from "./record-errors"
+import { returnToDraft } from "./send-back-record"
+
+// Steps for several records of one project at once, inside the caller's
+// transaction: all of them move, or the refusal of one undoes the whole. The
+// caller checks who may do it, tells people, and sends what is put in `outbox`
+// once the transaction commits.
+type GroupStep<Input = unknown> = {
+  ctx: TransactionContext & { outbox?: PendingEmail[] }
+  input: { projectId: string; recordIds: readonly string[] } & Input
+}
+
+// Holds the records until the transaction ends, always in the order of their
+// ids, so two steps on the same records never wait for each other.
+async function lockGroup(
+  transaction: Transaction,
+  { projectId, recordIds }: GroupStep["input"]
+): Promise<ToolRecord[]> {
+  await assertProjectActive(transaction, projectId)
+
+  const wanted = new Set(recordIds)
+
+  const records = await transaction
+    .select(columns)
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        inArray(toolRecords.id, [...wanted])
+      )
+    )
+    .orderBy(asc(toolRecords.id))
+    .for("update")
+
+  if (records.length !== wanted.size) {
+    throw new RecordNotFoundError("Not every record is on this project")
+  }
+
+  return records
+}
+
+async function each(
+  records: readonly ToolRecord[],
+  step: (record: ToolRecord) => Promise<ToolRecord>
+): Promise<ToolRecord[]> {
+  const moved: ToolRecord[] = []
+
+  // One after the other: they share the transaction's connection.
+  for (const record of records) {
+    moved.push(await step(record))
+  }
+
+  return moved
+}
+
+// Submits every draft. Each must be complete, as one submitted alone.
+export async function unsafeSubmitGroupIn({
+  ctx: { transaction, actor, outbox = [] },
+  input,
+}: GroupStep): Promise<ToolRecord[]> {
+  return each(await lockGroup(transaction, input), (record) =>
+    move(transaction, actor, record, "submitted", outbox)
+  )
+}
+
+// Makes every submitted record a draft again, with the reason on its audit line.
+export async function unsafeSendBackGroupIn({
+  ctx: { transaction, actor },
+  input,
+}: GroupStep<{ reason: string }>): Promise<ToolRecord[]> {
+  const reason = input.reason.trim()
+
+  if (reason === "") {
+    throw new SendBackReasonError("Say what needs changing")
+  }
+
+  return each(await lockGroup(transaction, input), (record) => {
+    if (record.state !== "submitted") {
+      throw new InvalidTransitionError(
+        `A ${record.state} record cannot be sent back`
+      )
+    }
+
+    return returnToDraft(transaction, actor, record, reason)
+  })
+}
+
+// Approves and locks every submitted record, as one approved alone: nobody
+// approves what they submitted themselves.
+export async function unsafeApproveGroupIn({
+  ctx: { transaction, actor, outbox = [] },
+  input,
+}: GroupStep): Promise<ToolRecord[]> {
+  return each(await lockGroup(transaction, input), (record) => {
+    assertHasApproval(record.toolId)
+    assertNotApprovedBySigning(record.toolId)
+
+    return approveLocked(transaction, actor, record, outbox)
+  })
+}

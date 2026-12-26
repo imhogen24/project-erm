@@ -4,6 +4,7 @@ import { cache } from "react"
 
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
+import { countReviews } from "@/server/phases/read-reviews"
 import { listMyProjects } from "@/server/projects/list-projects"
 import { countInvitations } from "@/server/projects/my-invitations"
 import { openProject } from "@/server/projects/with-project"
@@ -45,3 +46,9 @@ export const countMyInvitations = cache(async () => {
 
   return countInvitations(database, actor)
 })
+
+// Whether the signed-in person supervises a project, and how many phases wait for
+// them, for the menu.
+export const countMyReviews = cache(async () =>
+  countReviews({ ctx: await myContext() })
+)

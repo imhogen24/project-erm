@@ -1,0 +1,89 @@
+"use server"
+
+// The tools and the app definition, which a phase's screens are checked against.
+import "@/lib/tools"
+
+import type { SendBackPhaseFields, SignFields } from "@/lib/phase-fields"
+import type { LimitFields } from "@/lib/project-limits"
+import { REVIEWS_PATH } from "@/lib/project-paths"
+import { runChange, type SaveResult } from "@/lib/run-change"
+import { changeLimit } from "@/server/limits/change-limit"
+import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
+import { signPhase, tickRelease } from "@/server/phases/sign-phase"
+import { submitPhase } from "@/server/phases/submit-phase"
+
+// A phase of a project, as its page names it.
+type OfPhase = { projectId: string; workbook: string }
+
+// Each change checks on the server that the signed-in person may make it, and
+// works the phase out again. Only what the page sends is passed on: a caller can
+// send more.
+
+export async function tickReleaseAction(
+  { projectId, workbook }: OfPhase,
+  item: string,
+  isChecked: boolean
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    tickRelease({
+      ctx,
+      input: { projectId, workbook, item, isChecked: isChecked === true },
+    })
+  )
+}
+
+export async function signPhaseAction(
+  { projectId, workbook }: OfPhase,
+  { role, version }: { role: string; version: string },
+  { comment }: SignFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    signPhase({ ctx, input: { projectId, workbook, role, version, comment } })
+  )
+}
+
+export async function submitPhaseAction({
+  projectId,
+  workbook,
+}: OfPhase): Promise<SaveResult> {
+  return runChange((ctx) =>
+    submitPhase({ ctx, input: { projectId, workbook } })
+  )
+}
+
+// The supervisor goes on to the phases that wait for them.
+export async function sendBackPhaseAction(
+  { projectId, workbook }: OfPhase,
+  submissionId: string,
+  { reason }: SendBackPhaseFields
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await sendBackPhase({
+      ctx,
+      input: { projectId, workbook, submissionId, reason },
+    })
+
+    return { path: REVIEWS_PATH }
+  })
+}
+
+export async function approvePhaseAction(
+  { projectId, workbook }: OfPhase,
+  submissionId: string
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await approvePhase({ ctx, input: { projectId, workbook, submissionId } })
+
+    return { path: REVIEWS_PATH }
+  })
+}
+
+export async function changeLimitAction(
+  projectId: string,
+  limit: string,
+  { value, reason }: LimitFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    changeLimit({ ctx, input: { projectId, limit, value, reason } })
+  )
+}

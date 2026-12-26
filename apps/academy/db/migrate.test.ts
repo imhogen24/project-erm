@@ -9,7 +9,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 import { migrate } from "drizzle-orm/node-postgres/migrator"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
 import { createDatabaseIfMissing } from "./create-database"
@@ -18,6 +18,10 @@ import { applyMigrations } from "./migrate"
 import { migrationsSchema, migrationsTable } from "./migration-history"
 import { databaseNameOf, maintenanceUrl } from "./test-workers"
 import { testDatabaseUrl } from "./testing"
+
+// Each test applies every migration to a new database, so they get slower with
+// every migration.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 // A database of this file's own, made empty as on a new computer.
 const url = new URL(testDatabaseUrl())

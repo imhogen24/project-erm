@@ -1,6 +1,7 @@
 import { listComments, whyNoComment } from "@imhogen/engine/comments/comments"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import { getRecordScreen } from "@imhogen/engine/records/screen"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { notFound, redirect } from "next/navigation"
 
@@ -57,9 +58,12 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment] = await Promise.all([
+  const [threads, noComment, sentBack] = await Promise.all([
     record && listComments({ ctx, input: { recordId: record.id } }),
     whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
+    record &&
+      state !== "notStarted" &&
+      sentBackReason(ctx.database, { id: record.id, state }),
   ])
 
   return (
@@ -91,6 +95,8 @@ export default async function Page({
               canApprove={false}
               signable={[]}
               save={saveDraftAction}
+              // The supervisor's words when they sent the whole phase back.
+              sentBack={sentBack || undefined}
             />
           </AcademyRecordApp>
         ) : (

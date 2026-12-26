@@ -1,0 +1,176 @@
+import { eq } from "drizzle-orm"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
+
+import { projectLimits } from "@/db/schema"
+import { limitsPath } from "@/lib/project-paths"
+import { createReviewWorld, refused, type Team } from "@/server/phases/testing"
+import { closeProject } from "@/server/projects/close-project"
+import { NOW } from "@/server/projects/testing"
+
+import { readLimits } from "./read-limits"
+
+const world = createReviewWorld()
+
+const { database, ctx } = world
+
+let team: Team
+
+beforeEach(async () => {
+  team = await world.setUp()
+  await world.quiet()
+})
+
+afterAll(async () => {
+  await database.pool.end()
+})
+
+const read = (actor: string, projectId = team.id) =>
+  readLimits({ ctx: ctx(actor), input: { projectId } })
+
+const stored = () =>
+  database
+    .select()
+    .from(projectLimits)
+    .where(eq(projectLimits.projectId, team.id))
+
+describe("the limits of a project", () => {
+  it("start as the list says, and nothing is stored until one changes", async () => {
+    const { limits, mayChange } = await read(team.kwaku)
+
+    expect(mayChange).toBe(false)
+    expect(
+      limits.map(({ name, value, usedIn, lastChanged }) => [
+        name,
+        value,
+        usedIn,
+        lastChanged,
+      ])
+    ).toEqual([
+      ["Budget cap", null, ["P1 Brief and specifications"], undefined],
+      ["Maximum dry mass", null, ["P1 Brief and specifications"], undefined],
+      ["Minimum safety factor", 2, [], undefined],
+    ])
+    expect(await stored()).toEqual([])
+    expect((await read(team.lecturer)).mayChange).toBe(true)
+  })
+
+  it("are read once, so a value never goes with another change's date and name", async () => {
+    await world.setLimit(team, "budget_cap", "4200")
+
+    const query = vi.spyOn(database.pool, "query")
+
+    await read(team.kwaku)
+
+    const reads = query.mock.calls.filter((call) =>
+      JSON.stringify(call[0]).includes('from \\"project_limits\\"')
+    )
+
+    query.mockRestore()
+    expect(reads).toHaveLength(1)
+  })
+
+  it("are none on a route that has none yet", async () => {
+    await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
+
+    const id = await world.start(team.kwaku, team.workspace, {
+      title: "Line",
+      output: "new_line",
+    })
+
+    expect((await read(team.kwaku, id)).limits).toEqual([])
+  })
+
+  it("are not there for anyone who is not on the project", async () => {
+    for (const actor of [team.ama, team.yaw]) {
+      expect(await refused(read(actor))).toBe("Page not found")
+    }
+  })
+})
+
+describe("changing a limit", () => {
+  it("keeps the old value, the new one, the reason, who and when, and tells the students", async () => {
+    await world.setLimit(team, "budget_cap", "4,000", "First quote")
+    await world.quiet()
+    await world.setLimit(team, "budget_cap", "4200", "A second quote")
+
+    const [cap] = (await read(team.kwaku)).limits
+
+    expect(cap).toMatchObject({
+      value: 4200,
+      lastChanged: { at: NOW, by: "Dr. K. Mensah-Bonsu" },
+    })
+    expect(
+      (await world.auditLines(team.id)).filter(
+        ({ field }) => field === "limit.budget_cap"
+      )
+    ).toEqual([
+      {
+        action: "updated",
+        field: "limit.budget_cap",
+        oldValue: null,
+        newValue: 4000,
+        reason: "First quote",
+      },
+      {
+        action: "updated",
+        field: "limit.budget_cap",
+        oldValue: 4000,
+        newValue: 4200,
+        reason: "A second quote",
+      },
+    ])
+
+    for (const student of [team.kwaku, team.esi, team.abena]) {
+      expect(await world.bellOf(student)).toEqual([
+        {
+          kind: "limit_changed",
+          title: "Budget cap is now GHS 4,200",
+          text: "Peeler: A second quote",
+          path: limitsPath(team.id),
+        },
+      ])
+    }
+
+    expect(await world.bellOf(team.lecturer)).toEqual([])
+    expect(world.sent()).toEqual([])
+  })
+
+  it("works during a review too", async () => {
+    await world.submitted(team)
+
+    expect(await refused(world.setLimit(team, "max_dry_mass", "70"))).toBe(
+      "it was not refused"
+    )
+  })
+
+  it("is refused for a value that is no number above 0, and without a reason", async () => {
+    for (const value of ["", "0", "-1", "many"]) {
+      expect(
+        await refused(world.setLimit(team, "budget_cap", value))
+      ).toContain("Enter a number above 0.")
+    }
+
+    expect(
+      await refused(world.setLimit(team, "budget_cap", "4200", " "))
+    ).toContain("Say why, so the team knows.")
+    expect(
+      await refused(world.setLimit(team, "budget_cap", "4200", "x".repeat(501)))
+    ).toContain("Use at most 500 characters.")
+    expect(await refused(world.setLimit(team, "no_such", "4200"))).toBe(
+      "This project has no such limit."
+    )
+    expect(await stored()).toEqual([])
+  })
+
+  it("is refused on a closed project, whose page has no button", async () => {
+    await closeProject({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id, reason: "The team stopped." },
+    })
+
+    expect(await refused(world.setLimit(team, "budget_cap", "4200"))).toBe(
+      "This project is closed."
+    )
+    expect((await read(team.lecturer)).mayChange).toBe(false)
+  })
+})

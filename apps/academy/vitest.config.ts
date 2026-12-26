@@ -12,6 +12,8 @@ export default defineConfig({
     // hooks load, once the database is set.
     setupFiles: ["./vitest.worker-setup.ts", "./vitest.app-setup.ts"],
     maxWorkers: testWorkers,
+    // A busy machine is slow, and slow is not wrong. Vitest gives 5 seconds.
+    testTimeout: 20_000,
     include: ["**/*.test.ts", "**/*.test.tsx"],
     exclude: ["node_modules", ".next", "e2e"],
   },

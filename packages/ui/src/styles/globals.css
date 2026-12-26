@@ -296,8 +296,9 @@
 
   .option-mark {
     display: inline-flex;
-    width: 1.75rem;
+    min-width: 1.75rem;
     height: 1.75rem;
+    padding-inline: 0.25rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;

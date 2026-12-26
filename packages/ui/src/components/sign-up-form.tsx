@@ -36,11 +36,15 @@ type Values = z.infer<ReturnType<typeof schemaWith>>
 
 export function SignUpForm({
   confirmPath,
+  checkEmailPath = "/verify-email",
   exampleEmail,
   nameRules,
 }: {
   // The path the confirm link opens, signed in.
   confirmPath: string
+  // The app's Check your email page, with anything its address must hold
+  // besides the email.
+  checkEmailPath?: string
   // Shown in the empty email field, and named when an address is refused.
   exampleEmail: string
   // How long a name may be, and what a short one is told.
@@ -70,7 +74,11 @@ export function SignUpForm({
       return
     }
 
-    router.push(`/verify-email?email=${encodeURIComponent(values.email)}`)
+    const [path, query] = checkEmailPath.split("?")
+    const search = new URLSearchParams(query)
+
+    search.set("email", values.email)
+    router.push(`${path}?${search}`)
   }
 
   return (

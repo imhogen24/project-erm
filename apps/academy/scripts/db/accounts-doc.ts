@@ -5,6 +5,7 @@ import { format, resolveConfig } from "prettier"
 import { docsFolder } from "@/lib/docs-folder"
 
 import { plans } from "@/db/plans"
+import { personaNames } from "@/lib/account-details"
 
 import { previews } from "./preview"
 import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
@@ -30,7 +31,8 @@ function accountsTable() {
     "| Name | Email | Who |",
     "| ---- | ----- | --- |",
     ...seededPeople.map(
-      ({ name, email, who }) => `| ${name} | ${email} | ${who} |`
+      ({ name, email, details }) =>
+        `| ${name} | ${email} | ${details ? personaNames[details.persona] : "Not set up yet"} |`
     ),
   ].join("\n")
 }

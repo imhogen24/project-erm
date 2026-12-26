@@ -136,7 +136,7 @@ test("signing in before confirming opens Check your email", async ({
   await expect(page.getByText(email)).toBeVisible()
 })
 
-test("the link confirms the email, signs the person in and shows Your projects", async ({
+test("the link confirms the email, signs the person in and asks who they are", async ({
   page,
 }) => {
   const email = newEmail()
@@ -145,9 +145,9 @@ test("the link confirms the email, signs the person in and shows Your projects",
   await page.goto(await confirmLink(email))
 
   await expect(
-    page.getByRole("heading", { name: "Your projects", level: 1 })
+    page.getByRole("heading", { name: "Set up your account", level: 1 })
   ).toBeVisible({ timeout: 30_000 })
-  expect(new URL(page.url()).pathname).toBe("/")
+  expect(new URL(page.url()).pathname).toBe("/welcome")
   expect((await accountOf(email))?.emailVerified).toBe(true)
 })
 
@@ -173,7 +173,7 @@ test("in another browser the link asks for a password, and only that one works",
   await other.getByLabel("Password").fill("my-own-password")
   await other.getByRole("button", { name: "Confirm and sign in" }).click()
   await expect(
-    other.getByRole("heading", { name: "Your projects", level: 1 })
+    other.getByRole("heading", { name: "Set up your account", level: 1 })
   ).toBeVisible({ timeout: 30_000 })
   expect((await accountOf(email))?.emailVerified).toBe(true)
   await context.close()

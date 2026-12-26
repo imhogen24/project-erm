@@ -35,6 +35,7 @@ const seeded = async () => ({
   members: await rowsOf(
     "SELECT * FROM workspace_members ORDER BY workspace_id, person_id"
   ),
+  profiles: await rowsOf("SELECT * FROM person_profiles ORDER BY person_id"),
   log: await rowsOf("SELECT * FROM workspace_log ORDER BY id"),
   notifications: await rowsOf("SELECT * FROM notifications ORDER BY id"),
 })
@@ -133,6 +134,27 @@ describe("seed", () => {
         name: "KNUST MechEng Capstone 2026",
         plan: "academy_free",
       },
+    ])
+  })
+
+  it("sets up everyone but Yaw, all at KNUST, Mechanical", async () => {
+    await seed(testDatabaseUrl())
+
+    const knust = {
+      university: "KNUST — Kwame Nkrumah Univ. of Science & Tech",
+      department: "Mechanical",
+    }
+
+    expect(
+      await rowsOf(
+        `SELECT person.name, p.persona, p.university, p.department
+         FROM person_profiles p JOIN people person ON person.id = p.person_id
+         ORDER BY person.name`
+      )
+    ).toEqual([
+      { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
+      { name: "Esi Mansah", persona: "student", ...knust },
+      { name: "Kwaku Boateng", persona: "student", ...knust },
     ])
   })
 

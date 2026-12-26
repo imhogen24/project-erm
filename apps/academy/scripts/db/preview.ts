@@ -33,7 +33,7 @@ export const previews: Preview[] = [
     screen: "Check your email (RDP-364)",
     path: "/verify-email?email=yaw@university.example",
     expect:
-      'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Your projects. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
+      'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
     screen: "A workspace (RDP-365)",
@@ -57,10 +57,16 @@ export const previews: Preview[] = [
       '"Page not found", exactly as at /nothing, with a Your projects button that leads back to Kwaku\'s workspace. Signed out, the same address leads to Sign in.',
   },
   {
-    screen: "Your projects, in no workspace (RDP-365)",
+    screen: "Set up your account (RDP-366)",
     loginAs: YAW,
-    path: "/",
+    path: "/welcome",
     expect:
-      'Stays on /, with "Your projects", "0 projects" and "No projects yet". The sidebar has Work with Your projects, and no workspace card or Workspaces group. The bell reads "You have no notifications."',
+      '"Set up your account" beside the drawing: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens the new workspace, marked Free, and the form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
+  },
+  {
+    screen: "Set up already (RDP-366)",
+    loginAs: KWAKU,
+    path: "/welcome",
+    expect: "Leads to KNUST MechEng Capstone 2026. The form never shows.",
   },
 ]

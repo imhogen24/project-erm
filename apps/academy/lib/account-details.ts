@@ -1,0 +1,67 @@
+import { z } from "zod"
+
+import { departments, personas, type Persona } from "@/db/person-lists"
+import { phoneNumber } from "@/lib/phone-number"
+
+export {
+  departments,
+  personaNames,
+  personas,
+  type Persona,
+} from "@/db/person-lists"
+
+export const UNIVERSITY_LENGTH = 120
+
+const WORKSPACE_NAME_LENGTH = 80
+
+const messages = {
+  persona: "Choose who you are.",
+  phone: "Enter the number with its country code, such as +233 24 123 4567.",
+  university: "Choose your university, or type its name.",
+  department: "Choose your department.",
+  workspaceName: "Name your workspace.",
+}
+
+const requiredText = (message: string, max: number) =>
+  z
+    .string(message)
+    .trim()
+    .min(1, message)
+    .max(max, `Use at most ${max} characters.`)
+
+// What a person says about themselves. The phone comes out in its stored form.
+export const personDetails = z.object({
+  persona: z.enum(personas, messages.persona),
+  phone: z.string(messages.phone).transform((typed, context) => {
+    const phone = phoneNumber(typed)
+
+    if (!phone) {
+      context.addIssue({ code: "custom", message: messages.phone })
+
+      return z.NEVER
+    }
+
+    return phone
+  }),
+  university: requiredText(messages.university, UNIVERSITY_LENGTH),
+  department: z
+    .string(messages.department)
+    .pipe(z.enum(departments, messages.department)),
+})
+
+export type PersonDetails = z.input<typeof personDetails>
+
+// The whole form. It checks it in the browser, and the server checks it again.
+export const accountDetails = personDetails.extend({
+  workspaceName: requiredText(messages.workspaceName, WORKSPACE_NAME_LENGTH),
+})
+
+export type AccountDetails = z.input<typeof accountDetails>
+
+// The `as` of an address, such as /sign-up?as=lecturer. Anything that is not
+// one of the two answers is ignored.
+export function personaFrom(
+  as: string | string[] | undefined
+): Persona | undefined {
+  return personas.find((persona) => persona === as)
+}

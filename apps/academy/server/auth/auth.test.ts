@@ -436,6 +436,28 @@ describe("two sign-ups for one address that nobody has confirmed", () => {
     expect(await second.open(newer!)).toEqual({ to: "/", signedIn: false })
   })
 
+  // For /sign-up?as=lecturer: the link opens the form with that answer.
+  it("keeps what the link's path says, in the same browser and in another", async () => {
+    const person = browser()
+    const callbackURL = "/welcome?as=lecturer"
+
+    await person.signUp(FIRST)
+    await auth.api.sendVerificationEmail({
+      body: { email: FIRST.email, callbackURL },
+    })
+
+    const link = sentLinks().at(-1)!
+
+    expect(await browser().open(link)).toEqual({
+      to: `/verify-email?as=lecturer&token=${tokenOf(link)}`,
+      signedIn: false,
+    })
+    expect(await person.open(link)).toEqual({
+      to: callbackURL,
+      signedIn: true,
+    })
+  })
+
   it("never leads to another website", async () => {
     const person = browser()
 

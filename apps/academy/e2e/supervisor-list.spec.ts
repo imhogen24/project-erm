@@ -152,6 +152,62 @@ test("a contact adds lecturers, is refused a student and themselves, searches, a
   await expect(row(page, efua)).toBeVisible()
 })
 
+test("a refusal is gone once the form is sent again, and only what is wrong now shows", async ({
+  page,
+}) => {
+  const staff = await newStaff()
+  const { path } = await newDepartment(staff.id)
+
+  await signIn(page, staff.email, LIST)
+  await page.goto(path)
+  await page.getByRole("button", { name: "Add lecturer" }).click()
+  await fill(page, { name: "Kwaku Boateng", email: KWAKU })
+  await expect(dialog(page).getByText(STUDENT_REFUSED)).toBeVisible()
+
+  await fill(page, {
+    name: "Ing. Someone Else",
+    email: newEmail(),
+    phone: "024 555 1234",
+  })
+  await expect(
+    dialog(page).getByText("Enter the number with its country code", {
+      exact: false,
+    })
+  ).toBeVisible()
+  await expect(dialog(page).getByText(STUDENT_REFUSED)).toHaveCount(0)
+})
+
+test("what is added while a search is on shows, and the search is cleared", async ({
+  page,
+}) => {
+  const staff = await newStaff()
+  const { path } = await newDepartment(staff.id)
+  const association = `Chapter ${randomUUID().slice(0, 8)}`
+
+  await signIn(page, staff.email, LIST)
+  await search(page).fill("nothing")
+  await expect(page.getByText("No associations match the search")).toBeVisible()
+  await page.getByRole("button", { name: "Add association" }).click()
+  await dialog(page).getByLabel("Name").fill(association)
+  await dialog(page).getByRole("button", { name: "Add association" }).click()
+  await expect(row(page, association)).toBeVisible()
+  await expect(search(page)).toHaveValue("")
+
+  await page.goto(path)
+
+  for (const name of ["Dr. Efua Quaye", "Dr. Nana Adjei"]) {
+    await search(page).fill("efua")
+    await expect(page).toHaveURL(/q=efua/)
+    await page.getByRole("button", { name: "Add lecturer" }).click()
+    await fill(page, { name, email: newEmail() })
+    await expect(row(page, name)).toBeVisible()
+    await expect(page).toHaveURL(path)
+    await expect(search(page)).toHaveValue("")
+  }
+
+  await expect(row(page, "Dr. Efua Quaye")).toBeVisible()
+})
+
 test("staff change an account to lecturer, but not a student on a team", async ({
   page,
 }) => {

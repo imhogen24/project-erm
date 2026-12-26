@@ -154,6 +154,7 @@ export function AddListPerson(group: GroupProps) {
   return (
     <FormDialog
       title={label}
+      addsToSearched
       trigger={
         <Button
           id={ADD_LIST_PERSON_ID}

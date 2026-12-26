@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname, useRouter } from "next/navigation"
 import { useId, useState, type ReactNode } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
@@ -31,26 +32,31 @@ export type SaveForm = (
 // A button that opens a form in a dialog. The form starts afresh each time it
 // opens. It stays open while it is saved, and shows a refusal in place. Once
 // saved it closes, or says `saved` in place of the form when nothing on the
-// page behind it shows the change.
+// page behind it shows the change. `addsToSearched` is for a form that adds to
+// the list the page's search narrows: once saved, the search is cleared, so what
+// was added always shows.
 export function FormDialog({
   trigger,
   title,
   saved,
+  addsToSearched = false,
   children,
 }: {
   trigger: ReactNode
   title: string
   saved?: string
+  addsToSearched?: boolean
   // The form (DialogForm), given what saves it and closes the dialog.
   children: (save: SaveForm) => ReactNode
 }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [message, setMessage] = useState<string>()
 
   const save: SaveForm = async (run, showErrors) => {
-    setMessage(undefined)
     setSaving(true)
 
     // A lost connection throws.
@@ -63,6 +69,10 @@ export function FormDialog({
     setSaving(false)
 
     if (result.status === "saved") {
+      if (addsToSearched && window.location.search !== "") {
+        router.replace(pathname, { scroll: false })
+      }
+
       if (saved === undefined) {
         setOpen(false)
       } else {
@@ -93,6 +103,9 @@ export function FormDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
+        // The last refusal goes as soon as the form is sent again, also when
+        // its own checks stop it before it is saved.
+        onSubmitCapture={() => setMessage(undefined)}
         className="max-h-[calc(100svh-2rem)] overflow-y-auto"
       >
         <DialogHeader>

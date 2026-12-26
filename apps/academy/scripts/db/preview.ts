@@ -25,6 +25,8 @@ const KOFI = "association.contact@university.example"
 
 const SUPERVISOR = "supervisor.cl3@university.example"
 
+const NANA_YAA = "test.lead@university.example"
+
 const SELORM = "selorm.agbeko@university.example"
 
 export const previews: Preview[] = [
@@ -163,7 +165,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001 and IGA-2026-007, all Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm, as a contact (RDP-370)",
@@ -337,7 +339,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 1 after it, in the group Work. "1 waiting". Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided says "Nothing decided yet". As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 2 after it, in the group Work. "2 waiting": one phase and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided has four rows of IGA-2026-008: P2 Approved, P1 Approved, P1 Change approved and P1 Approved. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -352,5 +354,26 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-006>/limits",
     expect:
       'Budget cap 4,200 GHS, Maximum dry mass 65 kg and Minimum safety factor 2.0, each with Change; the first two are used in P1 Brief and specifications. Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." A budget cap of 4,000 makes C-2 fail on the phase page, and Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
+  },
+  {
+    screen: "A changed phase, and a request that waits (RDP-375)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
+    expect:
+      'P1 Brief and specifications, Approved, with Version 2 beside it, and no Request a change. Above the other boxes, Change requested: "The bearing supplier only sells sets of three.", S2 Parts and cost, no IDs, 1 working day before the database was seeded, by Nana Yaa Serwaa, and Withdraw request. At the end, Changes has two rows: this one, Waiting, and "The mill in Techiman needs 180 kg/hr, not 150 kg/hr." with P1.1 Design Brief and DS-014 under it, Approved, "Version 2 approved". Withdraw request asks first; then the row says Withdrawn and Request a change is back. Sending it empty says "Say what needs to change, and why." and "Pick at least one screen." The project page says Version 2 in its table Phases. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Change requests to decide (RDP-375)",
+    loginAs: SUPERVISOR,
+    path: "/reviews",
+    expect:
+      'Change requests, under Waiting for you, has Cassava Grater with Dust Cover, IGA-2026-008, P1 with AG-1, the reason, 1 working day on the day the database was seeded, Nana Yaa Serwaa and Review, which opens the phase. There, Reject with no reason says "Say why, so the team knows." With one it leads back here, where the request is under Decided as Change rejected, and Nana Yaa finds the reason in the bell. Approve asks "Reopen P1 Brief and specifications?" and leads back here too. Reset the database afterwards.',
+  },
+  {
+    screen: "Working on a change (RDP-375)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/tools/S2",
+    expect:
+      'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the parts, which can be typed in. Change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 3. The phase says Open for a change, nobody has signed and REL-01, REL-02 and REL-04 are on No. Set all three to Yes, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
   },
 ]

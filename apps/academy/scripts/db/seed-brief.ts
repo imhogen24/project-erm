@@ -20,7 +20,7 @@ import {
 // have their full names.
 
 // By the field, in the order of the sheet.
-const texts: Record<(typeof briefTexts)[number]["key"], string> = {
+export const sampleTexts: Record<(typeof briefTexts)[number]["key"], string> = {
   problemStatement:
     "Manual cassava peeling and grating by small-scale processors causes 18–25% tuber flesh waste, severe hand fatigue/lacerations, and inconsistent mash particle size.",
   backgroundContext:
@@ -96,7 +96,7 @@ const boundary: [string, string, string][] = [
 ]
 
 export const sampleBrief: JsonObject = {
-  ...texts,
+  ...sampleTexts,
   ...Object.fromEntries(
     briefTexts.map(({ key }) => [statusKeyOf(key), VERIFIED])
   ),

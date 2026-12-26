@@ -55,6 +55,32 @@ export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
     .filter((tool) => tool.workbook === workbook && servesTrack(tool, track))
     .map(({ id, name }) => ({ toolId: id, name }))
 
+// The records of a phase's screens, a void one left out. With `hold` they stay as
+// they are until the transaction ends, locked in the order of their ids as the
+// engine does.
+export async function recordsOf(
+  transaction: Transaction,
+  { projectId, track, workbook }: PhaseOf,
+  { hold = false }: { hold?: boolean } = {}
+): Promise<ToolRecord[]> {
+  const found = transaction
+    .select(columns)
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        inArray(
+          toolRecords.toolId,
+          screensOf({ track, workbook }).map(({ toolId }) => toolId)
+        ),
+        ne(toolRecords.state, "void")
+      )
+    )
+    .orderBy(asc(toolRecords.id))
+
+  return hold ? found.for("update") : found
+}
+
 const cellOf = ({ field, row, column }: FieldError) =>
   [field, row, column].join(" ")
 
@@ -125,8 +151,7 @@ function checksOf(
 
 // Everything a phase is judged by, worked out afresh from what is saved. The
 // page shows it, and signing, submitting and approving each call it again. With
-// `hold`, the records stay as they are until the transaction ends, locked in the
-// order of their ids as the engine does. A phase that is not open shows nothing
+// `hold`, the records stay as they are until the transaction ends. A phase that is not open shows nothing
 // of a draft an earlier route left there: `isOpened` is false for it.
 export async function workOf(
   transaction: Transaction,
@@ -135,22 +160,9 @@ export async function workOf(
 ): Promise<PhaseWork> {
   const screens = screensOf({ track, workbook })
 
-  const found = transaction
-    .select(columns)
-    .from(toolRecords)
-    .where(
-      and(
-        eq(toolRecords.projectId, projectId),
-        inArray(
-          toolRecords.toolId,
-          screens.map(({ toolId }) => toolId)
-        ),
-        ne(toolRecords.state, "void")
-      )
-    )
-    .orderBy(asc(toolRecords.id))
-
-  const records = isOpened ? await (hold ? found.for("update") : found) : []
+  const records = isOpened
+    ? await recordsOf(transaction, { projectId, track, workbook }, { hold })
+    : []
 
   const stored = await transaction
     .select()

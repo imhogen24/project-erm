@@ -11,6 +11,7 @@ import { OnSiteSignaturePad } from "@imhogen/ui/components/on-site-signature-pad
 import {
   SendBackButton,
   SendBackForm,
+  OpenForChangeNotice,
   SentBackNotice,
 } from "@imhogen/ui/components/send-back"
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
@@ -112,6 +113,8 @@ type Props = {
   sendBack?: (values: { recordId: string; reason: string }) => Promise<Result>
   // Why the approver sent this draft back, shown above the sheet.
   sentBack?: string
+  // Why an approved change opened this record again, shown in the same place.
+  openForChange?: string
   // The writer's button once the record is out of their hands: Withdraw while
   // it waits for approval, Request a change once it is locked.
   writerAction?: ReactNode
@@ -203,6 +206,7 @@ export function RecordForm({
   send,
   sendBack,
   sentBack,
+  openForChange,
   writerAction,
   heldBack = [],
   reviewing = false,
@@ -352,6 +356,7 @@ export function RecordForm({
     >
       <div className="flex flex-col gap-6">
         <SentBackNotice reason={sentBack} />
+        <OpenForChangeNotice reason={openForChange} />
         <ToolForm
           tool={tool}
           values={values}

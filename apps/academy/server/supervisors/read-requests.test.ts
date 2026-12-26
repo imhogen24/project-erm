@@ -49,7 +49,7 @@ const LECTURER = "supervisor.cl3@university.example"
 
 // Each has a supervisor from the department's list, confirmed at once. The
 // latest is first.
-const LISTED = ["IGA-2026-006", "IGA-2026-001", "IGA-2026-007"]
+const LISTED = ["IGA-2026-006", "IGA-2026-001", "IGA-2026-007", "IGA-2026-008"]
 
 const FLOUR = "IGA-2026-002"
 

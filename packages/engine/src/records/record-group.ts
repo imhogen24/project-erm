@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm"
 
-import type { Transaction } from "../audit/audit"
+import { stateChange, writeAudit, type Transaction } from "../audit/audit"
 import type { TransactionContext } from "../context"
 import { toolRecords } from "../db/schema"
 import type { PendingEmail } from "../notifications/raise"
@@ -11,7 +11,7 @@ import {
   assertNotApprovedBySigning,
 } from "./approve-record"
 import { move } from "./move-record"
-import { columns, type ToolRecord } from "./record"
+import { columns, nextUpdatedAt, type ToolRecord } from "./record"
 import {
   InvalidTransitionError,
   RecordNotFoundError,
@@ -114,5 +114,40 @@ export async function unsafeApproveGroupIn({
     assertNotApprovedBySigning(record.toolId)
 
     return approveLocked(transaction, actor, record, outbox)
+  })
+}
+
+// Makes every locked record a draft again, with its answers as they were locked,
+// once a change to the whole group was approved. The audit lines carry no reason:
+// a reason on a move to draft reads as "Sent back" (sent-back-reason.ts).
+export async function unsafeReopenGroupIn({
+  ctx: { transaction, actor },
+  input,
+}: GroupStep): Promise<ToolRecord[]> {
+  return each(await lockGroup(transaction, input), async (record) => {
+    if (record.state !== "locked") {
+      throw new InvalidTransitionError(
+        `A ${record.state} record cannot be reopened`
+      )
+    }
+
+    const [reopened] = await transaction
+      .update(toolRecords)
+      .set({ state: "draft", updatedAt: nextUpdatedAt(record) })
+      .where(eq(toolRecords.id, record.id))
+      .returning(columns)
+
+    await writeAudit(
+      transaction,
+      {
+        recordId: record.id,
+        projectId: record.projectId,
+        actor,
+        action: "transitioned",
+      },
+      [stateChange(record.state, "draft")]
+    )
+
+    return reopened!
   })
 }

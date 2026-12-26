@@ -18,6 +18,7 @@ import {
   sampleCycles,
   sampleLifePhases,
   samplePlan,
+  sampleTexts,
 } from "./seed-brief"
 
 type SeedPerson = {
@@ -104,6 +105,12 @@ const selorm: SeedPerson = {
   details: atKnust("student", "+233 26 123 4567"),
 }
 
+const nanaYaa: SeedPerson = {
+  name: "Nana Yaa Serwaa",
+  email: "test.lead@university.example",
+  details: atKnust("student", "+233 59 123 4567"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -114,6 +121,7 @@ export const seededPeople: SeedPerson[] = [
   kofi,
   abena,
   selorm,
+  nanaYaa,
 ]
 
 // Everyone's, on a local database only.
@@ -148,6 +156,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Flash Dryer Research 2026",
     plan: "academy_free",
     owner: kofi,
+    members: [],
+  },
+  {
+    name: "Grater Team 2026",
+    plan: "academy_free",
+    owner: nanaYaa,
     members: [],
   },
 ]
@@ -424,6 +438,35 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 3,
     askedDaysAgo: 4,
   },
+  {
+    requestId: "IGA-2026-008",
+    name: "Cassava Grater with Dust Cover",
+    serviceTrack: "AC-PD",
+    workspace: "Grater Team 2026",
+    team: [{ person: nanaYaa, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Dry peel dust and splashes from open graters settle on the mash and in the operator's lungs. Design a grater whose cover keeps both inside and lifts off for cleaning.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 12,
+    askedDaysAgo: 12,
+  },
 ]
 
 // The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
@@ -498,8 +541,8 @@ const firstPhase = (
   },
 ]
 
-// What two teams have filled in on the screens of their first phase, and what was
-// said about one of them.
+// What three teams have filled in on the screens of their first phase, and what
+// was said about one of them.
 export const seededScreens: SeedScreens[] = [
   {
     requestId: "IGA-2026-006",
@@ -517,6 +560,10 @@ export const seededScreens: SeedScreens[] = [
   {
     requestId: "IGA-2026-007",
     records: firstPhase(abena, kofi),
+  },
+  {
+    requestId: "IGA-2026-008",
+    records: firstPhase(nanaYaa, nanaYaa),
   },
 ]
 
@@ -548,8 +595,8 @@ const sampleLimits: SeedReview["limits"] = [
   },
 ]
 
-// How far the first phase of two projects is: one ready to be signed, and one
-// that waits for its supervisor.
+// How far the first phase of three projects is: one ready to be signed, one that
+// waits for its supervisor, and one that goes on in seededChanges.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
@@ -570,4 +617,74 @@ export const seededReviews: SeedReview[] = [
       daysAgo: 2,
     },
   },
+  {
+    requestId: "IGA-2026-008",
+    limits: sampleLimits,
+    releasedBy: nanaYaa,
+    submitted: {
+      signatures: [
+        { by: nanaYaa, role: "PL" },
+        { by: nanaYaa, role: "DE" },
+        { by: nanaYaa, role: "AN" },
+      ],
+      by: nanaYaa,
+      daysAgo: 11,
+    },
+  },
 ]
+
+type SeedChange = {
+  requestId: string
+  // Asks, edits, signs and submits.
+  student: SeedPerson
+  roles: SigningRole[]
+  // Approves.
+  supervisor: SeedPerson
+  // The approved change to the first phase, and the answers it changed on one
+  // screen. The rest of that screen stays.
+  changed: {
+    reason: string
+    screens: string[]
+    affectedIds: string
+    edit: { toolId: string; values: JsonObject }
+  }
+  // The second phase, approved after it.
+  next: { toolId: string; values: JsonObject }
+  // The request that waits, on the first phase again.
+  waiting: { reason: string; screens: string[]; daysAgo: number }
+}
+
+// A project whose first phase was changed after it was approved, and may change
+// again.
+export const seededChange: SeedChange = {
+  requestId: "IGA-2026-008",
+  student: nanaYaa,
+  roles: ["PL", "DE", "AN"],
+  supervisor: mensahBonsu,
+  changed: {
+    reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
+    screens: [DESIGN_BRIEF],
+    affectedIds: "DS-014",
+    edit: {
+      toolId: DESIGN_BRIEF,
+      values: {
+        primaryObjective: sampleTexts.primaryObjective.replace(
+          ">=150 kg/hr",
+          ">=180 kg/hr"
+        ),
+      },
+    },
+  },
+  next: {
+    toolId: "S3",
+    values: {
+      concept:
+        "A perforated stainless drum under a hinged cover with a rubber seal. Dust stays in the hood, and the cover lifts off with two latches for washing.",
+    },
+  },
+  waiting: {
+    reason: "The bearing supplier only sells sets of three.",
+    screens: ["S2"],
+    daysAgo: 1,
+  },
+}

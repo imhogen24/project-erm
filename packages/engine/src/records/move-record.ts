@@ -34,8 +34,9 @@ import { startOf } from "./start-of"
 import { submitChecks } from "./submit-checks"
 
 // A locked record leaves locked only through an approved change request, which
-// reopens it as draft, or a workbook rollback, which reopens it as draft or
-// voids it. A void record never moves again.
+// reopens it as draft (on its own, or with its group in record-group.ts), or a
+// workbook rollback, which reopens it as draft or voids it. A void record never
+// moves again.
 const allowedTransitions: Record<RecordState, readonly RecordState[]> = {
   draft: ["submitted"],
   submitted: ["approved", "draft"],

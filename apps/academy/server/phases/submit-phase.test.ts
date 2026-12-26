@@ -1,6 +1,7 @@
 import { refusal } from "@imhogen/engine/records/record-result"
 import {
   unsafeApproveGroupIn,
+  unsafeReopenGroupIn,
   unsafeSendBackGroupIn,
   unsafeSubmitGroupIn,
 } from "@imhogen/engine/records/record-group"
@@ -12,6 +13,7 @@ import {
   personProjectRoles,
   phaseReleases,
   supervisorRequests,
+  toolRecords,
   type Role,
 } from "@/db/schema"
 import { phasePath } from "@/lib/project-paths"
@@ -841,6 +843,68 @@ describe("the engine's steps on a group of records", () => {
       [DESIGN_BRIEF, "locked"],
       ["S2", "locked"],
     ])
+  })
+
+  it("reopen only what is locked, all of it or none, with no reason on the line", async () => {
+    await world.submitted(team)
+    await world.approve(team, team.lecturer)
+
+    const before = await world.records(team)
+    const recordIds = before.map(({ id }) => id)
+
+    const reopen = () =>
+      database.transaction((transaction) =>
+        unsafeReopenGroupIn({
+          ctx: { transaction, actor: team.lecturer },
+          input: { projectId: team.id, recordIds },
+        })
+      )
+
+    await database
+      .update(toolRecords)
+      .set({ state: "submitted" })
+      .where(eq(toolRecords.id, before.at(-1)!.id))
+    expect(await refused(reopen())).toBe(
+      "A submitted record cannot be reopened"
+    )
+    expect(await world.statesOf(team)).toEqual([
+      ...inEveryScreen("locked").slice(0, -1),
+      ["S2", "submitted"],
+    ])
+
+    await database
+      .update(toolRecords)
+      .set({ state: "locked" })
+      .where(eq(toolRecords.id, before.at(-1)!.id))
+    await reopen()
+
+    const after = await world.records(team)
+
+    expect(after.map(({ state }) => state)).toEqual(
+      Array.from({ length: 5 }, () => "draft")
+    )
+    expect(after.map(({ payload }) => payload)).toEqual(
+      before.map(({ payload }) => payload)
+    )
+
+    for (const [index, { updatedAt }] of after.entries()) {
+      expect(updatedAt.getTime()).toBeGreaterThan(
+        before[index]!.updatedAt.getTime()
+      )
+    }
+
+    expect(
+      (await world.auditLines(team.id)).filter(
+        ({ oldValue, newValue }) =>
+          oldValue === "locked" && newValue === "draft"
+      )
+    ).toMatchObject(
+      recordIds.map(() => ({
+        action: "transitioned",
+        field: "state",
+        reason: null,
+      }))
+    )
   })
 
   it("refuse a record of another project", async () => {

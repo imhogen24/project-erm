@@ -17,9 +17,12 @@ import { changeProject, type InProject } from "@/server/projects/with-project"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { movePhase, openPhase } from "./change-phases"
+import { completeChange } from "./decide-change"
 import { holdPhase, waitingSubmission } from "./hold-phase"
+import { nextVersion } from "./keep-version"
 import { alreadyDecided, cannotApprove } from "./phase-errors"
 import { workOf, type PhaseWork } from "./phase-work"
+import { assertNotHeld, changeInWork } from "./read-changes"
 import { assertSupervises } from "./supervises"
 import { clearSubmitted, tellApproved, tellSentBack } from "./tell-review"
 
@@ -147,7 +150,8 @@ const problemsOf = ({ screens, checks, releases }: PhaseWork): string[] => [
 ]
 
 // Approves a phase: its screens are locked, what the approval was based on is
-// kept, and the next phase of the route opens. Only the confirmed supervisor.
+// kept, and the next phase of the route opens. After a change it completes the
+// request instead, as the next version. Only the confirmed supervisor.
 export async function approvePhase({
   ctx,
   input,
@@ -162,6 +166,10 @@ export async function approvePhase({
   const emails = await changeProject({ ctx, projectId }, async (inside) => {
     const { transaction, actor, project } = inside
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
+    const { workbook } = phase
+
+    await assertNotHeld(transaction, project, workbook, "approve")
+
     const problems = problemsOf(work)
 
     if (problems.length > 0) {
@@ -182,14 +190,26 @@ export async function approvePhase({
       },
       now
     )
+
+    const change = await changeInWork(transaction, { projectId, workbook })
+
+    const version =
+      change && (await nextVersion(transaction, { projectId, workbook }))
+
     await movePhase(about(inside), {
-      workbook: phase.workbook,
+      workbook,
       from: "in_review",
       to: "approved",
       now,
+      version,
     })
 
-    const next = phaseAfter(project.serviceTrack, phase.workbook)
+    if (change && version) {
+      await completeChange(inside, change, { version, now })
+    }
+
+    // A changed phase opened the next one when it was first approved.
+    const next = change ? undefined : phaseAfter(project.serviceTrack, workbook)
 
     // Last, once every screen is locked: the engine tells the team of each screen
     // it finds newly open as one locks.
@@ -197,9 +217,14 @@ export async function approvePhase({
       await openPhase(about(inside), { workbook: next.workbook, now })
     }
 
-    await clearSubmitted(transaction, { projectId, workbook: phase.workbook })
+    await clearSubmitted(transaction, { projectId, workbook })
 
-    return tellApproved(inside, { phase, submission, next })
+    return tellApproved(inside, {
+      phase,
+      submission,
+      next,
+      isAgain: change !== undefined,
+    })
   })
 
   await sendQueued(ctx, emails)

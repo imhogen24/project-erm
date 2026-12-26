@@ -19,7 +19,7 @@ import { enterProject, myContext } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
 // The tools, before one is looked up.
 import "@/lib/tools"
-import { phaseOfTool } from "@/server/phases/read-phases"
+import { phaseStatesOf } from "@/server/phases/phase-states"
 
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
@@ -47,7 +47,11 @@ export default async function Page({
 
   const ctx = await myContext()
 
-  if (!(await phaseOfTool(ctx.database, projectId, toolId))) {
+  const phase = (await phaseStatesOf(ctx.database, [projectId])).find(
+    ({ workbook }) => workbook === tool.workbook
+  )
+
+  if (!phase) {
     redirect(projectPath(projectId))
   }
 
@@ -97,6 +101,7 @@ export default async function Page({
               save={saveDraftAction}
               // The supervisor's words when they sent the whole phase back.
               sentBack={sentBack || undefined}
+              openForChange={phase.changeReason}
             />
           </AcademyRecordApp>
         ) : (

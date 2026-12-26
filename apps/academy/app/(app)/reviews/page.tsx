@@ -21,6 +21,7 @@ import { myContext, orNotFound } from "@/lib/projects"
 import {
   listReviews,
   type DecidedReview,
+  type WaitingChange,
   type WaitingReview,
 } from "@/server/phases/read-reviews"
 
@@ -112,6 +113,83 @@ function WaitingBox({ reviews }: { reviews: WaitingReview[] }) {
   )
 }
 
+function ChangesBox({ changes }: { changes: WaitingChange[] }) {
+  return (
+    <TableBox title="Change requests">
+      {changes.length === 0 ? (
+        <EmptyState size="inline" className="p-4" title="No change requests" />
+      ) : (
+        <DataTable
+          label="Change requests"
+          columns={[
+            "SN",
+            "Project",
+            "Phase",
+            "What should change",
+            "Asked",
+            "Review",
+          ]}
+          widths={widthsOf([
+            "serial",
+            "text",
+            "text",
+            "long",
+            "standard",
+            "short",
+          ])}
+          keepsLast
+        >
+          {changes.map(({ id, project, phase, ...change }, index) => (
+            <DataRow key={id}>
+              <DataCell label="SN">
+                <span className="tabular-nums">{index + 1}</span>
+              </DataCell>
+              <ProjectCell project={project} />
+              <DataCell label="Phase">
+                <Line>{phaseTitle(phase)}</Line>
+                <Line quiet>{phase.gate}</Line>
+              </DataCell>
+              <DataCell label="What should change">
+                <Line className="line-clamp-3 [overflow-wrap:anywhere] whitespace-pre-line">
+                  {change.reason}
+                </Line>
+              </DataCell>
+              <DataCell label="Asked">
+                <Line className="whitespace-nowrap">{change.waited}</Line>
+                <Line quiet className="whitespace-nowrap">
+                  {shown(change.askedAt)}
+                </Line>
+                <Line quiet>{change.askedBy}</Line>
+              </DataCell>
+              <DataCell label="Review">
+                <Button asChild className="w-fit">
+                  <Link
+                    href={phasePath(project.id, phase.workbook)}
+                    aria-label={`Review the change to ${phaseTitle(phase)} of ${project.name}`}
+                  >
+                    Review
+                  </Link>
+                </Button>
+              </DataCell>
+            </DataRow>
+          ))}
+        </DataTable>
+      )}
+    </TableBox>
+  )
+}
+
+const decisionNames = {
+  ...reviewDecisionNames,
+  change_approved: "Change approved",
+  change_rejected: "Change rejected",
+} as const satisfies Record<DecidedReview["decision"], string>
+
+const TURNED_DOWN: readonly DecidedReview["decision"][] = [
+  "sent_back",
+  "change_rejected",
+]
+
 function DecidedBox({ reviews }: { reviews: DecidedReview[] }) {
   return (
     <TableBox title="Decided">
@@ -121,7 +199,7 @@ function DecidedBox({ reviews }: { reviews: DecidedReview[] }) {
         <DataTable
           label="Decided"
           columns={["SN", "Project", "Phase", "Decision", "Decided"]}
-          widths={widthsOf(["serial", "long", "text", "short", "standard"])}
+          widths={widthsOf(["serial", "long", "text", "standard", "standard"])}
         >
           {reviews.map(({ id, project, phase, decision, decidedAt }, index) => (
             <DataRow key={id}>
@@ -138,12 +216,12 @@ function DecidedBox({ reviews }: { reviews: DecidedReview[] }) {
               <DataCell label="Decision">
                 <Line
                   className={
-                    decision === "sent_back"
+                    TURNED_DOWN.includes(decision)
                       ? "whitespace-nowrap text-destructive"
                       : "whitespace-nowrap"
                   }
                 >
-                  {reviewDecisionNames[decision]}
+                  {decisionNames[decision]}
                 </Line>
               </DataCell>
               <DataCell label="Decided">
@@ -157,10 +235,10 @@ function DecidedBox({ reviews }: { reviews: DecidedReview[] }) {
   )
 }
 
-// Every phase that waits for this supervisor, from all their teams, and what they
-// decided last. Whoever supervises no project gets the 404.
+// Every phase and change request that waits for this supervisor, from all their
+// teams, and what they decided last. Whoever supervises no project gets the 404.
 export default async function Page() {
-  const { waiting, decided } = await orNotFound(
+  const { waiting, changes, decided } = await orNotFound(
     listReviews({ ctx: await myContext() })
   )
 
@@ -170,12 +248,13 @@ export default async function Page() {
         title="Phases to review"
         below={
           <p className="text-sm text-muted-foreground">
-            {waiting.length} waiting
+            {waiting.length + changes.length} waiting
           </p>
         }
       >
         <div className="@container relative flex flex-col gap-6">
           <WaitingBox reviews={waiting} />
+          <ChangesBox changes={changes} />
           <DecidedBox reviews={decided} />
         </div>
       </PageSheet>

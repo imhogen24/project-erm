@@ -3,11 +3,18 @@
 // The tools and the app definition, which a phase's screens are checked against.
 import "@/lib/tools"
 
-import type { SendBackPhaseFields, SignFields } from "@/lib/phase-fields"
+import type {
+  RejectChangeFields,
+  RequestChangeFields,
+  SendBackPhaseFields,
+  SignFields,
+} from "@/lib/phase-fields"
 import type { LimitFields } from "@/lib/project-limits"
 import { REVIEWS_PATH } from "@/lib/project-paths"
 import { runChange, type SaveResult } from "@/lib/run-change"
 import { changeLimit } from "@/server/limits/change-limit"
+import { askForChange, withdrawChange } from "@/server/phases/ask-change"
+import { approveChange, rejectChange } from "@/server/phases/decide-change"
 import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
@@ -73,6 +80,51 @@ export async function approvePhaseAction(
 ): Promise<SaveResult> {
   return runChange(async (ctx) => {
     await approvePhase({ ctx, input: { projectId, workbook, submissionId } })
+
+    return { path: REVIEWS_PATH }
+  })
+}
+
+export async function askForChangeAction(
+  { projectId, workbook }: OfPhase,
+  { reason, screens, affectedIds }: RequestChangeFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    askForChange({
+      ctx,
+      input: { projectId, workbook, reason, screens, affectedIds },
+    })
+  )
+}
+
+export async function withdrawChangeAction(
+  projectId: string,
+  requestId: string
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    withdrawChange({ ctx, input: { projectId, requestId } })
+  )
+}
+
+// After either decision the supervisor goes on to what waits for them.
+export async function approveChangeAction(
+  projectId: string,
+  requestId: string
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await approveChange({ ctx, input: { projectId, requestId } })
+
+    return { path: REVIEWS_PATH }
+  })
+}
+
+export async function rejectChangeAction(
+  projectId: string,
+  requestId: string,
+  { reason }: RejectChangeFields
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await rejectChange({ ctx, input: { projectId, requestId, reason } })
 
     return { path: REVIEWS_PATH }
   })

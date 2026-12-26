@@ -14,7 +14,7 @@ import { Badge } from "@imhogen/ui/components/ui/badge"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { CloseProject } from "@/components/projects/close-project"
-import { PhaseChip } from "@/components/phases/phase-chip"
+import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
 import {
   calendarPath,
@@ -74,7 +74,7 @@ export default async function Page({
   ])
 
   const stateOfPhase = (workbook: string) =>
-    states.find((each) => each.workbook === workbook)?.state ?? "not_open"
+    states.find((each) => each.workbook === workbook)
 
   const parts = [
     { name: "Project form", href: formPath(projectId), part: setup.form },
@@ -157,7 +157,10 @@ export default async function Page({
                     </Link>
                   </DataCell>
                   <DataCell label="State">
-                    <PhaseChip state={stateOfPhase(phase.workbook)} />
+                    <PhaseStateLine
+                      state={stateOfPhase(phase.workbook)?.state ?? "not_open"}
+                      version={stateOfPhase(phase.workbook)?.version ?? 1}
+                    />
                   </DataCell>
                   <DataCell label="Gate">
                     <span className="whitespace-nowrap">{phase.gate}</span>

@@ -1,0 +1,103 @@
+import type { PhaseChangeStatus, PhaseState } from "@/db/project-lists"
+import type { ServiceTrack } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
+import { routes, type Phase } from "@/lib/project-routes"
+
+// The rules of changing an approved phase, as pure functions of the project's
+// opened phases and its open change requests. The page shows what they say, and
+// the server asks them again inside every change.
+
+export type OpenedPhase = { workbook: Workbook; state: PhaseState }
+
+export type OpenChange = { workbook: Workbook; status: PhaseChangeStatus }
+
+type Project = {
+  track: ServiceTrack
+  phases: readonly OpenedPhase[]
+  // Those that wait, and those approved whose phase is not approved again yet.
+  openChanges: readonly OpenChange[]
+}
+
+export const changeMessages = {
+  notApproved: "This phase is not approved, so it needs no change request.",
+  requestedAlready: "A change to this phase was already requested.",
+  finalApproval: "This project has its final approval, so it cannot change.",
+  decidedAlready: "This request was already decided.",
+  withdrawn: "This request was withdrawn.",
+} as const
+
+// "P1".
+export const phaseCode = ({ number }: Pick<Phase, "number">) => `P${number}`
+
+const stateOf = (phases: readonly OpenedPhase[], workbook: Workbook) =>
+  phases.find((phase) => phase.workbook === workbook)?.state
+
+const isLast = (track: ServiceTrack, workbook: Workbook) =>
+  routes[track].phases.at(-1)?.workbook === workbook
+
+// Why a change to a phase may not be asked for now. Undefined when it may.
+export function changeRefusal(
+  { track, phases, openChanges }: Project,
+  workbook: Workbook
+): string | undefined {
+  if (
+    phases.some(
+      (phase) => phase.state === "approved" && isLast(track, phase.workbook)
+    )
+  ) {
+    return changeMessages.finalApproval
+  }
+
+  if (openChanges.some((change) => change.workbook === workbook)) {
+    return changeMessages.requestedAlready
+  }
+
+  return stateOf(phases, workbook) === "approved"
+    ? undefined
+    : changeMessages.notApproved
+}
+
+// What else in the project stops a phase from being submitted, or from being
+// approved: an earlier phase that is open for a change, and for the last phase of
+// the route any request that waits. A phase that never opened does not count.
+export function heldBy(
+  { track, phases, openChanges }: Project,
+  workbook: Workbook,
+  step: "submit" | "approve"
+): string[] {
+  const route = routes[track].phases
+
+  const earlier = route.slice(
+    0,
+    route.findIndex((phase) => phase.workbook === workbook)
+  )
+
+  const open = earlier
+    .filter((phase) => {
+      const state = stateOf(phases, phase.workbook)
+
+      return state !== undefined && state !== "approved"
+    })
+    .map(
+      (phase) =>
+        `${phaseCode(phase)} is open for a change. It must be approved again first.`
+    )
+
+  const waiting =
+    step === "approve" && isLast(track, workbook)
+      ? route
+          .filter((phase) =>
+            openChanges.some(
+              (change) =>
+                change.workbook === phase.workbook &&
+                change.status === "requested"
+            )
+          )
+          .map(
+            (phase) =>
+              `Decide the change request for ${phaseCode(phase)} first.`
+          )
+      : []
+
+  return [...open, ...waiting]
+}

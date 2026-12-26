@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { projectInvitations, supervisorRequests } from "@/db/schema"
 import { closeFields, type CloseFields } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
+import { withdrawChangesOnClosing } from "@/server/phases/ask-change"
 import { clearSubmitted } from "@/server/phases/tell-review"
 import { lockRequest } from "@/server/supervisors/request-rows"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
@@ -17,8 +18,8 @@ import { changeProject } from "./with-project"
 
 // Closes a project for good, with a reason. It stays readable, no longer counts
 // against the workspace's plan, and every later change is refused. A supervisor
-// request that waits and every open invitation are withdrawn, and a phase in review
-// leaves the supervisor's queue. Only the leader.
+// request that waits, every open invitation and every change request that waits are
+// withdrawn, and a phase in review leaves the supervisor's queue. Only the leader.
 export async function closeProject({
   ctx,
   input: { projectId, ...input },
@@ -79,6 +80,7 @@ export async function closeProject({
 
       // A phase in review keeps its state and waits for nobody any more.
       await clearSubmitted(transaction, { projectId })
+      await withdrawChangesOnClosing(transaction, { projectId, actor, now })
       await tellPeople(
         { transaction, actor, projectId },
         {

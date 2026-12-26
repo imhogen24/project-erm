@@ -12,6 +12,8 @@ export const contactPositions = [
   "faculty_patron",
 ] as const
 
+export type ContactPosition = (typeof contactPositions)[number]
+
 export const teamKinds = [
   "university_course",
   "student_association",

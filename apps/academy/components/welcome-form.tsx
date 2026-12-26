@@ -34,30 +34,36 @@ import {
 } from "@imhogen/ui/components/ui/select"
 import {
   accountDetails,
+  accountDetailsFor,
   departments,
   personaNames,
   personas,
   UNIVERSITY_LENGTH,
   type AccountDetails,
+  type ContactSetUp,
   type Persona,
 } from "@/lib/account-details"
-import { universities, universityName } from "@/lib/universities"
+import { universityOptions } from "@/lib/universities"
 import { setUpAccountAction, type SetUpResult } from "@/lib/welcome-actions"
 
-const universityOptions = universities.map((university) => ({
-  value: universityName(university),
-  label: university.name,
-  mark: university.short,
-}))
-
-export function WelcomeForm({ startsAs }: { startsAs?: Persona }) {
+// A contact, who confirms supervisors, is asked who they are and gets no
+// workspace.
+export function WelcomeForm({
+  startsAs,
+  contact,
+}: {
+  startsAs?: Persona
+  contact: ContactSetUp
+}) {
   const router = useRouter()
   const [failed, setFailed] = useState(false)
-  // Stays on while the workspace opens, so the button cannot be pressed again.
+  // Stays on while the next page opens, so the button cannot be pressed again.
   const [opening, setOpening] = useState(false)
 
   const form = useForm<AccountDetails>({
-    resolver: zodResolver(accountDetails, undefined, { raw: true }),
+    resolver: zodResolver(accountDetailsFor(contact), undefined, {
+      raw: true,
+    }),
     defaultValues: {
       persona: startsAs ?? "student",
       phone: "",
@@ -90,6 +96,12 @@ export function WelcomeForm({ startsAs }: { startsAs?: Persona }) {
       return
     }
 
+    // Asked for a workspace the form does not show, they are no longer a
+    // contact: the page is read again, with that field.
+    if (contact.isContact && result.errors.workspaceName) {
+      router.refresh()
+    }
+
     for (const field of accountDetails.keyof().options) {
       const message = result.errors[field]?.[0]
 
@@ -104,7 +116,9 @@ export function WelcomeForm({ startsAs }: { startsAs?: Persona }) {
       <FieldGroup className="gap-6">
         {failed && (
           <FieldError role="alert">
-            Your workspace was not made. Try again.
+            {contact.isContact
+              ? "Your details were not saved. Try again."
+              : "Your workspace was not made. Try again."}
           </FieldError>
         )}
         <Controller
@@ -234,44 +248,52 @@ export function WelcomeForm({ startsAs }: { startsAs?: Persona }) {
             </Field>
           )}
         />
-        <Controller
-          name="workspaceName"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="workspace-name" className="text-sm">
-                Workspace Name
-              </FieldLabel>
-              <div className="relative">
-                <UsersThreeIcon className={authIconClass} />
-                <Input
-                  {...field}
-                  id="workspace-name"
-                  autoComplete="off"
-                  placeholder="KNUST MechEng Capstone 2026"
-                  className={authInputClass}
-                  aria-invalid={fieldState.invalid}
-                  aria-describedby={
-                    fieldState.invalid ? "workspace-name-error" : undefined
-                  }
-                />
-              </div>
-              {fieldState.invalid && (
-                <FieldError
-                  id="workspace-name-error"
-                  errors={[fieldState.error]}
-                />
-              )}
-            </Field>
-          )}
-        />
+        {!contact.isContact && (
+          <Controller
+            name="workspaceName"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="workspace-name" className="text-sm">
+                  Workspace Name
+                </FieldLabel>
+                <div className="relative">
+                  <UsersThreeIcon className={authIconClass} />
+                  <Input
+                    {...field}
+                    id="workspace-name"
+                    autoComplete="off"
+                    placeholder="KNUST MechEng Capstone 2026"
+                    className={authInputClass}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? "workspace-name-error" : undefined
+                    }
+                  />
+                </div>
+                {fieldState.invalid && (
+                  <FieldError
+                    id="workspace-name-error"
+                    errors={[fieldState.error]}
+                  />
+                )}
+              </Field>
+            )}
+          />
+        )}
         <Button
           type="submit"
           size="lg"
           className="h-12 w-full text-base"
           disabled={busy}
         >
-          {busy ? "Creating workspace…" : "Create workspace"}
+          {contact.isContact
+            ? busy
+              ? "Saving…"
+              : "Save and continue"
+            : busy
+              ? "Creating workspace…"
+              : "Create workspace"}
         </Button>
       </FieldGroup>
     </form>

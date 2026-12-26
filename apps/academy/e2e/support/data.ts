@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 
 import { expect, type Page } from "@playwright/test"
+import { createFakeTransport } from "@imhogen/engine/email"
 import { unreadCount } from "@imhogen/engine/notifications/notifications"
 import { systemActor } from "@imhogen/engine/system"
 import { createEmailVerificationToken } from "better-auth/api"
@@ -16,11 +17,15 @@ import {
   personProfiles,
   workspaces,
 } from "@/db/schema"
+import type { ContactFields, GroupFields } from "@/lib/group-fields"
+import { groupPath } from "@/lib/groups"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { addStaff } from "@/server/staff/staff"
+import { addContact } from "@/server/supervisors/change-contacts"
+import { addGroup } from "@/server/supervisors/save-group"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
 export const PASSWORD = "correct-horse-battery"
@@ -92,6 +97,28 @@ export async function makePerson(
 // As the command staff:add does.
 export async function makeStaff(email: string) {
   await withDatabase((database) => addStaff(database, email))
+}
+
+// A department or an association, added by a member of staff as the app does.
+export async function makeGroup(staff: string, input: GroupFields) {
+  return withDatabase(async (database) => {
+    const { id } = await addGroup({ ctx: { database, actor: staff }, input })
+
+    return { id, path: groupPath(id) }
+  })
+}
+
+export async function makeContact(
+  staff: string,
+  groupId: string,
+  contact: Pick<ContactFields, "name" | "email" | "position">
+) {
+  await withDatabase((database) =>
+    addContact({
+      ctx: { database, actor: staff, transport: createFakeTransport() },
+      input: { ...contact, groupId, howChecked: "Called the office" },
+    })
+  )
 }
 
 // Made as the app makes one, so its owner is its first member.
@@ -231,11 +258,15 @@ export async function fillSignIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in" }).click()
 }
 
-export async function signIn(page: Page, email: string) {
+export async function signIn(
+  page: Page,
+  email: string,
+  opens = "Your projects"
+) {
   await page.goto("/sign-in")
   await fillSignIn(page, email, PASSWORD)
   await expect(
-    page.getByRole("heading", { name: "Your projects", level: 1 })
+    page.getByRole("heading", { name: opens, level: 1 })
   ).toBeVisible({ timeout: 30_000 })
 }
 

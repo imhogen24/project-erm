@@ -19,6 +19,8 @@ const AKUA = "department.contact@university.example"
 
 const AMA = "ops@imhogen.example"
 
+const KOFI = "association.contact@university.example"
+
 export const previews: Preview[] = [
   {
     screen: "Sign in (RDP-364)",
@@ -78,7 +80,49 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/welcome",
     expect:
-      'Leads to /: "Your projects" and "0 projects", with no workspace card. Set up your account never shows. The bell shows 3, one for each supervisor that waits for IMHOGEN: "Confirm a supervisor for Workshop Layout Improvement" with "No answer in 5 working days" under it, "Bench-Top Meat Slicer" with "Independent team", and "Solar-Biomass Flash Dryer" with "The contact is on the team". Opening one leads to /supervisors, "Page not found" until that screen is built.',
+      'Leads to / and on to Departments and associations, with no workspace card and no Your projects. Set up your account never shows. The bell shows 3, one for each supervisor that waits for IMHOGEN: "Confirm a supervisor for Workshop Layout Improvement" with "No answer in 5 working days" under it, "Bench-Top Meat Slicer" with "Independent team", and "Solar-Biomass Flash Dryer" with "The contact is on the team". Opening one leads to /supervisors, "Page not found" until that screen is built.',
+  },
+  {
+    screen: "Departments and associations (RDP-368)",
+    loginAs: AMA,
+    path: "/groups",
+    expect:
+      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The menu has one group, Supervisors, with Departments and associations. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
+  },
+  {
+    screen: "One department, as IMHOGEN staff (RDP-368)",
+    loginAs: AMA,
+    path: "/groups, then Mechanical",
+    expect:
+      'Mechanical, with the university and "Email domains: university.example" under it, Edit, and the Contacts box: Prof. Akua Sarpong, "Called the department office" under the name, Department contact, and the day over Ama Owusu. Add contact with a new email lists them with "Not signed up yet". student.lead@university.example is refused: "A student cannot be a department contact." The bin asks "Remove Prof. Akua Sarpong?" with Keep them and Remove. Removing them puts "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "No contact" in the bell; it stays there until the database is reset.',
+  },
+  {
+    screen: "A contact's own page (RDP-368)",
+    loginAs: AKUA,
+    path: "/",
+    expect:
+      'Leads to Mechanical, with its contacts, no buttons and no word on how a contact was checked. The menu has one group, Supervisors, with Mechanical. /groups says "Page not found".',
+  },
+  {
+    screen: "An association's contact, who is a student (RDP-368)",
+    loginAs: KOFI,
+    path: "/",
+    expect:
+      'Leads to MechEng Student Assoc., with its one contact, Kofi Asante, Association admin. The address of Mechanical says "Page not found".',
+  },
+  {
+    screen: "Not a contact (RDP-368)",
+    loginAs: KWAKU,
+    path: "/groups",
+    expect:
+      '"Page not found", and the same at the address of Mechanical. No Supervisors group in the menu.',
+  },
+  {
+    screen: "A new contact's first sign-in (RDP-368)",
+    loginAs: YAW,
+    path: "/welcome",
+    expect:
+      'First sign in as ops@imhogen.example and add analysis.eng@university.example as a contact of Mechanical. Then, as Yaw: the form starts on Lecturer / Faculty Supervisor, has no Workspace Name, and its button says Save and continue. Student / Design Team Member is refused with "A student cannot be a department contact." Saving it opens Mechanical. A contact of the association only may choose Student.',
   },
   {
     screen: "A contact's reminder (RDP-371)",

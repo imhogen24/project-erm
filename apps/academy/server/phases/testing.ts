@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, asc, eq } from "drizzle-orm"
+import { expect } from "vitest"
 import { z } from "zod"
 
 import {
@@ -25,6 +26,7 @@ import { seededScreens } from "@/scripts/db/seed-data"
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"
 import { approvePhase, sendBackPhase } from "./decide-phase"
+import { putVersionBack } from "./put-back"
 import { readPhase } from "./read-phase"
 import { saveScreen } from "./save-screen"
 import { signPhase, tickRelease } from "./sign-phase"
@@ -299,6 +301,67 @@ export function createReviewWorld() {
       now,
     })
 
+  // The request the phase is open for, or the last one.
+  async function openRequestId(team: Pick<Team, "id">) {
+    const all = await requests(team)
+
+    return (all.find(({ status }) => status === "approved") ?? all.at(-1))!.id
+  }
+
+  const putBack = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    { reason = "Too expensive.", now = NOW } = {}
+  ) =>
+    putVersionBack({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        requestId: await openRequestId(team),
+        reason,
+      },
+      now,
+    })
+
+  // Holds the project, sends the steps, and lets go: they run in the order they
+  // came. Returns what each was told.
+  async function inOrder(
+    { id }: Pick<Team, "id">,
+    steps: (() => Promise<void>)[]
+  ): Promise<string[]> {
+    const client = await database.pool.connect()
+    const sent: Promise<string>[] = []
+
+    // How many wait for a lock in this database now.
+    const waiting = async () =>
+      (
+        await database.pool.query(
+          `SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+           WHERE NOT l.granted AND a.datname = current_database()`
+        )
+      ).rowCount ?? 0
+
+    try {
+      await client.query("BEGIN")
+      await client.query("SELECT 1 FROM projects WHERE id = $1 FOR UPDATE", [
+        id,
+      ])
+
+      for (const [index, step] of steps.entries()) {
+        sent.push(refused(step()))
+        await expect.poll(waiting).toBeGreaterThan(index)
+      }
+
+      await client.query("COMMIT")
+    } finally {
+      // Closed, not given back: after a failure its transaction is still open, and
+      // the lock would stay for the tests that follow.
+      client.release(true)
+    }
+
+    return Promise.all(sent)
+  }
+
   // Ticks, signs and submits a reopened first phase, as it is or as it was edited.
   async function submitAgain(team: Team, now: Date) {
     for (const { id } of gateOf("02A").releases) {
@@ -382,6 +445,9 @@ export function createReviewWorld() {
     withdraw,
     reopen,
     reject,
+    putBack,
+    openRequestId,
+    inOrder,
     submitAgain,
     records,
     statesOf,

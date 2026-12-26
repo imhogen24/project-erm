@@ -9,6 +9,7 @@ import { listItems } from "../fields/list-cell"
 import { drawingOfSignature } from "../fields/on-site-signature"
 import { PermissionDeniedError } from "../permissions/permissions"
 import { getRecord } from "../records/get-record"
+import { copyShownTo } from "../records/record"
 import { RecordNotFoundError } from "../records/record-errors"
 import { tools } from "../tools/registry"
 
@@ -183,13 +184,21 @@ async function uploadedLink(
   return storeOf(storage, file.storage).signedLink(file.key)
 }
 
-// The record holding `reference`, if this person may read it. Every refusal
-// is the same FileNotFoundError.
+// The answers a record had before, from an app that keeps them, such as Academy's
+// earlier versions of a phase. It is asked only for a record the person may read.
+export type OlderCopies = (
+  database: Database,
+  recordId: string
+) => Promise<JsonObject[]>
+
+// The record holding `reference`, now or in an older copy, if this person may read
+// it. Every refusal is the same FileNotFoundError.
 async function recordHolding(
   database: Database,
   actor: string,
   recordId: string,
-  reference: string
+  reference: string,
+  olderCopies?: OlderCopies
 ) {
   if (!z.uuid().safeParse(recordId).success) {
     throw new FileNotFoundError()
@@ -210,13 +219,19 @@ async function recordHolding(
     throw error
   }
 
-  const stored = storedLinks(record.toolId, record.payload)
-
-  if (!stored.includes(reference)) {
-    throw new FileNotFoundError()
+  if (storedLinks(record.toolId, record.payload).includes(reference)) {
+    return record
   }
 
-  return record
+  for (const payload of (await olderCopies?.(database, recordId)) ?? []) {
+    const copy = await copyShownTo(database, actor, record, payload)
+
+    if (storedLinks(record.toolId, copy).includes(reference)) {
+      return record
+    }
+  }
+
+  throw new FileNotFoundError()
 }
 
 // The link to send a person to for a file on a record. The reference must be
@@ -229,9 +244,17 @@ export async function fileLinkFor(
   actor: string,
   recordId: string,
   reference: string,
-  storage: Storages = storages
+  storage: Storages = storages,
+  olderCopies?: OlderCopies
 ): Promise<string> {
-  const record = await recordHolding(database, actor, recordId, reference)
+  const record = await recordHolding(
+    database,
+    actor,
+    recordId,
+    reference,
+    olderCopies
+  )
+
   const uploaded = fileIdOf(reference)
 
   if (uploaded) {
@@ -280,9 +303,17 @@ export async function fileContentFor(
   actor: string,
   recordId: string,
   reference: string,
-  storage: Storages = storages
+  storage: Storages = storages,
+  olderCopies?: OlderCopies
 ): Promise<{ bytes: Buffer; contentType: string }> {
-  const record = await recordHolding(database, actor, recordId, reference)
+  const record = await recordHolding(
+    database,
+    actor,
+    recordId,
+    reference,
+    olderCopies
+  )
+
   const uploaded = fileIdOf(reference)
 
   if (!uploaded) {

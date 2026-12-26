@@ -24,12 +24,26 @@ export const limitsPath = (projectId: string) =>
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`
 
+// An earlier version of a phase, as it was approved.
+export const versionPath = (
+  projectId: string,
+  workbook: Workbook,
+  version: number
+) => `${phasePath(projectId, workbook)}/versions/${version}`
+
 // Every phase that waits for a supervisor, from all their teams.
 export const REVIEWS_PATH = "/reviews"
 
 // A screen of one of its phases.
 export const toolPath = (projectId: string, toolId: string) =>
   `${projectPath(projectId)}/tools/${toolId}`
+
+// The same screen as it was in an earlier version of its phase.
+export const keptToolPath = (
+  projectId: string,
+  toolId: string,
+  version: number
+) => `${toolPath(projectId, toolId)}?version=${version}`
 
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

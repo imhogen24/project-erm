@@ -150,7 +150,7 @@ function ChangesBox({ changes }: { changes: WaitingChange[] }) {
                 <Line quiet>{phase.gate}</Line>
               </DataCell>
               <DataCell label="What should change">
-                <Line className="line-clamp-3 [overflow-wrap:anywhere] whitespace-pre-line">
+                <Line typed className="line-clamp-3">
                   {change.reason}
                 </Line>
               </DataCell>

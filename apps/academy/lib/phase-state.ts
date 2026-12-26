@@ -2,6 +2,9 @@ import type { PhaseState, ReviewDecision } from "@/db/project-lists"
 
 export type { ReviewDecision }
 
+// How a review may end but by a decision: put_back.
+export type SupervisorsDecision = Exclude<ReviewDecision, "put_back">
+
 // Where a phase stands, as people read it. "Sent back" is an open phase whose
 // last review sent it back, and "Open for a change" one that was approved before.
 export type ShownPhaseState =
@@ -19,7 +22,10 @@ export const phaseStateNames = {
 export const reviewDecisionNames = {
   approved: "Approved",
   sent_back: "Sent back",
-} as const satisfies Record<ReviewDecision, string>
+} as const satisfies Record<SupervisorsDecision, string>
+
+// "Version 1 put back", for a change that ended so, and for the review it ended.
+export const putBackName = (version: number) => `Version ${version} put back`
 
 export const shownState = (
   state: PhaseState | undefined,

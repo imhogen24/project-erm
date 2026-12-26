@@ -73,6 +73,7 @@ describe("Academy's lists", () => {
       "phase_change_approved",
       "phase_change_rejected",
       "phase_approved_again",
+      "phase_put_back",
       "limit_changed",
       "commented",
       "comment_replied",

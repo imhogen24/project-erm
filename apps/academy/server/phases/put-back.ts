@@ -1,0 +1,169 @@
+import type { ActionContext } from "@imhogen/engine/context"
+import { isUuid } from "@imhogen/engine/fields/is-uuid"
+import { unsafePutBackGroupIn } from "@imhogen/engine/records/record-group"
+import { and, eq } from "drizzle-orm"
+
+import {
+  phaseChangeRequests,
+  phaseSubmissions,
+  type PhaseChangeRequest,
+} from "@/db/schema"
+import type { Transaction } from "@imhogen/engine/audit"
+import { changeMessages } from "@/lib/phase-changes"
+import { putBackFields, type PutBackFields } from "@/lib/phase-fields"
+import { sendQueued } from "@/server/email/queued-email"
+import { projectNotFound } from "@/server/projects/project-errors"
+import { isStudentRole } from "@/server/projects/project-people"
+import { changeProject } from "@/server/projects/with-project"
+import { invalidInput } from "@/server/workspaces/workspace-errors"
+
+import { auditChange } from "./change-audit"
+import { dropSignatures, movePhase, putReleasesBack } from "./change-phases"
+import { holdPhase, waitingSubmission } from "./hold-phase"
+import { keptRecordsOf, keptVersionsOf } from "./kept-versions"
+import { changeRefused, onlySupervisorPutsBack } from "./phase-errors"
+import { recordsOf } from "./phase-work"
+import { assertSupervises } from "./supervises"
+import { tellPutBack } from "./tell-change"
+import { clearSubmitted } from "./tell-review"
+
+// The request the phase is open for, held until the transaction ends. Refused once
+// it ended in any way.
+async function holdOpenChange(
+  transaction: Transaction,
+  { projectId, requestId }: { projectId: string; requestId: string }
+): Promise<PhaseChangeRequest> {
+  const [request] = isUuid(requestId)
+    ? await transaction
+        .select()
+        .from(phaseChangeRequests)
+        .where(
+          and(
+            eq(phaseChangeRequests.id, requestId),
+            eq(phaseChangeRequests.projectId, projectId)
+          )
+        )
+        .for("update")
+    : []
+
+  if (!request) {
+    throw projectNotFound()
+  }
+
+  if (request.status !== "approved") {
+    throw changeRefused(changeMessages.noOpenChange)
+  }
+
+  return request
+}
+
+// Puts back the version that an open change replaced, with its answers, its
+// approval, its signatures and its release list. The phase is approved again as that
+// version, the change is over, and what the team typed for it stays only in the audit
+// log. Nothing is checked: the supervisor approved this work before. All of it, or
+// nothing when one record is refused. Only the confirmed supervisor.
+export async function putVersionBack({
+  ctx,
+  input: { projectId, requestId, ...input },
+  now = new Date(),
+}: {
+  ctx: ActionContext
+  // The request on the page, so nobody ends a later one unseen.
+  input: PutBackFields & { projectId: string; requestId: string }
+  now?: Date
+}): Promise<void> {
+  const emails = await changeProject({ ctx, projectId }, async (inside) => {
+    const { transaction, actor, project, roles } = inside
+
+    if (!roles.includes("SUP") || roles.some(isStudentRole)) {
+      throw onlySupervisorPutsBack()
+    }
+
+    await assertSupervises(inside)
+
+    const request = await holdOpenChange(transaction, { projectId, requestId })
+    const { phase, stored } = await holdPhase(inside, request.workbook)
+    const at = { projectId, workbook: phase.workbook }
+
+    if (stored.state === "approved") {
+      throw changeRefused(changeMessages.noOpenChange)
+    }
+
+    const parsed = putBackFields.safeParse(input)
+
+    if (!parsed.success) {
+      throw invalidInput(parsed.error)
+    }
+
+    const { reason } = parsed.data
+
+    // An approved request always holds the version it replaced.
+    const version = (await keptVersionsOf(transaction, at)).find(
+      ({ id }) => id === request.replacesVersionId
+    )!
+
+    const records = await recordsOf(
+      transaction,
+      { ...at, track: project.serviceTrack },
+      { hold: true }
+    )
+
+    await unsafePutBackGroupIn({
+      ctx: { transaction, actor },
+      input: {
+        projectId,
+        recordIds: records.map(({ id }) => id),
+        copies: await keptRecordsOf(transaction, version.id),
+        reason,
+      },
+    })
+
+    const waiting = await waitingSubmission(transaction, at)
+
+    if (waiting) {
+      await transaction
+        .update(phaseSubmissions)
+        .set({
+          decision: "put_back",
+          putBackVersion: version.number,
+          decidedBy: actor,
+          decidedAt: now,
+        })
+        .where(eq(phaseSubmissions.id, waiting.id))
+    }
+
+    const by = { transaction, actor, projectId }
+
+    await dropSignatures(by, { workbook: phase.workbook, reason })
+    await putReleasesBack(by, { workbook: phase.workbook, now, reason })
+    await movePhase(by, {
+      workbook: phase.workbook,
+      from: stored.state,
+      to: "approved",
+      // As it was approved then.
+      now: version.approvedAt,
+      version: version.number,
+      reason,
+    })
+    await transaction
+      .update(phaseChangeRequests)
+      .set({
+        status: "put_back",
+        putBackBy: actor,
+        putBackAt: now,
+        putBackReason: reason,
+      })
+      .where(eq(phaseChangeRequests.id, request.id))
+    await auditChange(inside, request, { to: "put_back", reason })
+    await clearSubmitted(transaction, at)
+
+    return tellPutBack(inside, {
+      phase,
+      request,
+      version: version.number,
+      reason,
+    })
+  })
+
+  await sendQueued(ctx, emails)
+}

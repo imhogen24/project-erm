@@ -1,8 +1,6 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRouter } from "next/navigation"
-import { useRef } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import { Button } from "@imhogen/ui/components/ui/button"
@@ -11,13 +9,13 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { useReadAgain } from "@/components/phases/use-read-again"
 import { ReasonField } from "@/components/projects/reason-field"
 import { approvePhaseAction, sendBackPhaseAction } from "@/lib/phase-actions"
 import {
   sendBackPhaseFields,
   type SendBackPhaseFields,
 } from "@/lib/phase-fields"
-import type { SaveResult } from "@/lib/run-change"
 
 type Props = {
   projectId: string
@@ -93,38 +91,24 @@ function ApproveForm({
 // The confirmed supervisor's two answers to a phase in review. Both lead on to
 // the phases that wait.
 export function DecidePhase({ title, ...props }: Props & { title: string }) {
-  const router = useRouter()
-  const refused = useRef(false)
-
-  const deciding =
-    (save: SaveForm): SaveForm =>
-    (run, showErrors) =>
-      save(async (): Promise<SaveResult> => {
-        const result = await run()
-
-        refused.current = result.status === "refused"
-
-        return result
-      }, showErrors)
-
   // What the server refused may be out of date on the page too.
-  const readAgain = () => refused.current && router.refresh()
+  const { saving, onClose } = useReadAgain()
 
   return (
     <>
       <FormDialog
         title={`Send back ${title}`}
-        onClose={readAgain}
+        onClose={onClose}
         trigger={<Button variant="secondary">Send back</Button>}
       >
-        {(save) => <SendBackForm {...props} save={deciding(save)} />}
+        {(save) => <SendBackForm {...props} save={saving(save)} />}
       </FormDialog>
       <FormDialog
         title={`Approve ${title}?`}
-        onClose={readAgain}
+        onClose={onClose}
         trigger={<Button>Approve</Button>}
       >
-        {(save) => <ApproveForm {...props} save={deciding(save)} />}
+        {(save) => <ApproveForm {...props} save={saving(save)} />}
       </FormDialog>
     </>
   )

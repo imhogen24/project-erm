@@ -12,12 +12,10 @@ import {
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { Line } from "@/components/table-line"
 import { CHANGE_REQUEST_ID } from "@/lib/phase-page"
-import { versionName } from "@/lib/phase-state"
+import { putBackName, versionName } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 
 const shown = (time: Date) => shownDay(dayOf(time))
-
-const TYPED = "[overflow-wrap:anywhere] whitespace-pre-line"
 
 type Change = {
   id: string
@@ -35,6 +33,13 @@ type Change = {
   result?:
     | { kind: "open" }
     | { kind: "approved"; version: number; at: Date }
+    | {
+        kind: "put_back"
+        version: number
+        at: Date
+        by: string
+        reason: string
+      }
     | { kind: "project_closed" }
 }
 
@@ -63,13 +68,13 @@ export function ChangeRequestedBox({
       <TableBox title="Change requested">
         <FieldGrid>
           <FieldItem label="What needs to change, and why" wide>
-            <Line className={TYPED}>{change.reason}</Line>
+            <Line typed>{change.reason}</Line>
           </FieldItem>
           <FieldItem label="Screens to change">
             <Line>{screenNames(change)}</Line>
           </FieldItem>
           <FieldItem label="IDs it affects">
-            <Line className={TYPED}>{change.affectedIds ?? "-"}</Line>
+            <Line typed>{change.affectedIds ?? "-"}</Line>
           </FieldItem>
           <FieldItem label="Asked">
             <Line>
@@ -103,6 +108,18 @@ function Result({ result }: Pick<Change, "result">) {
     )
   }
 
+  if (result.kind === "put_back") {
+    return (
+      <>
+        <Line className="whitespace-nowrap">{putBackName(result.version)}</Line>
+        <Line quiet>
+          {shown(result.at)}, by {result.by}
+        </Line>
+        <Line typed>{result.reason}</Line>
+      </>
+    )
+  }
+
   return (
     <Line className="whitespace-nowrap">
       {result.kind === "open" ? "Open for a change" : "Project closed"}
@@ -117,7 +134,7 @@ export function ChangesBox({ changes }: { changes: Change[] }) {
       <DataTable
         label="Changes"
         columns={["Asked", "What should change", "Decision", "Result"]}
-        widths={widthsOf(["standard", "long", "text", "standard"])}
+        widths={widthsOf(["standard", "long", "text", "text"])}
       >
         {changes.map((change) => (
           <DataRow key={change.id}>
@@ -126,10 +143,10 @@ export function ChangesBox({ changes }: { changes: Change[] }) {
               <Line quiet>by {change.askedBy}</Line>
             </DataCell>
             <DataCell label="What should change">
-              <Line className={TYPED}>{change.reason}</Line>
+              <Line typed>{change.reason}</Line>
               <Line quiet>{screenNames(change)}</Line>
               {change.affectedIds && (
-                <Line quiet className={TYPED}>
+                <Line quiet typed>
                   {change.affectedIds}
                 </Line>
               )}
@@ -150,7 +167,7 @@ export function ChangesBox({ changes }: { changes: Change[] }) {
                     {shown(change.decided.at)}, by {change.decided.by}
                   </Line>
                   {change.decided.reason && (
-                    <Line className={TYPED}>{change.decided.reason}</Line>
+                    <Line typed>{change.decided.reason}</Line>
                   )}
                 </>
               ) : (

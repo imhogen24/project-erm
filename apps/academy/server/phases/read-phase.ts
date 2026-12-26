@@ -1,5 +1,6 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
+import type { ToolRecord } from "@imhogen/engine/records/record"
 import { and, desc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 
@@ -11,9 +12,8 @@ import {
   type PhaseChangeRequest,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
-import { gateOf } from "@/lib/gates"
 import { changeRefusal, heldBy } from "@/lib/phase-changes"
-import { signerTitle, type SigningRole } from "@/lib/phase-signers"
+import { isEarlier } from "@/lib/phase-versions"
 import {
   shownState,
   type ReviewDecision,
@@ -30,47 +30,46 @@ import {
 } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
+import { answersNow, changedFields, keptAnswers } from "./changed-fields"
+import { keptVersionsOf, replacedAt, type KeptVersion } from "./kept-versions"
+import { SCREENS_NOT_READY } from "./phase-errors"
+import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
 import {
-  NO_CONFIRMED_SUPERVISOR,
-  nobodyIs,
-  SCREENS_NOT_READY,
-} from "./phase-errors"
-import {
-  rowsOf,
-  signaturesOf,
-  signingHolders,
-  type RowSignature,
-} from "./phase-signatures"
-import { workOf, type ReleaseAnswer, type ScreenWork } from "./phase-work"
+  recordsOf,
+  workOf,
+  type ReleaseAnswer,
+  type ScreenWork,
+} from "./phase-work"
 import { changeFacts } from "./read-changes"
-
-// How a row of the sign-off is decided, as the sheet's list has it.
-export type SignOffDecision = "Pending" | "Approved" | "Revision Required"
-
-export type SignOffRow = {
-  key: string
-  role: string
-  names: string[]
-  signsFor: string
-  decision: SignOffDecision
-  // Signed, and the work changed since.
-  isChanged: boolean
-  date?: Date
-  comment?: string
-  // Why nobody can sign or decide it now.
-  problem?: string
-  // The role this person may sign it for, while it still needs a signature.
-  signAs?: SigningRole
-}
+import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
 
 export type Review = {
   id: string
   submittedAt: Date
   submittedBy: string
   decision: ReviewDecision
+  // The version that was put back while it was in review, for one that ended so.
+  putBackVersion?: number
   decidedAt: Date
   decidedBy: string
   comment?: string
+}
+
+// A kept version the page lists.
+export type EarlierVersion = {
+  number: number
+  approvedAt: Date
+  approvedBy: string
+  // When the last change that replaced it was approved.
+  replacedAt?: Date
+}
+
+// The version an open change replaced, and what is different from it now.
+export type Replaced = {
+  requestId: string
+  version: number
+  // The labels of the changed fields, by the screen's ID.
+  changed: ReadonlyMap<string, string[]>
 }
 
 // Each request to change the phase, and what came of it.
@@ -91,6 +90,13 @@ export type PhaseChange = {
   result?:
     | { kind: "open" }
     | { kind: "approved"; version: number; at: Date }
+    | {
+        kind: "put_back"
+        version: number
+        at: Date
+        by: string
+        reason: string
+      }
     | { kind: "project_closed" }
 }
 
@@ -104,6 +110,10 @@ export type PhaseView = {
   held: string[]
   // The newest first. The first one may wait.
   changes: PhaseChange[]
+  // While the phase is open, or in review, for a change.
+  replaced?: Replaced
+  // The newest first.
+  earlier: EarlierVersion[]
   targetDate?: string
   screens: ScreenWork[]
   // Said in place of the screens while none is built.
@@ -122,7 +132,13 @@ export type PhaseView = {
   // What this person may do, all none on a closed project.
   may: { fillIn: boolean; decide: boolean }
   // The same, about a change to the phase once it is approved.
-  mayChange: { ask: boolean; withdraw: boolean; decide: boolean }
+  mayChange: {
+    ask: boolean
+    withdraw: boolean
+    decide: boolean
+    // The version the change replaced.
+    putBack: boolean
+  }
 }
 
 async function submissionsOf(
@@ -163,20 +179,24 @@ async function changesOf(
   transaction: Transaction,
   projectId: string,
   workbook: Workbook,
-  screens: readonly { toolId: string; name: string }[]
+  screens: readonly { toolId: string; name: string }[],
+  kept: readonly KeptVersion[]
 ): Promise<PhaseChange[]> {
   const asker = alias(people, "asker")
   const decider = alias(people, "decider")
+  const restorer = alias(people, "restorer")
 
   const rows = await transaction
     .select({
       request: phaseChangeRequests,
       askedBy: asker.name,
       decidedBy: decider.name,
+      putBackBy: restorer.name,
     })
     .from(phaseChangeRequests)
     .innerJoin(asker, eq(asker.id, phaseChangeRequests.requestedBy))
     .leftJoin(decider, eq(decider.id, phaseChangeRequests.decidedBy))
+    .leftJoin(restorer, eq(restorer.id, phaseChangeRequests.putBackBy))
     .where(
       and(
         eq(phaseChangeRequests.projectId, projectId),
@@ -188,7 +208,7 @@ async function changesOf(
       desc(phaseChangeRequests.id)
     )
 
-  return rows.map(({ request, askedBy, decidedBy }) => ({
+  return rows.map(({ request, askedBy, decidedBy, putBackBy }) => ({
     id: request.id,
     askedAt: request.requestedAt,
     askedBy,
@@ -199,7 +219,10 @@ async function changesOf(
     })),
     affectedIds: request.affectedIds ?? undefined,
     decided: decidedOf(request, decidedBy),
-    result: resultOf(request),
+    result: resultOf(request, {
+      putBackBy,
+      replaced: kept.find(({ id }) => id === request.replacesVersionId)?.number,
+    }),
   }))
 }
 
@@ -212,26 +235,41 @@ function decidedOf(
   }
 
   return {
-    // An applied one was approved first.
-    as: status === "applied" ? "approved" : status,
+    // One that was applied, or put back, was approved first.
+    as: status === "applied" || status === "put_back" ? "approved" : status,
     at: decidedAt,
     by,
     reason: rejectionReason ?? undefined,
   }
 }
 
-function resultOf({
-  status,
-  appliedVersion,
-  appliedAt,
-  endedByClosing,
-}: PhaseChangeRequest): PhaseChange["result"] {
+function resultOf(
+  {
+    status,
+    appliedVersion,
+    appliedAt,
+    putBackAt,
+    putBackReason,
+    endedByClosing,
+  }: PhaseChangeRequest,
+  { putBackBy, replaced }: { putBackBy: string | null; replaced?: number }
+): PhaseChange["result"] {
   if (status === "approved") {
     return { kind: "open" }
   }
 
   if (appliedVersion && appliedAt) {
     return { kind: "approved", version: appliedVersion, at: appliedAt }
+  }
+
+  if (putBackAt && putBackBy && putBackReason && replaced) {
+    return {
+      kind: "put_back",
+      version: replaced,
+      at: putBackAt,
+      by: putBackBy,
+      reason: putBackReason,
+    }
   }
 
   return endedByClosing ? { kind: "project_closed" } : undefined
@@ -247,6 +285,7 @@ const reviewsOf = (submissions: readonly Submission[]): Review[] =>
       decidedAt,
       decidedBy,
       comment,
+      putBackVersion,
     }) =>
       decision && decidedAt && decidedBy
         ? [
@@ -258,63 +297,66 @@ const reviewsOf = (submissions: readonly Submission[]): Review[] =>
               decidedAt,
               decidedBy,
               comment: comment ?? undefined,
+              putBackVersion: putBackVersion ?? undefined,
             },
           ]
         : []
   )
 
-function studentRow(
-  { roles, holders, signed }: RowSignature,
-  workbook: Workbook,
-  myRoles: readonly string[],
-  mayFillIn: boolean
-): SignOffRow {
-  const { signsFor } = gateOf(workbook)
-  const counts = signed?.counts === true
+// The submission an approved phase was approved by: that of its version, which was
+// put back if it is kept, or else the last one approved.
+const inForceOf = (
+  submissions: readonly Submission[],
+  kept: readonly KeptVersion[],
+  version: number
+): Submission | undefined => {
+  const back = kept.find(({ number }) => number === version)
 
-  return {
-    key: roles.join("-"),
-    role: signerTitle(roles),
-    // Whoever signed, also once they left the team.
-    names: signed && counts ? [signed.name] : holders,
-    signsFor: roles.flatMap((role) => signsFor[role] ?? [])[0] ?? "-",
-    decision: counts ? "Approved" : "Pending",
-    isChanged: signed !== undefined && !counts,
-    date: counts ? signed.signedAt : undefined,
-    comment: (counts && signed.comment) || undefined,
-    problem: mayFillIn && holders.length === 0 ? nobodyIs(roles) : undefined,
-    signAs:
-      mayFillIn && !counts
-        ? roles.find((role) => myRoles.includes(role))
-        : undefined,
-  }
+  return submissions.find(({ id, decision }) =>
+    back ? id === back.submission.id : decision === "approved"
+  )
 }
 
-function supervisorRow(
-  name: string | undefined,
-  state: ShownPhaseState,
-  last: Submission | undefined,
-  isConfirmed: boolean
-): SignOffRow {
-  const decided =
-    last && (state === "sent_back" || state === "approved") ? last : undefined
+// What an open change differs in from the version it replaced.
+async function replacedBy(
+  transaction: Transaction,
+  { id, replacesVersionId }: PhaseChangeRequest,
+  kept: readonly KeptVersion[],
+  records: readonly ToolRecord[]
+): Promise<Replaced | undefined> {
+  const version = kept.find((each) => each.id === replacesVersionId)
 
-  return {
-    key: "SUP",
-    role: "SUP Supervisor",
-    names: [decided?.decidedBy ?? name].flatMap((each) => each ?? []),
-    signsFor: "-",
-    decision:
-      state === "approved"
-        ? "Approved"
-        : state === "sent_back"
-          ? "Revision Required"
-          : "Pending",
-    isChanged: false,
-    date: decided?.decidedAt ?? undefined,
-    comment: decided?.comment ?? undefined,
-    problem: isConfirmed ? undefined : NO_CONFIRMED_SUPERVISOR,
-  }
+  return (
+    version && {
+      requestId: id,
+      version: version.number,
+      changed: changedFields(
+        await keptAnswers(transaction, version.id),
+        await answersNow(transaction, records)
+      ),
+    }
+  )
+}
+
+// The kept versions the page lists, the newest first.
+async function earlierOf(
+  transaction: Transaction,
+  kept: readonly KeptVersion[],
+  phase: Parameters<typeof isEarlier>[1]
+): Promise<EarlierVersion[]> {
+  const listed = kept.filter(({ number }) => isEarlier(number, phase))
+
+  const replaced = await replacedAt(
+    transaction,
+    listed.map(({ id }) => id)
+  )
+
+  return listed.map(({ id, number, approvedAt, approvedBy }) => ({
+    number,
+    approvedAt,
+    approvedBy,
+    replacedAt: replaced.get(id),
+  }))
 }
 
 async function read(
@@ -336,7 +378,14 @@ async function read(
 
   const submissions = await submissionsOf(transaction, projectId, workbook)
   const [last] = submissions
+  const kept = await keptVersionsOf(transaction, { projectId, workbook })
+  const version = stored?.version ?? 1
   const state = shownState(stored?.state, last, inWork?.decidedAt)
+
+  // The submission the page is about: the one that was approved, or the last.
+  const shown =
+    stored?.state === "approved" ? inForceOf(submissions, kept, version) : last
+
   const isOpen = stored?.state === "open"
 
   const work = await workOf(
@@ -350,7 +399,7 @@ async function read(
   const signatures = await signaturesOf(
     transaction,
     { projectId, workbook },
-    isOpen ? undefined : last?.id
+    isOpen ? undefined : shown?.id
   )
 
   const rows = rowsOf(workbook, {
@@ -390,7 +439,8 @@ async function read(
     transaction,
     projectId,
     workbook,
-    work.screens
+    work.screens,
+    kept
   )
 
   const isRequested = changes[0] !== undefined && !changes[0].decided
@@ -399,22 +449,38 @@ async function read(
     opened,
     phase,
     state,
-    approvedVersion: stored?.version ?? 1,
+    approvedVersion: version,
     held,
     changes,
+    replaced:
+      inWork &&
+      (await replacedBy(
+        transaction,
+        inWork,
+        kept,
+        await recordsOf(transaction, {
+          projectId,
+          track: project.serviceTrack,
+          workbook,
+        })
+      )),
+    earlier: await earlierOf(transaction, kept, {
+      version,
+      isChanging: inWork !== undefined,
+    }),
     targetDate: dates?.get(phase.number),
     screens: work.screens,
     noScreens: work.screens.length === 0 ? SCREENS_NOT_READY : undefined,
     // What the approval was based on, whatever a limit says now.
     checks:
-      stored?.state === "approved" && last ? last.checkResults : work.checks,
+      stored?.state === "approved" && shown ? shown.checkResults : work.checks,
     releases: work.releases,
     signOffs: [
       ...rows.map((row) => studentRow(row, workbook, roles, mayFillIn)),
       supervisorRow(
         supervisor?.name,
         state,
-        last,
+        shown,
         isConfirmed || stored?.state === "approved"
       ),
     ],
@@ -441,6 +507,7 @@ async function read(
         changeRefusal(facts, workbook) === undefined,
       withdraw: isActiveNow && isStudent && isRequested,
       decide: mayDecide && isRequested,
+      putBack: mayDecide && inWork !== undefined,
     },
   }
 }

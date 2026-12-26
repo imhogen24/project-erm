@@ -355,4 +355,25 @@ export const previews: Preview[] = [
     expect:
       'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the parts, which can be typed in. Change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 3. The phase says Open for a change, nobody has signed and REL-01 and REL-02 are on No. Set both to Yes, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
   },
+  {
+    screen: "An earlier version of a phase (RDP-376)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02A",
+    expect:
+      'Under Changes, Earlier versions has one row: 1, when Dr. K. Mensah-Bonsu approved it, when it was replaced, and Open version 1. It opens "P1 Brief and specifications, version 1" at /versions/1, with a link back to the phase, two screens, three checks and four signatures, and no button. Under the project, /phases/02A/versions/2 and /versions/9 say "Page not found". As ops@imhogen.example so does /versions/1. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+  },
+  {
+    screen: "A screen of an earlier version (RDP-376)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/tools/S1?version=1",
+    expect:
+      '"Version 1, approved" with the date above the sheet, Primary Objective with >=150 kg/hr as text, no comments and nothing to type in. Back to version 1 leads to the version. Without ?version=1 it says >=180 kg/hr. With ?version=2 it says "Page not found", and as ops@imhogen.example with any.',
+  },
+  {
+    screen: "Put the approved version back (RDP-376)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-008>/phases/02A",
+    expect:
+      'Approve the request that waits, and open the phase again. Screens has the column "Changed since version 2" with "-" twice, and Earlier versions lists 2 and 1. As test.lead@university.example, change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 5: the column says Parts, C-2 says "The parts cost GHS 4,210, GHS 10 over the budget cap.", and there is no button to put a version back. As the supervisor again, Put version 2 back with no reason says "Say why, so the team knows." With one, the page says Approved, Version 2, the three old signatures are back, Changes says "Version 2 put back" with the reason, and only version 1 is listed. Nana Yaa finds "P1 is back to version 2" with the reason in the bell, and the Qty is 4. Reset the database afterwards.',
+  },
 ]

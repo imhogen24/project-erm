@@ -57,6 +57,9 @@ export const cannotApprove = (problems: readonly string[]) =>
     `This phase cannot be approved: ${problems.join(" ")}`
   )
 
+export const onlySupervisorPutsBack = () =>
+  new EngineError("FORBIDDEN", "Only the supervisor can put a version back.")
+
 // In the words of lib/phase-changes.ts.
 export const changeRefused = (message: string) =>
   new EngineError("INVALID_STATE", message)

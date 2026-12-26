@@ -159,6 +159,28 @@ export async function asShownTo(
   }
 }
 
+// An older copy of the record's answers, as this person may see them. Its inherited
+// values stay as they were copied in then. The caller has checked that the person
+// may read the record.
+export async function copyShownTo(
+  database: Pick<Database, "select">,
+  actor: string,
+  record: ToolRecord,
+  payload: JsonObject
+): Promise<JsonObject> {
+  if (await hiddenFromClient(database, actor, record)) {
+    return {}
+  }
+
+  const shown = await asShownTo(database, actor, {
+    ...record,
+    state: "locked",
+    payload,
+  })
+
+  return shown.payload
+}
+
 // Loads the record without a permission check, for the operations below that
 // need its project and tool before they can check.
 export async function unsafeLoadRecord(

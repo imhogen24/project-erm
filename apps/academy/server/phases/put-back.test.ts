@@ -1,0 +1,997 @@
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import { fileReference } from "@imhogen/engine/fields/file-reference"
+import { FileNotFoundError, fileLinkFor } from "@imhogen/engine/files/files"
+import { sendRecordFile } from "@imhogen/engine/files/send-record-file"
+import type { Storages } from "@imhogen/engine/files/storage"
+import { getDocumentControl } from "@imhogen/engine/document-control"
+import { unsafePutBackGroupIn } from "@imhogen/engine/records/record-group"
+import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
+import { and, eq, isNull } from "drizzle-orm"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
+
+import {
+  files,
+  notifications,
+  personProfiles,
+  personProjectRoles,
+  phaseSignatures,
+  phaseVersionRecords,
+  phaseVersions,
+  projectPhases,
+  supervisorRequests,
+  toolRecords,
+  type Role,
+} from "@/db/schema"
+import { phasePath } from "@/lib/project-paths"
+import { closeProject } from "@/server/projects/close-project"
+import { NOW } from "@/server/projects/testing"
+
+import { olderCopiesOf } from "./kept-versions"
+import { phaseStatesOf } from "./phase-states"
+import { countReviews, listReviews } from "./read-reviews"
+import { readKeptScreen, readVersion } from "./read-version"
+import {
+  createReviewWorld,
+  partsWithQuantity,
+  refused,
+  S1,
+  type Team,
+} from "./testing"
+
+const world = createReviewWorld()
+
+const { database, ctx } = world
+
+let team: Team
+
+const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000)
+
+const DONE = "it was not refused"
+
+const NONE_OPEN = "There is no open change to this phase."
+
+const NOT_FOUND = "Page not found"
+
+const REASON = "The bearings do not fit the budget."
+
+const S1_NEW: JsonObject = {
+  ...S1,
+  primaryObjective: "Deliver >=180 kg/hr.",
+}
+
+const bearings = (quantity: number) =>
+  partsWithQuantity("Pillow Block", quantity)
+
+beforeEach(async () => {
+  team = await world.setUp()
+  await world.submitted(team)
+  await world.approve(team, team.lecturer, { now: at(1) })
+  await world.quiet()
+})
+
+afterAll(async () => {
+  await database.pool.end()
+})
+
+const view = (actor = team.kwaku, workbook = "02A") =>
+  world.view(team, actor, workbook)
+
+const listed = async () => (await view()).earlier.map(({ number }) => number)
+
+const keptNumbers = async () =>
+  (
+    await database
+      .select({ number: phaseVersions.number })
+      .from(phaseVersions)
+      .where(eq(phaseVersions.projectId, team.id))
+      .orderBy(phaseVersions.number)
+  ).map(({ number }) => number)
+
+async function reopen(minutes: number, reason = "The mill needs 180 kg/hr.") {
+  await world.ask(team, team.kwaku, { now: at(minutes), reason })
+  await world.reopen(team, team.lecturer, at(minutes + 1))
+}
+
+async function approveAgain(minutes: number) {
+  await world.submitAgain(team, at(minutes))
+  await world.approve(team, team.lecturer, { now: at(minutes + 1) })
+}
+
+const putBack = (now = at(20), reason = REASON) =>
+  world.putBack(team, team.lecturer, { reason, now })
+
+const version = (number: string | number, actor = team.kwaku) =>
+  readVersion({
+    ctx: ctx(actor),
+    input: { projectId: team.id, workbook: "02A", version: String(number) },
+  })
+
+const keptScreen = (
+  number: string | number,
+  toolId = "S1",
+  actor = team.kwaku
+) =>
+  readKeptScreen({
+    ctx: ctx(actor),
+    input: { projectId: team.id, toolId, version: String(number) },
+  })
+
+const changedSince = async () => {
+  const { replaced } = await view()
+
+  return replaced && [replaced.version, Object.fromEntries(replaced.changed)]
+}
+
+async function addPersonAs(role: Role) {
+  const personId = await world.addPerson(
+    role,
+    `${role}@x.example`.toLowerCase()
+  )
+
+  await database
+    .insert(personProjectRoles)
+    .values({ personId, projectId: team.id, role })
+
+  return personId
+}
+
+// Everything a put-back may change, to see that a refused one changed nothing.
+const everything = async () => ({
+  records: await world.records(team),
+  requests: await world.requests(team),
+  submissions: await world.submissions(team),
+  signatures: await world.signatures(team),
+  audit: await world.auditLines(team.id),
+  bell: await world.bellOf(team.kwaku),
+  releases: (await view()).releases,
+  phase: await world.phaseState(team),
+})
+
+describe("reading an earlier version", () => {
+  it("shows its checks and sign-off, with the phase going on", async () => {
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, "S2", bearings(3))
+    await world.setLimit(team, "budget_cap", "5000")
+    await approveAgain(4)
+
+    expect((await view()).earlier).toEqual([
+      {
+        number: 1,
+        approvedAt: at(1),
+        approvedBy: "Dr. K. Mensah-Bonsu",
+        replacedAt: at(3),
+      },
+    ])
+
+    const first = await version(1)
+
+    expect(first).toMatchObject({
+      number: 1,
+      approvedAt: at(1),
+      screens: [
+        { toolId: "S1", name: "Problem and objective" },
+        { toolId: "S2", name: "Parts and cost" },
+      ],
+    })
+    expect(first.checks[1]).toMatchObject({
+      id: "C-2",
+      found: "GHS 4,125",
+      needed: expect.stringContaining("4,200"),
+    })
+    expect(
+      first.signOffs.map(({ names, decision, date, signAs }) => [
+        names,
+        decision,
+        date,
+        signAs,
+      ])
+    ).toEqual([
+      [["Kwaku Boateng"], "Approved", NOW, undefined],
+      [["Esi Mansah"], "Approved", NOW, undefined],
+      [["Abena Darkoa"], "Approved", NOW, undefined],
+      [["Dr. K. Mensah-Bonsu"], "Approved", at(1), undefined],
+    ])
+  })
+
+  it("shows a screen as it was, with the document control of then", async () => {
+    const [before] = await world.records(team)
+    const control = await getDocumentControl(database, team.kwaku, before!.id)
+
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.submitAgain(team, at(4))
+    await world.sendBack(team, team.lecturer, "Not yet", at(5))
+
+    // Another student submits it.
+    for (const { id } of (await view()).releases) {
+      await world.tick(team, team.esi, id)
+    }
+
+    await world.signAll(team)
+    await world.submit(team, team.esi, at(6))
+    await world.approve(team, team.lecturer, { now: at(7) })
+
+    const kept = await keptScreen(1)
+
+    expect(kept.shown).toEqual(before!.payload)
+    expect(kept.approvedAt).toEqual(at(1))
+    expect(kept.control).toEqual({
+      ...control,
+      completedAt: before!.approvedAt,
+      durationSeconds: expect.any(Number),
+    })
+    expect(kept.control.preparedBy!.name).toBe("Kwaku Boateng")
+    expect(
+      (await getDocumentControl(database, team.kwaku, before!.id)).preparedBy!
+        .name
+    ).toBe("Esi Mansah")
+  })
+
+  it("is for everyone on the project, also once it is closed, and nobody else", async () => {
+    await reopen(2)
+
+    const observer = await addPersonAs("Observer")
+    const mentor = await addPersonAs("Mentor")
+
+    await closeProject({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id, reason: "The team stopped." },
+    })
+
+    for (const actor of [team.abena, team.lecturer, observer, mentor]) {
+      expect((await version(1, actor)).number).toBe(1)
+      expect((await keptScreen(1, "S2", actor)).number).toBe(1)
+      expect((await view(actor)).earlier).toHaveLength(1)
+    }
+
+    // IMHOGEN's staff, and a student of another team.
+    for (const actor of [team.ama, team.yaw]) {
+      expect(await refused(version(1, actor))).toBe(NOT_FOUND)
+      expect(await refused(keptScreen(1, "S1", actor))).toBe(NOT_FOUND)
+    }
+  })
+
+  it("is not found for any number the phase does not list", async () => {
+    await reopen(2)
+    await approveAgain(4)
+
+    for (const number of ["2", "9", "0", "01", "x", ""]) {
+      expect(await refused(version(number))).toBe(NOT_FOUND)
+      expect(await refused(keptScreen(number))).toBe(NOT_FOUND)
+    }
+
+    // A screen of another phase, and none.
+    expect(await refused(keptScreen(1, "S3"))).toBe(NOT_FOUND)
+    expect(await refused(keptScreen(1, "S9"))).toBe(NOT_FOUND)
+    expect(
+      await refused(
+        readVersion({
+          ctx: ctx(team.kwaku),
+          input: { projectId: team.id, workbook: "03A", version: "1" },
+        })
+      )
+    ).toBe(NOT_FOUND)
+  })
+})
+
+describe("what changed since the version, on the phase page", () => {
+  it("names the fields while it is open and in review, and nothing else", async () => {
+    expect(await changedSince()).toBeUndefined()
+    await reopen(2)
+    expect(await changedSince()).toEqual([1, { S1: [], S2: [] }])
+
+    // Saved again with the same values.
+    await world.save(team, team.kwaku, "S1", S1)
+    await world.save(team, team.kwaku, "S2", bearings(4))
+    expect(await changedSince()).toEqual([1, { S1: [], S2: [] }])
+
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, "S2", bearings(3))
+
+    const both = [1, { S1: ["Primary Objective"], S2: ["Parts"] }]
+
+    expect(await changedSince()).toEqual(both)
+    await world.submitAgain(team, at(4))
+    expect(await changedSince()).toEqual(both)
+    await world.approve(team, team.lecturer, { now: at(5) })
+    expect(await changedSince()).toBeUndefined()
+
+    // Compared with the version the request replaced, not the first.
+    await reopen(6)
+    expect(await changedSince()).toEqual([2, { S1: [], S2: [] }])
+  })
+})
+
+describe("a change that cannot pass", () => {
+  it.each([
+    [4, "GHS 4,125", undefined],
+    [3, "GHS 4,040", undefined],
+    [5, "GHS 4,210", "The parts cost GHS 4,210, GHS 10 over the budget cap."],
+  ])("with %i bearings", async (quantity, found, problem) => {
+    await reopen(2)
+    await world.save(team, team.kwaku, "S2", bearings(quantity))
+    expect((await view()).checks[1]).toMatchObject({ id: "C-2", found })
+    expect((await view()).checks[1]!.problem).toBe(problem)
+
+    const submitted = await refused(world.submitAgain(team, at(4)))
+
+    expect(submitted).toBe(problem ? "This phase cannot be signed yet." : DONE)
+  })
+
+  it("no longer holds a later phase once the version is put back, and nothing new opens", async () => {
+    await world.save(team, team.kwaku, "S3", { concept: "A drum" })
+    await world.signAll(team, "02B")
+    await reopen(2)
+    await world.save(team, team.kwaku, "S2", bearings(5))
+
+    const submit = () => refused(world.submit(team, team.kwaku, at(9), "02B"))
+
+    expect(await submit()).toBe(
+      "P1 is open for a change. It must be approved again first."
+    )
+    await world.quiet()
+    await putBack()
+    expect(await world.phaseState(team, "02C")).toBeUndefined()
+
+    for (const student of [team.kwaku, team.esi, team.abena]) {
+      expect((await world.bellOf(student)).map(({ kind }) => kind)).toEqual([
+        "phase_put_back",
+      ])
+    }
+
+    expect(await submit()).toBe(DONE)
+    await world.approve(team, team.lecturer, { workbook: "02B" })
+    expect(await world.phaseState(team, "02B")).toBe("approved")
+  })
+})
+
+describe("the version numbers", () => {
+  it("follow the table: a put-back adds none, and version 2 is kept once", async () => {
+    const now = async () => [
+      (await view()).approvedVersion,
+      await keptNumbers(),
+      await listed(),
+    ]
+
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await approveAgain(4)
+    expect(await now()).toEqual([2, [1], [1]])
+
+    await reopen(6)
+    expect(await now()).toEqual([2, [1, 2], [2, 1]])
+    await world.save(team, team.kwaku, "S1", S1)
+    expect(await putBack(at(8))).toBeUndefined()
+    expect(await now()).toEqual([2, [1, 2], [1]])
+    // The version in force is on the phase's own page.
+    expect(await refused(version(2))).toBe(NOT_FOUND)
+
+    await reopen(9)
+    expect(await now()).toEqual([2, [1, 2], [2, 1]])
+    expect((await view()).earlier[0]!.replacedAt).toEqual(at(10))
+    await world.save(team, team.kwaku, "S2", bearings(3))
+    await approveAgain(11)
+    expect(await now()).toEqual([3, [1, 2], [2, 1]])
+
+    // It opens with the answers it had, and its own approval.
+    expect((await version(2)).approvedAt).toEqual(at(5))
+    expect((await keptScreen(2)).shown.primaryObjective).toBe(
+      "Deliver >=180 kg/hr."
+    )
+    expect((await view()).checks[1]!.found).toBe("GHS 4,040")
+  })
+})
+
+describe("putting the approved version back", () => {
+  it("gives every record its answers and approval, and the phase its signatures, checks and release list", async () => {
+    const before = await world.records(team)
+    const page = await view()
+
+    const control = () =>
+      getDocumentControl(database, team.kwaku, before[0]!.id)
+
+    const controlBefore = await control()
+
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.save(team, team.kwaku, "S2", bearings(3))
+    // Signed for the change, and a cap the old parts no longer fit.
+    await world.tick(team, team.kwaku, "REL-01")
+    await world.tick(team, team.kwaku, "REL-02")
+    await world.sign(team, team.esi, "DE")
+    await world.setLimit(team, "budget_cap", "4050")
+    await putBack()
+
+    const after = await world.records(team)
+
+    expect(after).toEqual(
+      before.map((record) => ({
+        ...record,
+        lockedAt: record.approvedAt,
+        updatedAt: expect.any(Date),
+      }))
+    )
+
+    for (const [index, { updatedAt }] of after.entries()) {
+      expect(updatedAt.getTime()).toBeGreaterThan(
+        before[index]!.updatedAt.getTime()
+      )
+    }
+
+    const now = await view()
+
+    expect(now.state).toBe("approved")
+    expect(now.checks).toEqual(page.checks)
+    expect(now.signOffs).toEqual(page.signOffs)
+    expect(now.releases).toEqual(page.releases)
+    expect(now.releases.every(({ isChecked }) => isChecked)).toBe(true)
+    expect(now.mayChange.ask).toBe(true)
+    expect(now.replaced).toBeUndefined()
+
+    const [phase] = await database
+      .select()
+      .from(projectPhases)
+      .where(
+        and(
+          eq(projectPhases.projectId, team.id),
+          eq(projectPhases.workbook, "02A")
+        )
+      )
+
+    expect(phase).toMatchObject({
+      state: "approved",
+      approvedAt: at(1),
+      version: 1,
+    })
+    // Nothing signed for the change is left to count for the next one.
+    expect(
+      await database
+        .select()
+        .from(phaseSignatures)
+        .where(isNull(phaseSignatures.submissionId))
+    ).toEqual([])
+    expect(await control()).toMatchObject({
+      preparedBy: controlBefore.preparedBy,
+      checkedBy: controlBefore.checkedBy,
+      checkedAt: controlBefore.checkedAt,
+      approvedAt: controlBefore.approvedAt,
+      iteration: 1,
+    })
+  })
+
+  it("puts back the version the request replaced, never an older one", async () => {
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await approveAgain(4)
+    await reopen(6)
+    await world.save(team, team.kwaku, "S1", { ...S1, primaryObjective: "X" })
+    await putBack()
+
+    expect((await world.records(team))[0]!.payload).toEqual(
+      expect.objectContaining({ primaryObjective: "Deliver >=180 kg/hr." })
+    )
+    // The signatures and the review are those of version 2.
+    expect((await view()).signOffs.at(-1)!.date).toEqual(at(5))
+  })
+
+  it("voids a record started since", async () => {
+    await reopen(2)
+
+    const [kept] = await database.select().from(phaseVersions)
+
+    // A version from before the phase had S2. The database keeps versions as they
+    // are, so the rule is lifted to make one.
+    await database.pool.query(
+      "ALTER TABLE phase_version_records DISABLE TRIGGER USER"
+    )
+    await database
+      .delete(phaseVersionRecords)
+      .where(
+        and(
+          eq(phaseVersionRecords.versionId, kept!.id),
+          eq(phaseVersionRecords.toolId, "S2")
+        )
+      )
+    await database.pool.query(
+      "ALTER TABLE phase_version_records ENABLE TRIGGER USER"
+    )
+    expect((await changedSince())![1]).toEqual({ S1: [], S2: ["Parts"] })
+    await putBack()
+    expect(await world.statesOf(team)).toEqual([
+      ["S1", "locked"],
+      ["S2", "void"],
+    ])
+  })
+
+  it("while the new submission is in review ends it with no decision", async () => {
+    const queue = () => listReviews({ ctx: ctx(team.lecturer), now: at(30) })
+
+    const count = async () =>
+      (await countReviews({ ctx: ctx(team.lecturer) })).waiting
+
+    const unread = async () =>
+      (
+        await database
+          .select()
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.kind, "phase_submitted"),
+              isNull(notifications.readAt)
+            )
+          )
+      ).length
+
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await world.submitAgain(team, at(4))
+    expect([
+      (await queue()).waiting.length,
+      await count(),
+      await unread(),
+    ]).toEqual([1, 1, 1])
+    expect((await view(team.lecturer)).mayChange.putBack).toBe(true)
+
+    await putBack()
+    expect([
+      (await queue()).waiting.length,
+      await count(),
+      await unread(),
+    ]).toEqual([0, 0, 0])
+    expect((await queue()).decided.map(({ decision }) => decision)).toEqual([
+      "change_approved",
+      "approved",
+    ])
+    expect(await world.statesOf(team)).toEqual([
+      ["S1", "locked"],
+      ["S2", "locked"],
+    ])
+
+    const page = await view()
+
+    expect(page.waitingId).toBeUndefined()
+    expect(page.reviews).toMatchObject([
+      {
+        decision: "put_back",
+        putBackVersion: 1,
+        decidedAt: at(20),
+        decidedBy: "Dr. K. Mensah-Bonsu",
+        comment: undefined,
+      },
+      { decision: "approved" },
+    ])
+    // The signatures of the approval, not of the submission that ended.
+    expect(page.signOffs[0]!.date).toEqual(NOW)
+    expect(page.signOffs.at(-1)!.date).toEqual(at(1))
+  })
+
+  it("ends the request, with who, when and why", async () => {
+    await reopen(2)
+    await putBack()
+    expect((await view()).changes).toMatchObject([
+      {
+        decided: { as: "approved", at: at(3) },
+        result: {
+          kind: "put_back",
+          version: 1,
+          at: at(20),
+          by: "Dr. K. Mensah-Bonsu",
+          reason: REASON,
+        },
+      },
+    ])
+    expect(await refused(world.ask(team, team.kwaku))).toBe(DONE)
+  })
+
+  it("a submission sent back during the ended change no longer counts", async () => {
+    await reopen(2)
+    await world.submitAgain(team, at(4))
+    await world.sendBack(team, team.lecturer, "Check the shaft.", at(5))
+    // Sent back is still open for the change.
+    expect((await view(team.lecturer)).mayChange.putBack).toBe(true)
+    await putBack(at(6))
+    await reopen(7, "Another motor.")
+
+    expect((await phaseStatesOf(database, [team.id]))[0]).toMatchObject({
+      state: "open_for_change",
+      changeReason: "Another motor.",
+    })
+    expect((await view()).state).toBe("open_for_change")
+
+    for (const { id } of await world.records(team)) {
+      expect(await sentBackReason(database, { id, state: "draft" })).toBeNull()
+    }
+  })
+
+  it("changes nothing when one record is refused", async () => {
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", S1_NEW)
+    await database
+      .update(toolRecords)
+      .set({ state: "approved" })
+      .where(
+        and(eq(toolRecords.projectId, team.id), eq(toolRecords.toolId, "S2"))
+      )
+
+    const before = await everything()
+
+    expect(await refused(putBack())).toBe(
+      "A approved record cannot be put back"
+    )
+    expect(await everything()).toEqual(before)
+  })
+
+  it("the engine's step refuses a copy of a record that is not there", async () => {
+    await reopen(2)
+
+    const [record] = await world.records(team)
+    const before = await world.records(team)
+    const [copy] = await database.select().from(phaseVersionRecords)
+
+    expect(
+      await refused(
+        database.transaction((transaction) =>
+          unsafePutBackGroupIn({
+            ctx: { transaction, actor: team.lecturer },
+            input: {
+              projectId: team.id,
+              recordIds: [record!.id],
+              copies: [
+                {
+                  ...copy!,
+                  recordId: "00000000-0000-4000-8000-000000000009",
+                },
+              ],
+              reason: REASON,
+            },
+          })
+        )
+      )
+    ).toBe("A copy is of a record that is not there")
+    expect(await world.records(team)).toEqual(before)
+  })
+})
+
+describe("who may put it back", () => {
+  const ONLY = "Only the supervisor can put a version back."
+
+  const UNCONFIRMED = "You are not confirmed as the supervisor yet."
+
+  beforeEach(() => reopen(2))
+
+  const cannot = async (actor: string, message: string) => {
+    expect(await refused(world.putBack(team, actor))).toBe(message)
+
+    if (message !== NOT_FOUND) {
+      expect((await view(actor)).mayChange.putBack).toBe(false)
+    }
+
+    expect(await world.phaseState(team)).toBe("open")
+    expect(await world.requests(team)).toMatchObject([{ status: "approved" }])
+  }
+
+  it("no student, observer or mentor", async () => {
+    for (const actor of [
+      team.kwaku,
+      team.esi,
+      await addPersonAs("Observer"),
+      await addPersonAs("Mentor"),
+    ]) {
+      await cannot(actor, ONLY)
+    }
+  })
+
+  it("nobody who is not on the project", async () => {
+    await cannot(team.ama, NOT_FOUND)
+    await cannot(team.yaw, NOT_FOUND)
+  })
+
+  it("no supervisor who is not confirmed", async () => {
+    await database
+      .update(supervisorRequests)
+      .set({ status: "refused", reason: "Not a lecturer" })
+      .where(eq(supervisorRequests.projectId, team.id))
+    await cannot(team.lecturer, UNCONFIRMED)
+  })
+
+  it("no supervisor who became a student", async () => {
+    await database
+      .update(personProfiles)
+      .set({ persona: "student" })
+      .where(eq(personProfiles.personId, team.lecturer))
+    await cannot(team.lecturer, UNCONFIRMED)
+  })
+
+  it("nobody who is a student on the team, whatever else they hold", async () => {
+    await database
+      .insert(personProjectRoles)
+      .values({ projectId: team.id, personId: team.lecturer, role: "TE" })
+    await cannot(team.lecturer, ONLY)
+  })
+
+  it("only with a reason of at most 500 characters", async () => {
+    expect((await view(team.lecturer)).mayChange.putBack).toBe(true)
+    expect(await refused(putBack(at(20), "  "))).toContain(
+      "Say why, so the team knows."
+    )
+    expect(await refused(putBack(at(20), "x".repeat(501)))).toContain(
+      "Use at most 500 characters."
+    )
+    expect(await world.phaseState(team)).toBe("open")
+    expect(await refused(putBack(at(20), "x".repeat(500)))).toBe(DONE)
+  })
+
+  it("not on a closed project", async () => {
+    await closeProject({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id, reason: "The team stopped." },
+    })
+    await cannot(team.lecturer, "This project is closed.")
+  })
+})
+
+describe("when no change is open", () => {
+  it("is refused while a request only waits, and once it ended in any way", async () => {
+    const tell = () => refused(putBack())
+
+    await world.ask(team, team.kwaku, { now: at(2) })
+    expect(await tell()).toBe(NONE_OPEN)
+    expect((await view(team.lecturer)).mayChange.putBack).toBe(false)
+    await world.reject(team, team.lecturer)
+    expect(await tell()).toBe(NONE_OPEN)
+
+    await reopen(4)
+    await approveAgain(6)
+    expect(await tell()).toBe(NONE_OPEN)
+
+    await reopen(8)
+    expect(await tell()).toBe(DONE)
+    expect(await tell()).toBe(NONE_OPEN)
+  })
+})
+
+describe("two at once: the first counts", () => {
+  const saveS1 = () => world.save(team, team.kwaku, "S1", S1_NEW)
+
+  beforeEach(async () => {
+    await reopen(2)
+    await world.save(team, team.kwaku, "S2", bearings(3))
+  })
+
+  it("a put-back and an approval, either first", async () => {
+    await world.submitAgain(team, at(4))
+
+    const approve = () => world.approve(team, team.lecturer, { now: at(5) })
+
+    expect(await world.inOrder(team, [() => putBack(), approve])).toEqual([
+      DONE,
+      "This phase was already decided.",
+    ])
+    expect((await view()).approvedVersion).toBe(1)
+
+    await reopen(30)
+    await world.submitAgain(team, at(32))
+    expect(await world.inOrder(team, [approve, () => putBack()])).toEqual([
+      DONE,
+      NONE_OPEN,
+    ])
+    expect((await view()).approvedVersion).toBe(2)
+  })
+
+  it("with no order, one of the two is saved whole", async () => {
+    await world.submitAgain(team, at(4))
+
+    const answers = await Promise.all([
+      refused(putBack()),
+      refused(world.approve(team, team.lecturer, { now: at(5) })),
+    ])
+
+    expect(answers.filter((answer) => answer === DONE)).toHaveLength(1)
+
+    const [request] = await world.requests(team)
+    const wasPutBack = answers[0] === DONE
+
+    expect(request!.status).toBe(wasPutBack ? "put_back" : "applied")
+    expect((await view()).approvedVersion).toBe(wasPutBack ? 1 : 2)
+    expect((await view()).checks[1]!.found).toBe(
+      wasPutBack ? "GHS 4,125" : "GHS 4,040"
+    )
+  })
+
+  it("a put-back and a submission", async () => {
+    for (const { id } of (await view()).releases) {
+      await world.tick(team, team.kwaku, id)
+    }
+
+    await world.signAll(team)
+    expect(
+      await world.inOrder(team, [
+        () => putBack(),
+        () => world.submit(team, team.kwaku, at(5)),
+      ])
+    ).toEqual([DONE, "This phase was already submitted."])
+    expect(await world.phaseState(team)).toBe("approved")
+    expect(await world.submissions(team)).toHaveLength(1)
+  })
+
+  it("two put-backs, and a save that comes after", async () => {
+    const answers = await Promise.all([refused(putBack()), refused(putBack())])
+
+    expect(answers.toSorted()).toEqual([NONE_OPEN, DONE].toSorted())
+    expect(await refused(saveS1())).toBe("This phase is not open.")
+    expect((await world.records(team))[0]!.payload).toEqual(
+      expect.objectContaining({ primaryObjective: S1.primaryObjective })
+    )
+  })
+})
+
+describe("who is told", () => {
+  it("every student in the bell, with the reason, and the leader by email", async () => {
+    await reopen(2)
+    await world.quiet()
+    await putBack()
+
+    for (const student of [team.kwaku, team.esi, team.abena]) {
+      expect(await world.bellOf(student)).toEqual([
+        {
+          kind: "phase_put_back",
+          title: "P1 is back to version 1",
+          text: REASON,
+          path: phasePath(team.id, "02A"),
+        },
+      ])
+    }
+
+    expect(await world.bellOf(team.lecturer)).toEqual([])
+    expect(world.sent()).toEqual([
+      ["student.lead@university.example", "P1 of Peeler is back to version 1"],
+    ])
+  })
+
+  it("the version is back though the email cannot be sent", async () => {
+    await reopen(2)
+    world.transport().send = async () => {
+      throw new Error("No connection")
+    }
+
+    await putBack()
+    expect(await world.phaseState(team)).toBe("approved")
+    expect((await world.bellOf(team.esi)).at(-1)!.kind).toBe("phase_put_back")
+  })
+})
+
+it("the audit log holds the put-back with its reason, and what the team typed", async () => {
+  await reopen(2)
+  await world.save(team, team.kwaku, "S1", S1_NEW)
+  await world.sign(team, team.esi, "DE").catch(() => undefined)
+
+  const id = await world.openRequestId(team)
+
+  await putBack()
+
+  const lines = await world.auditLines(team.id)
+
+  expect(lines).toContainEqual({
+    action: "updated",
+    field: "change_request",
+    oldValue: { id, status: "approved" },
+    newValue: { id, status: "put_back", reason: REASON },
+    reason: REASON,
+  })
+  expect(lines).toContainEqual({
+    action: "transitioned",
+    field: "phase.02A",
+    oldValue: "open",
+    newValue: "approved",
+    reason: REASON,
+  })
+  expect(
+    lines.filter(
+      ({ field, oldValue, newValue }) =>
+        field === "state" && oldValue === "draft" && newValue === "locked"
+    )
+  ).toHaveLength(2)
+  expect(
+    lines
+      .filter(({ field }) => field === "payload.primaryObjective")
+      .map(({ oldValue, newValue }) => [oldValue, newValue])
+  ).toContainEqual([S1_NEW.primaryObjective, S1.primaryObjective])
+  expect(
+    lines.filter(
+      ({ field, newValue }) =>
+        field.startsWith("release.02A.") && newValue === true
+    )
+  ).toHaveLength(4)
+})
+
+describe("a file only an earlier version holds", () => {
+  const LINK = "https://files.example/visit.pdf"
+
+  const evidence = (file: string): JsonObject => ({
+    ...S1,
+    evidence: [{ description: "Field visit", file }],
+  })
+
+  const storage: Storages = {
+    uploadthing: {
+      signedLink: async (key: string) => `https://storage.example/${key}`,
+      read: async () => Buffer.from(""),
+      write: async () => "",
+      remove: async () => undefined,
+    },
+  }
+
+  // Version 2 holds the file, and the change after it took the file away.
+  async function removed(file: string) {
+    await reopen(2)
+    await world.save(team, team.kwaku, "S1", evidence(file))
+    await approveAgain(4)
+    await reopen(6)
+    await world.save(team, team.kwaku, "S1", { ...S1, evidence: [] })
+
+    return (await world.records(team))[0]!.id
+  }
+
+  it("still opens for whoever may read the record, and is not found for anyone else", async () => {
+    const [file] = await database
+      .insert(files)
+      .values({
+        key: "visit-key",
+        name: "visit.pdf",
+        contentType: "application/pdf",
+        storage: "uploadthing",
+        size: 2048,
+        uploadedBy: team.kwaku,
+        projectId: team.id,
+      })
+      .returning()
+
+    const reference = fileReference(file!.id)
+    const recordId = await removed(reference)
+
+    const open = (actor: string, older = true, ref = reference) =>
+      fileLinkFor(
+        database,
+        actor,
+        recordId,
+        ref,
+        storage,
+        older ? olderCopiesOf : undefined
+      )
+
+    for (const actor of [team.esi, await addPersonAs("Observer")]) {
+      expect(await open(actor)).toBe("https://storage.example/visit-key")
+    }
+
+    // One same refusal: without older copies, as in the ERM, for someone who is
+    // not on the project, and for a file no copy ever held.
+    for (const attempt of [
+      () => open(team.esi, false),
+      () => open(team.yaw),
+      () => open(team.ama),
+      () => open(team.esi, true, "https://files.example/other.pdf"),
+    ]) {
+      await expect(attempt()).rejects.toThrow(FileNotFoundError)
+    }
+  })
+
+  it("through the answer of the app's own address too", async () => {
+    const recordId = await removed(LINK)
+
+    const get = (actor: string) =>
+      sendRecordFile({
+        ctx: ctx(actor),
+        input: {
+          request: new Request(
+            `http://localhost/api/files/${recordId}?ref=${encodeURIComponent(LINK)}`
+          ),
+          recordId,
+        },
+        olderCopies: olderCopiesOf,
+      })
+
+    expect((await get(team.abena)).headers.get("location")).toBe(LINK)
+    await expect(get(team.yaw)).rejects.toThrow("404")
+  })
+})

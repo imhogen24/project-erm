@@ -122,6 +122,10 @@ export const phaseChangeRequests = pgTable(
     // The version the phase was approved as again, and when.
     appliedVersion: integer("applied_version"),
     appliedAt: timeColumn("applied_at"),
+    // Who put the replaced version back instead, when and why.
+    putBackBy: personColumn("put_back_by"),
+    putBackAt: timeColumn("put_back_at"),
+    putBackReason: text("put_back_reason"),
   },
   (table) => [
     foreignKey({
@@ -158,12 +162,21 @@ export const phaseChangeRequests = pgTable(
     ),
     check(
       "phase_change_requests_replaces",
-      sql`(${table.status} IN ('approved', 'applied')) = (${table.replacesVersionId} IS NOT NULL)`
+      sql`(${table.status} IN ('requested', 'rejected', 'withdrawn')) = (${table.replacesVersionId} IS NULL)`
     ),
     check(
       "phase_change_requests_applied",
       sql`(${table.status} = 'applied') = (${table.appliedAt} IS NOT NULL)
         AND (${table.appliedVersion} IS NULL) = (${table.appliedAt} IS NULL)`
+    ),
+    // `put_back` is the one status not named here: PostgreSQL refuses a new value
+    // of a list in the transaction that adds it, and migrations run in one.
+    check(
+      "phase_change_requests_put_back",
+      sql`(${table.status} NOT IN ('requested', 'approved', 'rejected', 'applied', 'withdrawn')) = (${table.putBackAt} IS NOT NULL)
+        AND (${table.putBackBy} IS NULL) = (${table.putBackAt} IS NULL)
+        AND (${table.putBackReason} IS NULL) = (${table.putBackAt} IS NULL)
+        AND (${table.putBackReason} IS NULL OR char_length(${table.putBackReason}) BETWEEN 1 AND 500)`
     ),
     check(
       "phase_change_requests_closing",

@@ -10,6 +10,8 @@ const AFFECTED_IDS_LENGTH = 200
 
 const REJECTION_LENGTH = 500
 
+const PUT_BACK_LENGTH = 500
+
 const PICK_A_SCREEN = "Pick at least one screen."
 
 // What is typed in the dialogs of the phase page, checked in the browser and
@@ -47,3 +49,9 @@ export const rejectChangeFields = z.object({
 })
 
 export type RejectChangeFields = z.input<typeof rejectChangeFields>
+
+export const putBackFields = z.object({
+  reason: requiredText("Say why, so the team knows.", PUT_BACK_LENGTH),
+})
+
+export type PutBackFields = z.input<typeof putBackFields>

@@ -35,9 +35,8 @@ export function WorkspaceForm() {
 
     if (result.status === "made") {
       setOpening(true)
+      // Never with a refresh: it stops the navigation (lib/run-change.ts).
       router.replace(result.path)
-      // The menu has the workspace now, and / may be the page already open.
-      router.refresh()
 
       return
     }

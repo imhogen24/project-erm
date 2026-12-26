@@ -1,6 +1,5 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
-import { companyRolesOf } from "@imhogen/engine/permissions"
 import { and, eq, isNull } from "drizzle-orm"
 import type { z } from "zod"
 
@@ -11,6 +10,7 @@ import {
 } from "@/db/schema"
 import { inboxOf, isUniversityEmail } from "@/lib/email-address"
 import { refusalReason, supervisorTitle } from "@/lib/supervisor-fields"
+import { isStaff } from "@/server/staff/is-staff"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { addToList } from "./add-to-list"
@@ -67,14 +67,14 @@ async function decidesAs(
 
   const isContact = contacts.some(({ personId }) => personId === actor)
 
-  const isStaff = (await companyRolesOf(transaction, actor)).includes("IMHOGEN")
+  const isImhogen = await isStaff(transaction, actor)
 
   const [person] = await transaction
     .select({ personId: people.id, email: people.email })
     .from(people)
     .where(eq(people.id, actor))
 
-  if (!person || (!isContact && !isStaff)) {
+  if (!person || (!isContact && !isImhogen)) {
     throw requestNotFound()
   }
 
@@ -95,7 +95,7 @@ async function decidesAs(
   }
 
   // Once it is with IMHOGEN, the contact may not decide it any more.
-  if (!isStaff) {
+  if (!isImhogen) {
     throw requestNotFound()
   }
 

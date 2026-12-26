@@ -22,7 +22,7 @@ const messages = {
   workspaceName: "Name your workspace.",
 }
 
-const requiredText = (message: string, max: number) =>
+export const requiredText = (message: string, max: number) =>
   z
     .string(message)
     .trim()
@@ -62,6 +62,29 @@ export const accountDetails = personDetails.extend({
 })
 
 export type AccountDetails = z.input<typeof accountDetails>
+
+export const STUDENT_CONTACT_MESSAGE =
+  "A student cannot be a department contact."
+
+// How someone who confirms supervisors sets up their account: whether they are
+// a contact at all, and whether of a department.
+export type ContactSetUp = { isContact: boolean; isDepartmentContact: boolean }
+
+// The form as this person fills it in. A contact is asked for no workspace, so
+// a name sent for one is not looked at, and a department's contact is never a
+// student.
+export function accountDetailsFor({
+  isContact,
+  isDepartmentContact,
+}: ContactSetUp) {
+  return accountDetails.extend({
+    persona: personDetails.shape.persona.refine(
+      (persona) => !isDepartmentContact || persona !== "student",
+      STUDENT_CONTACT_MESSAGE
+    ),
+    workspaceName: isContact ? z.string() : accountDetails.shape.workspaceName,
+  })
+}
 
 // The `as` of an address, such as /sign-up?as=lecturer. Anything that is not
 // one of the two answers is ignored.

@@ -6,6 +6,8 @@ import {
   notifications,
   people,
   personProfiles,
+  supervisorContacts,
+  supervisorGroups,
   workspaceMembers,
   workspaces,
 } from "@/db/schema"
@@ -202,6 +204,100 @@ describe("setting up an account", () => {
         .where(eq(workspaceMembers.personId, yaw))
         .orderBy(workspaceMembers.joinedAt)
     ).toEqual([{ role: "member" }, { role: "owner" }])
+  })
+})
+
+describe("a contact, who confirms supervisors, setting up their account", () => {
+  // The form shows no Workspace Name for them.
+  const CONTACT = { workspaceName: "" }
+
+  async function makeContactOf(...kinds: ("department" | "association")[]) {
+    const esi = await addPerson("esi@example.com")
+
+    for (const kind of kinds) {
+      const [group] = await database
+        .insert(supervisorGroups)
+        .values({
+          kind,
+          createdBy: esi,
+          ...(kind === "department"
+            ? {
+                university: ANSWERS.university,
+                department: "Mechanical",
+                emailDomains: ["example.com"],
+              }
+            : { name: "MechEng Student Assoc." }),
+        })
+        .returning()
+
+      await database.insert(supervisorContacts).values({
+        groupId: group!.id,
+        name: "Yaw Frimpong",
+        email: "yaw@example.com",
+        position:
+          kind === "department" ? "department_contact" : "association_admin",
+        howChecked: "Called them",
+        addedBy: esi,
+      })
+    }
+  }
+
+  it.each([[["department"]], [["association", "department"]]] as const)(
+    "cannot be a student as a contact of %j",
+    async (kinds) => {
+      await makeContactOf(...kinds)
+
+      await expect(send(CONTACT)).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+        message: "A student cannot be a department contact.",
+      })
+      expect(await saved()).toEqual(NOTHING)
+    }
+  )
+
+  it("is saved as a lecturer with no workspace, whatever name is sent for one", async () => {
+    await makeContactOf("department")
+
+    expect(
+      await send({ persona: "lecturer", workspaceName: "Mine" })
+    ).toBeUndefined()
+    expect(await saved()).toMatchObject({
+      profiles: [{ personId: yaw, persona: "lecturer" }],
+      workspaces: [],
+    })
+    expect(await isSetUp({ ctx: as(yaw) })).toBe(true)
+  })
+
+  it("may be a student as a contact of an association only", async () => {
+    await makeContactOf("association")
+    await send(CONTACT)
+
+    expect(await saved()).toMatchObject({
+      profiles: [{ persona: "student" }],
+      workspaces: [],
+    })
+  })
+
+  it("keeps the workspace they had", async () => {
+    const own = await send()
+
+    await makeContactOf("association")
+    expect(await send(CONTACT)).toEqual(own)
+  })
+
+  it("is asked for a workspace again once removed", async () => {
+    await makeContactOf("department")
+
+    const [contact] = await database.select().from(supervisorContacts)
+
+    await database
+      .update(supervisorContacts)
+      .set({ removedAt: new Date(), removedBy: contact!.addedBy })
+
+    await expect(send(CONTACT)).rejects.toMatchObject({
+      message: "Name your workspace.",
+    })
+    expect(await send()).toMatchObject({ createdBy: yaw })
   })
 })
 

@@ -15,9 +15,9 @@ test("IMHOGEN's staff are not asked to set up an account, and the bell says why 
     "Independent team"
   )
 
-  await signIn(page, staff.email)
+  await signIn(page, staff.email, "Departments and associations")
   await page.goto("/welcome")
-  await expect(page).toHaveURL("/")
+  await expect(page).toHaveURL("/groups")
 
   await page.locator('[data-testid="notification-bell"]:visible').click()
   await expect(page.getByTestId("notification-item")).toContainText(

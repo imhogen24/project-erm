@@ -24,7 +24,7 @@ import { contactsOf, contactsWhoMayDecide } from "./group-contacts"
 import { teamOf } from "./team"
 
 // The waiting list, for contacts and IMHOGEN's staff. A later issue builds it.
-const SUPERVISORS_PATH = "/supervisors"
+export const SUPERVISORS_PATH = "/supervisors"
 
 const STUDENT_PATH = "/"
 
@@ -37,10 +37,10 @@ type Recipient = {
 }
 
 // An email to send once the change it is about is saved. Its key is made from
-// the request, the event and the person, so a repeat never sends twice.
+// what it is about, the event and the person, so a repeat never sends twice.
 export type SupervisorEmail = EmailEntry & { write: () => RenderedEmail }
 
-const linkTo = (path: string) =>
+export const linkTo = (path: string) =>
   `${env.BETTER_AUTH_URL.replace(/\/+$/, "")}${path}`
 
 // Sends the emails after the change is saved. A failed one never undoes the

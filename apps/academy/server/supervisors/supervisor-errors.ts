@@ -1,5 +1,7 @@
 import { EngineError } from "@imhogen/engine/errors"
 
+import { STUDENT_CONTACT_MESSAGE } from "@/lib/account-details"
+
 // What people see when a supervisor cannot be asked for or decided. An input
 // error is `invalidInput`, as for a workspace.
 
@@ -26,6 +28,29 @@ export const notOnStaff = () =>
     "INVALID_INPUT",
     "Confirm that this person is on the department's staff."
   )
+
+export const departmentListed = () =>
+  new EngineError("INVALID_INPUT", "This department is already listed.")
+
+export const associationListed = () =>
+  new EngineError("INVALID_INPUT", "This association is already listed.")
+
+export const alreadyContact = () =>
+  new EngineError("INVALID_INPUT", "This person is already a contact here.")
+
+export const studentContact = () =>
+  new EngineError("INVALID_INPUT", STUDENT_CONTACT_MESSAGE)
+
+export const addsThemselves = () =>
+  new EngineError(
+    "FORBIDDEN",
+    "You cannot add yourself. Someone else at IMHOGEN adds you."
+  )
+
+// The same for a department or association that does not exist and one the
+// person may not see or change.
+export const groupNotFound = () =>
+  new EngineError("NOT_FOUND", "Page not found")
 
 // The same for a request that does not exist and one the person may not
 // decide, so nobody can tell that a request exists.

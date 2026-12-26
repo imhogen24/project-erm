@@ -6,6 +6,12 @@ import { NAME_RULES } from "@/lib/auth-page"
 
 const atMost = (max: number) => `Use at most ${max} characters.`
 
+export const emailField = z
+  .string("Enter a full email address.")
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Enter a full email address."))
+
 // Who a team asks for. The email comes out in lower case and the phone in its
 // stored form, or not at all when it was left empty.
 export const supervisorFields = z.object({
@@ -13,11 +19,7 @@ export const supervisorFields = z.object({
     ...NAME_RULES,
     tooShort: "Enter the supervisor's full name.",
   }),
-  email: z
-    .string("Enter a full email address.")
-    .trim()
-    .toLowerCase()
-    .pipe(z.email("Enter a full email address.")),
+  email: emailField,
   phone: z
     .string()
     .optional()

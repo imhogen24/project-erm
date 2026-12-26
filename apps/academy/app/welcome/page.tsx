@@ -8,6 +8,7 @@ import { authPage } from "@/lib/auth-page"
 import { requireSession } from "@/lib/session"
 import { isSetUp } from "@/server/accounts/is-set-up"
 import { getDatabase } from "@/server/database"
+import { contactSetUpOf } from "@/server/supervisors/groups-of"
 
 // Asked once, after the email is confirmed. Until it is sent, the proxy leads
 // every other page here (server/auth/protect.ts).
@@ -18,11 +19,14 @@ export default async function Page({
 }) {
   const session = await requireSession()
 
-  if (
-    await isSetUp({ ctx: { database: getDatabase(), actor: session.user.id } })
-  ) {
+  const database = getDatabase()
+
+  if (await isSetUp({ ctx: { database, actor: session.user.id } })) {
     redirect("/")
   }
+
+  const contact = await contactSetUpOf(database, session.user.id)
+  const as = personaFrom((await searchParams).as)
 
   return (
     <AuthFrame
@@ -30,7 +34,10 @@ export default async function Page({
       title="Set up your account"
       footer={<SignOutButton />}
     >
-      <WelcomeForm startsAs={personaFrom((await searchParams).as)} />
+      <WelcomeForm
+        startsAs={contact.isDepartmentContact ? "lecturer" : as}
+        contact={contact}
+      />
     </AuthFrame>
   )
 }

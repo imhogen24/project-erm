@@ -6,25 +6,37 @@ import { AppNav } from "@/components/app-nav"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { authPage } from "@/lib/auth-page"
+import { listSupervisorLinks } from "@/lib/my-groups"
 import { requireSession } from "@/lib/session"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
 // What every signed-in page sits in: the sidebar on a wide screen, the top bar
 // on a narrower one, both with the same links. A page of a workspace passes
-// what enterWorkspace gave it.
+// what enterWorkspace gave it; any other page but Your projects passes its
+// address, which marks its link.
 export async function AppFrame({
   entered,
+  current,
   children,
 }: {
   entered?: EnteredWorkspace
+  current?: string
   children: ReactNode
 }) {
-  const [session, workspaces] = await Promise.all([
+  const [session, workspaces, supervisorLinks] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
+    listSupervisorLinks(),
   ])
 
-  const nav = <AppNav entered={entered} workspaces={workspaces} />
+  const nav = (
+    <AppNav
+      entered={entered}
+      current={current}
+      workspaces={workspaces}
+      supervisorLinks={supervisorLinks}
+    />
+  )
 
   return (
     <>

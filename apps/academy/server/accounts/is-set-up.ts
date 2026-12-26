@@ -1,8 +1,8 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { companyRolesOf } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { personProfiles } from "@/db/schema"
+import { isStaff } from "@/server/staff/is-staff"
 
 // Whether the actor has filled in Set up your account. Being a member of a
 // workspace does not count: they still fill it in. IMHOGEN's staff are never
@@ -17,8 +17,5 @@ export async function isSetUp({
     .from(personProfiles)
     .where(eq(personProfiles.personId, actor))
 
-  return (
-    profile !== undefined ||
-    (await companyRolesOf(database, actor)).includes("IMHOGEN")
-  )
+  return profile !== undefined || (await isStaff(database, actor))
 }

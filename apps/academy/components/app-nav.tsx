@@ -1,28 +1,45 @@
-import { FolderSimpleIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr"
+import {
+  BuildingsIcon,
+  FolderSimpleIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
 import { NavLink } from "@imhogen/ui/components/nav-link"
-import { cn } from "@imhogen/ui/lib/utils"
+import type { SupervisorLink } from "@/lib/my-groups"
 import { workspacePath } from "@/lib/workspace-path"
 import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
 
+// Each group is ruled off from the next.
+const group = "nav-section not-last:border-b not-last:pb-3"
+
 // Academy's links, the same in the sidebar and in the phone's menu: the open
-// workspace, its pages, and the person's other workspaces.
+// workspace, its pages, the supervisors a contact or IMHOGEN's staff look
+// after, and the person's other workspaces.
 export function AppNav({
   entered,
+  current,
   workspaces,
+  supervisorLinks,
 }: {
-  // Left out for someone in no workspace.
+  // Left out on a page of no workspace.
   entered?: EnteredWorkspace
+  // The open page's address, on a page that is not Your projects.
+  current?: string
   workspaces: MyWorkspaces
+  supervisorLinks: SupervisorLink[]
 }) {
-  const home = entered ? workspacePath(entered.workspace.id) : "/"
-  const several = workspaces.length > 1
+  const workspace = entered?.workspace ?? workspaces[0]?.workspace
+  const home = workspace ? workspacePath(workspace.id) : "/"
+
+  // Without a workspace, / opens a page of the Supervisors group for whoever
+  // has one, so they have no projects page to go to.
+  const hasProjects = workspace !== undefined || supervisorLinks.length === 0
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {entered && (
-        <div className="nav-section border-b pb-3">
+        <div className={group}>
           <Link
             href={home}
             title={entered.workspace.name}
@@ -33,28 +50,46 @@ export function AppNav({
           </Link>
         </div>
       )}
-      <div className={cn("nav-section", several && "border-b pb-3")}>
-        <p className="nav-group-title">Work</p>
-        <NavLink
-          href={home}
-          icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
-          active
-        >
-          Your projects
-        </NavLink>
-      </div>
-      {several && (
-        <div className="nav-section">
-          <p className="nav-group-title">Workspaces</p>
-          {workspaces.map(({ workspace }) => (
+      {hasProjects && (
+        <div className={group}>
+          <p className="nav-group-title">Work</p>
+          <NavLink
+            href={home}
+            icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
+            active={current === undefined}
+          >
+            Your projects
+          </NavLink>
+        </div>
+      )}
+      {supervisorLinks.length > 0 && (
+        <div className={group}>
+          <p className="nav-group-title">Supervisors</p>
+          {supervisorLinks.map(({ href, label, title }) => (
             <NavLink
-              key={workspace.id}
-              href={workspacePath(workspace.id)}
-              icon={<UsersThreeIcon aria-hidden className="nav-icon" />}
-              active={workspace.id === entered?.workspace.id}
-              title={workspace.name}
+              key={href}
+              href={href}
+              icon={<BuildingsIcon aria-hidden className="nav-icon" />}
+              active={href === current}
+              title={title}
             >
-              {workspace.name}
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+      {workspaces.length > 1 && (
+        <div className={group}>
+          <p className="nav-group-title">Workspaces</p>
+          {workspaces.map((each) => (
+            <NavLink
+              key={each.workspace.id}
+              href={workspacePath(each.workspace.id)}
+              icon={<UsersThreeIcon aria-hidden className="nav-icon" />}
+              active={each.workspace.id === entered?.workspace.id}
+              title={each.workspace.name}
+            >
+              {each.workspace.name}
             </NavLink>
           ))}
         </div>

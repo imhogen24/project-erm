@@ -14,6 +14,7 @@ import {
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AppFrame } from "@/components/app-frame"
+import { ChangeToLecturer } from "@/components/groups/change-to-lecturer"
 import { AddAssociation, AddDepartment } from "@/components/groups/group-forms"
 import { groupName, groupPath, GROUPS_PATH } from "@/lib/groups"
 import { amStaff } from "@/lib/my-groups"
@@ -130,6 +131,7 @@ export default async function Page({
     <AppFrame current={GROUPS_PATH}>
       <PageSheet
         title="Departments and associations"
+        actions={<ChangeToLecturer />}
         toolbar={
           <ListSearch
             label="Search departments and associations"

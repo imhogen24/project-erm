@@ -81,6 +81,13 @@ const abena: SeedPerson = {
   details: atKnust("student", "+233 27 123 4567"),
 }
 
+// A lecturer who left Set up your account on Student, to see Change to lecturer.
+const selorm: SeedPerson = {
+  name: "Dr. Selorm Agbeko",
+  email: "selorm.agbeko@university.example",
+  details: atKnust("student", "+233 26 123 4567"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -90,6 +97,7 @@ export const seededPeople: SeedPerson[] = [
   akua,
   kofi,
   abena,
+  selorm,
 ]
 
 // Everyone's, on a local database only.

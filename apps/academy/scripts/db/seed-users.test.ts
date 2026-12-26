@@ -80,6 +80,7 @@ describe("seed", () => {
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
       { name: "Ama Owusu", email: "ops@imhogen.example" },
+      { name: "Dr. Selorm Agbeko", email: "selorm.agbeko@university.example" },
       { name: "Kwaku Boateng", email: "student.lead@university.example" },
       {
         name: "Dr. K. Mensah-Bonsu",
@@ -170,6 +171,7 @@ describe("seed", () => {
     ).toEqual([
       { name: "Abena Darkoa", persona: "student", ...knust },
       { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
+      { name: "Dr. Selorm Agbeko", persona: "student", ...knust },
       { name: "Esi Mansah", persona: "student", ...knust },
       { name: "Kofi Asante", persona: "student", ...knust },
       { name: "Kwaku Boateng", persona: "student", ...knust },

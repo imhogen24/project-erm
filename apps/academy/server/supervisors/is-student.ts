@@ -25,23 +25,36 @@ export type PossibleSupervisor = {
 // `inboxOf` as the database works it out.
 const inbox = sql`regexp_replace(lower(${people.email}), '^([^+@]+)[+][^@]*@', '\\1@')`
 
+const holdsStudentRole = (database: Reader) =>
+  exists(
+    database
+      .select({ personId: personProjectRoles.personId })
+      .from(personProjectRoles)
+      .where(
+        and(
+          eq(personProjectRoles.personId, people.id),
+          inArray(personProjectRoles.role, [...studentRoles])
+        )
+      )
+  )
+
 // Someone counts as a student when they said so, or hold a student role on any
 // project, whatever they said.
 const countsAsStudent = (database: Reader) =>
-  or(
-    eq(personProfiles.persona, "student"),
-    exists(
-      database
-        .select({ personId: personProjectRoles.personId })
-        .from(personProjectRoles)
-        .where(
-          and(
-            eq(personProjectRoles.personId, people.id),
-            inArray(personProjectRoles.role, [...studentRoles])
-          )
-        )
-    )
-  )
+  or(eq(personProfiles.persona, "student"), holdsStudentRole(database))
+
+// Whether this account is a student on any team, whatever they said they are.
+export async function isStudentOnTeam(
+  database: Reader,
+  personId: string
+): Promise<boolean> {
+  const [student] = await database
+    .select({ id: people.id })
+    .from(people)
+    .where(and(eq(people.id, personId), holdsStudentRole(database)))
+
+  return student !== undefined
+}
 
 // Whether this one account is a student's.
 export async function isStudentAccount(

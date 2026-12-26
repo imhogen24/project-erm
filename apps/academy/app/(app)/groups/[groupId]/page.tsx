@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { ListSearch } from "@imhogen/ui/components/list-search"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import {
   DataCell,
@@ -15,19 +16,22 @@ import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { AddContact, RemoveContact } from "@/components/groups/contact-dialogs"
 import { EditGroup } from "@/components/groups/group-forms"
+import { SupervisorList } from "@/components/groups/supervisor-list"
 import type { GroupFields } from "@/lib/group-fields"
 import {
   ADD_CONTACT_ID,
+  buttonAfter,
   groupName,
   groupPath,
   GROUPS_PATH,
+  listNames,
   positionNames,
-  removeContactId,
 } from "@/lib/groups"
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
 import type { Group } from "@/server/supervisors/groups-of"
-import { openGroup, type OpenedContact } from "@/server/supervisors/read-groups"
+import { openGroup } from "@/server/supervisors/read-groups"
+import { listPeopleOf } from "@/server/supervisors/read-list"
 
 // The group as its dialog fills it in.
 function fieldsOf(group: Group): GroupFields {
@@ -41,14 +45,17 @@ function fieldsOf(group: Group): GroupFields {
     : { kind: "association", name: group.name ?? "" }
 }
 
-async function enterGroup(groupId: string) {
+async function enterGroup(groupId: string, search: string) {
   const session = await requireSession()
+  const ctx = { database: getDatabase(), actor: session.user.id }
 
   try {
-    return await openGroup({
-      ctx: { database: getDatabase(), actor: session.user.id },
-      input: { groupId },
-    })
+    const [opened, people] = await Promise.all([
+      openGroup({ ctx, input: { groupId } }),
+      listPeopleOf({ ctx, input: { groupId, search } }),
+    ])
+
+    return { ...opened, people }
   } catch (error) {
     if (isEngineError(error, "NOT_FOUND")) {
       notFound()
@@ -58,25 +65,27 @@ async function enterGroup(groupId: string) {
   }
 }
 
-// Where the keyboard goes on once a contact is removed: the next one's bin, or
-// the one before for the last, or Add contact when none is left.
-function buttonAfter(contacts: OpenedContact[], index: number): string {
-  const near = contacts[index + 1] ?? contacts[index - 1]
-
-  return near ? removeContactId(near.id) : ADD_CONTACT_ID
-}
-
 const columns = ["SN", "Name", "Email", "Position", "Added"]
 
-// One department or association with its contacts. IMHOGEN's staff change it;
-// its own contacts read it; anyone else gets the 404.
+// One department or association with its contacts and the supervisors it knows.
+// IMHOGEN's staff change all of it; its own contacts change only the list of
+// supervisors; anyone else gets the 404.
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ groupId: string }>
+  searchParams: Promise<{ q?: string | string[] }>
 }) {
   const { groupId } = await params
-  const { group, canChange, contacts } = await enterGroup(groupId)
+  const { q } = await searchParams
+  const search = (Array.isArray(q) ? q[0] : q)?.trim() ?? ""
+
+  const { group, canChange, contacts, people } = await enterGroup(
+    groupId,
+    search
+  )
+
   const name = groupName(group)
 
   return (
@@ -98,6 +107,13 @@ export default async function Page({
         }
         actions={
           canChange && <EditGroup groupId={group.id} group={fieldsOf(group)} />
+        }
+        toolbar={
+          <ListSearch
+            label={`Search ${listNames[group.kind].many}`}
+            placeholder="Search by name or email"
+            query={search}
+          />
         }
       >
         <div className="@container relative flex flex-col gap-6">
@@ -164,7 +180,11 @@ export default async function Page({
                           contactId={contact.id}
                           name={contact.name}
                           group={name}
-                          focusAfter={buttonAfter(contacts, index)}
+                          focusAfter={buttonAfter(
+                            contacts,
+                            index,
+                            ADD_CONTACT_ID
+                          )}
                         />
                       </DataCell>
                     )}
@@ -178,6 +198,12 @@ export default async function Page({
               </div>
             )}
           </TableBox>
+          <SupervisorList
+            groupId={group.id}
+            kind={group.kind}
+            people={people}
+            searched={search !== ""}
+          />
         </div>
       </PageSheet>
     </AppFrame>

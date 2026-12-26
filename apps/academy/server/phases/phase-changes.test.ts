@@ -219,6 +219,7 @@ describe("asking for a change", () => {
       ask: false,
       withdraw: true,
       decide: false,
+      putBack: false,
     })
   })
 
@@ -365,6 +366,7 @@ describe("who may do what", () => {
         ask: false,
         withdraw: false,
         decide: actor === team.lecturer,
+        putBack: false,
       })
     }
 
@@ -890,42 +892,6 @@ describe("two people at once", () => {
     )
   })
 
-  // Holds the project, sends both, and lets go: they run in the order they came.
-  async function inOrder(steps: (() => Promise<void>)[]) {
-    const client = await database.pool.connect()
-    const sent: Promise<string>[] = []
-
-    try {
-      await client.query("BEGIN")
-      await client.query("SELECT 1 FROM projects WHERE id = $1 FOR UPDATE", [
-        team.id,
-      ])
-
-      for (const [index, step] of steps.entries()) {
-        sent.push(refused(step()))
-
-        // Until this one waits for the project.
-        await expect
-          .poll(
-            async () =>
-              (
-                await database.pool.query(
-                  `SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
-                   WHERE NOT l.granted AND a.datname = current_database()`
-                )
-              ).rowCount
-          )
-          .toBeGreaterThan(index)
-      }
-
-      await client.query("COMMIT")
-    } finally {
-      client.release()
-    }
-
-    return Promise.all(sent)
-  }
-
   it("reopening the first phase and approving the second never cross", async () => {
     await secondPhaseReady()
     await world.submit(team, team.kwaku, at(2), "02B")
@@ -935,7 +901,7 @@ describe("two people at once", () => {
 
     expect(requestId).toBeDefined()
     expect(
-      await inOrder([
+      await world.inOrder(team, [
         () => world.reopen(team, team.lecturer, at(4)),
         () => world.approve(team, team.lecturer, { workbook: "02B" }),
       ])
@@ -1181,6 +1147,7 @@ describe("closing the project", () => {
       ask: false,
       withdraw: false,
       decide: false,
+      putBack: false,
     })
 
     for (const change of [

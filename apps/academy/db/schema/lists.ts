@@ -65,6 +65,7 @@ export const notificationKinds = [
   "phase_change_approved",
   "phase_change_rejected",
   "phase_approved_again",
+  "phase_put_back",
   "limit_changed",
   "supervisor_replaced",
   "supervisor_declined",

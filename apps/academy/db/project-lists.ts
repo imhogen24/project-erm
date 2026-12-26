@@ -56,21 +56,24 @@ export const phaseStates = ["open", "in_review", "approved"] as const
 
 export type PhaseState = (typeof phaseStates)[number]
 
-// How a supervisor decides a phase that was submitted.
-export const reviewDecisions = ["approved", "sent_back"] as const
+// How the review of a phase that was submitted ended. The supervisor decides the
+// first two. `put_back` is no decision: the version from before the change was put
+// back while it was in review.
+export const reviewDecisions = ["approved", "sent_back", "put_back"] as const
 
 export type ReviewDecision = (typeof reviewDecisions)[number]
 
 // Where a request to change an approved phase stands. It is open while it is
 // requested, and while approved until the phase is approved again, when it is
-// applied. The first four are the engine's names for one record's request, so both
-// read the same in the audit log.
+// applied, or until the version it replaced is put back. The first four are the
+// engine's names for one record's request, so both read the same in the audit log.
 export const phaseChangeStatuses = [
   "requested",
   "approved",
   "rejected",
   "applied",
   "withdrawn",
+  "put_back",
 ] as const
 
 export type PhaseChangeStatus = (typeof phaseChangeStatuses)[number]

@@ -265,6 +265,25 @@ describe("a phase submitted on Mon 4 Jan", () => {
     expect(await database.select().from(phaseReminders)).toHaveLength(2)
   })
 
+  it("no longer waits once the version before a change was put back", async () => {
+    await world.approve(team, team.lecturer, { now: jan(4, "10:00") })
+    await world.ask(team, team.kwaku, { now: jan(4, "10:10") })
+    await world.reopen(team, team.lecturer, jan(4, "10:20"))
+    await world.submitAgain(team, jan(4, "10:30"))
+
+    expect(await run(6)).toEqual(SUPERVISOR_REMINDED)
+
+    await world.putBack(team, team.lecturer, { now: jan(7) })
+
+    // The reminder is about a phase that needs nobody now.
+    expect(
+      (await world.unreadOf(team.lecturer)).filter(
+        ({ kind }) => kind === "phase_reminder"
+      )
+    ).toEqual([])
+    expect(await run(11)).toEqual(NOTHING)
+  })
+
   it("does not tell the students while a replacement is open, and does once it was withdrawn", async () => {
     await run(8)
     await world.askTeam(team, team.esi, {}, jan(8, "10:00"))

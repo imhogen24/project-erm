@@ -13,14 +13,16 @@ import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
-import { projectPath, toolPath } from "@/lib/project-paths"
+import { VersionNote } from "@/components/tools/version-note"
+import { projectPath, toolPath, versionPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
-import { enterProject, myContext } from "@/lib/projects"
+import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
 import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { readKeptScreen } from "@/server/phases/read-version"
 import { startingValues } from "@/server/phases/starting-values"
 
 import { saveDraftAction } from "./actions"
@@ -28,11 +30,14 @@ import { addCommentAction, resolveCommentAction } from "./comment-actions"
 
 // One screen of a phase, whichever it is: its state and document control, its
 // fields, and the comments on it. A whole phase is submitted and approved, never
-// one screen, so there is no such button here.
+// one screen, so there is no such button here. With `?version=1` it is the screen as it
+// was in that earlier version of its phase, only to read.
 export default async function Page({
   params,
+  searchParams,
 }: {
   params: Promise<{ projectId: string; toolId: string }>
+  searchParams: Promise<{ version?: string | string[] }>
 }) {
   const { projectId, toolId } = await params
   const opened = await enterProject(projectId)
@@ -48,6 +53,61 @@ export default async function Page({
   }
 
   const ctx = await myContext()
+  const { version } = await searchParams
+
+  const topBar = {
+    title: toolTitle({ toolId, name: tool.name }),
+    projectHref: projectPath(projectId),
+    projectName: project.name,
+    tier: route.name,
+    requestId: project.requestId,
+  }
+
+  if (version !== undefined) {
+    const kept = await orNotFound(
+      readKeptScreen({
+        ctx,
+        // Asked for twice, it is no version.
+        input: { projectId, toolId, version: [version].flat().join() },
+      })
+    )
+
+    return (
+      <AppFrame project={opened} current={toolPath(projectId, toolId)}>
+        <ToolSheet
+          topBar={{
+            ...topBar,
+            state: "locked",
+            iteration: kept.control.iteration,
+            control: controlFacts(kept.control),
+          }}
+        >
+          <VersionNote
+            number={kept.number}
+            approvedAt={kept.approvedAt}
+            backTo={versionPath(projectId, kept.phase.workbook, kept.number)}
+          />
+          <AcademyRecordApp>
+            <RecordForm
+              // Another version is another sheet, though on the same page.
+              key={kept.number}
+              tool={tool}
+              projectId={projectId}
+              cycle={1}
+              // SAFETY: a saved payload was checked against the tool's
+              // definition when it was written.
+              values={kept.shown as FormValues}
+              recordId={kept.recordId}
+              canWrite={false}
+              canApprove={false}
+              signable={[]}
+              save={saveDraftAction}
+            />
+          </AcademyRecordApp>
+        </ToolSheet>
+      </AppFrame>
+    )
+  }
 
   const phase = (await phaseStatesOf(ctx.database, [projectId])).find(
     ({ workbook }) => workbook === tool.workbook
@@ -77,19 +137,16 @@ export default async function Page({
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
       <ToolSheet
         topBar={{
-          title: toolTitle({ toolId, name: tool.name }),
+          ...topBar,
           state,
           iteration: control?.iteration,
-          projectHref: projectPath(projectId),
-          projectName: project.name,
-          tier: route.name,
-          requestId: project.requestId,
           control: controlFacts(control),
         }}
       >
         {record || can.write ? (
           <AcademyRecordApp>
             <RecordForm
+              key="now"
               tool={tool}
               projectId={projectId}
               cycle={cycle}

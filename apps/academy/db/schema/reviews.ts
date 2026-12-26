@@ -46,6 +46,8 @@ export const phaseSubmissions = pgTable(
     decision: reviewDecisionEnum(),
     // What needs changing.
     comment: text(),
+    // The number of the version that was put back while it was in review.
+    putBackVersion: integer("put_back_version"),
     decidedBy: personColumn("decided_by"),
     decidedAt: timeColumn("decided_at"),
     // As they came out when it was submitted, and once it is approved, what the
@@ -70,6 +72,13 @@ export const phaseSubmissions = pgTable(
       sql`CASE WHEN ${table.decision} = 'sent_back'
         THEN ${table.comment} IS NOT NULL AND char_length(${table.comment}) BETWEEN 1 AND 2000
         ELSE ${table.comment} IS NULL END`
+    ),
+    // `put_back` is not named: PostgreSQL refuses a new value of a list in the
+    // transaction that adds it, and migrations run in one.
+    check(
+      "phase_submissions_put_back",
+      sql`(${table.decision} IS NOT NULL AND ${table.decision} NOT IN ('approved', 'sent_back'))
+        = (${table.putBackVersion} IS NOT NULL)`
     ),
     uniqueIndex("phase_submissions_open_unique")
       .on(table.projectId, table.workbook)

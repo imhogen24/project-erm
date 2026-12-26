@@ -6,6 +6,7 @@ import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
 import { changeApproved } from "@/server/email/templates/change-approved"
 import { changeRejected } from "@/server/email/templates/change-rejected"
 import { changeRequested } from "@/server/email/templates/change-requested"
+import { phasePutBack } from "@/server/email/templates/phase-put-back"
 import { personOf, supervisorOn } from "@/server/projects/project-people"
 import { emailAbout, tellPeople } from "@/server/projects/tell-people"
 import type { InProject } from "@/server/projects/with-project"
@@ -100,5 +101,32 @@ export function tellChangeRejected(
     path,
     write: ({ name }) =>
       changeRejected({ name, title, reason, link: linkTo(path) }),
+  })
+}
+
+export function tellPutBack(
+  inside: InProject,
+  {
+    phase,
+    request,
+    version,
+    reason,
+  }: Told & { version: number; reason: string }
+): Promise<QueuedEmail[]> {
+  const { project } = inside
+  const path = phasePath(project.id, phase.workbook)
+
+  return tellTeam(inside, request, {
+    kind: "phase_put_back",
+    title: `${phaseCode(phase)} is back to version ${version}`,
+    text: reason,
+    path,
+    write: ({ name }) =>
+      phasePutBack({
+        name,
+        title: `${phaseCode(phase)} of ${project.name} is back to version ${version}`,
+        reason,
+        link: linkTo(path),
+      }),
   })
 }

@@ -17,10 +17,12 @@ import {
 } from "@/components/phases/change-boxes"
 import {
   DecideChange,
+  PutVersionBack,
   RequestChange,
   WithdrawChange,
 } from "@/components/phases/change-phase"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
+import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
 import { phasePath, projectPath } from "@/lib/project-paths"
@@ -33,7 +35,8 @@ import { readPhase } from "@/server/phases/read-phase"
 // The end of one phase: what is missing, what the checks found, who signed and
 // what the supervisor decided. The students sign and submit it, the confirmed
 // supervisor decides, and everyone else on the project reads it. Once it is approved,
-// a student may ask to change it, and the supervisor decides that here too.
+// a student may ask to change it, and the supervisor decides that here too, or puts
+// the approved version back. Whoever reads it opens the earlier versions from here.
 export default async function Page({
   params,
 }: {
@@ -77,28 +80,37 @@ export default async function Page({
           </div>
         }
         actions={
-          may.decide && waitingId ? (
-            <DecidePhase
-              {...of}
-              submissionId={waitingId}
-              title={phaseTitle(phase)}
-            />
-          ) : (
-            <>
-              <SubmitPhase
-                {...of}
-                mayFillIn={may.fillIn}
-                isReady={view.isReadyToSubmit}
+          <>
+            {mayChange.putBack && view.replaced && (
+              <PutVersionBack
+                projectId={projectId}
+                requestId={view.replaced.requestId}
+                version={view.replaced.version}
               />
-              {mayChange.ask && (
-                <RequestChange
+            )}
+            {may.decide && waitingId ? (
+              <DecidePhase
+                {...of}
+                submissionId={waitingId}
+                title={phaseTitle(phase)}
+              />
+            ) : (
+              <>
+                <SubmitPhase
                   {...of}
-                  title={phaseTitle(phase)}
-                  screens={view.screens}
+                  mayFillIn={may.fillIn}
+                  isReady={view.isReadyToSubmit}
                 />
-              )}
-            </>
-          )
+                {mayChange.ask && (
+                  <RequestChange
+                    {...of}
+                    title={phaseTitle(phase)}
+                    screens={view.screens}
+                  />
+                )}
+              </>
+            )}
+          </>
         }
       >
         <div className="@container relative flex flex-col gap-6">
@@ -136,6 +148,7 @@ export default async function Page({
             screens={view.screens}
             noScreens={view.noScreens}
             isOpened={isOpened}
+            replaced={view.replaced}
           />
           <ChecksBox
             projectId={projectId}
@@ -149,13 +162,18 @@ export default async function Page({
             isIssued={state === "approved"}
           />
           <SignOffBox
-            {...of}
             rows={view.signOffs}
-            version={view.version}
-            isComplete={view.isComplete}
+            signing={{
+              ...of,
+              version: view.version,
+              isComplete: view.isComplete,
+            }}
           />
           {view.reviews.length > 0 && <ReviewsBox reviews={view.reviews} />}
           {changes.length > 0 && <ChangesBox changes={changes} />}
+          {view.earlier.length > 0 && (
+            <EarlierVersionsBox {...of} versions={view.earlier} />
+          )}
         </div>
       </PageSheet>
     </AppFrame>

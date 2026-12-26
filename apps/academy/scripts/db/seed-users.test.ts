@@ -1344,6 +1344,29 @@ describe("seed", () => {
       expect(control.durationSeconds).toBeGreaterThan(0)
     }
 
+    // And of a screen of the version before the change, as its page asks for it.
+    const kept = await rowsOf(
+      `SELECT r.record_id, r.submitted_by, r.submitted_at, r.approved_by, r.approved_at
+       FROM phase_version_records r`
+    )
+
+    expect(kept).toHaveLength(5)
+
+    for (const copy of kept) {
+      expect(
+        await getDocumentControl(database, supervisor.id, copy.record_id, {
+          submittedBy: copy.submitted_by,
+          submittedAt: copy.submitted_at,
+          approvedBy: copy.approved_by,
+          approvedAt: copy.approved_at,
+        })
+      ).toMatchObject({
+        checkedAt: copy.approved_at,
+        approvedAt: copy.approved_at,
+        completedAt: copy.approved_at,
+      })
+    }
+
     // The version kept before the change has the day of the first approval.
     expect(
       await rowsOf(

@@ -5,9 +5,8 @@ const address = "http://localhost:3001"
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
-  // In CI each page compiles on its first visit, which can take longer than
-  // the default 5 seconds a check waits and the 30 a test has.
+  workers: 3,
+  // CI's machines are slower than a laptop, so a check waits longer there.
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   timeout: process.env.CI ? 90_000 : 30_000,
   forbidOnly: Boolean(process.env.CI),
@@ -19,13 +18,15 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    // In CI the database is a service container, so skip the Docker step in
-    // `predev`.
+    // CI tests the built app, as people get it: pages open at once, and it shows
+    // mistakes that the development server hides. It runs as "test", because
+    // "production" leaves out the sample tools. CI's database is a service
+    // container, so the Docker step in `predev` is skipped too.
     command: process.env.CI
-      ? "bunx next dev --turbopack --port 3001"
+      ? "TEST_BUILD=1 bunx next build && NODE_ENV=test bunx next start --port 3001"
       : "bun run dev",
     url: `${address}/api/auth/ok`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 240_000,
   },
 })

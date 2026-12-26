@@ -94,6 +94,7 @@ function DepartmentForm({
         control={control}
         render={({ field, fieldState }) => (
           <DialogField
+            required
             label="University / Organization"
             error={fieldState.error}
           >
@@ -104,6 +105,7 @@ function DepartmentForm({
                 options={departmentUniversityOptions}
                 searchLabel="Search or type a name"
                 maxLength={UNIVERSITY_LENGTH}
+                required={props["aria-required"]}
                 invalid={props["aria-invalid"]}
                 describedBy={props["aria-describedby"]}
               />
@@ -115,7 +117,11 @@ function DepartmentForm({
         name="department"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Engineering Department" error={fieldState.error}>
+          <DialogField
+            required
+            label="Engineering Department"
+            error={fieldState.error}
+          >
             {(props) => (
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger ref={field.ref} onBlur={field.onBlur} {...props}>
@@ -138,6 +144,7 @@ function DepartmentForm({
         control={control}
         render={({ field, fieldState }) => (
           <DialogField
+            required
             label="University email domains"
             error={fieldState.error}
           >
@@ -196,7 +203,7 @@ function AssociationForm({
         name="name"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Name" error={fieldState.error}>
+          <DialogField required label="Name" error={fieldState.error}>
             {(props) => (
               <Input
                 {...field}

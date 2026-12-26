@@ -68,7 +68,7 @@ function ListPersonForm({
         name="name"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Name" error={fieldState.error}>
+          <DialogField required label="Name" error={fieldState.error}>
             {(props) => (
               <Input
                 {...field}
@@ -84,7 +84,7 @@ function ListPersonForm({
         name="email"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Email" error={fieldState.error}>
+          <DialogField required label="Email" error={fieldState.error}>
             {(props) => (
               <Input
                 {...field}
@@ -130,6 +130,7 @@ function ListPersonForm({
         control={control}
         render={({ field, fieldState }) => (
           <DialogField
+            required
             label={listNames[kind].personTitle}
             error={fieldState.error}
           >

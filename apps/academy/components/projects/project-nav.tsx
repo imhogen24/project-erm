@@ -8,6 +8,8 @@ import {
 import Link from "next/link"
 
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { ProjectTree } from "@imhogen/ui/components/project-tree"
+import type { PhaseTree } from "@/lib/phase-tree"
 import {
   calendarPath,
   formPath,
@@ -16,13 +18,15 @@ import {
 } from "@/lib/project-paths"
 
 // The menu inside a project, the same in the sidebar and in the phone's menu:
-// the way back, the project's card, then its pages.
+// the way back, the project's card, its pages, then its phases as folders with
+// their screens.
 export function ProjectNav({
   projectId,
   title,
   mark,
   back,
   current,
+  phases,
 }: {
   projectId: string
   title: string
@@ -32,6 +36,7 @@ export function ProjectNav({
   back: string
   // The open page's address.
   current?: string
+  phases: PhaseTree
 }) {
   const overview = projectPath(projectId)
 
@@ -67,7 +72,7 @@ export function ProjectNav({
           <span className="project-card-name">{title}</span>
         </Link>
       </div>
-      <div className="nav-section">
+      <div className="nav-section border-b pb-3">
         {pages.map(({ href, label, Icon }) => (
           <NavLink
             key={href}
@@ -78,6 +83,21 @@ export function ProjectNav({
             {label}
           </NavLink>
         ))}
+      </div>
+      <div className="nav-section pb-0">
+        <p className="nav-group-title">Phases</p>
+      </div>
+      {/* As tall as its folders: the whole menu scrolls on a short window. */}
+      <div className="shrink-0">
+        <ProjectTree
+          project={{ id: projectId, workbooks: phases.workbooks }}
+          startsOpen={phases.newest}
+          words={{
+            tree: "Phases",
+            empty: "No screens yet",
+            shut: "Not open yet",
+          }}
+        />
       </div>
     </div>
   )

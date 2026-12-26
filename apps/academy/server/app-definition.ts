@@ -1,43 +1,21 @@
 import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
+import type { Access } from "@imhogen/engine/permissions"
 
-import { roles, serviceTracks, type ServiceTrack } from "@/db/schema"
+import {
+  roles,
+  serviceTracks,
+  studentRoles,
+  type Role,
+  type ServiceTrack,
+} from "@/db/schema"
+import { workbooks, type Workbook } from "@/db/workbook-list"
 import { roleNames } from "@/lib/role-names"
+import { workbookTools } from "@/server/workbook-tools"
 
-// Academy as the engine reads it: its roles and their names, routes and
-// workbooks, and the running number of its projects. No tool exists yet, so its
-// permissions matrix, workflow maps and request columns are empty. It loads with the record hooks
-// (lib/tools.ts) and in the test setup.
-
-// The 24 workbooks: the charter, then one per phase of product design (02),
-// process design (03) and applied research (04).
-export const workbooks = [
-  "01",
-  "02A",
-  "02B",
-  "02C",
-  "02D",
-  "02E",
-  "02F",
-  "02G",
-  "03A",
-  "03B",
-  "03C",
-  "03D",
-  "03E",
-  "03F",
-  "03G",
-  "03H",
-  "04A",
-  "04B",
-  "04C",
-  "04D",
-  "04E",
-  "04F",
-  "04G",
-  "04H",
-] as const
-
-export type Workbook = (typeof workbooks)[number]
+// Academy as the engine reads it: its roles and their names, routes, workbooks
+// and phases, who may do what, and the running number of its projects. It loads
+// with the tools and record hooks (lib/tools.ts) and in the test setup. It holds
+// only data: a hook imports its code when it is first called.
 
 // Academy has no shorter name for a route, so a tool for some routes only
 // names the routes themselves.
@@ -63,10 +41,22 @@ export const sequences = {
   project: { prefix: "IGA-20", digits: 3 },
 } as const
 
-// Academy has no outside client, so it names no `clientRole`.
+// What each role may do on a screen: any student fills it in, whatever their
+// role, the supervisor approves, observers and mentors read. IMHOGEN's staff may
+// do nothing.
+const onEveryTool = {
+  ...Object.fromEntries(studentRoles.map((role) => [role, "RW" as const])),
+  SUP: "RA",
+  Observer: "RO",
+  Mentor: "RO",
+} satisfies Partial<Record<Role, Access>>
+
+// Academy has no outside client, so it names no `clientRole`, and its roles no
+// department.
 export const academyApp = {
   roles,
   roleTitles: new Map(roles.map((role) => [role, roleNames[role]])),
+  checker: "SUP",
   tracks: serviceTracks,
   tierOf,
   workbooks,
@@ -79,7 +69,11 @@ export const academyApp = {
   },
   currency: "GHS",
   access: {
-    matrix: {},
+    matrix: Object.fromEntries(
+      workbooks
+        .flatMap((workbook) => workbookTools[workbook] ?? [])
+        .map((toolId) => [toolId, onEveryTool])
+    ),
     extraApprovers: new Map(),
     extraWriters: new Map(),
     extraChangeRequesters: new Map(),
@@ -88,7 +82,24 @@ export const academyApp = {
     admin: "IMHOGEN",
     statusSetter: "PL",
   },
-  workflowMaps: [],
+  // A screen is filled in only while its phase is open.
+  readOnlyNow: async (database, projectId, toolId) => {
+    const { phaseOfTool } = await import("@/server/phases/read-phases")
+
+    return (await phaseOfTool(database, projectId, toolId))?.state !== "open"
+  },
+  startableWorkbooks: async (database, projectId, options) => {
+    const { openWorkbooks } = await import("@/server/phases/read-phases")
+
+    return openWorkbooks(database, projectId, options)
+  },
+  commentRefusal: async (database, actor, record) => {
+    const { commentRefusal } = await import("@/server/phases/comment-refusal")
+
+    return commentRefusal(database, actor, record)
+  },
+  // Every screen of a workbook may be started as soon as its phase is open.
+  workflowMaps: workbooks.map((workbook) => ({ workbook, tools: [] })),
 } satisfies AppDefinition
 
 defineApp(academyApp)

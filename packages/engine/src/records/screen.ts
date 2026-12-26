@@ -1,9 +1,7 @@
 import { and, desc, eq, inArray, ne } from "drizzle-orm"
 import { z } from "zod"
 
-import { isUuid } from "@imhogen/engine/fields/is-uuid"
-import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
-import type { Database } from "@/db"
+import type { Database } from "../db"
 import {
   changeRequests,
   people,
@@ -12,28 +10,30 @@ import {
   type JsonObject,
   type ProjectStatus,
   type RecordState,
-  type Role,
-} from "@/db/schema"
+} from "../db/schema"
 import {
   getDocumentControl,
   type DocumentControl,
-} from "@/server/document-control/document-control"
+} from "../document-control/document-control"
+import { isUuid } from "../fields/is-uuid"
+import { drawingOfSignature } from "../fields/on-site-signature"
 import {
   PermissionDeniedError,
   mayRequestChange,
   roleAllows,
   rolesOn,
-} from "@imhogen/engine/permissions"
-import { haltedFor } from "@/server/permissions/work-halted"
-import { tools } from "@imhogen/engine/tools/registry"
+} from "../permissions/permissions"
+import type { AppRole } from "../register"
+import { tools } from "../tools/registry"
 import {
   addressedByCycle,
   repeatsPerCycle,
   toolStatus,
-} from "@imhogen/engine/workflow/workflow"
+} from "../workflow/workflow"
 
-import { cyclesOf, type CycleEntry } from "@imhogen/engine/records/cycles"
-import { getRecord } from "@imhogen/engine/records/get-record"
+import { cyclesOf, type CycleEntry } from "./cycles"
+import { getRecord } from "./get-record"
+import { readOnlyNow } from "./record"
 import {
   approvingTurn,
   nextTurn,
@@ -45,8 +45,8 @@ import {
   signOffsOpenNow,
   unsignedRows,
   type RowSignature,
-} from "@imhogen/engine/records/signatures"
-import { UnknownToolError } from "@imhogen/engine/records/validate"
+} from "./signatures"
+import { UnknownToolError } from "./validate"
 
 export type ScreenState = Exclude<RecordState, "void"> | "notStarted"
 
@@ -110,7 +110,7 @@ function signableNow(
     payload: JsonObject
     submittedBy?: string | null
   },
-  held: readonly Role[],
+  held: readonly AppRole[],
   actor: string
 ): string[] {
   const turns = turnsOf(toolId)
@@ -144,7 +144,7 @@ async function rowsSignableNow(
   actor: string,
   toolId: string,
   record: { state: RecordState; payload: JsonObject },
-  held: readonly Role[]
+  held: readonly AppRole[]
 ): Promise<RowSignature[]> {
   if (record.state === "draft") {
     const columns = rowSignatureTables(toolId).flatMap(({ table, columns }) =>
@@ -364,10 +364,11 @@ export async function getRecordScreen(
     .from(projects)
     .where(eq(projects.id, projectId))
 
-  // A project whose work is halted keeps its later workbooks read only.
+  // The app may make a tool only read for now, such as the ERM's later
+  // workbooks while the project's work is halted.
   const active =
     project!.status === "active" &&
-    !(await haltedFor(database, projectId, toolId))
+    !(await readOnlyNow(database, projectId, toolId))
 
   const repeating = repeatsPerCycle(toolId)
 

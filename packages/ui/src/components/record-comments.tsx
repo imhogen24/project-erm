@@ -43,6 +43,9 @@ type Props = {
     parentId?: string
   }) => Promise<Result>
   resolve: (values: { commentId: string }) => Promise<Result>
+  // False for someone who only reads the comments: nothing to write in, and no
+  // Reply or Resolve. The server checks it too.
+  canWrite?: boolean
   // Each role's name in full, from the app definition, such as Project
   // Manager for PM. A role with none shows as itself.
   roleTitles: RoleTitles
@@ -81,6 +84,7 @@ export function RecordComments({
   threads,
   add,
   resolve,
+  canWrite = true,
   roleTitles,
 }: Props) {
   const router = useRouter()
@@ -155,7 +159,7 @@ export function RecordComments({
           <EmptyState
             size="inline"
             title="No comments yet"
-            description="Write the first one below."
+            description={canWrite ? "Write the first one below." : undefined}
           />
         )}
         {open.length > 0 && (
@@ -166,13 +170,20 @@ export function RecordComments({
                   thread={thread}
                   pending={pending}
                   roleTitles={roleTitles}
-                  onReply={(body, done) =>
-                    run(
-                      () => add({ recordId, body, parentId: thread.id }),
-                      done
-                    )
+                  onReply={
+                    canWrite
+                      ? (body, done) =>
+                          run(
+                            () => add({ recordId, body, parentId: thread.id }),
+                            done
+                          )
+                      : undefined
                   }
-                  onResolve={() => run(() => resolve({ commentId: thread.id }))}
+                  onResolve={
+                    canWrite
+                      ? () => run(() => resolve({ commentId: thread.id }))
+                      : undefined
+                  }
                 />
               </li>
             ))}
@@ -210,10 +221,12 @@ export function RecordComments({
             ))}
           </ul>
         )}
-        <NewComment
-          pending={pending}
-          onSend={(body, done) => run(() => add({ recordId, body }), done)}
-        />
+        {canWrite && (
+          <NewComment
+            pending={pending}
+            onSend={(body, done) => run(() => add({ recordId, body }), done)}
+          />
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}

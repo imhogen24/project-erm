@@ -16,7 +16,7 @@ export function ReasonField({
   error?: { message?: string }
 }) {
   return (
-    <DialogField label={label} error={error}>
+    <DialogField required label={label} error={error}>
       {(props) => (
         <Textarea
           {...field}

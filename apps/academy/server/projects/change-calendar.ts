@@ -16,7 +16,7 @@ import {
 } from "@/lib/project-fields"
 import { dateErrors, startsTooLate } from "@/lib/project-calendar"
 import { calendarPath, projectPath } from "@/lib/project-paths"
-import { routes } from "@/lib/project-routes"
+import { firstWorkbook, routes } from "@/lib/project-routes"
 import {
   linkTo,
   sendQueued,
@@ -25,6 +25,7 @@ import {
 import { calendarProposed } from "@/server/email/templates/calendar-proposed"
 import { calendarSentBack } from "@/server/email/templates/calendar-sent-back"
 import { projectReady } from "@/server/email/templates/project-ready"
+import { openPhase } from "@/server/phases/change-phases"
 import {
   confirmedRequestOf,
   isConfirmedSupervisor,
@@ -395,7 +396,7 @@ export async function sendBackCalendar({
 
 // The supervisor agrees the proposed calendar, which replaces the one in force.
 // It is always the last step of the setup, so the four parts are worked out
-// again here, and the project is ready once all are done.
+// again here. Once all are done the project is ready, and its first phase opens.
 export async function agreeCalendar({
   ctx,
   input: { projectId, seen },
@@ -446,6 +447,10 @@ export async function agreeCalendar({
         { recordId: null, projectId, actor, action: "updated" },
         [{ field: "readyAt", oldValue: null, newValue: now.toISOString() }]
       )
+      await openPhase(about(inside), {
+        workbook: firstWorkbook(project.serviceTrack),
+        now,
+      })
 
       const path = projectPath(projectId)
       const title = `${project.name} is ready to start`

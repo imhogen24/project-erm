@@ -194,13 +194,17 @@ export function DialogForm({
 // One field: its label, its control, and what is wrong with it.
 export function DialogField({
   label,
+  required = false,
   error,
   children,
 }: {
   label: ReactNode
+  // Said to a screen reader. Left out for a field that may stay empty.
+  required?: boolean
   error?: { message?: string }
   children: (control: {
     id: string
+    "aria-required": true | undefined
     "aria-invalid": boolean
     "aria-describedby": string | undefined
   }) => ReactNode
@@ -215,6 +219,7 @@ export function DialogField({
       </FieldLabel>
       {children({
         id,
+        "aria-required": required || undefined,
         "aria-invalid": error !== undefined,
         "aria-describedby": error ? errorId : undefined,
       })}

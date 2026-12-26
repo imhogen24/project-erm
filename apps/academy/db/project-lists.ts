@@ -50,3 +50,8 @@ export const invitationStatuses = [
 ] as const
 
 export type InvitationStatus = (typeof invitationStatuses)[number]
+
+// Where an opened phase stands. A phase with no stored row is not open yet.
+export const phaseStates = ["open", "in_review", "approved"] as const
+
+export type PhaseState = (typeof phaseStates)[number]

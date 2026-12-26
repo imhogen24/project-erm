@@ -24,6 +24,13 @@ export type AppDefinition = {
   // shown to clients. An app with no outside client leaves it out, and nobody
   // is then treated as one.
   clientRole?: AppRole
+  // The department of each role, shown beside whoever prepared or checked a
+  // tool (document-control/document-control.ts). A role left out has none.
+  departments?: ReadonlyMap<AppRole, string>
+  // The role named as a tool's checker until it is approved, wherever that role
+  // may approve it, such as the ERM's PM. Left out, the one holder of the
+  // approving role is named.
+  checker?: AppRole
   // The service tracks a project can follow.
   tracks: readonly AppServiceTrack[]
   // What a tool names for each track it is for, such as 1 for Tier_1.
@@ -48,6 +55,25 @@ export type AppDefinition = {
     projectId: string,
     toolId: string
   ) => Promise<boolean>
+  // The workbooks in which a tool may be started on the project now, such as
+  // those of Academy's open phases. Asked whenever the workflow works out which
+  // tools may start, on top of its maps. With `hold`, it runs in the transaction
+  // that starts a record, and holds what it read until that ends, so nothing
+  // closes a workbook meanwhile. An app without it, such as the ERM, starts
+  // tools by its maps alone.
+  startableWorkbooks?: (
+    database: Pick<Database, "select">,
+    projectId: string,
+    options: { hold: boolean }
+  ) => Promise<readonly AppWorkbook[]>
+  // Why a person may not comment on a tool of the project, though they may
+  // read it, in the words they see. Undefined when they may. Reading the
+  // comments never asks it.
+  commentRefusal?: (
+    database: Pick<Database, "select">,
+    actor: string,
+    record: { projectId: string; toolId: string }
+  ) => Promise<string | undefined>
   // The order each workbook's tools open in, one map per workbook
   // (workflow/map.ts). A workbook with no map opens none of its tools.
   workflowMaps: readonly WorkbookMap[]

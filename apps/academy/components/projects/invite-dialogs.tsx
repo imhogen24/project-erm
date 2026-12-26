@@ -53,12 +53,14 @@ function TextField<Values extends FieldValues>({
   name,
   label,
   type = "text",
+  required = false,
   placeholder,
 }: {
   control: Control<Values>
   name: FieldPath<Values>
   label: ReactNode
   type?: "text" | "email" | "tel"
+  required?: boolean
   placeholder?: string
 }) {
   return (
@@ -66,7 +68,7 @@ function TextField<Values extends FieldValues>({
       name={name}
       control={control}
       render={({ field, fieldState }) => (
-        <DialogField label={label} error={fieldState.error}>
+        <DialogField required={required} label={label} error={fieldState.error}>
           {(props) => (
             <Input
               {...field}
@@ -108,8 +110,9 @@ function StudentForm({ projectId, save }: FormProps) {
 
   return (
     <DialogForm {...sending} busy={formState.isSubmitting} onSubmit={submit}>
-      <TextField control={control} name="name" label="Student Name" />
+      <TextField required control={control} name="name" label="Student Name" />
       <TextField
+        required
         control={control}
         name="email"
         label="Institutional Email"
@@ -119,7 +122,12 @@ function StudentForm({ projectId, save }: FormProps) {
         name="roles"
         control={control}
         render={({ field: { ref, ...field }, fieldState }) => (
-          <RoleTiles {...field} firstRef={ref} error={fieldState.error} />
+          <RoleTiles
+            required
+            {...field}
+            firstRef={ref}
+            error={fieldState.error}
+          />
         )}
       />
     </DialogForm>
@@ -154,8 +162,14 @@ function SupervisorForm({
 
   return (
     <DialogForm {...sending} busy={formState.isSubmitting} onSubmit={submit}>
-      <TextField control={control} name="name" label="Supervisor Name" />
       <TextField
+        required
+        control={control}
+        name="name"
+        label="Supervisor Name"
+      />
+      <TextField
+        required
         control={control}
         name="email"
         label={labels.email}
@@ -175,7 +189,7 @@ function SupervisorForm({
         type="tel"
         placeholder="+233 XX XXX XXXX"
       />
-      <TextField control={control} name="title" label={labels.title} />
+      <TextField required control={control} name="title" label={labels.title} />
     </DialogForm>
   )
 }
@@ -212,14 +226,20 @@ function ObserverForm({
 
   return (
     <DialogForm {...sending} busy={formState.isSubmitting} onSubmit={submit}>
-      <TextField control={control} name="name" label="Name" />
-      <TextField control={control} name="email" label="Email" type="email" />
+      <TextField required control={control} name="name" label="Name" />
+      <TextField
+        required
+        control={control}
+        name="email"
+        label="Email"
+        type="email"
+      />
       {asksKind && (
         <Controller
           name="kind"
           control={control}
           render={({ field, fieldState }) => (
-            <DialogField label="Kind" error={fieldState.error}>
+            <DialogField required label="Kind" error={fieldState.error}>
               {(props) => (
                 <Select
                   value={field.value ?? ""}

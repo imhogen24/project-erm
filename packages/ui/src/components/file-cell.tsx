@@ -18,6 +18,7 @@ import {
 import { Input } from "@imhogen/ui/components/ui/input"
 import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
 import {
+  UploadRefusedError,
   useRecordApp,
   type UploadTarget,
 } from "@imhogen/ui/components/record-app"
@@ -182,15 +183,17 @@ export function FileCell({
       }
 
       onChange(reference)
-    } catch {
+    } catch (error) {
       setFailed(
-        picture
-          ? "The upload did not finish. Use a JPG, PNG, or WebP image, and try again."
-          : large
-            ? `The upload did not finish. Use a ${pictureNames(
-                accept.split(",").map((kind) => kind.trim())
-              )} file up to 128MB, and try again.`
-            : "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
+        error instanceof UploadRefusedError
+          ? error.message
+          : picture
+            ? "The upload did not finish. Use a JPG, PNG, or WebP image, and try again."
+            : large
+              ? `The upload did not finish. Use a ${pictureNames(
+                  accept.split(",").map((kind) => kind.trim())
+                )} file up to 128MB, and try again.`
+              : "The upload did not finish. Use a photo, PDF (16MB) or video (64MB), and try again."
       )
     } finally {
       setProgress(undefined)

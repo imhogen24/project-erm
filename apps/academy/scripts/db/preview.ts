@@ -59,7 +59,7 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/",
     expect:
-      "Opens Cassava Processing Group 2026, marked Pro. The Workspaces group, in the sidebar and in the phone's Menu, lists it first and marked, then KNUST MechEng Capstone 2026, which opens Kwaku's workspace. The bell shows 1. Opening \"You were added to KNUST MechEng Capstone 2026\" goes to that workspace, and the count is gone; it stays gone until the database is reset.",
+      "Opens Cassava Processing Group 2026, marked Pro. The Workspaces group, in the sidebar and in the phone's Menu, lists it first and marked, then KNUST MechEng Capstone 2026, which opens Kwaku's workspace. The bell shows 3. Opening \"You were added to KNUST MechEng Capstone 2026\" goes to that workspace, and the count is 2; it stays so until the database is reset.",
   },
   {
     screen: "Someone else's workspace (RDP-365)",
@@ -163,7 +163,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-001, Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006 and IGA-2026-001, both Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm, as a contact (RDP-370)",
@@ -211,7 +211,7 @@ export const previews: Preview[] = [
     loginAs: ABENA,
     path: "/",
     expect:
-      "Opens Flour Line Team 2026: its two projects, New process line and Improving a process, then the cassava project with KNUST MechEng Capstone 2026 under it, then Start new project, which is a link.",
+      "Opens Flour Line Team 2026: its two projects, New process line and Improving a process, then the two cassava projects, each with its own workspace under it, then Start new project, which is a link.",
   },
   {
     screen: "Start new project (RDP-372)",
@@ -225,7 +225,7 @@ export const previews: Preview[] = [
     loginAs: KWAKU,
     path: "/projects/<the id of IGA-2026-001, from its tile>",
     expect:
-      'Setup has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team and Calendar. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
+      'Setup has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team and Calendar, then Phases with seven folders, whose screens are all grey. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
   },
   {
     screen: "The project form (RDP-372)",
@@ -253,7 +253,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-001>/calendar",
     expect:
-      '4 Jan 2027, then 15 Jan, 29 Jan, 11 Feb, 24 Feb, 8 Mar, 26 Mar and 15 Apr 2027, and in red "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027." Send back with no reason says "Say what needs changing." Agree makes the project Ready, and Kwaku finds "Automated Cassava Peeler & Grater Prototype is ready to start" in the bell. The Team page has Name a new leader: with Esi and Yes, the project says "Page not found" for Kwaku. Reset the database afterwards.',
+      '4 Jan 2027, then 15 Jan, 29 Jan, 11 Feb, 24 Feb, 8 Mar, 26 Mar and 15 Apr 2027, and in red "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027." Send back with no reason says "Say what needs changing." Agree makes the project Ready and opens its first phase: under Phases, Problem and objective is a link, and Kwaku can type in it at once. Kwaku finds "Automated Cassava Peeler & Grater Prototype is ready to start" in the bell. The Team page has Name a new leader: with Esi and Yes, the project says "Page not found" for Kwaku. Reset the database afterwards.',
   },
   {
     screen: "The calendar, as the leader (RDP-372)",
@@ -275,5 +275,33 @@ export const previews: Preview[] = [
     path: "/",
     expect:
       "Opens Supervisors to confirm, and the menu has Invitations with 1 after it. Accept Solar-Biomass Flash Dryer: the project opens, its Team page has no email address and no button but Leave. The menu now has Your projects, which opens /projects with that project, and so does the way back inside it. Reset the database afterwards.",
+  },
+  {
+    screen: "The phases of a project (RDP-373)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>",
+    expect:
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Problem and objective and Parts and cost, each with the mark of a draft. Concepts holds Concept note, grey and no link, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/S3 under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+  },
+  {
+    screen: "A screen with text, a drawing and files (RDP-373)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/S1",
+    expect:
+      'S1 Problem and objective, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The three answers are filled in, Verification Status is Verified, and Evidence has the row "Field visit photo". Typing saves by itself ("✓ Saved"), and is there after a reload. Open canvas takes a drawing, which opens again with Edit. Upload in Evidence takes a photo or PDF up to 16 MB, or a video up to 64 MB, and Open shows it. With no UPLOADTHING_TOKEN it says "Files cannot be uploaded right now." There is no Submit, Approve, Export PDF or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
+  },
+  {
+    screen: "A table that works out its costs, and comments (RDP-373)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/S2",
+    expect:
+      "S2 Parts and cost, with the 18 parts of the sheet. The table scrolls sideways in its own box. Pillow Block Bearing Unit (UCP205) is 4 at 85, Total Cost 340.00; changing Qty to 5 shows 425.00 at once. Under it the supervisor's comment with Abena's reply, and Reply, Resolve and Add a comment.",
+  },
+  {
+    screen: "The same screen as the supervisor (RDP-373)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-006>/tools/S1",
+    expect:
+      'The answers as plain text: nothing to type in, no Open canvas, no Upload, no Add row. A comment can be written, and Esi finds "New comment on S1" in the bell, which opens it.',
   },
 ]

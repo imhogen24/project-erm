@@ -30,7 +30,10 @@ import {
 import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
 import { cn } from "@imhogen/ui/lib/utils"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { useRecordApp } from "@imhogen/ui/components/record-app"
+import {
+  UploadRefusedError,
+  useRecordApp,
+} from "@imhogen/ui/components/record-app"
 
 // Excalidraw needs the browser, so it loads only there, and only once the
 // canvas is opened.
@@ -279,8 +282,12 @@ export function DrawingField({
       })
       onChange(saved)
       close()
-    } catch {
-      setFailed("The canvas was not saved. Try again.")
+    } catch (error) {
+      setFailed(
+        error instanceof UploadRefusedError
+          ? error.message
+          : "The canvas was not saved. Try again."
+      )
     } finally {
       setSaving(false)
     }

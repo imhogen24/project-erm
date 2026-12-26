@@ -1,4 +1,4 @@
-import type { ProjectNav } from "@/lib/project-nav"
+import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 import type { ProjectOverview } from "@imhogen/engine/projects/projects"
 import { workbooks, type Workbook } from "@/server/app-definition"
 import { toolFoldersOf } from "@imhogen/engine/workflow/workflow"

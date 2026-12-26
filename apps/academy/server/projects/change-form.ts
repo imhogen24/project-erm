@@ -14,6 +14,7 @@ import { dayOf } from "@/lib/project-calendar"
 import { projectFields, type ProjectForm } from "@/lib/project-fields"
 import { formPath } from "@/lib/project-paths"
 import { openTracks, routes, trackOf } from "@/lib/project-routes"
+import { takeAwayPhases } from "@/server/phases/change-phases"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import {
@@ -99,8 +100,8 @@ const changed = (
 //
 // `revision` is the form's as the page showed it. `newRoute` is the route the
 // leader said yes to, when the answers pick another one: it clears the
-// calendar, and the project is no longer ready. Another defence date or number
-// of weeks makes a proposed calendar a draft again; an agreed one stays.
+// calendar and takes away the open phase, and the project is no longer ready.
+// Another defence date or number of weeks makes a proposed calendar a draft again; an agreed one stays.
 export async function changeForm({
   ctx,
   input: { projectId, revision, form, newRoute },
@@ -206,6 +207,11 @@ export async function changeForm({
     )
 
     if (changesRoute) {
+      await takeAwayPhases(
+        { transaction, actor, projectId },
+        "The route changed."
+      )
+
       for (const calendar of [calendars.open, calendars.agreed]) {
         if (calendar) {
           await changeCalendar(transaction, calendar, {

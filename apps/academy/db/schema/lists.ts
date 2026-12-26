@@ -58,6 +58,10 @@ export const notificationKinds = [
   "route_changed",
   "leader_changed",
   "project_closed",
+  // The engine's own, about a comment on a screen
+  // (packages/engine/src/notifications/raise.ts).
+  "commented",
+  "comment_replied",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

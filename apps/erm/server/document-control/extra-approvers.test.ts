@@ -9,7 +9,7 @@ import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { registerTestTools } from "@/server/tools/testing"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 
-import { getDocumentControl } from "./document-control"
+import { getDocumentControl } from "@imhogen/engine/document-control"
 
 const database = createTestDatabase()
 

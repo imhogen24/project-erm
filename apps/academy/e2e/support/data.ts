@@ -6,7 +6,7 @@ import { unreadCount } from "@imhogen/engine/notifications/notifications"
 import { systemActor } from "@imhogen/engine/system"
 import { createEmailVerificationToken } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 // The app definition, which the project functions read.
 import "@/lib/tools"
@@ -15,15 +15,19 @@ import { createDatabase, type Database } from "@/db"
 import type { PlanKey } from "@/db/plans"
 import {
   accounts,
+  files,
   notifications,
   people,
   personProfiles,
   personProjectRoles,
+  projectPhases,
   projects,
   serviceTracks,
   supervisorRequests,
+  toolRecords,
   workspaces,
 } from "@/db/schema"
+import type { PhaseState } from "@/db/project-lists"
 import { proposedDates } from "@/lib/project-calendar"
 import type { ProjectForm } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
@@ -35,7 +39,10 @@ import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { calendarsOf } from "@/server/projects/calendar-rows"
-import { proposeCalendar } from "@/server/projects/change-calendar"
+import {
+  agreeCalendar,
+  proposeCalendar,
+} from "@/server/projects/change-calendar"
 import { createProject } from "@/server/projects/create-project"
 import {
   inviteObserver,
@@ -501,5 +508,84 @@ export async function proposeFor(projectId: string, leader: Leader) {
         },
       },
     })
+  })
+}
+
+// A project whose first phase has just opened, with its leader, who is a
+// student, and its confirmed supervisor.
+export async function makeReadyProject() {
+  const [leader, supervisor, staff] = await Promise.all([
+    makePerson("Esi Mansah"),
+    makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
+    makePerson("Ama Owusu", { setUp: false }),
+  ])
+
+  await makeStaff(staff.email)
+
+  const project = await makeProject(leader)
+
+  await joinProject(project.id, leader, supervisor, "supervisor")
+  await confirmSupervisorOf(project.id, staff.id)
+  await proposeFor(project.id, leader)
+  await withDatabase(async (database) => {
+    const { open } = await calendarsOf(database, project.id)
+
+    await agreeCalendar({
+      ctx: asPerson(database, supervisor),
+      input: {
+        projectId: project.id,
+        seen: { calendarId: open!.id, revision: open!.revision },
+      },
+    })
+  })
+
+  return { project, leader, supervisor, staff }
+}
+
+// As submitting and approving the phase will.
+export async function putPhaseIn(projectId: string, state: PhaseState) {
+  await withDatabase((database) =>
+    database
+      .update(projectPhases)
+      .set({ state, approvedAt: state === "approved" ? new Date() : null })
+      .where(eq(projectPhases.projectId, projectId))
+  )
+}
+
+export async function recordOf(projectId: string, toolId: string) {
+  return withDatabase(async (database) => {
+    const [record] = await database
+      .select({ id: toolRecords.id, payload: toolRecords.payload })
+      .from(toolRecords)
+      .where(
+        and(
+          eq(toolRecords.projectId, projectId),
+          eq(toolRecords.toolId, toolId)
+        )
+      )
+
+    return record
+  })
+}
+
+// As the storage's callback saves one.
+export async function addUpload(
+  personId: string,
+  projectId: string,
+  file: { key: string; name: string; contentType: string }
+) {
+  return withDatabase(async (database) => {
+    const [added] = await database
+      .insert(files)
+      .values({
+        ...file,
+        storage: "uploadthing",
+        size: 2048,
+        uploadedBy: personId,
+        projectId,
+      })
+      .returning({ id: files.id, name: files.name })
+
+    return added!
   })
 }

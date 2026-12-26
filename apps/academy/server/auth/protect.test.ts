@@ -64,6 +64,12 @@ describe("what a signed-out person can open in Academy", () => {
     expect(await sentTo("/api/inngest/more")).toBe("/sign-in")
   })
 
+  it("is also the address UploadThing calls back, whose route checks its signature", async () => {
+    expect(await sentTo("/api/uploadthing")).toBeNull()
+    expect(await sentTo("/api/uploadthing/more")).toBe("/sign-in")
+    expect(await sentTo("/api/files/some-id")).toBe("/sign-in")
+  })
+
   it("is nothing else", async () => {
     for (const path of [
       "/",

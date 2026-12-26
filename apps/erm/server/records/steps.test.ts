@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import type { Role } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-import { getDocumentControl } from "@/server/document-control/document-control"
+import { getDocumentControl } from "@imhogen/engine/document-control"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { defineTool } from "@imhogen/engine/tools/define-tool"

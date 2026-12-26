@@ -253,6 +253,15 @@ test("the leader invites a student, who accepts and finds the project", async ({
   ).toBeVisible()
   await button(page, "Invite student").click()
 
+  // A screen reader hears what is required.
+  await expect(dialog(page).getByLabel("Student Name")).toHaveAttribute(
+    "aria-required",
+    "true"
+  )
+  await expect(
+    dialog(page).getByRole("group", { name: "Academy Role" })
+  ).toHaveAccessibleDescription("Required")
+
   const send = dialog(page).getByRole("button", { name: "Send invitation" })
 
   await send.click()

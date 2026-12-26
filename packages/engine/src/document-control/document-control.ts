@@ -1,28 +1,25 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm"
 
-import type { Database } from "@/db"
+import { getApp, isClientRole } from "../app/app-definition"
+import type { Database } from "../db"
 import {
   auditLog,
   people,
   personProjectRoles,
   projects,
-  roles,
   toolRecords,
-  type Role,
-} from "@/db/schema"
-import { writingRoles } from "@imhogen/engine/permissions"
-import { roleAllows } from "@imhogen/engine/permissions"
-import { getRecord } from "@imhogen/engine/records/get-record"
-import { systemActor } from "@imhogen/engine/system"
-
-import { departments } from "./departments"
+} from "../db/schema"
+import { roleAllows, writingRoles } from "../permissions/permissions"
+import { getRecord } from "../records/get-record"
+import type { AppRole } from "../register"
+import { systemActor } from "../system/system"
 
 // `role` and `department` are empty when the person no longer holds a fitting
 // role on the project.
 export type Signer = {
   personId: string
   name: string
-  role: Role | null
+  role: AppRole | null
   department: string | null
 }
 
@@ -44,14 +41,15 @@ export type DocumentControl = {
   iteration: number
 }
 
-type Assigned = { personId: string; name: string; role: Role }
+type Assigned = { personId: string; name: string; role: AppRole }
 
-function signer(personId: string, name: string, role: Role | null): Signer {
+function signer(personId: string, name: string, role: AppRole | null): Signer {
   return {
     personId,
     name,
     role,
-    department: role === null ? null : departments[role],
+    department:
+      role === null ? null : (getApp().departments?.get(role) ?? null),
   }
 }
 
@@ -60,8 +58,8 @@ function signer(personId: string, name: string, role: Role | null): Signer {
 function firstHeld(
   assigned: Assigned[],
   personId: string,
-  fitting: readonly Role[]
-): Role | undefined {
+  fitting: readonly AppRole[]
+): AppRole | undefined {
   const held = new Set(
     assigned.flatMap((entry) =>
       entry.personId === personId ? [entry.role] : []
@@ -73,7 +71,7 @@ function firstHeld(
 
 // The one person assigned to any of these roles, with the first of them they
 // hold, or undefined when there is nobody or more than one.
-function onlyHolder(assigned: Assigned[], fitting: readonly Role[]) {
+function onlyHolder(assigned: Assigned[], fitting: readonly AppRole[]) {
   const holders = assigned.filter((entry) => fitting.includes(entry.role))
   const ids = new Set(holders.map((entry) => entry.personId))
 
@@ -92,7 +90,7 @@ function actedBy(
   assigned: Assigned[],
   names: Map<string, string>,
   personId: string,
-  fitting: readonly Role[]
+  fitting: readonly AppRole[]
 ): Signer {
   return signer(
     personId,
@@ -103,9 +101,10 @@ function actedBy(
 
 // Who prepared and who checked, the request ID and the times. While a record
 // is a draft, the preparer is the one person assigned to the tool's writing
-// role, the Client aside; from submit on, the person who submitted. Until it
-// is approved, the checker is the project's PM; from approval on, the person
-// who approved. Reading it needs read access to the record.
+// role, the client aside; from submit on, the person who submitted. Until it
+// is approved, the checker is whoever holds the app's `checker` role, such as
+// the ERM's PM; from approval on, the person who approved. Reading it needs
+// read access to the record.
 export async function getDocumentControl(
   database: Database,
   actor: string,
@@ -147,6 +146,7 @@ export async function getDocumentControl(
         ).map((person) => [person.id, person.name])
   )
 
+  const { roles, checker } = getApp()
   const writers = writingRoles(record.toolId)
 
   // The same rule as the Approve button, so a role that only reads the tool
@@ -158,7 +158,7 @@ export async function getDocumentControl(
   let preparedBy: Signer | null = null
 
   // A tool only the client writes, such as D1.1, is prepared by the client.
-  const staffWriters = writers.filter((role) => role !== "Client")
+  const staffWriters = writers.filter((role) => !isClientRole(role))
 
   if (record.state !== "draft" && record.submittedBy) {
     preparedBy = actedBy(assigned, names, record.submittedBy, writers)
@@ -178,11 +178,14 @@ export async function getDocumentControl(
   } else if (approved && record.approvedBy) {
     checkedBy = actedBy(assigned, names, record.approvedBy, approvers)
   } else {
-    // Until then, the one who will check it: the PM where the PM approves,
-    // otherwise the approving role's holder, such as the LE on D7.1.
+    // Until then, the one who will check it: the app's checker where that role
+    // approves, such as the ERM's PM, otherwise the approving role's holder,
+    // such as the LE on D7.1.
     checkedBy =
-      onlyHolder(assigned, approvers.includes("PM") ? ["PM"] : approvers) ??
-      null
+      onlyHolder(
+        assigned,
+        checker && approvers.includes(checker) ? [checker] : approvers
+      ) ?? null
   }
 
   // Every state move of the record, oldest first. A review is a move out of

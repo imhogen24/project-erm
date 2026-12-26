@@ -16,5 +16,9 @@ export const teamPath = (projectId: string) => `${projectPath(projectId)}/team`
 export const calendarPath = (projectId: string) =>
   `${projectPath(projectId)}/calendar`
 
+// A screen of one of its phases.
+export const toolPath = (projectId: string, toolId: string) =>
+  `${projectPath(projectId)}/tools/${toolId}`
+
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

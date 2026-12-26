@@ -32,7 +32,9 @@ import {
 } from "@/components/client-request-tables"
 import { RetryEmail } from "@/components/retry-email"
 import { ToolNoAccess } from "@/components/tool-no-access"
-import { ToolSheet } from "@/components/tool-sheet"
+import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
+import { controlFacts } from "@imhogen/ui/lib/control-facts"
+import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { TriageScreen } from "@/components/triage-screen"
 import { clientFilesPayload } from "@/lib/client-files"
 import { renamedTool } from "@/lib/renamed-tools"
@@ -73,7 +75,6 @@ import {
 } from "@/server/meetings/meeting-proposal"
 import { getRequestDetails } from "@/server/intake/request-details"
 import { MEETING_NOTES, lockedCalendar } from "@/server/meetings/meeting-notes"
-import type { DocumentControl } from "@/server/document-control/document-control"
 import {
   PermissionDeniedError,
   can,
@@ -276,7 +277,7 @@ import { RELEASE_CERTIFICATE } from "@/lib/release-certificate"
 import { releasePreviewSources } from "@/server/quality/release"
 import { DELIVERY_AUTHORIZATION } from "@/lib/delivery-authorization"
 import { deliveryStart } from "@/server/quality/delivery"
-import { getRecordScreen } from "@/server/records/screen"
+import { getRecordScreen } from "@imhogen/engine/records/screen"
 import {
   conceptGridOptionsOf,
   firstFree,
@@ -348,7 +349,7 @@ import {
 } from "@/server/records/client-email"
 import { inheritedValues } from "@imhogen/engine/records/inherited"
 import { systemValuesOf } from "@/server/records/system-values"
-import { listComments, type Comment } from "@imhogen/engine/comments/comments"
+import { listComments } from "@imhogen/engine/comments/comments"
 import { UnknownToolError } from "@imhogen/engine/records/validate"
 
 import {
@@ -387,50 +388,10 @@ import { requestChangeAction } from "../../actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
 import { projectNav } from "../../sidebar"
 
-const when = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "UTC",
-})
-
-// Short, so the document control fits one row. Every time is UTC, which is
-// also Ghana's local time, the zone the people using the ERM work in.
-function time(value: Date | null) {
-  return value ? when.format(value) : "-"
-}
-
-function duration(seconds: number | null) {
-  if (seconds === null) {
-    return ""
-  }
-
-  const minutes = Math.round(seconds / 60)
-
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-
-  if (hours === 0) {
-    return ` (${minutes} min)`
-  }
-
-  return rest === 0 ? ` (${hours} h)` : ` (${hours} h ${rest} min)`
-}
-
 // A sheet's section title without its number, such as "3.0 Signature status
 // tracker" read as "Signature status tracker".
 function unnumbered(title: string) {
   return title.replace(/^\d+(\.\d+)*\s+/, "")
-}
-
-// A person in the document control: the name, with the role as a badge.
-function person(who: DocumentControl["preparedBy"]) {
-  if (!who) {
-    return { value: "Not assigned" }
-  }
-
-  return { value: who.name, badge: who.role ?? undefined }
 }
 
 // A record's state as stored. The screen's "notStarted" has no record.
@@ -981,17 +942,6 @@ async function startOf(
       // SAFETY: the start is built for this tool's own fields.
       return start as FormValues
     }
-  }
-}
-
-// A comment as the screen shows it, with its time as text.
-function shownComment(comment: Comment) {
-  return {
-    id: comment.id,
-    authorName: comment.authorName,
-    authorRole: comment.authorRole,
-    body: comment.body,
-    createdAt: comment.createdAt.toISOString(),
   }
 }
 
@@ -2344,47 +2294,7 @@ export default async function Page({
                 view.control?.requestId ??
                 clientRequest?.requestId ??
                 undefined,
-              control: clientEmail
-                ? []
-                : view.control
-                  ? [
-                      {
-                        label: "Prepared by",
-                        ...person(view.control.preparedBy),
-                      },
-                      {
-                        label: "Checked by",
-                        ...person(view.control.checkedBy),
-                      },
-                      {
-                        label: "Date checked",
-                        value: time(view.control.checkedAt),
-                      },
-                      {
-                        label: "Date approved",
-                        value: time(view.control.approvedAt),
-                      },
-                      {
-                        label: "Started",
-                        value: time(view.control.startedAt),
-                      },
-                      {
-                        label: "Completed",
-                        value: time(view.control.completedAt),
-                        badge:
-                          duration(view.control.durationSeconds)
-                            .trim()
-                            .slice(1, -1) || undefined,
-                      },
-                    ]
-                  : [
-                      "Prepared by",
-                      "Checked by",
-                      "Date checked",
-                      "Date approved",
-                      "Started",
-                      "Completed",
-                    ].map((label) => ({ label, value: "-" })),
+              control: clientEmail ? [] : controlFacts(view.control),
             }}
           >
             {many && (
@@ -2423,12 +2333,7 @@ export default async function Page({
             {view.record && comments && (
               <RecordComments
                 recordId={view.record.id}
-                threads={comments.map((thread) => ({
-                  ...shownComment(thread),
-                  replies: thread.replies.map(shownComment),
-                  resolved: thread.resolvedAt !== null,
-                  resolvedByName: thread.resolvedByName,
-                }))}
+                threads={shownThreads(comments)}
                 add={addCommentAction}
                 resolve={resolveCommentAction}
                 roleTitles={Object.fromEntries(getApp().roleTitles)}

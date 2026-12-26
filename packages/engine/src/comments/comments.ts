@@ -2,7 +2,7 @@ import type { ActionContext } from "../context"
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
 import type { Database } from "../db"
-import { isClientRole } from "../app/app-definition"
+import { getApp, isClientRole } from "../app/app-definition"
 import { people, recordComments, toolRecords } from "../db/schema"
 import { writeAudit } from "../audit/audit"
 import { notifyCommented, notifyReplied } from "../notifications/raise"
@@ -45,8 +45,8 @@ function commentingRoles(held: readonly AppRole[], toolId: string): AppRole[] {
   )
 }
 
-// Whether someone holding these roles may read and write the team's comments
-// on a tool.
+// Whether someone holding these roles may read the team's comments on a tool,
+// and write them unless the app refuses it (`commentRefusal`).
 export function mayComment(held: readonly AppRole[], toolId: string): boolean {
   return commentingRoles(held, toolId).length > 0
 }
@@ -82,8 +82,18 @@ async function targetOf(database: Reader, recordId: string): Promise<Target> {
   return record
 }
 
+// Why a person who reads the comments on a tool may not write or resolve one,
+// in the app's own words. Undefined when they may.
+export async function whyNoComment(
+  database: Reader,
+  actor: string,
+  record: { projectId: string; toolId: string }
+): Promise<string | undefined> {
+  return getApp().commentRefusal?.(database, actor, record)
+}
+
 // The person's roles that may comment on the record, refused if there are
-// none.
+// none, or if the app gives a reason.
 async function assertMayComment(
   database: Reader,
   actor: string,
@@ -95,6 +105,12 @@ async function assertMayComment(
     throw new PermissionDeniedError(
       `This person may not comment on ${record.toolId}`
     )
+  }
+
+  const refused = await whyNoComment(database, actor, record)
+
+  if (refused !== undefined) {
+    throw new PermissionDeniedError(refused)
   }
 
   return held

@@ -55,7 +55,7 @@ const seeded = async () => ({
   accessLog: await rowsOf("SELECT * FROM access_log ORDER BY id"),
   projects: await rowsOf("SELECT * FROM projects ORDER BY id"),
   teams: await rowsOf(
-    "SELECT * FROM person_project_roles ORDER BY project_id, person_id"
+    "SELECT * FROM person_project_roles ORDER BY project_id, person_id, role"
   ),
   groups: await rowsOf("SELECT * FROM supervisor_groups ORDER BY id"),
   contacts: await rowsOf("SELECT * FROM supervisor_contacts ORDER BY id"),
@@ -70,6 +70,9 @@ const seeded = async () => ({
   ),
   invitations: await rowsOf("SELECT * FROM project_invitations ORDER BY id"),
   counters: await rowsOf("SELECT * FROM counters"),
+  phases: await rowsOf("SELECT * FROM project_phases"),
+  records: await rowsOf("SELECT * FROM tool_records ORDER BY id"),
+  comments: await rowsOf("SELECT * FROM record_comments ORDER BY id"),
   audit: await rowsOf("SELECT * FROM audit_log ORDER BY id"),
 })
 
@@ -152,6 +155,12 @@ describe("seed", () => {
         plan: "academy_free",
       },
       {
+        person: "Abena Darkoa",
+        role: "member",
+        name: "Cassava Processing Group 2026",
+        plan: "capstone_pro",
+      },
+      {
         person: "Dr. K. Mensah-Bonsu",
         role: "owner",
         name: "Mensah-Bonsu Capstone Teams 2026",
@@ -209,7 +218,7 @@ describe("seed", () => {
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the five requests as the issue lists them", async () => {
+  it("leaves Ama IMHOGEN staff, and the six requests as the issues list them", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -282,6 +291,15 @@ describe("seed", () => {
         reason: "no_answer",
         waited: 6,
       },
+      {
+        project: "IGA-2026-006",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 0,
+      },
     ])
   })
 
@@ -350,6 +368,17 @@ describe("seed", () => {
           "2027-03-26",
           12,
           "existing_process",
+          false,
+          "university_course",
+        ],
+        [
+          "006",
+          "AC-PD",
+          "Cassava Processing Group 2026",
+          "final_year_capstone",
+          "2027-04-26",
+          16,
+          "machine",
           false,
           "university_course",
         ],
@@ -430,7 +459,8 @@ describe("seed", () => {
       await rowsOf(
         `SELECT c.status, c.start_date::text, array_agg(d.target_date::text ORDER BY d.phase) AS dates
          FROM project_calendars c JOIN project_calendar_dates d ON d.calendar_id = c.id
-         GROUP BY c.id`
+         JOIN projects p ON p.id = c.project_id
+         GROUP BY c.id, p.request_id ORDER BY p.request_id`
       )
     ).toEqual([
       {
@@ -446,9 +476,22 @@ describe("seed", () => {
           "2027-04-15",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-18",
+          "2027-02-01",
+          "2027-02-15",
+          "2027-03-01",
+          "2027-03-15",
+          "2027-04-05",
+          "2027-04-26",
+        ],
+      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 5 },
+      { name: "project", period: "26", value: 6 },
     ])
   })
 
@@ -464,16 +507,16 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
 
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      5
+      6
     )
-    expect(await rowsOf("SELECT status FROM project_calendars")).toEqual([
-      { status: "proposed" },
-    ])
+    expect(
+      await rowsOf("SELECT status FROM project_calendars ORDER BY status")
+    ).toEqual([{ status: "proposed" }, { status: "agreed" }])
     expect(
       await rowsOf(
         "SELECT role FROM person_project_roles WHERE role IN ('SUP', 'CA') ORDER BY role"
       )
-    ).toEqual([{ role: "CA" }, { role: "SUP" }])
+    ).toEqual([{ role: "CA" }, { role: "SUP" }, { role: "SUP" }])
     expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 9 }])
   })
 
@@ -493,7 +536,7 @@ describe("seed", () => {
     }
   })
 
-  it("leaves these unread: the workspaces joined, the requests, the invitations and the proposed calendar", async () => {
+  it("leaves these unread: the workspaces joined, the requests, the invitations, the calendars and the comments", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -503,11 +546,12 @@ describe("seed", () => {
          ORDER BY person.name, n.title`
       )
     ).toEqual([
-      {
-        name: "Abena Darkoa",
-        title: "You were added to KNUST MechEng Capstone 2026",
-        read_at: null,
-      },
+      ...[
+        "Cassava Peeler for Small Processors is ready to start",
+        "New comment on S2",
+        "You were added to Cassava Processing Group 2026",
+        "You were added to KNUST MechEng Capstone 2026",
+      ].map((title) => ({ name: "Abena Darkoa", title, read_at: null })),
       ...[
         "Bench-Top Meat Slicer",
         "Solar-Biomass Flash Dryer",
@@ -517,17 +561,16 @@ describe("seed", () => {
         title: `Confirm a supervisor for ${project}`,
         read_at: null,
       })),
-      {
-        name: "Dr. K. Mensah-Bonsu",
-        title:
-          "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
-        read_at: null,
-      },
-      {
-        name: "Esi Mansah",
-        title: "You were added to KNUST MechEng Capstone 2026",
-        read_at: null,
-      },
+      ...[
+        "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
+        "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
+        "New reply on S2",
+      ].map((title) => ({ name: "Dr. K. Mensah-Bonsu", title, read_at: null })),
+      ...[
+        "Cassava Peeler for Small Processors is ready to start",
+        "New comment on S2",
+        "You were added to KNUST MechEng Capstone 2026",
+      ].map((title) => ({ name: "Esi Mansah", title, read_at: null })),
       ...["Cassava Flour Line, 1,000 kg/hr", "Workshop Layout Improvement"].map(
         (project) => ({
           name: "Prof. Akua Sarpong",
@@ -546,6 +589,59 @@ describe("seed", () => {
           "Kwaku Boateng invites you to Automated Cassava Peeler & Grater Prototype",
         read_at: null,
       },
+    ])
+  })
+
+  it("opens the first phase of IGA-2026-006, with two screens filled in and a comment", async () => {
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT p.request_id, f.workbook, f.state FROM project_phases f JOIN projects p ON p.id = f.project_id`
+      )
+    ).toEqual([{ request_id: "IGA-2026-006", workbook: "02A", state: "open" }])
+    expect(
+      await rowsOf(
+        `SELECT person.name, array_agg(r.role::text ORDER BY r.role) AS roles
+         FROM person_project_roles r
+         JOIN people person ON person.id = r.person_id
+         JOIN projects p ON p.id = r.project_id
+         WHERE p.request_id = 'IGA-2026-006'
+         GROUP BY person.name ORDER BY person.name`
+      )
+    ).toEqual([
+      { name: "Abena Darkoa", roles: ["AN"] },
+      { name: "Dr. K. Mensah-Bonsu", roles: ["SUP"] },
+      { name: "Esi Mansah", roles: ["PL", "DE"] },
+    ])
+
+    // The sheet's own totals: 18 parts, 24 pieces, 57.6 kg and GHS 4,125.
+    expect(
+      await rowsOf(
+        `SELECT r.state, count(*)::int AS parts,
+           sum((part->>'quantity')::numeric)::float AS pieces,
+           sum((part->>'quantity')::numeric * (part->>'unitMass')::numeric)::float AS mass,
+           sum((part->>'quantity')::numeric * (part->>'unitCost')::numeric)::float AS cost
+         FROM tool_records r, jsonb_array_elements(r.payload->'parts') part
+         WHERE r.tool_id = 'S2' GROUP BY r.state`
+      )
+    ).toEqual([
+      { state: "draft", parts: 18, pieces: 24, mass: 57.6, cost: 4125 },
+    ])
+    expect(
+      await rowsOf(
+        "SELECT state, payload->>'verificationStatus' AS status FROM tool_records WHERE tool_id = 'S1'"
+      )
+    ).toEqual([{ state: "draft", status: "Verified" }])
+    expect(
+      await rowsOf(
+        `SELECT person.name, c.parent_id IS NULL AS starts
+         FROM record_comments c JOIN people person ON person.id = c.author_id
+         ORDER BY c.created_at`
+      )
+    ).toEqual([
+      { name: "Dr. K. Mensah-Bonsu", starts: true },
+      { name: "Abena Darkoa", starts: false },
     ])
   })
 

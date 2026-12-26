@@ -13,7 +13,7 @@ import { unsafeTransitionRecord } from "@imhogen/engine/records/transition-recor
 import { registerTestTools } from "@/server/tools/testing"
 import { loadUnorderedWorkflow } from "@/server/workflow/testing"
 
-import { getDocumentControl } from "./document-control"
+import { getDocumentControl } from "@imhogen/engine/document-control"
 
 const database = createTestDatabase()
 

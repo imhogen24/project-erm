@@ -13,7 +13,11 @@ import {
 } from "@/db/schema"
 import { proposedDates } from "@/lib/project-calendar"
 import { routes } from "@/lib/project-routes"
-import { proposeCalendar } from "@/server/projects/change-calendar"
+import { calendarsOf } from "@/server/projects/calendar-rows"
+import {
+  agreeCalendar,
+  proposeCalendar,
+} from "@/server/projects/change-calendar"
 import { inviteObserver, inviteStudent } from "@/server/projects/invite"
 import { supervisorOn } from "@/server/projects/project-people"
 
@@ -255,6 +259,38 @@ async function raiseCounter(database: Database) {
     })
 }
 
+// The supervisor agrees the calendar that waits for them, which makes the project
+// ready and opens its first phase.
+async function agreeFirstCalendar(
+  database: Database,
+  projectId: string,
+  { isAgreed, supervisorAccepted }: Seeded,
+  { idOf }: Ids
+) {
+  const { open, agreed } = await calendarsOf(database, projectId)
+
+  if (
+    !isAgreed ||
+    !supervisorAccepted ||
+    agreed ||
+    open?.status !== "proposed"
+  ) {
+    return
+  }
+
+  await agreeCalendar({
+    ctx: {
+      database,
+      actor: await idOf(supervisorAccepted.email),
+      transport: createFakeTransport(),
+    },
+    input: {
+      projectId,
+      seen: { calendarId: open.id, revision: open.revision },
+    },
+  })
+}
+
 // Each sample project's form, workspace, team, invitations and calendar. Runs
 // after seedSupervisors, which makes the projects and asks for the supervisors.
 // What is there already is left alone.
@@ -273,5 +309,6 @@ export async function seedProjects(
     await addDetails(database, found!.id, project, ids)
     await addPending(database, found!.id, project, ids)
     await addCalendar(database, found!.id, project, ids)
+    await agreeFirstCalendar(database, found!.id, project, ids)
   }
 }

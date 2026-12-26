@@ -10,8 +10,7 @@ import {
   roles,
 } from "@/db/schema"
 import { createTestDatabase, resetTestData } from "@/db/testing"
-
-import { workbooks } from "./app-definition"
+import { workbooks } from "@/db/workbook-list"
 
 const database = createTestDatabase()
 
@@ -67,6 +66,8 @@ describe("Academy's lists", () => {
       "route_changed",
       "leader_changed",
       "project_closed",
+      "commented",
+      "comment_replied",
     ])
   })
 

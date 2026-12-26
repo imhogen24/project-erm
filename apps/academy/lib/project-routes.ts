@@ -1,6 +1,6 @@
 import type { ProjectOutput } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
-import type { Workbook } from "@/server/app-definition"
+import type { Workbook } from "@/db/workbook-list"
 
 export type { ProjectOutput, ServiceTrack }
 
@@ -146,3 +146,8 @@ export function routeName({ output, researchFirst }: RouteAnswers): string {
 
 // "P1 Brief and specifications".
 export const phaseTitle = ({ number, name }: Phase) => `P${number} ${name}`
+
+// The workbook of the phase a project on this route starts with, such as 03C,
+// whose phase is P3, on a new process line.
+export const firstWorkbook = (track: ServiceTrack): Workbook =>
+  routes[track].phases[0]!.workbook

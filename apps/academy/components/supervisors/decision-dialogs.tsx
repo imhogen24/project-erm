@@ -67,7 +67,7 @@ function ConfirmForm({
           name="title"
           control={control}
           render={({ field, fieldState }) => (
-            <DialogField label={titleLabel} error={fieldState.error}>
+            <DialogField required label={titleLabel} error={fieldState.error}>
               {(props) => (
                 <Input
                   {...field}
@@ -143,6 +143,7 @@ function RefuseForm({ requestId, save }: FormProps) {
         control={control}
         render={({ field, fieldState }) => (
           <DialogField
+            required
             label="Reason, sent to the team"
             error={fieldState.error}
           >

@@ -30,7 +30,8 @@
     "./notifications/*": "./src/notifications/*.ts",
     "./projects/*": "./src/projects/*.ts",
     "./comments/*": "./src/comments/*.ts",
-    "./change-requests/*": "./src/change-requests/*.ts"
+    "./change-requests/*": "./src/change-requests/*.ts",
+    "./document-control": "./src/document-control/document-control.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

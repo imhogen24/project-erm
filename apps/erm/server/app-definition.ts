@@ -4,6 +4,7 @@ import { roles, serviceTracks, type ServiceTrack } from "@/db/schema"
 import { requestLayouts, submissionFields } from "@/lib/request-sheet"
 import { roleInfo } from "@/lib/role-titles"
 import { sequences } from "@/lib/sequences"
+import { departments } from "@/server/document-control/departments"
 import {
   extraApprovers,
   extraChangeRequesters,
@@ -71,6 +72,8 @@ export const ermApp = {
     roles.map((role) => [role, roleInfo.get(role)?.title ?? role])
   ),
   clientRole: "Client",
+  departments: new Map(roles.map((role) => [role, departments[role]])),
+  checker: "PM",
   tracks: serviceTracks,
   tierOf,
   workbooks,

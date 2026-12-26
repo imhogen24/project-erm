@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { stateLabel } from "@imhogen/ui/components/state-badge"
-import { ToolLock, ToolMark } from "@/components/tool-mark"
+import { ToolLock, ToolMark } from "@imhogen/ui/components/tool-mark"
 import { Folder, Tree } from "@imhogen/ui/components/ui/file-tree"
-import type { ProjectNav } from "@/lib/project-nav"
+import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 
 // A folder inside a workbook, such as "wb05/P3a", told apart from the
 // workbooks' own folders.
@@ -16,16 +16,38 @@ function folderValue(workbook: string, folder: string) {
   return `${workbook}/${folder}`
 }
 
+// The words the app uses in the tree.
+export type TreeWords = {
+  // What the tree is called to a screen reader, such as "Project tools".
+  tree: string
+  // A folder with nothing built yet, such as "No tools yet".
+  empty: string
+  // Said to a screen reader before a tool that cannot open yet, such as "Not
+  // open yet".
+  shut: string
+}
+
 // The project's workbooks as folders and their tools as links, so a tool opens
-// from anywhere in the project. The workbook of the open tool starts open.
-export function ProjectTree({ project }: { project: ProjectNav }) {
+// from anywhere in the project. The workbook of the open tool starts open, and
+// otherwise the one the app names (`startsOpen`), or the first.
+export function ProjectTree({
+  project,
+  words,
+  startsOpen,
+}: {
+  project: Pick<ProjectNav, "id" | "workbooks">
+  words: TreeWords
+  startsOpen?: string
+}) {
   const pathname = usePathname()
   const current = pathname.split("/tools/")[1]
 
   const open =
     project.workbooks.find((workbook) =>
       workbook.tools.some((tool) => tool.toolId === current)
-    ) ?? project.workbooks[0]
+    ) ??
+    project.workbooks.find((workbook) => workbook.id === startsOpen) ??
+    project.workbooks[0]
 
   // The folder holding the open tool starts open too.
   const openFolder = open?.tools.find((tool) => tool.toolId === current)?.folder
@@ -39,7 +61,7 @@ export function ProjectTree({ project }: { project: ProjectNav }) {
           ? [open.id, ...(openFolder ? [folderValue(open.id, openFolder)] : [])]
           : []
       }
-      aria-label="Project tools"
+      aria-label={words.tree}
       className="min-h-0 flex-1 pb-2"
     >
       {project.workbooks.map((workbook) => (
@@ -53,7 +75,7 @@ export function ProjectTree({ project }: { project: ProjectNav }) {
             <EmptyState
               size="inline"
               className="px-2 py-1.5"
-              title="No tools yet"
+              title={words.empty}
             />
           )}
           {workbook.tools.map((tool) => {
@@ -63,6 +85,7 @@ export function ProjectTree({ project }: { project: ProjectNav }) {
                   key={tool.toolId}
                   projectId={project.id}
                   tool={tool}
+                  shut={words.shut}
                   current={current}
                 />
               )
@@ -96,6 +119,7 @@ export function ProjectTree({ project }: { project: ProjectNav }) {
                       key={each.toolId}
                       projectId={project.id}
                       tool={each}
+                      shut={words.shut}
                       current={current}
                     />
                   ))}
@@ -114,10 +138,12 @@ type NavTool = ProjectNav["workbooks"][number]["tools"][number]
 function ToolRow({
   projectId,
   tool,
+  shut,
   current,
 }: {
   projectId: string
   tool: NavTool
+  shut: string
   current: string | undefined
 }) {
   if (!tool.access) {
@@ -175,7 +201,7 @@ function ToolRow({
     // Not open until the tool before it is locked, so not a link.
     <span aria-disabled="true" data-shut="true" className="nav-tool">
       <ToolMark state={tool.state} />
-      <span className="sr-only">Not open yet: </span>
+      <span className="sr-only">{shut}: </span>
       <span className="min-w-0 flex-1 truncate" title={tool.name}>
         {tool.name}
       </span>

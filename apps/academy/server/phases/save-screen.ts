@@ -1,0 +1,35 @@
+import type { ActionContext } from "@imhogen/engine/context"
+import type { ToolRecord } from "@imhogen/engine/records/record"
+import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
+import { saveDraft } from "@imhogen/engine/records/save-draft"
+
+import { writeRefusal } from "./write-refusal"
+
+type Input = Omit<Parameters<typeof saveDraft>[0]["input"], "cycle">
+
+// Saves what a student typed on a screen, and starts its record the first time.
+// The phase is held until the record is saved, so nothing is saved in a phase
+// that is being submitted, or taken away, at that moment. A screen has one
+// record, so it is always the first cycle's.
+export async function saveScreen({
+  ctx: { database, actor },
+  input,
+}: {
+  ctx: ActionContext
+  input: Input
+}): Promise<ToolRecord> {
+  return database.transaction(async (transaction) => {
+    const refused = await writeRefusal(transaction, actor, input, {
+      hold: true,
+    })
+
+    if (refused !== undefined) {
+      throw new RecordNotEditableError(refused)
+    }
+
+    return saveDraft({
+      ctx: { database: transaction, actor },
+      input: { ...input, cycle: 1 },
+    })
+  })
+}

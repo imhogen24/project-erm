@@ -79,8 +79,12 @@ type Props = {
   ) => Promise<Result>
   submittedAt?: string | null
   save: (values: Save) => Promise<Result>
-  submit: (values: Save) => Promise<Result>
-  sign: (values: {
+  // Left out for a screen that is submitted with others, such as Academy's,
+  // submitted with its whole phase: there is no Submit then.
+  submit?: (values: Save) => Promise<Result>
+  // Needed only for a tool with signatures, and `approve` only for whoever may
+  // approve.
+  sign?: (values: {
     recordId: string
     fieldKey: string
     onSite?: OnSiteInput & { updatedAt: string }
@@ -91,7 +95,7 @@ type Props = {
     recordId: string
     fieldKey: string
   }) => Promise<Result>
-  approve: (values: { recordId: string }) => Promise<Result>
+  approve?: (values: { recordId: string }) => Promise<Result>
   // A tool whose approval is sending something, such as D1.4: the button, and
   // what still stops it, said in words. Only given to whoever may send.
   send?: {
@@ -403,7 +407,7 @@ export function RecordForm({
             )
           }}
           message={sheet.footLine}
-          submits={!tool.withoutSubmit && !reviewing}
+          submits={submit !== undefined && !tool.withoutSubmit && !reviewing}
           heldBack={heldBack}
           conceptOptions={conceptOptions}
           extraActions={
@@ -465,7 +469,8 @@ export function RecordForm({
                 {/* A tool signed in turn is approved by a signature, and
                     a review answered so that it sends the work back, such
                     as D3.8 with the funds short, is only sent back. */}
-                {!tool.signInTurn &&
+                {approve &&
+                  !tool.signInTurn &&
                   !answersSendBack(tool, values) &&
                   (!decides || decision === decides.approve) && (
                     <ActionButton
@@ -491,6 +496,12 @@ export function RecordForm({
             sheet.changed(typed.current)
           }}
           onSubmit={(held) => {
+            // Enter in a field sends the form too. With no Submit there is
+            // nothing to send: what is typed saves by itself.
+            if (!submit) {
+              return
+            }
+
             typed.current = sendable(tool, held)
             run(
               (record) =>
@@ -548,7 +559,7 @@ export function RecordForm({
 
             run(
               async (record) =>
-                record.recordId
+                record.recordId && sign
                   ? sign({ recordId: record.recordId, fieldKey })
                   : { status: "error", message: "Reload and try again." },
               "Signed."
@@ -573,7 +584,7 @@ export function RecordForm({
             // is in; what stops it then shows on the form.
             run(
               async (record) => {
-                if (!record.recordId) {
+                if (!record.recordId || !sign) {
                   return { status: "error", message: "Reload and try again." }
                 }
 

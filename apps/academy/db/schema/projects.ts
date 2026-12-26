@@ -76,7 +76,7 @@ export const projectDetails = pgTable(
     revision: integer().notNull().default(1),
     // When all four parts were ready. A change of route empties it.
     readyAt: timeColumn("ready_at"),
-    // The first time ever. Never emptied: from then on the first phase is open.
+    // The first time ever. Never emptied: from then on the supervisor is fixed.
     firstReadyAt: timeColumn("first_ready_at"),
     // Nothing sets it yet: the stage that builds the phases will. From then on
     // the form and the route cannot change.

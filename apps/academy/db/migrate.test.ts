@@ -1,11 +1,21 @@
-import { readFileSync } from "node:fs"
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
+import { tmpdir } from "node:os"
+import path from "node:path"
 
+import { migrate } from "drizzle-orm/node-postgres/migrator"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import { createDatabaseIfMissing } from "./create-database"
 import { createDatabase, type Database } from "./index"
 import { applyMigrations } from "./migrate"
+import { migrationsSchema, migrationsTable } from "./migration-history"
 import { databaseNameOf, maintenanceUrl } from "./test-workers"
 import { testDatabaseUrl } from "./testing"
 
@@ -84,5 +94,106 @@ describe("Academy's migrations on an empty database", () => {
     const { rows } = await database.pool.query("SELECT 1 FROM people")
 
     expect(rows).toHaveLength(1)
+  })
+})
+
+// The migrations as they were before one of them, in a folder of their own.
+function migrationsBefore(tag: string) {
+  const folder = mkdtempSync(path.join(tmpdir(), "academy-migrations-"))
+
+  cpSync("./db/migrations", folder, { recursive: true })
+
+  const journalFile = path.join(folder, "meta/_journal.json")
+
+  const journal = z
+    .looseObject({ entries: z.array(z.looseObject({ tag: z.string() })) })
+    .parse(JSON.parse(readFileSync(journalFile, "utf8")))
+
+  const at = journal.entries.findIndex((entry) => entry.tag === tag)
+
+  writeFileSync(
+    journalFile,
+    JSON.stringify({ ...journal, entries: journal.entries.slice(0, at) })
+  )
+
+  return folder
+}
+
+describe("the migration that stores phases", () => {
+  const older = new URL(testDatabaseUrl())
+
+  older.pathname = `${older.pathname}_before_phases`
+
+  const olderUrl = older.toString()
+
+  const dropOlder = () =>
+    server.pool.query(`DROP DATABASE IF EXISTS "${databaseNameOf(olderUrl)}"`)
+
+  it("opens the first phase of each project that was ready, on any route, and of no other", async () => {
+    await dropOlder()
+    await createDatabaseIfMissing(olderUrl)
+
+    const before = createDatabase(olderUrl)
+    const folder = migrationsBefore("0005_phases")
+
+    try {
+      await migrate(before, {
+        migrationsFolder: folder,
+        migrationsSchema,
+        migrationsTable,
+      })
+      await before.pool.query(`
+        WITH person AS (
+          INSERT INTO people (name, email) VALUES ('Kwaku', 'kwaku@example.com') RETURNING id
+        ), workspace AS (
+          INSERT INTO workspaces (name, created_by) SELECT 'Capstone', id FROM person RETURNING id
+        ), project AS (
+          INSERT INTO projects (name, request_id, service_track) VALUES
+            ('Machine', 'product', 'AC-PD'), ('Layout', 'process', 'AC-PR-A'),
+            ('Flour line', 'line', 'AC-PR-B'), ('Dryer', 'research', 'AC-RD'),
+            ('Not ready', 'waiting', 'AC-PD'), ('Changed route', 'moved', 'AC-PD')
+          RETURNING id, request_id
+        )
+        INSERT INTO project_details (project_id, workspace_id, problem_statement, academic_level, defence_date, duration_weeks, output, research_first, team_kind, ready_at, first_ready_at)
+        SELECT project.id, workspace.id, repeat('A problem to solve. ', 3), 'final_year_capstone', '2027-04-15', 16, 'machine', false, 'independent',
+          CASE WHEN request_id IN ('waiting', 'moved') THEN NULL ELSE '2026-12-10T09:00:00Z'::timestamptz END,
+          CASE WHEN request_id = 'waiting' THEN NULL ELSE '2026-12-10T09:00:00Z'::timestamptz END
+        FROM project, workspace`)
+      await applyMigrations(olderUrl)
+
+      const { rows: phases } = await before.pool.query(
+        `SELECT p.request_id, f.workbook, f.state, f.opened_at, f.approved_at
+         FROM project_phases f JOIN projects p ON p.id = f.project_id
+         ORDER BY f.workbook`
+      )
+
+      const opened = {
+        state: "open",
+        opened_at: new Date("2026-12-10T09:00:00Z"),
+        approved_at: null,
+      }
+
+      expect(phases).toEqual([
+        { request_id: "product", workbook: "02A", ...opened },
+        { request_id: "process", workbook: "03A", ...opened },
+        { request_id: "line", workbook: "03C", ...opened },
+        { request_id: "research", workbook: "04A", ...opened },
+      ])
+
+      const { rows: lines } = await before.pool.query(
+        "SELECT field, new_value FROM audit_log ORDER BY field"
+      )
+
+      expect(lines).toEqual(
+        ["02A", "03A", "03C", "04A"].map((workbook) => ({
+          field: `phase.${workbook}`,
+          new_value: "open",
+        }))
+      )
+    } finally {
+      await before.pool.end()
+      rmSync(folder, { recursive: true })
+      await dropOlder()
+    }
   })
 })

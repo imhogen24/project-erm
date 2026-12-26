@@ -19,6 +19,10 @@ export type UploadKind = "file" | "large" | "drawing"
 // The record a screen uploads onto.
 export type UploadTarget = { projectId: string; toolId: string }
 
+// Why the app refused an upload, in words for the person, such as "This phase is
+// not open."
+export class UploadRefusedError extends Error {}
+
 export type RecordApp = {
   // Whether the tool's system cells follow what is typed, such as D1.14's
   // totals.
@@ -28,7 +32,8 @@ export type RecordApp = {
   // a tool with no such sums.
   liveValues: (toolId: string, values: JsonObject) => JsonObject | undefined
   // Uploads the files onto the record, telling the percent sent as it goes.
-  // It throws when the upload fails.
+  // It throws when the upload fails: an UploadRefusedError when the app has its
+  // own words for why, which the screen then shows.
   upload: (
     kind: UploadKind,
     files: File[],

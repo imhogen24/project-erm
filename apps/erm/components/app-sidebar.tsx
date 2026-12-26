@@ -14,11 +14,11 @@ import type { ReactNode } from "react"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NotificationBell } from "@/components/notifications/notification-bell"
-import { ProjectTree } from "@/components/project-tree"
+import { ProjectTree } from "@imhogen/ui/components/project-tree"
 import { SidebarProjects } from "@/components/sidebar-projects"
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
-import type { ProjectNav } from "@/lib/project-nav"
+import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 import {
   isItAdmin,
   seesArchive,
@@ -107,7 +107,14 @@ export async function AppSidebar({
           <div className="nav-section pb-0">
             <p className="nav-group-title">Workbooks</p>
           </div>
-          <ProjectTree project={project} />
+          <ProjectTree
+            project={project}
+            words={{
+              tree: "Project tools",
+              empty: "No tools yet",
+              shut: "Not open yet",
+            }}
+          />
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">

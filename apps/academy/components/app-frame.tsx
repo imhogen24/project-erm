@@ -15,6 +15,7 @@ import {
   type EnteredProject,
 } from "@/lib/projects"
 import { requireSession } from "@/lib/session"
+import { loadPhaseTree } from "@/lib/phase-tree"
 import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
@@ -33,33 +34,36 @@ export async function AppFrame({
   current?: string
   children: ReactNode
 }) {
-  const [session, workspaces, supervisorLinks, projects, invitations] =
+  const [session, workspaces, supervisorLinks, projects, invitations, phases] =
     await Promise.all([
       requireSession(),
       listMyWorkspaces(),
       listSupervisorLinks(),
       listAllMyProjects(),
       countMyInvitations(),
+      project && loadPhaseTree(project),
     ])
 
-  const nav = project ? (
-    <ProjectNav
-      projectId={project.project.id}
-      title={project.project.name}
-      mark={routes[project.project.serviceTrack].mark}
-      back={backPathOf(workspaces, project.details.workspaceId)}
-      current={current}
-    />
-  ) : (
-    <AppNav
-      entered={entered}
-      current={current}
-      workspaces={workspaces}
-      supervisorLinks={supervisorLinks}
-      isOnProject={projects.length > 0}
-      invitations={invitations}
-    />
-  )
+  const nav =
+    project && phases ? (
+      <ProjectNav
+        projectId={project.project.id}
+        title={project.project.name}
+        mark={routes[project.project.serviceTrack].mark}
+        back={backPathOf(workspaces, project.details.workspaceId)}
+        current={current}
+        phases={phases}
+      />
+    ) : (
+      <AppNav
+        entered={entered}
+        current={current}
+        workspaces={workspaces}
+        supervisorLinks={supervisorLinks}
+        isOnProject={projects.length > 0}
+        invitations={invitations}
+      />
+    )
 
   return (
     <>

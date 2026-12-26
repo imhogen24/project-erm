@@ -29,7 +29,7 @@ import {
   rolesOn,
 } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
-import { currentRecordId, cycleRecordId } from "@/server/records/screen"
+import { currentRecordId, cycleRecordId } from "@imhogen/engine/records/screen"
 import {
   addressedByCycle,
   repeatsPerCycle,

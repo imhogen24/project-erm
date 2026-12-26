@@ -2,6 +2,7 @@ import { EngineError } from "@imhogen/engine/errors"
 import { z } from "zod"
 
 import type { DateError } from "@/lib/project-calendar"
+import { refusals } from "@/lib/screen-refusals"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 // What people see when a project cannot be changed. A wrong answer in a form is
@@ -13,7 +14,7 @@ export const projectNotFound = () =>
   new EngineError("NOT_FOUND", "Page not found")
 
 export const projectClosed = () =>
-  new EngineError("INVALID_STATE", "This project is closed.")
+  new EngineError("INVALID_STATE", refusals.projectClosed)
 
 export const notTheLeader = () =>
   new EngineError("FORBIDDEN", "Only the Project Lead can do this.")

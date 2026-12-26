@@ -51,7 +51,6 @@ import {
   proposeMeetingTime,
   sendMeetingTimes,
 } from "@/server/meetings/meeting-proposal"
-import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import {
   InviteNotSentError,
   sendAlignmentInvite,
@@ -60,25 +59,19 @@ import { approveRecord } from "@imhogen/engine/records/approve-record"
 import { checkSignature } from "@imhogen/engine/records/check-signature"
 import { type ToolRecord } from "@imhogen/engine/records/record"
 import {
-  InvalidTransitionError,
-  RecordNotEditableError,
-  RecordNotFoundError,
-  SelfApprovalError,
-  SendBackReasonError,
-  StaleRecordError,
-} from "@imhogen/engine/records/record-errors"
+  done,
+  refusal,
+  type RecordResult,
+} from "@imhogen/engine/records/record-result"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { sendBackRecord } from "@imhogen/engine/records/send-back-record"
 import { signField } from "@imhogen/engine/records/sign-field"
 import { signRow } from "@imhogen/engine/records/sign-row"
 import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { withdrawRecord } from "@imhogen/engine/records/withdraw-record"
-import { ProjectNotActiveError } from "@imhogen/engine/projects/projects"
-import { ToolNotAvailableError } from "@imhogen/engine/workflow/workflow"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { onSiteInput } from "@imhogen/engine/fields/on-site-signature"
 import { raiseRecord } from "@imhogen/engine/records/many"
-import type { FieldError } from "@imhogen/engine/records/validate"
 
 const saveInput = z.object({
   projectId: z.uuid(),
@@ -123,53 +116,6 @@ type SaveValues = {
   cycle: number
   values: z.infer<typeof saveInput>["values"]
   expectedUpdatedAt?: string
-}
-
-// `record` carries the saved record, so the screen keeps the time to save over.
-// `invalid` is a refusal of what was typed, with a message for each field.
-export type RecordResult =
-  | { status: "done"; recordId: string; updatedAt: string }
-  | {
-      status: "invalid"
-      errors: FieldError[]
-      recordId?: string
-      updatedAt?: string
-    }
-  | { status: "stale" }
-  | { status: "error"; message: string }
-
-function done(record: ToolRecord): RecordResult {
-  return {
-    status: "done",
-    recordId: record.id,
-    updatedAt: record.updatedAt.toISOString(),
-  }
-}
-
-// The refusals the logic gives in its own words.
-function refusal(error: Error): RecordResult | undefined {
-  if (error instanceof StaleRecordError) {
-    return { status: "stale" }
-  }
-
-  if (error instanceof ValidationError) {
-    return { status: "invalid", errors: error.errors }
-  }
-
-  if (
-    error instanceof PermissionDeniedError ||
-    error instanceof RecordNotEditableError ||
-    error instanceof RecordNotFoundError ||
-    error instanceof InvalidTransitionError ||
-    error instanceof SelfApprovalError ||
-    error instanceof SendBackReasonError ||
-    error instanceof ToolNotAvailableError ||
-    error instanceof ProjectNotActiveError
-  ) {
-    return { status: "error", message: error.message }
-  }
-
-  return undefined
 }
 
 async function attempt(

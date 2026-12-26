@@ -11,3 +11,5 @@ export * from "./person-profiles"
 export * from "./supervisors"
 
 export * from "./projects"
+
+export * from "./phases"

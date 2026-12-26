@@ -1,0 +1,12 @@
+// What people read when a screen may not be saved or a file not uploaded. The
+// server refuses with these, and the screen shows them.
+export const refusals = {
+  phaseNotOpen: "This phase is not open.",
+  projectClosed: "This project is closed.",
+  noStorage: "Files cannot be uploaded right now.",
+  // The shared upload routes' own (packages/engine/src/files/record-routes.ts).
+  noRight: "You cannot attach files to this tool",
+} as const
+
+export const isUploadRefusal = (message: string) =>
+  Object.values<string>(refusals).includes(message)

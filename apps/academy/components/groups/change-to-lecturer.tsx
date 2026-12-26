@@ -50,7 +50,7 @@ function LecturerForm({ save }: { save: SaveForm }) {
         name="email"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Email" error={fieldState.error}>
+          <DialogField required label="Email" error={fieldState.error}>
             {(props) => (
               <Input
                 {...field}
@@ -67,7 +67,7 @@ function LecturerForm({ save }: { save: SaveForm }) {
         name="reason"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Why" error={fieldState.error}>
+          <DialogField required label="Why" error={fieldState.error}>
             {(props) => (
               <Textarea
                 {...field}

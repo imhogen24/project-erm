@@ -1,0 +1,30 @@
+// The 24 workbooks: the charter, then one per phase of product design (02),
+// process design (03) and applied research (04).
+export const workbooks = [
+  "01",
+  "02A",
+  "02B",
+  "02C",
+  "02D",
+  "02E",
+  "02F",
+  "02G",
+  "03A",
+  "03B",
+  "03C",
+  "03D",
+  "03E",
+  "03F",
+  "03G",
+  "03H",
+  "04A",
+  "04B",
+  "04C",
+  "04D",
+  "04E",
+  "04F",
+  "04G",
+  "04H",
+] as const
+
+export type Workbook = (typeof workbooks)[number]

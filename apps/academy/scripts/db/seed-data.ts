@@ -1,5 +1,5 @@
 import type { PlanKey } from "@/db/plans"
-import type { ProjectDetails, ServiceTrack } from "@/db/schema"
+import type { JsonObject, ProjectDetails, ServiceTrack } from "@/db/schema"
 import type { TeamKind } from "@/db/supervisor-lists"
 import type { PersonDetails } from "@/lib/account-details"
 import type { TeamRole } from "@/lib/role-names"
@@ -115,7 +115,7 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Cassava Processing Group 2026",
     plan: "capstone_pro",
     owner: esi,
-    members: [],
+    members: [abena],
   },
   {
     name: "Mensah-Bonsu Capstone Teams 2026",
@@ -191,6 +191,8 @@ type SeedProject = {
     { person: SeedPerson; role: "PL" },
     ...{ person: SeedPerson; role: TeamRole }[],
   ]
+  // The other roles of the one who leads it.
+  leaderAlso?: TeamRole[]
   // What the project form holds. Its output fits the route.
   details: Pick<
     ProjectDetails,
@@ -211,6 +213,8 @@ type SeedProject = {
   }
   // The start date of a calendar proposed on the dates the app works out.
   proposedFrom?: string
+  // Whether the supervisor agreed it, so the project is ready.
+  isAgreed?: boolean
   // How many working days ago they asked.
   askedDaysAgo: number
 }
@@ -339,4 +343,113 @@ export const seededProjects: SeedProject[] = [
     },
     askedDaysAgo: 6,
   },
+  {
+    requestId: "IGA-2026-006",
+    name: "Cassava Peeler for Small Processors",
+    serviceTrack: "AC-PD",
+    workspace: "Cassava Processing Group 2026",
+    team: [
+      { person: esi, role: "PL" },
+      { person: abena, role: "AN" },
+    ],
+    leaderAlso: ["DE"],
+    details: {
+      problemStatement:
+        "Small-scale processors peel and grate cassava by hand, which wastes 18–25% of each tuber, tires and cuts their hands, and gives mash of uneven particle size. Design a safe, hygienic machine that does both.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    askedDaysAgo: 0,
+  },
 ]
+
+// The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
+// many, made or bought, and the mass (kg) and cost (GHS) of one.
+const masterBom: [string, number, "Make" | "Buy", number, number][] = [
+  ["Base Frame Weldment (40x40x3 SHS)", 1, "Make", 13.8, 390],
+  ["Hygienic Top Deck & Peeler Hopper", 1, "Make", 5.8, 360],
+  ["Abrasive Peeling Drum (Ø280x400 mm)", 1, "Make", 4.6, 310],
+  ["Peeler Drive Shaft (Ø25 g6, R1.5 Keyway)", 1, "Make", 2, 195],
+  ["Pillow Block Bearing Unit (UCP205)", 4, "Buy", 0.85, 85],
+  ["Perforated Grating Drum (Ø220 mm)", 1, "Make", 2.4, 280],
+  ["Grater Shaft & Hub Flange (H7/k6)", 1, "Make", 1.7, 185],
+  ["Pusher Chute & Spring Guide", 1, "Make", 2.6, 190],
+  ["Electric Motor (1.0 kW, 1400 rpm, 1-ph)", 1, "Buy", 9.8, 760],
+  ["Slotted Motor Mount Plate (5 mm + Ribs)", 1, "Make", 1.9, 95],
+  ["V-Belt & Pulley Transmission Set", 1, "Buy", 1.6, 145],
+  ["2.0 mm SS304 Belt & Drum Guard (OPT-03)", 1, "Make", 1.85, 165],
+  ["Interlock Hopper Lid & Latch", 1, "Make", 1.2, 115],
+  ["IP54 E-Stop & DOL Starter Enclosure", 1, "Buy", 1.1, 155],
+  ["3G2.5 Power Cord & Gland Kit", 1, "Buy", 0.6, 70],
+  ["Removable Pulp & Starch Catch Tray", 1, "Make", 1.75, 160],
+  ["Anti-Vibration Leveling Feet (M10)", 4, "Buy", 0.15, 20],
+  ["A2-70 Stainless Fastener Kit (M8/M10)", 1, "Buy", 0.9, 130],
+]
+
+type SeedScreens = {
+  requestId: string
+  records: { by: SeedPerson; toolId: string; values: JsonObject }[]
+  comment: {
+    toolId: string
+    by: SeedPerson
+    body: string
+    reply: { by: SeedPerson; body: string }
+  }
+}
+
+// What the team has filled in on the sample screens of IGA-2026-006, and what
+// was said about it.
+export const seededScreens: SeedScreens = {
+  requestId: "IGA-2026-006",
+  records: [
+    {
+      by: esi,
+      toolId: "S1",
+      values: {
+        problemStatement:
+          "Manual cassava peeling and grating by small-scale processors causes 18–25% tuber flesh waste, severe hand fatigue/lacerations, and inconsistent mash particle size.",
+        primaryObjective:
+          "Design a safe, hygienic integrated cassava peeler & grater delivering >=150 kg/hr throughput with <=10% peel loss and <=78 dBA noise.",
+        verificationStatus: "Verified",
+        evidence: [{ description: "Field visit photo" }],
+      },
+    },
+    {
+      by: abena,
+      toolId: "S2",
+      values: {
+        parts: masterBom.map(
+          ([name, quantity, makeBuy, unitMass, unitCost]) => ({
+            name,
+            quantity,
+            makeBuy,
+            unitMass,
+            unitCost,
+          })
+        ),
+      },
+    },
+  ],
+  comment: {
+    toolId: "S2",
+    by: mensahBonsu,
+    body: "The motor is the largest cost. Have you compared a second supplier?",
+    reply: {
+      by: abena,
+      body: "Not yet. I will ask two shops this week.",
+    },
+  },
+}

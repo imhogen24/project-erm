@@ -76,7 +76,7 @@ function ContactForm({ groupId, kind, save }: GroupProps & { save: SaveForm }) {
         name="name"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Name" error={fieldState.error}>
+          <DialogField required label="Name" error={fieldState.error}>
             {(props) => (
               <Input
                 {...field}
@@ -92,7 +92,7 @@ function ContactForm({ groupId, kind, save }: GroupProps & { save: SaveForm }) {
         name="email"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Email" error={fieldState.error}>
+          <DialogField required label="Email" error={fieldState.error}>
             {(props) => (
               <Input
                 {...field}
@@ -109,7 +109,7 @@ function ContactForm({ groupId, kind, save }: GroupProps & { save: SaveForm }) {
         name="position"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="Position" error={fieldState.error}>
+          <DialogField required label="Position" error={fieldState.error}>
             {(props) => (
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger ref={field.ref} onBlur={field.onBlur} {...props}>
@@ -131,7 +131,11 @@ function ContactForm({ groupId, kind, save }: GroupProps & { save: SaveForm }) {
         name="howChecked"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="How you checked them" error={fieldState.error}>
+          <DialogField
+            required
+            label="How you checked them"
+            error={fieldState.error}
+          >
             {(props) => (
               <Textarea
                 {...field}

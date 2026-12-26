@@ -1,0 +1,54 @@
+import type { ActionContext } from "@imhogen/engine/context"
+import { getProjectOverview } from "@imhogen/engine/projects/projects"
+import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
+
+import type { Workbook } from "@/db/workbook-list"
+import { routes } from "@/lib/project-routes"
+import { myContext, type EnteredProject } from "@/lib/projects"
+import { registeredTools } from "@/lib/tools"
+import { phasesOf } from "@/server/phases/read-phases"
+
+export type PhaseTree = {
+  workbooks: ProjectNav["workbooks"]
+  // The phase that opened last, whose folder starts open.
+  newest?: Workbook
+}
+
+// The project's phases for its menu, in the order of its route, each with its
+// screens. A screen of a phase that has opened is a link, whatever state the
+// phase is in. One of a phase that has not is greyed, and says nothing of a
+// draft left there by an earlier route.
+export async function phaseTreeOf(
+  { database, actor }: ActionContext,
+  { project }: Pick<EnteredProject, "project">
+): Promise<PhaseTree> {
+  const [overview, opened] = await Promise.all([
+    getProjectOverview(database, actor, project.id, registeredTools),
+    phasesOf(database, project.id),
+  ])
+
+  return {
+    newest: opened.at(-1)?.workbook,
+    workbooks: routes[project.serviceTrack].phases.map(({ name, workbook }) => {
+      const isOpened = opened.some((phase) => phase.workbook === workbook)
+
+      return {
+        id: workbook,
+        label: name,
+        tools: overview.tools
+          .filter((tool) => tool.workbook === workbook)
+          .map((tool) => ({
+            toolId: tool.toolId,
+            name: tool.name,
+            state: isOpened ? tool.state : "notStarted",
+            open: isOpened,
+            access: true,
+          })),
+      }
+    }),
+  }
+}
+
+// The same, for the signed-in person.
+export const loadPhaseTree = async (entered: EnteredProject) =>
+  phaseTreeOf(await myContext(), entered)

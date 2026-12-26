@@ -15,7 +15,7 @@ import { tools } from "@imhogen/engine/tools/registry"
 import { loadWorkflow } from "@imhogen/engine/workflow/workflow"
 import { workflowMaps } from "@/server/workflow/maps"
 
-import { getRecordScreen } from "./screen"
+import { getRecordScreen } from "@imhogen/engine/records/screen"
 
 const database = createTestDatabase()
 

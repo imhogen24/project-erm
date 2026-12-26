@@ -1,10 +1,26 @@
-// Academy's engine setup: its app definition and its record hooks. Next.js
-// gives each route its own copy of the modules, so every screen, action and
-// job that uses the engine imports this first. instrumentation.ts also loads it
-// as the server starts. Academy has no tools yet: the first one is registered
-// here, as the ERM's are in apps/erm/lib/tools.ts.
+// Academy's engine setup: its app definition, its tools and its record hooks.
+// Next.js gives each route its own copy of the modules, so every screen, action
+// and job that uses the engine imports this first. instrumentation.ts also loads
+// it as the server starts.
 import "@/server/app-definition"
 
 import { defineRecordHooks } from "@imhogen/engine/records/hooks"
+import {
+  getTool,
+  listTools,
+  registerTool,
+} from "@imhogen/engine/tools/registry"
+
+import { allTools } from "@/workbooks"
 
 defineRecordHooks({})
+
+// Safe to load again: a tool already there is left alone, so a reload or a
+// second screen never registers one twice.
+for (const tool of allTools) {
+  if (!getTool(tool.id)) {
+    registerTool(tool)
+  }
+}
+
+export const registeredTools = listTools()

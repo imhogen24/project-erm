@@ -16,7 +16,7 @@ import {
   negotiationNotesStart,
   negotiationNotesValues,
 } from "@/server/contract/negotiation-notes"
-import { getDocumentControl } from "@/server/document-control/document-control"
+import { getDocumentControl } from "@imhogen/engine/document-control"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { recordContent } from "@/server/pdf/record-pdf"

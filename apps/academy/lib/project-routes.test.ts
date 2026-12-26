@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { workbooks } from "@/server/app-definition"
+import { workbooks } from "@/db/workbook-list"
 
 import {
   openTracks,

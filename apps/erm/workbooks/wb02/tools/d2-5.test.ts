@@ -27,7 +27,7 @@ import {
   executiveReviewStart,
   executiveReviewValues,
 } from "@/server/contract/executive-review"
-import { getDocumentControl } from "@/server/document-control/document-control"
+import { getDocumentControl } from "@imhogen/engine/document-control"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { previewStates } from "@/server/pdf/previews"
 import { PermissionDeniedError, can } from "@imhogen/engine/permissions"

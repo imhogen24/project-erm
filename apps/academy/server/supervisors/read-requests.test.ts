@@ -47,6 +47,10 @@ const ABENA = "cad.specialist@university.example"
 
 const LECTURER = "supervisor.cl3@university.example"
 
+// Both have a supervisor from the department's list, confirmed at once. The
+// latest is first.
+const LISTED = ["IGA-2026-006", "IGA-2026-001"]
+
 const FLOUR = "IGA-2026-002"
 
 const DRYER = "IGA-2026-003"
@@ -174,7 +178,7 @@ describe("who sees which requests", () => {
       forImhogen: [],
       forContact: [FLOUR],
       // Confirmed from the department's list.
-      decided: ["IGA-2026-001"],
+      decided: LISTED,
       count: 1,
     })
     expect((await list(AKUA)).isStaff).toBe(false)
@@ -191,7 +195,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AMA)).toEqual({
       forImhogen: [LAYOUT, DRYER, SLICER],
       forContact: [FLOUR],
-      decided: ["IGA-2026-001"],
+      decided: LISTED,
       count: 3,
     })
   })
@@ -265,7 +269,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AKUA)).toMatchObject({ forContact: [], count: 0 })
 
     await confirm(FLOUR, AMA)
-    expect((await boxes(AKUA)).decided).toEqual(["IGA-2026-001"])
+    expect((await boxes(AKUA)).decided).toEqual(LISTED)
   })
 })
 
@@ -420,7 +424,7 @@ describe("the decided requests", () => {
     expect(await boxes(AKUA)).toEqual({
       forImhogen: [],
       forContact: [],
-      decided: [FLOUR, "IGA-2026-001"],
+      decided: [FLOUR, ...LISTED],
       count: 0,
     })
     expect((await list(AMA)).decided).toMatchObject([
@@ -434,7 +438,10 @@ describe("the decided requests", () => {
         reason: undefined,
         decidedBy: "Prof. Akua Sarpong",
       },
-      { project: { code: "IGA-2026-001" }, decidedBy: undefined },
+      ...LISTED.map((code) => ({
+        project: { code },
+        decidedBy: undefined,
+      })),
     ])
   })
 

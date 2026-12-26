@@ -42,9 +42,9 @@ type EngineNotificationKind =
   | "change_waiting"
   | "change_decided"
 
-// An app with no tools yet, such as Academy, leaves the engine's own kinds out
-// of its list. It adds them, in a migration, with its first tool: until then
-// its database refuses them.
+// An app lists only the engine's kinds its tools raise, such as Academy's two
+// about comments. It adds another, in a migration, with the first tool that
+// needs it: until then its database refuses it.
 export type AppNotificationKind =
   Registered<"notificationKind", string> | EngineNotificationKind
 

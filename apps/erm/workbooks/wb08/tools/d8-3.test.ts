@@ -7,7 +7,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { getDocumentControl } from "@/server/document-control/document-control"
+import { getDocumentControl } from "@imhogen/engine/document-control"
 import { safetyBriefingValues } from "@/server/fabrication/safety-briefing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { sectionsOf } from "@/server/pdf/record-document"
@@ -25,7 +25,7 @@ import { signField } from "@imhogen/engine/records/sign-field"
 import { signRow } from "@imhogen/engine/records/sign-row"
 import { submitRecord } from "@imhogen/engine/records/submit-record"
 import { withdrawRecord } from "@imhogen/engine/records/withdraw-record"
-import { getRecordScreen } from "@/server/records/screen"
+import { getRecordScreen } from "@imhogen/engine/records/screen"
 import { ValidationError } from "@imhogen/engine/records/validate"
 import { signaturesWaitingFor } from "@imhogen/engine/records/waiting-signatures"
 import { tools } from "@imhogen/engine/tools/registry"

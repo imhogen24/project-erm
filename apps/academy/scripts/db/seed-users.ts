@@ -14,6 +14,7 @@ import { addStaff } from "@/server/staff/staff"
 
 import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
 import { seedProjects } from "./seed-projects"
+import { seedScreens } from "./seed-screens"
 import { seedSupervisors } from "./seed-supervisors"
 
 // Adds only what is missing, so a person already there keeps their name and
@@ -93,9 +94,9 @@ async function findOrCreateWorkspace(
   )
 }
 
-// Puts the test accounts, their workspaces, their projects and their supervisor
-// requests into a local database. Every step must be safe to run again, because `bun run dev:academy` runs this on each
-// start.
+// Puts the test accounts, their workspaces, their projects, their supervisor
+// requests and what one team filled in into a local database. Every step must be
+// safe to run again, because `bun run dev:academy` runs this on each start.
 export async function seed(url: string): Promise<void> {
   assertLocal(url, "seed")
 
@@ -160,6 +161,7 @@ export async function seed(url: string): Promise<void> {
         made.map(({ name, workspaceId }) => [name, workspaceId])
       ),
     })
+    await seedScreens(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()
   }

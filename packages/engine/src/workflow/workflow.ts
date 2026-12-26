@@ -12,7 +12,7 @@ import {
   type RecordState,
 } from "../db/schema"
 import { EngineError } from "../errors/engine-error"
-import type { AppServiceTrack } from "../register"
+import type { AppServiceTrack, AppWorkbook } from "../register"
 import { tools, type ToolRegistry } from "../tools/registry"
 
 import { assertWorkflowMaps } from "./check"
@@ -151,7 +151,10 @@ class Route {
   constructor(
     private readonly project: Project,
     private readonly records: readonly LiveRecord[],
-    private readonly maps: readonly WorkbookMap[]
+    private readonly maps: readonly WorkbookMap[],
+    // The workbooks the app lets a tool start in now, or undefined for an app
+    // that leaves it to the maps.
+    private readonly startable: readonly AppWorkbook[] | undefined
   ) {
     this.catalog = catalogOf(tools.listTools())
   }
@@ -531,6 +534,10 @@ class Route {
       missing.push(...this.unmet(map.opens.after, undefined, at))
     }
 
+    if (this.startable && !this.startable.includes(map.workbook)) {
+      missing.push(`${map.workbook} is not open on this project`)
+    }
+
     if (map.tools.length > 0 && !rule) {
       missing.push(`${toolId} has no rule in the ${map.workbook} map`)
     }
@@ -666,9 +673,12 @@ class Route {
   }
 }
 
+// `hold` keeps the workbooks the app opened as they are until the transaction
+// ends, for one that starts a record.
 async function routeOf(
   transaction: Transaction,
-  projectId: string
+  projectId: string,
+  { hold = false }: { hold?: boolean } = {}
 ): Promise<Route> {
   const [project] = await transaction
     .select({
@@ -695,7 +705,13 @@ async function routeOf(
       and(eq(toolRecords.projectId, projectId), ne(toolRecords.state, "void"))
     )
 
-  return new Route(project, records, active())
+  const startable = await getApp().startableWorkbooks?.(
+    transaction,
+    projectId,
+    { hold }
+  )
+
+  return new Route(project, records, active(), startable)
 }
 
 // Whether a tool with no record yet can be started, for a screen that says why
@@ -860,12 +876,8 @@ export async function assertAvailable(
   cycle?: number,
   byJob = false
 ): Promise<number> {
-  const verdict = (await routeOf(transaction, projectId)).verdict(
-    toolId,
-    cycle,
-    false,
-    byJob
-  )
+  const route = await routeOf(transaction, projectId, { hold: true })
+  const verdict = route.verdict(toolId, cycle, false, byJob)
 
   if (verdict.missing.length > 0) {
     throw new ToolNotAvailableError(

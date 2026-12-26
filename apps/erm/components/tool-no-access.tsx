@@ -5,7 +5,7 @@ import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { MobileBar } from "@/components/mobile-bar"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { Button } from "@imhogen/ui/components/ui/button"
-import type { ProjectNav } from "@/lib/project-nav"
+import type { ProjectNav } from "@imhogen/ui/lib/project-nav"
 
 // What a person on the project sees at the address of a tool their roles
 // may not open: the project's side tree, the tool's name, and the way back.

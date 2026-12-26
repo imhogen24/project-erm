@@ -298,7 +298,13 @@ async function decidedOf(
         inArray(supervisorRequests.status, ["confirmed", "refused"])
       )
     )
-    .orderBy(desc(supervisorRequests.decidedAt), desc(supervisorRequests.id))
+    // Two decided at the same moment, as by the seed, are in the order of their
+    // projects' IDs.
+    .orderBy(
+      desc(supervisorRequests.decidedAt),
+      desc(projects.requestId),
+      desc(supervisorRequests.id)
+    )
     .limit(DECIDED_SHOWN)
 
   return rows.map(({ request, project, decider: by }) => ({

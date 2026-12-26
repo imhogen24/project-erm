@@ -86,7 +86,12 @@ function RolesForm({
         name="roles"
         control={control}
         render={({ field: { ref, ...field }, fieldState }) => (
-          <RoleTiles {...field} firstRef={ref} error={fieldState.error} />
+          <RoleTiles
+            required={!isLeader}
+            {...field}
+            firstRef={ref}
+            error={fieldState.error}
+          />
         )}
       />
     </DialogForm>
@@ -330,7 +335,7 @@ function LeaderForm({
         name="leaderId"
         control={control}
         render={({ field, fieldState }) => (
-          <DialogField label="New leader" error={fieldState.error}>
+          <DialogField required label="New leader" error={fieldState.error}>
             {(props) => (
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger ref={field.ref} onBlur={field.onBlur} {...props}>
@@ -358,6 +363,7 @@ function LeaderForm({
             </span>
             <RadioGroup
               aria-label={question}
+              aria-required
               value={field.value}
               // Pressing the chosen one again keeps it.
               onValueChange={(next) => {
@@ -386,6 +392,7 @@ function LeaderForm({
           control={control}
           render={({ field: { ref, ...field }, fieldState }) => (
             <RoleTiles
+              required
               {...field}
               label={`Roles of ${leader}`}
               firstRef={ref}

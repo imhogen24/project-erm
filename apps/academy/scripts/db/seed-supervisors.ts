@@ -120,14 +120,24 @@ async function addGroups(database: Database, idOf: IdOf) {
 // What its form holds and who is invited follow in seed-projects.ts.
 async function findOrAddProject(
   database: Database,
-  { requestId, name, serviceTrack, team }: (typeof seededProjects)[number],
+  {
+    requestId,
+    name,
+    serviceTrack,
+    team,
+    leaderAlso = [],
+  }: (typeof seededProjects)[number],
   idOf: IdOf
 ) {
+  const [{ person: leader }] = team
+
   const members = await Promise.all(
-    team.map(async ({ person, role }) => ({
-      personId: await idOf(person.email),
-      role,
-    }))
+    [...team, ...leaderAlso.map((role) => ({ person: leader, role }))].map(
+      async ({ person, role }) => ({
+        personId: await idOf(person.email),
+        role,
+      })
+    )
   )
 
   return database.transaction(async (transaction) => {

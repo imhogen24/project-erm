@@ -10,6 +10,7 @@ import {
   type SupervisorRequest,
 } from "@/db/schema"
 
+import { endSupervisorsPlace } from "./end-supervisors-place"
 import { requestNotFound } from "./supervisor-errors"
 
 // Everything that changes a group's requests, its contacts or its list locks
@@ -138,7 +139,10 @@ type Change = {
   >
 }
 
-// Changes a locked request and writes its log line.
+// Changes a locked request and writes its log line. Once it is refused or
+// withdrawn, for whatever reason, the supervisor's place on the project ends in
+// the same transaction. It never locks the project's row: asking for a
+// supervisor locks the project first and the group after it.
 export async function changeRequest(
   transaction: Transaction,
   request: SupervisorRequest,
@@ -161,6 +165,14 @@ export async function changeRequest(
     newValue: placeOf(changed!),
     createdAt: now,
   })
+
+  if (changed!.status === "refused" || changed!.status === "withdrawn") {
+    await endSupervisorsPlace(transaction, {
+      projectId: request.projectId,
+      actor,
+      now,
+    })
+  }
 
   return changed!
 }

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PhoneIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 
 import {
   authIconClass,
@@ -36,25 +36,27 @@ import { WorkspaceNameField } from "@/components/workspace-name-field"
 import {
   accountDetails,
   accountDetailsFor,
+  asksWorkspace,
   departments,
   personaNames,
   personas,
   UNIVERSITY_LENGTH,
   type AccountDetails,
-  type ContactSetUp,
   type Persona,
+  type SetUp,
 } from "@/lib/account-details"
 import { universityOptions } from "@/lib/universities"
 import { setUpAccountAction, type SetUpResult } from "@/lib/welcome-actions"
 
 // A contact, who confirms supervisors, is asked who they are and gets no
-// workspace.
+// workspace. Neither does a lecturer who was invited to a project, which follows
+// the answer to "I am a".
 export function WelcomeForm({
   startsAs,
-  contact,
+  setUp,
 }: {
   startsAs?: Persona
-  contact: ContactSetUp
+  setUp: SetUp
 }) {
   const router = useRouter()
   const [failed, setFailed] = useState(false)
@@ -62,9 +64,10 @@ export function WelcomeForm({
   const [opening, setOpening] = useState(false)
 
   const form = useForm<AccountDetails>({
-    resolver: zodResolver(accountDetailsFor(contact), undefined, {
-      raw: true,
-    }),
+    resolver: (values, context, options) =>
+      zodResolver(accountDetailsFor(setUp, values.persona), undefined, {
+        raw: true,
+      })(values, context, options),
     defaultValues: {
       persona: startsAs ?? "student",
       phone: "",
@@ -75,6 +78,8 @@ export function WelcomeForm({
   })
 
   const busy = form.formState.isSubmitting || opening
+  const persona = useWatch({ control: form.control, name: "persona" })
+  const hasWorkspace = asksWorkspace(setUp, persona)
 
   async function onSubmit(values: AccountDetails) {
     setFailed(false)
@@ -97,9 +102,9 @@ export function WelcomeForm({
       return
     }
 
-    // Asked for a workspace the form does not show, they are no longer a
-    // contact: the page is read again, with that field.
-    if (contact.isContact && result.errors.workspaceName) {
+    // Asked for a workspace the form does not show, they are no longer a contact
+    // or invited: the page is read again, with that field.
+    if (!asksWorkspace(setUp, values.persona) && result.errors.workspaceName) {
       router.refresh()
     }
 
@@ -117,9 +122,9 @@ export function WelcomeForm({
       <FieldGroup className="gap-6">
         {failed && (
           <FieldError role="alert">
-            {contact.isContact
-              ? "Your details were not saved. Try again."
-              : "Your workspace was not made. Try again."}
+            {hasWorkspace
+              ? "Your workspace was not made. Try again."
+              : "Your details were not saved. Try again."}
           </FieldError>
         )}
         <Controller
@@ -249,7 +254,7 @@ export function WelcomeForm({
             </Field>
           )}
         />
-        {!contact.isContact && (
+        {hasWorkspace && (
           <Controller
             name="workspaceName"
             control={form.control}
@@ -264,13 +269,13 @@ export function WelcomeForm({
           className="h-12 w-full text-base"
           disabled={busy}
         >
-          {contact.isContact
+          {hasWorkspace
             ? busy
-              ? "Saving…"
-              : "Save and continue"
-            : busy
               ? "Creating workspace…"
-              : "Create workspace"}
+              : "Create workspace"
+            : busy
+              ? "Saving…"
+              : "Save and continue"}
         </Button>
       </FieldGroup>
     </form>

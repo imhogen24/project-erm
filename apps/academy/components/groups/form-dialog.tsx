@@ -49,8 +49,9 @@ export function FormDialog({
   addsToSearched?: boolean
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
-  // The form (DialogForm), given what saves it and closes the dialog.
-  children: (save: SaveForm) => ReactNode
+  // The form (DialogForm), given what saves it and closes the dialog, and what
+  // only closes it.
+  children: (save: SaveForm, close: () => void) => ReactNode
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -68,6 +69,14 @@ export function FormDialog({
       message: NOT_SAVED,
       errors: {},
     }))
+
+    // Stays open, and its button off, while the next page opens.
+    if (result.status === "saved" && result.path) {
+      router.replace(result.path)
+      router.refresh()
+
+      return
+    }
 
     setSaving(false)
 
@@ -121,7 +130,7 @@ export function FormDialog({
             {saved}
           </p>
         ) : (
-          children(save)
+          children(save, () => setOpen(false))
         )}
         {message && (
           <FieldError role="alert" className="order-1 text-sm">
@@ -140,6 +149,7 @@ export function DialogForm({
   button,
   busyButton,
   variant,
+  keep,
   onSubmit,
   children,
 }: {
@@ -147,6 +157,8 @@ export function DialogForm({
   button: string
   busyButton: string
   variant?: ComponentProps<typeof Button>["variant"]
+  // The way out of a question, such as "Keep it", beside the button.
+  keep?: { label: string; onKeep: () => void }
   onSubmit: () => void
   // Left out of a dialog that only asks for a yes.
   children?: ReactNode
@@ -166,6 +178,11 @@ export function DialogForm({
         {children && <FieldGroup>{children}</FieldGroup>}
       </form>
       <DialogFooter className="order-2">
+        {keep && (
+          <Button variant="outline" disabled={busy} onClick={keep.onKeep}>
+            {keep.label}
+          </Button>
+        )}
         <Button type="submit" form={id} variant={variant} disabled={busy}>
           {busy ? busyButton : button}
         </Button>

@@ -41,6 +41,7 @@ describe("Academy's lists", () => {
       "TE",
       "SUP",
       "Observer",
+      "Mentor",
       "IMHOGEN",
     ])
     expect(await valuesOf("service_track")).toEqual([
@@ -55,6 +56,17 @@ describe("Academy's lists", () => {
       "supervisor_reminder",
       "supervisor_decided",
       "added_as_contact",
+      "project_invited",
+      "invitation_answered",
+      "calendar_proposed",
+      "calendar_sent_back",
+      "calendar_agreed",
+      "project_ready",
+      "roles_changed",
+      "supervision_ended",
+      "route_changed",
+      "leader_changed",
+      "project_closed",
     ])
   })
 

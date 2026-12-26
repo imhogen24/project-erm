@@ -7,8 +7,8 @@ import { personaFrom } from "@/lib/account-details"
 import { authPage } from "@/lib/auth-page"
 import { requireSession } from "@/lib/session"
 import { isSetUp } from "@/server/accounts/is-set-up"
+import { setUpOf } from "@/server/accounts/set-up-of"
 import { getDatabase } from "@/server/database"
-import { contactSetUpOf } from "@/server/supervisors/groups-of"
 
 // Asked once, after the email is confirmed. Until it is sent, the proxy leads
 // every other page here (server/auth/protect.ts).
@@ -25,7 +25,7 @@ export default async function Page({
     redirect("/")
   }
 
-  const contact = await contactSetUpOf(database, session.user.id)
+  const setUp = await setUpOf(database, session.user.id)
   const as = personaFrom((await searchParams).as)
 
   return (
@@ -35,8 +35,10 @@ export default async function Page({
       footer={<SignOutButton />}
     >
       <WelcomeForm
-        startsAs={contact.isDepartmentContact ? "lecturer" : as}
-        contact={contact}
+        startsAs={
+          setUp.isDepartmentContact || setUp.isInvited ? "lecturer" : as
+        }
+        setUp={setUp}
       />
     </AuthFrame>
   )

@@ -3,17 +3,19 @@ import { systemActor } from "@imhogen/engine/system"
 import { and, asc, eq } from "drizzle-orm"
 
 import { supervisorRequests } from "@/db/schema"
+import { type QueuedEmail } from "@/server/email/queued-email"
 
+import { invitedStudentsOf } from "./invited-students"
 import { isStudent } from "./is-student"
 import { decide, lockGroup } from "./request-rows"
 import { isConfirmedByList } from "./route-request"
 import { teamOf } from "./team"
-import { tellDecided, type SupervisorEmail } from "./tell"
+import { tellDecided } from "./tell"
 
 // Confirms the waiting requests of a group for one email that the group's list
-// now confirms, and tells the students who asked. Call it in the transaction
+// now confirms, and tells each project's leader. Call it in the transaction
 // that puts the email on the list, and send the emails it returns
-// (sendSupervisorEmails) once that is saved. The app decides here, so the
+// (sendQueued) once that is saved. The app decides here, so the
 // System is the one who confirms.
 export async function settleRequests({
   ctx: { transaction },
@@ -23,7 +25,7 @@ export async function settleRequests({
   ctx: Pick<TransactionContext, "transaction">
   input: { groupId: string; email: string }
   now?: Date
-}): Promise<SupervisorEmail[]> {
+}): Promise<QueuedEmail[]> {
   await lockGroup(transaction, groupId)
 
   const waiting = await transaction
@@ -39,7 +41,7 @@ export async function settleRequests({
     .orderBy(asc(supervisorRequests.id))
     .for("no key update")
 
-  const emails: SupervisorEmail[] = []
+  const emails: QueuedEmail[] = []
 
   for (const request of waiting) {
     const team = await teamOf(transaction, request.projectId)
@@ -49,6 +51,10 @@ export async function settleRequests({
       !(await isStudent(transaction, {
         email: request.supervisorEmail,
         phone: request.supervisorPhone,
+        invitedStudents: await invitedStudentsOf(
+          transaction,
+          request.projectId
+        ),
       }))
     ) {
       const confirmed = await decide(transaction, request, {

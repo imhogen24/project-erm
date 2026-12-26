@@ -23,6 +23,10 @@ const AMA = "ops@imhogen.example"
 
 const KOFI = "association.contact@university.example"
 
+const SUPERVISOR = "supervisor.cl3@university.example"
+
+const SELORM = "selorm.agbeko@university.example"
+
 export const previews: Preview[] = [
   {
     screen: "Sign in (RDP-364)",
@@ -48,7 +52,7 @@ export const previews: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      'Leads to /w/ and the workspace\'s id: "Your projects", "0 projects" and "No projects yet" on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; then KB, the name, the email and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its tile on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; then KB, the name, the email and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
   },
   {
     screen: "Two workspaces and the bell (RDP-365)",
@@ -69,7 +73,7 @@ export const previews: Preview[] = [
     loginAs: YAW,
     path: "/welcome",
     expect:
-      '"Set up your account" beside the drawing: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens the new workspace, marked Free, and the form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
+      '"Set up your account" beside the drawing: I am a, on Student / Design Team Member; Phone / WhatsApp; University / Organization; Engineering Department; Workspace Name; Create workspace; Sign out under it. Any other address, such as /, leads back here. Create workspace on the empty form names the four that are missing. "024 123 4567" is refused; +233 24 123 4567 is not. Typing "kwame" in the university list finds KNUST, and a name that is not listed can be typed and kept. No plan, payment or voucher is asked. Sending it opens Invitations, since Yaw is invited to a project, and the menu has the new workspace, marked Free. The form never shows again until the database is reset. Add ?as=lecturer to start on Lecturer / Faculty Supervisor. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "Set up already (RDP-366)",
@@ -96,7 +100,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm. The menu has one group, Supervisors, with Waiting list and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
+      'Leads to Supervisors to confirm. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
   },
   {
     screen: "One department, as IMHOGEN staff (RDP-368)",
@@ -110,7 +114,7 @@ export const previews: Preview[] = [
     loginAs: KOFI,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm. MechEng Student Assoc. in the menu has its one contact, Kofi Asante, Association admin. The address of Mechanical says "Page not found".',
+      'Leads to Flash Dryer Research 2026. MechEng Student Assoc. in the menu, under Supervisors, has its one contact, Kofi Asante, Association admin. The address of Mechanical says "Page not found".',
   },
   {
     screen: "Not a contact (RDP-368)",
@@ -124,7 +128,7 @@ export const previews: Preview[] = [
     loginAs: YAW,
     path: "/welcome",
     expect:
-      'First sign in as ops@imhogen.example and add analysis.eng@university.example as a contact of Mechanical. Then, as Yaw: the form starts on Lecturer / Faculty Supervisor, has no Workspace Name, and its button says Save and continue. Student / Design Team Member is refused with "A student cannot be a department contact." Saving it opens Supervisors to confirm. A contact of the association only may choose Student.',
+      'First sign in as ops@imhogen.example and add analysis.eng@university.example as a contact of Mechanical. Then, as Yaw: the form starts on Lecturer / Faculty Supervisor, has no Workspace Name, and its button says Save and continue. Student / Design Team Member is refused with "A student cannot be a department contact." Saving it opens Invitations, since Yaw is invited to a project too. A contact of the association only may choose Student.',
   },
   {
     screen: "A department's lecturers (RDP-369)",
@@ -190,9 +194,86 @@ export const previews: Preview[] = [
   },
   {
     screen: "Make a workspace (RDP-370)",
+    loginAs: SELORM,
+    path: "/projects",
+    expect:
+      'Dr. Selorm Agbeko set up an account and is in no workspace and on no project: Your projects holds Workspace Name and Create workspace. Empty, it says "Name your workspace." Sending it opens the new workspace, marked Free.',
+  },
+  {
+    screen: "Your projects (RDP-372)",
+    loginAs: KWAKU,
+    path: "/",
+    expect:
+      '"1 project". The tile of Automated Cassava Peeler & Grater Prototype has Product design, IGA-2026-001, "Your roles: PL" and Setting up. The last tile, Start new project, is grey and no link, and says "Academy Free allows 1 active project." Check light, dark and 375px.',
+  },
+  {
+    screen: "Your projects across workspaces (RDP-372)",
     loginAs: ABENA,
     path: "/",
     expect:
-      'Abena set up her account and is in no workspace: Your projects holds Workspace Name and Create workspace. Empty, it says "Name your workspace." Sending it opens the new workspace, marked Free. A contact who was removed gets the same.',
+      "Opens Flour Line Team 2026: its two projects, New process line and Improving a process, then the cassava project with KNUST MechEng Capstone 2026 under it, then Start new project, which is a link.",
+  },
+  {
+    screen: "Start new project (RDP-372)",
+    loginAs: ESI,
+    path: "/",
+    expect:
+      'In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. The last three outputs, and Yes to R&D first, read "Not available yet" and cannot be picked. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.',
+  },
+  {
+    screen: "A project (RDP-372)",
+    loginAs: KWAKU,
+    path: "/projects/<the id of IGA-2026-001, from its tile>",
+    expect:
+      'Setup has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team and Calendar. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
+  },
+  {
+    screen: "The project form (RDP-372)",
+    loginAs: ABENA,
+    path: "/projects/<the id of IGA-2026-002>/form",
+    expect:
+      'New processing line or plant design is chosen though its route is not available yet, and a new title can be saved ("✓ Saved"). Changing the kind of team says "Withdraw the supervisor first, then change the kind of team." The first output and Save changes ask "Change the route to Product design?", with Keep it and Change route. On IGA-2026-001, where Abena does not lead, the form is plain text. Reset the database afterwards.',
+  },
+  {
+    screen: "The team (RDP-372)",
+    loginAs: KWAKU,
+    path: "/projects/<the id of IGA-2026-001>/team",
+    expect:
+      'Four students, Kwaku first, Yaw as Pending, and "Nobody yet: TE Prototype & Test Engineer". Inviting a fifth is refused in the dialog: "Academy Free allows 4 students in a team." Send again on the day of the seed says "This was sent today already." The Supervisor box has the phone and Confirmed, with Invite someone else and Withdraw. As Esi there is no phone and only Leave.',
+  },
+  {
+    screen: "Another supervisor (RDP-372)",
+    loginAs: ABENA,
+    path: "/projects/<the id of IGA-2026-005>/team",
+    expect:
+      'Dr. Nana Adjei waits for IMHOGEN, "No answer in 5 working days". Invite someone else with supervisor.cl3@university.example: Confirmed at once, the invitation Pending, and the old request leaves the waiting list of ops@imhogen.example. Reset the database afterwards.',
+  },
+  {
+    screen: "The calendar, as the supervisor (RDP-372)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-001>/calendar",
+    expect:
+      '4 Jan 2027, then 15 Jan, 29 Jan, 11 Feb, 24 Feb, 8 Mar, 26 Mar and 15 Apr 2027, and in red "The 16 weeks end on 26 Apr 2027, after the defence on 15 Apr 2027." Send back with no reason says "Say what needs changing." Agree makes the project Ready, and Kwaku finds "Automated Cassava Peeler & Grater Prototype is ready to start" in the bell. The Team page has Name a new leader: with Esi and Yes, the project says "Page not found" for Kwaku. Reset the database afterwards.',
+  },
+  {
+    screen: "The calendar, as the leader (RDP-372)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-004>/calendar",
+    expect:
+      'An empty calendar. Picking a start date fills the seven target dates, and the weeks and starts follow each date picked. Save draft says "✓ Saved". Propose to supervisor says "Your supervisor must accept and be confirmed first." Leaving with unsaved dates asks first.',
+  },
+  {
+    screen: "An invitation as a student (RDP-372)",
+    loginAs: YAW,
+    path: "/",
+    expect:
+      "Set up your account comes first, on Student, then Invitations with the cassava project, Kwaku Boateng and As a student. Accept opens the project. After that / opens Yaw's own workspace, with the cassava project and KNUST MechEng Capstone 2026 on its tile. Reset the database afterwards.",
+  },
+  {
+    screen: "An invitation as a mentor (RDP-372)",
+    loginAs: AKUA,
+    path: "/",
+    expect:
+      "Opens Supervisors to confirm, and the menu has Invitations with 1 after it. Accept Solar-Biomass Flash Dryer: the project opens, its Team page has no email address and no button but Leave. The menu now has Your projects, which opens /projects with that project, and so does the way back inside it. Reset the database afterwards.",
   },
 ]

@@ -3,12 +3,16 @@ import { EngineError } from "@imhogen/engine/errors"
 import { asc, eq } from "drizzle-orm"
 
 import { people, workspaces, type Workspace } from "@/db/schema"
-import { accountDetailsFor, type AccountDetails } from "@/lib/account-details"
-import { contactSetUpOf } from "@/server/supervisors/groups-of"
+import {
+  accountDetailsFor,
+  asksWorkspace,
+  type AccountDetails,
+} from "@/lib/account-details"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { savePersonDetails } from "./save-person-details"
+import { setUpOf } from "./set-up-of"
 
 // Saves who the actor is and makes their workspace, together or not at all
 // (the sheet's S1-CHK-01: every required answer, and a confirmed email). Sent
@@ -16,8 +20,9 @@ import { savePersonDetails } from "./save-person-details"
 // times. Returns nothing for someone set up without a workspace of their own.
 //
 // A contact, who confirms supervisors, gets no workspace, and a department's
-// contact may not be a student. Whether they are one is read here, never taken
-// from the form.
+// contact may not be a student. Neither does a lecturer whom an invitation to
+// supervise or observe a project waits for. Both are read here, never taken from
+// the form.
 export async function setUpAccount({
   ctx: { database, actor },
   input,
@@ -34,8 +39,8 @@ export async function setUpAccount({
       .where(eq(people.id, actor))
       .for("no key update")
 
-    const contact = await contactSetUpOf(transaction, actor)
-    const parsed = accountDetailsFor(contact).safeParse(input)
+    const setUp = await setUpOf(transaction, actor)
+    const parsed = accountDetailsFor(setUp, input.persona).safeParse(input)
 
     if (!parsed.success) {
       throw invalidInput(parsed.error)
@@ -49,9 +54,9 @@ export async function setUpAccount({
     const ctx = { database: transaction, actor }
 
     if (await savePersonDetails({ ctx, input: details })) {
-      return contact.isContact
-        ? undefined
-        : createWorkspace({ ctx, input: { name: workspaceName } })
+      return asksWorkspace(setUp, details.persona)
+        ? createWorkspace({ ctx, input: { name: workspaceName } })
+        : undefined
     }
 
     const [made] = await transaction

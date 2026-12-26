@@ -1,10 +1,11 @@
 import { defineApp, type AppDefinition } from "@imhogen/engine/app-definition"
 
-import { roles, serviceTracks, type Role, type ServiceTrack } from "@/db/schema"
+import { roles, serviceTracks, type ServiceTrack } from "@/db/schema"
+import { roleNames } from "@/lib/role-names"
 
 // Academy as the engine reads it: its roles and their names, routes and
-// workbooks. No tool exists yet, so its permissions matrix, workflow maps,
-// running numbers and request columns are empty. It loads with the record hooks
+// workbooks, and the running number of its projects. No tool exists yet, so its
+// permissions matrix, workflow maps and request columns are empty. It loads with the record hooks
 // (lib/tools.ts) and in the test setup.
 
 // The 24 workbooks: the charter, then one per phase of product design (02),
@@ -56,25 +57,20 @@ declare module "@imhogen/engine/register" {
   }
 }
 
-const roleTitles = {
-  PL: "Project Lead",
-  DE: "Design Lead",
-  AN: "Analysis & Simulation Engineer",
-  CA: "CAD & Drafting Specialist",
-  TE: "Prototype & Test Engineer",
-  SUP: "Supervisor",
-  Observer: "Observer",
-  IMHOGEN: "IMHOGEN staff",
-} satisfies Record<Role, string>
+// IGA-2026-001: the engine writes the year's last two digits, so the first two
+// are in the prefix.
+export const sequences = {
+  project: { prefix: "IGA-20", digits: 3 },
+} as const
 
 // Academy has no outside client, so it names no `clientRole`.
 export const academyApp = {
   roles,
-  roleTitles: new Map(roles.map((role) => [role, roleTitles[role]])),
+  roleTitles: new Map(roles.map((role) => [role, roleNames[role]])),
   tracks: serviceTracks,
   tierOf,
   workbooks,
-  sequences: {},
+  sequences,
   requestColumns: {
     "AC-PD": [],
     "AC-PR-A": [],

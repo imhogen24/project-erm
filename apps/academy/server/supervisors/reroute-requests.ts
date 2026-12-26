@@ -2,16 +2,16 @@ import type { TransactionContext } from "@imhogen/engine/context"
 import { and, asc, eq } from "drizzle-orm"
 
 import { supervisorRequests } from "@/db/schema"
+import { type QueuedEmail } from "@/server/email/queued-email"
 
 import { moveLocked } from "./move-request"
 import { lockGroup } from "./request-rows"
 import { whyImhogen } from "./route-request"
 import { teamOf } from "./team"
-import type { SupervisorEmail } from "./tell"
 
 // Sends the requests of a group that no contact may decide any more to IMHOGEN.
 // It never moves one back. Call it in the transaction that adds or removes a
-// contact, and send the emails it returns (sendSupervisorEmails) once that is
+// contact, and send the emails it returns (sendQueued) once that is
 // saved.
 export async function rerouteRequests({
   ctx: { transaction, actor },
@@ -21,7 +21,7 @@ export async function rerouteRequests({
   ctx: TransactionContext
   input: { groupId: string }
   now?: Date
-}): Promise<SupervisorEmail[]> {
+}): Promise<QueuedEmail[]> {
   await lockGroup(transaction, groupId)
 
   const withContact = await transaction
@@ -37,7 +37,7 @@ export async function rerouteRequests({
     .orderBy(asc(supervisorRequests.id))
     .for("no key update")
 
-  const emails: SupervisorEmail[] = []
+  const emails: QueuedEmail[] = []
 
   for (const request of withContact) {
     const team = await teamOf(transaction, request.projectId)

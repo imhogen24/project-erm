@@ -5,36 +5,59 @@ import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { AppNav } from "@/components/app-nav"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
+import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
 import { listSupervisorLinks } from "@/lib/my-groups"
+import { routes } from "@/lib/project-routes"
+import {
+  countMyInvitations,
+  listAllMyProjects,
+  type EnteredProject,
+} from "@/lib/projects"
 import { requireSession } from "@/lib/session"
+import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
 // What every signed-in page sits in: the sidebar on a wide screen, the top bar
 // on a narrower one, both with the same links. A page of a workspace passes
-// what enterWorkspace gave it; any other page but Your projects passes its
-// address, which marks its link.
+// what enterWorkspace gave it, and one of a project what enterProject gave it;
+// any other page but Your projects passes its address, which marks its link.
 export async function AppFrame({
   entered,
+  project,
   current,
   children,
 }: {
   entered?: EnteredWorkspace
+  project?: EnteredProject
   current?: string
   children: ReactNode
 }) {
-  const [session, workspaces, supervisorLinks] = await Promise.all([
-    requireSession(),
-    listMyWorkspaces(),
-    listSupervisorLinks(),
-  ])
+  const [session, workspaces, supervisorLinks, projects, invitations] =
+    await Promise.all([
+      requireSession(),
+      listMyWorkspaces(),
+      listSupervisorLinks(),
+      listAllMyProjects(),
+      countMyInvitations(),
+    ])
 
-  const nav = (
+  const nav = project ? (
+    <ProjectNav
+      projectId={project.project.id}
+      title={project.project.name}
+      mark={routes[project.project.serviceTrack].mark}
+      back={backPathOf(workspaces, project.details.workspaceId)}
+      current={current}
+    />
+  ) : (
     <AppNav
       entered={entered}
       current={current}
       workspaces={workspaces}
       supervisorLinks={supervisorLinks}
+      isOnProject={projects.length > 0}
+      invitations={invitations}
     />
   )
 

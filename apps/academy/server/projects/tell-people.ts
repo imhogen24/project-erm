@@ -1,0 +1,48 @@
+import type { Transaction } from "@imhogen/engine/audit"
+import { notify } from "@imhogen/engine/notifications/notifications"
+
+import type { NotificationKind } from "@/db/schema"
+import type { QueuedEmail } from "@/server/email/queued-email"
+import type { RenderedEmail } from "@/server/email/templates/html"
+
+import type { ProjectPerson } from "./project-people"
+
+type About = { transaction: Transaction; actor: string; projectId: string }
+
+type Told = {
+  to: readonly { id: string }[]
+  kind: NotificationKind
+  title: string
+  text?: string
+  path: string
+}
+
+// Puts a line about a project in people's bell, saved with the change it is
+// about. Nobody is told about what they did themselves.
+export async function tellPeople(
+  { transaction, actor, projectId }: About,
+  { to, ...told }: Told
+): Promise<void> {
+  await notify(transaction, {
+    ...told,
+    projectId,
+    personIds: to.flatMap(({ id }) => (id === actor ? [] : id)),
+  })
+}
+
+// The email that goes with it to one person, sent once the change is saved.
+// `about` is what it is about, such as a calendar's id and revision, so a
+// repeat never sends twice.
+export const emailAbout = (
+  projectId: string,
+  person: ProjectPerson,
+  kind: NotificationKind,
+  about: string,
+  write: () => RenderedEmail
+): QueuedEmail => ({
+  to: person.email,
+  kind,
+  key: `${kind}-${about}-${person.id}`,
+  projectId,
+  write,
+})

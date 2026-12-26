@@ -5,6 +5,7 @@ import {
   fillSignIn,
   makeContact,
   makeGroup,
+  makeLecturerContact,
   makePerson,
   makeStaff,
   makeWorkspace,
@@ -129,6 +130,85 @@ test("a contact confirms with a title, and the student is told", async ({
   await expect(theirs.getByText("Not known to the association")).toBeVisible()
   await context.close()
 })
+
+test("a contact confirms a course supervisor with another email, who is on the staff", async ({
+  page,
+}) => {
+  const staff = await makePerson("Ama Owusu", { setUp: false })
+
+  await makeStaff(staff.email)
+
+  // A university of its own: each has one Mechanical.
+  const { id } = await makeGroup(staff.id, {
+    kind: "department",
+    university: `Test University ${randomUUID().slice(0, 8)}`,
+    department: "Mechanical",
+    emailDomains: "university.example",
+  })
+
+  const contact = await makeLecturerContact(staff.id, id)
+  const project = `Flour ${randomUUID().slice(0, 8)}`
+
+  await askSupervisor(await makePerson("Abena Darkoa"), efua(), {
+    groupId: id,
+    teamKind: "university_course",
+    project,
+  })
+
+  await signIn(page, contact.email, TITLE)
+  await expect(row(page, project)).toContainText("Other email")
+  await row(page, project)
+    .getByRole("button", { name: /^Confirm/ })
+    .click()
+
+  const send = dialog(page).getByRole("button", {
+    name: "Confirm and add to the list",
+  })
+
+  await send.click()
+  await expect(dialog(page).getByText("Enter their title.")).toBeVisible()
+  await expect(
+    dialog(page).getByText(
+      "Confirm that this person is on the department's staff."
+    )
+  ).toBeVisible()
+
+  await dialog(page).getByLabel("Academic Title").fill("Senior Lecturer")
+  await dialog(page)
+    .getByLabel("This person is on the department's staff")
+    .check()
+  await send.click()
+  await expect(dialog(page)).toBeHidden()
+  await expect(box(page, "Decided")).toContainText(project)
+  await expect(box(page, "Waiting for you")).toContainText("Nobody is waiting")
+})
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`on a laptop in ${colorScheme}`, () => {
+    test.use({ colorScheme, viewport: { width: 1280, height: 800 } })
+
+    test("the buttons of a waiting request stay in view", async ({ page }) => {
+      const { staff, student } = await newAssociation()
+      const project = `Slicer ${randomUUID().slice(0, 8)}`
+
+      await askSupervisor(student, efua(), { project })
+      await signIn(page, staff.email, TITLE)
+
+      const waiting = box(page, "Waiting for IMHOGEN")
+      const edges = (await waiting.boundingBox())!
+
+      for (const name of [/^Confirm/, /^Refuse/]) {
+        const button = (await row(page, project)
+          .getByRole("button", { name })
+          .boundingBox())!
+
+        expect(button.x + button.width).toBeLessThanOrEqual(
+          edges.x + edges.width
+        )
+      }
+    })
+  })
+}
 
 test("the second of two decisions says so, keeps what was typed, and closing it reads the page again", async ({
   page,

@@ -1,0 +1,84 @@
+import {
+  ArrowLeftIcon,
+  CalendarBlankIcon,
+  ClipboardTextIcon,
+  SquaresFourIcon,
+  UsersThreeIcon,
+} from "@phosphor-icons/react/ssr"
+import Link from "next/link"
+
+import { NavLink } from "@imhogen/ui/components/nav-link"
+import {
+  calendarPath,
+  formPath,
+  projectPath,
+  teamPath,
+} from "@/lib/project-paths"
+
+// The menu inside a project, the same in the sidebar and in the phone's menu:
+// the way back, the project's card, then its pages.
+export function ProjectNav({
+  projectId,
+  title,
+  mark,
+  back,
+  current,
+}: {
+  projectId: string
+  title: string
+  // Its route in one word: Product, Process, New line or Research.
+  mark: string
+  // Where Your projects leads for this person.
+  back: string
+  // The open page's address.
+  current?: string
+}) {
+  const overview = projectPath(projectId)
+
+  const pages = [
+    { href: overview, label: "Overview", Icon: SquaresFourIcon },
+    {
+      href: formPath(projectId),
+      label: "Project form",
+      Icon: ClipboardTextIcon,
+    },
+    { href: teamPath(projectId), label: "Team", Icon: UsersThreeIcon },
+    {
+      href: calendarPath(projectId),
+      label: "Calendar",
+      Icon: CalendarBlankIcon,
+    },
+  ]
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="nav-section border-b pb-3">
+        <NavLink
+          href={back}
+          icon={<ArrowLeftIcon aria-hidden className="nav-icon" />}
+          active={false}
+        >
+          Your projects
+        </NavLink>
+      </div>
+      <div className="nav-section border-b pb-3">
+        <Link href={overview} title={title} className="project-card mt-0">
+          <span className="option-mark">{mark}</span>
+          <span className="project-card-name">{title}</span>
+        </Link>
+      </div>
+      <div className="nav-section">
+        {pages.map(({ href, label, Icon }) => (
+          <NavLink
+            key={href}
+            href={href}
+            icon={<Icon aria-hidden className="nav-icon" />}
+            active={href === current}
+          >
+            {label}
+          </NavLink>
+        ))}
+      </div>
+    </div>
+  )
+}

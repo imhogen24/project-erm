@@ -24,6 +24,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
+import { type QueuedEmail } from "@/server/email/queued-email"
 
 import { addToList } from "./add-to-list"
 import { askForSupervisor } from "./ask-for-supervisor"
@@ -36,7 +37,6 @@ import { isStudent } from "./is-student"
 import { moveRequestToImhogen } from "./move-request"
 import { rerouteRequests } from "./reroute-requests"
 import { settleRequests } from "./settle-requests"
-import type { SupervisorEmail } from "./tell"
 import { withdrawRequest } from "./withdraw-request"
 
 const database = createTestDatabase()
@@ -723,7 +723,7 @@ describe("deciding a request", () => {
         kind: "supervisor_decided",
         title: "Dr. Efua Quaye is confirmed for Peeler",
         text: null,
-        path: "/",
+        path: `/projects/${project}/team`,
       },
     ])
     expect(sent()).toEqual([
@@ -750,6 +750,20 @@ describe("deciding a request", () => {
         .from(supervisorLog)
         .where(eq(supervisorLog.action, "list_person_added"))
     ).toMatchObject([{ groupId: mechanical, actorId: akua }])
+  })
+
+  it("tells the leader of now, not the student who asked", async () => {
+    await database
+      .delete(personProjectRoles)
+      .where(eq(personProjectRoles.role, "PL"))
+    await join(project, [esi, "PL"])
+    await confirm(requestId)
+
+    const title = "Dr. Efua Quaye is confirmed for Peeler"
+
+    expect(await bellOf(kwaku)).toEqual([])
+    expect(await bellOf(esi)).toMatchObject([{ title }])
+    expect(sent()).toEqual([["design.lead@university.example", title]])
   })
 
   it("a contact refuses, with a reason the student gets", async () => {
@@ -1070,7 +1084,7 @@ describe("the other changes to a request", () => {
   })
 
   const reroute = () =>
-    inside<SupervisorEmail[]>(ama, (ctx) =>
+    inside<QueuedEmail[]>(ama, (ctx) =>
       rerouteRequests({ ctx, input: { groupId: mechanical } })
     )
 
@@ -1190,7 +1204,7 @@ describe("the project's confirmed supervisor", () => {
     const title = "Dr. Efua Quaye was not confirmed for Peeler"
 
     expect(await bellOf(kwaku)).toMatchObject([
-      { title, text: STUDENT, path: "/" },
+      { title, text: STUDENT, path: `/projects/${project}/team` },
     ])
     expect(await bellOf(ama)).toMatchObject([
       { title, text: STUDENT, path: "/supervisors" },

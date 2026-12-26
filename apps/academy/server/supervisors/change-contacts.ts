@@ -14,6 +14,11 @@ import {
   addedAsContactTitle,
 } from "@/server/email/templates/added-as-contact"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
+import {
+  linkTo,
+  sendQueued,
+  type QueuedEmail,
+} from "@/server/email/queued-email"
 
 import type { Group } from "./groups-of"
 import { isStudent } from "./is-student"
@@ -26,7 +31,6 @@ import {
   groupNotFound,
   studentContact,
 } from "./supervisor-errors"
-import { linkTo, sendSupervisorEmails, type SupervisorEmail } from "./tell"
 
 const SIGN_UP_PATH = "/sign-up"
 
@@ -50,7 +54,7 @@ async function tellContact(
   transaction: Transaction,
   group: Group,
   contact: Contact
-): Promise<SupervisorEmail> {
+): Promise<QueuedEmail> {
   const personId = await accountWith(transaction, contact.email)
   const name = groupFullName(group)
 
@@ -166,7 +170,7 @@ export async function addContact({
     ]
   })
 
-  await sendSupervisorEmails(ctx, emails)
+  await sendQueued(ctx, emails)
 }
 
 // Removes a contact, with its log line, and routes the group's waiting requests
@@ -232,5 +236,5 @@ export async function removeContact({
     })
   })
 
-  await sendSupervisorEmails(ctx, emails)
+  await sendQueued(ctx, emails)
 }

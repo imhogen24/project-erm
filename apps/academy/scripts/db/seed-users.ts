@@ -13,6 +13,7 @@ import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 import { addStaff } from "@/server/staff/staff"
 
 import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
+import { seedProjects } from "./seed-projects"
 import { seedSupervisors } from "./seed-supervisors"
 
 // Adds only what is missing, so a person already there keeps their name and
@@ -92,8 +93,8 @@ async function findOrCreateWorkspace(
   )
 }
 
-// Puts the test accounts, their workspaces and their supervisor requests into a local database. Every step
-// must be safe to run again, because `bun run dev:academy` runs this on each
+// Puts the test accounts, their workspaces, their projects and their supervisor
+// requests into a local database. Every step must be safe to run again, because `bun run dev:academy` runs this on each
 // start.
 export async function seed(url: string): Promise<void> {
   assertLocal(url, "seed")
@@ -131,7 +132,7 @@ export async function seed(url: string): Promise<void> {
         name
       )
 
-      made.push({ workspaceId, plan, ownerId, members })
+      made.push({ name, workspaceId, plan, ownerId, members })
     }
 
     for (const { workspaceId, plan, ownerId, members } of made) {
@@ -148,7 +149,17 @@ export async function seed(url: string): Promise<void> {
       })
     }
 
-    await seedSupervisors(database, (email) => idOf(database, email))
+    const groupIds = await seedSupervisors(database, (email) =>
+      idOf(database, email)
+    )
+
+    await seedProjects(database, {
+      groupIds,
+      idOf: (email) => idOf(database, email),
+      workspaceIds: new Map(
+        made.map(({ name, workspaceId }) => [name, workspaceId])
+      ),
+    })
   } finally {
     await database.pool.end()
   }

@@ -1,0 +1,326 @@
+import type { ActionContext } from "@imhogen/engine/context"
+import { isUuid } from "@imhogen/engine/fields/is-uuid"
+import type { Transaction } from "@imhogen/engine/audit"
+import { and, eq } from "drizzle-orm"
+
+import {
+  people,
+  personProfiles,
+  personProjectRoles,
+  projectDetails,
+  projectInvitations,
+  projects,
+  type ProjectInvitation,
+} from "@/db/schema"
+import { teamPath } from "@/lib/project-paths"
+import { linkTo, sendQueued } from "@/server/email/queued-email"
+import { supervisorDeclined } from "@/server/email/templates/supervisor-declined"
+import { recheckSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import { invitedStudentsOf } from "@/server/supervisors/invited-students"
+import { isStudent } from "@/server/supervisors/is-student"
+import { lockRequest } from "@/server/supervisors/request-rows"
+import { isAStudent } from "@/server/supervisors/supervisor-errors"
+import { withdrawLocked } from "@/server/supervisors/withdraw-request"
+import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
+
+import { assertRoomForStudent, lockPending } from "./invitation-rules"
+import { rolesOfInvitation } from "./invitation-roles"
+import { theirs, waitingFor } from "./my-invitations"
+import {
+  invitationClosed,
+  isALecturer,
+  onProjectAlready,
+  projectClosed,
+} from "./project-errors"
+import { leaderOf, logAccess, personOf } from "./project-people"
+import { requestOn } from "./project-setup"
+import { emailAbout, tellPeople } from "./tell-people"
+import { isActive, lockProject, type Project } from "./with-project"
+
+type Answering = {
+  transaction: Transaction
+  actor: string
+  project: Project
+  invitation: ProjectInvitation
+  now: Date
+}
+
+// Finds the actor's own open invitation and holds it, with its project before
+// it. Someone else's is as one that is no longer open.
+async function lockMine(
+  transaction: Transaction,
+  {
+    actor,
+    invitationId,
+    now,
+  }: { actor: string; invitationId: string; now: Date }
+): Promise<Answering> {
+  const [mine] = isUuid(invitationId)
+    ? await transaction
+        .select({
+          projectId: projectInvitations.projectId,
+          kind: projectInvitations.kind,
+        })
+        .from(projectInvitations)
+        .innerJoin(people, theirs)
+        .where(and(waitingFor(actor), eq(projectInvitations.id, invitationId)))
+    : []
+
+  if (!mine) {
+    throw invitationClosed()
+  }
+
+  await lockProject(transaction, mine.projectId)
+
+  const [project] = await transaction
+    .select()
+    .from(projects)
+    .where(eq(projects.id, mine.projectId))
+
+  // The supervisor's request comes before their invitation in the order of the
+  // locks: whoever ends the request ends the invitation after it.
+  const request =
+    mine.kind === "supervisor"
+      ? await requestOn(transaction, mine.projectId)
+      : undefined
+
+  if (request) {
+    await lockRequest(transaction, request.id)
+  }
+
+  const invitation = await lockPending(transaction, invitationId)
+
+  if (!invitation) {
+    throw invitationClosed()
+  }
+
+  if (!isActive(project!)) {
+    throw projectClosed()
+  }
+
+  return { transaction, actor, project: project!, invitation, now }
+}
+
+async function answer(
+  { transaction, actor, invitation, now }: Answering,
+  status: "accepted" | "declined"
+) {
+  await transaction
+    .update(projectInvitations)
+    .set({ status, answeredBy: actor, answeredAt: now })
+    .where(eq(projectInvitations.id, invitation.id))
+}
+
+// A person is on a project in one way only.
+async function assertHoldsNothing({ transaction, actor, project }: Answering) {
+  const [held] = await transaction
+    .select({ role: personProjectRoles.role })
+    .from(personProjectRoles)
+    .where(
+      and(
+        eq(personProjectRoles.projectId, project.id),
+        eq(personProjectRoles.personId, actor)
+      )
+    )
+    .limit(1)
+
+  if (held) {
+    throw onProjectAlready()
+  }
+}
+
+async function joinTeam({
+  transaction,
+  actor,
+  project,
+  invitation,
+}: Answering) {
+  const [profile] = await transaction
+    .select({ persona: personProfiles.persona })
+    .from(personProfiles)
+    .where(eq(personProfiles.personId, actor))
+
+  if (profile?.persona !== "student") {
+    throw isALecturer()
+  }
+
+  const [details] = await transaction
+    .select()
+    .from(projectDetails)
+    .where(eq(projectDetails.projectId, project.id))
+
+  await assertRoomForStudent(transaction, details!, invitation.id)
+  await addWorkspaceMember({
+    ctx: { database: transaction, actor },
+    input: { workspaceId: details!.workspaceId, personId: actor },
+  })
+}
+
+async function assertMaySupervise({ transaction, actor, project }: Answering) {
+  const request = await requestOn(transaction, project.id)
+
+  if (!request || request.status === "refused") {
+    throw invitationClosed()
+  }
+
+  if (
+    await isStudent(transaction, {
+      email: request.supervisorEmail,
+      phone: request.supervisorPhone,
+      personId: actor,
+      invitedStudents: await invitedStudentsOf(transaction, project.id),
+    })
+  ) {
+    throw isAStudent()
+  }
+}
+
+type Input = {
+  ctx: ActionContext
+  input: { invitationId: string }
+  now?: Date
+}
+
+// Accepts an invitation, which gives the actor their role on the project. A
+// student also joins its workspace. Returns the project.
+export async function acceptInvitation({
+  ctx,
+  input: { invitationId },
+  now = new Date(),
+}: Input): Promise<{ projectId: string }> {
+  const { projectId, kind } = await ctx.database.transaction(
+    async (transaction) => {
+      const answering = await lockMine(transaction, {
+        actor: ctx.actor,
+        invitationId,
+        now,
+      })
+
+      const { actor, project, invitation } = answering
+
+      await assertHoldsNothing(answering)
+
+      if (invitation.kind === "student") {
+        await joinTeam(answering)
+      }
+
+      if (invitation.kind === "supervisor") {
+        await assertMaySupervise(answering)
+      }
+
+      const roles = rolesOfInvitation(invitation)
+      const { name, email } = await personOf(transaction, actor)
+
+      await answer(answering, "accepted")
+      await transaction.insert(personProjectRoles).values(
+        roles.map((role) => ({
+          projectId: project.id,
+          personId: actor,
+          role,
+        }))
+      )
+      await logAccess(transaction, {
+        actor,
+        action: "invite_accepted",
+        personId: actor,
+        email,
+        projectId: project.id,
+        roles,
+      })
+
+      const leader = await leaderOf(transaction, project.id)
+
+      await tellPeople(
+        { transaction, actor, projectId: project.id },
+        {
+          to: leader ? [leader] : [],
+          kind: "invitation_answered",
+          title: `${name} accepted your invitation to ${project.name}`,
+          path: teamPath(project.id),
+        }
+      )
+
+      return { projectId: project.id, kind: invitation.kind }
+    }
+  )
+
+  // Once it is saved: whoever joined may be the supervisor's match, or the
+  // supervisor may have become a student meanwhile.
+  if (kind === "student" || kind === "supervisor") {
+    await recheckSupervisor({ ctx, input: { projectId }, now })
+  }
+
+  return { projectId }
+}
+
+// Declines an invitation. A supervisor's request to be confirmed is withdrawn
+// with it, and the leader is also told by email.
+export async function declineInvitation({
+  ctx,
+  input: { invitationId },
+  now = new Date(),
+}: Input): Promise<void> {
+  const emails = await ctx.database.transaction(async (transaction) => {
+    const answering = await lockMine(transaction, {
+      actor: ctx.actor,
+      invitationId,
+      now,
+    })
+
+    const { actor, project, invitation } = answering
+    const isSupervisor = invitation.kind === "supervisor"
+
+    // First, so that ending the request finds no invitation to withdraw.
+    await answer(answering, "declined")
+    await logAccess(transaction, {
+      actor,
+      action: "invite_withdrawn",
+      personId: actor,
+      email: invitation.email,
+      projectId: project.id,
+      roles: rolesOfInvitation(invitation),
+    })
+
+    const request = isSupervisor
+      ? await requestOn(transaction, project.id)
+      : undefined
+
+    if (request && request.status !== "refused") {
+      await withdrawLocked(transaction, request, { actor, now })
+    }
+
+    const leader = await leaderOf(transaction, project.id)
+
+    if (!leader) {
+      return []
+    }
+
+    const { name } = await personOf(transaction, actor)
+    const title = `${name} declined your invitation to ${project.name}`
+    const path = teamPath(project.id)
+
+    await tellPeople(
+      { transaction, actor, projectId: project.id },
+      { to: [leader], kind: "invitation_answered", title, path }
+    )
+
+    return isSupervisor
+      ? [
+          emailAbout(
+            project.id,
+            leader,
+            "invitation_answered",
+            invitation.id,
+            () =>
+              supervisorDeclined({
+                name: leader.name,
+                title,
+                link: linkTo(path),
+              })
+          ),
+        ]
+      : []
+  })
+
+  await sendQueued(ctx, emails)
+}

@@ -1,5 +1,6 @@
 import {
   BuildingsIcon,
+  EnvelopeSimpleIcon,
   FolderSimpleIcon,
   UserListIcon,
   UsersThreeIcon,
@@ -9,6 +10,7 @@ import Link from "next/link"
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import type { SupervisorLink } from "@/lib/my-groups"
+import { INVITATIONS_PATH, PROJECTS_PATH } from "@/lib/project-paths"
 import { workspacePath } from "@/lib/workspace-path"
 import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
 
@@ -16,13 +18,15 @@ import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
 const group = "nav-section not-last:border-b not-last:pb-3"
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open
-// workspace, its pages, the supervisors a contact or IMHOGEN's staff look
+// workspace, its pages, the invitations that wait, the supervisors a contact or IMHOGEN's staff look
 // after, and the person's other workspaces.
 export function AppNav({
   entered,
   current,
   workspaces,
   supervisorLinks,
+  isOnProject,
+  invitations,
 }: {
   // Left out on a page of no workspace.
   entered?: EnteredWorkspace
@@ -30,13 +34,18 @@ export function AppNav({
   current?: string
   workspaces: MyWorkspaces
   supervisorLinks: SupervisorLink[]
+  // Whether they hold a role on any project.
+  isOnProject: boolean
+  // How many invitations wait for them.
+  invitations: number
 }) {
   const workspace = entered?.workspace ?? workspaces[0]?.workspace
-  const home = workspace ? workspacePath(workspace.id) : "/"
+  const home = workspace ? workspacePath(workspace.id) : PROJECTS_PATH
 
-  // Without a workspace, / opens a page of the Supervisors group for whoever
-  // has one, so they have no projects page to go to.
-  const hasProjects = workspace !== undefined || supervisorLinks.length === 0
+  // Whoever confirms supervisors and has no workspace gets it with their first
+  // project.
+  const hasProjects =
+    workspace !== undefined || supervisorLinks.length === 0 || isOnProject
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -52,16 +61,34 @@ export function AppNav({
           </Link>
         </div>
       )}
-      {hasProjects && (
+      {(hasProjects || invitations > 0) && (
         <div className={group}>
           <p className="nav-group-title">Work</p>
-          <NavLink
-            href={home}
-            icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
-            active={current === undefined}
-          >
-            Your projects
-          </NavLink>
+          {hasProjects && (
+            <NavLink
+              href={home}
+              icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
+              active={current === undefined}
+            >
+              Your projects
+            </NavLink>
+          )}
+          {invitations > 0 && (
+            <NavLink
+              href={INVITATIONS_PATH}
+              icon={<EnvelopeSimpleIcon aria-hidden className="nav-icon" />}
+              active={current === INVITATIONS_PATH}
+              badge={
+                <CountBadge
+                  count={invitations}
+                  one="invitation to answer"
+                  many="invitations to answer"
+                />
+              }
+            >
+              Invitations
+            </NavLink>
+          )}
         </div>
       )}
       {supervisorLinks.length > 0 && (

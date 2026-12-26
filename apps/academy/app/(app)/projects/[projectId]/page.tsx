@@ -1,0 +1,161 @@
+import { CheckCircleIcon, CircleDashedIcon } from "@phosphor-icons/react/ssr"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
+
+import { BackLink } from "@imhogen/ui/components/back-link"
+import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import {
+  DataCell,
+  DataRow,
+  DataTable,
+  TableBox,
+} from "@imhogen/ui/components/sheet-table"
+import { Badge } from "@imhogen/ui/components/ui/badge"
+import { widthsOf } from "@imhogen/ui/lib/column-widths"
+import { AppFrame } from "@/components/app-frame"
+import { CloseProject } from "@/components/projects/close-project"
+import { StateChip } from "@/components/projects/state-chip"
+import {
+  calendarPath,
+  formPath,
+  projectPath,
+  teamPath,
+} from "@/lib/project-paths"
+import { phaseTitle, routeName, routes } from "@/lib/project-routes"
+import { enterProject, myContext } from "@/lib/projects"
+import { backPathOf } from "@/lib/start-path"
+import { listMyWorkspaces } from "@/lib/workspaces"
+import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
+import { stateOf } from "@/server/projects/list-projects"
+import { projectSetup } from "@/server/projects/project-setup"
+import { isActive } from "@/server/projects/with-project"
+
+function PartChip({ isDone }: { isDone: boolean }) {
+  return (
+    <span data-open={!isDone} className="status-chip w-fit">
+      {isDone ? (
+        <CheckCircleIcon aria-hidden weight="fill" className="size-3.5" />
+      ) : (
+        <CircleDashedIcon aria-hidden className="size-3.5" />
+      )}
+      {isDone ? "Done" : "To do"}
+    </span>
+  )
+}
+
+async function agreedDates(projectId: string) {
+  const { database } = await myContext()
+  const { agreed } = await calendarsOf(database, projectId)
+
+  return agreed ? datesOf(database, agreed.id) : new Map<number, string>()
+}
+
+// One project: what must be ready before its first phase opens, and the phases
+// of its route.
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ projectId: string }>
+}) {
+  const { projectId } = await params
+  const opened = await enterProject(projectId)
+  const { project, details, isLeader } = opened
+
+  const [setup, dates, workspaces] = await Promise.all([
+    projectSetup((await myContext()).database, projectId),
+    agreedDates(projectId),
+    listMyWorkspaces(),
+  ])
+
+  const parts = [
+    { name: "Project form", href: formPath(projectId), part: setup.form },
+    { name: "Team", href: teamPath(projectId), part: setup.team },
+    { name: "Supervisor", href: teamPath(projectId), part: setup.supervisor },
+    { name: "Calendar", href: calendarPath(projectId), part: setup.calendar },
+  ]
+
+  return (
+    <AppFrame project={opened} current={projectPath(projectId)}>
+      <PageSheet
+        above={
+          <BackLink
+            href={backPathOf(workspaces, details.workspaceId)}
+            className="xl:hidden"
+          >
+            Your projects
+          </BackLink>
+        }
+        title={project.name}
+        below={
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+            <Badge variant="secondary" className="whitespace-normal">
+              {routeName(details)}
+            </Badge>
+            <span className="tabular-nums">{project.requestId}</span>
+            <StateChip state={stateOf(project, details)} />
+          </div>
+        }
+        actions={
+          isLeader &&
+          isActive(project) && (
+            <CloseProject projectId={projectId} title={project.name} />
+          )
+        }
+      >
+        <div className="@container relative flex flex-col gap-6">
+          <TableBox title="Setup">
+            <DataTable
+              label="Setup"
+              columns={["Part", "Status", "What is missing"]}
+              widths={widthsOf(["standard", "short", "long"])}
+            >
+              {parts.map(({ name, href, part }) => (
+                <DataRow key={name} className="link-tile relative">
+                  <DataCell label="Part">
+                    <Link href={href} className="stretched-link font-medium">
+                      {name}
+                    </Link>
+                  </DataCell>
+                  <DataCell label="Status">
+                    <PartChip isDone={part.isDone} />
+                  </DataCell>
+                  <DataCell label="What is missing">
+                    <span>{part.missing ?? "-"}</span>
+                    {part.reason && (
+                      <span className="text-sm [overflow-wrap:anywhere] whitespace-pre-line text-muted-foreground">
+                        {part.reason}
+                      </span>
+                    )}
+                  </DataCell>
+                </DataRow>
+              ))}
+            </DataTable>
+          </TableBox>
+          <TableBox title="Phases">
+            <DataTable
+              label="Phases"
+              columns={["Phase", "Gate", "Target date"]}
+              widths={widthsOf(["long", "short", "standard"])}
+            >
+              {routes[project.serviceTrack].phases.map((phase) => (
+                <DataRow key={phase.number}>
+                  <DataCell label="Phase">
+                    <span>{phaseTitle(phase)}</span>
+                  </DataCell>
+                  <DataCell label="Gate">
+                    <span className="whitespace-nowrap">{phase.gate}</span>
+                  </DataCell>
+                  <DataCell label="Target date">
+                    <span className="whitespace-nowrap">
+                      {shownDay(dates.get(phase.number) ?? "-")}
+                    </span>
+                  </DataCell>
+                </DataRow>
+              ))}
+            </DataTable>
+          </TableBox>
+        </div>
+      </PageSheet>
+    </AppFrame>
+  )
+}

@@ -29,6 +29,13 @@
       "when": 1798267850584,
       "tag": "0003_supervisors",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798279870708,
+      "tag": "0004_projects",
+      "breakpoints": true
     }
   ]
 }

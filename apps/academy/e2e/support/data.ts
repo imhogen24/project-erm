@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { randomInt, randomUUID } from "node:crypto"
 
 import { expect, type Page } from "@playwright/test"
 import { createFakeTransport } from "@imhogen/engine/email"
@@ -7,6 +7,9 @@ import { systemActor } from "@imhogen/engine/system"
 import { createEmailVerificationToken } from "better-auth/api"
 import { hashPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
+
+// The app definition, which the project functions read.
+import "@/lib/tools"
 
 import { createDatabase, type Database } from "@/db"
 import type { PlanKey } from "@/db/plans"
@@ -17,12 +20,30 @@ import {
   personProfiles,
   personProjectRoles,
   projects,
+  serviceTracks,
+  supervisorRequests,
   workspaces,
 } from "@/db/schema"
+import { proposedDates } from "@/lib/project-calendar"
+import type { ProjectForm } from "@/lib/project-fields"
+import { projectPath } from "@/lib/project-paths"
+import { routes } from "@/lib/project-routes"
 import type { ContactFields, GroupFields } from "@/lib/group-fields"
 import { groupPath } from "@/lib/groups"
+import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
+import { acceptInvitation } from "@/server/projects/answer-invitation"
+import { calendarsOf } from "@/server/projects/calendar-rows"
+import { proposeCalendar } from "@/server/projects/change-calendar"
+import { createProject } from "@/server/projects/create-project"
+import {
+  inviteObserver,
+  inviteStudent,
+  inviteSupervisor,
+} from "@/server/projects/invite"
+import { listMyInvitations } from "@/server/projects/my-invitations"
+import { decideRequest } from "@/server/supervisors/decide-request"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { addStaff } from "@/server/staff/staff"
@@ -62,7 +83,10 @@ export function newEmail() {
 // unless the test is about doing that.
 export async function makePerson(
   name = "Yaw Frimpong",
-  { setUp = true }: { setUp?: boolean } = {}
+  {
+    setUp = true,
+    persona = "student",
+  }: { setUp?: boolean; persona?: "student" | "lecturer" } = {}
 ) {
   const email = newEmail()
 
@@ -83,8 +107,12 @@ export async function makePerson(
       await savePersonDetails({
         ctx: { database, actor: person!.id },
         input: {
-          persona: "student",
-          phone: "+233 24 123 4567",
+          persona,
+          // A lecturer's matches no student's, or they could not supervise.
+          phone:
+            persona === "student"
+              ? "+233 24 123 4567"
+              : `+233 50 ${randomInt(2_000_000, 10_000_000)}`,
           university: "KNUST — Kwame Nkrumah Univ. of Science & Tech",
           department: "Mechanical",
         },
@@ -124,12 +152,16 @@ export async function makeContact(
   )
 }
 
-// A project whose team has one student, who asks for this supervisor: of
-// an association's team, or of an independent one without a group.
+// A project whose team has one student, who asks for this supervisor: of an
+// association's team, of an independent one without a group, or of a course.
 export async function askSupervisor(
   student: { id: string },
   supervisor: { name: string; email: string },
-  { groupId, project }: { groupId?: string; project: string }
+  {
+    groupId,
+    teamKind = groupId ? "student_association" : "independent",
+    project,
+  }: { groupId?: string; teamKind?: TeamKind; project: string }
 ) {
   return withDatabase(async (database) => {
     const [made] = await database
@@ -150,7 +182,7 @@ export async function askSupervisor(
       input: {
         ...supervisor,
         projectId: made!.id,
-        teamKind: groupId ? "student_association" : "independent",
+        teamKind,
         groupId,
       },
     })
@@ -337,4 +369,137 @@ export function sidewaysScroll(page: Page) {
       document.documentElement.scrollWidth -
       document.documentElement.clientWidth
   )
+}
+
+type Leader = { id: string }
+
+const asPerson = (database: Database, person: { id: string }) => ({
+  database,
+  actor: person.id,
+  transport: createFakeTransport(),
+})
+
+// A date that is always ahead, whenever the tests run.
+export const NEXT_YEAR = new Date().getUTCFullYear() + 1
+
+// A project this student leads, in a workspace of its own. It may take any
+// route, as in the stages to come. The team is independent, so IMHOGEN confirms
+// its supervisor.
+export async function makeProject(
+  leader: Leader,
+  form: Partial<ProjectForm> = {}
+) {
+  const title = form.title ?? `Peeler ${randomUUID().slice(0, 8)}`
+  const workspace = await makeWorkspace(leader.id, `${title} Team`)
+
+  const { projectId } = await withDatabase((database) =>
+    createProject({
+      ctx: asPerson(database, leader),
+      input: {
+        workspaceId: workspace.id,
+        form: {
+          problemStatement:
+            "Design and test a safe, high-throughput cassava peeling machine.",
+          academicLevel: "final_year_capstone",
+          defenceDate: `${NEXT_YEAR}-11-15`,
+          durationWeeks: "16",
+          output: "machine",
+          researchFirst: "no",
+          teamKind: "independent",
+          group: "",
+          ...form,
+          title,
+        },
+      },
+      open: serviceTracks,
+    })
+  )
+
+  return { id: projectId, title, workspace, path: projectPath(projectId) }
+}
+
+type Person = { id: string; name: string; email: string }
+
+// Invites them as the leader would. They have not answered.
+export async function inviteTo(
+  projectId: string,
+  leader: Leader,
+  { name, email }: Pick<Person, "name" | "email">,
+  as: "student" | "supervisor" | "observer"
+) {
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, leader)
+    const input = { projectId, name, email }
+
+    if (as === "student") {
+      await inviteStudent({ ctx, input: { ...input, roles: ["DE"] } })
+    } else if (as === "supervisor") {
+      await inviteSupervisor({
+        ctx,
+        input: { ...input, title: "Senior Lecturer" },
+      })
+    } else {
+      await inviteObserver({ ctx, input: { ...input, kind: "observer" } })
+    }
+  })
+}
+
+// The same, and they accepted.
+export async function joinProject(
+  projectId: string,
+  leader: Leader,
+  person: Person,
+  as: "student" | "supervisor" | "observer"
+) {
+  await inviteTo(projectId, leader, person, as)
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, person)
+    const [invitation] = await listMyInvitations(ctx)
+
+    await acceptInvitation({ ctx, input: { invitationId: invitation!.id } })
+  })
+}
+
+// IMHOGEN's staff confirm the supervisor who waits.
+export async function confirmSupervisorOf(projectId: string, staff: string) {
+  await withDatabase(async (database) => {
+    const [request] = await database
+      .select({ id: supervisorRequests.id })
+      .from(supervisorRequests)
+      .where(eq(supervisorRequests.projectId, projectId))
+
+    await decideRequest({
+      ctx: asPerson(database, { id: staff }),
+      input: { requestId: request!.id, decision: "confirm" },
+    })
+  })
+}
+
+// The leader proposes the calendar on the dates the app works out.
+export async function proposeFor(projectId: string, leader: Leader) {
+  await withDatabase(async (database) => {
+    const { phases } = routes["AC-PD"]
+    const start = `${NEXT_YEAR}-08-02`
+    const { open } = await calendarsOf(database, projectId)
+
+    const dates = proposedDates({
+      start,
+      defence: `${NEXT_YEAR}-11-15`,
+      phases: phases.length,
+    })
+
+    await proposeCalendar({
+      ctx: asPerson(database, leader),
+      input: {
+        projectId,
+        seen: open && { calendarId: open.id, revision: open.revision },
+        form: {
+          startDate: start,
+          dates: Object.fromEntries(
+            phases.map(({ number }, index) => [number, dates[index]!])
+          ),
+        },
+      },
+    })
+  })
 }

@@ -71,23 +71,34 @@ export type AccountDetails = z.input<typeof accountDetails>
 export const STUDENT_CONTACT_MESSAGE =
   "A student cannot be a department contact."
 
-// How someone who confirms supervisors sets up their account: whether they are
-// a contact at all, and whether of a department.
-export type ContactSetUp = { isContact: boolean; isDepartmentContact: boolean }
+// What is known of a person before they set up their account: whether they
+// confirm supervisors, whether for a department, and whether an invitation to
+// supervise or observe a project waits for their email.
+export type SetUp = {
+  isContact: boolean
+  isDepartmentContact: boolean
+  isInvited: boolean
+}
 
-// The form as this person fills it in. A contact is asked for no workspace, so
-// a name sent for one is not looked at, and a department's contact is never a
-// student.
-export function accountDetailsFor({
-  isContact,
-  isDepartmentContact,
-}: ContactSetUp) {
+// Whether the form asks what to call a workspace. A contact needs none, and
+// neither does a lecturer who was only invited to a project. Anyone can send an
+// invitation, so it never decides who a person is: they may still say Student.
+export const asksWorkspace = (
+  { isContact, isInvited }: SetUp,
+  persona: string
+): boolean => !isContact && !(isInvited && persona === "lecturer")
+
+// The form as this person fills it in. A name sent for a workspace that is not
+// asked for is not looked at, and a department's contact is never a student.
+export function accountDetailsFor(setUp: SetUp, persona: string) {
   return accountDetails.extend({
     persona: personDetails.shape.persona.refine(
-      (persona) => !isDepartmentContact || persona !== "student",
+      (said) => !setUp.isDepartmentContact || said !== "student",
       STUDENT_CONTACT_MESSAGE
     ),
-    workspaceName: isContact ? z.string() : accountDetails.shape.workspaceName,
+    workspaceName: asksWorkspace(setUp, persona)
+      ? accountDetails.shape.workspaceName
+      : z.string(),
   })
 }
 

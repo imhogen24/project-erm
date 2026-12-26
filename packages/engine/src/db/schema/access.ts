@@ -68,8 +68,10 @@ export type ProjectStatus = (typeof projectStatuses)[number]
 export const projectStatusEnum = pgEnum("project_status", projectStatuses)
 
 // The request ID is the one the website gave the client, stored exactly as it
-// wrote it, for example "T1-1789787898386". It and the service track are set
-// when the project is created and never change.
+// wrote it, for example "T1-1789787898386", or the app's own number, such as
+// Academy's IGA-2026-001. It is set when the project is created and never
+// changes. Neither does the service track in the ERM. In Academy the leader may
+// change it until the first phase is submitted.
 export const projects = pgTable("projects", {
   id: uuid().primaryKey().defaultRandom(),
   name: text().notNull(),

@@ -12,10 +12,12 @@ import { inboxOf, isUniversityEmail } from "@/lib/email-address"
 import { refusalReason, supervisorTitle } from "@/lib/supervisor-fields"
 import { isStaff } from "@/server/staff/is-staff"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
+import { sendQueued } from "@/server/email/queued-email"
 
 import { addToList } from "./add-to-list"
 import { contactsOf } from "./group-contacts"
-import { isStudent, type InvitedStudents } from "./is-student"
+import { invitedStudentsOf } from "./invited-students"
+import { isStudent } from "./is-student"
 import { decide, lockRequest } from "./request-rows"
 import { settleRequests } from "./settle-requests"
 import {
@@ -27,7 +29,7 @@ import {
   requestNotFound,
 } from "./supervisor-errors"
 import { isOnTeam, teamOf } from "./team"
-import { sendSupervisorEmails, tellDecided } from "./tell"
+import { tellDecided } from "./tell"
 
 type Decision =
   | {
@@ -39,7 +41,6 @@ type Decision =
       // A contact's yes that the person is on the department's staff, asked when
       // the email is not one of the university's and they are not on the list.
       isOnStaff?: boolean
-      invitedStudents?: InvitedStudents
     }
   | { requestId: string; decision: "refuse"; reason: string }
 
@@ -121,7 +122,7 @@ async function isOnList(
   return entry !== undefined
 }
 
-// Confirms or refuses a waiting request, and tells the student who asked. The
+// Confirms or refuses a waiting request, and tells the project's leader. The
 // request is locked, so of two people deciding at once the first counts.
 //
 // When a contact confirms, the supervisor joins the group's list, and the
@@ -155,7 +156,12 @@ export async function decideRequest({
         }
       }
 
-      const { invitedStudents, isOnStaff = false } = input
+      const { isOnStaff = false } = input
+
+      const invitedStudents = await invitedStudentsOf(
+        transaction,
+        request.projectId
+      )
 
       if (await isStudent(transaction, { email, phone, invitedStudents })) {
         throw isAStudent()
@@ -213,7 +219,7 @@ export async function decideRequest({
     }
   )
 
-  await sendSupervisorEmails(ctx, emails)
+  await sendQueued(ctx, emails)
 
   return decided
 }

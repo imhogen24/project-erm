@@ -1,10 +1,12 @@
 import {
   BuildingsIcon,
   FolderSimpleIcon,
+  UserListIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
 
+import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import type { SupervisorLink } from "@/lib/my-groups"
 import { workspacePath } from "@/lib/workspace-path"
@@ -65,13 +67,26 @@ export function AppNav({
       {supervisorLinks.length > 0 && (
         <div className={group}>
           <p className="nav-group-title">Supervisors</p>
-          {supervisorLinks.map(({ href, label, title }) => (
+          {supervisorLinks.map(({ href, label, title, waiting }) => (
             <NavLink
               key={href}
               href={href}
-              icon={<BuildingsIcon aria-hidden className="nav-icon" />}
+              icon={
+                waiting === undefined ? (
+                  <BuildingsIcon aria-hidden className="nav-icon" />
+                ) : (
+                  <UserListIcon aria-hidden className="nav-icon" />
+                )
+              }
               active={href === current}
               title={title}
+              badge={
+                <CountBadge
+                  count={waiting ?? 0}
+                  one="supervisor to confirm"
+                  many="supervisors to confirm"
+                />
+              }
             >
               {label}
             </NavLink>

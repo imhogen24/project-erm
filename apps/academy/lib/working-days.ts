@@ -25,6 +25,18 @@ export function workingDaysWaited(since: Date, now: Date): number {
   return weekdaysBetween(dayOf(dayAfter), dayOf(now)) ?? 0
 }
 
+// The same in words. "Today" is only for the day itself: asked on a Friday and
+// read on the Sunday is 0 working days.
+export function waitedText(since: Date, now: Date): string {
+  if (dayOf(since) === dayOf(now)) {
+    return "Today"
+  }
+
+  const days = workingDaysWaited(since, now)
+
+  return days === 1 ? "1 working day" : `${days} working days`
+}
+
 // How many reminders should have gone after this many working days.
 export function remindersDue(days: number): number {
   return REMIND_AFTER_WORKING_DAYS.filter((after) => days >= after).length

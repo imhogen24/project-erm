@@ -56,10 +56,15 @@ export const personDetails = z.object({
 
 export type PersonDetails = z.input<typeof personDetails>
 
-// The whole form. It checks it in the browser, and the server checks it again.
-export const accountDetails = personDetails.extend({
+// What to call the workspace.
+export const workspaceDetails = z.object({
   workspaceName: requiredText(messages.workspaceName, WORKSPACE_NAME_LENGTH),
 })
+
+export type WorkspaceDetails = z.input<typeof workspaceDetails>
+
+// The whole form. It checks it in the browser, and the server checks it again.
+export const accountDetails = personDetails.extend(workspaceDetails.shape)
 
 export type AccountDetails = z.input<typeof accountDetails>
 

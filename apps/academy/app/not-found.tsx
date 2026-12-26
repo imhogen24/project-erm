@@ -15,7 +15,7 @@ export default function NotFound() {
             title="There is nothing at this address"
             action={
               <Button asChild size="lg">
-                <Link href="/">Your projects</Link>
+                <Link href="/">Go to the start page</Link>
               </Button>
             }
           />

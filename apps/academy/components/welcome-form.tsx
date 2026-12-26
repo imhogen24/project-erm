@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { PhoneIcon, UsersThreeIcon } from "@phosphor-icons/react"
+import { PhoneIcon } from "@phosphor-icons/react"
 import { useRouter } from "next/navigation"
 import { Controller, useForm } from "react-hook-form"
 
@@ -32,6 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
+import { WorkspaceNameField } from "@/components/workspace-name-field"
 import {
   accountDetails,
   accountDetailsFor,
@@ -253,31 +254,7 @@ export function WelcomeForm({
             name="workspaceName"
             control={form.control}
             render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor="workspace-name" className="text-sm">
-                  Workspace Name
-                </FieldLabel>
-                <div className="relative">
-                  <UsersThreeIcon className={authIconClass} />
-                  <Input
-                    {...field}
-                    id="workspace-name"
-                    autoComplete="off"
-                    placeholder="KNUST MechEng Capstone 2026"
-                    className={authInputClass}
-                    aria-invalid={fieldState.invalid}
-                    aria-describedby={
-                      fieldState.invalid ? "workspace-name-error" : undefined
-                    }
-                  />
-                </div>
-                {fieldState.invalid && (
-                  <FieldError
-                    id="workspace-name-error"
-                    errors={[fieldState.error]}
-                  />
-                )}
-              </Field>
+              <WorkspaceNameField {...field} error={fieldState.error} />
             )}
           />
         )}

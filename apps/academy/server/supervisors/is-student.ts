@@ -1,5 +1,5 @@
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, eq, exists, inArray, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, or } from "drizzle-orm"
 
 import {
   people,
@@ -9,6 +9,8 @@ import {
 } from "@/db/schema"
 import { inboxOf } from "@/lib/email-address"
 import { phoneNumber } from "@/lib/phone-number"
+
+import { inboxIn } from "./inbox-in"
 
 // Students invited to a team who have no account yet. The caller knows them.
 export type InvitedStudents = { emails: string[]; phones: string[] }
@@ -22,8 +24,7 @@ export type PossibleSupervisor = {
   invitedStudents?: InvitedStudents
 }
 
-// `inboxOf` as the database works it out.
-const inbox = sql`regexp_replace(lower(${people.email}), '^([^+@]+)[+][^@]*@', '\\1@')`
+const inbox = inboxIn(people.email)
 
 // Someone counts as a student when they said so, or hold a student role on any
 // project, whatever they said.

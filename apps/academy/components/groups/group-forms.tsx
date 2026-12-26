@@ -16,11 +16,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { departments, UNIVERSITY_LENGTH } from "@/lib/account-details"
-import {
-  addGroupAction,
-  changeGroupAction,
-  type SaveResult,
-} from "@/lib/group-actions"
+import { addGroupAction, changeGroupAction } from "@/lib/group-actions"
 import {
   associationFields,
   departmentFields,
@@ -28,6 +24,7 @@ import {
   type DepartmentFields,
   type GroupFields,
 } from "@/lib/group-fields"
+import type { SaveResult } from "@/lib/run-change"
 import { departmentUniversityOptions } from "@/lib/universities"
 
 import {

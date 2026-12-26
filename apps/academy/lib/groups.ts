@@ -3,6 +3,7 @@ import type {
   ContactPosition,
   SupervisorGroupKind,
 } from "@/db/supervisor-lists"
+import { shortUniversity } from "@/lib/universities"
 
 // A university department or a student association, whose contacts confirm
 // supervisors. This file has no database code, so screens can read it.
@@ -10,6 +11,9 @@ import type {
 export type { SupervisorGroupKind }
 
 export const GROUPS_PATH = "/groups"
+
+// The waiting list, for contacts and IMHOGEN's staff.
+export const SUPERVISORS_PATH = "/supervisors"
 
 export function groupPath(groupId: string): string {
   return `${GROUPS_PATH}/${groupId}`
@@ -37,6 +41,13 @@ export function groupName({ department, name }: Named): string {
 export function groupFullName(group: Named): string {
   return group.university
     ? `${groupName(group)} at ${group.university}`
+    : groupName(group)
+}
+
+// The same in few words, for a table: "Mechanical, KNUST".
+export function groupShortName(group: Named): string {
+  return group.university
+    ? `${groupName(group)}, ${shortUniversity(group.university)}`
     : groupName(group)
 }
 

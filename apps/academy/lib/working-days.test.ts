@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 
-import { isReminderTime, remindersDue, workingDaysWaited } from "./working-days"
+import {
+  isReminderTime,
+  remindersDue,
+  waitedText,
+  workingDaysWaited,
+} from "./working-days"
 
 describe("the working days a request has waited", () => {
   it.each([
@@ -23,6 +28,21 @@ describe("the working days a request has waited", () => {
         new Date(`${today}T23:59:00Z`)
       )
     ).toBe(days)
+  })
+})
+
+describe("the wait in words", () => {
+  it.each([
+    ["2027-01-04", "2027-01-04", "Today"],
+    ["2027-01-04", "2027-01-05", "1 working day"],
+    ["2027-01-04", "2027-01-08", "4 working days"],
+    // Asked on a Friday and read on the Sunday is not today.
+    ["2027-01-08", "2027-01-10", "0 working days"],
+    ["2027-01-08", "2027-01-11", "1 working day"],
+  ])("asked %s, on %s, is %s", (asked, today, words) => {
+    expect(
+      waitedText(new Date(`${asked}T01:00:00Z`), new Date(`${today}T23:00:00Z`))
+    ).toBe(words)
   })
 })
 

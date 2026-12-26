@@ -28,11 +28,7 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
-import {
-  addContactAction,
-  removeContactAction,
-  type SaveResult,
-} from "@/lib/group-actions"
+import { addContactAction, removeContactAction } from "@/lib/group-actions"
 import { contactFields, type ContactFields } from "@/lib/group-fields"
 import {
   ADD_CONTACT_ID,
@@ -41,6 +37,7 @@ import {
   removeContactId,
   type SupervisorGroupKind,
 } from "@/lib/groups"
+import type { SaveResult } from "@/lib/run-change"
 
 import {
   DialogField,

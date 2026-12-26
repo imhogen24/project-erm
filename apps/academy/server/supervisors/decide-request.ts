@@ -37,7 +37,7 @@ type Decision =
       // needed for someone on it already.
       title?: string
       // A contact's yes that the person is on the department's staff, asked when
-      // the email is not one of the university's.
+      // the email is not one of the university's and they are not on the list.
       isOnStaff?: boolean
       invitedStudents?: InvitedStudents
     }
@@ -53,8 +53,9 @@ function valueOf<T extends z.ZodType>(schema: T, given: z.input<T>) {
   return parsed.data
 }
 
-// Whether the actor decides as a contact or as IMHOGEN. Throws for anyone who
-// may not decide this request now. Someone who has nothing to do with it only
+// Whether the actor decides as a contact or as IMHOGEN. Someone who is both
+// decides as IMHOGEN, as the page shows them. Throws for anyone who may not
+// decide this request now. Someone who has nothing to do with it only
 // sees "Page not found".
 async function decidesAs(
   transaction: Transaction,
@@ -90,16 +91,16 @@ async function decidesAs(
     throw alreadyDecided()
   }
 
-  if (isContact && request.waitsFor === "contact") {
-    return "contact"
+  if (isImhogen) {
+    return "imhogen"
   }
 
   // Once it is with IMHOGEN, the contact may not decide it any more.
-  if (!isImhogen) {
+  if (request.waitsFor !== "contact") {
     throw requestNotFound()
   }
 
-  return "imhogen"
+  return "contact"
 }
 
 async function isOnList(
@@ -160,8 +161,17 @@ export async function decideRequest({
         throw isAStudent()
       }
 
-      // Only a contact's group gets the supervisor on its list.
-      const joins = as === "contact" ? group : undefined
+      // Only a contact's group gets the supervisor on its list. For someone on
+      // it already there is nothing to ask and nothing to add.
+      const joins =
+        as === "contact" &&
+        group &&
+        !(await isOnList(transaction, {
+          groupId: group.id,
+          supervisorEmail: email,
+        }))
+          ? group
+          : undefined
 
       if (
         joins?.kind === "department" &&
@@ -171,20 +181,13 @@ export async function decideRequest({
         throw notOnStaff()
       }
 
-      const entry =
-        joins &&
-        !(await isOnList(transaction, {
-          groupId: joins.id,
-          supervisorEmail: email,
-        }))
-          ? {
-              groupId: joins.id,
-              name: request.supervisorName,
-              email,
-              phone,
-              title: valueOf(supervisorTitle, input.title ?? ""),
-            }
-          : undefined
+      const entry = joins && {
+        groupId: joins.id,
+        name: request.supervisorName,
+        email,
+        phone,
+        title: valueOf(supervisorTitle, input.title ?? ""),
+      }
 
       const confirmed = await decide(transaction, request, {
         actor: ctx.actor,

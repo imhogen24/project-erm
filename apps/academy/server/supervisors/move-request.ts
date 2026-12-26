@@ -3,7 +3,7 @@ import type { ActionContext } from "@imhogen/engine/context"
 
 import type { SupervisorRequest } from "@/db/schema"
 import type { ImhogenReason } from "@/db/supervisor-lists"
-import { imhogenReasonNames } from "@/lib/supervisor-reasons"
+import { imhogenReasonNames } from "@/lib/supervisor-requests"
 
 import { changeRequest, lockRequest } from "./request-rows"
 import {

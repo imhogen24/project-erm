@@ -15,7 +15,13 @@ export function refusalOf(error: Error): Refusal | undefined {
     return undefined
   }
 
-  return error.cause instanceof z.ZodError
-    ? { errors: z.flattenError(error.cause).fieldErrors }
-    : { message: error.message, errors: {} }
+  if (!(error.cause instanceof z.ZodError)) {
+    return { message: error.message, errors: {} }
+  }
+
+  // One wrong value that is no form's field, such as a title, has no name to
+  // show it under, so it speaks for the whole form.
+  const { fieldErrors, formErrors } = z.flattenError(error.cause)
+
+  return { message: formErrors[0], errors: fieldErrors }
 }

@@ -11,7 +11,8 @@ import {
   type SupervisorRequest,
 } from "@/db/schema"
 import { env } from "@/env"
-import { imhogenReasonNames } from "@/lib/supervisor-reasons"
+import { SUPERVISORS_PATH } from "@/lib/groups"
+import { imhogenReasonNames } from "@/lib/supervisor-requests"
 import { sendEmail } from "@/server/email/email"
 import type { RenderedEmail } from "@/server/email/templates/html"
 import {
@@ -26,9 +27,6 @@ import { supervisorToConfirm } from "@/server/email/templates/supervisor-to-conf
 
 import { contactsOf, contactsWhoMayDecide } from "./group-contacts"
 import { teamOf } from "./team"
-
-// The waiting list, for contacts and IMHOGEN's staff. A later issue builds it.
-export const SUPERVISORS_PATH = "/supervisors"
 
 const STUDENT_PATH = "/"
 

@@ -6,7 +6,7 @@ import { projectInvitations, supervisorRequests } from "@/db/schema"
 import { closeFields, type CloseFields } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
 import { withdrawChangesOnClosing } from "@/server/phases/ask-change"
-import { clearSubmitted } from "@/server/phases/tell-review"
+import { clearSubmitted, clearWaiting } from "@/server/phases/tell-review"
 import {
   endReplacement,
   openReplacementOf,
@@ -95,6 +95,8 @@ export async function closeProject({
 
       // A phase in review keeps its state and waits for nobody any more.
       await clearSubmitted(transaction, { projectId })
+      // Nor does an answer about data that changed.
+      await clearWaiting(transaction, ["phase_mark_answered"], { projectId })
       await withdrawChangesOnClosing(transaction, { projectId, actor, now })
       await tellPeople(
         { transaction, actor, projectId },

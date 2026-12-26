@@ -19,6 +19,7 @@
     "./app-definition": "./src/app/app-definition.ts",
     "./tools/define-tool": "./src/tools/define-tool.ts",
     "./tools/registry": "./src/tools/registry.ts",
+    "./tools/used-fields": "./src/tools/used-fields.ts",
     "./tools/placeholders": "./src/tools/placeholders.ts",
     "./workflow/tracks": "./src/workflow/tracks.ts",
     "./workflow/map": "./src/workflow/map.ts",

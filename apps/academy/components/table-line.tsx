@@ -31,7 +31,8 @@ export function Line({
   )
 }
 
-// The same as a link, for a cell that names another page.
+// The same as a link, for a cell that names another page. Only for the app's own names,
+// such as a screen's: a long word stays whole in a table, as in a line.
 export function LineLink({
   href,
   children,
@@ -42,7 +43,7 @@ export function LineLink({
   return (
     <Link
       href={href}
-      className="w-fit [overflow-wrap:anywhere] underline-offset-4 hover:underline"
+      className="w-fit break-words underline-offset-4 hover:underline"
     >
       {children}
     </Link>

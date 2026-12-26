@@ -13,6 +13,7 @@ import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
+import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { VersionNote } from "@/components/tools/version-note"
 import { projectPath, toolPath, versionPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
@@ -22,6 +23,7 @@ import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { marksOnScreen } from "@/server/phases/read-marks"
 import { readKeptScreen } from "@/server/phases/read-version"
 import { startingValues } from "@/server/phases/starting-values"
 
@@ -124,13 +126,19 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment, start, sentBack] = await Promise.all([
+  const [threads, noComment, start, sentBack, marks] = await Promise.all([
     record && listComments({ ctx, input: { recordId: record.id } }),
     whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
     record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
     record &&
       state !== "notStarted" &&
       sentBackReason(ctx.database, { id: record.id, state }),
+    marksOnScreen(ctx.database, {
+      projectId,
+      track: project.serviceTrack,
+      workbook: phase.workbook,
+      toolId,
+    }),
   ])
 
   return (
@@ -163,6 +171,13 @@ export default async function Page({
               // The supervisor's words when they sent the whole phase back.
               sentBack={sentBack || undefined}
               openForChange={phase.changeReason}
+              notes={marks.map((mark) => (
+                <ChangedDataNote
+                  key={mark.id}
+                  projectId={projectId}
+                  mark={mark}
+                />
+              ))}
             />
           </AcademyRecordApp>
         ) : (

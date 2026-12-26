@@ -28,6 +28,7 @@ import { enterProject, myContext } from "@/lib/projects"
 import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces } from "@/lib/workspaces"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { openMarksOf } from "@/server/phases/read-marks"
 import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
 import { stateOf } from "@/server/projects/list-projects"
 import { projectSetup } from "@/server/projects/project-setup"
@@ -66,10 +67,11 @@ export default async function Page({
 
   const { database } = await myContext()
 
-  const [setup, dates, states, workspaces] = await Promise.all([
+  const [setup, dates, states, marks, workspaces] = await Promise.all([
     projectSetup(database, projectId),
     agreedDates(projectId),
     phaseStatesOf(database, [projectId]),
+    openMarksOf(database, projectId),
     listMyWorkspaces(),
   ])
 
@@ -160,6 +162,9 @@ export default async function Page({
                     <PhaseStateLine
                       state={stateOfPhase(phase.workbook)?.state ?? "not_open"}
                       version={stateOfPhase(phase.workbook)?.version ?? 1}
+                      isMarked={marks.some(
+                        ({ workbook }) => workbook === phase.workbook
+                      )}
                     />
                   </DataCell>
                   <DataCell label="Gate">

@@ -5,6 +5,7 @@ import {
   changeRefusal,
   heldBy,
   type OpenChange,
+  type OpenMark,
   type OpenedPhase,
 } from "./phase-changes"
 
@@ -26,6 +27,12 @@ const change = (
   workbook: Workbook,
   status: OpenChange["status"]
 ): OpenChange => ({ workbook, status })
+
+const mark = (
+  workbook: Workbook,
+  isAnswered: boolean,
+  changedIn: Workbook = "02A"
+): OpenMark => ({ workbook, changedIn, isAnswered })
 
 const all = (last: OpenedPhase["state"]) => [
   ...(["02A", "02B", "02C", "02D", "02E", "02F"] as const).map((workbook) =>
@@ -103,6 +110,7 @@ describe("what holds a phase back", () => {
             track: "AC-PD",
             phases: [...first, phase("02B", "open")],
             openChanges,
+            openMarks: [],
           },
           "02B",
           step
@@ -118,6 +126,8 @@ describe("what holds a phase back", () => {
           track: "AC-PD",
           phases: [phase("02A", "open"), phase("02B", "open")],
           openChanges: [],
+          // Nor a mark on another phase, for any phase but the last.
+          openMarks: [mark("02B", false)],
         },
         "02A",
         "submit"
@@ -130,6 +140,7 @@ describe("what holds a phase back", () => {
       track: "AC-PD",
       phases: all("in_review"),
       openChanges: [change("02B", "requested")],
+      openMarks: [],
     } as const
 
     expect(heldBy(facts, "02G", "approve")).toEqual([
@@ -137,5 +148,64 @@ describe("what holds a phase back", () => {
     ])
     expect(heldBy(facts, "02G", "submit")).toEqual([])
     expect(heldBy(facts, "02F", "approve")).toEqual([])
+  })
+})
+
+const P1_CHANGED = "Data from P1 changed. Say what you checked first."
+
+const P2_UNSETTLED = "P2 used data that changed. Settle it first."
+
+describe("what a mark stops", () => {
+  it.each<[string, Workbook, OpenMark[], string[]]>([
+    ["02B, its own not answered", "02B", [mark("02B", false)], [P1_CHANGED]],
+    ["02B, its own answered", "02B", [mark("02B", true)], []],
+    [
+      "02B, one of its two not answered",
+      "02B",
+      [mark("02B", true), mark("02B", false)],
+      [P1_CHANGED],
+    ],
+    ["02C, one on 02B not answered", "02C", [mark("02B", false)], []],
+    [
+      "02C, two not answered, from two phases",
+      "02C",
+      [mark("02C", false, "02B"), mark("02C", false)],
+      [P1_CHANGED, "Data from P2 changed. Say what you checked first."],
+    ],
+    [
+      "the last, its own not answered",
+      "02G",
+      [mark("02G", false)],
+      [P1_CHANGED],
+    ],
+    ["the last, its own answered", "02G", [mark("02G", true)], []],
+    [
+      "the last, one on 02B not answered",
+      "02G",
+      [mark("02B", false)],
+      [P2_UNSETTLED],
+    ],
+    // Answered is not settled: the supervisor has not agreed.
+    [
+      "the last, one on 02B answered",
+      "02G",
+      [mark("02B", true), mark("02B", true)],
+      [P2_UNSETTLED],
+    ],
+  ])("%s", (_which, workbook, openMarks, expected) => {
+    for (const step of ["submit", "approve"] as const) {
+      expect(
+        heldBy(
+          {
+            track: "AC-PD",
+            phases: all("in_review"),
+            openChanges: [],
+            openMarks,
+          },
+          workbook,
+          step
+        )
+      ).toEqual(expected)
+    }
   })
 })

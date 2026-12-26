@@ -1,7 +1,12 @@
 import { systemActor } from "@imhogen/engine/system"
+import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { supervisorContacts } from "@/db/schema"
+import {
+  phaseSubmissions,
+  projectPhases,
+  supervisorContacts,
+} from "@/db/schema"
 import { TEAMS_PATH } from "@/lib/groups"
 import { refused } from "@/server/phases/testing"
 import { closeProject } from "@/server/projects/close-project"
@@ -805,11 +810,44 @@ describe("when the supervisor answers", () => {
     await isOver()
   })
 
-  it("by putting it back before the change was submitted, another request stays", async () => {
+  // 02A approved, and open again for a change.
+  async function reopened() {
     await world.submitted(team, jan(4))
     await world.approve(team, team.lecturer, { now: jan(4) })
     await world.ask(team, team.kwaku, { now: jan(4) })
     await world.reopen(team, team.lecturer, jan(4))
+  }
+
+  it("not by putting back a phase that waits for nobody: the one in review still does", async () => {
+    await reopened()
+
+    // The second phase, in review since the 4th.
+    await database
+      .update(projectPhases)
+      .set({ state: "in_review" })
+      .where(
+        and(
+          eq(projectPhases.projectId, team.id),
+          eq(projectPhases.workbook, "02B")
+        )
+      )
+    await database.insert(phaseSubmissions).values({
+      projectId: team.id,
+      workbook: "02B",
+      submittedBy: team.kwaku,
+      submittedAt: jan(4),
+      checkResults: [],
+      limitValues: {},
+    })
+    await world.askTeam(team, team.esi, NO_ANSWER, jan(11))
+    await world.putBack(team, team.lecturer, { now: jan(12) })
+
+    expect(await statuses()).toEqual([["choosing", null]])
+  })
+
+  it("not by putting back a phase in review, when the request has another reason", async () => {
+    await reopened()
+    await world.submitAgain(team, jan(5))
     await world.askTeam(team, team.esi, { reason: "has_left" }, jan(5))
     await world.putBack(team, team.lecturer, { now: jan(6) })
 

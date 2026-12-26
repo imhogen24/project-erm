@@ -95,3 +95,16 @@ export type CheckResult = {
 
 // The project's limits by their key, null for one that was not set.
 export type LimitValues = Record<string, number | null>
+
+// One field of a changed phase that a later phase used, kept with the mark on it.
+export type MarkedChange = {
+  // The screen it changed on, by its ID, and the field there.
+  toolId: string
+  field: string
+  label: string
+  // What it said before and what it says now, as people read it, "" for nothing.
+  // Left out for a table, a drawing or a file, which only its label names.
+  values?: { was: string; now: string }
+  // The screens of the later phase that used it, by their IDs.
+  usedIn: string[]
+}

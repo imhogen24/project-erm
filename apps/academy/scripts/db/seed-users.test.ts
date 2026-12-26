@@ -89,6 +89,7 @@ const seeded = async () => ({
     "SELECT * FROM phase_releases ORDER BY project_id, workbook, item"
   ),
   changes: await rowsOf("SELECT * FROM phase_change_requests ORDER BY id"),
+  marks: await rowsOf("SELECT * FROM phase_marks ORDER BY id"),
   versions: await rowsOf("SELECT * FROM phase_versions ORDER BY id"),
   versionRecords: await rowsOf(
     "SELECT * FROM phase_version_records ORDER BY version_id, tool_id"
@@ -653,7 +654,7 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
     // With 007 in review, and 008 changed, its calendar and team are never made again.
     await database.pool.query(
-      "TRUNCATE phase_reminders, phase_submissions, phase_signatures, phase_versions, phase_version_records, phase_change_requests, project_details, project_calendars, project_calendar_dates, project_invitations"
+      "TRUNCATE phase_reminders, phase_submissions, phase_signatures, phase_versions, phase_version_records, phase_marks, phase_change_requests, project_details, project_calendars, project_calendar_dates, project_invitations"
     )
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
@@ -747,6 +748,7 @@ describe("seed", () => {
         "Nana Yaa Serwaa proposed the calendar of Cassava Grater with Dust Cover",
         "New reply on S2",
         "P1 of Cassava Grater with Interlocked Hopper waits for your review",
+        "P2 used data that changed in P1",
       ].map((title) => ({ name: "Dr. K. Mensah-Bonsu", title, read_at: null })),
       ...[
         "Budget cap is now GHS 4,200",
@@ -775,6 +777,7 @@ describe("seed", () => {
         "P1 is approved. P2 is open",
         "P1 is open for a change",
         "P2 is approved. P3 is open",
+        "P2 used data that changed in P1",
       ].map((title) => ({ name: "Nana Yaa Serwaa", title, read_at: null })),
       ...[
         "Cassava Flour Line, 1,000 kg/hr",
@@ -1039,12 +1042,35 @@ describe("seed", () => {
         same: true,
       }))
     )
-    // The concept note took the changed objective.
+    // The concept note was approved before that, and keeps the objective of then.
     expect(
       await rowsOf(
         `SELECT payload->>'primaryObjective' AS objective FROM tool_records WHERE tool_id = 'S3'`
       )
-    ).toEqual([{ objective: objective("180") }])
+    ).toEqual([{ objective: objective("150") }])
+
+    const next = await readPhase({ ctx, input: { projectId, workbook: "02B" } })
+
+    expect(next.state).toBe("approved")
+    expect(next.marks).toMatchObject({
+      open: [
+        {
+          status: "to_check",
+          changedIn: { phase: { number: 1 }, version: 2 },
+          changes: [
+            {
+              label: "Primary Objective",
+              values: { was: objective("150"), now: objective("180") },
+            },
+          ],
+          usedIn: [{ toolId: "S3" }],
+        },
+      ],
+      closed: [],
+    })
+    expect(await rowsOf("SELECT workbook FROM phase_marks")).toEqual([
+      { workbook: "02B" },
+    ])
   })
 
   it("goes on with IGA-2026-008 when a seed stopped halfway, and leaves a decided request alone", async () => {

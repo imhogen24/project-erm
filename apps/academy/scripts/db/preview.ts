@@ -343,7 +343,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 2 after it, in the group Work. "2 waiting": one phase and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided has four rows of IGA-2026-008: P2 Approved, P1 Approved, P1 Change approved and P1 Approved. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 2 after it, in the group Work. "2 waiting": one phase and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided has four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -499,5 +499,26 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-008>/phases/02A",
     expect:
       'Approve the request that waits, and open the phase again. Screens has the column "Changed since version 2" with "-" in every row, and Earlier versions lists 2 and 1. As test.lead@university.example, change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 5: the column says Parts, C-2 says "The parts cost GHS 4,210, GHS 10 over the budget cap.", and there is no button to put a version back. As the supervisor again, Put version 2 back with no reason says "Say why, so the team knows." With one, the page says Approved, Version 2, the three old signatures are back, Changes says "Version 2 put back" with the reason, and only version 1 is listed. Nana Yaa finds "P1 is back to version 2" with the reason in the bell, and the Qty is 4. Reset the database afterwards.',
+  },
+  {
+    screen: "A phase that used data which changed (RDP-377)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02B",
+    expect:
+      'The project page has "Data changed" in orange beside P2 Concepts and on no other phase. P2 Concepts, Approved, has the box Data that changed above Screens: P1 Brief and specifications, version 2, with the date; P1.1 Design Brief: Primary Objective, with >=180 kg/hr over "Was:" and >=150 kg/hr; S3 Concept note; To check; and No change needed. Sent empty, it says "Say what you checked." With an answer the status is Waiting for the supervisor, the answer has the name and the date, and the phase stays Approved. The bell has "P2 used data that changed in P1". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "The note on a screen that used it (RDP-377)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/tools/S3",
+    expect:
+      'Above the sheet, "Primary Objective changed in P1" with >=180 kg/hr over "Was:" and >=150 kg/hr. The sheet is locked, and its own Primary Objective still says >=150 kg/hr. The note is gone once the supervisor agrees.',
+  },
+  {
+    screen: "Agree or ask again (RDP-377)",
+    loginAs: SUPERVISOR,
+    path: "/reviews",
+    expect:
+      'First answer No change needed as test.lead@university.example. Then Checked after a change, under Change requests, has IGA-2026-008, P2 with AG-2, P1.1 Design Brief: Primary Objective, the answer, Today, and Review; the number under the title and the one in the menu are both 3. Review opens the phase, with Agree and Ask again. Ask again with no text says "Say what the team should look at." With one it leads back here, the row is gone, and for Nana Yaa the status is To check again with the comment under Asked again. After a new answer, Agree asks "P2 Concepts still holds?"; then the chip on the project page and the note on S3 are gone, and P2 has the box Checked after a change with Agreed. Reset the database afterwards.',
   },
 ]

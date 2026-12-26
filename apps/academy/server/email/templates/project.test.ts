@@ -259,6 +259,13 @@ describe("the emails about a phase", () => {
       "P2 is open."
     )
     expect(phaseApproved(data).text).not.toContain("is open")
+    expect(phaseApproved(data).text).not.toContain("used data")
+    expect(phaseApproved({ ...data, marked: ["P2"] }).text).toContain(
+      "P2 used data that changed."
+    )
+    expect(
+      phaseApproved({ ...data, marked: ["P2", "P3", "P5"] }).text
+    ).toContain("P2, P3 and P5 used data that changed.")
   })
 })
 

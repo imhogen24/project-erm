@@ -159,13 +159,26 @@ export const phaseOfRoute = (
 ): Phase | undefined =>
   routes[track].phases.find((phase) => phase.workbook === workbook)
 
-// The phase that opens once this one is approved. None after the last.
-export function phaseAfter(
-  track: ServiceTrack,
-  workbook: Workbook
-): Phase | undefined {
+// The phases of a route that come after this one.
+export function phasesAfter(track: ServiceTrack, workbook: Workbook): Phase[] {
   const { phases } = routes[track]
   const at = phases.findIndex((phase) => phase.workbook === workbook)
 
-  return at === -1 ? undefined : phases[at + 1]
+  return at === -1 ? [] : phases.slice(at + 1)
 }
+
+// The phase that opens once this one is approved. None after the last.
+export const phaseAfter = (
+  track: ServiceTrack,
+  workbook: Workbook
+): Phase | undefined => phasesAfter(track, workbook)[0]
+
+// Whether a workbook's phase comes before another's on some route. Two workbooks may
+// share one route and not the next.
+export const comesBefore = (workbook: string, later: string): boolean =>
+  Object.values(routes).some(({ phases }) => {
+    const placeOf = (each: string) =>
+      phases.findIndex((phase) => phase.workbook === each)
+
+    return placeOf(workbook) !== -1 && placeOf(workbook) < placeOf(later)
+  })

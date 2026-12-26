@@ -12,6 +12,8 @@ const REJECTION_LENGTH = 500
 
 const PUT_BACK_LENGTH = 500
 
+const CHECKED_LENGTH = 1000
+
 const PICK_A_SCREEN = "Pick at least one screen."
 
 // What is typed in the dialogs of the phase page, checked in the browser and
@@ -55,3 +57,15 @@ export const putBackFields = z.object({
 })
 
 export type PutBackFields = z.input<typeof putBackFields>
+
+// What the team checked in a phase that used changed data. The dialogs share one form,
+// so what is typed is the reason here too.
+export const checkedFields = z.object({
+  reason: requiredText("Say what you checked.", CHECKED_LENGTH),
+})
+
+export const askAgainFields = z.object({
+  reason: requiredText("Say what the team should look at.", CHECKED_LENGTH),
+})
+
+export type MarkFields = z.input<typeof checkedFields>

@@ -115,6 +115,8 @@ type Props = {
   sentBack?: string
   // Why an approved change opened this record again, shown in the same place.
   openForChange?: string
+  // What else the app says above the sheet, after those two.
+  notes?: ReactNode
   // The writer's button once the record is out of their hands: Withdraw while
   // it waits for approval, Request a change once it is locked.
   writerAction?: ReactNode
@@ -207,6 +209,7 @@ export function RecordForm({
   sendBack,
   sentBack,
   openForChange,
+  notes,
   writerAction,
   heldBack = [],
   reviewing = false,
@@ -357,6 +360,7 @@ export function RecordForm({
       <div className="flex flex-col gap-6">
         <SentBackNotice reason={sentBack} />
         <OpenForChangeNotice reason={openForChange} />
+        {notes}
         <ToolForm
           tool={tool}
           values={values}

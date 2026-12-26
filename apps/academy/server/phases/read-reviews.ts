@@ -1,12 +1,14 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 
 import {
   people,
   personProjectRoles,
   phaseChangeRequests,
+  phaseMarks,
   phaseSubmissions,
+  projectPhases,
   projects,
   type ServiceTrack,
 } from "@/db/schema"
@@ -18,6 +20,8 @@ import { waitedText } from "@/lib/working-days"
 import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+
+import { shownChange, type ShownChange } from "./read-marks"
 
 const DECIDED_SHOWN = 20
 
@@ -40,6 +44,15 @@ export type WaitingChange = OfProject & {
   reason: string
   askedAt: Date
   askedBy: string
+  waited: string
+}
+
+// What a team checked in an approved phase that used data which changed.
+export type WaitingMark = OfProject & {
+  changes: ShownChange[]
+  answer: string
+  answeredAt: Date
+  answeredBy: string
   waited: string
 }
 
@@ -156,8 +169,48 @@ async function changesFor(
   return whereConfirmed(database, actor, rows)
 }
 
-// Whether the person supervises any project, and how many phases and change
-// requests wait for them: what the menu shows.
+// The answers about changed data that wait for this supervisor, by the same rules. One
+// on a phase that is open, or in review, waits for the review of that phase.
+async function marksFor(database: Reader, actor: string, supervised: string[]) {
+  const rows =
+    supervised.length === 0
+      ? []
+      : await database
+          .select({
+            id: phaseMarks.id,
+            workbook: phaseMarks.workbook,
+            changes: phaseMarks.changes,
+            answer: phaseMarks.answer,
+            answeredAt: phaseMarks.answeredAt,
+            answeredBy: people.name,
+            project,
+          })
+          .from(phaseMarks)
+          .innerJoin(projects, eq(projects.id, phaseMarks.projectId))
+          .innerJoin(
+            projectPhases,
+            and(
+              eq(projectPhases.projectId, phaseMarks.projectId),
+              eq(projectPhases.workbook, phaseMarks.workbook)
+            )
+          )
+          .innerJoin(people, eq(people.id, phaseMarks.answeredBy))
+          .where(
+            and(
+              inArray(phaseMarks.projectId, supervised),
+              isNotNull(phaseMarks.answeredAt),
+              isNull(phaseMarks.closedAt),
+              eq(projectPhases.state, "approved"),
+              eq(projects.status, "active")
+            )
+          )
+          .orderBy(asc(phaseMarks.answeredAt), asc(phaseMarks.id))
+
+  return whereConfirmed(database, actor, rows)
+}
+
+// Whether the person supervises any project, and how many phases, change requests
+// and answers about changed data wait for them: what the menu shows.
 export async function countReviews({
   ctx: { database, actor },
 }: {
@@ -165,14 +218,15 @@ export async function countReviews({
 }): Promise<{ supervises: boolean; waiting: number }> {
   const supervised = await supervisedBy(database, actor)
 
-  const [phases, changes] = await Promise.all([
+  const [phases, changes, marks] = await Promise.all([
     waitingFor(database, actor, supervised),
     changesFor(database, actor, supervised),
+    marksFor(database, actor, supervised),
   ])
 
   return {
     supervises: supervised.length > 0,
-    waiting: phases.length + changes.length,
+    waiting: phases.length + changes.length + marks.length,
   }
 }
 
@@ -267,8 +321,8 @@ const withPhase = <
   ...row
 }: Row) => ({ ...row, project: of, phase: phaseOfRoute(track, workbook)! })
 
-// Every phase and change request that waits for a supervisor and what was decided
-// last, from all their teams. Refused, as a page that is not there, for whoever
+// Every phase, change request and answer about changed data that waits for a
+// supervisor and what was decided last, from all their teams. Refused, as a page that is not there, for whoever
 // supervises none.
 export async function listReviews({
   ctx: { database, actor },
@@ -279,6 +333,7 @@ export async function listReviews({
 }): Promise<{
   waiting: WaitingReview[]
   changes: WaitingChange[]
+  marks: WaitingMark[]
   decided: DecidedReview[]
 }> {
   const supervised = await supervisedBy(database, actor)
@@ -289,6 +344,7 @@ export async function listReviews({
 
   const waiting = await waitingFor(database, actor, supervised)
   const changes = await changesFor(database, actor, supervised)
+  const marks = await marksFor(database, actor, supervised)
 
   return {
     waiting: await Promise.all(
@@ -306,6 +362,15 @@ export async function listReviews({
     changes: changes
       .map(withPhase)
       .map((row) => ({ ...row, waited: waitedText(row.askedAt, now) })),
+    // The query asks only for answered ones, and the database refuses an answer
+    // without its time.
+    marks: marks.map(withPhase).map((row) => ({
+      ...row,
+      changes: row.changes.map(shownChange),
+      answer: row.answer!,
+      answeredAt: row.answeredAt!,
+      waited: waitedText(row.answeredAt!, now),
+    })),
     decided: (await decidedIn(database, supervised)).map(withPhase),
   }
 }

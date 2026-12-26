@@ -8,6 +8,7 @@ import { heldBy } from "@/lib/phase-changes"
 import type { Project } from "@/server/projects/with-project"
 
 import { heldByOthers } from "./phase-errors"
+import { openMarksOf } from "./read-marks"
 import { phasesOf } from "./read-phases"
 
 // Every open change request of these projects: those that wait, and those approved
@@ -59,6 +60,7 @@ export async function changeFacts(
     track: serviceTrack,
     phases: await phasesOf(database, id),
     openChanges: await openChangesOf(database, [id]),
+    openMarks: await openMarksOf(database, id),
   }
 }
 

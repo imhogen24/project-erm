@@ -21,6 +21,7 @@ import {
   RequestChange,
   WithdrawChange,
 } from "@/components/phases/change-phase"
+import { MarksBox, SettledMarksBox } from "@/components/phases/mark-boxes"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
@@ -36,7 +37,8 @@ import { readPhase } from "@/server/phases/read-phase"
 // what the supervisor decided. The students sign and submit it, the confirmed
 // supervisor decides, and everyone else on the project reads it. Once it is approved,
 // a student may ask to change it, and the supervisor decides that here too, or puts
-// the approved version back. Whoever reads it opens the earlier versions from here.
+// the approved version back. When an earlier phase changed something it used, the
+// students say what they checked, and the supervisor agrees or asks again. Whoever reads it opens the earlier versions from here.
 export default async function Page({
   params,
 }: {
@@ -143,6 +145,14 @@ export default async function Page({
               )}
             </ChangeRequestedBox>
           )}
+          {view.marks.open.length > 0 && (
+            <MarksBox
+              projectId={projectId}
+              phase={phase}
+              marks={view.marks.open}
+              may={view.mayMark}
+            />
+          )}
           <ScreensBox
             projectId={projectId}
             screens={view.screens}
@@ -170,6 +180,9 @@ export default async function Page({
             }}
           />
           {view.reviews.length > 0 && <ReviewsBox reviews={view.reviews} />}
+          {view.marks.closed.length > 0 && (
+            <SettledMarksBox projectId={projectId} marks={view.marks.closed} />
+          )}
           {changes.length > 0 && <ChangesBox changes={changes} />}
           {view.earlier.length > 0 && (
             <EarlierVersionsBox {...of} versions={view.earlier} />

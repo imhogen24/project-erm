@@ -4,6 +4,7 @@
 import "@/lib/tools"
 
 import type {
+  MarkFields,
   PutBackFields,
   RejectChangeFields,
   RequestChangeFields,
@@ -16,6 +17,11 @@ import { runChange, type SaveResult } from "@/lib/run-change"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange, withdrawChange } from "@/server/phases/ask-change"
 import { approveChange, rejectChange } from "@/server/phases/decide-change"
+import {
+  agreeMark,
+  answerMark,
+  askMarkAgain,
+} from "@/server/phases/decide-mark"
 import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
 import { putVersionBack } from "@/server/phases/put-back"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
@@ -141,6 +147,49 @@ export async function putVersionBackAction(
   return runChange((ctx) =>
     putVersionBack({ ctx, input: { projectId, requestId, reason } })
   )
+}
+
+export async function answerMarkAction(
+  projectId: string,
+  markId: string,
+  { reason }: MarkFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    answerMark({ ctx, input: { projectId, markId, reason } })
+  )
+}
+
+// A mark, and when the answer on the page was given.
+type OfAnswer = { projectId: string; markId: string; answeredAt: Date }
+
+// After either answer the supervisor goes on to what waits for them.
+export async function agreeMarkAction({
+  projectId,
+  markId,
+  answeredAt,
+}: OfAnswer): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await agreeMark({
+      ctx,
+      input: { projectId, markId, answeredAt: new Date(answeredAt) },
+    })
+
+    return { path: REVIEWS_PATH }
+  })
+}
+
+export async function askMarkAgainAction(
+  { projectId, markId, answeredAt }: OfAnswer,
+  { reason }: MarkFields
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await askMarkAgain({
+      ctx,
+      input: { projectId, markId, answeredAt: new Date(answeredAt), reason },
+    })
+
+    return { path: REVIEWS_PATH }
+  })
 }
 
 export async function changeLimitAction(

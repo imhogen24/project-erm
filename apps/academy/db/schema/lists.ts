@@ -66,6 +66,12 @@ export const notificationKinds = [
   "phase_change_rejected",
   "phase_approved_again",
   "phase_put_back",
+  // An earlier phase changed, and this one used the data: made, answered by the
+  // team, asked again and agreed by the supervisor.
+  "phase_marked",
+  "phase_mark_answered",
+  "phase_mark_asked_again",
+  "phase_mark_agreed",
   "limit_changed",
   "supervisor_replaced",
   "supervisor_declined",

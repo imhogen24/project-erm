@@ -31,13 +31,16 @@ export function PhaseChip({
   )
 }
 
-// The same with "Version 2" beside it, for an approved phase that was changed.
+// The same with "Version 2" beside it, for an approved phase that was changed, and
+// "Data changed" for one that used data which did.
 export function PhaseStateLine({
   state,
   version,
+  isMarked = false,
 }: {
   state: ShownPhaseState
   version: number
+  isMarked?: boolean
 }) {
   const changed = state === "approved" ? versionName(version) : undefined
 
@@ -47,6 +50,11 @@ export function PhaseStateLine({
       {changed && (
         <span className="text-sm whitespace-nowrap text-muted-foreground">
           {changed}
+        </span>
+      )}
+      {isMarked && (
+        <span data-open className="status-chip whitespace-nowrap">
+          Data changed
         </span>
       )}
     </span>

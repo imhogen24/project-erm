@@ -11,6 +11,13 @@ export type OpenedPhase = { workbook: Workbook; state: PhaseState }
 
 export type OpenChange = { workbook: Workbook; status: PhaseChangeStatus }
 
+// A mark that is not closed: `workbook` used data that changed in `changedIn`.
+export type OpenMark = {
+  workbook: Workbook
+  changedIn: Workbook
+  isAnswered: boolean
+}
+
 type Project = {
   track: ServiceTrack
   phases: readonly OpenedPhase[]
@@ -59,10 +66,16 @@ export function changeRefusal(
 }
 
 // What else in the project stops a phase from being submitted, or from being
-// approved: an earlier phase that is open for a change, and for the last phase of
-// the route any request that waits. A phase that never opened does not count.
+// approved: an earlier phase that is open for a change, a mark on it that nobody
+// answered, and for the last phase of the route any request that waits and any mark on
+// another phase that is not closed. A phase that never opened does not count.
 export function heldBy(
-  { track, phases, openChanges }: Project,
+  {
+    track,
+    phases,
+    openChanges,
+    openMarks,
+  }: Project & { openMarks: readonly OpenMark[] },
   workbook: Workbook,
   step: "submit" | "approve"
 ): string[] {
@@ -100,5 +113,31 @@ export function heldBy(
           )
       : []
 
-  return [...open, ...waiting]
+  const unanswered = route
+    .filter((phase) =>
+      openMarks.some(
+        (mark) =>
+          mark.workbook === workbook &&
+          mark.changedIn === phase.workbook &&
+          !mark.isAnswered
+      )
+    )
+    .map(
+      (phase) =>
+        `Data from ${phaseCode(phase)} changed. Say what you checked first.`
+    )
+
+  // The last phase writes the thesis from the others, so nothing stays unsettled.
+  const unsettled = isLast(track, workbook)
+    ? earlier
+        .filter((phase) =>
+          openMarks.some((mark) => mark.workbook === phase.workbook)
+        )
+        .map(
+          (phase) =>
+            `${phaseCode(phase)} used data that changed. Settle it first.`
+        )
+    : []
+
+  return [...open, ...waiting, ...unanswered, ...unsettled]
 }

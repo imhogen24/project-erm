@@ -27,7 +27,7 @@ import { leaderOf } from "@/server/projects/project-people"
 import { contactsOf, contactsWhoMayDecide } from "./group-contacts"
 import { teamOf } from "./team"
 
-type Recipient = {
+export type Recipient = {
   // Names the person in the email's key: a contact may have no account.
   key: string
   name: string
@@ -49,7 +49,9 @@ async function namesOf(transaction: Transaction, request: SupervisorRequest) {
   return { project: project!.name, asker: asker! }
 }
 
-async function imhogenStaff(transaction: Transaction): Promise<Recipient[]> {
+export async function imhogenStaff(
+  transaction: Transaction
+): Promise<Recipient[]> {
   const staff = await transaction
     .select({ id: people.id, name: people.name, email: people.email })
     .from(personCompanyRoles)
@@ -65,7 +67,7 @@ async function imhogenStaff(transaction: Transaction): Promise<Recipient[]> {
   }))
 }
 
-async function contactsToTell(
+export async function contactsToTell(
   transaction: Transaction,
   { groupId, projectId, supervisorEmail }: SupervisorRequest
 ): Promise<Recipient[]> {
@@ -82,7 +84,7 @@ async function contactsToTell(
   return contacts.map(({ id, ...contact }) => ({ key: id, ...contact }))
 }
 
-const accountsOf = (recipients: readonly Recipient[]) =>
+export const accountsOf = (recipients: readonly Recipient[]) =>
   recipients.flatMap(({ personId }) => personId ?? [])
 
 // Tells whoever a waiting request now waits for: the contacts who may decide

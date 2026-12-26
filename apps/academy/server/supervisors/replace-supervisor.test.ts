@@ -642,7 +642,7 @@ describe("two people at once", () => {
 
     await expect(
       database.pool.query(
-        "INSERT INTO supervisor_replacements (project_id, reason, opened_by, opened_at, old_request_id) SELECT project_id, 'cannot_supervise', opened_by, now(), old_request_id FROM supervisor_replacements"
+        "INSERT INTO supervisor_replacements (project_id, reason, opened_by, opened_at, old_request_id, waits_for, waiting_since) SELECT project_id, 'cannot_supervise', opened_by, now(), old_request_id, waits_for, now() FROM supervisor_replacements"
       )
     ).rejects.toThrow("supervisor_replacements_open_unique")
   })

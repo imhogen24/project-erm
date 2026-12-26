@@ -1,96 +1,31 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  Controller,
-  useForm,
-  useWatch,
-  type Control,
-  type FieldPath,
-} from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 
-import { OptionRow } from "@imhogen/ui/components/option-row"
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@imhogen/ui/components/ui/select"
-import {
-  DialogField,
   DialogForm,
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { PickField, reasonOptions } from "@/components/projects/pick-field"
 import { ReasonField } from "@/components/projects/reason-field"
 import { PhoneField, TextField } from "@/components/projects/text-field"
 import { StaffTick } from "@/components/supervisors/staff-tick"
 import { useDecided } from "@/components/supervisors/use-decided"
 import {
   asksStaff,
-  givenReasons,
   replacementFieldNames,
   replacementFields,
-  replacementReasonNames,
   SOMEONE_ELSE,
   type ReplacementForm,
-  type SeenSupervisor,
+  type ReplaceStart,
 } from "@/lib/replacement-fields"
 import { replaceSupervisorAction } from "@/lib/supervisor-actions"
 import { replaceButtonId } from "@/lib/supervisor-requests"
-import { SILENT_AFTER_WORKING_DAYS } from "@/lib/working-days"
 
-type Option = {
-  value: string
-  label: string
-  // Said beside one that cannot be picked yet.
-  waitsFor?: string
-}
-
-function PickField({
-  control,
-  name,
-  label,
-  options,
-}: {
-  control: Control<ReplacementForm>
-  name: FieldPath<ReplacementForm> & ("reason" | "person")
-  label: string
-  options: Option[]
-}) {
-  return (
-    <Controller
-      name={name}
-      control={control}
-      render={({ field, fieldState }) => (
-        <DialogField required label={label} error={fieldState.error}>
-          {(props) => (
-            <Select value={field.value} onValueChange={field.onChange}>
-              <SelectTrigger ref={field.ref} onBlur={field.onBlur} {...props}>
-                <SelectValue placeholder="Choose" />
-              </SelectTrigger>
-              <SelectContent>
-                {options.map(({ value, label: name, waitsFor }) => (
-                  <SelectItem
-                    key={value}
-                    value={value}
-                    disabled={waitsFor !== undefined}
-                  >
-                    <OptionRow label={name} meta={waitsFor} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </DialogField>
-      )}
-    />
-  )
-}
-
-type Listed = { id: string; name: string; email: string }
+type Listed = ReplaceStart["listed"][number]
 
 // By name, and by email too for two people who share one.
 const nameIn = (listed: Listed[], { name, email }: Listed) =>
@@ -98,14 +33,24 @@ const nameIn = (listed: Listed[], { name, email }: Listed) =>
     ? `${name}, ${email}`
     : name
 
-type Asked = {
+type Asked = ReplaceStart & {
   projectId: string
   // Academic Title, or Job title and company.
   titleLabel: string
-  seen: SeenSupervisor
-  listed: Listed[]
-  staffDomains?: string[]
-  isSilent: boolean
+}
+
+// Whom the form starts on: somebody the team suggested, or nobody. With nobody
+// listed there is nothing to pick from.
+function startsOn({ listed, suggested }: Pick<Asked, "listed" | "suggested">) {
+  if (suggested?.listedId) {
+    return { person: suggested.listedId, name: "", email: "" }
+  }
+
+  return {
+    person: suggested || listed.length === 0 ? SOMEONE_ELSE : "",
+    name: suggested?.name ?? "",
+    email: suggested?.email ?? "",
+  }
 }
 
 function ReplaceForm({
@@ -115,10 +60,13 @@ function ReplaceForm({
   listed,
   staffDomains,
   isSilent,
+  isChoosingAgain,
+  asked,
+  suggested,
   save,
 }: Asked & { save: SaveForm }) {
   const asks = {
-    reason: seen.replacementId === undefined,
+    reason: !isChoosingAgain,
     staffDomains,
     listedEmails: listed.map(({ email }) => email),
   }
@@ -127,12 +75,9 @@ function ReplaceForm({
     useForm<ReplacementForm>({
       resolver: zodResolver(replacementFields(asks), undefined, { raw: true }),
       defaultValues: {
-        reason: "",
-        details: "",
-        // With nobody listed there is nothing to pick from.
-        person: listed.length === 0 ? SOMEONE_ELSE : "",
-        name: "",
-        email: "",
+        reason: asked?.reason ?? "",
+        details: asked?.details ?? "",
+        ...startsOn({ listed, suggested }),
         phone: "",
         title: "",
         isOnStaff: false,
@@ -169,14 +114,7 @@ function ReplaceForm({
             control={control}
             name="reason"
             label="Reason"
-            options={givenReasons.map((reason) => ({
-              value: reason,
-              label: replacementReasonNames[reason],
-              waitsFor:
-                reason === "no_answer" && !isSilent
-                  ? `After ${SILENT_AFTER_WORKING_DAYS} working days`
-                  : undefined,
-            }))}
+            options={reasonOptions(isSilent)}
           />
           <Controller
             name="details"
@@ -236,15 +174,18 @@ function ReplaceForm({
 export function ReplaceSupervisor({
   project,
   supervisor,
+  isWaiting = false,
   focusAfter,
-  ...asked
+  ...team
 }: Asked & {
   project: string
   supervisor?: string
+  // On the waiting list, where every row needs somebody.
+  isWaiting?: boolean
   focusAfter: string[]
 }) {
   const { deciding, readAgain } = useDecided(focusAfter)
-  const isChoosingAgain = asked.seen.replacementId !== undefined
+  const { isChoosingAgain } = team
 
   return (
     <FormDialog
@@ -254,9 +195,15 @@ export function ReplaceSupervisor({
       onClose={readAgain}
       trigger={
         <Button
-          id={replaceButtonId(asked.projectId)}
-          // Only a team with nobody needs one now.
-          variant={supervisor ? "secondary" : "default"}
+          id={replaceButtonId(team.projectId)}
+          // On Teams only a team with nobody needs one now.
+          variant={supervisor && !isWaiting ? "secondary" : "default"}
+          // On two lines in a table, whose fixed column would cover the others.
+          className={
+            isChoosingAgain
+              ? "@xl:h-auto @xl:max-w-32 @xl:px-3 @xl:py-2 @xl:whitespace-normal"
+              : undefined
+          }
           aria-label={
             isChoosingAgain
               ? `Choose someone else for ${project}`
@@ -267,7 +214,7 @@ export function ReplaceSupervisor({
         </Button>
       }
     >
-      {(save) => <ReplaceForm {...asked} save={deciding(save)} />}
+      {(save) => <ReplaceForm {...team} save={deciding(save)} />}
     </FormDialog>
   )
 }

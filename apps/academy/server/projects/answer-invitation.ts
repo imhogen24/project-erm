@@ -323,7 +323,7 @@ export async function declineInvitation({
       await withdrawLocked(transaction, request, { actor, now })
     }
 
-    if (isSupervisor && (await chooseAgain(transaction, project.id))) {
+    if (isSupervisor && (await chooseAgain(transaction, project.id, now))) {
       return tellDeclined(answering, {
         chosenBy: invitation.invitedBy,
         invitationId: invitation.id,

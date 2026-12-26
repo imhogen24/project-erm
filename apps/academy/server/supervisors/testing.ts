@@ -1,12 +1,14 @@
-import { asc, eq } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 
 import {
+  notifications,
   supervisorListPeople,
   supervisorLog,
   supervisorReplacements,
 } from "@/db/schema"
 import {
   SOMEONE_ELSE,
+  type AskForm,
   type ReplacementForm,
   type SeenSupervisor,
 } from "@/lib/replacement-fields"
@@ -15,10 +17,23 @@ import { declineInvitation } from "@/server/projects/answer-invitation"
 import { readTeam } from "@/server/projects/read-team"
 import { EFUA, NOW } from "@/server/projects/testing"
 
+import {
+  askForReplacement,
+  askToStop,
+  suggestSupervisor,
+  withdrawReplacement,
+} from "./ask-for-replacement"
 import { decideRequest } from "./decide-request"
+import { countRequests, listRequests } from "./read-requests"
 import { listTeams } from "./read-teams"
+import { refuseReplacement } from "./refuse-replacement"
 import { openReplacementOf, requestShownFor } from "./replacements"
 import { replaceSupervisor } from "./replace-supervisor"
+
+// What people typed under What happened and Why, which nobody else may read.
+export const WRITTEN = "We called twice and wrote on Monday."
+
+export const WHY = "My sabbatical starts soon."
 
 const NOTHING: ReplacementForm = {
   reason: "",
@@ -140,8 +155,115 @@ export function createReplacementWorld() {
   const teamsOf = (actor: string, { now = NOW, search = "" } = {}) =>
     listTeams({ ctx: ctx(actor), input: { search }, now })
 
-  const seenBy = ({ id }: { id: string }, actor: string) =>
-    readTeam({ ctx: ctx(actor), input: { projectId: id } })
+  const seenBy = ({ id }: { id: string }, actor: string, now = NOW) =>
+    readTeam({ ctx: ctx(actor), input: { projectId: id }, now })
+
+  const askTeam = (
+    { id }: { id: string },
+    actor: string,
+    form: Partial<AskForm> = {},
+    now = NOW
+  ) =>
+    askForReplacement({
+      ctx: ctx(actor),
+      input: {
+        projectId: id,
+        reason: "has_left",
+        details: WRITTEN,
+        name: "",
+        email: "",
+        ...form,
+      },
+      now,
+    })
+
+  const stop = (
+    { id }: { id: string },
+    actor: string,
+    details = WHY,
+    now = NOW
+  ) => askToStop({ ctx: ctx(actor), input: { projectId: id, details }, now })
+
+  const suggest = (
+    { id }: { id: string },
+    actor: string,
+    { name, email }: { name: string; email: string },
+    now = NOW
+  ) =>
+    suggestSupervisor({
+      ctx: ctx(actor),
+      input: { projectId: id, name, email },
+      now,
+    })
+
+  // The open one, or the last.
+  async function replacementIdOf({ id }: { id: string }) {
+    const all = await replacementsOf({ id })
+
+    return (
+      (await openReplacementOf(database, id))?.id ??
+      all.at(-1)?.id ??
+      "00000000-0000-4000-8000-000000000009"
+    )
+  }
+
+  const takeBack = async (
+    { id }: { id: string },
+    actor: string,
+    { now = NOW, replacementId }: { now?: Date; replacementId?: string } = {}
+  ) =>
+    withdrawReplacement({
+      ctx: ctx(actor),
+      input: {
+        projectId: id,
+        replacementId: replacementId ?? (await replacementIdOf({ id })),
+      },
+      now,
+    })
+
+  const refuse = async (
+    { id }: { id: string },
+    actor: string,
+    reason = "She answered us today.",
+    { now = NOW, replacementId }: { now?: Date; replacementId?: string } = {}
+  ) =>
+    refuseReplacement({
+      ctx: ctx(actor),
+      input: {
+        projectId: id,
+        replacementId: replacementId ?? (await replacementIdOf({ id })),
+        reason,
+      },
+      now,
+    })
+
+  // The page of whoever decides. Its number and the menu's never disagree.
+  async function waitingList(actor: string, now = NOW) {
+    const seenHere = await listRequests({ ctx: ctx(actor), now })
+
+    if ((await countRequests({ ctx: ctx(actor) })) !== seenHere.count) {
+      throw new Error("The menu counts another number than the page")
+    }
+
+    return seenHere
+  }
+
+  const unreadOf = (personId: string) =>
+    database
+      .select({ kind: notifications.kind, path: notifications.path })
+      .from(notifications)
+      .where(
+        and(eq(notifications.personId, personId), isNull(notifications.readAt))
+      )
+
+  // What was written about a replacement, but not who was chosen.
+  const replacementLines = async () =>
+    (
+      await database
+        .select()
+        .from(supervisorLog)
+        .orderBy(asc(supervisorLog.createdAt), asc(supervisorLog.id))
+    ).filter(({ action }) => action.startsWith("replacement_"))
 
   const replacementsOf = ({ id }: { id: string }) =>
     database
@@ -171,6 +293,15 @@ export function createReplacementWorld() {
     anotherTeam,
     teamsOf,
     seenBy,
+    askTeam,
+    stop,
+    suggest,
+    takeBack,
+    refuse,
+    waitingList,
+    unreadOf,
+    replacementLines,
+    replacementIdOf,
     replacementsOf,
     replacedLines,
     listedEmails,

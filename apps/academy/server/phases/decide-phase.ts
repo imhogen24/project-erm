@@ -13,6 +13,7 @@ import {
 import { phaseAfter } from "@/lib/project-routes"
 import { sendQueued } from "@/server/email/queued-email"
 import { changeProject, type InProject } from "@/server/projects/with-project"
+import { endSilence } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { movePhase, openPhase } from "./change-phases"
@@ -66,8 +67,9 @@ async function toDecide(
 type Decision = Pick<PhaseSubmission, "decision"> &
   Partial<Pick<PhaseSubmission, "comment" | "checkResults" | "limitValues">>
 
+// Deciding a phase is an answer, so the team no longer asks for somebody who does.
 async function saveDecision(
-  { transaction, actor }: InProject,
+  { transaction, actor, project }: InProject,
   { id }: PhaseSubmission,
   decision: Decision,
   now: Date
@@ -76,6 +78,7 @@ async function saveDecision(
     .update(phaseSubmissions)
     .set({ ...decision, decidedBy: actor, decidedAt: now })
     .where(eq(phaseSubmissions.id, id))
+  await endSilence({ transaction, actor }, { projectId: project.id, now })
 }
 
 const about = ({ transaction, actor, project }: InProject) => ({

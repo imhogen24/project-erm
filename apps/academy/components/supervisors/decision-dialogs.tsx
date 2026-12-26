@@ -17,8 +17,10 @@ import { StaffTick } from "@/components/supervisors/staff-tick"
 import { useDecided } from "@/components/supervisors/use-decided"
 import {
   confirmSupervisorAction,
+  refuseReplacementAction,
   refuseSupervisorAction,
 } from "@/lib/supervisor-actions"
+import type { SaveResult } from "@/lib/run-change"
 import {
   confirmFields,
   refuseFields,
@@ -30,6 +32,8 @@ import { confirmButtonId } from "@/lib/supervisor-requests"
 type Asks = { title: boolean; isOnStaff: boolean }
 
 type FormProps = { requestId: string; save: SaveForm }
+
+type Refuse = (values: RefuseFields) => Promise<SaveResult>
 
 function ConfirmForm({
   requestId,
@@ -80,7 +84,7 @@ function ConfirmForm({
   )
 }
 
-function RefuseForm({ requestId, save }: FormProps) {
+function RefuseForm({ refuse, save }: { refuse: Refuse; save: SaveForm }) {
   const { control, formState, handleSubmit } = useForm<RefuseFields>({
     resolver: zodResolver(refuseFields, undefined, { raw: true }),
     defaultValues: { reason: "" },
@@ -88,7 +92,7 @@ function RefuseForm({ requestId, save }: FormProps) {
 
   const submit = handleSubmit((values) =>
     save(
-      () => refuseSupervisorAction(requestId, values),
+      () => refuse(values),
       () => undefined
     )
   )
@@ -174,8 +178,53 @@ export function DecisionButtons({
           </Button>
         }
       >
-        {(save) => <RefuseForm requestId={requestId} save={deciding(save)} />}
+        {(save) => (
+          <RefuseForm
+            refuse={(values) => refuseSupervisorAction(requestId, values)}
+            save={deciding(save)}
+          />
+        )}
       </FormDialog>
     </div>
+  )
+}
+
+// The second button of a team's request for another supervisor: the one of now
+// stays, and the team reads why.
+export function RefuseReplacement({
+  projectId,
+  replacementId,
+  supervisor,
+  focusAfter,
+}: {
+  projectId: string
+  replacementId: string
+  supervisor: string
+  focusAfter: string[]
+}) {
+  const { deciding, readAgain } = useDecided(focusAfter)
+
+  return (
+    <FormDialog
+      title={`Keep ${supervisor}?`}
+      onClose={readAgain}
+      trigger={
+        <Button
+          variant="secondary"
+          aria-label={`Refuse to replace ${supervisor}`}
+        >
+          Refuse
+        </Button>
+      }
+    >
+      {(save) => (
+        <RefuseForm
+          refuse={(values) =>
+            refuseReplacementAction(projectId, replacementId, values)
+          }
+          save={deciding(save)}
+        />
+      )}
+    </FormDialog>
   )
 }

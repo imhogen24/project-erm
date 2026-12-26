@@ -68,6 +68,11 @@ export const notificationKinds = [
   "limit_changed",
   "supervisor_replaced",
   "supervisor_declined",
+  // A replacement was asked for: by the team or the supervisor, for whoever
+  // decides it; by the team, for the supervisor.
+  "replacement_asked",
+  "supervisor_asked_to_stop",
+  "replacement_refused",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

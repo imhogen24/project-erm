@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import { askedToStop } from "./asked-to-stop"
 import { calendarProposed } from "./calendar-proposed"
 import { calendarSentBack } from "./calendar-sent-back"
 import { changeApproved } from "./change-approved"
@@ -10,10 +11,13 @@ import { phaseSentBack } from "./phase-sent-back"
 import { phaseSubmitted } from "./phase-submitted"
 import { projectInvitation } from "./project-invitation"
 import { projectReady } from "./project-ready"
+import { replacementAsked } from "./replacement-asked"
 import { replacementDeclined } from "./replacement-declined"
+import { replacementRefused } from "./replacement-refused"
 import { supervisionEnded } from "./supervision-ended"
 import { supervisorDeclined } from "./supervisor-declined"
 import { supervisorReplaced } from "./supervisor-replaced"
+import { teamAsked } from "./team-asked"
 
 const link = "http://localhost:3001/invitations"
 
@@ -66,6 +70,16 @@ describe("what people typed", () => {
       supervisionEnded({ name, project: typed, link }),
       supervisorReplaced({ name, title: typed, link }),
       replacementDeclined({ name, title: typed, link }),
+      replacementAsked({ name, title: typed, why: "Has left", link }),
+      replacementRefused({ name, title: typed, reason: typed, link }),
+      askedToStop({ name, title: typed, link }),
+      teamAsked({
+        name,
+        title: typed,
+        reason: "Has left",
+        endsOnDeciding: false,
+        link,
+      }),
       phaseSubmitted({ name, title: typed, submittedBy: typed, link }),
       phaseSentBack({ name, title: typed, reason: typed, link }),
       phaseApproved({ name, title: typed, link }),
@@ -101,6 +115,32 @@ describe("the emails about a supervisor who is replaced", () => {
       )
     ).toBe(
       `Hello Yaw Frimpong, Dr. Efua Quaye declined to supervise Peeler. Choose someone else to supervise the project. Open the teams: ${link}`
+    )
+  })
+})
+
+describe("the emails about a replacement that was asked for", () => {
+  const title = "Esi Mansah asked to replace Dr. Efua Quaye on Peeler"
+
+  it("tell whoever decides why, and why it is with IMHOGEN", () => {
+    const data = { name, title, why: "Has left", link }
+
+    expect(plain(replacementAsked(data).text)).toBe(
+      `Hello Yaw Frimpong, ${title}. Reason: Has left. Sign in with this email address to decide. If you have no account yet, create one with it. Open the request: ${link}`
+    )
+    expect(
+      replacementAsked({ ...data, whyHere: "Independent team" }).text
+    ).toContain("It came to IMHOGEN because: Independent team.")
+  })
+
+  it("tell the supervisor how the request ends", () => {
+    const data = { name, title, reason: "Does not answer", link }
+
+    expect(teamAsked({ ...data, endsOnDeciding: true }).text).toContain(
+      "Approve the phase that waits, or send it back, and the request ends."
+    )
+    expect(teamAsked({ ...data, endsOnDeciding: false }).text).toContain(
+      "until somebody is chosen in your place"
     )
   })
 })

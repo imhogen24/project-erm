@@ -12,13 +12,15 @@ export const emailField = z
   .toLowerCase()
   .pipe(z.email("Enter a full email address."))
 
+export const supervisorName = personName({
+  ...NAME_RULES,
+  tooShort: "Enter the supervisor's full name.",
+})
+
 // Who a team asks for. The email comes out in lower case and the phone in its
 // stored form, or not at all when it was left empty.
 export const supervisorFields = z.object({
-  name: personName({
-    ...NAME_RULES,
-    tooShort: "Enter the supervisor's full name.",
-  }),
+  name: supervisorName,
   email: emailField,
   phone: z
     .string()

@@ -24,6 +24,8 @@ export type TeamKind = (typeof teamKinds)[number]
 
 export const requestDeciders = ["contact", "imhogen"] as const
 
+export type RequestDecider = (typeof requestDeciders)[number]
+
 // Why a request is with IMHOGEN and not with a contact.
 export const imhogenReasons = [
   "independent_team",
@@ -58,6 +60,13 @@ export const supervisorActions = [
   "request_withdrawn",
   // Somebody was chosen in place of a project's supervisor.
   "supervisor_replaced",
+  // A replacement that was asked for, and what became of it.
+  "replacement_asked",
+  "replacement_suggested",
+  "replacement_withdrawn",
+  "replacement_refused",
+  "replacement_reason_changed",
+  "replacement_ended",
   // An account that said Student was changed to Lecturer.
   "account_made_lecturer",
 ] as const
@@ -74,11 +83,30 @@ export const replacementReasons = [
 export type ReplacementReason = (typeof replacementReasons)[number]
 
 // Open is choosing, when somebody must be chosen, or invited, when the chosen
-// person has not answered. It is done once they accept, and ended when the
-// project closes first.
+// person has not answered. It is done once they accept, and ended when nobody is
+// needed any more (replacementEndings).
 export const replacementStatuses = [
   "choosing",
   "invited",
   "done",
   "ended",
 ] as const
+
+// Who asked for a replacement. Nobody did when the contact or IMHOGEN replaced the
+// supervisor themselves, or the student rule refused them.
+export const replacementAskers = ["team", "supervisor"] as const
+
+export type ReplacementAsker = (typeof replacementAskers)[number]
+
+// Why a replacement ended with nobody new: the asker withdrew it, the contact or
+// IMHOGEN refused it, the supervisor decided the phase that waited, their own
+// request took its place, or the project closed.
+export const replacementEndings = [
+  "withdrawn",
+  "refused",
+  "supervisor_answered",
+  "supervisor_asked",
+  "project_closed",
+] as const
+
+export type ReplacementEnding = (typeof replacementEndings)[number]

@@ -18,6 +18,10 @@ import {
   supervisorDecided,
   supervisorDecidedTitle,
 } from "@/server/email/templates/supervisor-decided"
+import {
+  supervisorReminder,
+  supervisorReminderTitle,
+} from "@/server/email/templates/supervisor-reminder"
 import { supervisorToConfirm } from "@/server/email/templates/supervisor-to-confirm"
 
 import { contactsOf, contactsWhoMayDecide } from "./group-contacts"
@@ -45,7 +49,8 @@ export const linkTo = (path: string) =>
 
 // Sends the emails after the change is saved. A failed one never undoes the
 // change: sendEmail logs a failed send, and what stops it before that leaves no
-// row, so it is logged here, without the address.
+// row, so it is logged here. The error may quote the address, so only the
+// email's key is kept, which is made of ids.
 export async function sendSupervisorEmails(
   { database, transport }: Pick<ActionContext, "database" | "transport">,
   emails: readonly SupervisorEmail[]
@@ -53,8 +58,8 @@ export async function sendSupervisorEmails(
   for (const { write, ...entry } of emails) {
     try {
       await sendEmail(database, entry, write, transport)
-    } catch (error) {
-      console.error(`Email ${entry.kind} was not sent`, error)
+    } catch {
+      console.error(`Email ${entry.kind} was not sent: ${entry.key}`)
     }
   }
 }
@@ -151,6 +156,46 @@ export async function tellDeciders(
           email: request.supervisorEmail,
         },
         reason,
+        link: linkTo(SUPERVISORS_PATH),
+      }),
+  }))
+}
+
+// Reminds the contacts who may decide a waiting request, by its count of
+// reminders, which the caller has just set. One with no account gets only the
+// email.
+export async function remindContacts(
+  transaction: Transaction,
+  request: SupervisorRequest,
+  days: number
+): Promise<SupervisorEmail[]> {
+  const recipients = await contactsToTell(transaction, request)
+  const { project, asker } = await namesOf(transaction, request)
+
+  await notify(transaction, {
+    personIds: accountsOf(recipients),
+    kind: "supervisor_reminder",
+    title: supervisorReminderTitle(project),
+    text: `${request.supervisorName} has waited ${days} working days`,
+    projectId: request.projectId,
+    path: SUPERVISORS_PATH,
+  })
+
+  return recipients.map(({ key, name, email }) => ({
+    to: email,
+    kind: "supervisor_reminder",
+    key: `supervisor-${request.id}-reminder-${request.remindersSent}-${key}`,
+    projectId: request.projectId,
+    write: () =>
+      supervisorReminder({
+        name,
+        project,
+        askedBy: asker.name,
+        supervisor: {
+          name: request.supervisorName,
+          email: request.supervisorEmail,
+        },
+        days,
         link: linkTo(SUPERVISORS_PATH),
       }),
   }))

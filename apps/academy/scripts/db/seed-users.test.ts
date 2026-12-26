@@ -1,10 +1,14 @@
+import { createFakeTransport } from "@imhogen/engine/email"
 import { systemActor } from "@imhogen/engine/system"
 import { asc, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { projects, supervisorRequests } from "@/db/schema"
-import { workingDaysWaited } from "@/lib/working-days"
+import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
 import { createAuth } from "@/server/auth/auth"
+import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
+import { followUpRequests } from "@/server/supervisors/follow-up-requests"
+import { withdrawRequest } from "@/server/supervisors/withdraw-request"
 import {
   createTestDatabase,
   resetTestData,
@@ -307,6 +311,105 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
 
     expect(await seeded()).toEqual(first)
+  })
+
+  it("leaves a newer request of the project that went to IMHOGEN alone", async () => {
+    await seed(testDatabaseUrl())
+
+    const requestsOf005 = () =>
+      database
+        .select({ request: supervisorRequests })
+        .from(supervisorRequests)
+        .innerJoin(projects, eq(projects.id, supervisorRequests.projectId))
+        .where(eq(projects.requestId, "IGA-2026-005"))
+        .orderBy(asc(supervisorRequests.askedAt))
+
+    const [{ request: first } = { request: undefined }] = await requestsOf005()
+
+    const ctx = {
+      database,
+      actor: first!.askedBy,
+      transport: createFakeTransport(),
+    }
+
+    await withdrawRequest({ ctx, input: { requestId: first!.id } })
+
+    const again = await askForSupervisor({
+      ctx,
+      input: {
+        projectId: first!.projectId,
+        teamKind: first!.teamKind,
+        groupId: first!.groupId,
+        name: "Dr. Efua Quaye",
+        email: "efua.quaye@university.example",
+      },
+    })
+
+    expect(again).toMatchObject({ status: "waiting", waitsFor: "contact" })
+
+    await seed(testDatabaseUrl())
+
+    const after = await requestsOf005()
+
+    expect(after).toHaveLength(2)
+    expect(after[1]!.request).toEqual(again)
+  })
+
+  it("moves the request to IMHOGEN when an earlier seed stopped before that, on the day its limit passed", async () => {
+    await seed(testDatabaseUrl())
+
+    const [moved] = await database
+      .select()
+      .from(supervisorRequests)
+      .where(eq(supervisorRequests.imhogenReason, "no_answer"))
+
+    await database
+      .update(supervisorRequests)
+      .set({ waitsFor: "contact", imhogenReason: null, movedAt: null })
+      .where(eq(supervisorRequests.id, moved!.id))
+    await seed(testDatabaseUrl())
+
+    const [again] = await database
+      .select()
+      .from(supervisorRequests)
+      .where(eq(supervisorRequests.id, moved!.id))
+
+    expect(again).toMatchObject({
+      waitsFor: "imhogen",
+      imhogenReason: "no_answer",
+    })
+    expect(workingDaysWaited(again!.askedAt, again!.movedAt!)).toBe(5)
+  })
+
+  it("has a request the job reminds the department contact of", async () => {
+    await seed(testDatabaseUrl())
+
+    // The end of today, or of Monday on a weekend.
+    const now = new Date(`${new Date().toISOString().slice(0, 10)}T23:00:00Z`)
+
+    while (!isReminderTime(now)) {
+      now.setUTCDate(now.getUTCDate() + 1)
+    }
+
+    await followUpRequests({
+      ctx: { database, transport: createFakeTransport() },
+      now,
+    })
+
+    expect(
+      await rowsOf(
+        `SELECT person.email, project.request_id
+         FROM notifications n
+         JOIN people person ON person.id = n.person_id
+         JOIN projects project ON project.id = n.project_id
+         WHERE n.kind = 'supervisor_reminder'`
+      )
+    ).toEqual([
+      {
+        email: "department.contact@university.example",
+        request_id: "IGA-2026-002",
+      },
+    ])
   })
 
   it("refuses a database that is not local", async () => {

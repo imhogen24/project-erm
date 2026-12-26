@@ -1,5 +1,8 @@
 import { layout, type RenderedEmail } from "./html"
 
+export const SIGN_IN_TO_DECIDE =
+  "Sign in with this email address to decide. If you have no account yet, create one with it."
+
 export type SupervisorToConfirmData = {
   name: string
   project: string
@@ -22,7 +25,7 @@ export function supervisorToConfirm(
     `${data.askedBy} asked for ${name} (${email}) to supervise ${data.project}.`,
     data.reason
       ? `It came to IMHOGEN because: ${data.reason}.`
-      : "Sign in with this email address to decide. If you have no account yet, create one with it.",
+      : SIGN_IN_TO_DECIDE,
   ]
 
   return {

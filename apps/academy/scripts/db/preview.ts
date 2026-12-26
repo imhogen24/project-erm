@@ -15,9 +15,9 @@ const ESI = "design.lead@university.example"
 
 const YAW = "analysis.eng@university.example"
 
-const AMA = "ops@imhogen.example"
-
 const AKUA = "department.contact@university.example"
+
+const AMA = "ops@imhogen.example"
 
 const KOFI = "association.contact@university.example"
 
@@ -123,5 +123,12 @@ export const previews: Preview[] = [
     path: "/welcome",
     expect:
       'First sign in as ops@imhogen.example and add analysis.eng@university.example as a contact of Mechanical. Then, as Yaw: the form starts on Lecturer / Faculty Supervisor, has no Workspace Name, and its button says Save and continue. Student / Design Team Member is refused with "A student cannot be a department contact." Saving it opens Mechanical. A contact of the association only may choose Student.',
+  },
+  {
+    screen: "A contact's reminder (RDP-371)",
+    loginAs: AKUA,
+    path: "/",
+    expect:
+      'The bell holds "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" and the same for Workshop Layout Improvement. Once the job supervisor-reminder-run has run, on a working day after 9:00, it also holds "Reminder: confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "Dr. Efua Quaye has waited 3 working days" under it, 3 on the day the database was seeded and more later. Running the job again the same day adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job. Opening the reminder leads to /supervisors, "Page not found" until that screen is built.',
   },
 ]

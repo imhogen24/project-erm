@@ -9,6 +9,9 @@ export const REMIND_AFTER_WORKING_DAYS = [2, 4] as const
 // Then it goes to IMHOGEN.
 export const MOVE_AFTER_WORKING_DAYS = 5
 
+// The job that reminds and moves works from this hour, Ghana time (UTC).
+const REMINDER_HOUR = 9
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const dayOf = (time: Date) => time.toISOString().slice(0, 10)
@@ -20,4 +23,14 @@ export function workingDaysWaited(since: Date, now: Date): number {
   const dayAfter = new Date(since.getTime() + DAY_MS)
 
   return weekdaysBetween(dayOf(dayAfter), dayOf(now)) ?? 0
+}
+
+// How many reminders should have gone after this many working days.
+export function remindersDue(days: number): number {
+  return REMIND_AFTER_WORKING_DAYS.filter((after) => days >= after).length
+}
+
+// Whether it is a working day, Monday to Friday, from 9:00.
+export function isReminderTime(now: Date): boolean {
+  return ![0, 6].includes(now.getUTCDay()) && now.getUTCHours() >= REMINDER_HOUR
 }

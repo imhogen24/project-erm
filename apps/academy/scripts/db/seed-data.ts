@@ -2,6 +2,8 @@ import type { PlanKey } from "@/db/plans"
 import type { JsonObject, ProjectDetails, ServiceTrack } from "@/db/schema"
 import type { TeamKind } from "@/db/supervisor-lists"
 import type { PersonDetails } from "@/lib/account-details"
+import type { SigningRole } from "@/lib/phase-signers"
+import type { LimitKey } from "@/lib/project-limits"
 import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
 
@@ -127,7 +129,7 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Flour Line Team 2026",
     plan: "capstone_pro",
     owner: abena,
-    members: [],
+    members: [kofi],
   },
   {
     name: "Flash Dryer Research 2026",
@@ -215,6 +217,9 @@ type SeedProject = {
   proposedFrom?: string
   // Whether the supervisor agreed it, so the project is ready.
   isAgreed?: boolean
+  // How many working days ago the calendar was proposed and agreed. Today when
+  // left out.
+  calendarDaysAgo?: number
   // How many working days ago they asked.
   askedDaysAgo: number
 }
@@ -374,6 +379,38 @@ export const seededProjects: SeedProject[] = [
     isAgreed: true,
     askedDaysAgo: 0,
   },
+  {
+    requestId: "IGA-2026-007",
+    name: "Cassava Grater with Interlocked Hopper",
+    serviceTrack: "AC-PD",
+    workspace: "Flour Line Team 2026",
+    team: [
+      { person: abena, role: "PL" },
+      { person: kofi, role: "AN" },
+    ],
+    leaderAlso: ["DE"],
+    details: {
+      problemStatement:
+        "Market graters in Techiman run with an open hopper, and operators lose fingertips clearing jams by hand. Design a grater whose drum stops the moment its hopper is opened.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 3,
+    askedDaysAgo: 4,
+  },
 ]
 
 // The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
@@ -402,7 +439,7 @@ const masterBom: [string, number, "Make" | "Buy", number, number][] = [
 type SeedScreens = {
   requestId: string
   records: { by: SeedPerson; toolId: string; values: JsonObject }[]
-  comment: {
+  comment?: {
     toolId: string
     by: SeedPerson
     body: string
@@ -410,46 +447,101 @@ type SeedScreens = {
   }
 }
 
-// What the team has filled in on the sample screens of IGA-2026-006, and what
-// was said about it.
-export const seededScreens: SeedScreens = {
-  requestId: "IGA-2026-006",
-  records: [
-    {
-      by: esi,
-      toolId: "S1",
-      values: {
-        problemStatement:
-          "Manual cassava peeling and grating by small-scale processors causes 18–25% tuber flesh waste, severe hand fatigue/lacerations, and inconsistent mash particle size.",
-        primaryObjective:
-          "Design a safe, hygienic integrated cassava peeler & grater delivering >=150 kg/hr throughput with <=10% peel loss and <=78 dBA noise.",
-        verificationStatus: "Verified",
-        evidence: [{ description: "Field visit photo" }],
-      },
-    },
-    {
-      by: abena,
+const parts = masterBom.map(
+  ([name, quantity, makeBuy, unitMass, unitCost]) => ({
+    name,
+    quantity,
+    makeBuy,
+    unitMass,
+    unitCost,
+  })
+)
+
+const problemAnswers = {
+  problemStatement:
+    "Manual cassava peeling and grating by small-scale processors causes 18–25% tuber flesh waste, severe hand fatigue/lacerations, and inconsistent mash particle size.",
+  primaryObjective:
+    "Design a safe, hygienic integrated cassava peeler & grater delivering >=150 kg/hr throughput with <=10% peel loss and <=78 dBA noise.",
+  verificationStatus: "Verified",
+  evidence: [{ description: "Field visit photo" }],
+}
+
+// What two teams have filled in on the sample screens, and what was said about
+// one of them.
+export const seededScreens: SeedScreens[] = [
+  {
+    requestId: "IGA-2026-006",
+    records: [
+      { by: esi, toolId: "S1", values: problemAnswers },
+      { by: abena, toolId: "S2", values: { parts } },
+    ],
+    comment: {
       toolId: "S2",
-      values: {
-        parts: masterBom.map(
-          ([name, quantity, makeBuy, unitMass, unitCost]) => ({
-            name,
-            quantity,
-            makeBuy,
-            unitMass,
-            unitCost,
-          })
-        ),
+      by: mensahBonsu,
+      body: "The motor is the largest cost. Have you compared a second supplier?",
+      reply: {
+        by: abena,
+        body: "Not yet. I will ask two shops this week.",
       },
-    },
-  ],
-  comment: {
-    toolId: "S2",
-    by: mensahBonsu,
-    body: "The motor is the largest cost. Have you compared a second supplier?",
-    reply: {
-      by: abena,
-      body: "Not yet. I will ask two shops this week.",
     },
   },
+  {
+    requestId: "IGA-2026-007",
+    records: [
+      { by: abena, toolId: "S1", values: problemAnswers },
+      { by: kofi, toolId: "S2", values: { parts } },
+    ],
+  },
+]
+
+type SeedReview = {
+  requestId: string
+  limits: { by: SeedPerson; limit: LimitKey; value: string; reason: string }[]
+  // Who answered Yes to every row of the release list.
+  releasedBy: SeedPerson
+  // Left out for a phase nobody signed and submitted yet.
+  submitted?: {
+    signatures: { by: SeedPerson; role: SigningRole }[]
+    by: SeedPerson
+    daysAgo: number
+  }
 }
+
+const sampleLimits: SeedReview["limits"] = [
+  {
+    by: mensahBonsu,
+    limit: "budget_cap",
+    value: "4200",
+    reason: "The department pays for parts up to this amount.",
+  },
+  {
+    by: mensahBonsu,
+    limit: "max_dry_mass",
+    value: "65",
+    reason: "Two people must be able to lift it.",
+  },
+]
+
+// How far the first phase of two projects is: one ready to be signed, and one
+// that waits for its supervisor.
+export const seededReviews: SeedReview[] = [
+  {
+    requestId: "IGA-2026-006",
+    limits: sampleLimits,
+    releasedBy: esi,
+  },
+  {
+    requestId: "IGA-2026-007",
+    limits: sampleLimits,
+    releasedBy: abena,
+    submitted: {
+      signatures: [
+        { by: abena, role: "PL" },
+        { by: abena, role: "DE" },
+        { by: kofi, role: "AN" },
+      ],
+      by: abena,
+      daysAgo: 2,
+    },
+  },
+]

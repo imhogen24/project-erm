@@ -55,3 +55,24 @@ export type InvitationStatus = (typeof invitationStatuses)[number]
 export const phaseStates = ["open", "in_review", "approved"] as const
 
 export type PhaseState = (typeof phaseStates)[number]
+
+// How a supervisor decides a phase that was submitted.
+export const reviewDecisions = ["approved", "sent_back"] as const
+
+export type ReviewDecision = (typeof reviewDecisions)[number]
+
+// One check of a phase as it came out, kept with the submission it was worked
+// out for. `problem` is what is wrong; without one it passed.
+export type CheckResult = {
+  id: string
+  check: string
+  found: string
+  needed: string
+  screen: { toolId: string; name: string }
+  problem?: string
+  // Said under Passed, such as "75 below the cap".
+  note?: string
+}
+
+// The project's limits by their key, null for one that was not set.
+export type LimitValues = Record<string, number | null>

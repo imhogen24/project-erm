@@ -10,6 +10,10 @@ import {
   type Role,
 } from "@/db/schema"
 
+// Whether a role is one of the student team's.
+export const isStudentRole = (role: Role) =>
+  studentRoles.some((student) => student === role)
+
 export type ProjectPerson = { id: string; name: string; email: string }
 
 const columns = { id: people.id, name: people.name, email: people.email }

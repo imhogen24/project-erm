@@ -1,0 +1,304 @@
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import { currentRecordId } from "@imhogen/engine/records/screen"
+import { and, asc, eq } from "drizzle-orm"
+import { z } from "zod"
+
+import {
+  phaseSignatures,
+  phaseSubmissions,
+  projectPhases,
+  serviceTracks,
+  toolRecords,
+  type ServiceTrack,
+} from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
+import type { ProjectForm } from "@/lib/project-fields"
+import type { SigningRole } from "@/lib/phase-signers"
+import { gateOf } from "@/lib/gates"
+import { changeLimit } from "@/server/limits/change-limit"
+import { changeForm } from "@/server/projects/change-form"
+import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
+import { seededScreens } from "@/scripts/db/seed-data"
+
+import { approvePhase, sendBackPhase } from "./decide-phase"
+import { readPhase } from "./read-phase"
+import { saveScreen } from "./save-screen"
+import { signPhase, tickRelease } from "./sign-phase"
+import { submitPhase } from "./submit-phase"
+
+const valuesOf = (toolId: string): JsonObject =>
+  seededScreens[0]!.records.find((record) => record.toolId === toolId)!.values
+
+export const S1 = valuesOf("S1")
+
+// The sheet's 18 parts: GHS 4,125 and 57.6 kg.
+export const S2 = valuesOf("S2")
+
+const sheetParts = z.array(z.record(z.string(), z.json())).parse(S2.parts)
+
+// The same parts with one more that costs `extra`.
+export const partsWith = (extra: number): JsonObject => ({
+  parts: [
+    ...sheetParts,
+    {
+      name: "Spare belt",
+      quantity: 1,
+      makeBuy: "Buy",
+      unitMass: 0.1,
+      unitCost: extra,
+    },
+  ],
+})
+
+export type Team = People & { id: string }
+
+// The projects of this folder's tests: Kwaku leads, Esi is DE and Abena AN, and
+// the lecturer is the confirmed supervisor.
+export function createReviewWorld() {
+  const world = createWorld()
+  const { database, ctx } = world
+
+  async function setUp(): Promise<Team> {
+    const who = await world.setUp()
+    const id = await world.start(who.kwaku, who.workspace)
+
+    await world.join(id, who.kwaku, who.esi, ["DE"])
+    await world.join(id, who.kwaku, who.abena, ["AN"])
+    await world.makeReady(id, who.kwaku, who.lecturer)
+
+    return { ...who, id }
+  }
+
+  async function save(
+    { id }: Pick<Team, "id">,
+    actor: string,
+    toolId: string,
+    values: JsonObject
+  ) {
+    const recordId = await currentRecordId(database, id, toolId)
+
+    const [record] = recordId
+      ? await database
+          .select({ updatedAt: toolRecords.updatedAt })
+          .from(toolRecords)
+          .where(eq(toolRecords.id, recordId))
+      : []
+
+    return saveScreen({
+      ctx: ctx(actor),
+      input: {
+        projectId: id,
+        toolId,
+        values,
+        expectedUpdatedAt: record?.updatedAt,
+      },
+    })
+  }
+
+  const setLimit = (
+    { id, lecturer }: Pick<Team, "id" | "lecturer">,
+    limit: string,
+    value: string,
+    reason = "The department pays up to this."
+  ) =>
+    changeLimit({
+      ctx: ctx(lecturer),
+      input: { projectId: id, limit, value, reason },
+      now: NOW,
+    })
+
+  const tick = (
+    { id }: Pick<Team, "id">,
+    actor: string,
+    item: string,
+    isChecked = true
+  ) =>
+    tickRelease({
+      ctx: ctx(actor),
+      input: { projectId: id, workbook: "02A", item, isChecked },
+      now: NOW,
+    })
+
+  // Everything but the signatures.
+  async function complete(team: Team) {
+    await save(team, team.kwaku, "S1", S1)
+    await save(team, team.kwaku, "S2", S2)
+    await setLimit(team, "budget_cap", "4200")
+    await setLimit(team, "max_dry_mass", "65")
+
+    for (const { id } of gateOf("02A").releases) {
+      await tick(team, team.kwaku, id)
+    }
+  }
+
+  const view = (
+    { id }: Pick<Team, "id">,
+    actor: string,
+    workbook: string = "02A"
+  ) => readPhase({ ctx: ctx(actor), input: { projectId: id, workbook } })
+
+  async function sign(
+    team: Pick<Team, "id">,
+    actor: string,
+    role: SigningRole,
+    {
+      comment = "",
+      workbook = "02A",
+    }: { comment?: string; workbook?: Workbook } = {}
+  ) {
+    const { version } = await view(team, actor, workbook)
+
+    await signPhase({
+      ctx: ctx(actor),
+      input: { projectId: team.id, workbook, role, version, comment },
+      now: NOW,
+    })
+  }
+
+  async function signAll(team: Team, workbook: Workbook = "02A") {
+    await sign(team, team.kwaku, "PL", { workbook })
+    await sign(team, team.esi, "DE", { workbook })
+    await sign(team, team.abena, "AN", { workbook })
+  }
+
+  const submit = (
+    { id }: Pick<Team, "id">,
+    actor: string,
+    now = NOW,
+    workbook: string = "02A"
+  ) => submitPhase({ ctx: ctx(actor), input: { projectId: id, workbook }, now })
+
+  // Filled in, signed and submitted by the leader.
+  async function submitted(team: Team, now = NOW) {
+    await complete(team)
+    await signAll(team)
+    await submit(team, team.kwaku, now)
+  }
+
+  const submissions = ({ id }: Pick<Team, "id">) =>
+    database
+      .select()
+      .from(phaseSubmissions)
+      .where(eq(phaseSubmissions.projectId, id))
+      .orderBy(asc(phaseSubmissions.submittedAt))
+
+  async function waitingId(team: Pick<Team, "id">) {
+    return (
+      (await submissions(team)).findLast(({ decision }) => !decision)?.id ??
+      "00000000-0000-4000-8000-000000000009"
+    )
+  }
+
+  const sendBack = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    reason = "Compare a second motor.",
+    now = NOW
+  ) =>
+    sendBackPhase({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        workbook: "02A",
+        submissionId: await waitingId(team),
+        reason,
+      },
+      now,
+    })
+
+  const approve = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    { workbook = "02A", now = NOW } = {}
+  ) =>
+    approvePhase({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        workbook,
+        submissionId: await waitingId(team),
+      },
+      now,
+    })
+
+  const records = ({ id }: Pick<Team, "id">) =>
+    database
+      .select()
+      .from(toolRecords)
+      .where(eq(toolRecords.projectId, id))
+      .orderBy(asc(toolRecords.toolId))
+
+  const statesOf = async (team: Pick<Team, "id">) =>
+    (await records(team)).map(({ toolId, state }) => [toolId, state])
+
+  const signatures = ({ id }: Pick<Team, "id">) =>
+    database
+      .select()
+      .from(phaseSignatures)
+      .where(eq(phaseSignatures.projectId, id))
+      .orderBy(asc(phaseSignatures.role))
+
+  async function phaseState(
+    { id }: Pick<Team, "id">,
+    workbook: Workbook = "02A"
+  ) {
+    const [phase] = await database
+      .select({ state: projectPhases.state })
+      .from(projectPhases)
+      .where(
+        and(
+          eq(projectPhases.projectId, id),
+          eq(projectPhases.workbook, workbook)
+        )
+      )
+
+    return phase?.state
+  }
+
+  async function changeRoute(
+    { id, kwaku }: Pick<Team, "id" | "kwaku">,
+    output: ProjectForm["output"],
+    newRoute?: ServiceTrack
+  ) {
+    await changeForm({
+      ctx: ctx(kwaku),
+      input: {
+        projectId: id,
+        revision: (await world.detailsOf(id)).revision,
+        form: { ...FORM, output },
+        newRoute,
+      },
+      now: NOW,
+      open: serviceTracks,
+    })
+  }
+
+  return {
+    ...world,
+    setUp,
+    save,
+    setLimit,
+    tick,
+    complete,
+    view,
+    sign,
+    signAll,
+    submit,
+    submitted,
+    submissions,
+    sendBack,
+    approve,
+    records,
+    statesOf,
+    signatures,
+    phaseState,
+    changeRoute,
+  }
+}
+
+// What a refused change says.
+export const refused = (change: Promise<unknown>): Promise<string> =>
+  change.then(
+    () => "it was not refused",
+    (error: Error) => error.message
+  )

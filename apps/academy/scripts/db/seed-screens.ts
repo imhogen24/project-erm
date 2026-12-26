@@ -14,7 +14,7 @@ import { writeRefusal } from "@/server/phases/write-refusal"
 import { seededScreens } from "./seed-data"
 import type { IdOf } from "./seed-supervisors"
 
-// The screens one sample team filled in, and the comment on one of them. Runs
+// The screens the sample teams filled in, and the comment on one of them. Runs
 // after seedProjects, which opens the phase they are in. A screen that has a
 // record is left alone, and so is a project someone closed or moved to another
 // route by hand.
@@ -22,8 +22,16 @@ export async function seedScreens(
   database: Database,
   idOf: IdOf
 ): Promise<void> {
-  const { requestId, records, comment } = seededScreens
+  for (const team of seededScreens) {
+    await seedTeam(database, team, idOf)
+  }
+}
 
+async function seedTeam(
+  database: Database,
+  { requestId, records, comment }: (typeof seededScreens)[number],
+  idOf: IdOf
+) {
   const [project] = await database
     .select({ id: projects.id })
     .from(projects)
@@ -46,13 +54,20 @@ export async function seedScreens(
     }
   }
 
-  await addThread(database, projectId, comment, idOf)
+  if (comment) {
+    await addThread(database, projectId, comment, idOf)
+  }
 }
 
 async function addThread(
   database: Database,
   projectId: string,
-  { toolId, by, body, reply }: typeof seededScreens.comment,
+  {
+    toolId,
+    by,
+    body,
+    reply,
+  }: NonNullable<(typeof seededScreens)[number]["comment"]>,
   idOf: IdOf
 ) {
   const recordId = await currentRecordId(database, projectId, toolId)

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import { calendarProposed } from "./calendar-proposed"
 import { calendarSentBack } from "./calendar-sent-back"
+import { phaseApproved } from "./phase-approved"
+import { phaseSentBack } from "./phase-sent-back"
+import { phaseSubmitted } from "./phase-submitted"
 import { projectInvitation } from "./project-invitation"
 import { projectReady } from "./project-ready"
 import { supervisorDeclined } from "./supervisor-declined"
@@ -54,6 +57,9 @@ describe("what people typed", () => {
       calendarSentBack({ name, title: typed, reason: typed, link }),
       projectReady({ name, title: typed, link }),
       supervisorDeclined({ name, title: typed, link }),
+      phaseSubmitted({ name, title: typed, submittedBy: typed, link }),
+      phaseSentBack({ name, title: typed, reason: typed, link }),
+      phaseApproved({ name, title: typed, link }),
     ]) {
       expect(html).not.toContain("<b>")
       expect(text).toContain(typed)
@@ -74,5 +80,39 @@ describe("the emails about a calendar", () => {
         link,
       }).text
     ).toContain("Reason: P3 is too short")
+  })
+})
+
+describe("the emails about a phase", () => {
+  it("say what happened, by whom and why", () => {
+    expect(
+      plain(
+        phaseSubmitted({
+          name,
+          title: "P1 of Peeler waits for your review",
+          submittedBy: "Abena Darkoa",
+          link,
+        }).text
+      )
+    ).toBe(
+      `Hello Yaw Frimpong, P1 of Peeler waits for your review. Submitted by Abena Darkoa. Open the phase: ${link}`
+    )
+    expect(
+      phaseSentBack({
+        name,
+        title: "P1 of Peeler was sent back",
+        reason: "Compare a second motor",
+        link,
+      }).text
+    ).toContain("What needs changing: Compare a second motor")
+  })
+
+  it("name the phase that opens, and none after the last", () => {
+    const data = { name, title: "P7 of Peeler is approved", link }
+
+    expect(phaseApproved({ ...data, opens: "P2 is open" }).text).toContain(
+      "P2 is open."
+    )
+    expect(phaseApproved(data).text).not.toContain("is open")
   })
 })

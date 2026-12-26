@@ -2,7 +2,7 @@ import type { ActionContext } from "@imhogen/engine/context"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import { rolesOn } from "@imhogen/engine/permissions"
 
-import { studentRoles, type Role } from "@/db/schema"
+import type { Role } from "@/db/schema"
 import {
   leaderFields,
   rolesFields,
@@ -11,11 +11,7 @@ import {
 } from "@/lib/invitation-fields"
 import { projectPath, teamPath } from "@/lib/project-paths"
 import { roleNames } from "@/lib/role-names"
-import {
-  confirmedRequestOf,
-  isConfirmedSupervisor,
-} from "@/server/supervisors/confirmed-supervisor"
-import { lockRequest } from "@/server/supervisors/request-rows"
+import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { removeWorkspaceMember } from "@/server/workspaces/remove-workspace-member"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
@@ -25,11 +21,15 @@ import {
   projectNotFound,
   wrongField,
 } from "./project-errors"
-import { everyoneOn, leaderOf, personOf, setRolesOn } from "./project-people"
+import {
+  everyoneOn,
+  isStudentRole,
+  leaderOf,
+  personOf,
+  setRolesOn,
+} from "./project-people"
 import { tellPeople } from "./tell-people"
 import { changeProject, type InProject } from "./with-project"
-
-const isStudentRole = (role: Role) => studentRoles.some((each) => each === role)
 
 const about = ({ transaction, actor, project }: InProject) => ({
   transaction,
@@ -174,14 +174,9 @@ export async function nameLeader({
 }): Promise<void> {
   await changeProject({ ctx, projectId }, async (inside) => {
     const { transaction, actor, project } = inside
-    const request = await confirmedRequestOf(transaction, projectId)
-
-    if (request) {
-      await lockRequest(transaction, request.id)
-    }
 
     if (
-      !(await isConfirmedSupervisor(transaction, {
+      !(await holdConfirmedSupervisor(transaction, {
         projectId,
         personId: actor,
       }))

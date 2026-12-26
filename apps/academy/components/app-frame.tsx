@@ -11,6 +11,7 @@ import { listSupervisorLinks } from "@/lib/my-groups"
 import { routes } from "@/lib/project-routes"
 import {
   countMyInvitations,
+  countMyReviews,
   listAllMyProjects,
   type EnteredProject,
 } from "@/lib/projects"
@@ -34,15 +35,23 @@ export async function AppFrame({
   current?: string
   children: ReactNode
 }) {
-  const [session, workspaces, supervisorLinks, projects, invitations, phases] =
-    await Promise.all([
-      requireSession(),
-      listMyWorkspaces(),
-      listSupervisorLinks(),
-      listAllMyProjects(),
-      countMyInvitations(),
-      project && loadPhaseTree(project),
-    ])
+  const [
+    session,
+    workspaces,
+    supervisorLinks,
+    projects,
+    invitations,
+    reviews,
+    phases,
+  ] = await Promise.all([
+    requireSession(),
+    listMyWorkspaces(),
+    listSupervisorLinks(),
+    listAllMyProjects(),
+    countMyInvitations(),
+    countMyReviews(),
+    project && loadPhaseTree(project),
+  ])
 
   const nav =
     project && phases ? (
@@ -62,6 +71,7 @@ export async function AppFrame({
         supervisorLinks={supervisorLinks}
         isOnProject={projects.length > 0}
         invitations={invitations}
+        reviews={reviews}
       />
     )
 

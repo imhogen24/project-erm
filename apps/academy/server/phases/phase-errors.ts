@@ -1,0 +1,58 @@
+import { EngineError } from "@imhogen/engine/errors"
+
+import { signerTitle, type SigningRole } from "@/lib/phase-signers"
+import { refusals } from "@/lib/screen-refusals"
+
+// What people see when a phase cannot be signed, submitted or decided.
+
+export const phaseNotOpen = () =>
+  new EngineError("INVALID_STATE", refusals.phaseNotOpen)
+
+export const SCREENS_NOT_READY = "The screens of this phase are not ready yet."
+
+export const screensNotReady = () =>
+  new EngineError("INVALID_STATE", SCREENS_NOT_READY)
+
+export const cannotSubmit = () =>
+  new EngineError("INVALID_STATE", "This phase cannot be submitted yet.")
+
+export const cannotSign = () =>
+  new EngineError("INVALID_STATE", "This phase cannot be signed yet.")
+
+export const nobodyIs = (roles: readonly SigningRole[]) =>
+  `Nobody is ${signerTitle(roles)}. The project lead can give someone the role.`
+
+export const roleIsVacant = (roles: readonly SigningRole[]) =>
+  new EngineError("INVALID_STATE", nobodyIs(roles))
+
+export const NO_CONFIRMED_SUPERVISOR = "Your supervisor is not confirmed yet."
+
+export const noConfirmedSupervisor = () =>
+  new EngineError("INVALID_STATE", NO_CONFIRMED_SUPERVISOR)
+
+export const workChanged = () =>
+  new EngineError(
+    "INVALID_STATE",
+    "The work changed. Reload the page, then sign."
+  )
+
+export const signedAlready = () =>
+  new EngineError("INVALID_STATE", "This was signed already.")
+
+export const notTheSigner = (roles: readonly SigningRole[]) =>
+  new EngineError("FORBIDDEN", `Only a ${signerTitle(roles)} can sign here.`)
+
+export const notOnTheTeam = () =>
+  new EngineError("FORBIDDEN", "Only a student on the team can do this.")
+
+export const alreadySubmitted = () =>
+  new EngineError("INVALID_STATE", "This phase was already submitted.")
+
+export const alreadyDecided = () =>
+  new EngineError("INVALID_STATE", "This phase was already decided.")
+
+export const cannotApprove = (problems: readonly string[]) =>
+  new EngineError(
+    "INVALID_STATE",
+    `This phase cannot be approved: ${problems.join(" ")}`
+  )

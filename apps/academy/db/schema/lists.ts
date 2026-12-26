@@ -58,6 +58,10 @@ export const notificationKinds = [
   "route_changed",
   "leader_changed",
   "project_closed",
+  "phase_submitted",
+  "phase_sent_back",
+  "phase_approved",
+  "limit_changed",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

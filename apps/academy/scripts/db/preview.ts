@@ -163,7 +163,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006 and IGA-2026-001, both Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001 and IGA-2026-007, all Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm, as a contact (RDP-370)",
@@ -211,7 +211,7 @@ export const previews: Preview[] = [
     loginAs: ABENA,
     path: "/",
     expect:
-      "Opens Flour Line Team 2026: its two projects, New process line and Improving a process, then the two cassava projects, each with its own workspace under it, then Start new project, which is a link.",
+      "Opens Flour Line Team 2026: its three projects, Product design, New process line and Improving a process, then the two cassava projects of other workspaces, each with its own workspace under it. The last tile, Start new project, is grey and no link, because Capstone Pro allows 3 active projects. Cassava Grater with Interlocked Hopper says P1 In review, and Cassava Peeler for Small Processors P1 Open.",
   },
   {
     screen: "Start new project (RDP-372)",
@@ -225,7 +225,7 @@ export const previews: Preview[] = [
     loginAs: KWAKU,
     path: "/projects/<the id of IGA-2026-001, from its tile>",
     expect:
-      'Setup has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team and Calendar, then Phases with seven folders, whose screens are all grey. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
+      'Setup has Project form, Team and Supervisor done, and Calendar "Waiting for the supervisor". Each row opens its page. Phases has P1 to P7 with AG-1 to AG-7 and no dates yet. The menu has the way back, the card marked Product, Overview, Project form, Team, Calendar and Limits, then Phases with seven folders, each with Checks and sign-off, whose screens are all grey. Close project asks for a reason; closing moves it to Closed, takes every button away, and Start new project works again. As ops@imhogen.example the same address says "Page not found". Reset the database afterwards.',
   },
   {
     screen: "The project form (RDP-372)",
@@ -281,7 +281,7 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Problem and objective and Parts and cost, each with the mark of a draft. Concepts holds Concept note, grey and no link, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/S3 under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Problem and objective and Parts and cost, each with the mark of a draft. Concepts holds Checks and sign-off and Concept note, which is grey and no link, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/S3 under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "A screen with text, a drawing and files (RDP-373)",
@@ -303,5 +303,33 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-006>/tools/S1",
     expect:
       'The answers as plain text: nothing to type in, no Open canvas, no Upload, no Add row. A comment can be written, and Esi finds "New comment on S1" in the bell, which opens it.',
+  },
+  {
+    screen: "The checks and sign-off of a phase (RDP-374)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/phases/02A",
+    expect:
+      'P1 Brief and specifications, Open, AG-1, Target date 18 Jan 2027. Two screens with Nothing missing, three checks Passed (75 below the cap, 7.4 below the limit), REL-01 and REL-02 on Yes, and nobody signed. Submit for review is off. Sign as Project Lead and as Design Lead; then, as cad.specialist@university.example, as Analysis & Simulation Engineer. Submit for review then works and the page says In review. Before submitting: changing a Qty in Parts and cost turns the signatures to "Changed since signed", and a Unit Cost of 545 in the first row says "The parts cost GHS 4,280, GHS 80 over the budget cap." The phase of Concepts says Not open yet. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Phases to review (RDP-374)",
+    loginAs: SUPERVISOR,
+    path: "/reviews",
+    expect:
+      'The menu has Phases to review with 1 after it, in the group Work. "1 waiting". Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided says "Nothing decided yet". As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+  },
+  {
+    screen: "Decide a phase (RDP-374)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-007>/phases/02A",
+    expect:
+      'In review, with Send back and Approve in the title row and three signatures Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above S1 and S2 and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the screens, says Issued twice and opens Concepts. With a budget cap of 4,000 it is refused: "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap." As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
+  },
+  {
+    screen: "The limits of a project (RDP-374)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-006>/limits",
+    expect:
+      'Budget cap 4,200 GHS, Maximum dry mass 65 kg and Minimum safety factor 2.0, each with Change; the first two are used in P1 Brief and specifications. Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." A budget cap of 4,000 makes C-2 fail on the phase page, and Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
   },
 ]

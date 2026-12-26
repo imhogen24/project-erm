@@ -27,6 +27,7 @@ import {
   answersSendBack,
   sendsBackOnSubmit,
 } from "@imhogen/engine/fields/send-back"
+import { signOnPad } from "@imhogen/ui/lib/sign-on-pad"
 import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
 type Result =
@@ -577,35 +578,20 @@ export function RecordForm({
               return
             }
 
-            const { fieldKey, updatedAt, cell } = pad
             const close = () => setPad(undefined)
 
             // The pad stays open, its buttons waiting, until the signature
             // is in; what stops it then shows on the form.
             run(
-              async (record) => {
-                if (!record.recordId || !sign) {
-                  return { status: "error", message: "Reload and try again." }
-                }
-
-                if (cell) {
-                  return signRow
-                    ? signRow({
-                        recordId: record.recordId,
-                        ...cell,
-                        submittedAt: submittedAt ?? null,
-                        updatedAt,
-                        onSite: signed,
-                      })
-                    : { status: "error", message: "Reload and try again." }
-                }
-
-                return sign({
+              (record) =>
+                signOnPad<Result>({
                   recordId: record.recordId,
-                  fieldKey,
-                  onSite: { ...signed, updatedAt },
-                })
-              },
+                  submittedAt: submittedAt ?? null,
+                  pad,
+                  signed,
+                  signRow,
+                  sign,
+                }),
               "Signed.",
               { after: close, failed: close }
             )

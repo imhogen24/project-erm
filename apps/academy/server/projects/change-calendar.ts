@@ -26,11 +26,7 @@ import { calendarProposed } from "@/server/email/templates/calendar-proposed"
 import { calendarSentBack } from "@/server/email/templates/calendar-sent-back"
 import { projectReady } from "@/server/email/templates/project-ready"
 import { openPhase } from "@/server/phases/change-phases"
-import {
-  confirmedRequestOf,
-  isConfirmedSupervisor,
-} from "@/server/supervisors/confirmed-supervisor"
-import { lockRequest } from "@/server/supervisors/request-rows"
+import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { calendarsOf, changeCalendar, datesOf } from "./calendar-rows"
@@ -59,23 +55,10 @@ function sameAsSeen(
   )
 }
 
-// Holds the confirmed request, so nobody ends it while the calendar is proposed
-// or agreed, and says whether this person is the confirmed supervisor.
-async function holdsConfirmed(
+const holdsConfirmed = (
   { transaction, project }: InProject,
   personId: string
-): Promise<boolean> {
-  const request = await confirmedRequestOf(transaction, project.id)
-
-  if (request) {
-    await lockRequest(transaction, request.id)
-  }
-
-  return isConfirmedSupervisor(transaction, {
-    projectId: project.id,
-    personId,
-  })
-}
+) => holdConfirmedSupervisor(transaction, { projectId: project.id, personId })
 
 async function saveDates(
   { transaction, actor, project }: InProject,

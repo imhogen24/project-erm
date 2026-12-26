@@ -2,7 +2,12 @@ import type { ActionContext } from "../context"
 import { eq } from "drizzle-orm"
 
 import { toolRecords } from "../db/schema"
-import { payloadChanges, stateChange, writeAudit } from "../audit/audit"
+import {
+  payloadChanges,
+  stateChange,
+  writeAudit,
+  type Transaction,
+} from "../audit/audit"
 import {
   clearSignatureNeeded,
   notifyRolesSentBack,
@@ -29,6 +34,58 @@ import {
   SelfApprovalError,
   SendBackReasonError,
 } from "./record-errors"
+
+// Makes a submitted record the caller has locked a draft again, with the reason
+// on its audit line. It tells nobody.
+export async function returnToDraft(
+  transaction: Transaction,
+  actor: string,
+  current: ToolRecord,
+  said: string
+): Promise<ToolRecord> {
+  // A tool that keeps the approver's decision records it was sent back.
+  const decided = await decisionValues(transaction, current, actor, "sendBack")
+
+  const payload = { ...current.payload, ...decided }
+
+  const [returned] = await transaction
+    .update(toolRecords)
+    .set({
+      state: "draft",
+      updatedAt: nextUpdatedAt(current),
+      ...(Object.keys(decided).length > 0 && { payload }),
+    })
+    .where(eq(toolRecords.id, current.id))
+    .returning(columns)
+
+  if (Object.keys(decided).length > 0) {
+    await writeAudit(
+      transaction,
+      {
+        recordId: current.id,
+        projectId: current.projectId,
+        actor,
+        action: "updated",
+        reason: "The approver's decision",
+      },
+      payloadChanges(current.payload, payload)
+    )
+  }
+
+  await writeAudit(
+    transaction,
+    {
+      recordId: current.id,
+      projectId: current.projectId,
+      actor,
+      action: "transitioned",
+      reason: said,
+    },
+    [stateChange(current.state, "draft")]
+  )
+
+  return returned!
+}
 
 // The approver returns a submitted record to its writer as a draft, saying
 // why. The reason is kept on the audit line, and whoever submitted it is told
@@ -93,51 +150,7 @@ export async function sendBackRecord({
       return move(transaction, actor, approved, "locked", outbox, said)
     }
 
-    // A tool that keeps the approver's decision records it was sent back.
-    const decided = await decisionValues(
-      transaction,
-      current,
-      actor,
-      "sendBack"
-    )
-
-    const payload = { ...current.payload, ...decided }
-
-    const [returned] = await transaction
-      .update(toolRecords)
-      .set({
-        state: "draft",
-        updatedAt: nextUpdatedAt(current),
-        ...(Object.keys(decided).length > 0 && { payload }),
-      })
-      .where(eq(toolRecords.id, recordId))
-      .returning(columns)
-
-    if (Object.keys(decided).length > 0) {
-      await writeAudit(
-        transaction,
-        {
-          recordId,
-          projectId: current.projectId,
-          actor,
-          action: "updated",
-          reason: "The approver's decision",
-        },
-        payloadChanges(current.payload, payload)
-      )
-    }
-
-    await writeAudit(
-      transaction,
-      {
-        recordId,
-        projectId: current.projectId,
-        actor,
-        action: "transitioned",
-        reason: said,
-      },
-      [stateChange(current.state, "draft")]
-    )
+    const returned = await returnToDraft(transaction, actor, current, said)
 
     await notifySentBack(transaction, actor, current, said)
     await clearSignatureNeeded(transaction, recordId)
@@ -157,7 +170,7 @@ export async function sendBackRecord({
       )
     }
 
-    return returned!
+    return returned
   })
 
   await recordHooks().sendEmails?.(database, outbox, transport)

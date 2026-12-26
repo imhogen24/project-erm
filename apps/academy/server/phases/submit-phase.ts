@@ -1,0 +1,136 @@
+import type { ActionContext } from "@imhogen/engine/context"
+import { unsafeSubmitGroupIn } from "@imhogen/engine/records/record-group"
+import { and, eq, inArray, isNull } from "drizzle-orm"
+
+import { phaseSignatures, phaseSubmissions, projectDetails } from "@/db/schema"
+import { sendQueued } from "@/server/email/queued-email"
+import { supervisorOn } from "@/server/projects/project-people"
+import { changeProject } from "@/server/projects/with-project"
+import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+
+import { movePhase } from "./change-phases"
+import { holdOpenPhase } from "./hold-phase"
+import {
+  cannotSubmit,
+  noConfirmedSupervisor,
+  roleIsVacant,
+  screensNotReady,
+} from "./phase-errors"
+import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
+import { workOf } from "./phase-work"
+import { tellSubmitted } from "./tell-review"
+
+// Submits a whole phase to the supervisor, on any student's word. Everything it
+// needs is worked out again here, whatever the page said. Its records are all
+// submitted or none is, and the signatures and the check results are kept with
+// this submission.
+export async function submitPhase({
+  ctx,
+  input: { projectId, workbook },
+  now = new Date(),
+}: {
+  ctx: ActionContext
+  input: { projectId: string; workbook: string }
+  now?: Date
+}): Promise<void> {
+  const emails = await changeProject({ ctx, projectId }, async (inside) => {
+    const { transaction, actor, project, details } = inside
+    const supervisor = await supervisorOn(transaction, projectId)
+
+    // Before the phase, as every change locks the request first.
+    const isConfirmed =
+      supervisor !== undefined &&
+      (await holdConfirmedSupervisor(transaction, {
+        projectId,
+        personId: supervisor.id,
+      }))
+
+    const { phase, stored } = await holdOpenPhase(inside, workbook)
+    const at = { projectId, workbook: phase.workbook }
+
+    const work = await workOf(
+      transaction,
+      { ...at, track: project.serviceTrack },
+      { hold: true }
+    )
+
+    if (work.screens.length === 0) {
+      throw screensNotReady()
+    }
+
+    if (!work.isComplete) {
+      throw cannotSubmit()
+    }
+
+    const rows = rowsOf(phase.workbook, {
+      holders: await signingHolders(transaction, projectId),
+      signatures: await signaturesOf(transaction, at),
+      counts: ({ version }) => version === work.version,
+    })
+
+    const vacant = rows.find(({ holders }) => holders.length === 0)
+
+    if (vacant) {
+      throw roleIsVacant(vacant.roles)
+    }
+
+    if (rows.some(({ signed }) => !signed?.counts)) {
+      throw cannotSubmit()
+    }
+
+    if (!supervisor || !isConfirmed) {
+      throw noConfirmedSupervisor()
+    }
+
+    const [submission] = await transaction
+      .insert(phaseSubmissions)
+      .values({
+        ...at,
+        submittedBy: actor,
+        submittedAt: now,
+        checkResults: work.checks,
+        limitValues: work.limits,
+      })
+      .returning()
+
+    await transaction
+      .update(phaseSignatures)
+      .set({ submissionId: submission!.id })
+      .where(
+        and(
+          inArray(
+            phaseSignatures.id,
+            rows.flatMap(({ signed }) => signed?.id ?? [])
+          ),
+          isNull(phaseSignatures.submissionId)
+        )
+      )
+    await unsafeSubmitGroupIn({
+      ctx: { transaction, actor },
+      input: {
+        projectId,
+        recordIds: work.screens.flatMap(({ recordId }) => recordId ?? []),
+      },
+    })
+    await movePhase(
+      { transaction, actor, projectId },
+      {
+        workbook: phase.workbook,
+        from: stored.state,
+        to: "in_review",
+        now,
+      }
+    )
+
+    if (!details.firstPhaseSubmittedAt) {
+      await transaction
+        .update(projectDetails)
+        .set({ firstPhaseSubmittedAt: now })
+        .where(eq(projectDetails.projectId, projectId))
+    }
+
+    return tellSubmitted(inside, { phase, submission: submission!, supervisor })
+  })
+
+  await sendQueued(ctx, emails)
+}

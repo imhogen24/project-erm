@@ -38,6 +38,13 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
+import { seededScreens } from "@/scripts/db/seed-data"
+import { changeLimit } from "@/server/limits/change-limit"
+import { readPhase } from "@/server/phases/read-phase"
+import { saveScreen } from "@/server/phases/save-screen"
+import { signPhase, tickRelease } from "@/server/phases/sign-phase"
+import { submitPhase } from "@/server/phases/submit-phase"
+import { changeRoles } from "@/server/projects/change-people"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 import {
   agreeCalendar,
@@ -542,7 +549,85 @@ export async function makeReadyProject() {
   return { project, leader, supervisor, staff }
 }
 
-// As submitting and approving the phase will.
+// The first phase of a ready project, filled in with everything that may be
+// signed. The leader is PL and DE, and `analyst` is AN.
+export async function makeCompletePhase() {
+  const made = await makeReadyProject()
+  const { project, leader, supervisor } = made
+  const analyst = await makePerson("Abena Darkoa")
+
+  await putOnPlan(project.workspace.id, "capstone_pro")
+  await joinProject(project.id, leader, analyst, "student")
+  await withDatabase(async (database) => {
+    const lead = asPerson(database, leader)
+
+    await changeRoles({
+      ctx: lead,
+      input: { projectId: project.id, personId: leader.id, roles: ["DE"] },
+    })
+    await changeRoles({
+      ctx: lead,
+      input: { projectId: project.id, personId: analyst.id, roles: ["AN"] },
+    })
+
+    for (const { toolId, values } of seededScreens[0]!.records) {
+      await saveScreen({
+        ctx: lead,
+        input: { projectId: project.id, toolId, values },
+      })
+    }
+
+    for (const [limit, value] of [
+      ["budget_cap", "4200"],
+      ["max_dry_mass", "65"],
+    ] as const) {
+      await changeLimit({
+        ctx: asPerson(database, supervisor),
+        input: { projectId: project.id, limit, value, reason: "Agreed" },
+      })
+    }
+
+    for (const item of ["REL-01", "REL-02"]) {
+      await tickRelease({
+        ctx: lead,
+        input: {
+          projectId: project.id,
+          workbook: "02A",
+          item,
+          isChecked: true,
+        },
+      })
+    }
+  })
+
+  return { ...made, analyst }
+}
+
+// The same, signed by both and submitted by the leader.
+export async function makeSubmittedPhase() {
+  const made = await makeCompletePhase()
+  const { project, leader, analyst } = made
+  const at = { projectId: project.id, workbook: "02A" }
+
+  await withDatabase(async (database) => {
+    for (const [person, role] of [
+      [leader, "PL"],
+      [leader, "DE"],
+      [analyst, "AN"],
+    ] as const) {
+      const ctx = asPerson(database, person)
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx: asPerson(database, leader), input: at })
+  })
+
+  return made
+}
+
+// Puts the phase in a state without what leads there.
 export async function putPhaseIn(projectId: string, state: PhaseState) {
   await withDatabase((database) =>
     database

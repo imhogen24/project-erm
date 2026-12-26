@@ -1,0 +1,120 @@
+import { z } from "zod"
+
+import type { ServiceTrack } from "@/db/schema"
+import { requiredText } from "@/lib/account-details"
+
+// The limits a supervisor sets for a project, such as its budget cap, which the
+// checks of its phases read. A workbook's Document Control tab names them; the
+// stage that builds a workbook adds its own here. A new one needs no migration.
+export type Limit = {
+  key: LimitKey
+  name: string
+  // GHS goes before the number, any other unit after it.
+  unit?: "GHS" | "kg"
+  rule: "at_most" | "at_least"
+  // Null for one the supervisor must set first.
+  startsOn: number | null
+  // Digits always shown after the point, such as 1 for "2.0".
+  decimals?: number
+  tracks: readonly ServiceTrack[]
+}
+
+const limits = {
+  budget_cap: {
+    name: "Budget cap",
+    unit: "GHS",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PD"],
+  },
+  max_dry_mass: {
+    name: "Maximum dry mass",
+    unit: "kg",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PD"],
+  },
+  min_safety_factor: {
+    name: "Minimum safety factor",
+    rule: "at_least",
+    startsOn: 2,
+    decimals: 1,
+    tracks: ["AC-PD"],
+  },
+} as const satisfies Record<string, Omit<Limit, "key">>
+
+export type LimitKey = keyof typeof limits
+
+// Each limit's value now, null for one that is not set.
+export type LimitsNow = Record<LimitKey, number | null>
+
+export const limitRules = {
+  at_most: "At most",
+  at_least: "At least",
+} as const satisfies Record<Limit["rule"], string>
+
+export const isLimitKey = (key: string): key is LimitKey =>
+  Object.hasOwn(limits, key)
+
+export const limitKeys: readonly LimitKey[] =
+  Object.keys(limits).filter(isLimitKey)
+
+export const limitOf = (key: LimitKey): Limit => ({ key, ...limits[key] })
+
+// The limits of a route, in the order the page lists them.
+export const limitsOfRoute = (track: ServiceTrack): Limit[] =>
+  limitKeys.flatMap((key) => {
+    const limit = limitOf(key)
+
+    return limit.tracks.includes(track) ? limit : []
+  })
+
+const MOST_DECIMALS = 6
+
+// Without what adding up decimals leaves behind, such as 57.599999999999994.
+export const rounded = (value: number) => Number(value.toFixed(MOST_DECIMALS))
+
+// A number as people read it: "4,200", or "2.0" for a limit with one decimal.
+export const numberText = (value: number, decimals = 0) =>
+  new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: MOST_DECIMALS,
+  }).format(value)
+
+export const NOT_SET = "Not set"
+
+// An amount of what a limit is about, with its unit: "GHS 4,200" or "65 kg".
+export function withUnit(
+  { unit, decimals }: Pick<Limit, "unit" | "decimals">,
+  value: number
+): string {
+  const text = numberText(value, decimals)
+
+  if (unit === undefined) {
+    return text
+  }
+
+  return unit === "GHS" ? `GHS ${text}` : `${text} ${unit}`
+}
+
+export const WRONG_LIMIT = "Enter a number above 0."
+
+export const NO_REASON = "Say why, so the team knows."
+
+const REASON_LENGTH = 500
+
+// 4200, 4,200 or 2.5.
+const TYPED_NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/
+
+// The dialog's form, checked in the browser and again on the server.
+export const limitFields = z.object({
+  value: z
+    .string(WRONG_LIMIT)
+    .trim()
+    .regex(TYPED_NUMBER, WRONG_LIMIT)
+    .transform((typed) => rounded(Number(typed.replaceAll(",", ""))))
+    .pipe(z.number(WRONG_LIMIT).positive(WRONG_LIMIT)),
+  reason: requiredText(NO_REASON, REASON_LENGTH),
+})
+
+export type LimitFields = z.input<typeof limitFields>

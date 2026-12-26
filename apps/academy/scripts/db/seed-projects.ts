@@ -22,7 +22,7 @@ import { inviteObserver, inviteStudent } from "@/server/projects/invite"
 import { supervisorOn } from "@/server/projects/project-people"
 
 import { seededProjects } from "./seed-data"
-import type { GroupIds, IdOf } from "./seed-supervisors"
+import { workingDaysBefore, type GroupIds, type IdOf } from "./seed-supervisors"
 
 type Seeded = (typeof seededProjects)[number]
 
@@ -204,7 +204,7 @@ async function addPending(
 async function addCalendar(
   database: Database,
   projectId: string,
-  { team, proposedFrom, details, serviceTrack }: Seeded,
+  { team, proposedFrom, details, serviceTrack, calendarDaysAgo = 0 }: Seeded,
   { idOf }: Ids
 ) {
   const [existing] = await database
@@ -242,6 +242,7 @@ async function addCalendar(
         ),
       },
     },
+    now: workingDaysBefore(calendarDaysAgo, new Date()),
   })
 }
 
@@ -264,7 +265,7 @@ async function raiseCounter(database: Database) {
 async function agreeFirstCalendar(
   database: Database,
   projectId: string,
-  { isAgreed, supervisorAccepted }: Seeded,
+  { isAgreed, supervisorAccepted, calendarDaysAgo = 0 }: Seeded,
   { idOf }: Ids
 ) {
   const { open, agreed } = await calendarsOf(database, projectId)
@@ -288,6 +289,7 @@ async function agreeFirstCalendar(
       projectId,
       seen: { calendarId: open.id, revision: open.revision },
     },
+    now: workingDaysBefore(calendarDaysAgo, new Date()),
   })
 }
 

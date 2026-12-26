@@ -1,0 +1,189 @@
+import { createHash } from "node:crypto"
+
+import type { Transaction } from "@imhogen/engine/audit"
+import type { ToolState } from "@imhogen/engine/projects/projects"
+import { columns, type ToolRecord } from "@imhogen/engine/records/record"
+import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
+import { ValidationError } from "@imhogen/engine/records/validate"
+import { listTools } from "@imhogen/engine/tools/registry"
+import { servesTrack } from "@imhogen/engine/workflow/tracks"
+import { and, asc, eq, inArray, ne } from "drizzle-orm"
+
+import type { CheckResult } from "@/db/project-lists"
+import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
+import type { ReleaseRow } from "@/lib/gate"
+import { gateOf } from "@/lib/gates"
+import type { LimitsNow } from "@/lib/project-limits"
+import { limitsNow } from "@/server/limits/read-limits"
+
+export type ScreenWork = {
+  toolId: string
+  name: string
+  state: ToolState
+  recordId?: string
+  // How many answers are still wrong or empty.
+  wrong: number
+}
+
+export type ReleaseAnswer = ReleaseRow & { isChecked: boolean }
+
+export type PhaseWork = {
+  screens: ScreenWork[]
+  checks: CheckResult[]
+  releases: ReleaseAnswer[]
+  limits: LimitsNow
+  // The work as it is now. A signature counts while it still is this one.
+  version: string
+  // Every screen complete, every check passed, every release row Yes.
+  isComplete: boolean
+}
+
+type PhaseOf = {
+  projectId: string
+  track: ServiceTrack
+  workbook: Workbook
+}
+
+// The screens of a phase, in the order the menu lists them.
+export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
+  listTools()
+    .filter((tool) => tool.workbook === workbook && servesTrack(tool, track))
+    .map(({ id, name }) => ({ toolId: id, name }))
+
+// The same rules one record is submitted by, as a number of answers.
+async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
+  try {
+    await assertSubmittable(transaction, record)
+
+    return 0
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      return error.errors.length
+    }
+
+    throw error
+  }
+}
+
+type Answer = { item: string; isChecked: boolean; revision: number }
+
+// Made of the saved version of each record and of each answer to the release
+// list. Saving the same values changes neither.
+function versionOf(records: readonly ToolRecord[], answers: readonly Answer[]) {
+  const parts = [
+    ...records.map(({ id, updatedAt }) => `${id} ${updatedAt.toISOString()}`),
+    ...answers.map(
+      ({ item, isChecked, revision }) => `${item} ${isChecked} ${revision}`
+    ),
+  ]
+
+  return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex")
+}
+
+// The checks of a phase as its records and the project's limits are.
+function checksOf(
+  workbook: Workbook,
+  records: readonly ToolRecord[],
+  limits: LimitsNow,
+  screens: readonly { toolId: string; name: string }[]
+): CheckResult[] {
+  const work = {
+    records: Object.fromEntries(
+      records.map(({ toolId, payload }) => [toolId, payload])
+    ),
+    limits,
+  }
+
+  return gateOf(workbook).checks.map((each) => ({
+    id: each.id,
+    check: each.check,
+    needed: each.needed(limits),
+    screen: {
+      toolId: each.screen,
+      name:
+        screens.find(({ toolId }) => toolId === each.screen)?.name ??
+        each.screen,
+    },
+    ...each.run(work),
+  }))
+}
+
+// Everything a phase is judged by, worked out afresh from what is saved. The
+// page shows it, and signing, submitting and approving each call it again. With
+// `hold`, the records stay as they are until the transaction ends, locked in the
+// order of their ids as the engine does. A phase that is not open shows nothing
+// of a draft an earlier route left there: `isOpened` is false for it.
+export async function workOf(
+  transaction: Transaction,
+  { projectId, track, workbook }: PhaseOf,
+  { hold = false, isOpened = true }: { hold?: boolean; isOpened?: boolean } = {}
+): Promise<PhaseWork> {
+  const screens = screensOf({ track, workbook })
+
+  const found = transaction
+    .select(columns)
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        inArray(
+          toolRecords.toolId,
+          screens.map(({ toolId }) => toolId)
+        ),
+        ne(toolRecords.state, "void")
+      )
+    )
+    .orderBy(asc(toolRecords.id))
+
+  const records = isOpened ? await (hold ? found.for("update") : found) : []
+
+  const stored = await transaction
+    .select()
+    .from(phaseReleases)
+    .where(
+      and(
+        eq(phaseReleases.projectId, projectId),
+        eq(phaseReleases.workbook, workbook)
+      )
+    )
+
+  const limits = await limitsNow(transaction, projectId)
+  const judged: ScreenWork[] = []
+
+  for (const screen of screens) {
+    const record = records.find(({ toolId }) => toolId === screen.toolId)
+
+    // A void record was left out above.
+    const state = record && record.state !== "void" ? record.state : undefined
+
+    judged.push({
+      ...screen,
+      state: state ?? "notStarted",
+      recordId: record?.id,
+      wrong: record ? await wrongAnswers(transaction, record) : 0,
+    })
+  }
+
+  const checks = checksOf(workbook, records, limits, screens)
+
+  const releases = gateOf(workbook).releases.map((row) => ({
+    ...row,
+    isChecked: stored.some(
+      ({ item, isChecked }) => item === row.id && isChecked
+    ),
+  }))
+
+  return {
+    screens: judged,
+    checks,
+    releases,
+    limits,
+    version: versionOf(records, stored),
+    isComplete:
+      judged.length > 0 &&
+      judged.every(({ state, wrong }) => state !== "notStarted" && !wrong) &&
+      checks.every(({ problem }) => problem === undefined) &&
+      releases.every(({ isChecked }) => isChecked),
+  }
+}

@@ -17,23 +17,27 @@ export type OpenAddresses = {
   under: readonly `/${string}/`[]
 }
 
-export type ProxyOptions = {
+export type ProxyOptions<Session extends object> = {
   open: OpenAddresses
   // Dev-only pages answer "not found" in production.
   production: boolean
+  // Where someone signed in must go before the page they asked for, such as a
+  // form every person fills in once. Asked for every address but Better-Auth's
+  // own, those that need no sign-in included. Returns nothing to let them on.
+  goFirst?: (session: Session, address: URL) => Promise<string | undefined>
 }
 
 // What the proxy asks of the auth: who is signed in, or null.
-type SessionReader = {
+type SessionReader<Session extends object> = {
   api: {
-    getSession: (input: { headers: Headers }) => Promise<object | null>
+    getSession: (input: { headers: Headers }) => Promise<Session | null>
   }
 }
 
 // Everything the app does not name as open needs a session.
-export function createProxy(
-  auth: SessionReader,
-  { open, production }: ProxyOptions
+export function createProxy<Session extends object>(
+  auth: SessionReader<Session>,
+  { open, production, goFirst }: ProxyOptions<Session>
 ) {
   const paths = new Set([SIGN_IN_PATH, ...open.paths])
   const under = [AUTH_ROUTES, ...open.under]
@@ -48,13 +52,21 @@ export function createProxy(
       return NextResponse.rewrite(new URL("/404", request.url))
     }
 
-    if (isOpen(request.nextUrl.pathname)) {
+    const { pathname } = request.nextUrl
+    const needsNoSignIn = isOpen(pathname)
+
+    if (needsNoSignIn && (!goFirst || pathname.startsWith(AUTH_ROUTES))) {
       return NextResponse.next()
     }
 
     const session = await auth.api.getSession({ headers: request.headers })
+    const first = session && (await goFirst?.(session, request.nextUrl))
 
-    if (session) {
+    if (first) {
+      return NextResponse.redirect(new URL(first, request.url))
+    }
+
+    if (session || needsNoSignIn) {
       return NextResponse.next()
     }
 

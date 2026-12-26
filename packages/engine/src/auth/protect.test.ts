@@ -45,6 +45,34 @@ describe("an app's route protection", () => {
     }
   })
 
+  it("sends a signed-in person where the app says first, but never from the auth's own routes", async () => {
+    const proxy = createProxy(signedIn, {
+      open: { paths: ["/sign-up"], under: [] },
+      production: false,
+      goFirst: async (_session, { pathname }) =>
+        pathname === "/form" ? undefined : "/form",
+    })
+
+    for (const path of ["/", "/projects", "/sign-up", "/sign-in"]) {
+      expect(sentTo(await proxy(visit(path)))).toBe("/form")
+    }
+
+    for (const path of ["/form", "/api/auth/sign-out"]) {
+      expect(sentTo(await proxy(visit(path)))).toBeNull()
+    }
+  })
+
+  it("asks a signed-out person to sign in first", async () => {
+    const proxy = createProxy(signedOut, {
+      open: none,
+      production: false,
+      goFirst: async () => "/form",
+    })
+
+    expect(sentTo(await proxy(visit("/")))).toBe("/sign-in")
+    expect(sentTo(await proxy(visit("/sign-in")))).toBeNull()
+  })
+
   it("lets a signed-in person through, but never to a developers' page in production", async () => {
     const rewriteOf = async (production: boolean) => {
       const proxy = createProxy(signedIn, { open: none, production })

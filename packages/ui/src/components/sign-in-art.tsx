@@ -18,7 +18,7 @@ export type SignInArtProps = {
 
 export function SignInArt({ heading, line }: SignInArtProps) {
   return (
-    <div className="relative hidden h-full overflow-hidden border-r bg-muted/40 md:block">
+    <div className="sticky top-0 hidden h-svh overflow-hidden border-r bg-muted/40 md:block">
       <NoiseTexture />
       <svg
         viewBox="0 0 484 484"

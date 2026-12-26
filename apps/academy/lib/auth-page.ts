@@ -1,4 +1,5 @@
 import type { NameRules } from "@imhogen/engine/fields/person-name"
+import type { Persona } from "@/db/person-lists"
 import type { AuthFrameApp } from "@imhogen/ui/components/auth-frame"
 
 // What Academy says on the pages before a session (@imhogen/ui's AuthFrame).
@@ -11,8 +12,14 @@ export const authPage: AuthFrameApp = {
   },
 }
 
-// Where the link that confirms an email opens: Your projects.
-export const CONFIRM_PATH = "/"
+// Set up your account, where a person goes until they have sent it.
+export const WELCOME_PATH = "/welcome"
+
+// An address with the answer to "I am a" the person came with, such as
+// /sign-up?as=lecturer, so it is chosen once they reach the form.
+export function pathAs(path: string, as: Persona | undefined): string {
+  return as ? `${path}?${new URLSearchParams({ as })}` : path
+}
 
 export const EXAMPLE_EMAIL = "name@university.edu"
 

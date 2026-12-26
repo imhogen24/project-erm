@@ -9,8 +9,15 @@ import { eq } from "drizzle-orm"
 
 import { createDatabase, type Database } from "@/db"
 import type { PlanKey } from "@/db/plans"
-import { accounts, notifications, people } from "@/db/schema"
+import {
+  accounts,
+  notifications,
+  people,
+  personProfiles,
+  workspaces,
+} from "@/db/schema"
 import { workspacePath } from "@/lib/workspace-path"
+import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
@@ -42,8 +49,12 @@ export function newEmail() {
   return `${randomUUID()}@example.com`
 }
 
-// Someone whose email is already confirmed.
-export async function makePerson(name = "Yaw Frimpong") {
+// Someone whose email is already confirmed, and who has set up their account
+// unless the test is about doing that.
+export async function makePerson(
+  name = "Yaw Frimpong",
+  { setUp = true }: { setUp?: boolean } = {}
+) {
   const email = newEmail()
 
   const id = await withDatabase(async (database) => {
@@ -58,6 +69,18 @@ export async function makePerson(name = "Yaw Frimpong") {
       providerId: "credential",
       password: await hashPassword(PASSWORD),
     })
+
+    if (setUp) {
+      await savePersonDetails({
+        ctx: { database, actor: person!.id },
+        input: {
+          persona: "student",
+          phone: "+233 24 123 4567",
+          university: "KNUST — Kwame Nkrumah Univ. of Science & Tech",
+          department: "Mechanical",
+        },
+      })
+    }
 
     return person!.id
   })
@@ -140,10 +163,36 @@ export async function accountOf(email: string) {
   })
 }
 
+// What someone's setup saved: who they are, and the workspaces they made.
+export async function setUpOf(personId: string) {
+  return withDatabase(async (database) => {
+    const [profile] = await database
+      .select({
+        persona: personProfiles.persona,
+        phone: personProfiles.phone,
+        university: personProfiles.university,
+        department: personProfiles.department,
+      })
+      .from(personProfiles)
+      .where(eq(personProfiles.personId, personId))
+
+    const made = await database
+      .select({ name: workspaces.name, plan: workspaces.plan })
+      .from(workspaces)
+      .where(eq(workspaces.createdBy, personId))
+
+    return { profile, workspaces: made }
+  })
+}
+
 // The link in the confirm-email message. It is never stored, and a test never
 // reads a real inbox, so the test signs the same token the server would.
 // `lastsSeconds` below zero makes one that has expired.
-export async function confirmLink(email: string, lastsSeconds?: number) {
+export async function confirmLink(
+  email: string,
+  lastsSeconds?: number,
+  opens = "/welcome"
+) {
   const secret = process.env.BETTER_AUTH_SECRET
 
   if (!secret) {
@@ -159,7 +208,7 @@ export async function confirmLink(email: string, lastsSeconds?: number) {
     lastsSeconds
   )
 
-  return `/api/auth/verify-email?token=${token}&callbackURL=%2F`
+  return `/api/auth/verify-email?token=${token}&callbackURL=${encodeURIComponent(opens)}`
 }
 
 export async function fillSignIn(page: Page, email: string, password: string) {

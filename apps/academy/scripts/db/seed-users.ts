@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm"
 import { createDatabase, type Database } from "@/db"
 import { assertLocal } from "@/db/local"
 import { accounts, people, workspaces } from "@/db/schema"
+import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
@@ -101,6 +102,13 @@ export async function seed(url: string): Promise<void> {
 
     for (const person of seededPeople) {
       await addPerson(database, person, passwordHash)
+
+      if (person.details) {
+        await savePersonDetails({
+          ctx: { database, actor: await idOf(database, person.email) },
+          input: person.details,
+        })
+      }
     }
 
     const made = []

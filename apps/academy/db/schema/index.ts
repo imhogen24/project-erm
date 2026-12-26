@@ -5,3 +5,5 @@ export * from "@imhogen/engine/db/schema"
 export * from "./lists"
 
 export * from "./workspaces"
+
+export * from "./person-profiles"

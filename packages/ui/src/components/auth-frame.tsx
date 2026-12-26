@@ -15,7 +15,8 @@ export type AuthFrameApp = {
 }
 
 // The frame of every page before a session: the drawing on the left, the
-// logo, the heading and its form on the right.
+// logo, the heading and its form on the right. A form taller than the screen
+// scrolls with the page, and the drawing stays in view.
 export function AuthFrame({
   app,
   title,
@@ -29,9 +30,9 @@ export function AuthFrame({
   footer?: ReactNode
 }) {
   return (
-    <div className="grid min-h-svh w-full grid-cols-1 md:h-svh md:grid-cols-[minmax(0,1fr)_28rem] lg:grid-cols-[minmax(0,1fr)_34rem]">
+    <div className="grid min-h-svh w-full grid-cols-1 md:grid-cols-[minmax(0,1fr)_28rem] lg:grid-cols-[minmax(0,1fr)_34rem]">
       <SignInArt {...app.art} />
-      <main className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 md:min-h-0 lg:px-14 lg:py-12">
+      <main className="flex min-h-svh flex-col bg-background px-6 py-8 sm:px-10 lg:px-14 lg:py-12">
         <Image
           src="/logo.png"
           alt={app.logoAlt}

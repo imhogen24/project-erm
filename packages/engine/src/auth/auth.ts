@@ -105,6 +105,16 @@ const SIGN_UP = "/sign-up/email"
 // or says that the link no longer works.
 const CONFIRM_PAGE = "/verify-email"
 
+// That page for one link. It keeps the query of the path the link was to open,
+// such as /welcome?as=lecturer, so the page can still pass it on.
+function confirmPage(token: string, callbackURL: string) {
+  const query = new URLSearchParams(callbackURL.split("?")[1])
+
+  query.set("token", token)
+
+  return `${CONFIRM_PAGE}?${query}`
+}
+
 const BROWSER_COOKIE = "sign_up_browser"
 
 type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0]
@@ -206,7 +216,7 @@ export function createAuth(database: Database, config: AuthConfig) {
     // says that it no longer works.
     return now.state === "none"
       ? undefined
-      : context.redirect(`${CONFIRM_PAGE}?${new URLSearchParams({ token })}`)
+      : context.redirect(confirmPage(token, callbackURL))
   }
 
   const before = createAuthMiddleware(async (context) => {

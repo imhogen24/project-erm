@@ -1,0 +1,197 @@
+"use client"
+
+import { useId, useRef, useState, type Ref } from "react"
+import { CaretDownIcon } from "@phosphor-icons/react"
+
+import { OptionRow } from "@imhogen/ui/components/option-row"
+import {
+  Command,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@imhogen/ui/components/ui/command"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@imhogen/ui/components/ui/popover"
+import {
+  matching,
+  tidy,
+  type SearchOption,
+} from "@imhogen/ui/lib/search-options"
+
+// Drawn as an option of any pick list (.select-item).
+const optionClass =
+  "min-h-11 rounded-[calc(var(--radius-control)-0.25rem)] px-3 py-2 text-sm wrap-anywhere data-[checked=true]:bg-[var(--surface-chosen)] data-[checked=true]:font-medium data-selected:bg-[var(--surface-tile-hover)] [&>svg]:size-4 [&>svg]:text-primary!"
+
+// A pick list with a search box, for a list too long to read through. A name
+// that is not listed can be typed and kept. Closed, it looks like every other
+// pick list. By keyboard: Enter, Space or the down arrow opens it, typing
+// narrows it, the arrows move, Enter picks, Escape leaves it as it was.
+export function SearchSelect({
+  id,
+  value,
+  options,
+  onChange,
+  onBlur,
+  searchLabel,
+  maxLength,
+  invalid,
+  describedBy,
+  ref,
+}: {
+  id: string
+  // An option's value, a name typed in, or "" for nothing yet.
+  value: string
+  options: SearchOption[]
+  onChange: (value: string) => void
+  onBlur?: () => void
+  // Names the search box, and shows in it while it is empty.
+  searchLabel: string
+  // The longest name that can be typed.
+  maxLength?: number
+  invalid?: boolean
+  describedBy?: string
+  ref?: Ref<HTMLButtonElement>
+}) {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState("")
+  const panel = useId()
+  const list = useRef<HTMLDivElement>(null)
+
+  const typed = tidy(search)
+  const { found, exact } = matching(options, search)
+  const chosen = options.find((option) => option.value === value)
+
+  function show() {
+    setSearch("")
+    setOpen(true)
+  }
+
+  function pick(next: string) {
+    onChange(next)
+    setOpen(false)
+  }
+
+  // Left with a name that fits nothing listed, it is kept, as in a text box.
+  // Letters that fit an option were a search, so they are dropped.
+  function leave() {
+    if (typed !== "" && found.length === 0) {
+      onChange(typed)
+    }
+
+    setOpen(false)
+  }
+
+  return (
+    <Popover open={open} onOpenChange={(next) => (next ? show() : leave())}>
+      <PopoverTrigger asChild>
+        <button
+          ref={ref}
+          id={id}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-controls={panel}
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+          className="select-trigger h-auto min-h-[var(--control-height)] py-2"
+          data-placeholder={value === "" ? "" : undefined}
+          onBlur={onBlur}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault()
+              show()
+            }
+          }}
+        >
+          <span className="flex min-w-0 flex-1 text-start wrap-anywhere whitespace-normal">
+            {chosen ? <Option option={chosen} /> : value || "Choose"}
+          </span>
+          <CaretDownIcon aria-hidden className="select-caret" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        id={panel}
+        aria-label={searchLabel}
+        align="start"
+        className="w-(--radix-popover-trigger-width) p-0"
+        onEscapeKeyDown={(event) => {
+          // Closed here, so that it does not count as leaving.
+          event.preventDefault()
+          setOpen(false)
+        }}
+      >
+        <Command
+          shouldFilter={false}
+          label={searchLabel}
+          className="rounded-[var(--radius-control)] **:data-[slot=input-group]:h-10! **:data-[slot=input-group]:rounded-[var(--radius-control)]"
+        >
+          <CommandInput
+            value={search}
+            onValueChange={(next) => {
+              setSearch(next)
+              list.current?.scrollTo({ top: 0 })
+            }}
+            placeholder={searchLabel}
+            maxLength={maxLength}
+            className="text-base"
+            onKeyDown={(event) => {
+              if (event.key === "Tab") {
+                event.preventDefault()
+                leave()
+              }
+            }}
+          />
+          <CommandList ref={list} label={searchLabel}>
+            <CommandGroup>
+              {found.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={`option:${option.value}`}
+                  aria-label={option.value}
+                  data-checked={option.value === value}
+                  className={optionClass}
+                  onSelect={() => pick(option.value)}
+                >
+                  <Option option={option} />
+                </CommandItem>
+              ))}
+              {typed === "" && value !== "" && !chosen && (
+                <CommandItem
+                  value={`typed:${value}`}
+                  data-checked
+                  className={optionClass}
+                  onSelect={() => pick(value)}
+                >
+                  {value}
+                </CommandItem>
+              )}
+              {typed !== "" && !exact && (
+                <CommandItem
+                  value={`typed:${typed}`}
+                  className={optionClass}
+                  onSelect={() => pick(typed)}
+                >
+                  Use “{typed}”
+                </CommandItem>
+              )}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function Option({ option }: { option: SearchOption }) {
+  return (
+    <OptionRow
+      mark={option.mark}
+      label={<span className="whitespace-normal">{option.label}</span>}
+    />
+  )
+}

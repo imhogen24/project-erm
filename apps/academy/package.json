@@ -26,14 +26,18 @@
   "dependencies": {
     "@dotenvx/dotenvx": "catalog:",
     "@dotenvx/next-env": "catalog:",
+    "@hookform/resolvers": "catalog:",
     "@imhogen/engine": "workspace:*",
     "@imhogen/ui": "workspace:*",
+    "@phosphor-icons/react": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "libphonenumber-js": "catalog:",
     "next": "catalog:",
     "pg": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

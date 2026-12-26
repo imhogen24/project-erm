@@ -62,6 +62,8 @@ export const notificationKinds = [
   "phase_sent_back",
   "phase_approved",
   "limit_changed",
+  "supervisor_replaced",
+  "supervisor_declined",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

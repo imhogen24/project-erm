@@ -96,7 +96,7 @@ async function findOrCreateWorkspace(
 }
 
 // Puts the test accounts, their workspaces, their projects, their supervisor
-// requests, what two teams filled in and the phase one of them submitted into a
+// requests, what three teams filled in and the phases two of them submitted into a
 // local database. Every step must be
 // safe to run again, because `bun run dev:academy` runs this on each start.
 export async function seed(url: string): Promise<void> {

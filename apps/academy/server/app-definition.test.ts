@@ -70,6 +70,8 @@ describe("Academy's lists", () => {
       "phase_sent_back",
       "phase_approved",
       "limit_changed",
+      "supervisor_replaced",
+      "supervisor_declined",
       "commented",
       "comment_replied",
     ])

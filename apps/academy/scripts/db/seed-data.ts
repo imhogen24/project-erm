@@ -91,6 +91,20 @@ const selorm: SeedPerson = {
   details: atKnust("student", "+233 26 123 4567"),
 }
 
+// A student who runs a project alone, and the lecturer who supervises it. She is
+// not on the list of Mechanical.
+const kojo: SeedPerson = {
+  name: "Kojo Antwi",
+  email: "test.engineer@university.example",
+  details: atKnust("student", "+233 57 123 4567"),
+}
+
+const akosua: SeedPerson = {
+  name: "Dr. Akosua Tetteh",
+  email: "visiting.lecturer@university.example",
+  details: atKnust("lecturer", "+233 59 123 4567"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -101,6 +115,8 @@ export const seededPeople: SeedPerson[] = [
   kofi,
   abena,
   selorm,
+  kojo,
+  akosua,
 ]
 
 // Everyone's, on a local database only.
@@ -135,6 +151,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Flash Dryer Research 2026",
     plan: "academy_free",
     owner: kofi,
+    members: [],
+  },
+  {
+    name: "Slicer Team 2026",
+    plan: "academy_free",
+    owner: kojo,
     members: [],
   },
 ]
@@ -207,6 +229,9 @@ type SeedProject = {
   teamKind: TeamKind
   group?: keyof typeof seededGroups
   supervisor: { name: string; email: string; phone?: string; title: string }
+  // Who confirmed the supervisor on the day they were asked for. Left out for one
+  // the list confirms, and for one who waits.
+  confirmedBy?: SeedPerson
   // Set for a supervisor who accepted. The others have a pending invitation.
   supervisorAccepted?: SeedPerson
   invited?: {
@@ -411,6 +436,37 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 3,
     askedDaysAgo: 4,
   },
+  {
+    // 008 is left free.
+    requestId: "IGA-2026-009",
+    name: "Cassava Slicer for Cooperatives",
+    serviceTrack: "AC-PD",
+    workspace: "Slicer Team 2026",
+    team: [{ person: kojo, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Cooperatives around Ejura slice cassava for drying with kitchen knives, so the chips are uneven, dry badly and often mould. Design a slicer two members can run that cuts even chips safely.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: akosua.name,
+      email: akosua.email,
+      phone: "+233 59 123 4567",
+      title: "Visiting Lecturer, Machine Design",
+    },
+    confirmedBy: ama,
+    supervisorAccepted: akosua,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 18,
+    askedDaysAgo: 20,
+  },
 ]
 
 // The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
@@ -466,7 +522,7 @@ const problemAnswers = {
   evidence: [{ description: "Field visit photo" }],
 }
 
-// What two teams have filled in on the sample screens, and what was said about
+// What three teams have filled in on the sample screens, and what was said about
 // one of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -492,6 +548,13 @@ export const seededScreens: SeedScreens[] = [
       { by: kofi, toolId: "S2", values: { parts } },
     ],
   },
+  {
+    requestId: "IGA-2026-009",
+    records: [
+      { by: kojo, toolId: "S1", values: problemAnswers },
+      { by: kojo, toolId: "S2", values: { parts } },
+    ],
+  },
 ]
 
 type SeedReview = {
@@ -507,32 +570,32 @@ type SeedReview = {
   }
 }
 
-const sampleLimits: SeedReview["limits"] = [
+const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
   {
-    by: mensahBonsu,
+    by,
     limit: "budget_cap",
     value: "4200",
     reason: "The department pays for parts up to this amount.",
   },
   {
-    by: mensahBonsu,
+    by,
     limit: "max_dry_mass",
     value: "65",
     reason: "Two people must be able to lift it.",
   },
 ]
 
-// How far the first phase of two projects is: one ready to be signed, and one
-// that waits for its supervisor.
+// How far the first phase of three projects is: one ready to be signed, and two
+// that wait for their supervisor, one of them for too long.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
-    limits: sampleLimits,
+    limits: limitsSetBy(mensahBonsu),
     releasedBy: esi,
   },
   {
     requestId: "IGA-2026-007",
-    limits: sampleLimits,
+    limits: limitsSetBy(mensahBonsu),
     releasedBy: abena,
     submitted: {
       signatures: [
@@ -542,6 +605,20 @@ export const seededReviews: SeedReview[] = [
       ],
       by: abena,
       daysAgo: 2,
+    },
+  },
+  {
+    requestId: "IGA-2026-009",
+    limits: limitsSetBy(akosua),
+    releasedBy: kojo,
+    submitted: {
+      signatures: [
+        { by: kojo, role: "PL" },
+        { by: kojo, role: "DE" },
+        { by: kojo, role: "AN" },
+      ],
+      by: kojo,
+      daysAgo: 6,
     },
   },
 ]

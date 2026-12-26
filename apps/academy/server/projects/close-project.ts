@@ -6,6 +6,7 @@ import { projectInvitations, supervisorRequests } from "@/db/schema"
 import { closeFields, type CloseFields } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
 import { clearSubmitted } from "@/server/phases/tell-review"
+import { endReplacement } from "@/server/supervisors/replacements"
 import { lockRequest } from "@/server/supervisors/request-rows"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -17,8 +18,9 @@ import { changeProject } from "./with-project"
 
 // Closes a project for good, with a reason. It stays readable, no longer counts
 // against the workspace's plan, and every later change is refused. A supervisor
-// request that waits and every open invitation are withdrawn, and a phase in review
-// leaves the supervisor's queue. Only the leader.
+// request that waits and every open invitation are withdrawn, an open replacement
+// of the supervisor ends, and a phase in review leaves the supervisor's queue.
+// Only the leader.
 export async function closeProject({
   ctx,
   input: { projectId, ...input },
@@ -76,6 +78,8 @@ export async function closeProject({
           roles: rolesOfInvitation(invitation),
         })
       }
+
+      await endReplacement(transaction, projectId, now)
 
       // A phase in review keeps its state and waits for nobody any more.
       await clearSubmitted(transaction, { projectId })

@@ -13,6 +13,11 @@ import {
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AppFrame } from "@/components/app-frame"
+import {
+  ProjectCell,
+  SupervisorCell,
+  TeamCell,
+} from "@/components/supervisors/cells"
 import { DecisionButtons } from "@/components/supervisors/decision-dialogs"
 import { Line } from "@/components/table-line"
 import { listNames, SUPERVISORS_PATH } from "@/lib/groups"
@@ -21,7 +26,6 @@ import {
   confirmButtonId,
   DECIDED_ID,
   imhogenReasonNames,
-  teamKindNames,
 } from "@/lib/supervisor-requests"
 import { getDatabase } from "@/server/database"
 import {
@@ -31,37 +35,6 @@ import {
 } from "@/server/supervisors/read-requests"
 
 const dayOf = (time: Date) => shownDay(time.toISOString().slice(0, 10))
-
-function ProjectCell({ project }: Pick<WaitingRequest, "project">) {
-  return (
-    <DataCell label="Project">
-      <Line>{project.name}</Line>
-      <Line quiet className="whitespace-nowrap tabular-nums">
-        {project.code}
-      </Line>
-    </DataCell>
-  )
-}
-
-function SupervisorCell({ supervisor }: Pick<WaitingRequest, "supervisor">) {
-  // A long email goes on to a second line after its @, and nowhere else.
-  const [inbox, domain] = supervisor.email.split("@")
-
-  return (
-    <DataCell label="Supervisor">
-      <Line>{supervisor.name}</Line>
-      <Line quiet>
-        {inbox}@<wbr />
-        {domain}
-      </Line>
-      {supervisor.phone && (
-        <Line quiet className="tabular-nums">
-          {supervisor.phone}
-        </Line>
-      )}
-    </DataCell>
-  )
-}
 
 // Where the keyboard goes on once the request at `index` is decided. Confirming
 // one may confirm others for the same person, so each of the rest is named: the
@@ -132,11 +105,7 @@ function WaitingBox({
                 <span className="tabular-nums">{index + 1}</span>
               </DataCell>
               <ProjectCell project={request.project} />
-              <DataCell label="Team">
-                <Line>{teamKindNames[request.teamKind]}</Line>
-                {request.group && <Line quiet>{request.group}</Line>}
-                <Line quiet>{request.students.join(", ")}</Line>
-              </DataCell>
+              <TeamCell team={request} />
               <SupervisorCell supervisor={request.supervisor} />
               <DataCell label="Email">
                 <Line

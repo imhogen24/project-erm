@@ -1,14 +1,10 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRouter } from "next/navigation"
-import { useEffect, useRef } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
-import { Field, FieldError } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
 import {
@@ -17,8 +13,8 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
-import { focusFirstOf } from "@/lib/focus"
-import type { SaveResult } from "@/lib/run-change"
+import { StaffTick } from "@/components/supervisors/staff-tick"
+import { useDecided } from "@/components/supervisors/use-decided"
 import {
   confirmSupervisorAction,
   refuseSupervisorAction,
@@ -30,8 +26,6 @@ import {
   type RefuseFields,
 } from "@/lib/supervisor-fields"
 import { confirmButtonId } from "@/lib/supervisor-requests"
-
-const STAFF_ERROR_ID = "is-on-staff-error"
 
 type Asks = { title: boolean; isOnStaff: boolean }
 
@@ -81,39 +75,7 @@ function ConfirmForm({
           )}
         />
       )}
-      {asks.isOnStaff && (
-        <Controller
-          name="isOnStaff"
-          control={control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <label className="tile-choice items-center p-3 text-sm font-medium text-foreground">
-                <Checkbox
-                  ref={field.ref}
-                  className="border-foreground/40"
-                  checked={field.value}
-                  onCheckedChange={(checked) =>
-                    field.onChange(checked === true)
-                  }
-                  onBlur={field.onBlur}
-                  aria-invalid={fieldState.invalid}
-                  aria-describedby={
-                    fieldState.invalid ? STAFF_ERROR_ID : undefined
-                  }
-                />
-                This person is on the department&apos;s staff
-              </label>
-              {fieldState.error && (
-                <FieldError
-                  id={STAFF_ERROR_ID}
-                  className="text-sm"
-                  errors={[fieldState.error]}
-                />
-              )}
-            </Field>
-          )}
-        />
-      )}
+      {asks.isOnStaff && <StaffTick control={control} name="isOnStaff" />}
     </DialogForm>
   )
 }
@@ -178,40 +140,7 @@ export function DecisionButtons({
   asks: Asks
   focusAfter: string[]
 }) {
-  const router = useRouter()
-  const decided = useRef(false)
-  const refused = useRef(false)
-
-  useEffect(
-    () => () => {
-      if (decided.current) {
-        focusFirstOf(focusAfter)
-      }
-    },
-    [focusAfter]
-  )
-
-  const deciding =
-    (save: SaveForm): SaveForm =>
-    (run, showErrors) =>
-      save(async (): Promise<SaveResult> => {
-        decided.current = true
-
-        const result = await run()
-
-        refused.current = result.status === "refused"
-
-        return result
-      }, showErrors)
-
-  // What the server refused may be out of date on the page too, such as a
-  // request someone else decided first.
-  function readAgain() {
-    if (refused.current) {
-      refused.current = false
-      router.refresh()
-    }
-  }
+  const { deciding, readAgain } = useDecided(focusAfter)
 
   return (
     <div className="flex gap-2 @xl:flex-col">

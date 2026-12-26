@@ -2,18 +2,9 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon } from "@phosphor-icons/react"
-import type { ReactNode } from "react"
-import {
-  Controller,
-  useForm,
-  type Control,
-  type FieldPath,
-  type FieldValues,
-} from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 
-import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { Input } from "@imhogen/ui/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -28,6 +19,7 @@ import {
   type SaveForm,
 } from "@/components/groups/form-dialog"
 import { RoleTiles } from "@/components/projects/role-tiles"
+import { PhoneField, TextField } from "@/components/projects/text-field"
 import {
   kindNames,
   observerInvite,
@@ -47,43 +39,6 @@ import {
 type FormProps = { projectId: string; save: SaveForm }
 
 const sending = { button: "Send invitation", busyButton: "Sending…" }
-
-function TextField<Values extends FieldValues>({
-  control,
-  name,
-  label,
-  type = "text",
-  required = false,
-  placeholder,
-}: {
-  control: Control<Values>
-  name: FieldPath<Values>
-  label: ReactNode
-  type?: "text" | "email" | "tel"
-  required?: boolean
-  placeholder?: string
-}) {
-  return (
-    <Controller
-      name={name}
-      control={control}
-      render={({ field, fieldState }) => (
-        <DialogField required={required} label={label} error={fieldState.error}>
-          {(props) => (
-            <Input
-              {...field}
-              {...props}
-              type={type}
-              placeholder={placeholder}
-              autoComplete="off"
-              className={controlClass}
-            />
-          )}
-        </DialogField>
-      )}
-    />
-  )
-}
 
 function StudentForm({ projectId, save }: FormProps) {
   const { control, formState, handleSubmit, setError } = useForm<StudentInvite>(
@@ -175,20 +130,7 @@ function SupervisorForm({
         label={labels.email}
         type="email"
       />
-      <TextField
-        control={control}
-        name="phone"
-        label={
-          <>
-            Phone / WhatsApp
-            <span className="font-normal text-muted-foreground">
-              (optional)
-            </span>
-          </>
-        }
-        type="tel"
-        placeholder="+233 XX XXX XXXX"
-      />
+      <PhoneField control={control} name="phone" label="Phone / WhatsApp" />
       <TextField required control={control} name="title" label={labels.title} />
     </DialogForm>
   )

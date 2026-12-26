@@ -57,7 +57,8 @@ export async function approveLocked(
   transaction: Transaction,
   actor: string,
   current: ToolRecord,
-  outbox: PendingEmail[]
+  outbox: PendingEmail[],
+  at?: Date
 ): Promise<ToolRecord> {
   if (current.state !== "submitted") {
     throw new InvalidTransitionError(
@@ -95,9 +96,10 @@ export async function approveLocked(
     throw new ValidationError(held)
   }
 
-  const approved = await move(transaction, actor, current, "approved", outbox)
+  const step = (record: ToolRecord, to: "approved" | "locked") =>
+    move(transaction, actor, record, to, outbox, undefined, at)
 
-  return move(transaction, actor, approved, "locked", outbox)
+  return step(await step(current, "approved"), "locked")
 }
 
 // Approves a submitted record and locks it in one transaction, since the next

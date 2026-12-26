@@ -115,6 +115,7 @@ export async function submitPhase({
         projectId,
         recordIds: work.screens.flatMap(({ recordId }) => recordId ?? []),
       },
+      now,
     })
     await movePhase(
       { transaction, actor, projectId },

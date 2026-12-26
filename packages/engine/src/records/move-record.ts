@@ -49,14 +49,16 @@ const allowedTransitions: Record<RecordState, readonly RecordState[]> = {
 // when. Approving needs every signature field signed. Locking notifies the
 // people who write each tool the lock opens. Emails it raises go into
 // `outbox`, for the caller to send once the transaction commits. `said` is
-// why a review locked with its send-back answer sent the work back.
+// why a review locked with its send-back answer sent the work back. `at` is when it
+// happens: a caller that dates a whole step gives it, and otherwise it is now.
 export async function move(
   transaction: Transaction,
   actor: string,
   current: ToolRecord,
   to: Exclude<RecordState, "void">,
   outbox: PendingEmail[],
-  said?: string
+  said?: string,
+  at?: Date
 ): Promise<ToolRecord> {
   if (!allowedTransitions[current.state].includes(to)) {
     throw new InvalidTransitionError(
@@ -130,7 +132,7 @@ export async function move(
   const openBefore =
     to === "locked" ? await openToolsIn(transaction, current.projectId) : []
 
-  const now = new Date()
+  const now = at ?? new Date()
 
   // Locking fills in the fields that record who submitted and when it locked,
   // such as D2.2's Drafted By.
@@ -172,6 +174,7 @@ export async function move(
         to === "locked"
           ? "Filled in when locked"
           : "Inherited values copied on submit",
+      at,
     },
     payloadChanges(current.payload, payload)
   )
@@ -183,6 +186,7 @@ export async function move(
       projectId: current.projectId,
       actor,
       action: "transitioned",
+      at,
     },
     [stateChange(current.state, to)]
   )

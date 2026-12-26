@@ -24,6 +24,7 @@ import {
 } from "../project-lists"
 import { roleEnum } from "./lists"
 import { projectPhases, workbookEnum } from "./phases"
+import { supervisorRequests } from "./supervisors"
 
 export const reviewDecisionEnum = pgEnum("review_decision", reviewDecisions)
 
@@ -82,6 +83,31 @@ export const phaseSubmissions = pgTable(
 )
 
 export type PhaseSubmission = typeof phaseSubmissions.$inferSelect
+
+// What the hourly job sent about a phase that waits, each only once: the reminders
+// to its supervisor, and after 5 working days the line to the students. A phase
+// submitted again and a new supervisor have none yet.
+export const phaseReminders = pgTable(
+  "phase_reminders",
+  {
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => phaseSubmissions.id, { onDelete: "restrict" }),
+    // The confirmed request of the supervisor it waits for.
+    requestId: uuid("request_id")
+      .notNull()
+      .references(() => supervisorRequests.id, { onDelete: "restrict" }),
+    // How many working days it is for, such as 2, not how many had passed.
+    afterDays: integer("after_days").notNull(),
+    sentAt: timeColumn("sent_at").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.submissionId, table.requestId, table.afterDays],
+    }),
+    check("phase_reminders_after_days", sql`${table.afterDays} > 0`),
+  ]
+)
 
 // A student's signature on a phase, for a role they held. It holds the person,
 // so it stays theirs when their roles change.

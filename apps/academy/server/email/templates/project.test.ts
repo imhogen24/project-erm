@@ -6,17 +6,23 @@ import { calendarSentBack } from "./calendar-sent-back"
 import { changeApproved } from "./change-approved"
 import { changeRejected } from "./change-rejected"
 import { changeRequested } from "./change-requested"
+import { invitationReminder } from "./invitation-reminder"
 import { phaseApproved } from "./phase-approved"
+import { phaseReminder } from "./phase-reminder"
 import { phaseSentBack } from "./phase-sent-back"
 import { phaseSubmitted } from "./phase-submitted"
 import { projectInvitation } from "./project-invitation"
 import { projectReady } from "./project-ready"
 import { replacementAsked } from "./replacement-asked"
 import { replacementDeclined } from "./replacement-declined"
+import { replacementMoved } from "./replacement-moved"
 import { replacementRefused } from "./replacement-refused"
+import { replacementReminder } from "./replacement-reminder"
+import { replacementUnanswered } from "./replacement-unanswered"
 import { supervisionEnded } from "./supervision-ended"
 import { supervisorDeclined } from "./supervisor-declined"
 import { supervisorReplaced } from "./supervisor-replaced"
+import { supervisorSilent } from "./supervisor-silent"
 import { teamAsked } from "./team-asked"
 
 const link = "http://localhost:3001/invitations"
@@ -86,6 +92,20 @@ describe("what people typed", () => {
       changeRequested({ name, title: typed, reason: typed, link }),
       changeApproved({ name, title: typed, link }),
       changeRejected({ name, title: typed, reason: typed, link }),
+      phaseReminder({ name, title: typed, link }),
+      supervisorSilent({ name, title: typed, link }),
+      replacementReminder({ name, title: typed, days: 2, link }),
+      replacementMoved({ name, title: typed, whyHere: "No contact", link }),
+      replacementUnanswered({ name, title: typed, link }),
+      invitationReminder({
+        name,
+        title: typed,
+        project: typed,
+        invitedBy: typed,
+        days: 2,
+        isNew: true,
+        link,
+      }),
     ]) {
       expect(html).not.toContain("<b>")
       expect(text).toContain(typed)
@@ -141,6 +161,51 @@ describe("the emails about a replacement that was asked for", () => {
     )
     expect(teamAsked({ ...data, endsOnDeciding: false }).text).toContain(
       "until somebody is chosen in your place"
+    )
+  })
+})
+
+describe("the emails about what waits", () => {
+  const title = "P1 of Peeler has waited 2 working days"
+
+  it("say how long, and what to do", () => {
+    expect(plain(phaseReminder({ name, title, link }).text)).toBe(
+      `Hello Yaw Frimpong, ${title}. Approve it, or send it back with what needs changing. Open the phase: ${link}`
+    )
+    expect(plain(supervisorSilent({ name, title, link }).text)).toBe(
+      `Hello Yaw Frimpong, ${title}. Your team can now ask for a replacement of the supervisor. Open the team: ${link}`
+    )
+    expect(
+      replacementReminder({ name, title: "Reminder", days: 4, link }).text
+    ).toContain("Reminder. It has waited 4 working days.")
+  })
+
+  it("tell staff why a replacement is with them, and a contact how to get in", () => {
+    const data = { name, title: "No answer from Dr. Efua Quaye", link }
+
+    expect(replacementUnanswered(data).text).toContain(
+      "If you have no account yet, create one with it."
+    )
+    expect(
+      replacementUnanswered({ ...data, whyHere: "No contact" }).text
+    ).toContain("It is with IMHOGEN because: No contact.")
+  })
+
+  it("tell the chosen person how to answer, with an account or without", () => {
+    const data = {
+      name,
+      title: "Reminder",
+      project: "Peeler",
+      invitedBy: "Prof. Akua Sarpong",
+      days: 2,
+      link,
+    }
+
+    expect(invitationReminder({ ...data, isNew: false }).text).toContain(
+      "Sign in with this email address to accept or decline."
+    )
+    expect(invitationReminder({ ...data, isNew: true }).text).toContain(
+      `Create your account: ${link}`
     )
   })
 })

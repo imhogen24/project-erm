@@ -174,14 +174,14 @@ function ReplaceForm({
 export function ReplaceSupervisor({
   project,
   supervisor,
-  isWaiting = false,
+  isNeeded,
   focusAfter,
   ...team
 }: Asked & {
   project: string
   supervisor?: string
-  // On the waiting list, where every row needs somebody.
-  isWaiting?: boolean
+  // Whether the team waits for somebody, as every row of the waiting list does.
+  isNeeded: boolean
   focusAfter: string[]
 }) {
   const { deciding, readAgain } = useDecided(focusAfter)
@@ -196,8 +196,7 @@ export function ReplaceSupervisor({
       trigger={
         <Button
           id={replaceButtonId(team.projectId)}
-          // On Teams only a team with nobody needs one now.
-          variant={supervisor && !isWaiting ? "secondary" : "default"}
+          variant={isNeeded ? "default" : "secondary"}
           // On two lines in a table, whose fixed column would cover the others.
           className={
             isChoosingAgain

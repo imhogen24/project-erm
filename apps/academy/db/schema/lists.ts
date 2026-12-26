@@ -73,6 +73,16 @@ export const notificationKinds = [
   "replacement_asked",
   "supervisor_asked_to_stop",
   "replacement_refused",
+  // What the hourly job reminds of (server/supervisors/follow-up-waits.ts): a
+  // phase that waits, and a team that may ask for a replacement; a replacement for
+  // whoever decides it; the chosen person's invitation, and that they did not
+  // answer.
+  "phase_reminder",
+  "supervisor_silent",
+  "replacement_reminder",
+  "replacement_moved",
+  "invitation_reminder",
+  "replacement_unanswered",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

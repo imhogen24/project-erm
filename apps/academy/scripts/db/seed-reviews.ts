@@ -1,6 +1,6 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
-import { and, eq } from "drizzle-orm"
+import { and, eq, gt, inArray } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import {
@@ -8,7 +8,9 @@ import {
   phaseSubmissions,
   projectLimits,
   projectPhases,
+  toolRecords,
 } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
 import { firstWorkbook } from "@/lib/project-routes"
 import { changeLimit } from "@/server/limits/change-limit"
@@ -17,6 +19,7 @@ import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { isStudentRole } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import { workbookTools } from "@/server/workbook-tools"
 
 import { seededReviews } from "./seed-data"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
@@ -94,6 +97,28 @@ async function isTeamAsSeeded(
   }
 
   return true
+}
+
+// The screens of a phase were saved just now, so they are set back to the working day
+// before the phase was submitted: the team did the work before it handed it in.
+export async function startScreens(
+  database: Database,
+  { projectId, workbook }: { projectId: string; workbook: Workbook },
+  submittedDaysAgo: number,
+  today: Date
+): Promise<void> {
+  const startedAt = workingDaysBefore(submittedDaysAgo + 1, today)
+
+  await database
+    .update(toolRecords)
+    .set({ createdAt: startedAt })
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        inArray(toolRecords.toolId, [...(workbookTools[workbook] ?? [])]),
+        gt(toolRecords.createdAt, startedAt)
+      )
+    )
 }
 
 async function seedReview(database: Database, review: Seeded, idOf: IdOf) {
@@ -176,6 +201,7 @@ async function seedReview(database: Database, review: Seeded, idOf: IdOf) {
     })
   }
 
+  await startScreens(database, at, submitted.daysAgo, new Date())
   await submitPhase({ ctx: submitter, input: at, now })
 }
 

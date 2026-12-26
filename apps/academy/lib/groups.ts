@@ -15,6 +15,9 @@ export const GROUPS_PATH = "/groups"
 // The waiting list, for contacts and IMHOGEN's staff.
 export const SUPERVISORS_PATH = "/supervisors"
 
+// The projects whose supervisor those people may replace.
+export const TEAMS_PATH = "/supervisors/teams"
+
 export function groupPath(groupId: string): string {
   return `${GROUPS_PATH}/${groupId}`
 }

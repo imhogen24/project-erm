@@ -4,6 +4,7 @@ import {
   FolderSimpleIcon,
   SealCheckIcon,
   UserListIcon,
+  UserSwitchIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
@@ -21,6 +22,21 @@ import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
 
 // Each group is ruled off from the next.
 const group = "nav-section not-last:border-b not-last:pb-3"
+
+function supervisorIcon({
+  waiting,
+  isTeams,
+}: Pick<SupervisorLink, "waiting" | "isTeams">) {
+  if (isTeams) {
+    return <UserSwitchIcon aria-hidden className="nav-icon" />
+  }
+
+  return waiting === undefined ? (
+    <BuildingsIcon aria-hidden className="nav-icon" />
+  ) : (
+    <UserListIcon aria-hidden className="nav-icon" />
+  )
+}
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open
 // workspace, its pages, the phases a supervisor reviews, the invitations that
@@ -119,17 +135,11 @@ export function AppNav({
       {supervisorLinks.length > 0 && (
         <div className={group}>
           <p className="nav-group-title">Supervisors</p>
-          {supervisorLinks.map(({ href, label, title, waiting }) => (
+          {supervisorLinks.map(({ href, label, title, waiting, isTeams }) => (
             <NavLink
               key={href}
               href={href}
-              icon={
-                waiting === undefined ? (
-                  <BuildingsIcon aria-hidden className="nav-icon" />
-                ) : (
-                  <UserListIcon aria-hidden className="nav-icon" />
-                )
-              }
+              icon={supervisorIcon({ waiting, isTeams })}
               active={href === current}
               title={title}
               badge={

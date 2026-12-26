@@ -21,3 +21,8 @@ export const imhogenReasonNames = {
 export const DECIDED_ID = "decided"
 
 export const confirmButtonId = (requestId: string) => `confirm-${requestId}`
+
+// The same on Teams: another row's button, or the box when none is left.
+export const TEAMS_ID = "teams"
+
+export const replaceButtonId = (projectId: string) => `replace-${projectId}`

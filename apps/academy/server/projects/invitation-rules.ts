@@ -23,7 +23,7 @@ import { rolesOfInvitation } from "./invitation-roles"
 import { onProjectAlready, tooManyInvitations } from "./project-errors"
 import { everyoneOn, logAccess, personOf, studentsOn } from "./project-people"
 import { tellPeople } from "./tell-people"
-import type { InProject } from "./with-project"
+import type { InChange } from "./with-project"
 
 const MOST_A_DAY = 20
 
@@ -121,7 +121,7 @@ export async function assertMaySend(
 // email it returns. Its link opens Invitations for someone with an account and
 // sign-up for anyone else. Which of the two it was is shown to nobody.
 export async function tellInvited(
-  { transaction, actor, project }: InProject,
+  { transaction, actor, project }: InChange,
   invitation: ProjectInvitation
 ): Promise<QueuedEmail> {
   const { name: invitedBy } = await personOf(transaction, actor)
@@ -158,7 +158,7 @@ export async function tellInvited(
 
 // Saves an invitation with its log line. The caller has checked everything.
 export async function addInvitation(
-  { transaction, actor, project }: InProject,
+  { transaction, actor, project }: InChange,
   values: Pick<ProjectInvitation, "name" | "email" | "kind"> &
     Partial<Pick<ProjectInvitation, "roles" | "title">>,
   now: Date

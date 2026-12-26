@@ -1,25 +1,18 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
-import { and, eq, isNull } from "drizzle-orm"
 import type { z } from "zod"
 
-import {
-  people,
-  supervisorListPeople,
-  type SupervisorRequest,
-} from "@/db/schema"
-import { inboxOf, isUniversityEmail } from "@/lib/email-address"
+import type { SupervisorRequest } from "@/db/schema"
+import { isUniversityEmail } from "@/lib/email-address"
 import { refusalReason, supervisorTitle } from "@/lib/supervisor-fields"
-import { isStaff } from "@/server/staff/is-staff"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 import { sendQueued } from "@/server/email/queued-email"
 
-import { addToList } from "./add-to-list"
-import { contactsOf } from "./group-contacts"
+import { standingOf, type Decider } from "./decider"
 import { invitedStudentsOf } from "./invited-students"
 import { isStudent } from "./is-student"
+import { groupToJoin, joinList } from "./join-list"
 import { decide, lockRequest } from "./request-rows"
-import { settleRequests } from "./settle-requests"
 import {
   alreadyDecided,
   confirmsThemselves,
@@ -28,7 +21,6 @@ import {
   onThisTeam,
   requestNotFound,
 } from "./supervisor-errors"
-import { isOnTeam, teamOf } from "./team"
 import { tellDecided } from "./tell"
 
 type Decision =
@@ -54,37 +46,25 @@ function valueOf<T extends z.ZodType>(schema: T, given: z.input<T>) {
   return parsed.data
 }
 
-// Whether the actor decides as a contact or as IMHOGEN. Someone who is both
-// decides as IMHOGEN, as the page shows them. Throws for anyone who may not
-// decide this request now. Someone who has nothing to do with it only
+// Whether the actor decides as a contact or as IMHOGEN. Throws for anyone who
+// may not decide this request now. Someone who has nothing to do with it only
 // sees "Page not found".
 async function decidesAs(
   transaction: Transaction,
   actor: string,
   request: SupervisorRequest
-): Promise<"contact" | "imhogen"> {
-  const contacts = request.groupId
-    ? await contactsOf(transaction, request.groupId)
-    : []
+): Promise<Decider> {
+  const { as, ...standing } = await standingOf(transaction, actor, request)
 
-  const isContact = contacts.some(({ personId }) => personId === actor)
-
-  const isImhogen = await isStaff(transaction, actor)
-
-  const [person] = await transaction
-    .select({ personId: people.id, email: people.email })
-    .from(people)
-    .where(eq(people.id, actor))
-
-  if (!person || (!isContact && !isImhogen)) {
+  if (!as) {
     throw requestNotFound()
   }
 
-  if (isOnTeam(await teamOf(transaction, request.projectId), person)) {
+  if (standing.isOnTeam) {
     throw onThisTeam()
   }
 
-  if (inboxOf(person.email) === inboxOf(request.supervisorEmail)) {
+  if (standing.isSupervisor) {
     throw confirmsThemselves()
   }
 
@@ -92,34 +72,12 @@ async function decidesAs(
     throw alreadyDecided()
   }
 
-  if (isImhogen) {
-    return "imhogen"
-  }
-
   // Once it is with IMHOGEN, the contact may not decide it any more.
-  if (request.waitsFor !== "contact") {
+  if (as === "contact" && request.waitsFor !== "contact") {
     throw requestNotFound()
   }
 
-  return "contact"
-}
-
-async function isOnList(
-  transaction: Transaction,
-  { groupId, supervisorEmail }: { groupId: string; supervisorEmail: string }
-) {
-  const [entry] = await transaction
-    .select({ id: supervisorListPeople.id })
-    .from(supervisorListPeople)
-    .where(
-      and(
-        eq(supervisorListPeople.groupId, groupId),
-        eq(supervisorListPeople.email, supervisorEmail),
-        isNull(supervisorListPeople.removedAt)
-      )
-    )
-
-  return entry !== undefined
+  return as
 }
 
 // Confirms or refuses a waiting request, and tells the project's leader. The
@@ -167,17 +125,7 @@ export async function decideRequest({
         throw isAStudent()
       }
 
-      // Only a contact's group gets the supervisor on its list. For someone on
-      // it already there is nothing to ask and nothing to add.
-      const joins =
-        as === "contact" &&
-        group &&
-        !(await isOnList(transaction, {
-          groupId: group.id,
-          supervisorEmail: email,
-        }))
-          ? group
-          : undefined
+      const joins = await groupToJoin(transaction, { as, group, email })
 
       if (
         joins?.kind === "department" &&
@@ -203,15 +151,8 @@ export async function decideRequest({
       const toSend = await tellDecided(transaction, confirmed)
 
       if (entry) {
-        const inside = { transaction, actor: ctx.actor }
-
-        await addToList({ ctx: inside, input: entry, now })
         toSend.push(
-          ...(await settleRequests({
-            ctx: inside,
-            input: { groupId: entry.groupId, email },
-            now,
-          }))
+          ...(await joinList({ transaction, actor: ctx.actor }, entry, now))
         )
       }
 

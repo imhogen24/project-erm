@@ -56,6 +56,29 @@ export const supervisorActions = [
   "request_confirmed",
   "request_refused",
   "request_withdrawn",
+  // Somebody was chosen in place of a project's supervisor.
+  "supervisor_replaced",
   // An account that said Student was changed to Lecturer.
   "account_made_lecturer",
+] as const
+
+// Why a supervisor is replaced. The last one only the app gives, when the
+// student rule refuses a supervisor who had accepted.
+export const replacementReasons = [
+  "has_left",
+  "asked_to_stop",
+  "no_answer",
+  "cannot_supervise",
+] as const
+
+export type ReplacementReason = (typeof replacementReasons)[number]
+
+// Open is choosing, when somebody must be chosen, or invited, when the chosen
+// person has not answered. It is done once they accept, and ended when the
+// project closes first.
+export const replacementStatuses = [
+  "choosing",
+  "invited",
+  "done",
+  "ended",
 ] as const

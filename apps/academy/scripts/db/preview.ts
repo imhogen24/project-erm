@@ -25,6 +25,10 @@ const KOFI = "association.contact@university.example"
 
 const SUPERVISOR = "supervisor.cl3@university.example"
 
+const KOJO = "test.engineer@university.example"
+
+const AKOSUA = "visiting.lecturer@university.example"
+
 const NANA_YAA = "test.lead@university.example"
 
 const SELORM = "selorm.agbeko@university.example"
@@ -95,14 +99,14 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/groups",
     expect:
-      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The menu has one group, Supervisors, with Waiting list, 3 after it, and Departments and associations. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
+      'Two boxes: Departments with Mechanical, KNUST and 1 contact; Associations with MechEng Student Assoc. and 1 contact. The menu has one group, Supervisors, with Waiting list, 3 after it, Teams, and Departments and associations. Add department with KNUST and Mechanical says "This department is already listed." in the dialog; the domain "university" says "Enter a domain, such as university.edu."; KNUST, Agricultural and "@University.example, uni.example" is listed with 0 contacts in red. Searching "knust" leaves only departments, and "nothing" leaves neither. Check light, dark, the keyboard alone and 375px.',
   },
   {
     screen: "A contact's own page (RDP-368)",
     loginAs: AKUA,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
+      'Leads to Supervisors to confirm. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
   },
   {
     screen: "One department, as IMHOGEN staff (RDP-368)",
@@ -158,14 +162,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'The bell holds "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" and the same for Workshop Layout Improvement. Once the job supervisor-reminder-run has run, on a working day after 9:00, it also holds "Reminder: confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "Dr. Efua Quaye has waited 3 working days" under it, 3 on the day the database was seeded and more later. Running the job again the same day adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job. Opening the reminder leads to Supervisors to confirm.',
+      'The bell holds "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" and the same for Workshop Layout Improvement and for Cassava Slicer for Cooperatives, which Ama Owusu confirmed. Once the job supervisor-reminder-run has run, on a working day after 9:00, it also holds "Reminder: confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "Dr. Efua Quaye has waited 3 working days" under it, 3 on the day the database was seeded and more later. Running the job again the same day adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job. Opening the reminder leads to Supervisors to confirm.',
   },
   {
     screen: "Supervisors to confirm, as IMHOGEN staff (RDP-370)",
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm, as a contact (RDP-370)",
@@ -375,5 +379,40 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-008>/tools/S2",
     expect:
       'First approve the request as supervisor.cl3@university.example. Then, as Nana Yaa: "Open for a change" and the reason above the parts, which can be typed in. Change the Qty of Pillow Block Bearing Unit (UCP205) from 4 to 3. The phase says Open for a change, nobody has signed and REL-01, REL-02 and REL-04 are on No. Set all three to Yes, sign three times and submit. Approved again it says Version 3, and nothing new opens. Sent back instead, it says Sent back, with the comment above its screens in place of the note. Meanwhile the phase of Layout and calculations says "P1 is open for a change. It must be approved again first." Reset the database afterwards.',
+  },
+  {
+    screen: "Teams and supervisors, as a contact (RDP-380)",
+    loginAs: AKUA,
+    path: "/supervisors/teams",
+    expect:
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, and IGA-2026-008 and IGA-2026-006 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
+    loginAs: AMA,
+    path: "/supervisors/teams",
+    expect:
+      'The same four projects. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+  },
+  {
+    screen: "The supervisor who was replaced (RDP-380)",
+    loginAs: AKOSUA,
+    path: "/reviews",
+    expect:
+      'Before: Cassava Slicer for Cooperatives, P1, 6 working days. After Prof. Akua Sarpong replaced her: "Page not found", the same at the project\'s address, and "You no longer supervise Cassava Slicer for Cooperatives" as the one unread line in the bell.',
+  },
+  {
+    screen: "The team after a replacement (RDP-380)",
+    loginAs: KOJO,
+    path: "/projects/<the id of IGA-2026-009, from its tile>/team",
+    expect:
+      "Dr. K. Mensah-Bonsu, Pending, with Send again and neither Invite someone else nor Withdraw. Under it Earlier supervisors has Dr. Akosua Tetteh, From and To, and no reason. P1 is still In review.",
+  },
+  {
+    screen: "The new supervisor answers (RDP-380)",
+    loginAs: SUPERVISOR,
+    path: "/invitations",
+    expect:
+      'After Prof. Akua Sarpong chose Dr. K. Mensah-Bonsu: Accept opens Phases to review, where IGA-2026-009 waits with the day it was first submitted; approving it opens P2. Decline instead: the row on Teams says "Dr. K. Mensah-Bonsu declined" in red with None as the supervisor, and Prof. Akua Sarpong finds it in the bell and can choose someone else. Reset the database afterwards.',
   },
 ]

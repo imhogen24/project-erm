@@ -93,7 +93,7 @@ test("staff open the list, add a department and are refused the same one twice",
   // With the number that waits, when any does.
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText([/^Waiting list/, LIST])
+  ).toHaveText([/^Waiting list/, "Teams", LIST])
   await sidebar(page).getByRole("link", { name: LIST }).click()
   await expect(heading(page, LIST)).toBeVisible()
 
@@ -251,7 +251,7 @@ test("a contact reads their own page, and loses it at the next page once removed
   await expect(page.getByText("Called the office")).toHaveCount(0)
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText(["Waiting list", "Mechanical"])
+  ).toHaveText(["Waiting list", "Teams", "Mechanical"])
 
   for (const closed of ["/groups", other.path]) {
     await page.goto(closed)

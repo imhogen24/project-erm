@@ -8,11 +8,17 @@ const production = process.env.E2E_PRODUCTION
 const productionSpec = "**/form-preview-production.spec.ts"
 
 const devServer = {
-  // In CI the database is a service container, so skip the Docker step in `predev`.
-  command: process.env.CI ? "bunx next dev --turbopack" : "bun run dev",
+  // CI tests the built app, as people get it: pages open at once, and it shows
+  // mistakes that the development server hides. It runs as "test", because
+  // "production" leaves out the form preview and the unlocked test projects.
+  // CI's database is a service container, so the Docker step in `predev` is
+  // skipped too.
+  command: process.env.CI
+    ? "TEST_BUILD=1 bunx next build && NODE_ENV=test bunx next start"
+    : "bun run dev",
   url: "http://localhost:3000/api/auth/ok",
   reuseExistingServer: !process.env.CI,
-  timeout: 120_000,
+  timeout: 240_000,
 }
 
 const productionServer = {
@@ -33,12 +39,10 @@ export default defineConfig({
   // a file of slow tests does not make one group much longer than the rest.
   // A file whose tests share something sets its own mode (sign-in, admin-team).
   fullyParallel: true,
-  // One dev server serves every worker. More than a few at once and pages
-  // compile and answer slower than the tests wait.
-  workers: process.env.CI ? 2 : 3,
-  // In CI each page compiles on its first visit, which can take longer than
-  // the default 5 seconds a check waits and the 30 a test has. Without more,
-  // a worker's first test fails on the compile and runs again.
+  // One server serves every worker. More than a few at once and pages answer
+  // slower than the tests wait.
+  workers: 3,
+  // CI's machines are slower than a laptop, so a check waits longer there.
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   timeout: process.env.CI ? 90_000 : 30_000,
   forbidOnly: Boolean(process.env.CI),

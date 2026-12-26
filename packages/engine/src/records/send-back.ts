@@ -21,6 +21,7 @@ import {
   type PendingEmail,
 } from "../notifications/raise"
 import { systemActor } from "../system/system"
+import { rowNumber } from "../fields/fixed-rows"
 import { tools } from "../tools/registry"
 import { catalogOf } from "../workflow/tracks"
 import { opensAgainIn, repeatsPerCycle, waitsOn } from "../workflow/workflow"
@@ -191,13 +192,15 @@ function sentBackReason(record: LockedRecord): string {
     return said
   }
 
-  const counted = table.columns.find((column) => column.numbered)?.numbered
+  const counted = table.columns.find((column) => column.numbered)
 
   const notes = cells.parse(record.payload[by.field]).flatMap((row, index) => {
     const note = z.string().catch("").parse(row[by.column]).trim()
 
     return note
-      ? [`${counted ? `${counted}.${index + 1}` : `Row ${index + 1}`}: ${note}`]
+      ? [
+          `${counted ? rowNumber(counted, index, row) : `Row ${index + 1}`}: ${note}`,
+        ]
       : []
   })
 

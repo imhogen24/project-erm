@@ -1,4 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { z } from "zod"
 
 import type { SigningRole } from "@/lib/phase-signers"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
@@ -15,8 +16,8 @@ export type GateCheck = {
   check: string
   // The screen it is about, by its ID.
   screen: string
-  // The second one, for a check that reads two.
-  alsoScreen?: string
+  // The others, for a check that reads more than one.
+  alsoScreens?: readonly string[]
   // The limits it reads. The Limits page says where each is used.
   limits: readonly LimitKey[]
   needed: (limits: LimitsNow) => string
@@ -24,6 +25,14 @@ export type GateCheck = {
   // check passed, and `note` may say by how much.
   run: (work: GateWork) => { found: string; problem?: string; note?: string }
 }
+
+const rows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
+
+// The rows of a table as a record holds them, none for a screen not started.
+export const tableOf = (
+  payload: JsonObject | undefined,
+  key: string
+): JsonObject[] => rows.parse(payload?.[key])
 
 // A document the phase hands over. Never the supervisor's own sign-off, such as
 // REL-05 of 02A: the approval in the app is that one.
@@ -54,8 +63,8 @@ export function gateProblems(
       ids.filter((id, index) => ids.indexOf(id) !== index)
 
     return [
-      ...gate.checks.flatMap(({ id, screen, alsoScreen = screen, limits }) => [
-        ...[...new Set([screen, alsoScreen])].flatMap((each) =>
+      ...gate.checks.flatMap(({ id, screen, alsoScreens = [], limits }) => [
+        ...[...new Set([screen, ...alsoScreens])].flatMap((each) =>
           screensOf(workbook).includes(each)
             ? []
             : [`${workbook} ${id} names no screen: ${each}`]

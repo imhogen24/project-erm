@@ -1,4 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
+import { withoutInherited } from "@imhogen/engine/records/inherited"
 import { rolesOn } from "@imhogen/engine/permissions"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, asc, eq } from "drizzle-orm"
@@ -100,7 +101,8 @@ export async function seedChange(
     return phase
   }
 
-  // Changes these answers, and keeps the others the screen has.
+  // Changes these answers, and keeps the others the screen has. What it reads from
+  // another screen was fixed as it was submitted, and is not written back.
   async function save({ toolId, values }: typeof next) {
     const recordId = await currentRecordId(database, projectId, toolId)
 
@@ -119,7 +121,10 @@ export async function seedChange(
       input: {
         projectId,
         toolId,
-        values: { ...record?.payload, ...values },
+        values: {
+          ...withoutInherited(toolId, record?.payload ?? {}),
+          ...values,
+        },
         expectedUpdatedAt: record?.updatedAt,
       },
     })
@@ -257,7 +262,7 @@ export async function seedChange(
               {
                 reason: waiting.reason,
                 screens: waiting.screens,
-                affectedIds: "",
+                affectedIds: waiting.affectedIds,
               },
               now
             ),

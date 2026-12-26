@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { withGivenIds } from "@imhogen/engine/records/kept-ids"
 import { listTools } from "@imhogen/engine/tools/registry"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import { seededScreens } from "@/scripts/db/seed-data"
@@ -8,9 +9,14 @@ import { activityColumns, operatorColumns } from "@/workbooks/02A/fixed-rows"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
+  ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
+  LIFE_PHASE_REQS,
+  MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SYSTEM_REQS,
 } from "@/lib/tool-id"
+import { sampleParts } from "@/scripts/db/sample-parts"
 import { allGates } from "@/workbooks/gates"
 
 import { gateProblems, type Gate, type GateCheck } from "./gate"
@@ -33,10 +39,15 @@ const limits: LimitsNow = {
   min_safety_factor: 2,
 }
 
+// As it is saved, with the IDs the app gives.
 const sampleOf = (screen: string) =>
-  seededScreens[0]!.records.find(({ toolId }) => toolId === screen)!.values
+  withGivenIds(
+    screen,
+    undefined,
+    seededScreens[0]!.records.find(({ toolId }) => toolId === screen)!.values
+  )
 
-const sheet = sampleOf("S2")
+const sheet = sampleParts
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -66,7 +77,7 @@ const run = (
   records: Record<string, JsonObject | undefined>,
   now: LimitsNow = limits
 ) =>
-  gateOf("02A")
+  gateOf(id.startsWith("C-") ? "02E" : "02A")
     .checks.find((check) => check.id === id)!
     .run({ records, limits: now })
 
@@ -194,7 +205,132 @@ describe("G-1.5, the work plan", () => {
   })
 })
 
-describe("the sample checks of 02A", () => {
+describe("G-1.3, the specification", () => {
+  const check = (spec?: JsonObject) => run("G-1.3", { [MASTER_SPEC]: spec })
+
+  it("passes with the sheet's sample", () => {
+    expect(check(sampleOf(MASTER_SPEC))).toEqual({ found: "0" })
+  })
+
+  it("names each specification with a gap", () => {
+    const one = withCell(MASTER_SPEC, "specifications", 3, { unit: "" })
+
+    const two = {
+      ...one,
+      specifications: rowsOf
+        .parse(one.specifications)
+        .map((row, index) => (index === 8 ? { ...row, method: "tbd" } : row)),
+    }
+
+    expect(check(two)).toEqual({
+      found: "2",
+      problem: "Incomplete: DS-004, DS-009.",
+    })
+  })
+
+  it("names five at most, then how many more", () => {
+    const { specifications } = sampleOf(MASTER_SPEC)
+
+    const gaps = rowsOf
+      .parse(specifications)
+      .map((row, index) => (index < 8 ? { ...row, priority: "" } : row))
+
+    expect(check({ specifications: gaps })).toEqual({
+      found: "8",
+      problem: "Incomplete: DS-001, DS-002, DS-003, DS-004, DS-005 and 3 more.",
+    })
+  })
+
+  it("does not pass with none", () => {
+    for (const spec of [undefined, { specifications: [] }]) {
+      expect(check(spec).problem).toBe("No specifications are filled in yet.")
+    }
+  })
+})
+
+describe("G-1.4, the conflicts", () => {
+  const check = (spec?: JsonObject) => run("G-1.4", { [MASTER_SPEC]: spec })
+
+  it("passes with the sheet's sample", () => {
+    expect(check(sampleOf(MASTER_SPEC))).toEqual({ found: "0" })
+  })
+
+  it.each<[string, JsonObject]>([
+    ["Open", { status: "Open" }],
+    ["on No", { verified: "No" }],
+    ["with neither picked", { status: "", verified: "" }],
+  ])("fails for one %s", (_, cell) => {
+    expect(check(withCell(MASTER_SPEC, "conflicts", 1, cell))).toEqual({
+      found: "1",
+      problem: "Not settled: CNF-02.",
+    })
+  })
+
+  it("does not pass with none", () => {
+    expect(check().problem).toBe("No conflicts are filled in yet.")
+  })
+})
+
+describe("G-1.6, the requirements", () => {
+  const sample = {
+    [LIFE_PHASE_REQS]: sampleOf(LIFE_PHASE_REQS),
+    [SYSTEM_REQS]: sampleOf(SYSTEM_REQS),
+    [ENV_REG_REQS]: sampleOf(ENV_REG_REQS),
+  }
+
+  const without = (row: number) => ({
+    requirements: rowsOf
+      .parse(sample[LIFE_PHASE_REQS]!.requirements)
+      .filter((_, index) => index !== row),
+  })
+
+  it("passes with the sheet's sample, which has none for the first life phase", () => {
+    expect(run("G-1.6", sample)).toEqual({ found: "32 of 32" })
+  })
+
+  it.each([
+    [LIFE_PHASE_REQS, 0, "LP-001"],
+    [SYSTEM_REQS, 3, "SR-004"],
+    [ENV_REG_REQS, 7, "ER-008"],
+  ])("fails while one of %s is a draft", (screen, row, id) => {
+    expect(
+      run("G-1.6", {
+        ...sample,
+        [screen]: withCell(screen, "requirements", row, { status: "Draft" }),
+      })
+    ).toEqual({ found: "31 of 32", problem: `Not verified: ${id}.` })
+  })
+
+  it("fails without the only requirement of a life phase, by its name", () => {
+    expect(run("G-1.6", { ...sample, [LIFE_PHASE_REQS]: without(10) })).toEqual(
+      { found: "31 of 31", problem: "No requirement for: 9. Storage / Idle." }
+    )
+    // Another of the five on operation still covers it.
+    expect(
+      run("G-1.6", { ...sample, [LIFE_PHASE_REQS]: without(0) }).problem
+    ).toBeUndefined()
+  })
+
+  it("says both when both are wrong", () => {
+    expect(
+      run("G-1.6", {
+        ...sample,
+        [LIFE_PHASE_REQS]: without(10),
+        [SYSTEM_REQS]: withCell(SYSTEM_REQS, "requirements", 3, {
+          status: "Draft",
+        }),
+      }).problem
+    ).toBe("Not verified: SR-004. No requirement for: 9. Storage / Idle.")
+  })
+
+  it("fails with nothing filled in", () => {
+    expect(run("G-1.6", {}).problem).toBe(
+      "No requirement for: 2. Material Sourcing, 3. Mfg / Fabrication, 4. Assembly, 5. Transportation, 6. Installation and 4 more."
+    )
+  })
+})
+
+describe("the sample checks of 02E", () => {
   it("C-2 compares the sheet's 18 parts, 4,125, with the cap", () => {
     expect(run("C-2", { S2: sheet })).toEqual({
       found: "GHS 4,125",
@@ -245,17 +381,24 @@ describe("the sample checks of 02A", () => {
   })
 
   it("says what is needed", () => {
-    const needed = (now: LimitsNow) =>
-      gateOf("02A").checks.map((check) => check.needed(now))
+    const needed = (workbook: "02A" | "02E", now: LimitsNow) =>
+      gateOf(workbook).checks.map((check) => [check.id, check.needed(now)])
 
-    expect(needed(limits)).toEqual([
-      "17 of 17",
-      "20 of 20",
-      "7 of 7 steps, 5 of 5 cycles",
-      "At most GHS 4,200",
-      "At most 65 kg",
+    expect(needed("02A", limits)).toEqual([
+      ["G-1.1", "17 of 17"],
+      ["G-1.2", "20 of 20"],
+      ["G-1.3", "0"],
+      ["G-1.4", "0"],
+      ["G-1.5", "7 of 7 steps, 5 of 5 cycles"],
+      ["G-1.6", "All verified"],
     ])
-    expect(needed({ ...limits, budget_cap: null })[3]).toBe("Not set")
+    expect(needed("02E", limits)).toEqual([
+      ["C-2", "At most GHS 4,200"],
+      ["C-3", "At most 65 kg"],
+    ])
+    expect(needed("02E", { ...limits, budget_cap: null })[0]![1]).toBe(
+      "Not set"
+    )
   })
 
   it("02B has none of its own", () => {
@@ -273,7 +416,7 @@ describe("every gate", () => {
       id: "X-1",
       check: "A check",
       screen: "S9",
-      alsoScreen: "S8",
+      alsoScreens: ["S8"],
       // SAFETY: a limit that does not exist, as a typing mistake that a cast hid.
       limits: ["no_such_limit" as LimitKey],
       needed: () => "",
@@ -313,31 +456,16 @@ describe("every gate", () => {
         owner: "DE / AN",
       },
       {
+        id: "REL-03",
+        deliverable: "P1.6 Master Design Specification",
+        owner: "PL / DE",
+      },
+      {
         id: "REL-04",
         deliverable: "P2.1–P2.2 Strategy & CATK1–5 Cycle Plan",
         owner: "PL",
       },
     ])
-  })
-})
-
-describe("in production", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs()
-    vi.resetModules()
-  })
-
-  it("the checks and release list of an unfinished workbook are not there", async () => {
-    vi.resetModules()
-    vi.stubEnv("NODE_ENV", "production")
-
-    const { gateOf: inProduction } = await import("./gates")
-
-    expect(inProduction("02A")).toMatchObject({
-      checks: [],
-      releases: [],
-      signsFor: { PL: "Completeness and cycle plan" },
-    })
   })
 })
 

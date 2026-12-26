@@ -4,7 +4,7 @@ import { z } from "zod"
 import { people, personCompanyRoles, personProjectRoles } from "../db/schema"
 import type { Transaction } from "../db"
 import type { AppRole } from "../register"
-import { lockedPayload } from "./project-reads"
+import { pickedFrom } from "./project-reads"
 import type { Field, PeopleSource, ToolDefinition } from "../tools/define-tool"
 
 type Reader = Pick<Transaction, "select">
@@ -24,7 +24,7 @@ async function rosterOf(
   projectId: string
 ): Promise<string[]> {
   const [payload, holders] = await Promise.all([
-    lockedPayload(database, projectId, source.tool),
+    pickedFrom(database, projectId, source.tool),
     source.roles
       ? database
           .select({ name: people.name })

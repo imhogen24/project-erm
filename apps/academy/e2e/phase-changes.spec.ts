@@ -12,7 +12,7 @@ import { expect, test, type Page } from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
 
-const REASON = "The bearing supplier only sells sets of three."
+const REASON = "The workshop can only bend sheets up to 1,000 mm."
 
 const HELD = "P1 is open for a change. It must be approved again first."
 
@@ -69,13 +69,18 @@ test("a student asks for a change with the keyboard alone, and withdraws it", as
   await dialog(page).getByLabel("What needs to change, and why?").focus()
   await page.keyboard.type(REASON)
 
-  // Past the other four screens, to Parts and cost.
-  for (let tabs = 0; tabs < 5; tabs++) {
+  // Past the five screens before it, to Master Design Spec.
+  for (let tabs = 0; tabs < 6; tabs++) {
     await page.keyboard.press("Tab")
   }
 
   await page.keyboard.press("Space")
-  await page.keyboard.press("Tab")
+
+  // Past the two after it, to the IDs.
+  for (let tabs = 0; tabs < 3; tabs++) {
+    await page.keyboard.press("Tab")
+  }
+
   await page.keyboard.type("DS-014")
   await page.keyboard.press("Enter")
   await expect(dialog(page)).toHaveCount(0)
@@ -83,7 +88,7 @@ test("a student asks for a change with the keyboard alone, and withdraws it", as
   const requested = box(page, "Change requested")
 
   await expect(requested).toContainText(REASON)
-  await expect(requested).toContainText("S2 Parts and cost")
+  await expect(requested).toContainText("P1.6 Master Design Spec")
   await expect(requested).toContainText("DS-014")
   await expect(page.locator("#change-requested")).toBeFocused()
   await expect(button(page, "Request a change")).toHaveCount(0)
@@ -132,7 +137,7 @@ test("the supervisor rejects a request from the queue, and the team reads why", 
   await expect(dialog(page)).toContainText("Say why, so the team knows.")
   await dialog(page)
     .getByLabel("Reason, sent to the team")
-    .fill("Buy two sets.")
+    .fill("Weld two sheets.")
   await dialog(page).getByRole("button", { name: "Reject" }).click()
   await expect(page).toHaveURL(/\/reviews$/, { timeout: 30_000 })
   await expect(page.getByText("No change requests")).toBeVisible()
@@ -144,12 +149,12 @@ test("the supervisor rejects a request from the queue, and the team reads why", 
 
   await signIn(theirs, leader.email)
   await theirs.locator('[data-testid="notification-bell"]:visible').click()
-  await expect(theirs.getByText("Buy two sets.")).toBeVisible()
+  await expect(theirs.getByText("Weld two sheets.")).toBeVisible()
   await theirs
     .getByText(`The change to P1 of ${project.title} was rejected`)
     .click()
   await state(theirs, "Approved")
-  await expect(row(theirs, "Changes", REASON)).toContainText("Buy two sets.")
+  await expect(row(theirs, "Changes", REASON)).toContainText("Weld two sheets.")
   await context.close()
 })
 
@@ -157,6 +162,9 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   page,
   browser,
 }) => {
+  // Two people sign and tick a whole phase.
+  test.slow()
+
   const made = await makeApprovedPhase()
   const { project, leader, analyst, supervisor } = made
 
@@ -185,19 +193,19 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   await state(theirs, "Open for a change")
   await expect(
     theirs.getByRole("radio", { name: "No", checked: true })
-  ).toHaveCount(3)
+  ).toHaveCount(4)
   await expect(row(theirs, "Sign-off", "Approved")).toHaveCount(0)
 
-  await theirs.goto(`${project.path}/tools/S2`)
+  await theirs.goto(`${project.path}/tools/02A-P1.6`)
   await expect(theirs.getByText("Open for a change")).toBeVisible()
   await expect(theirs.getByText(REASON)).toBeVisible()
-  await theirs.getByLabel(/^Qty/).nth(4).fill("3")
+  await theirs.getByLabel("Target Value, row 14", { exact: true }).fill("1000")
   await expect(theirs.getByText("✓ Saved")).toBeVisible()
 
   await theirs.goto(phaseOf(project))
-  await expect(row(theirs, "Checks", "C-2")).toContainText("GHS 4,040")
+  await expect(row(theirs, "Checks", "Passed")).toHaveCount(6)
 
-  for (const id of ["REL-01", "REL-02", "REL-04"]) {
+  for (const id of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
     const release = row(theirs, "Release list", id)
 
     await release.getByRole("radio", { name: "Yes" }).click()
@@ -321,6 +329,6 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
     phaseOf(project),
     phaseOf(project, "02B"),
     project.path,
-    `${project.path}/tools/S2`,
+    `${project.path}/tools/02A-P1.6`,
   ])
 })

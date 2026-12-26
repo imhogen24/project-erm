@@ -1,12 +1,14 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 // A sample for development and tests (server/workbook-tools.ts), from the tab
-// P6.1 Master BOM of 02E. It is the only sample that takes files.
+// P6.1 Master BOM of 02E, whose real parts list replaces it. It is the only
+// sample that takes files, and the budget cap and the mass limit are checked on it
+// (gate.ts).
 
 export const partsAndCost = defineTool({
   id: "S2",
   name: "Parts and cost",
-  workbook: "02A",
+  workbook: "02E",
   tier: "both",
   fields: [
     {

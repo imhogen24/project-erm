@@ -10,6 +10,11 @@ import { tellPicked } from "./picked"
 import { heldDecision } from "./decision"
 import { heldIssued } from "./issued"
 import { heldRaised } from "./raised"
+import {
+  withGivenIds,
+  withoutLastNumbers,
+  withoutUnusedCells,
+} from "./kept-ids"
 import { datedKeys, datedOnSave } from "./dated-on-save"
 import {
   rowSignaturesOf,
@@ -63,10 +68,17 @@ export async function writeDraft(
 
   // A row signed off in a column that freezes it stays as signed, so the
   // edit check and the audit see only what is stored.
-  const next = withFrozenRows(current.toolId, current.payload, {
-    ...kept,
-    ...datedOnSave(current.toolId, current.payload, kept),
-  })
+  const next = withGivenIds(
+    current.toolId,
+    current.payload,
+    withoutUnusedCells(
+      current.toolId,
+      withFrozenRows(current.toolId, current.payload, {
+        ...kept,
+        ...datedOnSave(current.toolId, current.payload, kept),
+      })
+    )
+  )
 
   const edited = !isDeepStrictEqual(
     withoutInherited(current.toolId, before),
@@ -110,7 +122,14 @@ export async function writeDraft(
     action: "updated" as const,
   }
 
-  await writeAudit(transaction, entry, payloadChanges(before, next))
+  await writeAudit(
+    transaction,
+    entry,
+    payloadChanges(
+      withoutLastNumbers(current.toolId, before),
+      withoutLastNumbers(current.toolId, next)
+    )
+  )
 
   await tellPicked(transaction, actor, current, current.payload, payload)
 

@@ -59,7 +59,7 @@ export async function askRowSigners(
     record,
     unsignedRows(record.toolId, record.payload).map((row) => ({
       signer: row.signer,
-      label: rowSignatureLabel(record.toolId, row),
+      label: rowSignatureLabel(record.toolId, row, record.payload),
     }))
   )
 }

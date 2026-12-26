@@ -406,7 +406,7 @@ function cellText(
   fills: Fills,
   track?: ServiceTrack
 ) {
-  const numbered = rowNumber(column, index)
+  const numbered = rowNumber(column, index, row)
 
   if (numbered !== undefined) {
     return numbered
@@ -456,7 +456,7 @@ function cardsOf(
   )
 
   const after = afterColumn
-    ? (rowNumber(afterColumn, index) ??
+    ? (rowNumber(afterColumn, index, row) ??
       scalar.catch("").parse(row[afterColumn.key]))
     : undefined
 

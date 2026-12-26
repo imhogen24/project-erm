@@ -40,7 +40,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@imhogen/ui/components/ui/alert-dialog"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@imhogen/ui/lib/emphasis"
@@ -61,6 +61,13 @@ import {
   newRow,
   rowNumber,
 } from "@imhogen/engine/fields/fixed-rows"
+import {
+  isKept,
+  keptColumnsOf,
+  shownIds,
+  waitingId,
+} from "@imhogen/engine/fields/kept-ids"
+import { isUsed } from "@imhogen/engine/fields/used-cells"
 import {
   previewCellKey,
   previewKeyAt,
@@ -103,6 +110,8 @@ type Props = {
   // record the person only reads.
   signable?: readonly { row: number; column: string }[]
   onSign?: (row: number, column: string) => void
+  // The highest number given so far in a column that keeps its IDs.
+  lastNumber?: number
   // Set while something is being sent, so Sign is not pressed twice.
   pending?: boolean
 }
@@ -167,10 +176,18 @@ export function TableEditor({
   saved = [],
   signable = [],
   onSign,
+  lastNumber = 0,
   pending = false,
 }: Props) {
   const columns = field.columns
+  const box = useRef<HTMLDivElement>(null)
+
+  // The ID each row shows in a column that keeps them, such as LP-004.
+  const [kept] = keptColumnsOf([field])
+  const ids = kept ? shownIds(kept, typed, lastNumber) : []
   const [removing, setRemoving] = useState<number | null>(null)
+  // What the question names, kept while it closes.
+  const [asked, setAsked] = useState({ row: 0, name: "this row" })
 
   const removingRow =
     removing !== null && removing < typed.length ? removing : null
@@ -324,6 +341,14 @@ export function TableEditor({
           }
         }
 
+        // A cell the new choice does not use is emptied, such as Up to once a
+        // target is no longer Between two.
+        for (const column of columns) {
+          if (column.usedWhen?.column === key && !isUsed(column, next)) {
+            next[column.key] = ""
+          }
+        }
+
         const empty = textOf(value) === ""
 
         if (empty) {
@@ -374,6 +399,12 @@ export function TableEditor({
   // The row a pop-up names under its title: its fixed name, such as
   // "Material Sourcing", or else its number.
   function rowTitle(rowIndex: number) {
+    const id = ids[rowIndex]
+
+    if (id) {
+      return id
+    }
+
     const named =
       (field.prefilledRows ?? field.lockedRows)?.[rowIndex] || rowName(rowIndex)
 
@@ -388,18 +419,38 @@ export function TableEditor({
     )?.message
   }
 
+  // Where the keyboard goes on from a row's Remove: the row now in its place, the
+  // last row, or Add row.
+  function focusFrom(rowIndex: number) {
+    const shown = (selector: string) =>
+      [...(box.current?.querySelectorAll<HTMLElement>(selector) ?? [])].filter(
+        (button) => button.offsetParent !== null
+      )
+
+    const buttons = shown("[data-remove-row]")
+
+    const next =
+      buttons.find((each) => Number(each.dataset.removeRow) >= rowIndex) ??
+      buttons.at(-1) ??
+      shown("[data-add-row]")[0]
+
+    next?.focus()
+  }
+
   function removeRow(rowIndex: number) {
     onChange(withoutRow(columns, typed, rowIndex))
   }
 
   function askRemove(rowIndex: number) {
     if (field.confirmRemove) {
+      setAsked({ row: rowIndex, name: ids[rowIndex] ?? "this row" })
       setRemoving(rowIndex)
 
       return
     }
 
     removeRow(rowIndex)
+    requestAnimationFrame(() => focusFrom(rowIndex))
   }
 
   function removeButton(rowIndex: number) {
@@ -408,7 +459,8 @@ export function TableEditor({
         type="button"
         variant="secondary"
         size="icon"
-        aria-label={`Remove row ${rowIndex + 1}`}
+        aria-label={`Remove ${ids[rowIndex] ?? `row ${rowIndex + 1}`}`}
+        data-remove-row={rowIndex}
         title="Remove this row"
         disabled={disabled}
         className="tile-action size-12 shrink-0"
@@ -458,7 +510,7 @@ export function TableEditor({
   const layout = tableLayout(columns, field.fixedRows, growable, opened)
 
   return (
-    <div className="@container w-full">
+    <div ref={box} className="@container w-full">
       <div className="table-scroll @md:overflow-x-auto">
         <div
           role="table"
@@ -631,7 +683,9 @@ export function TableEditor({
 
                 // A cell the app writes: a fixed row's value, with its
                 // [bracketed] names filled in, or the row's number.
-                const numbered = rowNumber(column, rowIndex)
+                const numbered = isKept(column)
+                  ? ids[rowIndex]
+                  : rowNumber(column, rowIndex, row)
 
                 if (fixedText !== undefined || numbered !== undefined) {
                   return (
@@ -671,6 +725,30 @@ export function TableEditor({
                             )}
                         </span>
                       </span>
+                      {/* A save that sent an ID the app did not give. */}
+                      {message && isKept(column) && (
+                        <p role="alert" className="text-sm text-destructive">
+                          {message}
+                        </p>
+                      )}
+                    </div>
+                  )
+                }
+
+                // A cell the row's choice does not use, such as Up to of a target
+                // that is not Between two.
+                if (!isUsed(column, row)) {
+                  return (
+                    <div
+                      key={column.key}
+                      role="cell"
+                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
+                    >
+                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
+                        {column.label}
+                        <span className="sr-only">, row {rowIndex + 1}</span>
+                      </span>
+                      <span className="fixed-cell text-base">-</span>
                     </div>
                   )
                 }
@@ -906,7 +984,7 @@ export function TableEditor({
                   )
 
                   const after = afterColumn
-                    ? (rowNumber(afterColumn, rowIndex) ??
+                    ? (rowNumber(afterColumn, rowIndex, row) ??
                       textOf(row[afterColumn.key]) ??
                       "")
                     : undefined
@@ -1189,7 +1267,16 @@ export function TableEditor({
                     variant="secondary"
                     className="tile-action"
                     disabled={disabled}
-                    onClick={() => onChange([...typed, newRow(field)])}
+                    data-add-row
+                    onClick={() =>
+                      onChange([
+                        ...typed,
+                        {
+                          ...newRow(field),
+                          ...(kept && { [kept.column]: waitingId() }),
+                        },
+                      ])
+                    }
                   >
                     <PlusIcon aria-hidden />
                     Add row
@@ -1221,9 +1308,15 @@ export function TableEditor({
           if (!open) setRemoving(null)
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          // Back to the row's button, or on to the next once it is gone.
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            focusFrom(asked.row)
+          }}
+        >
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove this row?</AlertDialogTitle>
+            <AlertDialogTitle>{`Remove ${asked.name}?`}</AlertDialogTitle>
             <AlertDialogDescription>
               This removes the row and its answers.
             </AlertDialogDescription>

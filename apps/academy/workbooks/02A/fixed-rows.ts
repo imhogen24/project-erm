@@ -73,6 +73,98 @@ export const operatorColumns = [
   { key: "riskFocus", label: "Primary Risk Focus", type: "text" },
 ] as const
 
+// F, S and W of a requirement and of a specification, as the lists name them.
+export const PRIORITIES = {
+  F: "Fixed (F)",
+  S: "Strong (S)",
+  W: "Wish (W)",
+} as const
+
+export const DRAFT = "Draft"
+
+export const systemElements = [
+  "Material Input",
+  "Energy Input",
+  "Information Input",
+  "Living Input",
+  "Material Output",
+  "Energy Output",
+  "Information Output",
+  "Living Output",
+  "Operator (HuS)",
+  "Operator (TS)",
+  "Operator (AEnv)",
+  "Operator (IS)",
+  "Operator (MgtS)",
+  "Process (TrfP)",
+] as const
+
+export const ederProperties = [
+  "Pr1 Function",
+  "Pr2 Func-Determ",
+  "Pr3 Operational",
+  "Pr4 Ergonomic",
+  "Pr5 Safety/Reg",
+  "Pr6 Mfg/Assy",
+  "Pr7 Economic",
+  "Pr8/9 EOL & Eco",
+] as const
+
+// How a target is met. What each one means is in docs/ACADEMY_STUDIOS/_.md.
+export const AT_LEAST = "At least"
+
+export const AT_MOST = "At most"
+
+export const EXACTLY = "Exactly"
+
+export const BETWEEN = "Between"
+
+export const IS = "Is"
+
+export const comparisons = [AT_LEAST, AT_MOST, EXACTLY, BETWEEN, IS] as const
+
+// The cells a target is stored in, each used only by some comparisons.
+export const targetCells: Record<
+  "target" | "upTo" | "targetText",
+  { column: string; is: string[] }
+> = {
+  target: {
+    column: "comparison",
+    is: [AT_LEAST, AT_MOST, EXACTLY, BETWEEN],
+  },
+  upTo: { column: "comparison", is: [BETWEEN] },
+  targetText: { column: "comparison", is: [IS] },
+}
+
+export const COMPLETE = "Complete"
+
+export const GAP = "TBD or gap"
+
+// When a specification is complete: every cell its comparison needs is filled in,
+// and none says TBD or the like. The sheet's formula leaves out F/S/W and the
+// verification method, but its written rule asks for them.
+export const completeRule = {
+  rowFilled: [
+    "property",
+    "parameter",
+    "priority",
+    "comparison",
+    "target",
+    "upTo",
+    "targetText",
+    "unit",
+    "method",
+    "sources",
+  ],
+  noStandIns: true as const,
+  says: COMPLETE,
+  otherwise: GAP,
+}
+
+export const OPEN = "Open"
+
+export const CLOSED = "Closed"
+
 export const DONE = "Done"
 
 // P2.8 is the supervisor's own review. Their approval of the phase is what

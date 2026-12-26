@@ -4,15 +4,8 @@ import { studentRoles } from "@/db/schema"
 import { roleTitle } from "@/lib/role-names"
 
 import { cycles } from "./fixed-rows"
+import { total } from "./totals"
 import { CYCLE_PLAN } from "@/lib/tool-id"
-
-const total = (key: string, label: string) => ({
-  key,
-  label,
-  type: "number" as const,
-  systemFilled: true,
-  section: "Totals",
-})
 
 // P2.2: which weeks and hours each part of the project takes. A new one starts
 // with the weeks of the agreed calendar (server/phases/starting-values.ts). The

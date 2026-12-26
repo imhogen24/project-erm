@@ -1,6 +1,7 @@
 import { listComments, whyNoComment } from "@imhogen/engine/comments/comments"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import { getRecordScreen } from "@imhogen/engine/records/screen"
+import { toolAsShown } from "@imhogen/engine/records/shown-fields"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { notFound, redirect } from "next/navigation"
@@ -21,6 +22,7 @@ import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { withPickLists } from "@/server/phases/pick-lists"
 import { startingValues } from "@/server/phases/starting-values"
 
 import { saveDraftAction } from "./actions"
@@ -64,13 +66,18 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment, start, sentBack] = await Promise.all([
+  const [threads, noComment, start, sentBack, shown] = await Promise.all([
     record && listComments({ ctx, input: { recordId: record.id } }),
     whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
     record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
     record &&
       state !== "notStarted" &&
       sentBackReason(ctx.database, { id: record.id, state }),
+    withPickLists(
+      ctx.database,
+      projectId,
+      toolAsShown(tool, { client: false })
+    ),
   ])
 
   return (
@@ -90,7 +97,7 @@ export default async function Page({
         {record || can.write ? (
           <AcademyRecordApp>
             <RecordForm
-              tool={tool}
+              tool={shown}
               projectId={projectId}
               cycle={cycle}
               // SAFETY: a saved payload was checked against the tool's

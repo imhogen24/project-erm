@@ -1,0 +1,353 @@
+import { describe, expect, it } from "vitest"
+
+import "../testing/test-app"
+
+import type { JsonObject } from "../db/schema"
+import { rowNumber } from "../fields/fixed-rows"
+import { shownIds, keptColumnsOf } from "../fields/kept-ids"
+import { tableProblems, withOwnRows } from "../fields/own-rows"
+import { defineTool, type ToolInput } from "../tools/define-tool"
+import { registerTool } from "../tools/registry"
+
+import {
+  givenIdsOf,
+  withGivenIds,
+  withoutLastNumbers,
+  withoutUnusedCells,
+} from "./kept-ids"
+import { rowNameOf, validateRecord } from "./validate"
+
+type Table = Extract<ToolInput["fields"][number], { type: "table" }>
+
+const last = {
+  key: "last",
+  label: "Last",
+  type: "number",
+  systemFilled: true,
+  hidden: true,
+} as const
+
+const rows: Table = {
+  key: "rows",
+  label: "Rows",
+  type: "table",
+  leastRows: 2,
+  rowName: { column: "id", fallback: "Row" },
+  columns: [
+    {
+      key: "id",
+      label: "ID",
+      type: "text",
+      numbered: { prefix: "R-", digits: 3, keptIn: "last" },
+    },
+    { key: "text", label: "Text", type: "text", required: true },
+    { key: "how", label: "How", type: "select", options: ["One", "Two"] },
+    {
+      key: "second",
+      label: "Second",
+      type: "number",
+      usedWhen: { column: "how", is: ["Two"] },
+    },
+  ],
+}
+
+const picks: Table = {
+  key: "picks",
+  label: "Picks",
+  type: "table",
+  columns: [
+    {
+      key: "of",
+      label: "Of",
+      type: "select",
+      multiple: true,
+      options: [],
+      optionsFrom: [{ field: "rows", column: "id", describedBy: "text" }],
+    },
+  ],
+}
+
+const input: ToolInput = {
+  id: "KEPT",
+  name: "Kept",
+  workbook: "book1",
+  fields: [rows, last, picks],
+}
+
+const tool = defineTool(input)
+
+registerTool(tool)
+
+const WRONG = "The app gives these IDs. Reload the page."
+
+const texts = (...all: string[]) => all.map((text) => ({ text }))
+
+const ids = (payload: ReturnType<typeof withGivenIds>) =>
+  givenIdsOf("KEPT", payload)!.rows
+
+const refused = (run: () => object) => {
+  try {
+    run()
+
+    return "it was not refused"
+  } catch (error) {
+    return error
+  }
+}
+
+describe("the IDs a table keeps", () => {
+  const first = withGivenIds("KEPT", undefined, { rows: texts("a", "b", "c") })
+
+  it("are given to new rows in order, with the highest number kept", () => {
+    expect(first).toEqual({
+      rows: [
+        { id: "R-001", text: "a" },
+        { id: "R-002", text: "b" },
+        { id: "R-003", text: "c" },
+      ],
+      last: 3,
+    })
+  })
+
+  it("stay when another row is removed, and a removed one is never given again", () => {
+    const [a, , c] = [
+      { id: "R-001", text: "a" },
+      { id: "R-002", text: "b" },
+      { id: "R-003", text: "c" },
+    ]
+
+    const fewer = withGivenIds("KEPT", first, { rows: [a!, c!] })
+
+    expect(ids(fewer)).toEqual(["R-001", "R-003"])
+
+    // The last one too, which the rows no longer tell.
+    const lastGone = withGivenIds("KEPT", fewer, { rows: [a!] })
+
+    const again = withGivenIds("KEPT", lastGone, {
+      rows: [a!, { text: "new" }],
+    })
+
+    expect(ids(again)).toEqual(["R-001", "R-004"])
+
+    // Also once every row was removed.
+    const none = withGivenIds("KEPT", again, { last: 4 })
+
+    expect(none).toEqual({ last: 4 })
+    expect(ids(withGivenIds("KEPT", none, { rows: texts("x") }))).toEqual([
+      "R-005",
+    ])
+  })
+
+  it.each<[string, JsonObject[], number]>([
+    ["invented", [{ id: "R-009", text: "a" }], 0],
+    ["of another form", [{ id: "mine", text: "a" }], 0],
+    [
+      "repeated",
+      [
+        { id: "R-001", text: "a" },
+        { id: "R-001", text: "b" },
+      ],
+      1,
+    ],
+    [
+      "moved to another row",
+      [
+        { id: "R-002", text: "a" },
+        { id: "R-001", text: "b" },
+      ],
+      1,
+    ],
+    ["behind a new row", [{ text: "new" }, { id: "R-001", text: "a" }], 1],
+  ])("are refused when one is %s", (_, sent, row) => {
+    expect(
+      refused(() => withGivenIds("KEPT", first, { rows: sent }))
+    ).toMatchObject({
+      errors: [{ field: "rows", row, column: "id", message: WRONG }],
+    })
+  })
+
+  it("are never taken from a first save", () => {
+    expect(
+      refused(() =>
+        withGivenIds("KEPT", undefined, { rows: [{ id: "R-001" }] })
+      )
+    ).toMatchObject({ errors: [{ message: WRONG }] })
+  })
+
+  it("name a row wherever it is named", () => {
+    const table = tool.fields[0]!
+    const row = { id: "R-007", text: "g" }
+
+    expect(table.type === "table" && rowNameOf(table, row, 0)).toBe("Row R-007")
+    expect(table.type === "table" && rowNumber(table.columns[0]!, 0, row)).toBe(
+      "R-007"
+    )
+  })
+
+  it("show on a new row before it is saved", () => {
+    const [kept] = keptColumnsOf(tool.fields)
+
+    expect(
+      shownIds(kept!, [{ id: "R-002" }, { id: "new:1" }, { id: "" }], 12)
+    ).toEqual(["R-002", "R-013", "R-014"])
+  })
+
+  it("count without being listed as a change, and are not written by a person", () => {
+    expect(withoutLastNumbers("KEPT", first)).toEqual({ rows: first.rows })
+    expect(
+      validateRecord("KEPT", { last: 99 }, { forSubmit: false })
+    ).toMatchObject({ ok: false, errors: [{ field: "last" }] })
+  })
+})
+
+describe("cells used only for some options", () => {
+  it("are emptied where the choice does not use them", () => {
+    expect(
+      withoutUnusedCells("KEPT", {
+        rows: [
+          { text: "a", how: "One", second: 2 },
+          { text: "b", how: "Two", second: 2 },
+          { text: "c", second: 2 },
+        ],
+      })
+    ).toEqual({
+      rows: [
+        { text: "a", how: "One" },
+        { text: "b", how: "Two", second: 2 },
+        { text: "c" },
+      ],
+    })
+  })
+
+  it("are needed at submit only where it does", () => {
+    expect(
+      validateRecord(
+        "KEPT",
+        {
+          rows: [
+            { text: "a", how: "One" },
+            { text: "b", how: "Two" },
+          ],
+        },
+        { forSubmit: true }
+      )
+    ).toEqual({
+      ok: false,
+      errors: [
+        {
+          field: "rows",
+          row: 1,
+          column: "second",
+          message: expect.stringContaining("Required"),
+        },
+      ],
+    })
+  })
+})
+
+describe("the least number of rows", () => {
+  it("is asked for at submit, once, and not of a draft", () => {
+    const short: JsonObject[] = [{}, { rows: [] }, { rows: texts("a") }]
+
+    for (const payload of short) {
+      const checked = validateRecord("KEPT", payload, { forSubmit: true })
+
+      expect(checked).toEqual({
+        ok: false,
+        errors: [{ field: "rows", message: "Add at least 2 rows." }],
+      })
+      expect(validateRecord("KEPT", payload, { forSubmit: false }).ok).toBe(
+        true
+      )
+    }
+  })
+})
+
+describe("a list of another table of the same record", () => {
+  const values = {
+    rows: [
+      { id: "R-001", text: "First" },
+      { id: "R-002", text: " " },
+      { id: "new:1", text: "Not saved" },
+    ],
+    picks: [{ of: "R-001" }, { of: "R-001, R-002" }],
+  }
+
+  it("offers each row with an ID and a description, as they are now", () => {
+    const table = withOwnRows(tool.fields[2]!, values)
+
+    expect(
+      table.type === "table" &&
+        table.columns[0]!.type === "select" &&
+        table.columns[0]!.options
+    ).toEqual(["R-001: First"])
+  })
+
+  it("finds a pick that is gone, and too few rows, as they are typed", () => {
+    expect(tableProblems(tool.fields, values)).toEqual([
+      {
+        field: "picks",
+        row: 1,
+        column: "of",
+        message: "R-002 is not one of the options",
+      },
+    ])
+    expect(tableProblems(tool.fields, { rows: texts("a") })).toEqual([
+      { field: "rows", message: "Add at least 2 rows." },
+    ])
+  })
+})
+
+describe("a definition that cannot work", () => {
+  const define = (fields: ToolInput["fields"]) => () =>
+    defineTool({ ...input, id: "BAD", fields })
+
+  const changed = <Wrong extends object>(
+    column: Wrong,
+    at: number,
+    from = rows
+  ): Table => ({
+    ...from,
+    // SAFETY: a definition that is wrong on purpose.
+    columns: from.columns.map((each, index) =>
+      index === at ? { ...each, ...column } : each
+    ) as Table["columns"],
+  })
+
+  it.each<[string, ToolInput["fields"], string]>([
+    ["no field to count in", [rows], "keeps its numbers in a hidden system"],
+    [
+      "a count people see",
+      [rows, { ...last, hidden: false }],
+      "keeps its numbers in a hidden system",
+    ],
+    [
+      "one count for two tables",
+      [rows, { ...rows, key: "others" }, last],
+      "keeps its numbers in a hidden system",
+    ],
+    [
+      "kept IDs on fixed rows",
+      [{ ...rows, leastRows: undefined, fixedRows: [{ text: "a" }] }, last],
+      "rows are all added by the person",
+    ],
+    [
+      "a cell used for an option that is not there",
+      [changed({ usedWhen: { column: "how", is: ["Three"] } }, 3), last],
+      "A cell used for some options",
+    ],
+    [
+      "a list of a table that is not there",
+      [
+        changed(
+          { optionsFrom: [{ field: "no", column: "id", describedBy: "text" }] },
+          0,
+          picks
+        ),
+      ],
+      "lists another table of the tool first",
+    ],
+  ])("is refused: %s", (_, fields, message) => {
+    expect(define(fields)).toThrow(message)
+  })
+})

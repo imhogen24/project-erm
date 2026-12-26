@@ -1,9 +1,11 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { withoutLastNumbers } from "@imhogen/engine/records/kept-ids"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import {
+  personProjectRoles,
   phaseChangeRequests,
   phaseSignatures,
   phaseSubmissions,
@@ -21,7 +23,8 @@ import { changeLimit } from "@/server/limits/change-limit"
 import { changeForm } from "@/server/projects/change-form"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
 import { seededScreens } from "@/scripts/db/seed-data"
-import { DESIGN_BRIEF } from "@/lib/tool-id"
+import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import { sampleParts } from "@/scripts/db/sample-parts"
 
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"
@@ -37,9 +40,11 @@ const valuesOf = (toolId: string): JsonObject =>
 export const BRIEF = valuesOf(DESIGN_BRIEF)
 
 // The sheet's 18 parts: GHS 4,125 and 57.6 kg.
-export const S2 = valuesOf("S2")
+export const S2 = sampleParts
 
-const sheetParts = z.array(z.record(z.string(), z.json())).parse(S2.parts)
+const rowsOf = z.array(z.record(z.string(), z.json()))
+
+const sheetParts = rowsOf.parse(S2.parts)
 
 // The same parts with one more that costs `extra`.
 export const partsWith = (extra: number): JsonObject => ({
@@ -55,14 +60,17 @@ export const partsWith = (extra: number): JsonObject => ({
   ],
 })
 
-// The same parts with another quantity of the one whose name starts so.
-export const partsWithQuantity = (
-  name: string,
-  quantity: number
+// The payload with one cell of a table changed.
+export const withCell = (
+  payload: JsonObject,
+  table: string,
+  row: number,
+  cell: JsonObject
 ): JsonObject => ({
-  parts: sheetParts.map((part) =>
-    String(part.name).startsWith(name) ? { ...part, quantity } : part
-  ),
+  ...payload,
+  [table]: rowsOf
+    .parse(payload[table])
+    .map((each, index) => (index === row ? { ...each, ...cell } : each)),
 })
 
 export type Team = People & { id: string }
@@ -108,6 +116,68 @@ export function createReviewWorld() {
         expectedUpdatedAt: record?.updatedAt,
       },
     })
+  }
+
+  // Saves what a screen holds, as a student's page would send it, changed.
+  async function edit(
+    team: Pick<Team, "id">,
+    actor: string,
+    toolId: string,
+    change: (payload: JsonObject) => JsonObject
+  ) {
+    const recordId = await currentRecordId(database, team.id, toolId)
+
+    const [record] = await database
+      .select({ payload: toolRecords.payload })
+      .from(toolRecords)
+      .where(eq(toolRecords.id, recordId!))
+
+    return save(
+      team,
+      actor,
+      toolId,
+      change(withoutLastNumbers(toolId, record!.payload))
+    )
+  }
+
+  // One cell of the first specification: another unit, or none.
+  const editUnit = (team: Pick<Team, "id">, actor: string, unit: string) =>
+    edit(team, actor, MASTER_SPEC, (payload) =>
+      withCell(payload, "specifications", 0, { unit })
+    )
+
+  // The phase of the parts list open and filled in, as if those before it were
+  // approved, for what only its sample screen has: limits and files.
+  async function openParts(team: Team) {
+    await database
+      .insert(projectPhases)
+      .values(
+        (["02A", "02B", "02C", "02D", "02E"] as const).map((workbook) => ({
+          projectId: team.id,
+          workbook,
+          state: workbook === "02E" ? ("open" as const) : ("approved" as const),
+          openedAt: NOW,
+          approvedAt: workbook === "02E" ? null : NOW,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: [projectPhases.projectId, projectPhases.workbook],
+        set: { state: "approved", approvedAt: NOW },
+      })
+    await database
+      .insert(personProjectRoles)
+      .values({ projectId: team.id, personId: team.abena, role: "CA" })
+    await save(team, team.kwaku, "S2", S2)
+    await setLimit(team, "budget_cap", "4200")
+    await setLimit(team, "max_dry_mass", "65")
+  }
+
+  async function submitParts(team: Team) {
+    await openParts(team)
+    await sign(team, team.kwaku, "PL", { workbook: "02E" })
+    await sign(team, team.esi, "DE", { workbook: "02E" })
+    await sign(team, team.abena, "CA", { workbook: "02E" })
+    await submit(team, team.kwaku, NOW, "02E")
   }
 
   const setLimit = (
@@ -368,6 +438,10 @@ export function createReviewWorld() {
     ...world,
     setUp,
     save,
+    edit,
+    editUnit,
+    openParts,
+    submitParts,
     setLimit,
     tick,
     complete,

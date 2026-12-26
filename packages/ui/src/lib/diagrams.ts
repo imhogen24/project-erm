@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { serialOf } from "@imhogen/engine/fields/fixed-rows"
+import { rowNumber } from "@imhogen/engine/fields/fixed-rows"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { DiagramField, Field } from "@imhogen/engine/tools/define-tool"
 import type { FormValues } from "@imhogen/engine/fields/values"
@@ -99,7 +99,7 @@ function operationsFlowOf(
 ): OperationsFlowDrawing {
   const table = fields.find((field) => field.key === stagesKey)
   const columns = table?.type === "table" ? table.columns : []
-  const numbered = columns.find((column) => column.numbered)?.numbered
+  const numbered = columns.find((column) => column.numbered)
 
   const prefixOf = (key: string) => {
     const column = columns.find((each) => each.key === key)
@@ -111,6 +111,10 @@ function operationsFlowOf(
 
   const stageRows = rows.parse(values[stagesKey])
 
+  // The number a stage shows. A flow's table always has a numbered column.
+  const sidOf = (index: number) =>
+    numbered ? (rowNumber(numbered, index, stageRows[index]) ?? "") : ""
+
   const link = (row: Row, key: string) =>
     pickedRow(text.parse(row[key]), prefixOf(key), stageRows.length)
 
@@ -120,11 +124,10 @@ function operationsFlowOf(
       const downstream = link(row, "downstream")
 
       return {
-        sid: serialOf(numbered, index),
+        sid: sidOf(index),
         stage: text.parse(row.stage),
         operators: picksOf(text.parse(row.operators)),
-        downstream:
-          downstream === undefined ? undefined : serialOf(numbered, downstream),
+        downstream: downstream === undefined ? undefined : sidOf(downstream),
         starts: link(row, "upstream") === undefined,
         ends: downstream === undefined,
       }

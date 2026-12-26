@@ -9,8 +9,12 @@ import { universities, universityName } from "@/lib/universities"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
+  ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
+  LIFE_PHASE_REQS,
+  MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SYSTEM_REQS,
 } from "@/lib/tool-id"
 
 import {
@@ -20,6 +24,12 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import {
+  sampleEnvRegReqs,
+  sampleLifePhaseReqs,
+  sampleSpec,
+  sampleSystemReqs,
+} from "./seed-spec"
 
 type SeedPerson = {
   name: string
@@ -524,29 +534,6 @@ export const seededProjects: SeedProject[] = [
   },
 ]
 
-// The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
-// many, made or bought, and the mass (kg) and cost (GHS) of one.
-const masterBom: [string, number, "Make" | "Buy", number, number][] = [
-  ["Base Frame Weldment (40x40x3 SHS)", 1, "Make", 13.8, 390],
-  ["Hygienic Top Deck & Peeler Hopper", 1, "Make", 5.8, 360],
-  ["Abrasive Peeling Drum (Ø280x400 mm)", 1, "Make", 4.6, 310],
-  ["Peeler Drive Shaft (Ø25 g6, R1.5 Keyway)", 1, "Make", 2, 195],
-  ["Pillow Block Bearing Unit (UCP205)", 4, "Buy", 0.85, 85],
-  ["Perforated Grating Drum (Ø220 mm)", 1, "Make", 2.4, 280],
-  ["Grater Shaft & Hub Flange (H7/k6)", 1, "Make", 1.7, 185],
-  ["Pusher Chute & Spring Guide", 1, "Make", 2.6, 190],
-  ["Electric Motor (1.0 kW, 1400 rpm, 1-ph)", 1, "Buy", 9.8, 760],
-  ["Slotted Motor Mount Plate (5 mm + Ribs)", 1, "Make", 1.9, 95],
-  ["V-Belt & Pulley Transmission Set", 1, "Buy", 1.6, 145],
-  ["2.0 mm SS304 Belt & Drum Guard (OPT-03)", 1, "Make", 1.85, 165],
-  ["Interlock Hopper Lid & Latch", 1, "Make", 1.2, 115],
-  ["IP54 E-Stop & DOL Starter Enclosure", 1, "Buy", 1.1, 155],
-  ["3G2.5 Power Cord & Gland Kit", 1, "Buy", 0.6, 70],
-  ["Removable Pulp & Starch Catch Tray", 1, "Make", 1.75, 160],
-  ["Anti-Vibration Leveling Feet (M10)", 4, "Buy", 0.15, 20],
-  ["A2-70 Stainless Fastener Kit (M8/M10)", 1, "Buy", 0.9, 130],
-]
-
 type SeedScreens = {
   requestId: string
   records: {
@@ -565,16 +552,6 @@ type SeedScreens = {
   }
 }
 
-const parts = masterBom.map(
-  ([name, quantity, makeBuy, unitMass, unitCost]) => ({
-    name,
-    quantity,
-    makeBuy,
-    unitMass,
-    unitCost,
-  })
-)
-
 // What a team fills in on the screens of the first phase, and who does it.
 const firstPhase = (
   lead: SeedPerson,
@@ -587,13 +564,12 @@ const firstPhase = (
     drawing: { field: "contextDiagram", picture: "system-boundary" },
   },
   { by: lead, toolId: LIFE_PHASE_ANALYSIS, values: sampleLifePhases },
+  { by: lead, toolId: LIFE_PHASE_REQS, values: sampleLifePhaseReqs },
+  { by: lead, toolId: SYSTEM_REQS, values: sampleSystemReqs },
+  { by: other, toolId: ENV_REG_REQS, values: sampleEnvRegReqs },
+  { by: lead, toolId: MASTER_SPEC, values: sampleSpec },
   { by: lead, toolId: PLAN_AND_STRATEGY, values: samplePlan },
   { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
-  {
-    by: other,
-    toolId: "S2",
-    values: { parts, evidence: [{ description: "Field visit photo" }] },
-  },
 ]
 
 // What four teams have filled in on the screens of their first phase, and what
@@ -603,12 +579,12 @@ export const seededScreens: SeedScreens[] = [
     requestId: "IGA-2026-006",
     records: firstPhase(esi, abena),
     comment: {
-      toolId: "S2",
+      toolId: MASTER_SPEC,
       by: mensahBonsu,
-      body: "The motor is the largest cost. Have you compared a second supplier?",
+      body: "DS-014 allows a machine 1,200 mm long. Does that fit the pickup in your life phases?",
       reply: {
         by: abena,
-        body: "Not yet. I will ask two shops this week.",
+        body: "It should. I will measure the load bed this week.",
       },
     },
   },
@@ -725,7 +701,12 @@ type SeedChange = {
   // The second phase, approved after it.
   next: { toolId: string; values: JsonObject }
   // The request that waits, on the first phase again.
-  waiting: { reason: string; screens: string[]; daysAgo: number }
+  waiting: {
+    reason: string
+    screens: string[]
+    affectedIds: string
+    daysAgo: number
+  }
 }
 
 // A project whose first phase was changed after it was approved, and may change
@@ -757,8 +738,9 @@ export const seededChange: SeedChange = {
     },
   },
   waiting: {
-    reason: "The bearing supplier only sells sets of three.",
-    screens: ["S2"],
+    reason: "The workshop can only bend sheets up to 1,000 mm.",
+    screens: [MASTER_SPEC],
+    affectedIds: "DS-014",
     daysAgo: 1,
   },
 }

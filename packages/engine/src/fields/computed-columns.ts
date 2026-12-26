@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { JsonObject, JsonValue } from "../db/schema"
 import type { Column, Field } from "../tools/define-tool"
 import { moneyText } from "./money"
+import { isUsed } from "./used-cells"
 
 // An amount as a number, whether stored as one or shown as text, such as
 // "GHS 94,400.00". Undefined for anything else.
@@ -283,14 +284,41 @@ export function filledText(
     : rule.otherwise
 }
 
+// Words that stand in for an answer nobody has given yet, in any case and as
+// whole words, or a cell that holds only "?" or "-".
+const standIn =
+  /(?<![\p{L}\p{N}_])(tbd|tbc|tba|to\s+be\s+(determined|confirmed|decided))(?![\p{L}\p{N}_])|^[?-]$/iu
+
+export const isStandIn = (text: string) => standIn.test(text.trim())
+
 // Whether every one of the named columns of a row is filled in, such as
 // Academy's Mapped? on a life phase: `says` once they are, `otherwise` while
-// any is empty or only spaces.
+// any is empty or only spaces, or, with `noStandIns`, says something like TBD.
+// Of the table's `columns`, one the row does not use (`usedWhen`) is not asked
+// for.
 export function rowFilledText(
-  rule: { rowFilled: readonly string[]; says: string; otherwise: string },
-  row: JsonObject
+  rule: {
+    rowFilled: readonly string[]
+    says: string
+    otherwise: string
+    noStandIns?: boolean
+  },
+  row: JsonObject,
+  columns: readonly Pick<Column, "key" | "usedWhen">[] = []
 ): string {
-  return rule.rowFilled.every((key) => partText.parse(row[key]) !== "")
+  const isFilled = (key: string) => {
+    const text = partText.parse(row[key])
+
+    return text !== "" && !(rule.noStandIns && isStandIn(text))
+  }
+
+  return rule.rowFilled.every(
+    (key) =>
+      !isUsed(
+        columns.find((column) => column.key === key),
+        row
+      ) || isFilled(key)
+  )
     ? rule.says
     : rule.otherwise
 }
@@ -341,6 +369,7 @@ type Rule =
       rowFilled: readonly string[]
       says: string
       otherwise: string
+      noStandIns?: boolean
     }
   | { key: string; kind: "count"; countedFrom: string; to: string }
   | { key: string; kind: "weekdays"; weekdaysFrom: string; to: string }
@@ -473,7 +502,7 @@ export function computedCells(
         }
 
         if (column.kind === "rowFilled") {
-          next[column.key] = rowFilledText(column, row)
+          next[column.key] = rowFilledText(column, row, field.columns)
 
           continue
         }

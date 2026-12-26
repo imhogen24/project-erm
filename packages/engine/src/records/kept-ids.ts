@@ -1,0 +1,147 @@
+import { z } from "zod"
+
+import type { JsonObject } from "../db/schema"
+import { isUsed } from "../fields/used-cells"
+import { idOfNumber, keptColumnsOf, numberOfId } from "../fields/kept-ids"
+import { tools } from "../tools/registry"
+
+import { ValidationError, WRONG_ID, type FieldError } from "./validate"
+
+const rowsOf = z.array(z.record(z.string(), z.json()).catch({})).catch([])
+
+const text = z.string().catch("")
+
+const number = z.number().catch(0)
+
+// The values with an ID in every row of each table that keeps them. A row that
+// was saved before sends its ID back, in the order it had, and a row with none is
+// new: it comes after them and gets the next number. Any other ID, one twice, or
+// one on another row is refused, so an ID never changes its meaning.
+export function withGivenIds(
+  toolId: string,
+  stored: JsonObject | undefined,
+  values: JsonObject
+): JsonObject {
+  const next = { ...values }
+  const errors: FieldError[] = []
+
+  for (const kept of keptColumnsOf(tools.getTool(toolId)?.fields ?? [])) {
+    const { table, column, keptIn } = kept
+
+    const idsNow = rowsOf
+      .parse(stored?.[table])
+      .map((row) => text.parse(row[column]))
+
+    let last = Math.max(
+      number.parse(stored?.[keptIn]),
+      ...idsNow.map((id) => numberOfId(kept, id))
+    )
+
+    // The place of the last ID met, so one that is repeated or moved is found.
+    let place = -1
+    let isNew = false
+
+    const rows = rowsOf.parse(values[table]).map((row, index) => {
+      const id = text.parse(row[column])
+
+      if (id === "") {
+        isNew = true
+
+        return { ...row, [column]: idOfNumber(kept, ++last) }
+      }
+
+      const at = idsNow.indexOf(id)
+
+      if (at <= place || isNew) {
+        errors.push({ field: table, row: index, column, message: WRONG_ID })
+      }
+
+      place = Math.max(place, at)
+
+      return row
+    })
+
+    if (values[table] !== undefined) {
+      next[table] = rows
+    }
+
+    if (last > 0) {
+      next[keptIn] = last
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new ValidationError(errors)
+  }
+
+  return next
+}
+
+// The IDs of the rows as they were saved, by table, for the form that sent them.
+// Undefined for a tool that keeps none.
+export function givenIdsOf(
+  toolId: string,
+  payload: JsonObject
+): Record<string, string[]> | undefined {
+  const kept = keptColumnsOf(tools.getTool(toolId)?.fields ?? [])
+
+  return kept.length === 0
+    ? undefined
+    : Object.fromEntries(
+        kept.map(({ table, column }) => [
+          table,
+          rowsOf.parse(payload[table]).map((row) => text.parse(row[column])),
+        ])
+      )
+}
+
+// The payload without the highest numbers given, which are the app's own count
+// and no answer: they are never listed as a change between two versions.
+export function withoutLastNumbers(
+  toolId: string,
+  payload: JsonObject
+): JsonObject {
+  const counts = new Set(
+    keptColumnsOf(tools.getTool(toolId)?.fields ?? []).map(
+      ({ keptIn }) => keptIn
+    )
+  )
+
+  return counts.size === 0
+    ? payload
+    : Object.fromEntries(
+        Object.entries(payload).filter(([key]) => !counts.has(key))
+      )
+}
+
+// The values with every cell its row's choice does not use left out
+// (`usedWhen`), such as the second number of an "At least" target.
+export function withoutUnusedCells(
+  toolId: string,
+  values: JsonObject
+): JsonObject {
+  const next = { ...values }
+
+  for (const field of tools.getTool(toolId)?.fields ?? []) {
+    if (
+      field.type !== "table" ||
+      values[field.key] === undefined ||
+      !field.columns.some((column) => column.usedWhen)
+    ) {
+      continue
+    }
+
+    next[field.key] = rowsOf.parse(values[field.key]).map((row) =>
+      Object.fromEntries(
+        Object.entries(row).filter(([key]) =>
+          isUsed(
+            field.columns.find((column) => column.key === key),
+            row
+          )
+        )
+      )
+    )
+  }
+
+  return next
+}

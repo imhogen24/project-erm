@@ -17,6 +17,7 @@ import {
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { ToolForm } from "@imhogen/ui/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
@@ -32,7 +33,12 @@ import { signOnPad } from "@imhogen/ui/lib/sign-on-pad"
 import { useAutosave } from "@imhogen/ui/lib/use-autosave"
 
 type Result =
-  | { status: "done"; recordId: string; updatedAt: string }
+  | {
+      status: "done"
+      recordId: string
+      updatedAt: string
+      givenIds?: Record<string, string[]>
+    }
   | {
       status: "invalid"
       errors: FieldError[]
@@ -261,6 +267,7 @@ export function RecordForm({
     recordId: savedRecordId,
     updatedAt: savedUpdatedAt,
     save,
+    kept: keptColumnsOf(tool.fields),
     onSaved: signedRows ? () => router.refresh() : undefined,
   })
 
@@ -362,6 +369,7 @@ export function RecordForm({
           values={values}
           fills={fills}
           errors={sheet.errors}
+          given={sheet.given}
           readOnly={!canWrite}
           pending={pending}
           recordId={recordId}
@@ -515,7 +523,7 @@ export function RecordForm({
                   projectId,
                   toolId: tool.id,
                   cycle,
-                  values: sendable(tool, held),
+                  values: sheet.outgoing(sendable(tool, held)),
                   expectedUpdatedAt: record.updatedAt,
                 }),
               sendsBackOnSubmit(tool, held)

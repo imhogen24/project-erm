@@ -1,23 +1,37 @@
 import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
 
-// The IDs of each workbook's screens, in the order the menu lists them. Who may
-// do what with them (app-definition.ts) is made from this. The stage that builds
-// a workbook adds its IDs here, and nothing else about permissions.
+// The IDs of each finished workbook's screens, in the order the menu lists them.
+// Who may do what with them (app-definition.ts) is made from this. A workbook is
+// listed here only once all its screens are built: a team could submit a phase
+// that misses some.
 const built: ToolIds = {}
 
-// Small screens that show the tool page works, in development and tests only.
-// The stage that builds a workbook deletes that workbook's samples, here and in
+// In development and tests only: the screens of a workbook that still misses
+// some, and S2 and S3, small samples that show the tool page works. Finishing a
+// workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
-const samples: ToolIds = {
-  "02A": ["S1", "S2"],
+const unfinished: ToolIds = {
+  "02A": [
+    DESIGN_BRIEF,
+    LIFE_PHASE_ANALYSIS,
+    PLAN_AND_STRATEGY,
+    CYCLE_PLAN,
+    "S2",
+  ],
   "02B": ["S3"],
 }
 
-export const hasSamples = env.NODE_ENV !== "production"
+export const hasUnfinished = env.NODE_ENV !== "production"
 
-export const workbookTools: ToolIds = hasSamples
-  ? { ...samples, ...built }
+export const workbookTools: ToolIds = hasUnfinished
+  ? { ...unfinished, ...built }
   : built

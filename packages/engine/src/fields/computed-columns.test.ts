@@ -58,3 +58,79 @@ describe("an amount column", () => {
     })
   })
 })
+
+type Computed = Extract<Field, { type: "table" }>["columns"][number]["computed"]
+
+// A table with two number columns and two texts to work from.
+const worked =
+  (computed: Computed, type: "text" | "number" = "text") =>
+  () =>
+    defineTool({
+      id: "F9",
+      name: "Rows",
+      workbook: "book1",
+      fields: [
+        {
+          key: "rows",
+          label: "Rows",
+          type: "table",
+          columns: [
+            { key: "first", label: "First", type: "number" },
+            { key: "last", label: "Last", type: "number" },
+            { key: "note", label: "Note", type: "longText" },
+            { key: "file", label: "File", type: "fileLink" },
+            { key: "out", label: "Out", type, systemFilled: true, computed },
+          ],
+        },
+      ],
+    }).fields
+
+describe("whether a row is filled in", () => {
+  const rule = { rowFilled: ["first", "note"], says: "Yes", otherwise: "No" }
+
+  it.each([
+    [{ first: 1, note: "Cut" }, "Yes"],
+    [{ first: "1", note: "Cut", last: "" }, "Yes"],
+    [{ first: 0, note: "Cut" }, "Yes"],
+    [{ first: 1, note: "  " }, "No"],
+    [{ first: null, note: "Cut" }, "No"],
+    [{}, "No"],
+  ])("%j says %s", (row, out) => {
+    expect(computedCells(worked(rule)(), { rows: [row] })).toEqual({
+      rows: [{ ...row, out }],
+    })
+  })
+
+  it("reads only columns that hold one value, and says two things", () => {
+    expect(worked({ ...rule, rowFilled: ["nothing"] })).toThrow("A row check")
+    expect(worked({ ...rule, rowFilled: ["file"] })).toThrow("A row check")
+    expect(worked({ ...rule, otherwise: "Yes" })).toThrow("A row check")
+  })
+})
+
+describe("a count from one number to another", () => {
+  const rule = { countedFrom: "first", to: "last" }
+
+  it.each([
+    [{ first: 1, last: 2 }, "2", 2],
+    [{ first: "12", last: "16" }, "5", 5],
+    [{ first: 3, last: 3 }, "1", 1],
+    [{ first: 1 }, "", null],
+    [{ first: "", last: 4 }, "", null],
+    [{ first: 5, last: 4 }, "", null],
+  ])("%j shows %j", (row, shown, stored) => {
+    const fields = worked(rule, "number")()
+
+    expect(computedCells(fields, { rows: [row] })).toEqual({
+      rows: [{ ...row, out: shown }],
+    })
+    expect(computedCells(fields, { rows: [row] }, "stored")).toEqual({
+      rows: [{ ...row, out: stored }],
+    })
+  })
+
+  it("is a number between two number columns", () => {
+    expect(worked(rule)).toThrow("A count")
+    expect(worked({ ...rule, to: "note" }, "number")).toThrow("A count")
+  })
+})

@@ -1,8 +1,16 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { listTools } from "@imhogen/engine/tools/registry"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { z } from "zod"
 
 import { seededScreens } from "@/scripts/db/seed-data"
+import { activityColumns, operatorColumns } from "@/workbooks/02A/fixed-rows"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
 import { allGates } from "@/workbooks/gates"
 
 import { gateProblems, type Gate, type GateCheck } from "./gate"
@@ -25,9 +33,29 @@ const limits: LimitsNow = {
   min_safety_factor: 2,
 }
 
-const sheet = seededScreens[0]!.records.find(
-  ({ toolId }) => toolId === "S2"
-)!.values
+const sampleOf = (screen: string) =>
+  seededScreens[0]!.records.find(({ toolId }) => toolId === screen)!.values
+
+const sheet = sampleOf("S2")
+
+const rowsOf = z.array(z.record(z.string(), z.json()))
+
+// The sheet's sample with one cell changed.
+const withCell = (
+  screen: string,
+  table: string,
+  row: number,
+  cell: JsonObject
+): JsonObject => {
+  const sample = sampleOf(screen)
+
+  return {
+    ...sample,
+    [table]: rowsOf
+      .parse(sample[table])
+      .map((each, index) => (index === row ? { ...each, ...cell } : each)),
+  }
+}
 
 const costing = (unitCost: number): JsonObject => ({
   parts: [{ name: "Frame", quantity: 1, unitMass: 10, unitCost }],
@@ -42,23 +70,131 @@ const run = (
     .checks.find((check) => check.id === id)!
     .run({ records, limits: now })
 
-describe("the sample checks of 02A", () => {
-  it("C-1 passes only once the problem is Verified", () => {
-    expect(run("C-1", { S1: { verificationStatus: "Verified" } })).toEqual({
-      found: "Verified",
-    })
-    expect(
-      run("C-1", { S1: { verificationStatus: "Needs Clarification" } })
-    ).toEqual({
-      found: "Needs Clarification",
-      problem: "The problem statement is not verified yet.",
-    })
-    expect(run("C-1", {})).toEqual({
-      found: "-",
-      problem: "The problem statement is not verified yet.",
+describe("G-1.1, the design brief", () => {
+  const check = (brief?: JsonObject) => run("G-1.1", { [DESIGN_BRIEF]: brief })
+
+  it("passes with the sheet's sample", () => {
+    expect(check(sampleOf(DESIGN_BRIEF))).toEqual({ found: "17 of 17" })
+  })
+
+  it.each(["Draft", "Needs Clarification", undefined])(
+    "fails while a text is %s, by its name",
+    (status) => {
+      expect(
+        check({ ...sampleOf(DESIGN_BRIEF), gapIdentifiedStatus: status ?? "" })
+      ).toEqual({
+        found: "16 of 17",
+        problem: "Not verified yet: Gap Identified.",
+      })
+    }
+  )
+
+  it("fails for a stakeholder on No and a boundary on Open", () => {
+    const no = withCell(DESIGN_BRIEF, "stakeholders", 1, { verified: "No" })
+    const open = withCell(DESIGN_BRIEF, "boundary", 3, { status: "Open" })
+
+    expect(check(no).problem).toBe("Not verified yet: 2. Buyer / Sponsor.")
+    expect(check(open).problem).toBe(
+      "Not verified yet: Living Thing / Operator."
+    )
+    expect(check({ ...no, gapIdentifiedStatus: "Draft" })).toEqual({
+      found: "15 of 17",
+      problem: "Not verified yet: Gap Identified, 2. Buyer / Sponsor.",
     })
   })
 
+  it("names five at most, then how many more", () => {
+    const { boundary, stakeholders, ...texts } = sampleOf(DESIGN_BRIEF)
+
+    expect(check({ ...texts, stakeholders: stakeholders! })).toEqual({
+      found: "13 of 17",
+      problem:
+        "Not verified yet: Material Input/Output, Energy Input/Output, Information Input/Output, Living Thing / Operator.",
+    })
+    expect(check({ ...texts, boundary: boundary! }).problem).toBe(
+      "Not verified yet: 1. Primary Operator / User, 2. Buyer / Sponsor, 3. Maintenance / Service, 4. Manufacturer / Fab, 5. Regulator / Standards and 1 more."
+    )
+    expect(check()).toMatchObject({
+      found: "0 of 17",
+      problem: expect.stringMatching(/Primary Objective and 12 more\.$/),
+    })
+  })
+})
+
+describe("G-1.2, the life phases", () => {
+  const check = (phases?: JsonObject) =>
+    run("G-1.2", { [LIFE_PHASE_ANALYSIS]: phases })
+
+  it("passes with the sheet's sample", () => {
+    expect(check(sampleOf(LIFE_PHASE_ANALYSIS))).toEqual({ found: "20 of 20" })
+  })
+
+  it.each([
+    ...activityColumns.map(({ key }) => ["activities", key]),
+    ...operatorColumns.map(({ key }) => ["operators", key]),
+  ])("fails with one cell of %s empty: %s", (table, key) => {
+    expect(
+      check(withCell(LIFE_PHASE_ANALYSIS, table!, 8, { [key!]: " " }))
+    ).toEqual({
+      found: "19 of 20",
+      problem: "Not mapped yet: 9. Storage / Idle.",
+    })
+  })
+
+  it("names a phase that both tables miss once", () => {
+    expect(check()).toEqual({
+      found: "0 of 20",
+      problem:
+        "Not mapped yet: 1. Planning & Design, 2. Material Sourcing, 3. Mfg / Fabrication, 4. Assembly, 5. Transportation and 5 more.",
+    })
+  })
+})
+
+describe("G-1.5, the work plan", () => {
+  const check = (plan?: JsonObject, weeks?: JsonObject) =>
+    run("G-1.5", { [PLAN_AND_STRATEGY]: plan, [CYCLE_PLAN]: weeks })
+
+  const plan = sampleOf(PLAN_AND_STRATEGY)
+  const weeks = sampleOf(CYCLE_PLAN)
+
+  it("passes with the sheet's sample, without the supervisor's own step", () => {
+    expect(check(plan, weeks)).toEqual({
+      found: "7 of 7 steps, 5 of 5 cycles",
+    })
+  })
+
+  it.each(["Not Started", "In Progress"])(
+    "fails while a step is %s, by its name",
+    (status) => {
+      expect(
+        check(withCell(PLAN_AND_STRATEGY, "steps", 3, { status }), weeks)
+      ).toEqual({
+        found: "6 of 7 steps, 5 of 5 cycles",
+        problem: "Not done yet: P2.4 Task Allocation.",
+      })
+    }
+  )
+
+  it.each<[string, JsonObject]>([
+    ["ends before it starts", { endWeek: 2 }],
+    ["starts before the one above ends", { startWeek: 1 }],
+    ["has no weeks", { startWeek: null }],
+    ["has no hours", { hours: null }],
+    ["has nobody who leads", { leadRole: "" }],
+  ])("fails while a cycle %s", (_, cell) => {
+    expect(check(plan, withCell(CYCLE_PLAN, "cycles", 1, cell))).toEqual({
+      found: "7 of 7 steps, 4 of 5 cycles",
+      problem: "Not done yet: CATK2 (Concepts).",
+    })
+  })
+
+  it("fails with nothing filled in", () => {
+    expect(check().found).toBe("0 of 7 steps, 0 of 5 cycles")
+    expect(check().problem).toBeDefined()
+  })
+})
+
+describe("the sample checks of 02A", () => {
   it("C-2 compares the sheet's 18 parts, 4,125, with the cap", () => {
     expect(run("C-2", { S2: sheet })).toEqual({
       found: "GHS 4,125",
@@ -113,11 +249,13 @@ describe("the sample checks of 02A", () => {
       gateOf("02A").checks.map((check) => check.needed(now))
 
     expect(needed(limits)).toEqual([
-      "Verified",
+      "17 of 17",
+      "20 of 20",
+      "7 of 7 steps, 5 of 5 cycles",
       "At most GHS 4,200",
       "At most 65 kg",
     ])
-    expect(needed({ ...limits, budget_cap: null })[1]).toBe("Not set")
+    expect(needed({ ...limits, budget_cap: null })[3]).toBe("Not set")
   })
 
   it("02B has none of its own", () => {
@@ -135,6 +273,7 @@ describe("every gate", () => {
       id: "X-1",
       check: "A check",
       screen: "S9",
+      alsoScreen: "S8",
       // SAFETY: a limit that does not exist, as a typing mistake that a cast hid.
       limits: ["no_such_limit" as LimitKey],
       needed: () => "",
@@ -151,8 +290,10 @@ describe("every gate", () => {
 
     expect(gateProblems({ "02A": gate }, screensOf)).toEqual([
       "02A X-1 names no screen: S9",
+      "02A X-1 names no screen: S8",
       "02A X-1 names no limit: no_such_limit",
       "02A X-1 names no screen: S9",
+      "02A X-1 names no screen: S8",
       "02A X-1 names no limit: no_such_limit",
       "02A has two checks X-1",
       "02A has two release rows REL-01",
@@ -171,6 +312,11 @@ describe("every gate", () => {
         deliverable: "P1.2–P1.5 Life Phase, System & Reg Reqs",
         owner: "DE / AN",
       },
+      {
+        id: "REL-04",
+        deliverable: "P2.1–P2.2 Strategy & CATK1–5 Cycle Plan",
+        owner: "PL",
+      },
     ])
   })
 })
@@ -181,7 +327,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("the samples' checks and release list are not there", async () => {
+  it("the checks and release list of an unfinished workbook are not there", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 

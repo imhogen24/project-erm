@@ -15,6 +15,8 @@ export type GateCheck = {
   check: string
   // The screen it is about, by its ID.
   screen: string
+  // The second one, for a check that reads two.
+  alsoScreen?: string
   // The limits it reads. The Limits page says where each is used.
   limits: readonly LimitKey[]
   needed: (limits: LimitsNow) => string
@@ -52,10 +54,12 @@ export function gateProblems(
       ids.filter((id, index) => ids.indexOf(id) !== index)
 
     return [
-      ...gate.checks.flatMap(({ id, screen, limits }) => [
-        ...(screensOf(workbook).includes(screen)
-          ? []
-          : [`${workbook} ${id} names no screen: ${screen}`]),
+      ...gate.checks.flatMap(({ id, screen, alsoScreen = screen, limits }) => [
+        ...[...new Set([screen, alsoScreen])].flatMap((each) =>
+          screensOf(workbook).includes(each)
+            ? []
+            : [`${workbook} ${id} names no screen: ${each}`]
+        ),
         ...limits
           .filter((limit) => !isLimitKey(limit))
           .map((limit) => `${workbook} ${id} names no limit: ${limit}`),

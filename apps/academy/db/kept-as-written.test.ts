@@ -136,14 +136,14 @@ describe("a kept version of a phase", () => {
     )
 
     const record = await insert(
-      "INSERT INTO tool_records (project_id, tool_id, payload) VALUES ($1, 'S1', '{}')",
+      "INSERT INTO tool_records (project_id, tool_id, payload) VALUES ($1, '02A-P1.1', '{}')",
       [project]
     )
 
     version = await keep(1)
     await database.pool.query(
       `INSERT INTO phase_version_records (version_id, tool_id, record_id, payload, submitted_by, submitted_at, approved_by, approved_at)
-       VALUES ($1, 'S1', $2, '{"a": 1}', $3, now(), $3, now())`,
+       VALUES ($1, '02A-P1.1', $2, '{"a": 1}', $3, now(), $3, now())`,
       [version, record, person]
     )
   })

@@ -100,12 +100,16 @@ export async function seedChange(
     return phase
   }
 
+  // Changes these answers, and keeps the others the screen has.
   async function save({ toolId, values }: typeof next) {
     const recordId = await currentRecordId(database, projectId, toolId)
 
     const [record] = recordId
       ? await database
-          .select({ updatedAt: toolRecords.updatedAt })
+          .select({
+            updatedAt: toolRecords.updatedAt,
+            payload: toolRecords.payload,
+          })
           .from(toolRecords)
           .where(eq(toolRecords.id, recordId))
       : []
@@ -115,7 +119,7 @@ export async function seedChange(
       input: {
         projectId,
         toolId,
-        values,
+        values: { ...record?.payload, ...values },
         expectedUpdatedAt: record?.updatedAt,
       },
     })

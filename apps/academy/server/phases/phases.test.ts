@@ -44,6 +44,13 @@ import { closeProject } from "@/server/projects/close-project"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
 import { openProject } from "@/server/projects/with-project"
 
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
+
 import { openPhase } from "./change-phases"
 import { isReachable, phaseOfTool, phasesOf } from "./read-phases"
 import { saveScreen } from "./save-screen"
@@ -83,7 +90,7 @@ const makeReady = () => world.makeReady(id, who.kwaku, who.lecturer)
 
 const save = (
   actor: string,
-  toolId = "S1",
+  toolId: string = DESIGN_BRIEF,
   values: JsonObject = { problemStatement: "Peeling by hand" },
   expectedUpdatedAt?: Date
 ) =>
@@ -93,14 +100,14 @@ const save = (
   })
 
 // The engine's own way to start a record, past Academy's.
-const start = (actor: string, toolId = "S1") =>
+const start = (actor: string, toolId: string = DESIGN_BRIEF) =>
   createRecord({ ctx: ctx(actor), input: { projectId: id, toolId } })
 
 // What the upload route answers this person, as the browser asks it.
 async function upload(
   actor: string | null,
   route: "recordFiles" | "largeFiles" | "drawingFiles" = "recordFiles",
-  toolId = "S1"
+  toolId: string = DESIGN_BRIEF
 ) {
   const type = route === "drawingFiles" ? "image/png" : "image/jpeg"
 
@@ -322,9 +329,18 @@ describe("the state of a phase", () => {
   it("open, students read, start, type, draw and upload", async () => {
     const started = await save(who.kwaku)
 
-    expect(started).toMatchObject({ toolId: "S1", state: "draft", cycle: 1 })
+    expect(started).toMatchObject({
+      toolId: DESIGN_BRIEF,
+      state: "draft",
+      cycle: 1,
+    })
     await expect(
-      save(who.kwaku, "S1", { problemStatement: "More" }, started.updatedAt)
+      save(
+        who.kwaku,
+        DESIGN_BRIEF,
+        { problemStatement: "More" },
+        started.updatedAt
+      )
     ).resolves.toMatchObject({ payload: { problemStatement: "More" } })
     await expect(start(who.kwaku, "S2")).resolves.toBeDefined()
 
@@ -339,10 +355,13 @@ describe("the state of a phase", () => {
 
     vi.stubEnv("UPLOADTHING_TOKEN", "set")
     expect(
-      await uploadRefusal(database, who.kwaku, { projectId: id, toolId: "S1" })
+      await uploadRefusal(database, who.kwaku, {
+        projectId: id,
+        toolId: DESIGN_BRIEF,
+      })
     ).toBeUndefined()
 
-    const screen = await getRecordScreen(database, who.kwaku, id, "S1")
+    const screen = await getRecordScreen(database, who.kwaku, id, DESIGN_BRIEF)
 
     expect(screen.can.write).toBe(true)
   })
@@ -367,17 +386,24 @@ describe("the state of a phase", () => {
         const { workbooks } = await tree(reader)
 
         expect(workbooks[0]!.tools).toEqual([
-          expect.objectContaining({ toolId: "S1", open: true, state: "draft" }),
           expect.objectContaining({
-            toolId: "S2",
+            toolId: DESIGN_BRIEF,
             open: true,
-            state: "notStarted",
+            state: "draft",
           }),
+          ...[LIFE_PHASE_ANALYSIS, PLAN_AND_STRATEGY, CYCLE_PLAN, "S2"].map(
+            (toolId) =>
+              expect.objectContaining({
+                toolId,
+                open: true,
+                state: "notStarted",
+              })
+          ),
         ])
         // At its address.
-        expect(await phaseOfTool(database, id, "S1")).toBeDefined()
+        expect(await phaseOfTool(database, id, DESIGN_BRIEF)).toBeDefined()
 
-        const screen = await getRecordScreen(database, reader, id, "S1")
+        const screen = await getRecordScreen(database, reader, id, DESIGN_BRIEF)
 
         expect(screen.record?.payload).toEqual(record.payload)
         expect(screen.can).toMatchObject({ write: false, sign: [] })
@@ -388,7 +414,12 @@ describe("the state of a phase", () => {
       }
 
       await expect(
-        save(who.kwaku, "S1", { problemStatement: "Late" }, record.updatedAt)
+        save(
+          who.kwaku,
+          DESIGN_BRIEF,
+          { problemStatement: "Late" },
+          record.updatedAt
+        )
       ).rejects.toThrow(CLOSED_PHASE)
       await expect(save(who.kwaku, "S2", {})).rejects.toThrow(CLOSED_PHASE)
       await expect(start(who.kwaku, "S2")).rejects.toThrow()
@@ -422,11 +453,11 @@ describe("saving", () => {
 
     const { updatedAt } = await save(who.kwaku)
 
-    await save(who.esi, "S1", { problemStatement: "Esi's" }, updatedAt)
+    await save(who.esi, DESIGN_BRIEF, { problemStatement: "Esi's" }, updatedAt)
 
     const late = await save(
       who.kwaku,
-      "S1",
+      DESIGN_BRIEF,
       { problemStatement: "Kwaku's" },
       updatedAt
     ).catch((error: Error) => refusal(error))
@@ -504,7 +535,7 @@ describe("saving", () => {
 
     expect(
       await saveDuringSubmit(() =>
-        save(who.kwaku, "S1", { problemStatement: "Late" }, updatedAt)
+        save(who.kwaku, DESIGN_BRIEF, { problemStatement: "Late" }, updatedAt)
       )
     ).toEqual(["waiting", "refused"])
   })
@@ -526,15 +557,17 @@ describe("who may not fill in a screen", () => {
 
     for (const actor of others) {
       await expect(
-        save(actor, "S1", { problemStatement: "Theirs" }, updatedAt)
-      ).rejects.toThrow("may not write S1")
+        save(actor, DESIGN_BRIEF, { problemStatement: "Theirs" }, updatedAt)
+      ).rejects.toThrow("may not write P1.1")
       await expect(save(actor, "S2", {})).rejects.toThrow("may not write S2")
       await expect(start(actor, "S2")).rejects.toThrow("may not write S2")
       expect(await upload(actor)).toBe(NO_FILES)
     }
 
     expect(await upload(null)).toBe(NO_FILES)
-    expect(await recordsOf()).toMatchObject([{ toolId: "S1", updatedAt }])
+    expect(await recordsOf()).toMatchObject([
+      { toolId: DESIGN_BRIEF, updatedAt },
+    ])
   })
 
   it("is everyone once the project is closed, who may still read", async () => {
@@ -543,7 +576,7 @@ describe("who may not fill in a screen", () => {
     await close()
 
     await expect(
-      save(who.kwaku, "S1", { problemStatement: "Late" }, updatedAt)
+      save(who.kwaku, DESIGN_BRIEF, { problemStatement: "Late" }, updatedAt)
     ).rejects.toThrow(CLOSED_PROJECT)
     await expect(save(who.kwaku, "S2", {})).rejects.toThrow(CLOSED_PROJECT)
     await expect(start(who.kwaku, "S2")).rejects.toThrow()
@@ -552,7 +585,7 @@ describe("who may not fill in a screen", () => {
       addComment({ ctx: ctx(who.kwaku), input: { recordId, body: "Late" } })
     ).rejects.toThrow(CLOSED_PROJECT)
     expect(
-      (await getRecordScreen(database, who.kwaku, id, "S1")).can.write
+      (await getRecordScreen(database, who.kwaku, id, DESIGN_BRIEF)).can.write
     ).toBe(false)
   })
 })
@@ -574,7 +607,12 @@ describe("a change of route", () => {
       actorId: who.kwaku,
     })
     await expect(
-      save(who.kwaku, "S1", { problemStatement: "Late" }, draft.updatedAt)
+      save(
+        who.kwaku,
+        DESIGN_BRIEF,
+        { problemStatement: "Late" },
+        draft.updatedAt
+      )
     ).rejects.toThrow(CLOSED_PHASE)
     expect(await isReachable(database, draft.id)).toBe(false)
     await expect(
@@ -599,11 +637,16 @@ describe("a change of route", () => {
     expect(await phases()).toEqual([["02A", "open"]])
     expect(await isReachable(database, draft.id)).toBe(true)
 
-    const screen = await getRecordScreen(database, who.kwaku, id, "S1")
+    const screen = await getRecordScreen(database, who.kwaku, id, DESIGN_BRIEF)
 
     expect(screen.record?.payload).toEqual(draft.payload)
     await expect(
-      save(who.kwaku, "S1", { problemStatement: "Again" }, draft.updatedAt)
+      save(
+        who.kwaku,
+        DESIGN_BRIEF,
+        { problemStatement: "Again" },
+        draft.updatedAt
+      )
     ).resolves.toBeDefined()
   })
 })
@@ -624,7 +667,10 @@ describe("the menu", () => {
       [
         "Brief and specifications",
         [
-          ["Problem and objective", true],
+          ["Design Brief", true],
+          ["Life Phase Analysis", true],
+          ["Plan & Strategy", true],
+          ["Cycle Execution Plan", true],
           ["Parts and cost", true],
         ],
       ],
@@ -670,12 +716,12 @@ describe("comments", () => {
   it("tell the students and the supervisor, and a reply whoever is answered, never the writer", async () => {
     const observer = await addReader("Observer")
     const { id: first } = await comment(who.lecturer)
-    const path = `${toolPath(id, "S1")}#comment-${first}`
+    const path = `${toolPath(id, DESIGN_BRIEF)}#comment-${first}`
 
     const told = {
       kind: "commented",
-      title: "New comment on S1",
-      text: "Problem and objective on Peeler: Look at this",
+      title: "New comment on P1.1",
+      text: "Design Brief on Peeler: Look at this",
       path,
     }
 
@@ -688,7 +734,7 @@ describe("comments", () => {
     await comment(who.esi, "Done", first)
 
     expect(await world.bellOf(who.lecturer)).toMatchObject([
-      { kind: "comment_replied", title: "New reply on S1" },
+      { kind: "comment_replied", title: "New reply on P1.1" },
     ])
     expect(await world.bellOf(who.kwaku)).toEqual([])
     expect(await world.bellOf(who.esi)).toEqual([])

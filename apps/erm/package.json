@@ -18,7 +18,7 @@
     "test:e2e": "dotenvx run -f .env.development -q -- playwright test",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ../../node_modules/typescript-7/bin/tsc --noEmit",
     "encrypt": "dotenvx encrypt -f .env.development -f .env.production",
     "decrypt": "dotenvx decrypt -f .env.development -f .env.production"
   },

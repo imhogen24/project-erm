@@ -37,6 +37,9 @@ export type AppDefinition = {
   tierOf: Readonly<Record<AppServiceTrack, AppTier>>
   // The workbooks a tool can belong to, in order.
   workbooks: readonly AppWorkbook[]
+  // A tool's ID as people see it, such as "P1.1" for Academy's 02A-P1.1. Left
+  // out, the ID itself is shown, as in the ERM.
+  shownToolId?: (toolId: string) => string
   // The running numbers a document field can be issued from.
   sequences: Readonly<Record<string, Sequence>>
   // The columns each track's request form holds, so a field that copies an
@@ -135,6 +138,11 @@ export function getApp(): AppDefinition {
   }
 
   return app
+}
+
+// A tool's ID in what people read: a notification, an email or a refusal.
+export function shownToolId(toolId: string): string {
+  return getApp().shownToolId?.(toolId) ?? toolId
 }
 
 export function isAppRole(value: unknown): value is AppRole {

@@ -25,22 +25,33 @@ async function start(environment: "production" | "development" | "test") {
   }
 }
 
-const SAMPLES = ["S1", "S2", "S3"]
+const NOT_IN_PRODUCTION = [
+  "02A-P1.1",
+  "02A-P1.2",
+  "02A-P2.1",
+  "02A-P2.2",
+  "S2",
+  "S3",
+]
 
-describe("the sample screens", () => {
+describe("the screens of an unfinished workbook, and the samples", () => {
   it("are not there in production, and nobody has a right to one", async () => {
     const { registered, listed, matrix } = await start("production")
     const ids = registered.map(([, id]) => id)
 
-    expect(ids.filter((id) => SAMPLES.includes(id!))).toEqual([])
+    expect(ids.filter((id) => NOT_IN_PRODUCTION.includes(id!))).toEqual([])
     expect(listed).toEqual(registered)
+    expect(registered).toEqual([])
     expect(Object.keys(matrix)).toEqual(ids)
   })
 
   it("are there in development and in tests", async () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
-        ["02A", "S1"],
+        ["02A", "02A-P1.1"],
+        ["02A", "02A-P1.2"],
+        ["02A", "02A-P2.1"],
+        ["02A", "02A-P2.2"],
         ["02A", "S2"],
         ["02B", "S3"],
       ])

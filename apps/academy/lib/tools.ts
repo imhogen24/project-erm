@@ -11,9 +11,13 @@ import {
   registerTool,
 } from "@imhogen/engine/tools/registry"
 
+import { problemsIn } from "@/lib/live-values"
 import { allTools } from "@/workbooks"
 
-defineRecordHooks({})
+defineRecordHooks({
+  submitProblems: async (_database, { toolId, payload }) =>
+    problemsIn(toolId, payload),
+})
 
 // Safe to load again: a tool already there is left alone, so a reload or a
 // second screen never registers one twice.

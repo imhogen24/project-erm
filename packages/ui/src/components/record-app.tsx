@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react"
 
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { FieldError } from "@imhogen/engine/records/validate"
 
 // What the record screens need from the app they run in and cannot know
 // themselves: the sums the app's own tools work out as their sheet is typed,
@@ -31,6 +32,11 @@ export type RecordApp = {
   // key, and a table's rows with their system cells filled in. Undefined for
   // a tool with no such sums.
   liveValues: (toolId: string, values: JsonObject) => JsonObject | undefined
+  // What is wrong with what is typed so far beyond the fields' own rules, such
+  // as a cycle of Academy's plan that ends before it starts. Each shows under
+  // its cell as it is typed, and the draft still saves. Asked only of a tool
+  // with live values or computed cells. Left out, nothing is.
+  problems?: (toolId: string, values: JsonObject) => FieldError[]
   // Uploads the files onto the record, telling the percent sent as it goes.
   // It throws when the upload fails: an UploadRefusedError when the app has its
   // own words for why, which the screen then shows.

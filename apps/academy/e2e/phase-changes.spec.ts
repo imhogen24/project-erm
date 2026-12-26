@@ -68,8 +68,12 @@ test("a student asks for a change with the keyboard alone, and withdraws it", as
 
   await dialog(page).getByLabel("What needs to change, and why?").focus()
   await page.keyboard.type(REASON)
-  await page.keyboard.press("Tab")
-  await page.keyboard.press("Tab")
+
+  // Past the other four screens, to Parts and cost.
+  for (let tabs = 0; tabs < 5; tabs++) {
+    await page.keyboard.press("Tab")
+  }
+
   await page.keyboard.press("Space")
   await page.keyboard.press("Tab")
   await page.keyboard.type("DS-014")
@@ -181,7 +185,7 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   await state(theirs, "Open for a change")
   await expect(
     theirs.getByRole("radio", { name: "No", checked: true })
-  ).toHaveCount(2)
+  ).toHaveCount(3)
   await expect(row(theirs, "Sign-off", "Approved")).toHaveCount(0)
 
   await theirs.goto(`${project.path}/tools/S2`)
@@ -193,7 +197,7 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   await theirs.goto(phaseOf(project))
   await expect(row(theirs, "Checks", "C-2")).toContainText("GHS 4,040")
 
-  for (const id of ["REL-01", "REL-02"]) {
+  for (const id of ["REL-01", "REL-02", "REL-04"]) {
     const release = row(theirs, "Release list", id)
 
     await release.getByRole("radio", { name: "Yes" }).click()

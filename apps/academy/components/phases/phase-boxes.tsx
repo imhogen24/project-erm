@@ -19,6 +19,7 @@ import { reviewDecisionNames, type ReviewDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { toolPath } from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
+import { toolTitle } from "@/lib/tool-id"
 
 const shown = (time: Date) => shownDay(dayOf(time))
 
@@ -37,7 +38,7 @@ function ScreenName({
   screen: { toolId: string; name: string }
   isOpened: boolean
 }) {
-  const title = `${toolId} ${name}`
+  const title = toolTitle({ toolId, name })
 
   return isOpened ? (
     <LineLink href={toolPath(projectId, toolId)}>{title}</LineLink>
@@ -117,6 +118,7 @@ export function ChecksBox({
     found: string
     needed: string
     screen: { toolId: string; name: string }
+    alsoScreen?: { toolId: string; name: string }
     problem?: string
     note?: string
   }[]
@@ -144,44 +146,62 @@ export function ChecksBox({
             "long",
           ])}
         >
-          {checks.map(({ id, check, found, needed, screen, problem, note }) => (
-            <DataRow key={id}>
-              <DataCell label="ID">
-                <Line className="whitespace-nowrap">{id}</Line>
-              </DataCell>
-              <DataCell label="Check">
-                <Line>{check}</Line>
-              </DataCell>
-              <DataCell label="Found">
-                <Line className="tabular-nums">{isOpened ? found : "-"}</Line>
-              </DataCell>
-              <DataCell label="Needed">
-                <Line className="tabular-nums">{needed}</Line>
-              </DataCell>
-              <DataCell label="Screen">
-                <ScreenName
-                  projectId={projectId}
-                  screen={screen}
-                  isOpened={isOpened}
-                />
-              </DataCell>
-              <DataCell label="Result">
-                {!isOpened ? (
-                  <Line>-</Line>
-                ) : problem ? (
-                  <>
-                    <Line className="text-destructive">Failed</Line>
-                    <Line quiet>{problem}</Line>
-                  </>
-                ) : (
-                  <>
-                    <Line>Passed</Line>
-                    {note && <Line quiet>{note}</Line>}
-                  </>
-                )}
-              </DataCell>
-            </DataRow>
-          ))}
+          {checks.map(
+            ({
+              id,
+              check,
+              found,
+              needed,
+              screen,
+              alsoScreen,
+              problem,
+              note,
+            }) => (
+              <DataRow key={id}>
+                <DataCell label="ID">
+                  <Line className="whitespace-nowrap">{id}</Line>
+                </DataCell>
+                <DataCell label="Check">
+                  <Line>{check}</Line>
+                </DataCell>
+                <DataCell label="Found">
+                  <Line className="tabular-nums">{isOpened ? found : "-"}</Line>
+                </DataCell>
+                <DataCell label="Needed">
+                  <Line className="tabular-nums">{needed}</Line>
+                </DataCell>
+                <DataCell label="Screen">
+                  <ScreenName
+                    projectId={projectId}
+                    screen={screen}
+                    isOpened={isOpened}
+                  />
+                  {alsoScreen && (
+                    <ScreenName
+                      projectId={projectId}
+                      screen={alsoScreen}
+                      isOpened={isOpened}
+                    />
+                  )}
+                </DataCell>
+                <DataCell label="Result">
+                  {!isOpened ? (
+                    <Line>-</Line>
+                  ) : problem ? (
+                    <>
+                      <Line className="text-destructive">Failed</Line>
+                      <Line quiet>{problem}</Line>
+                    </>
+                  ) : (
+                    <>
+                      <Line>Passed</Line>
+                      {note && <Line quiet>{note}</Line>}
+                    </>
+                  )}
+                </DataCell>
+              </DataRow>
+            )
+          )}
         </DataTable>
       )}
     </TableBox>

@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname, useRouter } from "next/navigation"
-import { useId, useState, type ReactNode } from "react"
+import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import {
@@ -18,8 +18,8 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@imhogen/ui/components/ui/field"
-import type { SaveResult } from "@/lib/group-actions"
 import type { Refusal } from "@/lib/refusal"
+import type { SaveResult } from "@/lib/run-change"
 
 export const NOT_SAVED = "It was not saved. Try again."
 
@@ -40,12 +40,15 @@ export function FormDialog({
   title,
   saved,
   addsToSearched = false,
+  onClose,
   children,
 }: {
   trigger: ReactNode
   title: string
   saved?: string
   addsToSearched?: boolean
+  // When the person closes it, not when it closes once it is saved.
+  onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog.
   children: (save: SaveForm) => ReactNode
 }) {
@@ -96,6 +99,8 @@ export function FormDialog({
 
           if (next) {
             setIsSaved(false)
+          } else {
+            onClose?.()
           }
         }
       }}
@@ -134,14 +139,17 @@ export function DialogForm({
   busy,
   button,
   busyButton,
+  variant,
   onSubmit,
   children,
 }: {
   busy: boolean
   button: string
   busyButton: string
+  variant?: ComponentProps<typeof Button>["variant"]
   onSubmit: () => void
-  children: ReactNode
+  // Left out of a dialog that only asks for a yes.
+  children?: ReactNode
 }) {
   const id = useId()
 
@@ -155,10 +163,10 @@ export function DialogForm({
           onSubmit()
         }}
       >
-        <FieldGroup>{children}</FieldGroup>
+        {children && <FieldGroup>{children}</FieldGroup>}
       </form>
       <DialogFooter className="order-2">
-        <Button type="submit" form={id} disabled={busy}>
+        <Button type="submit" form={id} variant={variant} disabled={busy}>
           {busy ? busyButton : button}
         </Button>
       </DialogFooter>

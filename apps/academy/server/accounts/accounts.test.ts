@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import {
   notifications,
   people,
+  personCompanyRoles,
   personProfiles,
   supervisorContacts,
   supervisorGroups,
@@ -20,6 +21,7 @@ import type { AccountDetails } from "@/lib/account-details"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 
+import { createFirstWorkspace } from "./create-first-workspace"
 import { isSetUp } from "./is-set-up"
 import { savePersonDetails } from "./save-person-details"
 import { setUpAccount } from "./set-up-account"
@@ -285,14 +287,69 @@ describe("a contact, who confirms supervisors, setting up their account", () => 
     expect(await send(CONTACT)).toEqual(own)
   })
 
-  it("is asked for a workspace again once removed", async () => {
-    await makeContactOf("department")
-
+  async function removeContacts() {
     const [contact] = await database.select().from(supervisorContacts)
 
     await database
       .update(supervisorContacts)
       .set({ removedAt: new Date(), removedBy: contact!.addedBy })
+  }
+
+  const make = (workspaceName = "Yaw's own", actor = yaw) =>
+    createFirstWorkspace({ ctx: as(actor), input: { workspaceName } })
+
+  it("makes one workspace once set up and then removed, even when sent twice", async () => {
+    await makeContactOf("department")
+    await send({ ...CONTACT, persona: "lecturer" })
+
+    // Still a contact, they need none.
+    expect(await make()).toBeUndefined()
+    expect((await saved()).workspaces).toEqual([])
+
+    await removeContacts()
+    await expect(make("  ")).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+      message: "Name your workspace.",
+    })
+
+    const both = await Promise.all([make(), make("From another tab")])
+    const { workspaces: made } = await saved()
+
+    expect(made).toHaveLength(1)
+    expect(made[0]).toMatchObject({ createdBy: yaw, plan: "academy_free" })
+    expect([...both, await make("Later")]).toEqual([made[0], made[0], made[0]])
+  })
+
+  it("makes none for someone in another's workspace, not set up, or IMHOGEN's staff", async () => {
+    await expect(make()).rejects.toMatchObject({ code: "FORBIDDEN" })
+
+    const esi = await addPerson("esi@example.com")
+
+    const theirs = await createWorkspace({
+      ctx: as(esi),
+      input: { name: "Esi's" },
+    })
+
+    await savePersonDetails({ ctx: as(yaw), input: ANSWERS })
+    await addWorkspaceMember({
+      ctx: as(esi),
+      input: { workspaceId: theirs.id, personId: yaw },
+    })
+    expect(await make()).toMatchObject({ id: theirs.id })
+
+    const ama = await addPerson("ama@example.com")
+
+    await database
+      .insert(personCompanyRoles)
+      .values({ personId: ama, role: "IMHOGEN" })
+    expect(await make("Staff", ama)).toBeUndefined()
+    expect((await saved()).workspaces).toHaveLength(1)
+  })
+
+  it("is asked for a workspace again once removed", async () => {
+    await makeContactOf("department")
+
+    await removeContacts()
 
     await expect(send(CONTACT)).rejects.toMatchObject({
       message: "Name your workspace.",

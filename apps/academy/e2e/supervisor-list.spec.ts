@@ -12,7 +12,8 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 
-const LIST = "Departments and associations"
+// Where staff, and a contact with no workspace, start.
+const START = "Supervisors to confirm"
 
 const STUDENT_REFUSED =
   "This person cannot supervise. Their email, phone or account matches a student in Academy."
@@ -65,11 +66,12 @@ test("a contact adds lecturers, is refused a student and themselves, searches, a
   page,
 }) => {
   const staff = await newStaff()
-  const { id } = await newDepartment(staff.id)
+  const { id, path } = await newDepartment(staff.id)
   const akua = await makeLecturerContact(staff.id, id)
   const efua = newEmail()
 
-  await signIn(page, akua.email, "Mechanical")
+  await signIn(page, akua.email, START)
+  await page.goto(path)
   await expect(page.getByText("No lecturers yet")).toBeVisible()
   await expect(
     page.getByText("Press Add lecturer to start the list.")
@@ -158,7 +160,7 @@ test("a refusal is gone once the form is sent again, and only what is wrong now 
   const staff = await newStaff()
   const { path } = await newDepartment(staff.id)
 
-  await signIn(page, staff.email, LIST)
+  await signIn(page, staff.email, START)
   await page.goto(path)
   await page.getByRole("button", { name: "Add lecturer" }).click()
   await fill(page, { name: "Kwaku Boateng", email: KWAKU })
@@ -184,7 +186,8 @@ test("what is added while a search is on shows, and the search is cleared", asyn
   const { path } = await newDepartment(staff.id)
   const association = `Chapter ${randomUUID().slice(0, 8)}`
 
-  await signIn(page, staff.email, LIST)
+  await signIn(page, staff.email, START)
+  await page.goto("/groups")
   await search(page).fill("nothing")
   await expect(page.getByText("No associations match the search")).toBeVisible()
   await page.getByRole("button", { name: "Add association" }).click()
@@ -214,7 +217,8 @@ test("staff change an account to lecturer, but not a student on a team", async (
   const staff = await newStaff()
   const student = await makePerson("Dr. Selorm Agbeko")
 
-  await signIn(page, staff.email, LIST)
+  await signIn(page, staff.email, START)
+  await page.goto("/groups")
   await page.getByRole("button", { name: "Change to lecturer" }).click()
 
   const change = async (email: string) => {
@@ -257,7 +261,7 @@ test("an expert is added and removed with the keyboard alone", async ({
   const { path } = await newAssociation(staff.id)
   const { keyboard } = page
 
-  await signIn(page, staff.email, LIST)
+  await signIn(page, staff.email, START)
   await page.goto(path)
   await expect(
     page.getByRole("heading", { name: "Approved outside experts" })
@@ -307,7 +311,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         email: newEmail(),
         position: "department_contact",
       })
-      await signIn(page, staff.email, LIST)
+      await signIn(page, staff.email, START)
+      await page.goto("/groups")
       await page.getByRole("button", { name: "Change to lecturer" }).click()
       await expect(dialog(page)).toBeVisible()
       expect(await sidewaysScroll(page)).toBe(0)

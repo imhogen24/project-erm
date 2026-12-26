@@ -8,7 +8,7 @@ import { people, supervisorContacts, supervisorLog } from "@/db/schema"
 import type { ContactPosition } from "@/db/supervisor-lists"
 import { inboxOf } from "@/lib/email-address"
 import { contactFields, type ContactFields } from "@/lib/group-fields"
-import { groupFullName, positionsOf } from "@/lib/groups"
+import { groupFullName, positionsOf, SUPERVISORS_PATH } from "@/lib/groups"
 import {
   addedAsContact,
   addedAsContactTitle,
@@ -26,12 +26,7 @@ import {
   groupNotFound,
   studentContact,
 } from "./supervisor-errors"
-import {
-  linkTo,
-  sendSupervisorEmails,
-  SUPERVISORS_PATH,
-  type SupervisorEmail,
-} from "./tell"
+import { linkTo, sendSupervisorEmails, type SupervisorEmail } from "./tell"
 
 const SIGN_UP_PATH = "/sign-up"
 

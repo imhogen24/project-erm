@@ -15,6 +15,8 @@ import {
   notifications,
   people,
   personProfiles,
+  personProjectRoles,
+  projects,
   workspaces,
 } from "@/db/schema"
 import type { ContactFields, GroupFields } from "@/lib/group-fields"
@@ -24,6 +26,7 @@ import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { addStaff } from "@/server/staff/staff"
+import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { addContact } from "@/server/supervisors/change-contacts"
 import { addGroup } from "@/server/supervisors/save-group"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
@@ -121,8 +124,41 @@ export async function makeContact(
   )
 }
 
-// A department's contact with an account set up as a lecturer, who signs in to
-// the department's page.
+// A project whose team has one student, who asks for this supervisor: of
+// an association's team, or of an independent one without a group.
+export async function askSupervisor(
+  student: { id: string },
+  supervisor: { name: string; email: string },
+  { groupId, project }: { groupId?: string; project: string }
+) {
+  return withDatabase(async (database) => {
+    const [made] = await database
+      .insert(projects)
+      .values({
+        name: project,
+        requestId: `IGA-${randomUUID()}`,
+        serviceTrack: "AC-PD",
+      })
+      .returning({ id: projects.id })
+
+    await database
+      .insert(personProjectRoles)
+      .values({ projectId: made!.id, personId: student.id, role: "PL" })
+
+    return askForSupervisor({
+      ctx: { database, actor: student.id, transport: createFakeTransport() },
+      input: {
+        ...supervisor,
+        projectId: made!.id,
+        teamKind: groupId ? "student_association" : "independent",
+        groupId,
+      },
+    })
+  })
+}
+
+// A department's contact with an account set up as a lecturer, who has
+// no workspace.
 export async function makeLecturerContact(staff: string, groupId: string) {
   const person = await makePerson("Prof. Akua Sarpong", { setUp: false })
 

@@ -16,8 +16,8 @@ import {
 } from "@imhogen/ui/components/ui/alert-dialog"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
-import type { SaveResult } from "@/lib/group-actions"
 import { removeButtonId } from "@/lib/groups"
+import type { SaveResult } from "@/lib/run-change"
 
 import { NOT_SAVED } from "./form-dialog"
 

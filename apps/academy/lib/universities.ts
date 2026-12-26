@@ -19,6 +19,15 @@ export function universityName({ short, name }: University): string {
   return short ? `${short} — ${name}` : name
 }
 
+// A stored name as its initials when it is one listed above with some, such as
+// "KNUST". Any other name stays whole.
+export function shortUniversity(stored: string): string {
+  return (
+    universities.find((each) => universityName(each) === stored)?.short ??
+    stored
+  )
+}
+
 const optionsOf = (listed: University[]) =>
   listed.map((university) => ({
     value: universityName(university),

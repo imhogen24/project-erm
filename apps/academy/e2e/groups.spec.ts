@@ -17,6 +17,8 @@ import { expect, test, type Page } from "./support/test"
 
 const LIST = "Departments and associations"
 
+const START = "Supervisors to confirm"
+
 const STUDENT_REFUSED = "A student cannot be a department contact."
 
 const PHONE = { width: 375, height: 812 }
@@ -80,17 +82,20 @@ async function fillContact(page: Page, email: string) {
   await dialog(page).getByRole("button", { name: "Add contact" }).click()
 }
 
-test("staff start on the list, add a department and are refused the same one twice", async ({
+test("staff open the list, add a department and are refused the same one twice", async ({
   page,
 }) => {
   const staff = await newStaff()
   const name = newUniversity()
 
-  await signIn(page, staff.email, LIST)
-  await expect(page).toHaveURL("/groups")
+  await signIn(page, staff.email, START)
+  await expect(page).toHaveURL("/supervisors")
+  // With the number that waits, when any does.
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText([LIST])
+  ).toHaveText([/^Waiting list/, LIST])
+  await sidebar(page).getByRole("link", { name: LIST }).click()
+  await expect(heading(page, LIST)).toBeVisible()
 
   for (const [department, domains] of [
     ["Agricultural", "@University.example, uni.example"],
@@ -131,7 +136,8 @@ test("staff start on the list, add a department and are refused the same one twi
 test("External Engineering Team is not among the universities", async ({
   page,
 }) => {
-  await signIn(page, (await newStaff()).email, LIST)
+  await signIn(page, (await newStaff()).email, START)
+  await page.goto("/groups")
   await page.getByRole("button", { name: "Add department" }).click()
   await university(page).click()
 
@@ -146,7 +152,7 @@ test("staff edit a department, add a contact and remove them after a question", 
   const student = await makePerson("Kwaku Boateng")
   const email = newEmail()
 
-  await signIn(page, staff.email, LIST)
+  await signIn(page, staff.email, START)
   await page.goto(path)
 
   await page.getByRole("button", { name: "Edit" }).click()
@@ -229,7 +235,9 @@ test("a contact reads their own page, and loses it at the next page once removed
     .getByRole("radio", { name: "Lecturer / Faculty Supervisor" })
     .click()
   await send.click()
-  await expect(page).toHaveURL(path, { timeout: 30_000 })
+  await expect(page).toHaveURL("/supervisors", { timeout: 30_000 })
+  await sidebar(page).getByRole("link", { name: "Mechanical" }).click()
+  await expect(page).toHaveURL(path)
   expect(await setUpOf(akua.id)).toMatchObject({
     profile: { persona: "lecturer" },
     workspaces: [],
@@ -243,7 +251,7 @@ test("a contact reads their own page, and loses it at the next page once removed
   await expect(page.getByText("Called the office")).toHaveCount(0)
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
-  ).toHaveText(["Mechanical"])
+  ).toHaveText(["Waiting list", "Mechanical"])
 
   for (const closed of ["/groups", other.path]) {
     await page.goto(closed)
@@ -253,7 +261,7 @@ test("a contact reads their own page, and loses it at the next page once removed
   const context = await browser.newContext()
   const office = await context.newPage()
 
-  await signIn(office, staff.email, LIST)
+  await signIn(office, staff.email, START)
   await office.goto(path)
   await office.getByRole("button", { name: `Remove ${name}` }).click()
   await office
@@ -302,7 +310,8 @@ test("a new association contact signs up, and may say Student", async ({
   await page.getByRole("option", { name: "Mechanical" }).click()
   await page.getByRole("button", { name: "Save and continue" }).click()
 
-  await expect(page).toHaveURL(path, { timeout: 30_000 })
+  await expect(page).toHaveURL("/supervisors", { timeout: 30_000 })
+  await page.goto(path)
   await expect(row(page, email)).not.toContainText("Not signed up yet")
 })
 
@@ -337,7 +346,7 @@ test("a contact is added and removed with the keyboard alone", async ({
     position: "association_admin",
   })
 
-  await signIn(page, staff.email, LIST)
+  await signIn(page, staff.email, START)
   await page.goto(path)
 
   await page.getByRole("button", { name: "Add contact" }).focus()
@@ -398,7 +407,8 @@ for (const colorScheme of ["light", "dark"] as const) {
         email: newEmail(),
         position: "department_contact",
       })
-      await signIn(page, staff.email, LIST)
+      await signIn(page, staff.email, START)
+      await page.goto("/groups")
       expect(await sidewaysScroll(page)).toBe(0)
 
       await page.goto(path)

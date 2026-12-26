@@ -1,6 +1,7 @@
 import { EngineError } from "@imhogen/engine/errors"
 
 import { STUDENT_CONTACT_MESSAGE } from "@/lib/account-details"
+import { ON_STAFF_MESSAGE } from "@/lib/supervisor-fields"
 
 // What people see when a supervisor cannot be asked for or decided. An input
 // error is `invalidInput`, as for a workspace.
@@ -24,10 +25,7 @@ export const alreadyDecided = () =>
   new EngineError("INVALID_STATE", "This request was already decided.")
 
 export const notOnStaff = () =>
-  new EngineError(
-    "INVALID_INPUT",
-    "Confirm that this person is on the department's staff."
-  )
+  new EngineError("INVALID_INPUT", ON_STAFF_MESSAGE)
 
 export const departmentListed = () =>
   new EngineError("INVALID_INPUT", "This department is already listed.")

@@ -15,12 +15,21 @@ test("IMHOGEN's staff are not asked to set up an account, and the bell says why 
     "Independent team"
   )
 
-  await signIn(page, staff.email, "Departments and associations")
+  await signIn(page, staff.email, "Supervisors to confirm")
   await page.goto("/welcome")
-  await expect(page).toHaveURL("/groups")
+  await expect(page).toHaveURL("/supervisors")
+
+  // Other tests ask for supervisors at the same time, which tells every staff
+  // member.
+  const item = page
+    .getByTestId("notification-item")
+    .filter({ hasText: "Bench-Top Meat Slicer" })
 
   await page.locator('[data-testid="notification-bell"]:visible').click()
-  await expect(page.getByTestId("notification-item")).toContainText(
-    "Independent team"
-  )
+  await expect(item).toContainText("Independent team")
+
+  await page.goto("/groups")
+  await page.locator('[data-testid="notification-bell"]:visible').click()
+  await item.click()
+  await expect(page).toHaveURL("/supervisors")
 })

@@ -5,6 +5,7 @@ import {
   makePerson,
   makeWorkspace,
   putOnPlan,
+  setUpOf,
   sidewaysScroll,
   signIn,
 } from "./support/data"
@@ -63,16 +64,33 @@ for (const colorScheme of ["light", "dark"] as const) {
   })
 }
 
-test("someone in no workspace stays on / with no card", async ({ page }) => {
+test("someone in no workspace stays on / with no card, and makes one there", async ({
+  page,
+}) => {
   const person = await makePerson()
 
   await signIn(page, person.email)
 
   await expect(page).toHaveURL("/")
-  await expect(page.getByText("No projects yet")).toBeVisible()
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
   ).toHaveText(["Your projects"])
+
+  const create = page.getByRole("button", { name: "Create workspace" })
+
+  await create.click()
+  await expect(page.getByText("Name your workspace.")).toBeVisible()
+
+  await page.getByLabel("Workspace Name").fill("Solar Dryer Team")
+  await create.dblclick()
+  await expect(page).toHaveURL(/\/w\//, { timeout: 30_000 })
+  await expect(
+    sidebar(page).getByRole("link", { name: "Free Solar Dryer Team" })
+  ).toBeVisible()
+  await expect(page.getByText("No projects yet")).toBeVisible()
+  expect((await setUpOf(person.id)).workspaces).toMatchObject([
+    { name: "Solar Dryer Team" },
+  ])
 })
 
 test("the card names the plan in force", async ({ page }) => {
@@ -168,7 +186,7 @@ test("a workspace the person is not in looks like an address that does not exist
   expect(seen[0]![0]).toBe(404)
   expect(new Set(seen.map((each) => JSON.stringify(each))).size).toBe(1)
 
-  await page.getByRole("link", { name: "Your projects" }).click()
+  await page.getByRole("link", { name: "Go to the start page" }).click()
   await expect(page).toHaveURL("/")
 })
 

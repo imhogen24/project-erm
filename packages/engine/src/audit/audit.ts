@@ -24,6 +24,8 @@ type Entry = {
   actor: string
   action: AuditAction
   reason?: string
+  // When it happened. Left out, it is now.
+  at?: Date
 }
 
 // A payload's own field, so a field named like an object's built-in, such as
@@ -101,6 +103,7 @@ export async function writeAudit(
       oldValue: change.oldValue,
       newValue: change.newValue,
       reason: entry.reason ?? null,
+      createdAt: entry.at,
     }))
   )
 }

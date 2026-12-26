@@ -24,19 +24,25 @@ import type {
   ReplacementReason,
   RequestDecider,
 } from "@/db/supervisor-lists"
+import type { LastChosen } from "@/lib/replacement-fields"
 import { waitedText } from "@/lib/working-days"
 
 import { inboxIn } from "./inbox-in"
-import { mayDecideFor, readTeams, type SupervisedTeam } from "./read-teams"
+import {
+  isToChoose,
+  mayDecideFor,
+  readTeams,
+  type SupervisedTeam,
+} from "./read-teams"
 import { deciderOf, notOnTeam } from "./viewer"
 
 // A supervisor somebody else must be chosen for, on the waiting list.
 export type ReplacementSeen = Omit<SupervisedTeam, "status"> & {
   id: string
-  // What was asked, or who declined or can no longer supervise.
+  // What was asked, or why somebody must be chosen again.
   why:
     | { kind: "asked"; reason: ReplacementReason; details?: string; by: string }
-    | { kind: "declined" | "refused"; name: string }
+    | LastChosen
   // Only a team's request, while the supervisor is in place.
   mayRefuse: boolean
   waitingSince: Date
@@ -86,19 +92,20 @@ export async function listReplacements(
 
       const { id, reason, details, askedBy, openedBy } = replacement
 
-      const why: ReplacementSeen["why"] =
-        status.kind === "declined" || status.kind === "refused"
-          ? status
-          : {
-              kind: "asked",
-              reason,
-              details: details ?? undefined,
-              by: askers.find((each) => each.id === openedBy)?.name ?? "-",
-            }
+      const why: ReplacementSeen["why"] = isToChoose(status)
+        ? status
+        : {
+            kind: "asked",
+            reason,
+            details: details ?? undefined,
+            by: askers.find((each) => each.id === openedBy)?.name ?? "-",
+          }
 
       return [
         {
           ...team,
+          // One who did not answer may still accept, but nobody counts on it.
+          supervisor: isToChoose(status) ? undefined : team.supervisor,
           id,
           why,
           mayRefuse: why.kind === "asked" && askedBy === "team",

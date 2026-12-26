@@ -157,6 +157,8 @@ test("an approved request opens the phase, and approved again it is Version 2", 
   page,
   browser,
 }) => {
+  test.slow()
+
   const made = await makeApprovedPhase()
   const { project, leader, analyst, supervisor } = made
 

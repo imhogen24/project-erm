@@ -26,6 +26,7 @@ import {
   askFields,
   stopFields,
   suggestFields,
+  teamReasons,
   type AskForm,
   type ReplacementAsker,
   type StopForm,
@@ -114,7 +115,7 @@ function AskFormFields({
         name="reason"
         label="Reason"
         hint={isSilent ? undefined : silence}
-        options={reasonOptions(isSilent)}
+        options={reasonOptions(isSilent, teamReasons)}
       />
       <Controller
         name="details"

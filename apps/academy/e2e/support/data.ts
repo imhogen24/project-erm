@@ -60,12 +60,17 @@ import {
   inviteSupervisor,
 } from "@/server/projects/invite"
 import { listMyInvitations } from "@/server/projects/my-invitations"
+import { lockProject } from "@/server/projects/with-project"
 import { decideRequest } from "@/server/supervisors/decide-request"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { addStaff } from "@/server/staff/staff"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { addContact } from "@/server/supervisors/change-contacts"
+import {
+  chooseUnanswered,
+  openReplacementOf,
+} from "@/server/supervisors/replacements"
 import { addGroup } from "@/server/supervisors/save-group"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
@@ -641,6 +646,21 @@ export async function makeSubmittedPhase() {
   )
 
   return made
+}
+
+// The chosen supervisor did not answer in time, as the hourly job saves it. Only this
+// project's: the job itself would go through those of the other tests too.
+export async function leaveUnanswered(projectId: string) {
+  await withDatabase((database) =>
+    database.transaction(async (transaction) => {
+      await lockProject(transaction, projectId)
+      await chooseUnanswered(
+        transaction,
+        (await openReplacementOf(transaction, projectId))!,
+        new Date()
+      )
+    })
+  )
 }
 
 // The same, approved by the supervisor, so the next phase is open.

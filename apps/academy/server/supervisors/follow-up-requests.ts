@@ -1,7 +1,6 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import { systemActor } from "@imhogen/engine/system"
 import { and, asc, eq } from "drizzle-orm"
-import { z } from "zod"
 
 import { supervisorRequests } from "@/db/schema"
 import {
@@ -13,6 +12,7 @@ import {
 import { sendQueued } from "@/server/email/queued-email"
 
 import { moveLocked } from "./move-request"
+import { oneByOne } from "./one-by-one"
 import { changeRequest, lockRequest } from "./request-rows"
 import { whyImhogen } from "./route-request"
 import { teamOf } from "./team"
@@ -86,12 +86,8 @@ async function followUp(
   return done?.what
 }
 
-// A failed query carries Postgres's error, whose code is safe to log.
-const databaseError = z.object({ cause: z.object({ code: z.string() }) })
-
 // Goes through every request that waits for a contact, on a working day from
-// 9:00. One that fails is reported by its id, never by its error, which may
-// quote a person's details, and the others go on.
+// 9:00. One that fails is reported by its id, and the others go on.
 export async function followUpRequests({
   ctx,
   now = new Date(),
@@ -116,25 +112,17 @@ export async function followUpRequests({
     )
     .orderBy(asc(supervisorRequests.askedAt), asc(supervisorRequests.id))
 
-  for (const { id } of waiting) {
-    try {
+  summary.failed = await oneByOne(
+    "Supervisor request",
+    waiting,
+    async ({ id }) => {
       const what = await followUp(ctx, id, now)
 
       if (what) {
         summary[what] += 1
       }
-    } catch (error) {
-      // What kind of error it was, such as TypeError or 23514, and never its
-      // message.
-      const { data } = databaseError.safeParse(error)
-      const name = error instanceof Error ? error.name : "unknown error"
-
-      console.error(
-        `Supervisor request ${id} failed: ${data?.cause.code ?? name}`
-      )
-      summary.failed.push(id)
     }
-  }
+  )
 
   return summary
 }

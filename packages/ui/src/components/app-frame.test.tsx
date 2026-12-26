@@ -1,5 +1,5 @@
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime"
-import type { ReactNode } from "react"
+import { Fragment, isValidElement, type ReactNode } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 
@@ -100,5 +100,47 @@ describe("the shared frames say only what their app passes in", () => {
     expect(sidebar).toContain('aria-label="Close sidebar"')
     expect(sidebar).toContain("Ama Owusu")
     expect(sidebar).toContain("Student")
+  })
+})
+
+// Every element a frame draws itself, and what is directly inside each.
+function drawn(node: ReactNode): { type: unknown; inside: ReactNode[] }[] {
+  if (Array.isArray(node)) {
+    return node.flatMap(drawn)
+  }
+
+  if (!isValidElement<{ children?: ReactNode }>(node)) {
+    return []
+  }
+
+  const { children } = node.props
+  const inside = Array.isArray(children) ? children : [children]
+
+  return [{ type: node.type, inside }, ...inside.flatMap(drawn)]
+}
+
+// React draws the whole page again (error 418) when a direct child of a plain
+// element streams in late.
+describe("what a shared frame is given", () => {
+  it.each([
+    [
+      "the phone's top bar",
+      MobileBarFrame({ logoAlt: "Logo", bell: "bell", children: "links" }),
+    ],
+    [
+      "the sidebar",
+      SidebarFrame({
+        logoAlt: "Logo",
+        bell: "bell",
+        name: "Ama",
+        children: "links",
+      }),
+    ],
+  ])("is in a fragment with a key in %s", (_frame, tree) => {
+    for (const given of ["bell", "links"]) {
+      const holders = drawn(tree).filter(({ inside }) => inside.includes(given))
+
+      expect(holders.map(({ type }) => type)).toEqual([Fragment])
+    }
   })
 })

@@ -22,9 +22,11 @@ import { phaseWaits } from "@/server/supervisors/phase-waits"
 import {
   chooseAgain,
   completeReplacement,
+  openReplacementOf,
 } from "@/server/supervisors/replacements"
 import { lockRequest } from "@/server/supervisors/request-rows"
 import { isAStudent } from "@/server/supervisors/supervisor-errors"
+import { tellMoved } from "@/server/supervisors/tell-follow-ups"
 import {
   tellAccepted,
   tellDeclined,
@@ -323,11 +325,29 @@ export async function declineInvitation({
       await withdrawLocked(transaction, request, { actor, now })
     }
 
-    if (isSupervisor && (await chooseAgain(transaction, project.id, now))) {
-      return tellDeclined(answering, {
+    const before = isSupervisor
+      ? await openReplacementOf(transaction, project.id)
+      : undefined
+
+    const replacement =
+      before && (await chooseAgain(transaction, project.id, now))
+
+    if (replacement) {
+      const declined = await tellDeclined(answering, {
         chosenBy: invitation.invitedBy,
         invitationId: invitation.id,
       })
+
+      // Its last contact may be gone since they were chosen.
+      const isMoved =
+        before.waitsFor === "contact" && replacement.waitsFor === "imhogen"
+
+      return isMoved && request
+        ? [
+            ...declined,
+            ...(await tellMoved(answering, { replacement, request })),
+          ]
+        : declined
     }
 
     const leader = await leaderOf(transaction, project.id)

@@ -19,7 +19,12 @@ export async function clearReplacementLines(
         eq(notifications.projectId, projectId),
         or(
           and(
-            eq(notifications.kind, "replacement_asked"),
+            inArray(notifications.kind, [
+              "replacement_asked",
+              "replacement_reminder",
+              "replacement_moved",
+              "replacement_unanswered",
+            ]),
             eq(notifications.path, SUPERVISORS_PATH)
           ),
           // Somebody must be chosen: the last one declined, or cannot supervise.

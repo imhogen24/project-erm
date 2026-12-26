@@ -1,13 +1,14 @@
 import { weekdaysBetween } from "@imhogen/engine/fields/computed-columns"
 
-// How long a supervisor request may wait for a contact, and a phase for its
-// supervisor. Change the numbers
+// How long a supervisor request or a replacement may wait for a contact, a phase for
+// its supervisor, and an invitation for a chosen new supervisor. Change the numbers
 // here and nowhere else.
 
-// The contact is reminded once the request has waited each of these.
+// Whoever it waits for is reminded once it has waited each of these.
 export const REMIND_AFTER_WORKING_DAYS = [2, 4] as const
 
-// Then it goes to IMHOGEN.
+// Then a request or a replacement goes to IMHOGEN, and an invitation back to be
+// chosen again.
 export const MOVE_AFTER_WORKING_DAYS = 5
 
 // A supervisor whose phase has waited this long may be replaced because they do
@@ -45,6 +46,12 @@ export function waitedText(since: Date, now: Date): string {
 // How many reminders should have gone after this many working days.
 export function remindersDue(days: number): number {
   return REMIND_AFTER_WORKING_DAYS.filter((after) => days >= after).length
+}
+
+// After how many working days the reminder due now is, such as 4. Those before it
+// that never went are skipped. None before the first.
+export function lastReminderAfter(days: number): number | undefined {
+  return REMIND_AFTER_WORKING_DAYS.findLast((after) => days >= after)
 }
 
 // Whether it is a working day, Monday to Friday, from 9:00.

@@ -7,11 +7,22 @@ import { and, eq, inArray } from "drizzle-orm"
 import {
   projectDetails,
   projects,
+  supervisorLog,
   supervisorReplacements,
+  supervisorRequests,
   type SupervisorReplacement,
   type SupervisorRequest,
 } from "@/db/schema"
-import type { ReplacementReason } from "@/db/supervisor-lists"
+import type {
+  ReplacementAsker,
+  ReplacementEnding,
+  ReplacementReason,
+} from "@/db/supervisor-lists"
+import type { Suggestion } from "@/lib/replacement-fields"
+
+import { clearReplacementLines } from "./clear-replacement-lines"
+import { whyImhogen } from "./route-request"
+import { teamOf } from "./team"
 
 // The rows of supervisor_replacements and how one moves. A project has one open
 // replacement at most: `choosing` while somebody must be chosen, `invited` while
@@ -45,6 +56,127 @@ export const requestShownFor = ({
 }: Pick<SupervisorReplacement, "newRequestId" | "oldRequestId">) =>
   newRequestId ?? oldRequestId
 
+// Whether an open replacement is still only a request: the supervisor it is about
+// is in place, and nobody was chosen. Otherwise somebody must be chosen, whatever
+// anyone says.
+export const isRequest = ({
+  status,
+  newRequestId,
+  reason,
+}: Pick<SupervisorReplacement, "status" | "newRequestId" | "reason">) =>
+  status === "choosing" &&
+  newRequestId === null &&
+  reason !== "cannot_supervise"
+
+type Wait = Pick<
+  SupervisorReplacement,
+  "waitingSince" | "waitsFor" | "imhogenReason"
+>
+
+// Starts a wait: from now, for whoever decides about the team's supervisors
+// (whyImhogen). Returns what to save on the replacement. Call it whenever one
+// opens, somebody is chosen, or it comes back to be chosen. One that is with
+// IMHOGEN stays there.
+export async function startWait(
+  transaction: Transaction,
+  {
+    aboutRequestId,
+    before,
+    now,
+  }: {
+    // Of whoever the replacement is about now.
+    aboutRequestId: string
+    before?: Pick<Wait, "waitsFor" | "imhogenReason">
+    now: Date
+  }
+): Promise<Wait> {
+  if (before?.waitsFor === "imhogen") {
+    return {
+      waitingSince: now,
+      waitsFor: "imhogen",
+      imhogenReason: before.imhogenReason,
+    }
+  }
+
+  const [request] = await transaction
+    .select()
+    .from(supervisorRequests)
+    .where(eq(supervisorRequests.id, aboutRequestId))
+
+  const reason = await whyImhogen(transaction, {
+    ...request!,
+    team: await teamOf(transaction, request!.projectId),
+  })
+
+  return {
+    waitingSince: now,
+    waitsFor: reason ? "imhogen" : "contact",
+    imhogenReason: reason ?? null,
+  }
+}
+
+type LogLine = {
+  actor: string
+  now: Date
+  action:
+    | "replacement_asked"
+    | "replacement_suggested"
+    | "replacement_withdrawn"
+    | "replacement_refused"
+    | "replacement_reason_changed"
+    | "replacement_ended"
+  reason?: string
+  before?: SupervisorReplacement
+}
+
+// Never what somebody typed under What happened or Why: that is kept in the
+// replacement alone.
+const logged = ({
+  id,
+  status,
+  reason,
+  askedBy,
+  suggestedName,
+  suggestedEmail,
+  waitsFor,
+  imhogenReason,
+  ending,
+}: SupervisorReplacement) => ({
+  replacementId: id,
+  status,
+  reason,
+  askedBy,
+  suggestedName,
+  suggestedEmail,
+  waitsFor,
+  imhogenReason,
+  ending,
+})
+
+async function logReplacement(
+  transaction: Transaction,
+  replacement: SupervisorReplacement,
+  { actor, now, action, reason, before }: LogLine
+): Promise<void> {
+  const requestId = requestShownFor(replacement)
+
+  const [request] = await transaction
+    .select({ groupId: supervisorRequests.groupId })
+    .from(supervisorRequests)
+    .where(eq(supervisorRequests.id, requestId))
+
+  await transaction.insert(supervisorLog).values({
+    groupId: request!.groupId,
+    requestId,
+    actorId: actor,
+    action,
+    reason,
+    oldValue: before && logged(before),
+    newValue: logged(replacement),
+    createdAt: now,
+  })
+}
+
 // Opens a replacement, for somebody to be chosen, in the caller's transaction.
 // The database refuses a second open one.
 //
@@ -56,13 +188,19 @@ export async function openReplacement(
     oldRequestId,
     reason,
     details,
+    asked,
+    before,
     now,
   }: {
     projectId: string
     oldRequestId: string
     reason: ReplacementReason
-    // Left out only when the app opens it.
+    // Left out only when the app opens it, or the supervisor said nothing.
     details?: string
+    // When somebody asks for it, and does not replace the supervisor themselves.
+    asked?: { by: ReplacementAsker; suggestion?: Suggestion }
+    // The request whose place it takes.
+    before?: Pick<Wait, "waitsFor" | "imhogenReason">
     now: Date
   }
 ): Promise<SupervisorReplacement> {
@@ -73,58 +211,179 @@ export async function openReplacement(
       oldRequestId,
       reason,
       details,
+      askedBy: asked?.by,
+      suggestedName: asked?.suggestion?.name,
+      suggestedEmail: asked?.suggestion?.email,
       openedBy: actor,
       openedAt: now,
+      ...(await startWait(transaction, {
+        aboutRequestId: oldRequestId,
+        before,
+        now,
+      })),
     })
     .returning()
+
+  if (asked) {
+    await logReplacement(transaction, opened!, {
+      actor,
+      now,
+      action: "replacement_asked",
+    })
+  }
 
   return opened!
 }
 
-type Move = Partial<
-  Pick<SupervisorReplacement, "status" | "newRequestId" | "endedAt">
->
-
-async function move(
+async function change(
   transaction: Transaction,
-  projectId: string,
-  set: Move
-): Promise<SupervisorReplacement | undefined> {
-  const [moved] = await transaction
+  { id }: SupervisorReplacement,
+  set: Partial<SupervisorReplacement>
+): Promise<SupervisorReplacement> {
+  const [changed] = await transaction
     .update(supervisorReplacements)
     .set(set)
-    .where(
-      and(eq(supervisorReplacements.projectId, projectId), isOpenReplacement)
-    )
+    .where(eq(supervisorReplacements.id, id))
     .returning()
 
-  return moved
+  return changed!
 }
 
-// Somebody was chosen: the open replacement waits for their answer.
-export const waitForChosen = (
+// Somebody was chosen: the open replacement waits for their answer, and nobody
+// has to choose any more.
+export async function waitForChosen(
   transaction: Transaction,
-  { projectId, id: newRequestId }: SupervisorRequest
-) => move(transaction, projectId, { status: "invited", newRequestId })
+  open: SupervisorReplacement,
+  { id: newRequestId, projectId }: SupervisorRequest,
+  now: Date
+): Promise<SupervisorReplacement> {
+  await clearReplacementLines(transaction, projectId)
+
+  return change(transaction, open, {
+    status: "invited",
+    newRequestId,
+    ...(await startWait(transaction, {
+      aboutRequestId: newRequestId,
+      before: open,
+      now,
+    })),
+  })
+}
 
 // The chosen person cannot or will not: somebody else must be chosen. Nothing
 // when no replacement is open.
-export const chooseAgain = (transaction: Transaction, projectId: string) =>
-  move(transaction, projectId, { status: "choosing" })
+export async function chooseAgain(
+  transaction: Transaction,
+  projectId: string,
+  now: Date
+): Promise<SupervisorReplacement | undefined> {
+  const open = await openReplacementOf(transaction, projectId)
+
+  return (
+    open &&
+    change(transaction, open, {
+      status: "choosing",
+      ...(await startWait(transaction, {
+        aboutRequestId: requestShownFor(open),
+        before: open,
+        now,
+      })),
+    })
+  )
+}
 
 // The chosen person accepted. Nothing when no replacement is open.
-export const completeReplacement = (
+export async function completeReplacement(
   transaction: Transaction,
   projectId: string,
   now: Date
-) => move(transaction, projectId, { status: "done", endedAt: now })
+): Promise<SupervisorReplacement | undefined> {
+  const open = await openReplacementOf(transaction, projectId)
 
-// The project closes, so nobody is needed any more.
-export const endReplacement = (
+  return open && change(transaction, open, { status: "done", endedAt: now })
+}
+
+const endingActions = {
+  withdrawn: "replacement_withdrawn",
+  refused: "replacement_refused",
+  supervisor_answered: "replacement_ended",
+  supervisor_asked: "replacement_ended",
+  project_closed: "replacement_ended",
+} as const satisfies Record<ReplacementEnding, LogLine["action"]>
+
+// Ends an open replacement with nobody new. What waits in the bell of contacts and
+// staff about it is read.
+export async function endReplacement(
   transaction: Transaction,
-  projectId: string,
+  open: SupervisorReplacement,
+  {
+    actor,
+    ending,
+    refusalReason,
+    now,
+  }: {
+    actor: string
+    ending: ReplacementEnding
+    // Only for a refusal.
+    refusalReason?: string
+    now: Date
+  }
+): Promise<void> {
+  const ended = await change(transaction, open, {
+    status: "ended",
+    ending,
+    endedBy: actor,
+    endedAt: now,
+    refusalReason,
+  })
+
+  await logReplacement(transaction, ended, {
+    actor,
+    now,
+    action: endingActions[ending],
+    reason: refusalReason,
+    before: open,
+  })
+  await clearReplacementLines(transaction, open.projectId)
+}
+
+// Ends a "Does not answer" that waits: the supervisor answered. Call it in the
+// transaction where a phase is approved or sent back, or an approved version is put
+// back while the phase is in review. A request with another reason stays, and so
+// does a replacement for which somebody must be chosen.
+export async function endSilence(
+  { transaction, actor }: TransactionContext,
+  { projectId, now }: { projectId: string; now: Date }
+): Promise<void> {
+  const open = await openReplacementOf(transaction, projectId)
+
+  if (open && isRequest(open) && open.reason === "no_answer") {
+    await endReplacement(transaction, open, {
+      actor,
+      ending: "supervisor_answered",
+      now,
+    })
+  }
+}
+
+// A request that waited while the student rule refused its supervisor: whoever had
+// asked, it is now for somebody to be chosen, with its suggestion kept.
+async function requestOutlived(
+  transaction: Transaction,
+  open: SupervisorReplacement,
   now: Date
-) => move(transaction, projectId, { status: "ended", endedAt: now })
+) {
+  const changed = await change(transaction, open, {
+    reason: "cannot_supervise",
+  })
+
+  await logReplacement(transaction, changed, {
+    actor: systemActor,
+    now,
+    action: "replacement_reason_changed",
+    before: open,
+  })
+}
 
 // Leaves a replacement to be chosen once the student rule refused a supervisor,
 // so the project's contact or IMHOGEN chooses the next one and not the leader:
@@ -148,7 +407,13 @@ export async function chooseAfterRefusal(
     return false
   }
 
-  if (!(await chooseAgain(transaction, projectId))) {
+  const open = await openReplacementOf(transaction, projectId)
+
+  if (open && isRequest(open)) {
+    await requestOutlived(transaction, open, now)
+  }
+
+  if (!(await chooseAgain(transaction, projectId, now))) {
     await openReplacement(
       { transaction, actor: systemActor },
       { projectId, oldRequestId, reason: "cannot_supervise", now }
@@ -156,4 +421,24 @@ export async function chooseAfterRefusal(
   }
 
   return true
+}
+
+// Puts another suggestion in place of the one before.
+export async function changeSuggestion(
+  transaction: Transaction,
+  open: SupervisorReplacement,
+  { name, email }: Suggestion,
+  { actor, now }: { actor: string; now: Date }
+): Promise<void> {
+  const changed = await change(transaction, open, {
+    suggestedName: name,
+    suggestedEmail: email,
+  })
+
+  await logReplacement(transaction, changed, {
+    actor,
+    now,
+    action: "replacement_suggested",
+    before: open,
+  })
 }

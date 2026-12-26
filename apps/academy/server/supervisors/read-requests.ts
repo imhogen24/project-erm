@@ -15,27 +15,32 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm"
-import { alias, type AnyPgColumn } from "drizzle-orm/pg-core"
+import { alias } from "drizzle-orm/pg-core"
 
 import {
   people,
-  personProjectRoles,
   projects,
-  studentRoles,
   supervisorGroups,
   supervisorListPeople,
+  supervisorReplacements,
   supervisorRequests,
   type SupervisorRequest,
 } from "@/db/schema"
 import type { ImhogenReason, TeamKind } from "@/db/supervisor-lists"
-import { inboxOf, isUniversityEmail } from "@/lib/email-address"
+import { isUniversityEmail } from "@/lib/email-address"
 import { groupShortName } from "@/lib/groups"
 import { waitedText } from "@/lib/working-days"
-import { isStaff } from "@/server/staff/is-staff"
 
-import { groupsOf, type Group } from "./groups-of"
+import type { Group } from "./groups-of"
 import { inboxIn } from "./inbox-in"
+import {
+  countReplacements,
+  decidedReplacements,
+  listReplacements,
+  type ReplacementSeen,
+} from "./read-replacements"
 import { requestNotFound } from "./supervisor-errors"
+import { deciderOf, notOnTeam, studentsOf } from "./viewer"
 
 const DECIDED_SHOWN = 20
 
@@ -62,7 +67,9 @@ export type WaitingRequest = Seen & {
 }
 
 export type DecidedRequest = Seen & {
-  // Set when it was refused.
+  // "Confirmed", or for a replacement who was chosen, unless it was refused.
+  result: string
+  // Why, when it was refused.
   reason?: string
   decidedAt: Date
   // Empty when the app confirmed them from a list.
@@ -75,6 +82,8 @@ export type RequestsSeen = {
   isStaff: boolean
   forImhogen: WaitingRequest[]
   forContact: WaitingRequest[]
+  // The supervisors somebody else must be chosen for, or was asked for.
+  toReplace: ReplacementSeen[]
   decided: DecidedRequest[]
   // How many wait for this person, as countRequests gives it.
   count: number
@@ -86,69 +95,33 @@ type Viewer = {
   sees: SQL | undefined
 }
 
-// Holds for the projects this person holds no role on, by account or by inbox.
-export function notOnTeam(
-  database: Reader,
-  projectId: AnyPgColumn,
-  { actor, inbox }: { actor: string; inbox: string }
-): SQL {
-  return notExists(
-    database
-      .select({ personId: personProjectRoles.personId })
-      .from(personProjectRoles)
-      .innerJoin(people, eq(people.id, personProjectRoles.personId))
-      .where(
-        and(
-          eq(personProjectRoles.projectId, projectId),
-          or(eq(people.id, actor), eq(inboxIn(people.email), inbox))
-        )
-      )
-  )
-}
-
 // Which requests this person may see. Nothing for someone who is neither
 // IMHOGEN's staff nor a contact. Never one of a team they are on, or one that
 // asks for them, by account or by inbox: the same as who may decide.
-async function viewerOf({
-  database,
-  actor,
-}: ActionContext): Promise<Viewer | undefined> {
-  const [staff, groups, [person]] = await Promise.all([
-    isStaff(database, actor),
-    groupsOf(database, actor),
-    database
-      .select({ email: people.email })
-      .from(people)
-      .where(eq(people.id, actor)),
-  ])
+async function viewerOf(ctx: ActionContext): Promise<Viewer | undefined> {
+  const decider = await deciderOf(ctx)
 
-  if (!person || (!staff && groups.length === 0)) {
-    return undefined
-  }
-
-  const inbox = inboxOf(person.email)
-
-  return {
-    isStaff: staff,
-    sees: and(
-      notOnTeam(database, supervisorRequests.projectId, { actor, inbox }),
-      ne(inboxIn(supervisorRequests.supervisorEmail), inbox),
-      staff
-        ? undefined
-        : and(
-            inArray(
-              supervisorRequests.groupId,
-              groups.map(({ id }) => id)
-            ),
-            // What went to IMHOGEN is no longer theirs, decided or not.
-            sql`${supervisorRequests.waitsFor} IS DISTINCT FROM 'imhogen'`
-          )
-    ),
-  }
+  return (
+    decider && {
+      isStaff: decider.isStaff,
+      sees: and(
+        notOnTeam(ctx.database, supervisorRequests.projectId, decider),
+        ne(inboxIn(supervisorRequests.supervisorEmail), decider.inbox),
+        decider.isStaff
+          ? undefined
+          : and(
+              inArray(supervisorRequests.groupId, decider.groupIds),
+              // What went to IMHOGEN is no longer theirs, decided or not.
+              sql`${supervisorRequests.waitsFor} IS DISTINCT FROM 'imhogen'`
+            )
+      ),
+    }
+  )
 }
 
-// How many requests wait for this person, for the menu. For staff, only what
-// waits for IMHOGEN. Nothing for someone who confirms no supervisors.
+// How many supervisors wait for this person, for the menu: those to confirm and
+// those to replace. For staff, only what waits for IMHOGEN. Nothing for someone who
+// confirms no supervisors.
 export async function countRequests({
   ctx,
 }: {
@@ -171,30 +144,7 @@ export async function countRequests({
       )
     )
 
-  return found?.waiting ?? 0
-}
-
-// The students of each project by name, and nothing else about them.
-export async function studentsOf(database: Reader, projectIds: string[]) {
-  const rows = await database
-    .select({
-      projectId: personProjectRoles.projectId,
-      name: people.name,
-    })
-    .from(personProjectRoles)
-    .innerJoin(people, eq(people.id, personProjectRoles.personId))
-    .where(
-      and(
-        inArray(personProjectRoles.projectId, projectIds),
-        inArray(personProjectRoles.role, [...studentRoles])
-      )
-    )
-    // Once each, however many roles they hold.
-    .groupBy(personProjectRoles.projectId, people.id, people.name)
-    .orderBy(asc(people.name), asc(people.id))
-
-  return (projectId: string) =>
-    rows.filter((row) => row.projectId === projectId).map(({ name }) => name)
+  return (found?.waiting ?? 0) + (await countReplacements(ctx))
 }
 
 // Whether a request's supervisor is on its group's list.
@@ -304,7 +254,19 @@ async function decidedOf(
     .where(
       and(
         viewer.sees,
-        inArray(supervisorRequests.status, ["confirmed", "refused"])
+        inArray(supervisorRequests.status, ["confirmed", "refused"]),
+        // Whoever was chosen for a replacement is in its own row.
+        or(
+          eq(supervisorRequests.status, "refused"),
+          notExists(
+            database
+              .select({ id: supervisorReplacements.id })
+              .from(supervisorReplacements)
+              .where(
+                eq(supervisorReplacements.newRequestId, supervisorRequests.id)
+              )
+          )
+        )
       )
     )
     // Two decided at the same moment, as by the seed, are in the order of their
@@ -318,6 +280,7 @@ async function decidedOf(
 
   return rows.map(({ request, project, decider: by }) => ({
     ...seen(request, project),
+    result: request.status === "confirmed" ? "Confirmed" : "Refused",
     reason: request.reason ?? undefined,
     // The database keeps the day with who decided, or neither.
     decidedAt: request.decidedAt!,
@@ -344,9 +307,11 @@ export async function listRequests({
     throw requestNotFound()
   }
 
-  const [waiting, decided] = await Promise.all([
+  const [waiting, toReplace, decided, replaced] = await Promise.all([
     waitingOf(ctx.database, viewer, now),
+    listReplacements(ctx, now),
     decidedOf(ctx.database, viewer),
+    decidedReplacements(ctx, DECIDED_SHOWN),
   ])
 
   const forImhogen = waiting.filter(({ imhogenReason }) => imhogenReason)
@@ -356,7 +321,15 @@ export async function listRequests({
     isStaff: viewer.isStaff,
     forImhogen,
     forContact,
-    decided,
-    count: (viewer.isStaff ? forImhogen : forContact).length,
+    toReplace,
+    decided: [...decided, ...replaced]
+      // Two at the same moment stay in the order they were read in.
+      .toSorted((one, other) => +other.decidedAt - +one.decidedAt)
+      .slice(0, DECIDED_SHOWN),
+    count:
+      (viewer.isStaff ? forImhogen : forContact).length +
+      toReplace.filter(
+        ({ waitsFor }) => !viewer.isStaff || waitsFor === "imhogen"
+      ).length,
   }
 }

@@ -145,8 +145,8 @@ export function AppNav({
               badge={
                 <CountBadge
                   count={waiting ?? 0}
-                  one="supervisor to confirm"
-                  many="supervisors to confirm"
+                  one="supervisor to confirm or replace"
+                  many="supervisors to confirm or replace"
                 />
               }
             >

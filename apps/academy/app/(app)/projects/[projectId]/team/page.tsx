@@ -44,7 +44,11 @@ import {
 import { dayOf } from "@/lib/project-calendar"
 import { projectPath, teamPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
-import { replacementReasonNames, waitsForName } from "@/lib/replacement-fields"
+import {
+  lastChosenText,
+  replacementReasonNames,
+  waitsForName,
+} from "@/lib/replacement-fields"
 import { isTeamRole, roleTitle, teamRoles } from "@/lib/role-names"
 import { imhogenReasonNames } from "@/lib/supervisor-requests"
 import { takesMentors } from "@/server/projects/invitation-rules"
@@ -354,10 +358,7 @@ function ReplacementFields({
       <FieldGrid>
         <FieldItem label="New supervisor needed">
           <span className="[overflow-wrap:anywhere] text-destructive">
-            {choosing.name}{" "}
-            {choosing.kind === "declined"
-              ? "declined"
-              : "can no longer supervise"}
+            {lastChosenText(choosing)}
           </span>
         </FieldItem>
         <FieldItem label="Waiting for">

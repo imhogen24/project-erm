@@ -6,6 +6,7 @@ import {
 } from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   index,
   integer,
@@ -311,6 +312,11 @@ export const supervisorReplacements = pgTable(
     waitsFor: requestDeciderEnum("waits_for"),
     imhogenReason: imhogenReasonEnum("imhogen_reason"),
     waitingSince: timeColumn("waiting_since"),
+    // In the present wait.
+    remindersSent: integer("reminders_sent").notNull().default(0),
+    // The last chosen person did not answer in time, so somebody else may be
+    // chosen. Their invitation is still open.
+    isUnanswered: boolean("is_unanswered").notNull().default(false),
     // Who asked, or replaced the supervisor themselves. The System when the
     // student rule refused the supervisor.
     openedBy: personColumn("opened_by").notNull(),
@@ -354,6 +360,15 @@ export const supervisorReplacements = pgTable(
       "supervisor_replacements_waits",
       sql`${table.status} NOT IN ('choosing', 'invited')
         OR (${table.waitsFor} IS NOT NULL AND ${table.waitingSince} IS NOT NULL)`
+    ),
+    check(
+      "supervisor_replacements_reminders_sent",
+      sql`${table.remindersSent} >= 0`
+    ),
+    check(
+      "supervisor_replacements_unanswered",
+      sql`NOT ${table.isUnanswered}
+        OR (${table.newRequestId} IS NOT NULL AND ${table.status} IN ('choosing', 'ended'))`
     ),
     check(
       "supervisor_replacements_with_imhogen",

@@ -11,7 +11,11 @@ import type {
   ReplacementReason,
   RequestDecider,
 } from "@/db/supervisor-lists"
-import { silenceText, type Suggestion } from "@/lib/replacement-fields"
+import {
+  silenceText,
+  type LastChosen,
+  type Suggestion,
+} from "@/lib/replacement-fields"
 import { SILENT_AFTER_WORKING_DAYS } from "@/lib/working-days"
 import {
   isStudentRole,
@@ -21,7 +25,7 @@ import {
 import type { OpenedProject } from "@/server/projects/with-project"
 
 import { silenceFor } from "./phase-waits"
-import { isRequest, requestShownFor } from "./replacements"
+import { isRequest, lastChosenOf, requestShownFor } from "./replacements"
 import { confirmedRequestOf } from "./request-rows"
 
 // What a project's own people see of a replacement on the Team page. Everything is
@@ -41,10 +45,8 @@ export type TeamReplacement = {
     suggested?: Suggestion
     mayWithdraw: boolean
   }
-  // Somebody must be chosen: the last one declined or cannot supervise.
-  choosing?: {
-    kind: "declined" | "refused"
-    name: string
+  // Somebody must be chosen.
+  choosing?: LastChosen & {
     waitsFor: RequestDecider
     suggested?: Suggestion
   }
@@ -175,8 +177,7 @@ export async function readTeamReplacement(
     const last = await requestOf(database, requestShownFor(open))
 
     shown.choosing = {
-      kind: last.status === "refused" ? "refused" : "declined",
-      name: last.supervisorName,
+      ...lastChosenOf(open, last),
       waitsFor,
       suggested,
     }

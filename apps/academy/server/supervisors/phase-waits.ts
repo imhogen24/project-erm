@@ -8,6 +8,7 @@ import {
   projects,
   supervisorReplacements,
 } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
 import { phaseOfRoute } from "@/lib/project-routes"
 import { workingDaysWaited } from "@/lib/working-days"
 
@@ -50,6 +51,8 @@ export async function acceptedSupervisors(
 }
 
 export type PhaseWait = {
+  submissionId: string
+  workbook: Workbook
   // 1 for P1.
   phase: number
   // From when it counts, and how many working days that is.
@@ -77,6 +80,7 @@ export async function phaseWaits(
 
   const submitted = await database
     .select({
+      id: phaseSubmissions.id,
       projectId: phaseSubmissions.projectId,
       workbook: phaseSubmissions.workbook,
       submittedAt: phaseSubmissions.submittedAt,
@@ -92,11 +96,13 @@ export async function phaseWaits(
     )
 
   const waits = submitted
-    .map(({ projectId, workbook, submittedAt, track }) => {
+    .map(({ id, projectId, workbook, submittedAt, track }) => {
       const since = later(submittedAt, accepted.get(projectId))
 
       return {
         projectId,
+        submissionId: id,
+        workbook,
         // The route is fixed from the first submission on.
         phase: phaseOfRoute(track, workbook)!.number,
         since,

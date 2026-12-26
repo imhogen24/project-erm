@@ -1,4 +1,5 @@
 import {
+  leaveUnanswered,
   makePerson,
   makeSubmittedPhase,
   newEmail,
@@ -254,4 +255,85 @@ test("after a decline the status is in view on Teams at 1280px, and nothing scro
   await expect(button(team, "Suggest someone")).toBeVisible()
   await expect(button(team, "Withdraw request")).toHaveCount(0)
   expect(await sidewaysScroll(team)).toBe(0)
+})
+
+test("no answer from the chosen supervisor is on every page, until they accept after all", async ({
+  page,
+  browser,
+}) => {
+  test.slow()
+
+  const { project, leader, supervisor, staff } = await makeSubmittedPhase()
+  const chosen = await makePerson("Dr. Efua Quaye", { persona: "lecturer" })
+  const teams = `${WAITING_LIST}/teams?q=${encodeURIComponent(project.title)}`
+  const noAnswer = `No answer from ${chosen.name}`
+
+  await page.setViewportSize(LAPTOP)
+  await signIn(page, staff.email, TO_CONFIRM)
+  await page.goto(teams)
+  await page
+    .getByRole("button", { name: `Replace ${supervisor.name}`, exact: true })
+    .click()
+  await dialog(page).getByLabel("Reason").click()
+  await page.getByRole("option", { name: "Has left" }).click()
+  await dialog(page)
+    .getByLabel(/^What happened/)
+    .fill(WRITTEN)
+  await dialog(page).getByLabel("Name").fill(chosen.name)
+  await dialog(page).getByLabel("Email").fill(chosen.email)
+  await dialog(page).getByLabel("Job title and company").fill("Engineer")
+  await dialog(page).getByRole("button", { name: "Replace and invite" }).click()
+  await expect(dialog(page)).toBeHidden()
+
+  await leaveUnanswered(project.id)
+  await page.goto(WAITING_LIST)
+
+  const waiting = toReplace(page, project.title)
+
+  const choose = waiting.getByRole("button", {
+    name: `Choose someone else for ${project.title}`,
+  })
+
+  await expect(waiting).toContainText(noAnswer)
+  await expect(waiting.getByText("None", { exact: true })).toBeVisible()
+  await expect(waiting.getByRole("button")).toHaveCount(1)
+
+  // With the keyboard alone, and back to the button.
+  await choose.focus()
+  await page.keyboard.press("Enter")
+  await expect(
+    page.getByRole("heading", { name: "Choose someone else?" })
+  ).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(dialog(page)).toBeHidden()
+  await expect(choose).toBeFocused()
+
+  await page.setViewportSize(PHONE)
+  expect(await sidewaysScroll(page)).toBe(0)
+
+  await page.goto(teams)
+  await expect(row(page, project.title)).toContainText(noAnswer)
+  // They may still accept.
+  await expect(row(page, project.title)).toContainText(chosen.email)
+  expect(await sidewaysScroll(page)).toBe(0)
+
+  const team = await browser.newPage({ viewport: PHONE })
+
+  await signIn(team, leader.email)
+  await team.goto(`${project.path}/team`)
+  await expect(box(team, "Supervisor")).toContainText(noAnswer)
+  await expect(button(team, "Suggest someone")).toBeVisible()
+  await expect(button(team, "Withdraw request")).toHaveCount(0)
+  await expect(button(team, "Invite someone else")).toHaveCount(0)
+  expect(await sidewaysScroll(team)).toBe(0)
+
+  const accepts = await browser.newPage()
+
+  await signIn(accepts, chosen.email)
+  await accepts.goto("/invitations")
+  await accepts.getByRole("button", { name: /^Accept/ }).click()
+  await expect(accepts).toHaveURL(/\/reviews$/)
+
+  await page.reload()
+  await expect(row(page, project.title)).toContainText("In place")
 })

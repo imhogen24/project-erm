@@ -22,8 +22,10 @@ import { TEAMS_PATH } from "@/lib/groups"
 import { supervisorLabels } from "@/lib/invitation-fields"
 import { dayOf } from "@/lib/project-calendar"
 import { myContext, orNotFound } from "@/lib/projects"
+import { lastChosenText } from "@/lib/replacement-fields"
 import { replaceButtonId, TEAMS_ID } from "@/lib/supervisor-requests"
 import {
+  isToChoose,
   listTeams,
   type SupervisedTeam,
   type TeamStatus,
@@ -59,13 +61,9 @@ function Status({ status }: { status: TeamStatus }) {
         </>
       )
     case "declined":
-      return <Line className="text-destructive">{status.name} declined</Line>
     case "refused":
-      return (
-        <Line className="text-destructive">
-          {status.name} can no longer supervise
-        </Line>
-      )
+    case "unanswered":
+      return <Line className="text-destructive">{lastChosenText(status)}</Line>
   }
 }
 
@@ -119,6 +117,7 @@ function TeamsTable({ teams }: { teams: SupervisedTeam[] }) {
               supervisor={team.supervisor?.name}
               titleLabel={supervisorLabels(team.teamKind).title}
               {...team.replace}
+              isNeeded={isToChoose(team.status)}
               focusAfter={focusAfter(teams, index)}
             />
           </DataCell>

@@ -1,4 +1,5 @@
 import { supervisorReminderRun } from "./supervisor-reminder-run"
+import { waitingReminderRun } from "./waiting-reminder-run"
 
 // Every function /api/inngest serves.
-export const functions = [supervisorReminderRun]
+export const functions = [supervisorReminderRun, waitingReminderRun]

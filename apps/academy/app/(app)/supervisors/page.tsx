@@ -26,7 +26,10 @@ import { ReplaceSupervisor } from "@/components/supervisors/replace-dialog"
 import { Line } from "@/components/table-line"
 import { listNames, SUPERVISORS_PATH } from "@/lib/groups"
 import { supervisorLabels } from "@/lib/invitation-fields"
-import { replacementReasonNames } from "@/lib/replacement-fields"
+import {
+  lastChosenText,
+  replacementReasonNames,
+} from "@/lib/replacement-fields"
 import { requireSession } from "@/lib/session"
 import {
   confirmButtonId,
@@ -177,13 +180,9 @@ function WhyReplaced({ why }: Pick<ReplacementSeen, "why">) {
         </>
       )
     case "declined":
-      return <Line className="text-destructive">{why.name} declined</Line>
     case "refused":
-      return (
-        <Line className="text-destructive">
-          {why.name} can no longer supervise
-        </Line>
-      )
+    case "unanswered":
+      return <Line className="text-destructive">{lastChosenText(why)}</Line>
   }
 }
 
@@ -278,7 +277,7 @@ function ToReplaceBox({
                       supervisor={team.supervisor?.name}
                       titleLabel={supervisorLabels(team.teamKind).title}
                       {...team.replace}
-                      isWaiting
+                      isNeeded
                       focusAfter={focusAfter}
                     />
                     {team.mayRefuse && team.supervisor && (

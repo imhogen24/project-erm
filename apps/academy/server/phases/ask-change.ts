@@ -178,7 +178,7 @@ export async function withdrawChange({
       .set({ status: "withdrawn", decidedBy: actor, decidedAt: now })
       .where(eq(phaseChangeRequests.id, request.id))
     await auditChange(inside, request, { to: "withdrawn" })
-    await clearWaiting(transaction, "phase_change_requested", request)
+    await clearWaiting(transaction, ["phase_change_requested"], request)
   })
 }
 
@@ -208,5 +208,5 @@ export async function withdrawChangesOnClosing(
     await auditChange({ transaction, actor }, request, { to: "withdrawn" })
   }
 
-  await clearWaiting(transaction, "phase_change_requested", { projectId })
+  await clearWaiting(transaction, ["phase_change_requested"], { projectId })
 }

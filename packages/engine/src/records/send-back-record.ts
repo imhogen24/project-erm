@@ -41,7 +41,8 @@ export async function returnToDraft(
   transaction: Transaction,
   actor: string,
   current: ToolRecord,
-  said: string
+  said: string,
+  at?: Date
 ): Promise<ToolRecord> {
   // A tool that keeps the approver's decision records it was sent back.
   const decided = await decisionValues(transaction, current, actor, "sendBack")
@@ -67,6 +68,7 @@ export async function returnToDraft(
         actor,
         action: "updated",
         reason: "The approver's decision",
+        at,
       },
       payloadChanges(current.payload, payload)
     )
@@ -80,6 +82,7 @@ export async function returnToDraft(
       actor,
       action: "transitioned",
       reason: said,
+      at,
     },
     [stateChange(current.state, "draft")]
   )

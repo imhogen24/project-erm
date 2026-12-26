@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   isReminderTime,
+  lastReminderAfter,
   remindersDue,
   waitedText,
   workingDaysWaited,
@@ -49,6 +50,17 @@ describe("the wait in words", () => {
 describe("the reminders due", () => {
   it("are none, one from 2 working days, and two from 4", () => {
     expect([0, 1, 2, 3, 4, 5].map(remindersDue)).toEqual([0, 0, 1, 1, 2, 2])
+  })
+
+  it("go for the last of the days that passed, so what was missed is skipped", () => {
+    expect([0, 1, 2, 3, 4, 5].map(lastReminderAfter)).toEqual([
+      undefined,
+      undefined,
+      2,
+      2,
+      4,
+      4,
+    ])
   })
 
   it.each([

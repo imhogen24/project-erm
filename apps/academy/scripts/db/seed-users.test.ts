@@ -1,3 +1,4 @@
+import { getDocumentControl } from "@imhogen/engine/document-control"
 import { createFakeTransport } from "@imhogen/engine/email"
 import { storages } from "@imhogen/engine/files/storage"
 import { systemActor } from "@imhogen/engine/system"
@@ -12,6 +13,7 @@ import { sendBackPhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { followUpRequests } from "@/server/supervisors/follow-up-requests"
+import { followUpWaits } from "@/server/supervisors/follow-up-waits"
 import { listTeams } from "@/server/supervisors/read-teams"
 import { withdrawRequest } from "@/server/supervisors/withdraw-request"
 import {
@@ -67,6 +69,7 @@ const seeded = async () => ({
   lists: await rowsOf("SELECT * FROM supervisor_list_people ORDER BY id"),
   requests: await rowsOf("SELECT * FROM supervisor_requests ORDER BY id"),
   replacements: await rowsOf("SELECT * FROM supervisor_replacements"),
+  reminders: await rowsOf("SELECT * FROM phase_reminders"),
   supervisorLog: await rowsOf("SELECT * FROM supervisor_log ORDER BY id"),
   emails: await rowsOf("SELECT * FROM email_log ORDER BY id"),
   details: await rowsOf("SELECT * FROM project_details ORDER BY project_id"),
@@ -651,7 +654,7 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
     // With 007 in review, and 008 changed, its calendar and team are never made again.
     await database.pool.query(
-      "TRUNCATE phase_submissions, phase_signatures, phase_versions, phase_version_records, phase_change_requests, project_details, project_calendars, project_calendar_dates, project_invitations"
+      "TRUNCATE phase_reminders, phase_submissions, phase_signatures, phase_versions, phase_version_records, phase_change_requests, project_details, project_calendars, project_calendar_dates, project_invitations"
     )
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
@@ -1352,6 +1355,128 @@ describe("seed", () => {
         request_id: "IGA-2026-002",
       },
     ])
+  })
+
+  it("has a phase the other job reminds Dr. Tetteh of, whose team may then ask, once", async () => {
+    await seed(testDatabaseUrl())
+
+    const now = new Date(`${new Date().toISOString().slice(0, 10)}T23:00:00Z`)
+
+    while (!isReminderTime(now)) {
+      now.setUTCDate(now.getUTCDate() + 1)
+    }
+
+    const run = () =>
+      followUpWaits({
+        ctx: { database, transport: createFakeTransport() },
+        now,
+      })
+
+    const lines = () =>
+      rowsOf(
+        `SELECT person.email, n.kind, n.path = '/projects/' || project.id || CASE n.kind
+             WHEN 'phase_reminder' THEN '/phases/02A' ELSE '/team' END AS opens
+         FROM notifications n
+         JOIN people person ON person.id = n.person_id
+         JOIN projects project ON project.id = n.project_id
+         WHERE n.kind IN ('phase_reminder', 'supervisor_silent')
+           AND project.request_id = 'IGA-2026-009'
+         ORDER BY person.email`
+      )
+
+    await run()
+
+    const told = [
+      {
+        email: "test.engineer@university.example",
+        kind: "supervisor_silent",
+        opens: true,
+      },
+      {
+        email: "visiting.lecturer@university.example",
+        kind: "phase_reminder",
+        opens: true,
+      },
+    ]
+
+    expect(await lines()).toEqual(told)
+
+    expect(await run()).toMatchObject({ supervisorsReminded: 0, teamsTold: 0 })
+    expect(await lines()).toEqual(told)
+  })
+
+  it("dates the screens of IGA-2026-008 as its phases, not as the seed", async () => {
+    await seed(testDatabaseUrl())
+
+    const shown = await rowsOf(
+      `SELECT r.id, r.created_at < r.submitted_at AS started_before,
+         r.approved_at = s.decided_at AND r.locked_at = s.decided_at AS as_approved,
+         r.submitted_at = s.submitted_at AS as_submitted, s.decided_at
+       FROM tool_records r
+       JOIN projects p ON p.id = r.project_id
+       JOIN LATERAL (
+         SELECT * FROM phase_submissions s
+         WHERE s.project_id = p.id
+           AND s.workbook = CASE r.tool_id WHEN 'S3' THEN '02B' ELSE '02A' END::workbook
+         ORDER BY s.submitted_at DESC LIMIT 1
+       ) s ON true
+       WHERE p.request_id = 'IGA-2026-008' AND r.state = 'locked'`
+    )
+
+    // The eight of the first phase, and the concept note.
+    expect(shown).toHaveLength(9)
+
+    const [supervisor] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'supervisor.cl3@university.example'"
+    )
+
+    for (const { id, decided_at: day, ...dates } of shown) {
+      expect(dates).toEqual({
+        started_before: true,
+        as_approved: true,
+        as_submitted: true,
+      })
+
+      // What the document control says, which also reads the audit log.
+      const control = await getDocumentControl(database, supervisor.id, id)
+
+      expect(control).toMatchObject({ approvedAt: day, completedAt: day })
+      expect(control.checkedAt).toEqual(day)
+      expect(control.durationSeconds).toBeGreaterThan(0)
+    }
+
+    // And of a screen of the version before the change, as its page asks for it.
+    const kept = await rowsOf(
+      `SELECT r.record_id, r.submitted_by, r.submitted_at, r.approved_by, r.approved_at
+       FROM phase_version_records r`
+    )
+
+    expect(kept).toHaveLength(8)
+
+    for (const copy of kept) {
+      expect(
+        await getDocumentControl(database, supervisor.id, copy.record_id, {
+          submittedBy: copy.submitted_by,
+          submittedAt: copy.submitted_at,
+          approvedBy: copy.approved_by,
+          approvedAt: copy.approved_at,
+        })
+      ).toMatchObject({
+        checkedAt: copy.approved_at,
+        approvedAt: copy.approved_at,
+        completedAt: copy.approved_at,
+      })
+    }
+
+    // The version kept before the change has the day of the first approval.
+    expect(
+      await rowsOf(
+        `SELECT DISTINCT r.approved_at = s.decided_at AS same
+         FROM phase_version_records r
+         JOIN phase_versions v ON v.id = r.version_id
+         JOIN phase_submissions s ON s.id = v.submission_id`
+      )
+    ).toEqual([{ same: true }])
   })
 
   it("refuses a database that is not local", async () => {

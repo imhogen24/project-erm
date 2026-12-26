@@ -31,6 +31,27 @@ export const replacementReasonNames = {
 // The ones a person can give.
 export const givenReasons = ["has_left", "asked_to_stop", "no_answer"] as const
 
+// The same as a team picks from: silence first, as that is what it is reminded of.
+export const teamReasons = ["no_answer", "has_left", "asked_to_stop"] as const
+
+// Why somebody must be chosen again, whom the last one was. As the waiting list,
+// Teams and the Team page say it, and the bell.
+export type LastChosen = {
+  kind: "declined" | "refused" | "unanswered"
+  name: string
+}
+
+export function lastChosenText({ kind, name }: LastChosen): string {
+  switch (kind) {
+    case "declined":
+      return `${name} declined`
+    case "refused":
+      return `${name} can no longer supervise`
+    case "unanswered":
+      return `No answer from ${name}`
+  }
+}
+
 export const TOO_EARLY = `You can choose this once a phase has waited ${SILENT_AFTER_WORKING_DAYS} working days.`
 
 // The same for the team, whose days also start again after a refusal.

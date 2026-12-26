@@ -77,8 +77,11 @@ export function PickField<Values extends FieldValues>({
 
 // Why a supervisor is replaced. "Does not answer" is off until a phase has waited
 // long enough.
-export const reasonOptions = (isSilent: boolean): PickOption[] =>
-  givenReasons.map((reason) => ({
+export const reasonOptions = (
+  isSilent: boolean,
+  reasons: readonly (typeof givenReasons)[number][] = givenReasons
+): PickOption[] =>
+  reasons.map((reason) => ({
     value: reason,
     label: replacementReasonNames[reason],
     waitsFor:

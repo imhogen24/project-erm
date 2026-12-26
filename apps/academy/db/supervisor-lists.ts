@@ -67,6 +67,11 @@ export const supervisorActions = [
   "replacement_refused",
   "replacement_reason_changed",
   "replacement_ended",
+  // What the hourly job does about one: reminds its contacts, sends it to IMHOGEN,
+  // or puts it back to be chosen when the chosen person did not answer.
+  "replacement_reminded",
+  "replacement_moved",
+  "replacement_unanswered",
   // An account that said Student was changed to Lecturer.
   "account_made_lecturer",
 ] as const

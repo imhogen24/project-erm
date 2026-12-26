@@ -14,10 +14,19 @@ describe("a phone number", () => {
   })
 
   it.each([
+    ["+233 20 123 4567", "+233201234567"],
+    ["+44 7400 123456", "+447400123456"],
+  ])("written %s is stored as %s", (typed, stored) => {
+    expect(phoneNumber(typed)).toBe(stored)
+  })
+
+  it.each([
     ["nothing", ""],
     ["no country code", "024 123 4567"],
     ["a country code with no plus", "233 24 123 4567"],
     ["too few digits", "+233 24 123"],
+    ["one digit missing", "+233 24 123 456"],
+    ["more digits than any number has", "+49 15123456789012"],
     ["too many digits", "+233 24 123 45678"],
     ["a country code nobody has", "+999 24 123 4567"],
     ["the example as it is shown", "+233 XX XXX XXXX"],

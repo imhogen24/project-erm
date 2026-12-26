@@ -6,7 +6,8 @@ import {
 
 import type { Database } from "@/db"
 import { env } from "@/env"
-import { WELCOME_PATH } from "@/lib/auth-page"
+import { personaFrom } from "@/lib/account-details"
+import { pathAs, WELCOME_PATH } from "@/lib/auth-page"
 import { isSetUp } from "@/server/accounts/is-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
@@ -23,13 +24,17 @@ export function createProxy(auth: Auth, database: Database) {
   return createSharedProxy(auth, {
     open,
     goFirst: async ({ user }, { pathname, searchParams }) => {
+      // From a link of the public website, such as /sign-up?as=lecturer. Given
+      // twice it is no answer, as on the pages.
+      const as = searchParams.getAll("as")
+
       const isFree =
         pathname === WELCOME_PATH ||
         (pathname === "/verify-email" && searchParams.has("token"))
 
       return isFree || (await isSetUp({ ctx: { database, actor: user.id } }))
         ? undefined
-        : WELCOME_PATH
+        : pathAs(WELCOME_PATH, personaFrom(as.length === 1 ? as[0] : undefined))
     },
     production: env.NODE_ENV === "production",
   })

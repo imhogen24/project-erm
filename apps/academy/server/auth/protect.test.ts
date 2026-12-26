@@ -29,7 +29,13 @@ async function sentTo(path: string, cookie = "") {
 
   const location = response.headers.get("location")
 
-  return location && new URL(location).pathname
+  if (!location) {
+    return null
+  }
+
+  const { pathname, search } = new URL(location)
+
+  return pathname + search
 }
 
 beforeEach(async () => {
@@ -118,6 +124,20 @@ describe("someone signed in who has not set up their account", () => {
       "/verify-email?token=another-account",
     ]) {
       expect(await sentTo(path, cookie)).toBeNull()
+    }
+  })
+
+  it("keeps the answer a link of the public website came with, and no other", async () => {
+    const { cookie } = await signedIn()
+
+    for (const [path, form] of [
+      ["/sign-up?as=lecturer", "/welcome?as=lecturer"],
+      ["/sign-up?as=student", "/welcome?as=student"],
+      ["/sign-up?as=admin", "/welcome"],
+      ["/sign-up?as=lecturer&as=student", "/welcome"],
+      ["/sign-up?as=lecturer&next=/w/some-id", "/welcome?as=lecturer"],
+    ] as const) {
+      expect(await sentTo(path, cookie)).toBe(form)
     }
   })
 

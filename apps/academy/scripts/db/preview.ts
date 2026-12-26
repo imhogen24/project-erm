@@ -15,6 +15,8 @@ const ESI = "design.lead@university.example"
 
 const YAW = "analysis.eng@university.example"
 
+const AKUA = "department.contact@university.example"
+
 const AMA = "ops@imhogen.example"
 
 export const previews: Preview[] = [
@@ -77,5 +79,12 @@ export const previews: Preview[] = [
     path: "/welcome",
     expect:
       'Leads to /: "Your projects" and "0 projects", with no workspace card. Set up your account never shows. The bell shows 3, one for each supervisor that waits for IMHOGEN: "Confirm a supervisor for Workshop Layout Improvement" with "No answer in 5 working days" under it, "Bench-Top Meat Slicer" with "Independent team", and "Solar-Biomass Flash Dryer" with "The contact is on the team". Opening one leads to /supervisors, "Page not found" until that screen is built.',
+  },
+  {
+    screen: "A contact's reminder (RDP-371)",
+    loginAs: AKUA,
+    path: "/",
+    expect:
+      'The bell holds "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" and the same for Workshop Layout Improvement. Once the job supervisor-reminder-run has run, on a working day after 9:00, it also holds "Reminder: confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "Dr. Efua Quaye has waited 3 working days" under it, 3 on the day the database was seeded and more later. Running the job again the same day adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job. Opening the reminder leads to /supervisors, "Page not found" until that screen is built.',
   },
 ]

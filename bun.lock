@@ -28,6 +28,7 @@
         "@phosphor-icons/react": "catalog:",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
+        "inngest": "catalog:",
         "libphonenumber-js": "catalog:",
         "next": "catalog:",
         "pg": "catalog:",
@@ -38,6 +39,7 @@
       },
       "devDependencies": {
         "@imhogen/tsconfig": "workspace:*",
+        "@inngest/test": "catalog:",
         "@playwright/test": "catalog:",
         "@tailwindcss/postcss": "catalog:",
         "@types/node": "catalog:",

@@ -51,6 +51,23 @@ describe("checkEnv", () => {
     expect(() => checkEnv()).not.toThrow()
   })
 
+  it("passes without Inngest's variables, which are read once they are set", () => {
+    stubRunningServer()
+
+    for (const name of [
+      "INNGEST_DEV",
+      "INNGEST_SIGNING_KEY",
+      "INNGEST_EVENT_KEY",
+    ] as const) {
+      vi.stubEnv(name, undefined)
+      expect(() => checkEnv()).not.toThrow()
+      expect(env[name]).toBeUndefined()
+
+      vi.stubEnv(name, "set")
+      expect(env[name]).toBe("set")
+    }
+  })
+
   it("names every variable that is missing or not valid", () => {
     stubRunningServer()
     vi.stubEnv("DATABASE_URL", "")

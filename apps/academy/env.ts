@@ -12,11 +12,12 @@ const set = <T extends z.ZodType<unknown, string>>(schema: T) =>
 const optional = <T extends z.ZodType<unknown, string>>(schema: T) =>
   raw.pipe(schema.optional())
 
-// Every environment variable Academy reads: the database, sign-in and email.
-// The server checks them all once when it starts (instrumentation.ts), so a
-// missing or malformed value is reported there, by name. Only what the app
-// cannot run without is required: the rest are checked when they are set, and
-// the code that uses them says what happens without them.
+// Every environment variable Academy reads: the database, sign-in, email and
+// the scheduled jobs. The server checks them all once when it starts
+// (instrumentation.ts), so a missing or malformed value is reported there, by
+// name. Only what the app cannot run without is required: the rest are checked
+// when they are set, and the code that uses them says what happens without
+// them.
 const schema = z.object({
   NODE_ENV: optional(z.enum(["development", "test", "production"])),
   VERCEL_ENV: optional(z.string()),
@@ -25,6 +26,9 @@ const schema = z.object({
   BETTER_AUTH_URL: set(z.url({ protocol: /^https?$/ })),
   EMAIL_FROM: optional(z.string()),
   RESEND_API_KEY: optional(z.string()),
+  INNGEST_DEV: optional(z.string()),
+  INNGEST_SIGNING_KEY: optional(z.string()),
+  INNGEST_EVENT_KEY: optional(z.string()),
 })
 
 type Env = z.output<typeof schema>
@@ -69,6 +73,15 @@ export const env = {
   },
   get RESEND_API_KEY() {
     return read("RESEND_API_KEY")
+  },
+  get INNGEST_DEV() {
+    return read("INNGEST_DEV")
+  },
+  get INNGEST_SIGNING_KEY() {
+    return read("INNGEST_SIGNING_KEY")
+  },
+  get INNGEST_EVENT_KEY() {
+    return read("INNGEST_EVENT_KEY")
   },
 } satisfies Env
 

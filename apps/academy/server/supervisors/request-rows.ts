@@ -79,10 +79,15 @@ const placeOf = ({
   status,
   waitsFor,
   imhogenReason,
-}: Pick<SupervisorRequest, "status" | "waitsFor" | "imhogenReason">) => ({
+  remindersSent,
+}: Pick<
+  SupervisorRequest,
+  "status" | "waitsFor" | "imhogenReason" | "remindersSent"
+>) => ({
   status,
   waitsFor,
   imhogenReason,
+  remindersSent,
 })
 
 // The first log line of a request.
@@ -111,6 +116,7 @@ type Change = {
   actor: string
   now: Date
   action:
+    | "request_reminded"
     | "request_moved"
     | "request_confirmed"
     | "request_refused"
@@ -124,6 +130,7 @@ type Change = {
       | "waitsFor"
       | "imhogenReason"
       | "movedAt"
+      | "remindersSent"
       | "decidedBy"
       | "decidedAt"
       | "reason"

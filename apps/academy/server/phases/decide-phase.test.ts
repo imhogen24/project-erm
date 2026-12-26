@@ -1,7 +1,7 @@
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { addComment } from "@imhogen/engine/comments/comments"
 import { and, asc, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   notifications,
@@ -15,11 +15,15 @@ import {
 import type { ProjectOutput } from "@/db/project-lists"
 import { phasePath } from "@/lib/project-paths"
 import { phaseAfter, routes } from "@/lib/project-routes"
+import { seededScreens } from "@/scripts/db/seed-data"
 import { NOW } from "@/server/projects/testing"
 import { listMyProjects } from "@/server/projects/list-projects"
 
 import { approvePhase, sendBackPhase } from "./decide-phase"
-import { createReviewWorld, refused, type Team } from "./testing"
+import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
+
+// Each test fills in a whole phase, which is slow while other files run too.
+vi.setConfig({ testTimeout: 20_000 })
 
 const world = createReviewWorld()
 
@@ -167,10 +171,9 @@ describe("approving", () => {
   it("locks every screen, issues the release list and opens the next phase, last", async () => {
     await world.approve(team, team.lecturer)
 
-    expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
-      ["S2", "locked"],
-    ])
+    expect(await world.statesOf(team)).toEqual(
+      seededScreens[0]!.records.map(({ toolId }) => [toolId, "locked"])
+    )
     expect(await world.phaseState(team)).toBe("approved")
     expect(await world.phaseState(team, "02B")).toBe("open")
     expect((await world.submissions(team))[0]).toMatchObject({
@@ -217,10 +220,9 @@ describe("approving", () => {
 
     expect(await refused(world.approve(team, team.lecturer))).toBe(FAILS)
     expect(await world.phaseState(team)).toBe("in_review")
-    expect(await world.statesOf(team)).toEqual([
-      ["S1", "submitted"],
-      ["S2", "submitted"],
-    ])
+    expect(await world.statesOf(team)).toEqual(
+      seededScreens[0]!.records.map(({ toolId }) => [toolId, "submitted"])
+    )
 
     await world.setLimit(team, "budget_cap", "4200")
     expect(await refused(world.approve(team, team.lecturer))).toBe(
@@ -234,7 +236,7 @@ describe("approving", () => {
 
     const { checks } = await world.view(team, team.kwaku)
 
-    expect(checks[1]).toMatchObject({
+    expect(checks[3]).toMatchObject({
       needed: "At most GHS 4,500",
       note: "375 below the cap",
     })
@@ -288,6 +290,10 @@ describe("approving", () => {
     await world.signAll(team, "02B")
     await submit()
     expect(await world.phaseState(team, "02B")).toBe("in_review")
+    // Fixed as it was submitted.
+    expect(
+      (await world.records(team)).find(({ toolId }) => toolId === "S3")?.payload
+    ).toEqual({ concept: "A drum", primaryObjective: BRIEF.primaryObjective })
   })
 })
 

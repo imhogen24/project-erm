@@ -434,15 +434,35 @@ function tableSchema(table: TableField) {
     column.systemFilled === true &&
     !column.numbered
 
+  // A select whose fixed rows hold an option only the app sets, such as
+  // Academy's P2.8 "On approval": the value is right in that row and refused
+  // in any other, so each row is checked on its own below.
+  const checkedByRow = new Map(
+    table.columns.flatMap((column) => {
+      const schema = cellSchema(column)
+
+      return column.type === "select" &&
+        table.fixedRows?.some(
+          (cells) =>
+            cells[column.key] !== undefined &&
+            !schema.safeParse(cells[column.key]).success
+        )
+        ? [[column.key, schema] as const]
+        : []
+    })
+  )
+
   const row = z.strictObject(
     Object.fromEntries(
       table.columns.map((column) => [
         column.key,
-        column.key === keyedBy
-          ? z.string({ error: "Must be text" }).optional()
-          : typedTooInAdded(column)
-            ? cellSchema({ ...column, systemFilled: false }).optional()
-            : cellSchema(column).optional(),
+        checkedByRow.has(column.key)
+          ? z.json().optional()
+          : column.key === keyedBy
+            ? z.string({ error: "Must be text" }).optional()
+            : typedTooInAdded(column)
+              ? cellSchema({ ...column, systemFilled: false }).optional()
+              : cellSchema(column).optional(),
       ])
     ),
     { error: "Must be a row of cells" }
@@ -452,6 +472,23 @@ function tableSchema(table: TableField) {
     .array(row, { error: "Must be a list of rows" })
     .superRefine((rows, context) => {
       const fixed = table.fixedRows ?? []
+
+      for (const [key, schema] of checkedByRow) {
+        rows.forEach((cells, index) => {
+          if (cells[key] === undefined || fixed[index]?.[key] !== undefined) {
+            return
+          }
+
+          for (const issue of schema.safeParse(cells[key]).error?.issues ??
+            []) {
+            context.addIssue({
+              code: "custom",
+              path: [index, key],
+              message: issue.message,
+            })
+          }
+        })
+      }
 
       if (rows.length < fixed.length) {
         context.addIssue({

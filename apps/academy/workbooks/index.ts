@@ -1,16 +1,28 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
-import { hasSamples } from "@/server/workbook-tools"
+import { hasUnfinished } from "@/server/workbook-tools"
 
-import { partsAndCost, problemAndObjective } from "./02A/samples"
+import { cyclePlan } from "./02A/cycle-plan"
+import { designBrief } from "./02A/design-brief"
+import { lifePhaseAnalysis } from "./02A/life-phase-analysis"
+import { planAndStrategy } from "./02A/plan-and-strategy"
+import { partsAndCost } from "./02A/samples"
 import { conceptNote } from "./02B/samples"
 
-// Every screen of every workbook, in the order the menu lists them. A new one is
-// added here, and its ID in server/workbook-tools.ts.
+// Every screen of every finished workbook, in the order the menu lists them. A
+// new one is added here, and its ID in server/workbook-tools.ts.
 const built: ToolDefinition[] = []
 
-const samples = [problemAndObjective, partsAndCost, conceptNote]
+// The screens of a workbook that still misses some, and the samples.
+const unfinished: ToolDefinition[] = [
+  designBrief,
+  lifePhaseAnalysis,
+  planAndStrategy,
+  cyclePlan,
+  partsAndCost,
+  conceptNote,
+]
 
-export const allTools: readonly ToolDefinition[] = hasSamples
-  ? [...built, ...samples]
+export const allTools: readonly ToolDefinition[] = hasUnfinished
+  ? [...built, ...unfinished]
   : built

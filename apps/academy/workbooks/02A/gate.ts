@@ -1,7 +1,11 @@
-import { amountOf } from "@imhogen/engine/fields/computed-columns"
+import {
+  amountOf,
+  rowFilledText,
+} from "@imhogen/engine/fields/computed-columns"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 
+import { unplannedCycles } from "@/lib/cycle-plan"
 import type { Gate, GateCheck, GateWork } from "@/lib/gate"
 import {
   limitOf,
@@ -11,8 +15,161 @@ import {
   type LimitKey,
 } from "@/lib/project-limits"
 
-// The gate AG-1 at the end of P1, from the tab AG-1 Gate Sign-Off of 02A. Its
-// own checks and release list come with the workbook's screens.
+import {
+  activityColumns,
+  boundaryRows,
+  briefTexts,
+  cycles,
+  DONE,
+  lifePhases,
+  LOCKED,
+  operatorColumns,
+  stakeholderClasses,
+  statusKeyOf,
+  teamSteps,
+  VERIFIED,
+} from "./fixed-rows"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
+
+const MOST_NAMED = 5
+
+const listed = z.array(z.record(z.string(), z.json()).catch({})).catch([])
+
+const tableOf = (payload: JsonObject | undefined, key: string) =>
+  listed.parse(payload?.[key])
+
+// "Not verified yet: Gap Identified, 2. Buyer / Sponsor." It names five at most,
+// then how many more there are, and each once.
+function problemOf(says: string, missing: readonly string[]) {
+  const names = [...new Set(missing)]
+  const more = names.length - MOST_NAMED
+  const named = names.slice(0, MOST_NAMED).join(", ")
+
+  return names.length === 0
+    ? {}
+    : { problem: `${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.` }
+}
+
+const outOf = (missing: readonly string[], all: number) =>
+  `${all - missing.length} of ${all}`
+
+// The names of the fixed rows whose cell does not hold the answer.
+const rowsWithout = (
+  payload: JsonObject | undefined,
+  table: string,
+  names: readonly string[],
+  passes: (row: JsonObject) => boolean
+) => {
+  const rows = tableOf(payload, table)
+
+  return names.filter((_, index) => !passes(rows[index] ?? {}))
+}
+
+const BRIEF_ITEMS =
+  briefTexts.length + stakeholderClasses.length + boundaryRows.length
+
+const LIFE_PHASE_ROWS = lifePhases.length * 2
+
+const briefVerified: GateCheck = {
+  id: "G-1.1",
+  check: "Design brief and 6 stakeholder classes verified",
+  screen: DESIGN_BRIEF,
+  limits: [],
+  needed: () => outOf([], BRIEF_ITEMS),
+  run: ({ records }) => {
+    const brief = records[DESIGN_BRIEF]
+
+    const missing = [
+      ...briefTexts.flatMap(({ key, label }) =>
+        brief?.[statusKeyOf(key)] === VERIFIED ? [] : [label]
+      ),
+      ...rowsWithout(
+        brief,
+        "stakeholders",
+        stakeholderClasses,
+        ({ verified }) => verified === "Yes"
+      ),
+      ...rowsWithout(
+        brief,
+        "boundary",
+        boundaryRows.map(({ dimension }) => dimension),
+        ({ status }) => status === LOCKED
+      ),
+    ]
+
+    return {
+      found: outOf(missing, BRIEF_ITEMS),
+      ...problemOf("Not verified yet", missing),
+    }
+  },
+}
+
+const lifePhasesMapped: GateCheck = {
+  id: "G-1.2",
+  check: "All 10 life phases mapped",
+  screen: LIFE_PHASE_ANALYSIS,
+  limits: [],
+  needed: () => outOf([], LIFE_PHASE_ROWS),
+  run: ({ records }) => {
+    const missing = [
+      { table: "activities", columns: activityColumns },
+      { table: "operators", columns: operatorColumns },
+    ].flatMap(({ table, columns }) => {
+      const rule = {
+        rowFilled: columns.map(({ key }) => key),
+        says: "Yes",
+        otherwise: "No",
+      }
+
+      return rowsWithout(
+        records[LIFE_PHASE_ANALYSIS],
+        table,
+        lifePhases,
+        (row) => rowFilledText(rule, row) === rule.says
+      )
+    })
+
+    return {
+      found: outOf(missing, LIFE_PHASE_ROWS),
+      ...problemOf("Not mapped yet", missing),
+    }
+  },
+}
+
+const workPlanFound = (steps: readonly string[], weeks: readonly string[]) =>
+  `${outOf(steps, teamSteps.length)} steps, ${outOf(weeks, cycles.length)} cycles`
+
+const workPlanReady: GateCheck = {
+  id: "G-1.5",
+  check: "Work plan ready",
+  screen: PLAN_AND_STRATEGY,
+  alsoScreen: CYCLE_PLAN,
+  limits: [],
+  needed: () => workPlanFound([], []),
+  run: ({ records }) => {
+    const steps = rowsWithout(
+      records[PLAN_AND_STRATEGY],
+      "steps",
+      teamSteps.map(({ step, process }) => `${step} ${process}`),
+      ({ status }) => status === DONE
+    )
+
+    const weeks = unplannedCycles(records[CYCLE_PLAN])
+
+    return {
+      found: workPlanFound(steps, weeks),
+      ...problemOf("Not done yet", [...steps, ...weeks]),
+    }
+  },
+}
+
+// The gate AG-1 at the end of P1, from the tab AG-1 Gate Sign-Off of 02A, as
+// production has it until all the workbook's screens are built.
 export const gate: Gate = {
   checks: [],
   releases: [],
@@ -23,16 +180,9 @@ export const gate: Gate = {
   },
 }
 
-// Everything under here is a sample for development and tests, on the sample
-// screens S1 and S2 (samples.ts).
-
-const VERIFIED = "Verified"
-
-const rows = z.array(z.record(z.string(), z.json())).catch([])
-
-const status = z.string().catch("")
-
-const partsOf = (payload: JsonObject | undefined) => rows.parse(payload?.parts)
+// C-2 and C-3 are samples for development and tests, on the sample screen S2
+// (samples.ts).
+const partsOf = (payload: JsonObject | undefined) => tableOf(payload, "parts")
 
 // The sum of each part's quantity times one of its other numbers. A part that
 // misses either counts as nothing: its screen is not complete then.
@@ -104,26 +254,14 @@ function totalWithin({
   }
 }
 
-export const sampleGate: Gate = {
+// The checks and the release list of the screens that are built so far, for
+// development and tests.
+export const unfinishedGate: Gate = {
   ...gate,
   checks: [
-    {
-      id: "C-1",
-      check: "The problem is verified",
-      screen: "S1",
-      limits: [],
-      needed: () => VERIFIED,
-      run: ({ records }) => {
-        const found = status.parse(records.S1?.verificationStatus)
-
-        return found === VERIFIED
-          ? { found }
-          : {
-              found: found || "-",
-              problem: "The problem statement is not verified yet.",
-            }
-      },
-    },
+    briefVerified,
+    lifePhasesMapped,
+    workPlanReady,
     totalWithin({
       id: "C-2",
       check: "Total cost is within the budget cap",
@@ -155,6 +293,11 @@ export const sampleGate: Gate = {
       id: "REL-02",
       deliverable: "P1.2–P1.5 Life Phase, System & Reg Reqs",
       owner: "DE / AN",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P2.1–P2.2 Strategy & CATK1–5 Cycle Plan",
+      owner: "PL",
     },
   ],
 }

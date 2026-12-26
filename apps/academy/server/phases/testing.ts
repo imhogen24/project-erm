@@ -19,6 +19,7 @@ import { changeLimit } from "@/server/limits/change-limit"
 import { changeForm } from "@/server/projects/change-form"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
 import { seededScreens } from "@/scripts/db/seed-data"
+import { DESIGN_BRIEF } from "@/lib/tool-id"
 
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { readPhase } from "./read-phase"
@@ -29,7 +30,7 @@ import { submitPhase } from "./submit-phase"
 const valuesOf = (toolId: string): JsonObject =>
   seededScreens[0]!.records.find((record) => record.toolId === toolId)!.values
 
-export const S1 = valuesOf("S1")
+export const BRIEF = valuesOf(DESIGN_BRIEF)
 
 // The sheet's 18 parts: GHS 4,125 and 57.6 kg.
 export const S2 = valuesOf("S2")
@@ -121,8 +122,10 @@ export function createReviewWorld() {
 
   // Everything but the signatures.
   async function complete(team: Team) {
-    await save(team, team.kwaku, "S1", S1)
-    await save(team, team.kwaku, "S2", S2)
+    for (const { toolId, values } of seededScreens[0]!.records) {
+      await save(team, team.kwaku, toolId, values)
+    }
+
     await setLimit(team, "budget_cap", "4200")
     await setLimit(team, "max_dry_mass", "65")
 

@@ -4,7 +4,10 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
-import { ValidationError } from "@imhogen/engine/records/validate"
+import {
+  ValidationError,
+  type FieldError,
+} from "@imhogen/engine/records/validate"
 import { listTools } from "@imhogen/engine/tools/registry"
 import { servesTrack } from "@imhogen/engine/workflow/tracks"
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
@@ -14,6 +17,7 @@ import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
+import { problemsIn } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
 
@@ -51,7 +55,12 @@ export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
     .filter((tool) => tool.workbook === workbook && servesTrack(tool, track))
     .map(({ id, name }) => ({ toolId: id, name }))
 
-// The same rules one record is submitted by, as a number of answers.
+const cellOf = ({ field, row, column }: FieldError) =>
+  [field, row, column].join(" ")
+
+// The same rules one record is submitted by, as a number of answers. What is
+// wrong beyond the fields' own rules, such as a week, counts too while others
+// are still empty.
 async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
   try {
     await assertSubmittable(transaction, record)
@@ -59,7 +68,11 @@ async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
     return 0
   } catch (error) {
     if (error instanceof ValidationError) {
-      return error.errors.length
+      return new Set(
+        [...error.errors, ...problemsIn(record.toolId, record.payload)].map(
+          cellOf
+        )
+      ).size
     }
 
     throw error
@@ -95,16 +108,17 @@ function checksOf(
     limits,
   }
 
+  const named = (toolId: string) => ({
+    toolId,
+    name: screens.find((screen) => screen.toolId === toolId)?.name ?? toolId,
+  })
+
   return gateOf(workbook).checks.map((each) => ({
     id: each.id,
     check: each.check,
     needed: each.needed(limits),
-    screen: {
-      toolId: each.screen,
-      name:
-        screens.find(({ toolId }) => toolId === each.screen)?.name ??
-        each.screen,
-    },
+    screen: named(each.screen),
+    ...(each.alsoScreen && { alsoScreen: named(each.alsoScreen) }),
     ...each.run(work),
   }))
 }

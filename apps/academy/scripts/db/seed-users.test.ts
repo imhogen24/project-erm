@@ -1,4 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
+import { storages } from "@imhogen/engine/files/storage"
 import { systemActor } from "@imhogen/engine/system"
 import { asc, eq, inArray } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
@@ -74,6 +75,7 @@ const seeded = async () => ({
   counters: await rowsOf("SELECT * FROM counters"),
   phases: await rowsOf("SELECT * FROM project_phases ORDER BY project_id"),
   records: await rowsOf("SELECT * FROM tool_records ORDER BY id"),
+  files: await rowsOf("SELECT * FROM files ORDER BY id"),
   submissions: await rowsOf("SELECT * FROM phase_submissions ORDER BY id"),
   signatures: await rowsOf("SELECT * FROM phase_signatures ORDER BY id"),
   releases: await rowsOf(
@@ -666,7 +668,7 @@ describe("seed", () => {
     ])
   })
 
-  it("opens the first phase of IGA-2026-006, with two screens filled in and a comment", async () => {
+  it("opens the first phase of IGA-2026-006, with five screens filled in and a comment", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -708,12 +710,24 @@ describe("seed", () => {
     ])
     expect(
       await rowsOf(
-        "SELECT state, payload->>'verificationStatus' AS status FROM tool_records WHERE tool_id = 'S1' ORDER BY state"
+        "SELECT state, payload->>'primaryObjectiveStatus' AS status, payload->'contextDiagram' IS NOT NULL AS drawn FROM tool_records WHERE tool_id = '02A-P1.1' ORDER BY state"
       )
     ).toEqual([
-      { state: "draft", status: "Verified" },
-      { state: "submitted", status: "Verified" },
+      { state: "draft", status: "Verified", drawn: true },
+      { state: "submitted", status: "Verified", drawn: true },
     ])
+    // The two files of each drawing are kept with the app, and open.
+
+    for (const { id, key } of await rowsOf(
+      "SELECT id, key FROM files WHERE storage = 'seed'"
+    )) {
+      expect(
+        (await storages.seed!.read(key)).length,
+        `${id} ${key}`
+      ).toBeGreaterThan(1000)
+    }
+
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(4)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts

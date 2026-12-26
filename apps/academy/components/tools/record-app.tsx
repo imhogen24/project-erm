@@ -8,15 +8,16 @@ import {
   type RecordApp,
 } from "@imhogen/ui/components/record-app"
 import { uploadThrough } from "@imhogen/ui/lib/upload"
+import { hasLiveValues, liveValues, problemsIn } from "@/lib/live-values"
 import { isUploadRefusal } from "@/lib/screen-refusals"
 import { uploadFiles } from "@/lib/uploadthing"
 
 const send = uploadThrough(uploadFiles)
 
 const academyRecordApp: RecordApp = {
-  // No screen of Academy has sums beyond its tables' own yet.
-  hasLiveValues: () => false,
-  liveValues: () => undefined,
+  hasLiveValues,
+  liveValues,
+  problems: problemsIn,
   // The server's own words reach the screen. Anything else that goes wrong,
   // such as a file that is too large, the screen words itself.
   upload: async (...args) => {

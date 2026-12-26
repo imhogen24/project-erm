@@ -68,18 +68,20 @@ export function proposedDates({
   })
 }
 
-// "Weeks 1–2", or "Week 3" inside one. Week 1 starts on the calendar's start
-// date. A phase runs until the day before its target date. Nothing while a date
-// is missing, or the phase ends before it starts.
-export function weeksText({
-  calendarStart,
-  start,
-  target,
-}: {
+type PhaseDates = {
   calendarStart: string
   start: string
   target: string
-}): string | undefined {
+}
+
+// The first and the last week of a phase. Week 1 starts on the calendar's start
+// date. A phase runs until the day before its target date. Nothing while a date
+// is missing, or the phase ends before it starts.
+export function phaseWeeks({
+  calendarStart,
+  start,
+  target,
+}: PhaseDates): { first: number; last: number } | undefined {
   if (!calendarStart || !start || !target || target <= start) {
     return undefined
   }
@@ -87,8 +89,18 @@ export function weeksText({
   const weekOf = (day: string) =>
     Math.floor(daysBetween(calendarStart, day) / WEEK) + 1
 
-  const first = weekOf(start)
-  const last = weekOf(plus(target, -1))
+  return { first: weekOf(start), last: weekOf(plus(target, -1)) }
+}
+
+// "Weeks 1–2", or "Week 3" inside one.
+export function weeksText(dates: PhaseDates): string | undefined {
+  const weeks = phaseWeeks(dates)
+
+  if (!weeks) {
+    return undefined
+  }
+
+  const { first, last } = weeks
 
   return first === last ? `Week ${first}` : `Weeks ${first}–${last}`
 }

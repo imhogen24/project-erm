@@ -47,6 +47,11 @@ export function MultiPickCell({
   const described = "optionsFrom" in column && Array.isArray(column.optionsFrom)
   const picks = picksOf(value)
 
+  // An option only the app sets, such as SUP on Academy's P2.8, is no choice.
+  const choices = column.options.filter(
+    (option) => !column.systemOptions?.includes(option)
+  )
+
   const valueOf = (option: string) => (described ? idOfOption(option) : option)
 
   function toggle(option: string, on: boolean) {
@@ -123,7 +128,7 @@ export function MultiPickCell({
             align="start"
             className="max-h-96 w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-2"
           >
-            {column.options.length === 0 ? (
+            {choices.length === 0 ? (
               <EmptyState size="inline" title="None" />
             ) : (
               <div
@@ -131,7 +136,7 @@ export function MultiPickCell({
                 aria-label={column.label}
                 className="flex flex-col gap-2"
               >
-                {column.options.map((option) => (
+                {choices.map((option) => (
                   <label key={option} className="tile-choice items-start p-3">
                     <Checkbox
                       checked={picks.includes(valueOf(option))}

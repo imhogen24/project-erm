@@ -587,7 +587,7 @@ export async function makeCompletePhase() {
       })
     }
 
-    for (const item of ["REL-01", "REL-02"]) {
+    for (const item of ["REL-01", "REL-02", "REL-04"]) {
       await tickRelease({
         ctx: lead,
         input: {

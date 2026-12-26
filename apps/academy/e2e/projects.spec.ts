@@ -15,7 +15,13 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
-import { expect, test, type Browser, type Page } from "./support/test"
+import {
+  expect,
+  test,
+  type Browser,
+  type Locator,
+  type Page,
+} from "./support/test"
 
 const PHONE = { width: 375, height: 812 }
 
@@ -52,6 +58,8 @@ async function pickDay(page: Page, label: string, month: string, day: string) {
   await calendar
     .getByRole("button", { name: new RegExp(`${month}[a-z]* ${day}[a-z]*,`) })
     .click()
+  // It fades out, and another one may open next.
+  await expect(calendar).toHaveCount(0)
 }
 
 // Another person in a browser of their own.
@@ -110,6 +118,31 @@ test("a student starts a project: the form names what is missing, and closed rou
     await expect(page.getByText(message)).toBeVisible()
   }
 
+  // Also under the pointer, where a pick list has a border of its own.
+  const level = page.getByRole("combobox", { name: "Academic Level" })
+
+  await level.hover()
+
+  const borderOf = (field: Locator) =>
+    field.evaluate((each) => getComputedStyle(each).borderColor)
+
+  await expect
+    .poll(() => borderOf(level))
+    .toBe(await borderOf(page.getByLabel("Project Title")))
+
+  for (const field of [
+    page.getByLabel("Project Title"),
+    page.getByLabel("Primary Problem Statement"),
+    level,
+    page.getByLabel("Target Defense / Submission Date"),
+    page.getByLabel("Semester Duration (Weeks)"),
+    page.getByRole("radiogroup", { name: /^What is the primary/ }),
+    page.getByRole("radiogroup", { name: /^Attach applied R&D/ }),
+    page.getByRole("radiogroup", { name: "Kind of team" }),
+  ]) {
+    await expect(field).toHaveAttribute("aria-required", "true")
+  }
+
   for (const name of [
     "Existing workshop or factory process optimization",
     "New processing line or plant design",
@@ -135,6 +168,10 @@ test("a student starts a project: the form names what is missing, and closed rou
   await expect(
     page.getByText("Leaves out plant-level mass and energy balances")
   ).toBeVisible()
+  await page.getByRole("radio", { name: "University course" }).click()
+  await expect(
+    page.getByRole("combobox", { name: "Department" })
+  ).toHaveAttribute("aria-required", "true")
   await page.getByRole("radio", { name: "Independent team" }).click()
   await button(page, "Create project").dblclick()
 
@@ -293,6 +330,21 @@ test("a calendar goes from the leader to the supervisor and back, until the proj
   await expect(page.getByLabel("Target date, P7")).toContainText(
     `15 Nov ${NEXT_YEAR}`
   )
+
+  // A date that is corrected is no longer marked, whichever date moved.
+  const outOfOrder = page.getByText("P2 must end after P1.")
+  const propose = button(page, "Propose to supervisor")
+
+  await pickDay(page, "Target date, P1", "Aug", "30")
+  await propose.click()
+  await expect(outOfOrder).toBeVisible()
+  await pickDay(page, "Target date, P1", "Aug", "13")
+  await expect(outOfOrder).toHaveCount(0)
+  await pickDay(page, "Target date, P2", "Aug", "3")
+  await propose.click()
+  await expect(outOfOrder).toBeVisible()
+  await button(page, "Spread the phases again").click()
+  await expect(outOfOrder).toHaveCount(0)
 
   // Leaving with unsaved dates asks first.
   await sidebar(page).getByRole("link", { name: "Team" }).click()

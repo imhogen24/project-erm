@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   calendarWarnings,
+  dateErrors,
   proposedDates,
   weeksText,
   withStarts,
@@ -73,6 +74,39 @@ describe("the weeks of a phase", () => {
       undefined,
       undefined,
     ])
+  })
+})
+
+describe("what is wrong with a calendar to propose", () => {
+  const errors = (startDate: string, dates: Record<string, string>) =>
+    Object.fromEntries(
+      dateErrors(
+        { startDate, dates },
+        { defence: "2027-04-15", numbers: [1, 2, 6] }
+      ).map(({ field, message }) => [field, message])
+    )
+
+  it("names each date that is missing or out of order, and nothing else", () => {
+    expect(errors("", {})).toEqual({
+      startDate: "Pick the start date.",
+      P1: "Pick a target date for P1.",
+      P2: "Pick a target date for P2.",
+      P6: "Pick a target date for P6.",
+    })
+    expect(
+      errors("2027-04-15", {
+        1: "2027-04-15",
+        2: "2027-04-16",
+        6: "2027-04-16",
+      })
+    ).toEqual({
+      startDate: "The start date must be before the defence on 15 Apr 2027.",
+      P1: "P1 must end after the start date.",
+      P6: "P6 must end after P2.",
+    })
+    expect(
+      errors(START, { 1: "2027-01-18", 2: "2027-02-01", 6: "2027-04-15" })
+    ).toEqual({})
   })
 })
 

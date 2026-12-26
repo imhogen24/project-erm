@@ -39,6 +39,7 @@ export function SearchSelect({
   searchLabel,
   maxLength,
   invalid,
+  required,
   describedBy,
   ref,
 }: {
@@ -53,6 +54,7 @@ export function SearchSelect({
   // The longest name that can be typed.
   maxLength?: number
   invalid?: boolean
+  required?: boolean
   describedBy?: string
   ref?: Ref<HTMLButtonElement>
 }) {
@@ -97,6 +99,7 @@ export function SearchSelect({
           aria-haspopup="dialog"
           aria-controls={panel}
           aria-invalid={invalid}
+          aria-required={required || undefined}
           aria-describedby={describedBy}
           className="select-trigger h-auto min-h-[var(--control-height)] py-2"
           data-placeholder={value === "" ? "" : undefined}

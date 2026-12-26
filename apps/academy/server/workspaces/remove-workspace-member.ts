@@ -1,5 +1,5 @@
 import type { TransactionContext } from "@imhogen/engine/context"
-import { and, eq, ne } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import {
   personProjectRoles,
@@ -8,9 +8,12 @@ import {
   workspaceMembers,
 } from "@/db/schema"
 
+import { holdMember } from "./hold-member"
+
 // Takes a person out of a workspace, with a log line, once they left a project
 // of it. Its owner stays, and so does anyone with a role on another project in
-// it. Call it in the transaction that takes their role away. Returns whether
+// it. Someone taken off two of its projects at the same moment is out once both
+// are saved. Call it in the transaction that takes their role away, after it. Returns whether
 // they were taken out.
 //
 // It does not check that the actor may do this: whoever calls it does.
@@ -21,6 +24,12 @@ export async function removeWorkspaceMember({
   ctx: TransactionContext
   input: { workspaceId: string; personId: string }
 }): Promise<boolean> {
+  const member = await holdMember(transaction, { workspaceId, personId })
+
+  if (!member || member.role === "owner") {
+    return false
+  }
+
   const [other] = await transaction
     .select({ projectId: personProjectRoles.projectId })
     .from(personProjectRoles)
@@ -40,27 +49,21 @@ export async function removeWorkspaceMember({
     return false
   }
 
-  const [removed] = await transaction
+  await transaction
     .delete(workspaceMembers)
     .where(
       and(
         eq(workspaceMembers.workspaceId, workspaceId),
-        eq(workspaceMembers.personId, personId),
-        ne(workspaceMembers.role, "owner")
+        eq(workspaceMembers.personId, personId)
       )
     )
-    .returning({ role: workspaceMembers.role })
-
-  if (!removed) {
-    return false
-  }
 
   await transaction.insert(workspaceLog).values({
     workspaceId,
     actorId: actor,
     action: "member_removed",
     personId,
-    oldValue: { role: removed.role },
+    oldValue: { role: member.role },
   })
 
   return true

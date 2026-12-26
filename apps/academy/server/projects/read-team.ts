@@ -79,10 +79,16 @@ const mayReadEmails = (roles: readonly Role[]) =>
     (role) => role === "SUP" || studentRoles.some((each) => each === role)
   )
 
-// The latest invitation of each inbox.
+// The invitation of each inbox that counts: the one that waits, of which there
+// is only one, or else the latest. Never by their ids, which are random.
 function latestOf(invitations: ProjectInvitation[]): ProjectInvitation[] {
+  const pendingLast = invitations.toSorted(
+    (one, other) =>
+      Number(one.status === "pending") - Number(other.status === "pending")
+  )
+
   return [
-    ...new Map(invitations.map((each) => [inboxOf(each.email), each])).values(),
+    ...new Map(pendingLast.map((each) => [inboxOf(each.email), each])).values(),
   ]
 }
 
@@ -251,7 +257,7 @@ async function supervisorOf(
     )
     .orderBy(asc(projectInvitations.invitedAt), asc(projectInvitations.id))
 
-  const invitation = invitations.at(-1)
+  const [invitation] = latestOf(invitations)
 
   return {
     title: invitation?.title ?? undefined,

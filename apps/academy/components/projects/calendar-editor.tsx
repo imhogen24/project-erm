@@ -20,7 +20,7 @@ import {
   saveCalendarAction,
   proposeCalendarAction,
 } from "@/lib/project-actions"
-import { proposedDates } from "@/lib/project-calendar"
+import { dateErrors, proposedDates } from "@/lib/project-calendar"
 import type { CalendarForm } from "@/lib/project-fields"
 import type { SaveResult } from "@/lib/run-change"
 
@@ -102,6 +102,18 @@ export function CalendarEditor({
   function change(next: CalendarForm) {
     setMessage(undefined)
     setForm(next)
+
+    // What is still wrong stays marked. A date that is right now, also because
+    // the one before it moved, is not; and nothing new is marked while typing.
+    const wrong = dateErrors(next, { defence: facts.defence, numbers })
+
+    setErrors(
+      Object.fromEntries(
+        wrong.flatMap(({ field, message: text }) =>
+          errors[field] ? [[field, text]] : []
+        )
+      )
+    )
   }
 
   function pickStart(startDate: string) {

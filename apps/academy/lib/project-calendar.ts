@@ -93,6 +93,58 @@ export function weeksText({
   return first === last ? `Week ${first}` : `Weeks ${first}–${last}`
 }
 
+type TypedCalendar = {
+  // Empty while none is picked, as each target date is.
+  startDate: string
+  // By the phase's number.
+  dates: Readonly<Record<string, string>>
+}
+
+// The field is "startDate", or "P2" for a phase's target date.
+export type DateError = { field: string; message: string }
+
+export const startsTooLate = (startDate: string, defence: string) =>
+  startDate !== "" && startDate >= defence
+
+// What is wrong with a calendar that is to be proposed: a date that is missing,
+// or that does not follow the one before. The server refuses them, and the
+// editor drops one as soon as it is corrected.
+export function dateErrors(
+  { startDate, dates }: TypedCalendar,
+  { defence, numbers }: { defence: string; numbers: readonly number[] }
+): DateError[] {
+  const errors: DateError[] = []
+
+  const refuse = (field: string, message: string) =>
+    errors.push({ field, message })
+
+  if (startDate === "") {
+    refuse("startDate", "Pick the start date.")
+  } else if (startsTooLate(startDate, defence)) {
+    refuse(
+      "startDate",
+      `The start date must be before the defence on ${shownDay(defence)}.`
+    )
+  }
+
+  numbers.forEach((number, index) => {
+    const before = numbers[index - 1]
+    const target = dates[number]
+    const start = before === undefined ? startDate : dates[before]
+
+    if (!target) {
+      refuse(`P${number}`, `Pick a target date for P${number}.`)
+    } else if (start && target <= start) {
+      refuse(
+        `P${number}`,
+        `P${number} must end after ${before === undefined ? "the start date" : `P${before}`}.`
+      )
+    }
+  })
+
+  return errors
+}
+
 export type DatedPhase = {
   number: number
   // Empty while the leader has picked none.

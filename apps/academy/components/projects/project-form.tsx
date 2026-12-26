@@ -77,7 +77,7 @@ type Shown = {
   describedBy: string | undefined
 }
 
-// One question: its label, its control and what is wrong with it. A question
+// One question, all of them required: its label, its control and what is wrong with it. A question
 // answered by tiles names its group, not one control.
 function Question({
   name,
@@ -151,6 +151,7 @@ function Tiles({
     <RadioGroup
       aria-label={label}
       aria-invalid={invalid}
+      aria-required
       aria-describedby={describedBy}
       value={value}
       onValueChange={(next) => {
@@ -351,6 +352,7 @@ export function ProjectForm({
               onChange={(event) => field.onChange(event.target.value)}
               autoComplete="off"
               aria-invalid={invalid}
+              aria-required
               aria-describedby={describedBy}
               className={`h-12 ${fieldClass}`}
             />
@@ -367,6 +369,7 @@ export function ProjectForm({
               id={id}
               onChange={(event) => field.onChange(event.target.value)}
               aria-invalid={invalid}
+              aria-required
               aria-describedby={describedBy}
               className={`min-h-28 ${fieldClass}`}
             />
@@ -384,6 +387,7 @@ export function ProjectForm({
                 id={id}
                 onBlur={field.onBlur}
                 aria-invalid={invalid}
+                aria-required
                 aria-describedby={describedBy}
               >
                 <SelectValue placeholder="Choose" />
@@ -428,6 +432,7 @@ export function ProjectForm({
                 inputMode="numeric"
                 autoComplete="off"
                 aria-invalid={invalid}
+                aria-required
                 aria-describedby={describedBy}
                 className={`h-12 ${fieldClass}`}
               />
@@ -534,6 +539,7 @@ export function ProjectForm({
                 searchLabel="Search or type a name"
                 maxLength={GROUP_NAME_LENGTH}
                 invalid={invalid}
+                required
                 describedBy={describedBy}
               />
             )}

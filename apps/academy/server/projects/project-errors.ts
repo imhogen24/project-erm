@@ -1,7 +1,7 @@
 import { EngineError } from "@imhogen/engine/errors"
-import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { z } from "zod"
 
+import type { DateError } from "@/lib/project-calendar"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 // What people see when a project cannot be changed. A wrong answer in a form is
@@ -90,16 +90,25 @@ export const cannotLeave = () =>
     "The Project Lead and the supervisor cannot leave the project."
   )
 
-// One wrong answer the form alone could not see, shown under its field.
+// Wrong answers the form alone could not see, each shown under its field.
+export function assertNoErrors(errors: readonly DateError[]): void {
+  if (errors.length > 0) {
+    throw invalidInput(
+      new z.ZodError(
+        errors.map(({ field, message }) => ({
+          code: "custom",
+          path: [field],
+          message,
+          input: undefined,
+        }))
+      )
+    )
+  }
+}
+
 export const wrongField = (field: string, message: string) =>
   invalidInput(
     new z.ZodError([
       { code: "custom", path: [field], message, input: undefined },
     ])
-  )
-
-export const startNotBefore = (defence: string) =>
-  wrongField(
-    "startDate",
-    `The start date must be before the defence on ${shownDay(defence)}.`
   )

@@ -186,7 +186,12 @@
     transition: border-color 120ms ease;
   }
 
-  .select-trigger:hover:not(:disabled) {
+  /* Not a wrong one, which stays red under the pointer. */
+  .select-trigger:hover:not(
+      :disabled,
+      [aria-invalid="true"],
+      [data-invalid="true"]
+    ) {
     border-color: var(--muted-foreground);
   }
 

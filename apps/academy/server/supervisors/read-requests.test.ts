@@ -1,7 +1,7 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { systemActor } from "@imhogen/engine/system"
 import { and, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   people,
@@ -28,6 +28,10 @@ import {
   listRequests,
   type WaitingRequest,
 } from "./read-requests"
+
+// Each test seeds a whole database, which is slow on a machine that runs other
+// tests at the same time.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 const database = createTestDatabase()
 

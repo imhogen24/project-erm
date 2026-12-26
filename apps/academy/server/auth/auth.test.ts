@@ -1,6 +1,6 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { APIError, createEmailVerificationToken } from "better-auth/api"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   createTestDatabase,
@@ -9,6 +9,9 @@ import {
 } from "@/db/testing"
 
 import { createAuth } from "./auth"
+
+// Checking a password is slow on purpose, and some tests check several.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 const database = createTestDatabase()
 

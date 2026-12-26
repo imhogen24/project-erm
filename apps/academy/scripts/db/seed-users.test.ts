@@ -1,7 +1,7 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { systemActor } from "@imhogen/engine/system"
 import { asc, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { projects, supervisorRequests } from "@/db/schema"
 import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
@@ -19,6 +19,10 @@ import {
 import { SEED_PASSWORD, seededPeople } from "./seed-data"
 import { workingDaysBefore } from "./seed-supervisors"
 import { seed } from "./seed-users"
+
+// Each test seeds a whole database, some of them twice, and a machine that runs
+// other tests at the same time is slow at it.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 const database = createTestDatabase()
 

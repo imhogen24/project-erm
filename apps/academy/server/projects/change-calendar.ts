@@ -1,7 +1,6 @@
 import { writeAudit, type Change } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import { eq, sql } from "drizzle-orm"
-import { z } from "zod"
 
 import {
   projectCalendarDates,
@@ -15,6 +14,7 @@ import {
   type CalendarForm,
   type SendBackFields,
 } from "@/lib/project-fields"
+import { dateErrors, startsTooLate } from "@/lib/project-calendar"
 import { calendarPath, projectPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import {
@@ -34,9 +34,9 @@ import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { calendarsOf, changeCalendar, datesOf } from "./calendar-rows"
 import {
+  assertNoErrors,
   calendarChanged,
   notConfirmedYet,
-  startNotBefore,
   supervisorNotReady,
 } from "./project-errors"
 import { leaderOf, personOf, studentsOn, supervisorOn } from "./project-people"
@@ -56,42 +56,6 @@ function sameAsSeen(
   return (
     calendar?.id === seen?.calendarId && calendar?.revision === seen?.revision
   )
-}
-
-// Refuses a calendar that is short of a date, or whose dates do not follow each
-// other, naming each phase under its own date. The app only warns of the rest.
-function assertComplete({ startDate, targets }: Filled, numbers: number[]) {
-  const issues: { path: string[]; message: string }[] = []
-
-  if (!startDate) {
-    issues.push({ path: ["startDate"], message: "Pick the start date." })
-  }
-
-  numbers.forEach((number, index) => {
-    const before = numbers[index - 1]
-    const target = targets.get(number)
-    const start = before === undefined ? startDate : targets.get(before)
-
-    if (!target) {
-      issues.push({
-        path: [`P${number}`],
-        message: `Pick a target date for P${number}.`,
-      })
-    } else if (start && target <= start) {
-      issues.push({
-        path: [`P${number}`],
-        message: `P${number} must end after ${before === undefined ? "the start date" : `P${before}`}.`,
-      })
-    }
-  })
-
-  if (issues.length > 0) {
-    throw invalidInput(
-      new z.ZodError(
-        issues.map((issue) => ({ ...issue, code: "custom", input: undefined }))
-      )
-    )
-  }
 }
 
 // Holds the confirmed request, so nobody ends it while the calendar is proposed
@@ -189,18 +153,21 @@ async function save(
   )
 
   const { startDate, dates } = parsed.data
+  const { defenceDate: defence } = details
+
+  // A draft may miss dates, but never starts after the defence. The app only
+  // warns of the rest.
+  const errors = dateErrors(parsed.data, { defence, numbers })
+
+  assertNoErrors(
+    isComplete || startsTooLate(startDate, defence)
+      ? errors.filter(({ field }) => isComplete || field === "startDate")
+      : []
+  )
 
   const filled = {
     startDate,
     targets: new Map(numbers.map((phase) => [phase, dates[phase] ?? ""])),
-  }
-
-  if (startDate && startDate >= details.defenceDate) {
-    throw startNotBefore(details.defenceDate)
-  }
-
-  if (isComplete) {
-    assertComplete(filled, numbers)
   }
 
   return saveDates(inside, open, filled, numbers)

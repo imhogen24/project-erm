@@ -13,6 +13,7 @@ import {
 
 import { workspacePath } from "@/lib/workspace-path"
 
+import { holdMember } from "./hold-member"
 import { workspaceNotFound } from "./workspace-errors"
 
 // Adds a person as a member and tells them, unless they added themselves, as
@@ -47,14 +48,21 @@ export async function addWorkspaceMember({
       throw new EngineError("NOT_FOUND", "There is no such person to add.")
     }
 
-    const added = await transaction
-      .insert(workspaceMembers)
-      .values({ workspaceId, personId, role: "member" })
-      .onConflictDoNothing()
-      .returning({ personId: workspaceMembers.personId })
+    const add = () =>
+      transaction
+        .insert(workspaceMembers)
+        .values({ workspaceId, personId, role: "member" })
+        .onConflictDoNothing()
+        .returning({ personId: workspaceMembers.personId })
 
-    if (added.length === 0) {
-      return
+    if ((await add()).length === 0) {
+      // In it already, and held, so nobody takes them out before this is saved.
+      if (await holdMember(transaction, { workspaceId, personId })) {
+        return
+      }
+
+      // Taken out at this very moment, so they are added after all.
+      await add()
     }
 
     await transaction.insert(workspaceLog).values({

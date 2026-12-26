@@ -1,3 +1,4 @@
+import type { ActionContext } from "@imhogen/engine/context"
 import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
@@ -6,6 +7,7 @@ import {
   emailLog,
   people,
   personProfiles,
+  personProjectRoles,
   projectInvitations,
   supervisorRequests,
   workspaceLog,
@@ -18,6 +20,7 @@ import type {
 } from "@/lib/invitation-fields"
 import { decideRequest } from "@/server/supervisors/decide-request"
 import { countRequests } from "@/server/supervisors/read-requests"
+import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 
 import { acceptInvitation, declineInvitation } from "./answer-invitation"
 import {
@@ -622,7 +625,7 @@ describe("answering", () => {
     })
 
     expect(students[1]).toMatchObject({ name: YAW.name, status: "declined" })
-    // Invited again, the old answer is gone.
+    // Invited again, even at the same moment, the old answer is gone.
     await student()
 
     const again = await readTeam({
@@ -825,8 +828,10 @@ describe("changing roles", () => {
 })
 
 describe("leaving the team", () => {
-  const remove = (personId: string) =>
-    removePerson({ ctx: ctx(who.kwaku), input: { projectId: id, personId } })
+  const removeFrom = (projectId: string, personId: string) =>
+    removePerson({ ctx: ctx(who.kwaku), input: { projectId, personId } })
+
+  const remove = (personId: string) => removeFrom(id, personId)
 
   const leave = (personId: string) =>
     leaveProject({ ctx: ctx(personId), input: { projectId: id } })
@@ -870,6 +875,82 @@ describe("leaving the team", () => {
 
     expect(await membersOf()).toContain(who.esi)
     expect(await world.rolesOf(other, who.esi)).toEqual(["DE"])
+  })
+
+  describe("two projects of a workspace at the same moment", () => {
+    let other: string
+
+    beforeEach(async () => {
+      await world.setWorkspace(who.workspace, { plan: "capstone_pro" })
+      other = await world.start(who.kwaku, who.workspace)
+      await world.join(id, who.kwaku, who.esi)
+    })
+
+    // Runs `first`, starts `second` before that is saved, and then saves it.
+    async function overlap(
+      first: (ctx: ActionContext) => Promise<void>,
+      second: () => Promise<void>
+    ) {
+      let later = Promise.resolve()
+
+      await database.transaction(async (transaction) => {
+        await first({ ...ctx(who.esi), database: transaction })
+        later = second()
+        // Long enough for it to reach what the first one holds.
+        await new Promise((done) => setTimeout(done, 300))
+      })
+      await later
+    }
+
+    it("takes them out once both are saved", async () => {
+      await world.join(other, who.kwaku, who.esi)
+      await overlap(
+        (inside) => leaveProject({ ctx: inside, input: { projectId: id } }),
+        () => removeFrom(other, who.esi)
+      )
+
+      expect(await world.rolesOf(other, who.esi)).toEqual([])
+      expect(await membersOf()).toEqual([who.kwaku])
+    })
+
+    it("keeps them in when they join one as they leave the other", async () => {
+      await inviteStudent({
+        ctx: ctx(who.kwaku),
+        input: {
+          projectId: other,
+          ...(await world.emailOf(who.esi)),
+          roles: ["CA"],
+        },
+        now: NOW,
+      })
+      await overlap(
+        (inside) => leaveProject({ ctx: inside, input: { projectId: id } }),
+        async () => {
+          await world.accept(other, who.esi)
+        }
+      )
+
+      expect(await world.rolesOf(other, who.esi)).toEqual(["CA"])
+      expect(await membersOf()).toContain(who.esi)
+    })
+
+    it("keeps them in when they leave one as they join the other", async () => {
+      await overlap(
+        // As accepting does, held before it is saved.
+        async (inside) => {
+          await addWorkspaceMember({
+            ctx: inside,
+            input: { workspaceId: who.workspace, personId: who.esi },
+          })
+          await inside.database
+            .insert(personProjectRoles)
+            .values({ projectId: other, personId: who.esi, role: "CA" })
+        },
+        () => leave(who.esi)
+      )
+
+      expect(await membersOf()).toContain(who.esi)
+    })
   })
 
   it("lets a student and an observer leave, and not the leader or the supervisor", async () => {
@@ -1006,7 +1087,17 @@ describe("naming a new leader", () => {
   })
 
   it("of two named at once, leaves one leader", async () => {
-    await Promise.allSettled([name(), name({ leaderId: who.abena })])
-    expect(await leaders()).toHaveLength(1)
+    const results = await Promise.allSettled([
+      name(),
+      name({ leaderId: who.abena }),
+    ])
+
+    // The one saved last leads.
+    expect(results.some(({ status }) => status === "fulfilled")).toBe(true)
+
+    const [leader, ...others] = await leaders()
+
+    expect(others).toEqual([])
+    expect([who.esi, who.abena]).toContain(leader)
   })
 })

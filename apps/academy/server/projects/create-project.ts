@@ -19,8 +19,12 @@ import { projectFields, type ProjectForm } from "@/lib/project-fields"
 import { openTracks, trackOf } from "@/lib/project-routes"
 import { sequences } from "@/server/app-definition"
 import { checkLimit } from "@/server/workspaces/check-limit"
+import { holdMember } from "@/server/workspaces/hold-member"
 import { withWorkspace } from "@/server/workspaces/with-workspace"
-import { invalidInput } from "@/server/workspaces/workspace-errors"
+import {
+  invalidInput,
+  workspaceNotFound,
+} from "@/server/workspaces/workspace-errors"
 
 import { notAStudent } from "./project-errors"
 import { logAccess, personOf } from "./project-people"
@@ -118,6 +122,11 @@ export async function createProject({
       ctx: { database: transaction, actor },
       input: { workspaceId },
     })
+
+    // Whoever leaves another project of it now stays, or is out already.
+    if (!(await holdMember(transaction, { workspaceId, personId: actor }))) {
+      throw workspaceNotFound()
+    }
 
     if (!(await saysStudent(transaction, actor))) {
       throw notAStudent()

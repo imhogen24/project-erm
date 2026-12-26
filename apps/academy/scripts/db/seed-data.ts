@@ -125,6 +125,12 @@ const nanaYaa: SeedPerson = {
   details: atKnust("student", "+233 59 123 4567"),
 }
 
+const kwesi: SeedPerson = {
+  name: "Kwesi Appiah",
+  email: "research.lead@university.example",
+  details: atKnust("student", "+233 53 123 4567"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -138,6 +144,7 @@ export const seededPeople: SeedPerson[] = [
   kojo,
   akosua,
   nanaYaa,
+  kwesi,
 ]
 
 // Everyone's, on a local database only.
@@ -184,6 +191,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Slicer Team 2026",
     plan: "academy_free",
     owner: kojo,
+    members: [],
+  },
+  {
+    name: "Solar Drying Team 2026",
+    plan: "capstone_pro",
+    owner: kwesi,
     members: [],
   },
 ]
@@ -275,6 +288,40 @@ type SeedProject = {
   // How many working days ago they asked.
   askedDaysAgo: number
 }
+
+// Research that Kwesi runs alone, whose feasibility phase ends badly (seededResearch).
+const dryingResearch = (
+  requestId: string,
+  name: string,
+  problemStatement: string
+): SeedProject => ({
+  requestId,
+  name,
+  serviceTrack: "AC-RD",
+  workspace: "Solar Drying Team 2026",
+  team: [{ person: kwesi, role: "PL" }],
+  leaderAlso: ["DE", "AN"],
+  details: {
+    problemStatement,
+    academicLevel: "final_year_capstone",
+    defenceDate: "2027-05-28",
+    durationWeeks: 20,
+    output: "research",
+  },
+  teamKind: "university_course",
+  group: "knustMechanical",
+  supervisor: {
+    name: mensahBonsu.name,
+    email: mensahBonsu.email,
+    phone: "+233 50 123 4567",
+    title: "Senior Lecturer (Course PM)",
+  },
+  supervisorAccepted: mensahBonsu,
+  proposedFrom: "2027-01-04",
+  isAgreed: true,
+  calendarDaysAgo: 9,
+  askedDaysAgo: 10,
+})
 
 export const seededProjects: SeedProject[] = [
   {
@@ -522,6 +569,16 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 18,
     askedDaysAgo: 20,
   },
+  dryingResearch(
+    "IGA-2026-011",
+    "Solar Cabinet Dryer for Cassava Chips",
+    "Cassava chips dried on roadside mats take four days and pick up dust and mould. Find out whether a solar cabinet can bring them to 12% moisture within two days in the rainy season."
+  ),
+  dryingResearch(
+    "IGA-2026-012",
+    "Biogas Dryer for Cassava Peels",
+    "Processors throw away the peels, which rot beside the shed. Find out whether the biogas from one processor's own peels can dry the rest of them into animal feed."
+  ),
 ]
 
 // The first 18 parts of the tab P6.1 Master BOM of workbook 02E: the name, how
@@ -762,3 +819,56 @@ export const seededChange: SeedChange = {
     daysAgo: 1,
   },
 }
+
+type SeedResearch = {
+  requestId: string
+  // Fills in, signs for these roles and submits.
+  student: SeedPerson
+  supervisor: SeedPerson
+  // The phase with the result. The ones before it have no screens yet, and the last
+  // of them was approved this many working days ago.
+  phase: "04E"
+  approvedDaysAgo: number
+  screen: { toolId: string; values: JsonObject }
+  submitted: { roles: SigningRole[]; daysAgo: number }
+  // Left out while the supervisor has not decided.
+  thesisOnly?: { reason: string; daysAgo: number }
+}
+
+export const seededResearch: SeedResearch[] = [
+  {
+    requestId: "IGA-2026-011",
+    student: kwesi,
+    supervisor: mensahBonsu,
+    phase: "04E",
+    approvedDaysAgo: 5,
+    screen: {
+      toolId: "S4",
+      values: {
+        verdict: "Insufficient Evidence to Conclude",
+        basis: "Two rainy weeks left only three usable drying runs.",
+      },
+    },
+    submitted: { roles: ["PL", "DE", "AN"], daysAgo: 1 },
+  },
+  {
+    requestId: "IGA-2026-012",
+    student: kwesi,
+    supervisor: mensahBonsu,
+    phase: "04E",
+    approvedDaysAgo: 5,
+    screen: {
+      toolId: "S4",
+      values: {
+        verdict: "Not Currently Feasible",
+        basis:
+          "The peels of one processor give a tenth of the gas the dryer needs.",
+      },
+    },
+    submitted: { roles: ["PL", "DE", "AN"], daysAgo: 3 },
+    thesisOnly: {
+      reason: "The numbers are clear. Write it up.",
+      daysAgo: 2,
+    },
+  },
+]

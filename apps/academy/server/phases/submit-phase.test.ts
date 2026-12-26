@@ -151,7 +151,7 @@ describe("the phase page", () => {
     for (const role of ["Observer", "Mentor"] as const) {
       const { may, signOffs } = await world.view(team, await addReader(role))
 
-      expect(may).toEqual({ fillIn: false, decide: false })
+      expect(may).toEqual({ fillIn: false, decide: false, approve: false })
       expect(signOffs.some(({ signAs }) => signAs)).toBe(false)
     }
 
@@ -715,7 +715,7 @@ describe("while a phase is in review", () => {
   it("its page shows what was signed, and only the supervisor may decide", async () => {
     const theirs = await world.view(team, team.lecturer)
 
-    expect(theirs.may).toEqual({ fillIn: false, decide: true })
+    expect(theirs.may).toEqual({ fillIn: false, decide: true, approve: true })
     expect(theirs.signOffs.map(({ key, decision }) => [key, decision])).toEqual(
       [
         ["PL", "Approved"],

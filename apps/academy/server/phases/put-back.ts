@@ -22,10 +22,12 @@ import { auditChange } from "./change-audit"
 import { dropSignatures, movePhase, putReleasesBack } from "./change-phases"
 import { holdPhase, waitingSubmission } from "./hold-phase"
 import { keptRecordsOf, keptVersionsOf } from "./kept-versions"
+import { openNext } from "./open-next"
 import { changeRefused, onlySupervisorPutsBack } from "./phase-errors"
 import { recordsOf } from "./phase-work"
 import { assertSupervises } from "./supervises"
 import { tellPutBack } from "./tell-change"
+import { tellMarked } from "./tell-marks"
 import { clearSubmitted } from "./tell-review"
 
 // The request the phase is open for, held until the transaction ends. Refused once
@@ -160,13 +162,23 @@ export async function putVersionBack({
       })
       .where(eq(phaseChangeRequests.id, request.id))
     await auditChange(inside, request, { to: "put_back", reason })
+
+    // Nearly always nothing. But an earlier phase may have come back to the ordinary
+    // way during the change, and what follows this one is then still shut.
+    const { next, marked } = await openNext(inside, {
+      workbook: phase.workbook,
+      now,
+    })
+
     await clearSubmitted(transaction, at)
+    await tellMarked(inside, marked)
 
     return tellPutBack(inside, {
       phase,
       request,
       version: version.number,
       reason,
+      next,
     })
   })
 

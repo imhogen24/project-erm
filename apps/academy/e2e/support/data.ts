@@ -26,6 +26,7 @@ import {
   supervisorRequests,
   toolRecords,
   workspaces,
+  type ServiceTrack,
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import { proposedDates } from "@/lib/project-calendar"
@@ -41,6 +42,7 @@ import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { seededScreens } from "@/scripts/db/seed-data"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
+import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { approveChange } from "@/server/phases/decide-change"
 import { answerMark } from "@/server/phases/decide-mark"
 import { approvePhase } from "@/server/phases/decide-phase"
@@ -499,9 +501,13 @@ export async function confirmSupervisorOf(projectId: string, staff: string) {
 }
 
 // The leader proposes the calendar on the dates the app works out.
-export async function proposeFor(projectId: string, leader: Leader) {
+export async function proposeFor(
+  projectId: string,
+  leader: Leader,
+  track: ServiceTrack = "AC-PD"
+) {
   await withDatabase(async (database) => {
-    const { phases } = routes["AC-PD"]
+    const { phases } = routes[track]
     const start = `${NEXT_YEAR}-08-02`
     const { open } = await calendarsOf(database, projectId)
 
@@ -529,7 +535,7 @@ export async function proposeFor(projectId: string, leader: Leader) {
 
 // A project whose first phase has just opened, with its leader, who is a
 // student, and its confirmed supervisor.
-export async function makeReadyProject() {
+export async function makeReadyProject(form: Partial<ProjectForm> = {}) {
   const [leader, supervisor, staff] = await Promise.all([
     makePerson("Esi Mansah"),
     makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
@@ -538,11 +544,15 @@ export async function makeReadyProject() {
 
   await makeStaff(staff.email)
 
-  const project = await makeProject(leader)
+  const project = await makeProject(leader, form)
 
   await joinProject(project.id, leader, supervisor, "supervisor")
   await confirmSupervisorOf(project.id, staff.id)
-  await proposeFor(project.id, leader)
+  await proposeFor(
+    project.id,
+    leader,
+    form.output === "research" ? "AC-RD" : "AC-PD"
+  )
   await withDatabase(async (database) => {
     const { open } = await calendarsOf(database, project.id)
 
@@ -896,4 +906,62 @@ export async function answerLastMark(
       input: { projectId, markId: marks.open.at(-1)!.id, reason },
     })
   })
+}
+
+// A research project whose feasibility phase is in review with this verdict. The
+// phases before it have no screens yet, so they are approved with no submission. The
+// leader holds every role that signs.
+export async function makeFeasibilityReview(verdict: string) {
+  const made = await makeReadyProject({
+    output: "research",
+    researchFirst: "",
+  })
+
+  const { project, leader, supervisor } = made
+  const projectId = project.id
+
+  await withDatabase(async (database) => {
+    await changeRoles({
+      ctx: asPerson(database, leader),
+      input: { projectId, personId: leader.id, roles: ["DE", "AN"] },
+    })
+    await database.transaction(async (transaction) => {
+      await lockProject(transaction, projectId)
+
+      const by = { transaction, actor: supervisor.id, projectId }
+      const now = new Date()
+
+      for (const [workbook, next] of [
+        ["04A", "04B"],
+        ["04B", "04C"],
+        ["04C", "04D"],
+        ["04D", "04E"],
+      ] as const) {
+        await movePhase(by, { workbook, from: "open", to: "approved", now })
+        await openPhase(by, { workbook: next, now })
+      }
+    })
+
+    const ctx = asPerson(database, leader)
+    const at = { projectId, workbook: "04E" }
+
+    await saveScreen({
+      ctx,
+      input: {
+        projectId,
+        toolId: "S4",
+        values: { verdict, basis: "Only three usable drying runs." },
+      },
+    })
+
+    for (const role of ["PL", "DE", "AN"] as const) {
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx, input: at })
+  })
+
+  return made
 }

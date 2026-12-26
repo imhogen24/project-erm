@@ -192,7 +192,11 @@ describe("approving", () => {
       "Approved",
       "Approved",
     ])
-    expect(view.may).toEqual({ fillIn: false, decide: false })
+    expect(view.may).toEqual({
+      fillIn: false,
+      decide: false,
+      approve: false,
+    })
 
     const told = {
       kind: "phase_approved",
@@ -470,7 +474,7 @@ describe("the order of the phases", () => {
             )
           )
 
-        const hasScreens = ["02A", "02B"].includes(workbook)
+        const hasScreens = ["02A", "02B", "04E", "04F"].includes(workbook)
 
         if (hasScreens) {
           // Its screens would have to be filled in first.

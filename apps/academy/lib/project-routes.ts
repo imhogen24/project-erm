@@ -167,7 +167,8 @@ export function phasesAfter(track: ServiceTrack, workbook: Workbook): Phase[] {
   return at === -1 ? [] : phases.slice(at + 1)
 }
 
-// The phase that opens once this one is approved. None after the last.
+// The next phase of the route. None after the last. Which one an approval opens is
+// opensAfter in phase-road.ts.
 export const phaseAfter = (
   track: ServiceTrack,
   workbook: Workbook

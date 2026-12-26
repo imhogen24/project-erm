@@ -4,7 +4,12 @@ import type { ToolRecord } from "@imhogen/engine/records/record"
 import { and, desc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 
-import type { CheckResult } from "@/db/project-lists"
+import type {
+  CheckResult,
+  PhaseState,
+  ResultFound,
+  UsedUp,
+} from "@/db/project-lists"
 import {
   people,
   phaseChangeRequests,
@@ -12,7 +17,10 @@ import {
   type PhaseChangeRequest,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { linkedRefusal } from "@/lib/linked-projects"
 import { changeRefusal, heldBy } from "@/lib/phase-changes"
+import { phaseResultRules, resultName } from "@/lib/phase-results"
+import { skippedBy } from "@/lib/phase-road"
 import { isEarlier } from "@/lib/phase-versions"
 import {
   shownState,
@@ -39,6 +47,7 @@ import {
   workOf,
   type ReleaseAnswer,
   type ScreenWork,
+  type WorkResult,
 } from "./phase-work"
 import { changeFacts } from "./read-changes"
 import { marksOf, type MarkView } from "./read-marks"
@@ -52,9 +61,27 @@ export type Review = {
   decision: ReviewDecision
   // The version that was put back while it was in review, for one that ended so.
   putBackVersion?: number
+  // Whether it was approved with a thesis-only pass, whose reason is the comment.
+  isThesisOnly: boolean
   decidedAt: Date
   decidedBy: string
   comment?: string
+}
+
+// The bad result of a phase: as its screens say it now, or as it was approved.
+export type ResultView = ResultFound & {
+  name: string
+  // Once it is approved.
+  decided?: {
+    isThesisOnly: boolean
+    // Only of a pass for too little evidence.
+    usedUp: UsedUp[]
+    why?: string
+    at: Date
+    by: string
+  }
+  // Why the project may not feed a linked one, if something keeps it from that.
+  linkedRefusal?: string
 }
 
 // A kept version the page lists.
@@ -62,6 +89,7 @@ export type EarlierVersion = {
   number: number
   approvedAt: Date
   approvedBy: string
+  isThesisOnly: boolean
   // When the last change that replaced it was approved.
   replacedAt?: Date
 }
@@ -106,6 +134,11 @@ export type PhaseView = {
   opened: OpenedProject
   phase: Phase
   state: ShownPhaseState
+  // Whether its screens can be read: not of one that never opened.
+  isOpened: boolean
+  result?: ResultView
+  // The phase whose thesis-only pass skips this one, and its result.
+  skippedBy?: { phase: Phase; result: string }
   // The number of the approved work, 1 until it was changed.
   approvedVersion: number
   // Why another phase stops this one from being submitted, or from being approved.
@@ -135,7 +168,13 @@ export type PhaseView = {
   // The submission that waits for a decision.
   waitingId?: string
   // What this person may do, all none on a closed project.
-  may: { fillIn: boolean; decide: boolean }
+  may: {
+    fillIn: boolean
+    decide: boolean
+    // The two ways to approve it, which its result allows. Only with `decide`.
+    approve: boolean
+    openThesisOnly?: { asksUsedUp: boolean }
+  }
   // The same, about a change to the phase once it is approved.
   mayChange: {
     ask: boolean
@@ -292,6 +331,8 @@ const reviewsOf = (submissions: readonly Submission[]): Review[] =>
       decidedAt,
       decidedBy,
       comment,
+      isThesisOnly,
+      thesisOnlyReason,
       putBackVersion,
     }) =>
       decision && decidedAt && decidedBy
@@ -303,7 +344,8 @@ const reviewsOf = (submissions: readonly Submission[]): Review[] =>
               decision,
               decidedAt,
               decidedBy,
-              comment: comment ?? undefined,
+              isThesisOnly,
+              comment: comment ?? thesisOnlyReason ?? undefined,
               putBackVersion: putBackVersion ?? undefined,
             },
           ]
@@ -322,6 +364,39 @@ const inForceOf = (
   return submissions.find(({ id, decision }) =>
     back ? id === back.submission.id : decision === "approved"
   )
+}
+
+// The bad result a page shows: of an approved phase what was kept with its approval,
+// and of one under way what its screens say.
+function resultView(
+  state: PhaseState,
+  now: WorkResult | undefined,
+  approval: Submission | undefined
+): Omit<ResultView, "linkedRefusal"> | undefined {
+  if (state !== "approved") {
+    return now && { ...now, name: resultName(now.result) }
+  }
+
+  if (
+    !approval?.result ||
+    !approval.resultFound ||
+    !approval.decidedAt ||
+    !approval.decidedBy
+  ) {
+    return undefined
+  }
+
+  return {
+    ...approval.resultFound,
+    name: resultName(approval.result),
+    decided: {
+      isThesisOnly: approval.isThesisOnly,
+      usedUp: approval.usedUp ?? [],
+      why: approval.thesisOnlyReason ?? undefined,
+      at: approval.decidedAt,
+      by: approval.decidedBy,
+    },
+  }
 }
 
 // What an open change differs in from the version it replaced.
@@ -358,10 +433,11 @@ async function earlierOf(
     listed.map(({ id }) => id)
   )
 
-  return listed.map(({ id, number, approvedAt, approvedBy }) => ({
+  return listed.map(({ id, number, approvedAt, approvedBy, submission }) => ({
     number,
     approvedAt,
     approvedBy,
+    isThesisOnly: submission.isThesisOnly,
     replacedAt: replaced.get(id),
   }))
 }
@@ -387,7 +463,20 @@ async function read(
   const [last] = submissions
   const kept = await keptVersionsOf(transaction, { projectId, workbook })
   const version = stored?.version ?? 1
-  const state = shownState(stored?.state, last, inWork?.decidedAt)
+
+  const approvalOf = (of: Workbook) =>
+    facts.approvals.find((each) => each.workbook === of)
+
+  const skipper = skippedBy(facts, workbook)
+
+  const state = shownState(stored?.state, {
+    last,
+    reopenedAt: inWork?.decidedAt,
+    isLeftOut: skipper !== undefined,
+    isThesisOnly: approvalOf(workbook)?.isThesisOnly ?? false,
+  })
+
+  const isOpened = stored !== undefined && state !== "not_open"
 
   // The submission the page is about: the one that was approved, or the last.
   const shown =
@@ -398,7 +487,7 @@ async function read(
   const work = await workOf(
     transaction,
     { projectId, track: project.serviceTrack, workbook },
-    { isOpened: stored !== undefined }
+    { isOpened }
   )
 
   // A phase in review or approved shows the signatures that went with it, which
@@ -461,10 +550,25 @@ async function read(
 
   const isRequested = changes[0] !== undefined && !changes[0].decided
 
+  const result =
+    isOpened && state !== "skipped"
+      ? resultView(stored.state, work.result, shown)
+      : undefined
+
+  const skipperResult = skipper && approvalOf(skipper.workbook)?.result
+  const maySettle = mayDecide && stored?.state === "in_review"
+  const rules = work.result && phaseResultRules[work.result.result]
+
   return {
     opened,
     phase,
     state,
+    isOpened,
+    result: result && { ...result, linkedRefusal: linkedRefusal(facts) },
+    skippedBy:
+      skipper && skipperResult
+        ? { phase: skipper, result: resultName(skipperResult) }
+        : undefined,
     approvedVersion: version,
     held,
     marks: {
@@ -524,7 +628,10 @@ async function read(
         : undefined,
     may: {
       fillIn: mayFillIn,
-      decide: mayDecide && stored?.state === "in_review",
+      decide: maySettle,
+      approve: maySettle && (rules?.allowsApproval ?? true),
+      openThesisOnly:
+        maySettle && rules ? { asksUsedUp: rules.asksUsedUp } : undefined,
     },
     mayChange: {
       ask:

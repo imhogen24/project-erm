@@ -258,6 +258,22 @@ describe("the sample checks of 02A", () => {
   })
 })
 
+describe("the results of the sample screens", () => {
+  it.each([
+    ["04E", "S4", "Feasible", undefined],
+    ["04E", "S4", "Conditionally Feasible", undefined],
+    ["04E", "S4", "Not Currently Feasible", "not_feasible"],
+    ["04E", "S4", "Insufficient Evidence to Conclude", "not_enough_evidence"],
+    ["04F", "S5", "Supported", undefined],
+    ["04F", "S5", "Refuted", "disproved"],
+  ] as const)("%s %s says %s", (workbook, screen, verdict, result) => {
+    expect(gateOf(workbook).result!({ [screen]: { verdict } })).toEqual(
+      result && { result, found: verdict, screen }
+    )
+    expect(gateOf(workbook).result!({})).toBeUndefined()
+  })
+})
+
 describe("every gate", () => {
   it("names only screens, limits and fields that exist", () => {
     expect(gateProblems(allGates, listTools())).toEqual([])
@@ -369,6 +385,16 @@ describe("in production", () => {
       releases: [],
       signsFor: { PL: "Completeness and cycle plan" },
     })
+
+    // Nor the result of a sample screen.
+    for (const workbook of ["04E", "04F"] as const) {
+      expect(inProduction(workbook)).toEqual({
+        checks: [],
+        releases: [],
+        signsFor: {},
+      })
+      expect(gateOf(workbook).result).toBeDefined()
+    }
   })
 })
 

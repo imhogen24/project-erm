@@ -34,6 +34,7 @@ import {
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 
+import { clearInvitationLines } from "./clear-invitation-lines"
 import { assertRoomForStudent, lockPending } from "./invitation-rules"
 import { rolesOfInvitation } from "./invitation-roles"
 import { theirs, waitingFor } from "./my-invitations"
@@ -120,6 +121,7 @@ async function answer(
     .update(projectInvitations)
     .set({ status, answeredBy: actor, answeredAt: now })
     .where(eq(projectInvitations.id, invitation.id))
+  await clearInvitationLines(transaction, invitation)
 }
 
 // A person is on a project in one way only.

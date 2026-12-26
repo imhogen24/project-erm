@@ -32,6 +32,8 @@ const NOT_IN_PRODUCTION = [
   "02A-P2.2",
   "S2",
   "S3",
+  "S4",
+  "S5",
 ]
 
 describe("the screens of an unfinished workbook, and the samples", () => {
@@ -54,6 +56,8 @@ describe("the screens of an unfinished workbook, and the samples", () => {
         ["02A", "02A-P2.2"],
         ["02A", "S2"],
         ["02B", "S3"],
+        ["04E", "S4"],
+        ["04F", "S5"],
       ])
     }
   })

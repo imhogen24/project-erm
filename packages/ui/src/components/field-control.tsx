@@ -192,6 +192,24 @@ export function FieldControl({
   }
 
   if (cell.inherited || cell.systemFilled) {
+    // A long text wraps, so none of it is cut off.
+    if (cell.type === "longText") {
+      return (
+        <Textarea
+          {...shared}
+          readOnly
+          tabIndex={-1}
+          rows={1}
+          value={text}
+          placeholder={placeholder ?? "-"}
+          className={cn(
+            "system-input min-h-12 py-2.5 text-base md:text-base",
+            inputClassName
+          )}
+        />
+      )
+    }
+
     return (
       <Input
         {...shared}

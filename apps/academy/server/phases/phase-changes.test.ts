@@ -694,13 +694,14 @@ describe("working on the change", () => {
 
   it("after the second approval nothing opens, and nobody hears that something did", async () => {
     await putPhase("02B", "approved")
-    // Phase 3 has no row, as one a project may skip.
+    await putPhase("02C", "open")
     await reopened()
     await world.quiet()
     await changedAgain(4)
 
     expect(await world.phaseState(team, "02B")).toBe("approved")
-    expect(await world.phaseState(team, "02C")).toBeUndefined()
+    expect(await world.phaseState(team, "02C")).toBe("open")
+    expect(await world.phaseState(team, "02D")).toBeUndefined()
 
     const told = {
       kind: "phase_approved_again",

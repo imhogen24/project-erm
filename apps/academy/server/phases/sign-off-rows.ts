@@ -1,7 +1,7 @@
 import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
 import { signerTitle, type SigningRole } from "@/lib/phase-signers"
-import type { ShownPhaseState } from "@/lib/phase-state"
+import { isApproved, type ShownPhaseState } from "@/lib/phase-state"
 
 import { nobodyIs } from "./phase-errors"
 import type { RowSignature } from "./phase-signatures"
@@ -67,19 +67,18 @@ export function supervisorRow(
   problem: string | undefined
 ): SignOffRow {
   const decided =
-    state === "sent_back" || state === "approved" ? decider : undefined
+    state === "sent_back" || isApproved(state) ? decider : undefined
 
   return {
     key: "SUP",
     role: "SUP Supervisor",
     names: [decided?.decidedBy ?? name].flatMap((each) => each ?? []),
     signsFor: "-",
-    decision:
-      state === "approved"
-        ? "Approved"
-        : state === "sent_back"
-          ? "Revision Required"
-          : "Pending",
+    decision: isApproved(state)
+      ? "Approved"
+      : state === "sent_back"
+        ? "Revision Required"
+        : "Pending",
     isChanged: false,
     date: decided?.decidedAt ?? undefined,
     comment: decided?.comment ?? undefined,

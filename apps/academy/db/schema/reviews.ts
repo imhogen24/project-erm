@@ -18,15 +18,22 @@ import {
 } from "drizzle-orm/pg-core"
 
 import {
+  phaseResults,
   reviewDecisions,
+  usedUpThings,
   type CheckResult,
   type LimitValues,
+  type ResultFound,
 } from "../project-lists"
 import { roleEnum } from "./lists"
 import { projectPhases, workbookEnum } from "./phases"
 import { supervisorRequests } from "./supervisors"
 
 export const reviewDecisionEnum = pgEnum("review_decision", reviewDecisions)
+
+export const phaseResultEnum = pgEnum("phase_result", phaseResults)
+
+export const usedUpEnum = pgEnum("used_up", usedUpThings)
 
 const personColumn = (name: string) =>
   uuid(name).references(() => people.id, { onDelete: "restrict" })
@@ -54,6 +61,14 @@ export const phaseSubmissions = pgTable(
     // approval was based on. They never follow a limit changed later.
     checkResults: jsonb("check_results").$type<CheckResult[]>().notNull(),
     limitValues: jsonb("limit_values").$type<LimitValues>().notNull(),
+    // The bad result it was approved with, whichever way, and what said so.
+    result: phaseResultEnum(),
+    resultFound: jsonb("result_found").$type<ResultFound>(),
+    // Whether the approval opened only the thesis, what had run out, and the
+    // supervisor's reason.
+    isThesisOnly: boolean("is_thesis_only").notNull().default(false),
+    usedUp: usedUpEnum("used_up").array(),
+    thesisOnlyReason: text("thesis_only_reason"),
   },
   (table) => [
     foreignKey({
@@ -79,6 +94,21 @@ export const phaseSubmissions = pgTable(
       "phase_submissions_put_back",
       sql`(${table.decision} IS NOT NULL AND ${table.decision} NOT IN ('approved', 'sent_back'))
         = (${table.putBackVersion} IS NOT NULL)`
+    ),
+    check(
+      "phase_submissions_result",
+      sql`(${table.result} IS NULL) = (${table.resultFound} IS NULL)
+        AND (${table.result} IS NULL OR ${table.decision} IS NOT DISTINCT FROM 'approved')`
+    ),
+    check(
+      "phase_submissions_thesis_only",
+      sql`CASE WHEN ${table.isThesisOnly}
+        THEN ${table.decision} IS NOT DISTINCT FROM 'approved'
+          AND ${table.result} IS NOT NULL
+          AND ${table.thesisOnlyReason} IS NOT NULL
+          AND char_length(${table.thesisOnlyReason}) BETWEEN 1 AND 500
+          AND (${table.usedUp} IS NULL OR cardinality(${table.usedUp}) >= 1)
+        ELSE ${table.thesisOnlyReason} IS NULL AND ${table.usedUp} IS NULL END`
     ),
     uniqueIndex("phase_submissions_open_unique")
       .on(table.projectId, table.workbook)

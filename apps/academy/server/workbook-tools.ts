@@ -16,7 +16,7 @@ type ToolIds = Partial<Record<Workbook, readonly string[]>>
 const built: ToolIds = {}
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2 and S3, small samples that show the tool page works. Finishing a
+// some, and S2 to S5, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
@@ -28,6 +28,8 @@ const unfinished: ToolIds = {
     "S2",
   ],
   "02B": ["S3"],
+  "04E": ["S4"],
+  "04F": ["S5"],
 }
 
 export const hasUnfinished = env.NODE_ENV !== "production"

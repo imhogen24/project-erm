@@ -1,6 +1,4 @@
 import type { Transaction } from "@imhogen/engine/audit"
-import type { ActionContext } from "@imhogen/engine/context"
-import type { EmailEntry } from "@imhogen/engine/email"
 import { notify } from "@imhogen/engine/notifications/notifications"
 import { asc, eq } from "drizzle-orm"
 
@@ -10,11 +8,10 @@ import {
   projects,
   type SupervisorRequest,
 } from "@/db/schema"
-import { env } from "@/env"
 import { SUPERVISORS_PATH } from "@/lib/groups"
+import { teamPath } from "@/lib/project-paths"
 import { imhogenReasonNames } from "@/lib/supervisor-requests"
-import { sendEmail } from "@/server/email/email"
-import type { RenderedEmail } from "@/server/email/templates/html"
+import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
 import {
   supervisorDecided,
   supervisorDecidedTitle,
@@ -24,11 +21,10 @@ import {
   supervisorReminderTitle,
 } from "@/server/email/templates/supervisor-reminder"
 import { supervisorToConfirm } from "@/server/email/templates/supervisor-to-confirm"
+import { leaderOf } from "@/server/projects/project-people"
 
 import { contactsOf, contactsWhoMayDecide } from "./group-contacts"
 import { teamOf } from "./team"
-
-const STUDENT_PATH = "/"
 
 type Recipient = {
   // Names the person in the email's key: a contact may have no account.
@@ -36,30 +32,6 @@ type Recipient = {
   name: string
   email: string
   personId: string | null
-}
-
-// An email to send once the change it is about is saved. Its key is made from
-// what it is about, the event and the person, so a repeat never sends twice.
-export type SupervisorEmail = EmailEntry & { write: () => RenderedEmail }
-
-export const linkTo = (path: string) =>
-  `${env.BETTER_AUTH_URL.replace(/\/+$/, "")}${path}`
-
-// Sends the emails after the change is saved. A failed one never undoes the
-// change: sendEmail logs a failed send, and what stops it before that leaves no
-// row, so it is logged here. The error may quote the address, so only the
-// email's key is kept, which is made of ids.
-export async function sendSupervisorEmails(
-  { database, transport }: Pick<ActionContext, "database" | "transport">,
-  emails: readonly SupervisorEmail[]
-): Promise<void> {
-  for (const { write, ...entry } of emails) {
-    try {
-      await sendEmail(database, entry, write, transport)
-    } catch {
-      console.error(`Email ${entry.kind} was not sent: ${entry.key}`)
-    }
-  }
 }
 
 async function namesOf(transaction: Transaction, request: SupervisorRequest) {
@@ -117,7 +89,7 @@ const accountsOf = (recipients: readonly Recipient[]) =>
 export async function tellDeciders(
   transaction: Transaction,
   request: SupervisorRequest
-): Promise<SupervisorEmail[]> {
+): Promise<QueuedEmail[]> {
   const reason = request.imhogenReason
     ? imhogenReasonNames[request.imhogenReason]
     : undefined
@@ -166,7 +138,7 @@ export async function remindContacts(
   transaction: Transaction,
   request: SupervisorRequest,
   days: number
-): Promise<SupervisorEmail[]> {
+): Promise<QueuedEmail[]> {
   const recipients = await contactsToTell(transaction, request)
   const { project, asker } = await namesOf(transaction, request)
 
@@ -199,14 +171,14 @@ export async function remindContacts(
   }))
 }
 
-// Tells the student who asked that the request was confirmed or refused, and
-// IMHOGEN's staff too when `alsoStaff` is set.
+// Tells the project's leader of now that the request was confirmed or refused,
+// and IMHOGEN's staff too when `alsoStaff` is set.
 export async function tellDecided(
   transaction: Transaction,
   request: SupervisorRequest,
   { alsoStaff = false }: { alsoStaff?: boolean } = {}
-): Promise<SupervisorEmail[]> {
-  const { project, asker } = await namesOf(transaction, request)
+): Promise<QueuedEmail[]> {
+  const { project } = await namesOf(transaction, request)
   const reason = request.reason ?? undefined
 
   const title = supervisorDecidedTitle({
@@ -241,12 +213,21 @@ export async function tellDecided(
     }))
   }
 
-  const { id, name, email } = asker
+  const leader = await leaderOf(transaction, request.projectId)
 
-  const emails = await tell(
-    [{ key: id, name, email, personId: id }],
-    STUDENT_PATH
-  )
+  const emails = leader
+    ? await tell(
+        [
+          {
+            key: leader.id,
+            name: leader.name,
+            email: leader.email,
+            personId: leader.id,
+          },
+        ],
+        teamPath(request.projectId)
+      )
+    : []
 
   return alsoStaff
     ? [

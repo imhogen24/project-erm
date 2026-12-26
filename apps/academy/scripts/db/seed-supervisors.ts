@@ -18,7 +18,9 @@ import { moveRequestToImhogen } from "@/server/supervisors/move-request"
 
 import { seededBy, seededGroups, seededProjects } from "./seed-data"
 
-type IdOf = (email: string) => Promise<string>
+export type IdOf = (email: string) => Promise<string>
+
+export type GroupIds = Record<keyof typeof seededGroups, string>
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -113,8 +115,9 @@ async function addGroups(database: Database, idOf: IdOf) {
   }
 }
 
-// The project with its team, unless it is there already. No screen makes a
-// project yet, so the rows are inserted.
+// The project with its team, unless it is there already. The rows are inserted,
+// because createProject takes neither a closed route nor a fixed project ID.
+// What its form holds and who is invited follow in seed-projects.ts.
 async function findOrAddProject(
   database: Database,
   { requestId, name, serviceTrack, team }: (typeof seededProjects)[number],
@@ -154,11 +157,12 @@ async function findOrAddProject(
 // The groups, the projects and one supervisor request each, made as the app
 // makes them, at a time some working days before the first seed. A project that
 // ever had a request is left alone, so what someone decided by hand stays.
+// Returns the groups' ids.
 export async function seedSupervisors(
   database: Database,
   idOf: IdOf,
   now = new Date()
-): Promise<void> {
+): Promise<GroupIds> {
   const groupIds = await addGroups(database, idOf)
   // Seeding never sends a real email.
   const transport = createFakeTransport()
@@ -180,7 +184,9 @@ export async function seedSupervisors(
           transport,
         },
         input: {
-          ...project.supervisor,
+          name: project.supervisor.name,
+          email: project.supervisor.email,
+          phone: project.supervisor.phone,
           projectId,
           teamKind: project.teamKind,
           groupId: project.group && groupIds[project.group],
@@ -218,4 +224,6 @@ export async function seedSupervisors(
       }
     }
   }
+
+  return groupIds
 }

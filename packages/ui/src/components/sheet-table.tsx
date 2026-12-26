@@ -38,15 +38,19 @@ export function TableBox({
 // one-line header and its content needs; when they do not fit, the table
 // scrolls sideways in its own box, as a tool table does. The template is
 // the width of each column (widthsOf). The parent must be an `@container`.
+// `keepsLast` holds the last column in view at the right while the others
+// scroll under it, for a table whose last column holds its rows' buttons.
 export function DataTable({
   label,
   columns,
   widths,
+  keepsLast = false,
   children,
 }: {
   label: string
   columns: string[]
   widths: string
+  keepsLast?: boolean
   children: ReactNode
 }) {
   return (
@@ -54,6 +58,7 @@ export function DataTable({
       <div
         role="table"
         aria-label={label}
+        data-keeps-last={keepsLast}
         style={template(widths)}
         className="flex flex-col @xl:grid @xl:w-fit @xl:min-w-full @xl:grid-cols-[var(--template)] @xl:*:col-span-full"
       >

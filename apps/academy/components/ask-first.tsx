@@ -1,0 +1,127 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@imhogen/ui/components/ui/alert-dialog"
+import { FieldError } from "@imhogen/ui/components/ui/field"
+import { NOT_SAVED } from "@/components/groups/form-dialog"
+import type { SaveResult } from "@/lib/run-change"
+
+// A button that asks before it does something. The question stays open until it
+// is done, and says so when it could not be.
+export function AskFirst({
+  trigger,
+  title,
+  consequence,
+  keep,
+  button,
+  busyButton,
+  run,
+  focusAfter,
+}: {
+  trigger: ReactNode
+  title: string
+  // What it does, or does not, change.
+  consequence: string
+  // The way out, such as "Keep them".
+  keep: string
+  button: string
+  busyButton: string
+  run: () => Promise<SaveResult>
+  // The id of the button to go on to when the one that asked goes with its row.
+  focusAfter?: string
+}) {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [message, setMessage] = useState<string>()
+  const [running, setRunning] = useState(false)
+  const leaving = useRef(false)
+
+  // After the dialog has let go of the focus, hence the wait.
+  useEffect(
+    () => () => {
+      if (leaving.current && focusAfter) {
+        setTimeout(() => document.getElementById(focusAfter)?.focus())
+      }
+    },
+    [focusAfter]
+  )
+
+  async function confirm() {
+    setMessage(undefined)
+    setRunning(true)
+    leaving.current = true
+
+    // A lost connection throws.
+    const result = await run().catch((): SaveResult => ({
+      status: "refused",
+      message: NOT_SAVED,
+      errors: {},
+    }))
+
+    if (result.status === "saved" && result.path) {
+      router.replace(result.path)
+      router.refresh()
+
+      return
+    }
+
+    setRunning(false)
+
+    if (result.status === "saved") {
+      setOpen(false)
+    } else {
+      leaving.current = false
+      setMessage(result.message ?? NOT_SAVED)
+    }
+  }
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!running) {
+          setOpen(next)
+          setMessage(undefined)
+        }
+      }}
+    >
+      <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+      <AlertDialogContent className="[overflow-wrap:anywhere]">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{consequence}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {message && (
+          <FieldError role="alert" className="text-sm">
+            {message}
+          </FieldError>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={running}>{keep}</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={running}
+            onClick={(event) => {
+              event.preventDefault()
+              void confirm()
+            }}
+          >
+            {running ? busyButton : button}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}

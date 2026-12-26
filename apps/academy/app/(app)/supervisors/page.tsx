@@ -144,7 +144,12 @@ function WaitingBox({
       {requests.length === 0 ? (
         <EmptyState size="inline" className="p-4" title="Nobody is waiting" />
       ) : (
-        <DataTable label={title} columns={columns} widths={widthsOf(kinds)}>
+        <DataTable
+          label={title}
+          columns={columns}
+          widths={widthsOf(kinds)}
+          keepsLast
+        >
           {requests.map((request, index) => (
             <DataRow key={request.id}>
               <DataCell label="SN">

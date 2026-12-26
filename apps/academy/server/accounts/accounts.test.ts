@@ -7,6 +7,8 @@ import {
   people,
   personCompanyRoles,
   personProfiles,
+  projectInvitations,
+  projects,
   supervisorContacts,
   supervisorGroups,
   workspaceMembers,
@@ -18,6 +20,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import type { AccountDetails } from "@/lib/account-details"
+import type { InvitationKind } from "@/lib/invitation-fields"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 
@@ -358,7 +361,61 @@ describe("a contact, who confirms supervisors, setting up their account", () => 
   })
 })
 
-// For a lecturer a team invites, in a later stage.
+describe("someone invited to a project, setting up their account", () => {
+  const LECTURER = { persona: "lecturer", workspaceName: "" } as const
+
+  async function invite(kind: InvitationKind, email = "yaw@example.com") {
+    const leader = await addPerson("leader@example.com")
+
+    const [project] = await database
+      .insert(projects)
+      .values({ name: "Peeler", requestId: "peeler", serviceTrack: "AC-PD" })
+      .returning()
+
+    await database.insert(projectInvitations).values({
+      projectId: project!.id,
+      name: "Yaw Frimpong",
+      email,
+      kind,
+      roles: kind === "student" ? ["AN"] : [],
+      title: kind === "supervisor" ? "Lecturer" : undefined,
+      invitedBy: leader,
+      lastSentBy: leader,
+    })
+  }
+
+  it.each(["supervisor", "observer", "mentor"] as const)(
+    "as a %s, a lecturer gets no workspace, even with a name sent",
+    async (kind) => {
+      await invite(kind)
+
+      expect(await send({ ...LECTURER, workspaceName: "Mine" })).toBeUndefined()
+      expect(await isSetUp({ ctx: as(yaw) })).toBe(true)
+      expect((await saved()).workspaces).toEqual([])
+    }
+  )
+
+  it("may still say Student, and then names a workspace as always", async () => {
+    await invite("supervisor")
+
+    await expect(send({ workspaceName: "" })).rejects.toMatchObject({
+      message: "Name your workspace.",
+    })
+    expect(await send()).toMatchObject({ createdBy: yaw })
+  })
+
+  it.each<[string, InvitationKind, string]>([
+    ["as a student", "student", "yaw@example.com"],
+    ["for another email", "supervisor", "other@example.com"],
+  ])("%s, a lecturer names one", async (_name, kind, email) => {
+    await invite(kind, email)
+
+    await expect(send(LECTURER)).rejects.toMatchObject({
+      message: "Name your workspace.",
+    })
+  })
+})
+
 describe("saving a person's details alone", () => {
   // It takes only the details: the name in here is left alone.
   const details = ANSWERS

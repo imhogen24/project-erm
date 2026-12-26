@@ -9,6 +9,7 @@ import {
   type ListPersonFields,
 } from "@/lib/supervisor-fields"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
+import { sendQueued } from "@/server/email/queued-email"
 
 import { addToList } from "./add-to-list"
 import { isStudent } from "./is-student"
@@ -21,7 +22,6 @@ import {
   groupNotFound,
   isAStudent,
 } from "./supervisor-errors"
-import { sendSupervisorEmails } from "./tell"
 
 // Puts a supervisor on a group's list, with its log line, and confirms the
 // group's requests that wait for them, which tells the students who asked. The
@@ -77,7 +77,7 @@ export async function addListPerson({
     return settleRequests({ ctx: inside, input: { groupId, email } })
   })
 
-  await sendSupervisorEmails(ctx, emails)
+  await sendQueued(ctx, emails)
 }
 
 // Takes someone off a group's list, with its log line. The entry stays as

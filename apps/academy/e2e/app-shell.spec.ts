@@ -48,7 +48,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page).toHaveURL(workspace.path)
       await expect(heading(page, "Your projects")).toBeVisible()
       await expect(page.getByText("0 projects")).toBeVisible()
-      await expect(page.getByText("No projects yet")).toBeVisible()
+      await expect(
+        page.getByRole("link", { name: "Start new project" })
+      ).toHaveAttribute("href", `${workspace.path}/projects/new`)
       await expect(
         sidebar(page).getByRole("link", { name: "Free Solar Dryer Team" })
       ).toHaveAttribute("href", workspace.path)
@@ -64,14 +66,14 @@ for (const colorScheme of ["light", "dark"] as const) {
   })
 }
 
-test("someone in no workspace stays on / with no card, and makes one there", async ({
+test("someone in no workspace starts on /projects with no card, and makes one there", async ({
   page,
 }) => {
   const person = await makePerson()
 
   await signIn(page, person.email)
 
-  await expect(page).toHaveURL("/")
+  await expect(page).toHaveURL("/projects")
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")
   ).toHaveText(["Your projects"])
@@ -87,7 +89,9 @@ test("someone in no workspace stays on / with no card, and makes one there", asy
   await expect(
     sidebar(page).getByRole("link", { name: "Free Solar Dryer Team" })
   ).toBeVisible()
-  await expect(page.getByText("No projects yet")).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Start new project" })
+  ).toBeVisible()
   expect((await setUpOf(person.id)).workspaces).toMatchObject([
     { name: "Solar Dryer Team" },
   ])
@@ -187,7 +191,7 @@ test("a workspace the person is not in looks like an address that does not exist
   expect(new Set(seen.map((each) => JSON.stringify(each))).size).toBe(1)
 
   await page.getByRole("link", { name: "Go to the start page" }).click()
-  await expect(page).toHaveURL("/")
+  await expect(page).toHaveURL("/projects")
 })
 
 test("a closed sidebar stays closed after a reload, and opens again", async ({

@@ -1,7 +1,7 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { systemActor } from "@imhogen/engine/system"
 import { asc, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { projects, supervisorRequests } from "@/db/schema"
 import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
@@ -19,6 +19,10 @@ import {
 import { SEED_PASSWORD, seededPeople } from "./seed-data"
 import { workingDaysBefore } from "./seed-supervisors"
 import { seed } from "./seed-users"
+
+// Each test seeds a whole database, some of them twice, and a machine that runs
+// other tests at the same time is slow at it.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
 
 const database = createTestDatabase()
 
@@ -59,6 +63,14 @@ const seeded = async () => ({
   requests: await rowsOf("SELECT * FROM supervisor_requests ORDER BY id"),
   supervisorLog: await rowsOf("SELECT * FROM supervisor_log ORDER BY id"),
   emails: await rowsOf("SELECT * FROM email_log ORDER BY id"),
+  details: await rowsOf("SELECT * FROM project_details ORDER BY project_id"),
+  calendars: await rowsOf("SELECT * FROM project_calendars ORDER BY id"),
+  dates: await rowsOf(
+    "SELECT * FROM project_calendar_dates ORDER BY calendar_id, phase"
+  ),
+  invitations: await rowsOf("SELECT * FROM project_invitations ORDER BY id"),
+  counters: await rowsOf("SELECT * FROM counters"),
+  audit: await rowsOf("SELECT * FROM audit_log ORDER BY id"),
 })
 
 describe("seed", () => {
@@ -128,6 +140,18 @@ describe("seed", () => {
       )
     ).toEqual([
       {
+        person: "Abena Darkoa",
+        role: "owner",
+        name: "Flour Line Team 2026",
+        plan: "capstone_pro",
+      },
+      {
+        person: "Abena Darkoa",
+        role: "member",
+        name: "KNUST MechEng Capstone 2026",
+        plan: "academy_free",
+      },
+      {
         person: "Dr. K. Mensah-Bonsu",
         role: "owner",
         name: "Mensah-Bonsu Capstone Teams 2026",
@@ -143,6 +167,12 @@ describe("seed", () => {
         person: "Esi Mansah",
         role: "member",
         name: "KNUST MechEng Capstone 2026",
+        plan: "academy_free",
+      },
+      {
+        person: "Kofi Asante",
+        role: "owner",
+        name: "Flash Dryer Research 2026",
         plan: "academy_free",
       },
       {
@@ -255,6 +285,198 @@ describe("seed", () => {
     ])
   })
 
+  it("gives every sample project its form, workspace, team and calendar", async () => {
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT p.request_id, p.service_track, w.name AS workspace, d.academic_level, d.defence_date::text, d.duration_weeks, d.output, d.research_first, d.team_kind
+         FROM project_details d
+         JOIN projects p ON p.id = d.project_id
+         JOIN workspaces w ON w.id = d.workspace_id
+         ORDER BY p.request_id`
+      )
+    ).toEqual(
+      [
+        [
+          "001",
+          "AC-PD",
+          "KNUST MechEng Capstone 2026",
+          "final_year_capstone",
+          "2027-04-15",
+          16,
+          "machine",
+          false,
+          "university_course",
+        ],
+        [
+          "002",
+          "AC-PR-B",
+          "Flour Line Team 2026",
+          "final_year_capstone",
+          "2027-06-30",
+          24,
+          "new_line",
+          false,
+          "university_course",
+        ],
+        [
+          "003",
+          "AC-RD",
+          "Flash Dryer Research 2026",
+          "final_year_capstone",
+          "2027-05-28",
+          20,
+          "research",
+          null,
+          "student_association",
+        ],
+        [
+          "004",
+          "AC-PD",
+          "Cassava Processing Group 2026",
+          "student_competition",
+          "2027-04-30",
+          16,
+          "machine",
+          false,
+          "independent",
+        ],
+        [
+          "005",
+          "AC-PR-A",
+          "Flour Line Team 2026",
+          "course_mini_project",
+          "2027-03-26",
+          12,
+          "existing_process",
+          false,
+          "university_course",
+        ],
+      ].map(
+        ([
+          id,
+          track,
+          workspace,
+          level,
+          defence,
+          weeks,
+          output,
+          first,
+          kind,
+        ]) => ({
+          request_id: `IGA-2026-${id}`,
+          service_track: track,
+          workspace,
+          academic_level: level,
+          defence_date: defence,
+          duration_weeks: weeks,
+          output,
+          research_first: first,
+          team_kind: kind,
+        })
+      )
+    )
+    expect(
+      await rowsOf(
+        `SELECT person.name, array_agg(r.role::text ORDER BY r.role) AS roles
+         FROM person_project_roles r
+         JOIN people person ON person.id = r.person_id
+         JOIN projects p ON p.id = r.project_id
+         WHERE p.request_id = 'IGA-2026-001'
+         GROUP BY person.name ORDER BY person.name`
+      )
+    ).toEqual([
+      { name: "Abena Darkoa", roles: ["CA"] },
+      { name: "Dr. K. Mensah-Bonsu", roles: ["SUP"] },
+      { name: "Esi Mansah", roles: ["DE"] },
+      { name: "Kwaku Boateng", roles: ["PL"] },
+    ])
+    expect(
+      await rowsOf(
+        `SELECT p.request_id, i.kind, i.name, i.title
+         FROM project_invitations i JOIN projects p ON p.id = i.project_id
+         WHERE i.status = 'pending' ORDER BY p.request_id, i.kind`
+      )
+    ).toMatchObject([
+      { request_id: "IGA-2026-001", kind: "student", name: "Yaw Frimpong" },
+      {
+        request_id: "IGA-2026-002",
+        kind: "supervisor",
+        name: "Dr. Efua Quaye",
+      },
+      {
+        request_id: "IGA-2026-003",
+        kind: "supervisor",
+        name: "Ing. Kwabena Ofori",
+      },
+      {
+        request_id: "IGA-2026-003",
+        kind: "mentor",
+        name: "Prof. Akua Sarpong",
+      },
+      {
+        request_id: "IGA-2026-004",
+        kind: "supervisor",
+        name: "Ing. Adwoa Badu",
+      },
+      {
+        request_id: "IGA-2026-005",
+        kind: "supervisor",
+        name: "Dr. Nana Adjei",
+      },
+    ])
+    expect(
+      await rowsOf(
+        `SELECT c.status, c.start_date::text, array_agg(d.target_date::text ORDER BY d.phase) AS dates
+         FROM project_calendars c JOIN project_calendar_dates d ON d.calendar_id = c.id
+         GROUP BY c.id`
+      )
+    ).toEqual([
+      {
+        status: "proposed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-15",
+          "2027-01-29",
+          "2027-02-11",
+          "2027-02-24",
+          "2027-03-08",
+          "2027-03-26",
+          "2027-04-15",
+        ],
+      },
+    ])
+    expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
+      { name: "project", period: "26", value: 5 },
+    ])
+  })
+
+  it("brings a database seeded before the project forms up to date, and keeps a higher count", async () => {
+    await seed(testDatabaseUrl())
+    await database.pool.query(
+      "TRUNCATE project_details, project_calendars, project_calendar_dates, project_invitations"
+    )
+    await database.pool.query(
+      "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
+    )
+    await database.pool.query("UPDATE counters SET value = 9")
+    await seed(testDatabaseUrl())
+
+    expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
+      5
+    )
+    expect(await rowsOf("SELECT status FROM project_calendars")).toEqual([
+      { status: "proposed" },
+    ])
+    expect(
+      await rowsOf(
+        "SELECT role FROM person_project_roles WHERE role IN ('SUP', 'CA') ORDER BY role"
+      )
+    ).toEqual([{ role: "CA" }, { role: "SUP" }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 9 }])
+  })
+
   it.each([
     // A Monday, a Friday and a Sunday.
     "2027-01-04T08:00:00Z",
@@ -271,7 +493,7 @@ describe("seed", () => {
     }
   })
 
-  it("leaves these unread: Esi's workspace, and the requests of Akua and Ama", async () => {
+  it("leaves these unread: the workspaces joined, the requests, the invitations and the proposed calendar", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -281,6 +503,11 @@ describe("seed", () => {
          ORDER BY person.name, n.title`
       )
     ).toEqual([
+      {
+        name: "Abena Darkoa",
+        title: "You were added to KNUST MechEng Capstone 2026",
+        read_at: null,
+      },
       ...[
         "Bench-Top Meat Slicer",
         "Solar-Biomass Flash Dryer",
@@ -290,6 +517,12 @@ describe("seed", () => {
         title: `Confirm a supervisor for ${project}`,
         read_at: null,
       })),
+      {
+        name: "Dr. K. Mensah-Bonsu",
+        title:
+          "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
+        read_at: null,
+      },
       {
         name: "Esi Mansah",
         title: "You were added to KNUST MechEng Capstone 2026",
@@ -302,6 +535,17 @@ describe("seed", () => {
           read_at: null,
         })
       ),
+      {
+        name: "Prof. Akua Sarpong",
+        title: "Kofi Asante invites you to Solar-Biomass Flash Dryer",
+        read_at: null,
+      },
+      {
+        name: "Yaw Frimpong",
+        title:
+          "Kwaku Boateng invites you to Automated Cassava Peeler & Grater Prototype",
+        read_at: null,
+      },
     ])
   })
 

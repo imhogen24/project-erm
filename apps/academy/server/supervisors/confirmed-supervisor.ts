@@ -4,13 +4,15 @@ import { systemActor } from "@imhogen/engine/system"
 import { and, eq } from "drizzle-orm"
 
 import { people, supervisorRequests } from "@/db/schema"
+import { sendQueued } from "@/server/email/queued-email"
 
-import { isStudent, type InvitedStudents } from "./is-student"
+import { invitedStudentsOf } from "./invited-students"
+import { isStudent } from "./is-student"
 import { decide, lockRequest } from "./request-rows"
 import { STUDENT_MESSAGE } from "./supervisor-errors"
-import { sendSupervisorEmails, tellDecided } from "./tell"
+import { tellDecided } from "./tell"
 
-async function confirmedRequestOf(database: Reader, projectId: string) {
+export async function confirmedRequestOf(database: Reader, projectId: string) {
   const [request] = await database
     .select()
     .from(supervisorRequests)
@@ -29,11 +31,7 @@ async function confirmedRequestOf(database: Reader, projectId: string) {
 // have become a student since.
 export async function isConfirmedSupervisor(
   database: Reader,
-  {
-    projectId,
-    personId,
-    invitedStudents,
-  }: { projectId: string; personId: string; invitedStudents?: InvitedStudents }
+  { projectId, personId }: { projectId: string; personId: string }
 ): Promise<boolean> {
   const request = await confirmedRequestOf(database, projectId)
 
@@ -51,7 +49,7 @@ export async function isConfirmedSupervisor(
       email: request.supervisorEmail,
       phone: request.supervisorPhone,
       personId,
-      invitedStudents,
+      invitedStudents: await invitedStudentsOf(database, projectId),
     }))
   )
 }
@@ -59,15 +57,15 @@ export async function isConfirmedSupervisor(
 // Checks a project's confirmed supervisor against the student rule again. Call
 // it after the supervisor accepts, or a student joins the team, once that is
 // saved. If they now match a student, the request becomes refused, and the
-// student who asked and IMHOGEN's staff are told. Returns whether it refused
+// project's leader and IMHOGEN's staff are told. Returns whether it refused
 // them.
 export async function recheckSupervisor({
   ctx,
-  input: { projectId, invitedStudents },
+  input: { projectId },
   now = new Date(),
 }: {
   ctx: Omit<ActionContext, "actor">
-  input: { projectId: string; invitedStudents?: InvitedStudents }
+  input: { projectId: string }
   now?: Date
 }): Promise<boolean> {
   const emails = await ctx.database.transaction(async (transaction) => {
@@ -84,7 +82,7 @@ export async function recheckSupervisor({
       !(await isStudent(transaction, {
         email: request.supervisorEmail,
         phone: request.supervisorPhone,
-        invitedStudents,
+        invitedStudents: await invitedStudentsOf(transaction, projectId),
       }))
     ) {
       return undefined
@@ -99,7 +97,7 @@ export async function recheckSupervisor({
     return tellDecided(transaction, refused, { alsoStaff: true })
   })
 
-  await sendSupervisorEmails(ctx, emails ?? [])
+  await sendQueued(ctx, emails ?? [])
 
   return emails !== undefined
 }

@@ -1,5 +1,5 @@
 import type { Transaction } from "@imhogen/engine/audit"
-import type { ActionContext } from "@imhogen/engine/context"
+import type { ActionContext, TransactionContext } from "@imhogen/engine/context"
 
 import type { SupervisorRequest } from "@/db/schema"
 
@@ -20,11 +20,26 @@ export function withdrawLocked(
   })
 }
 
-// Ends a waiting or confirmed request, for when a team drops its supervisor.
-// Nobody is told. Who confirmed it stays on the row.
+// Ends a waiting or confirmed request, for when a team drops its supervisor, in
+// the caller's transaction. Only a supervisor who had accepted is told. Who
+// confirmed it stays on the row.
 //
 // It does not check that the actor may do this for the project: whoever calls
 // it does. Never pass it a request as it came.
+export async function withdrawRequestIn(
+  { transaction, actor }: TransactionContext,
+  { requestId, now }: { requestId: string; now: Date }
+): Promise<SupervisorRequest> {
+  const { request } = await lockRequest(transaction, requestId)
+
+  if (request.status !== "waiting" && request.status !== "confirmed") {
+    throw alreadyDecided()
+  }
+
+  return withdrawLocked(transaction, request, { actor, now })
+}
+
+// The same in a transaction of its own.
 export async function withdrawRequest({
   ctx: { database, actor },
   input: { requestId },
@@ -34,13 +49,7 @@ export async function withdrawRequest({
   input: { requestId: string }
   now?: Date
 }): Promise<SupervisorRequest> {
-  return database.transaction(async (transaction) => {
-    const { request } = await lockRequest(transaction, requestId)
-
-    if (request.status !== "waiting" && request.status !== "confirmed") {
-      throw alreadyDecided()
-    }
-
-    return withdrawLocked(transaction, request, { actor, now })
-  })
+  return database.transaction((transaction) =>
+    withdrawRequestIn({ transaction, actor }, { requestId, now })
+  )
 }

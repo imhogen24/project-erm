@@ -5,7 +5,8 @@ import { pgEnum } from "drizzle-orm/pg-core"
 // database types made from them, belong to Academy.
 
 // The student team, the supervisor who approves each step, an observer who
-// only reads, and IMHOGEN's own staff.
+// only reads, an association's mentor, who reads a project of that association,
+// and IMHOGEN's own staff.
 export const roles = [
   "PL",
   "DE",
@@ -14,6 +15,7 @@ export const roles = [
   "TE",
   "SUP",
   "Observer",
+  "Mentor",
   "IMHOGEN",
 ] as const
 
@@ -45,6 +47,17 @@ export const notificationKinds = [
   "supervisor_reminder",
   "supervisor_decided",
   "added_as_contact",
+  "project_invited",
+  "invitation_answered",
+  "calendar_proposed",
+  "calendar_sent_back",
+  "calendar_agreed",
+  "project_ready",
+  "roles_changed",
+  "supervision_ended",
+  "route_changed",
+  "leader_changed",
+  "project_closed",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

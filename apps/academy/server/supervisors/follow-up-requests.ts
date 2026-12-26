@@ -10,12 +10,13 @@ import {
   remindersDue,
   workingDaysWaited,
 } from "@/lib/working-days"
+import { sendQueued } from "@/server/email/queued-email"
 
 import { moveLocked } from "./move-request"
 import { changeRequest, lockRequest } from "./request-rows"
 import { whyImhogen } from "./route-request"
 import { teamOf } from "./team"
-import { remindContacts, sendSupervisorEmails } from "./tell"
+import { remindContacts } from "./tell"
 
 type Context = Pick<ActionContext, "database" | "transport">
 
@@ -80,7 +81,7 @@ async function followUp(
     }
   })
 
-  await sendSupervisorEmails(ctx, done?.emails ?? [])
+  await sendQueued(ctx, done?.emails ?? [])
 
   return done?.what
 }

@@ -4,13 +4,10 @@ import type { ActionContext } from "@imhogen/engine/context"
 import type { SupervisorRequest } from "@/db/schema"
 import type { ImhogenReason } from "@/db/supervisor-lists"
 import { imhogenReasonNames } from "@/lib/supervisor-requests"
+import { sendQueued, type QueuedEmail } from "@/server/email/queued-email"
 
 import { changeRequest, lockRequest } from "./request-rows"
-import {
-  sendSupervisorEmails,
-  tellDeciders,
-  type SupervisorEmail,
-} from "./tell"
+import { tellDeciders } from "./tell"
 
 // Moves a locked request that waits for a contact to IMHOGEN, and tells the
 // staff. The caller sends the emails once it is saved.
@@ -18,7 +15,7 @@ export async function moveLocked(
   transaction: Transaction,
   request: SupervisorRequest,
   { actor, reason, now }: { actor: string; reason: ImhogenReason; now: Date }
-): Promise<SupervisorEmail[]> {
+): Promise<QueuedEmail[]> {
   const moved = await changeRequest(transaction, request, {
     actor,
     now,
@@ -53,7 +50,7 @@ export async function moveRequestToImhogen({
       : undefined
   })
 
-  await sendSupervisorEmails(ctx, emails ?? [])
+  await sendQueued(ctx, emails ?? [])
 
   return emails !== undefined
 }

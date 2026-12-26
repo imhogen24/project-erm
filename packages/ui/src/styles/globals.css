@@ -186,7 +186,12 @@
     transition: border-color 120ms ease;
   }
 
-  .select-trigger:hover:not(:disabled) {
+  /* Not a wrong one, which stays red under the pointer. */
+  .select-trigger:hover:not(
+      :disabled,
+      [aria-invalid="true"],
+      [data-invalid="true"]
+    ) {
     border-color: var(--muted-foreground);
   }
 
@@ -884,6 +889,45 @@
     }
   }
 
+  /* A table that keeps its last column, the one with its rows' buttons, in
+     view while the others scroll under it (`keepsLast` on DataTable). That side
+     does not fade, as the buttons are there. */
+  .table-scroll:has(> [data-keeps-last="true"]) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start));
+  }
+
+  @container (min-width: 36rem) {
+    [data-keeps-last="true"] > [role="row"] > :nth-last-child(2) {
+      border-right-width: 0;
+    }
+
+    [data-keeps-last="true"] > [role="row"] > :last-child {
+      position: sticky;
+      right: 0;
+      z-index: 1;
+      border-left: 1px solid
+        color-mix(in oklab, var(--foreground) 20%, transparent);
+      background-color: var(--background);
+    }
+
+    /* In dark the sheet has a grain over its fill, which lightens it. */
+    .dark [data-keeps-last="true"] > [role="row"] > :last-child {
+      background-color: color-mix(
+        in srgb,
+        var(--foreground) 5.5%,
+        var(--background)
+      );
+    }
+
+    [data-keeps-last="true"] > .column-header-row > :last-child {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        var(--hatch-line) 0 1px,
+        transparent 1px 7px
+      );
+    }
+  }
+
   /* A cell the person cannot change: its text a step quieter, and a
      not-allowed cursor on hover. No padlock (TableEditor). */
   .fixed-cell {
@@ -1086,7 +1130,7 @@
 }
 
 .project-card .option-mark {
-  width: 2.25rem;
+  min-width: 2.25rem;
   height: 2.25rem;
   font-size: 0.75rem;
 }

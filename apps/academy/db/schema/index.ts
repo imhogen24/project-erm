@@ -9,3 +9,5 @@ export * from "./workspaces"
 export * from "./person-profiles"
 
 export * from "./supervisors"
+
+export * from "./projects"

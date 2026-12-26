@@ -2,7 +2,6 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { and, asc, eq, isNull, sql } from "drizzle-orm"
 
 import { people, supervisorContacts, supervisorGroups } from "@/db/schema"
-import type { ContactSetUp } from "@/lib/account-details"
 
 export type Group = typeof supervisorGroups.$inferSelect
 
@@ -31,17 +30,4 @@ export async function groupsOf(
     .orderBy(asc(supervisorContacts.addedAt), asc(supervisorContacts.id))
 
   return found.map(({ group }) => group)
-}
-
-// How this person sets up their account (accountDetailsFor).
-export async function contactSetUpOf(
-  database: Reader,
-  personId: string
-): Promise<ContactSetUp> {
-  const groups = await groupsOf(database, personId)
-
-  return {
-    isContact: groups.length > 0,
-    isDepartmentContact: groups.some(({ kind }) => kind === "department"),
-  }
 }

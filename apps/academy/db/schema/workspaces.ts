@@ -82,6 +82,7 @@ export const workspaceActions = [
   "member_added",
   "plan_changed",
   "own_limits_changed",
+  "member_removed",
 ] as const
 
 export const workspaceActionEnum = pgEnum("workspace_action", workspaceActions)

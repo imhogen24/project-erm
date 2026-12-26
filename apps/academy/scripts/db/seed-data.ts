@@ -1,7 +1,8 @@
 import type { PlanKey } from "@/db/plans"
-import type { ServiceTrack } from "@/db/schema"
+import type { ProjectDetails, ServiceTrack } from "@/db/schema"
 import type { TeamKind } from "@/db/supervisor-lists"
 import type { PersonDetails } from "@/lib/account-details"
+import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
 
 type SeedPerson = {
@@ -108,7 +109,7 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "KNUST MechEng Capstone 2026",
     plan: "academy_free",
     owner: kwaku,
-    members: [esi],
+    members: [esi, abena],
   },
   {
     name: "Cassava Processing Group 2026",
@@ -120,6 +121,18 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Mensah-Bonsu Capstone Teams 2026",
     plan: "academy_free",
     owner: mensahBonsu,
+    members: [],
+  },
+  {
+    name: "Flour Line Team 2026",
+    plan: "capstone_pro",
+    owner: abena,
+    members: [],
+  },
+  {
+    name: "Flash Dryer Research 2026",
+    plan: "academy_free",
+    owner: kofi,
     members: [],
   },
 ]
@@ -170,14 +183,34 @@ type SeedProject = {
   requestId: string
   name: string
   serviceTrack: ServiceTrack
-  // The first one leads the project, and asks for the supervisor.
+  // One of seededWorkspaces.
+  workspace: string
+  // The first one leads the project, and asks for the supervisor. The others
+  // accepted an invitation.
   team: [
     { person: SeedPerson; role: "PL" },
-    ...{ person: SeedPerson; role: "DE" }[],
+    ...{ person: SeedPerson; role: TeamRole }[],
   ]
+  // What the project form holds. Its output fits the route.
+  details: Pick<
+    ProjectDetails,
+    | "problemStatement"
+    | "academicLevel"
+    | "defenceDate"
+    | "durationWeeks"
+    | "output"
+  >
   teamKind: TeamKind
   group?: keyof typeof seededGroups
-  supervisor: { name: string; email: string; phone?: string }
+  supervisor: { name: string; email: string; phone?: string; title: string }
+  // Set for a supervisor who accepted. The others have a pending invitation.
+  supervisorAccepted?: SeedPerson
+  invited?: {
+    student?: { person: SeedPerson; role: TeamRole }
+    mentor?: SeedPerson
+  }
+  // The start date of a calendar proposed on the dates the app works out.
+  proposedFrom?: string
   // How many working days ago they asked.
   askedDaysAgo: number
 }
@@ -187,29 +220,53 @@ export const seededProjects: SeedProject[] = [
     requestId: "IGA-2026-001",
     name: "Automated Cassava Peeler & Grater Prototype",
     serviceTrack: "AC-PD",
+    workspace: "KNUST MechEng Capstone 2026",
     team: [
       { person: kwaku, role: "PL" },
       { person: esi, role: "DE" },
+      { person: abena, role: "CA" },
     ],
+    details: {
+      problemStatement:
+        "Design and test a safe, high-throughput cassava peeling and grating machine for small-scale processors.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-15",
+      durationWeeks: 16,
+      output: "machine",
+    },
     teamKind: "university_course",
     group: "knustMechanical",
     supervisor: {
       name: mensahBonsu.name,
       email: mensahBonsu.email,
       phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
     },
+    supervisorAccepted: mensahBonsu,
+    invited: { student: { person: yaw, role: "AN" } },
+    proposedFrom: "2027-01-04",
     askedDaysAgo: 0,
   },
   {
     requestId: "IGA-2026-002",
     name: "Cassava Flour Line, 1,000 kg/hr",
     serviceTrack: "AC-PR-B",
+    workspace: "Flour Line Team 2026",
     team: [{ person: abena, role: "PL" }],
+    details: {
+      problemStatement:
+        "Processors around Techiman lose fresh cassava because no nearby plant can take it within two days. Design a line that turns 1,000 kg of roots an hour into dry, food-grade flour.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-06-30",
+      durationWeeks: 24,
+      output: "new_line",
+    },
     teamKind: "university_course",
     group: "knustMechanical",
     supervisor: {
       name: "Dr. Efua Quaye",
       email: "efua.quaye@university.example",
+      title: "Senior Lecturer, Process Engineering",
     },
     askedDaysAgo: 3,
   },
@@ -217,32 +274,69 @@ export const seededProjects: SeedProject[] = [
     requestId: "IGA-2026-003",
     name: "Solar-Biomass Flash Dryer",
     serviceTrack: "AC-RD",
+    workspace: "Flash Dryer Research 2026",
     team: [{ person: kofi, role: "PL" }],
+    details: {
+      problemStatement:
+        "Sun-dried cassava mash takes three days and often moulds in the rainy season. Find out whether a flash dryer heated by the sun and by crop waste can dry it safely within minutes.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "research",
+    },
     teamKind: "student_association",
     group: "mechEngAssociation",
     supervisor: {
       name: "Ing. Kwabena Ofori",
       email: "k.ofori@drytech.example",
+      title: "Drying engineer, DryTech",
     },
+    invited: { mentor: akua },
     askedDaysAgo: 1,
   },
   {
     requestId: "IGA-2026-004",
     name: "Bench-Top Meat Slicer",
     serviceTrack: "AC-PD",
+    workspace: "Cassava Processing Group 2026",
     team: [{ person: esi, role: "PL" }],
+    details: {
+      problemStatement:
+        "Small butcheries slice meat by hand, which is slow, uneven and often cuts fingers. Design a bench-top slicer that a single person can use, clean and afford.",
+      academicLevel: "student_competition",
+      defenceDate: "2027-04-30",
+      durationWeeks: 16,
+      output: "machine",
+    },
     teamKind: "independent",
-    supervisor: { name: "Ing. Adwoa Badu", email: "a.badu@slicers.example" },
+    supervisor: {
+      name: "Ing. Adwoa Badu",
+      email: "a.badu@slicers.example",
+      title: "Product engineer, Badu Slicers",
+    },
     askedDaysAgo: 1,
   },
   {
     requestId: "IGA-2026-005",
     name: "Workshop Layout Improvement",
     serviceTrack: "AC-PR-A",
+    workspace: "Flour Line Team 2026",
     team: [{ person: abena, role: "PL" }],
+    details: {
+      problemStatement:
+        "Jobs in the department workshop wait longer between machines than on them. Map how work moves today and find a layout that cuts the walking and the waiting.",
+      academicLevel: "course_mini_project",
+      defenceDate: "2027-03-26",
+      durationWeeks: 12,
+      output: "existing_process",
+    },
     teamKind: "university_course",
     group: "knustMechanical",
-    supervisor: { name: "Dr. Nana Adjei", email: "n.adjei@mail.example" },
+    supervisor: {
+      name: "Dr. Nana Adjei",
+      email: "n.adjei@mail.example",
+      title: "Lecturer, Industrial Engineering",
+    },
     askedDaysAgo: 6,
   },
 ]

@@ -15,6 +15,8 @@ const ESI = "design.lead@university.example"
 
 const YAW = "analysis.eng@university.example"
 
+const AMA = "ops@imhogen.example"
+
 export const previews: Preview[] = [
   {
     screen: "Sign in (RDP-364)",
@@ -68,5 +70,12 @@ export const previews: Preview[] = [
     loginAs: KWAKU,
     path: "/welcome",
     expect: "Leads to KNUST MechEng Capstone 2026. The form never shows.",
+  },
+  {
+    screen: "IMHOGEN staff (RDP-367)",
+    loginAs: AMA,
+    path: "/welcome",
+    expect:
+      'Leads to /: "Your projects" and "0 projects", with no workspace card. Set up your account never shows. The bell shows 3, one for each supervisor that waits for IMHOGEN: "Confirm a supervisor for Workshop Layout Improvement" with "No answer in 5 working days" under it, "Bench-Top Meat Slicer" with "Independent team", and "Solar-Biomass Flash Dryer" with "The contact is on the team". Opening one leads to /supervisors, "Page not found" until that screen is built.',
   },
 ]

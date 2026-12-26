@@ -81,6 +81,16 @@ describe.each([
     },
     change: "action = 'plan_changed'",
   },
+  {
+    // About an account, so it has no group and no request.
+    table: "supervisor_log",
+    add: () =>
+      insert(
+        "INSERT INTO supervisor_log (actor_id, action, person_id) VALUES ($1, 'account_made_lecturer', $1)",
+        [person]
+      ),
+    change: "action = 'group_added'",
+  },
 ])("a line in $table", ({ table, add, change }) => {
   it("cannot be changed", async () => {
     const id = await add()

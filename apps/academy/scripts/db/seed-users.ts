@@ -10,7 +10,10 @@ import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
+import { addStaff } from "@/server/staff/staff"
+
 import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
+import { seedSupervisors } from "./seed-supervisors"
 
 // Adds only what is missing, so a person already there keeps their name and
 // the password they set.
@@ -89,7 +92,7 @@ async function findOrCreateWorkspace(
   )
 }
 
-// Puts the test accounts and their workspaces into a local database. Every step
+// Puts the test accounts, their workspaces and their supervisor requests into a local database. Every step
 // must be safe to run again, because `bun run dev:academy` runs this on each
 // start.
 export async function seed(url: string): Promise<void> {
@@ -108,6 +111,10 @@ export async function seed(url: string): Promise<void> {
           ctx: { database, actor: await idOf(database, person.email) },
           input: person.details,
         })
+      }
+
+      if (person.isStaff) {
+        await addStaff(database, person.email)
       }
     }
 
@@ -140,6 +147,8 @@ export async function seed(url: string): Promise<void> {
         input: { workspaceId, plan, endsOn: null },
       })
     }
+
+    await seedSupervisors(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()
   }

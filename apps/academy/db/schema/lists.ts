@@ -19,6 +19,16 @@ export const roles = [
 
 export type Role = (typeof roles)[number]
 
+// Whoever holds one of these on any project is a student, and no student ever
+// supervises.
+export const studentRoles = [
+  "PL",
+  "DE",
+  "AN",
+  "CA",
+  "TE",
+] as const satisfies readonly Role[]
+
 export const roleEnum = pgEnum("role", roles)
 
 // The routes a project can follow: product design, process design on an
@@ -29,7 +39,13 @@ export type ServiceTrack = (typeof serviceTracks)[number]
 
 export const serviceTrackEnum = pgEnum("service_track", serviceTracks)
 
-export const notificationKinds = ["added_to_workspace"] as const
+export const notificationKinds = [
+  "added_to_workspace",
+  "supervisor_to_confirm",
+  "supervisor_reminder",
+  "supervisor_decided",
+  "added_as_contact",
+] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]
 

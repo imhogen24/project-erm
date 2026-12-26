@@ -1,0 +1,218 @@
+import { createFakeTransport } from "@imhogen/engine/email"
+import { systemActor } from "@imhogen/engine/system"
+import { and, eq, isNull } from "drizzle-orm"
+
+import type { Database } from "@/db"
+import {
+  personProjectRoles,
+  projects,
+  supervisorContacts,
+  supervisorGroups,
+  supervisorLog,
+  supervisorRequests,
+} from "@/db/schema"
+import { MOVE_AFTER_WORKING_DAYS, workingDaysWaited } from "@/lib/working-days"
+import { addToList } from "@/server/supervisors/add-to-list"
+import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
+import { moveRequestToImhogen } from "@/server/supervisors/move-request"
+
+import { seededBy, seededGroups, seededProjects } from "./seed-data"
+
+type IdOf = (email: string) => Promise<string>
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// The last weekday from which `days` working days have passed by `now`.
+export function workingDaysBefore(days: number, now: Date): Date {
+  let time = now
+
+  while (
+    workingDaysWaited(time, now) < days ||
+    (days > 0 && [0, 6].includes(time.getUTCDay()))
+  ) {
+    time = new Date(time.getTime() - DAY_MS)
+  }
+
+  return time
+}
+
+// The department and the association with their contact and list, unless they
+// are there already. Returns each one's id.
+async function addGroups(database: Database, idOf: IdOf) {
+  const actor = await idOf(seededBy.email)
+
+  const add = async ({
+    group,
+    contact,
+    listed,
+  }: (typeof seededGroups)[keyof typeof seededGroups]) => {
+    const [existing] = await database
+      .select({ id: supervisorGroups.id })
+      .from(supervisorGroups)
+      .where(
+        group.kind === "department"
+          ? and(
+              eq(supervisorGroups.university, group.university),
+              eq(supervisorGroups.department, group.department)
+            )
+          : eq(supervisorGroups.name, group.name)
+      )
+
+    if (existing) {
+      return existing.id
+    }
+
+    const contactId = await idOf(contact.person.email)
+    const listedBy = await idOf(listed.addedBy.email)
+
+    return database.transaction(async (transaction) => {
+      const values =
+        group.kind === "department"
+          ? { ...group, emailDomains: [...group.emailDomains] }
+          : group
+
+      const [made] = await transaction
+        .insert(supervisorGroups)
+        .values({ ...values, createdBy: actor })
+        .returning({ id: supervisorGroups.id })
+
+      const groupId = made!.id
+
+      const known = {
+        name: contact.person.name,
+        email: contact.person.email,
+        position: contact.position,
+        howChecked: contact.howChecked,
+      }
+
+      await transaction
+        .insert(supervisorContacts)
+        .values({ ...known, groupId, addedBy: actor })
+      await transaction.insert(supervisorLog).values([
+        { groupId, actorId: actor, action: "group_added", newValue: values },
+        {
+          groupId,
+          actorId: actor,
+          action: "contact_added",
+          personId: contactId,
+          newValue: known,
+        },
+      ])
+      await addToList({
+        ctx: { transaction, actor: listedBy },
+        input: { ...listed, groupId },
+      })
+
+      return groupId
+    })
+  }
+
+  return {
+    knustMechanical: await add(seededGroups.knustMechanical),
+    mechEngAssociation: await add(seededGroups.mechEngAssociation),
+  }
+}
+
+// The project with its team, unless it is there already. No screen makes a
+// project yet, so the rows are inserted.
+async function findOrAddProject(
+  database: Database,
+  { requestId, name, serviceTrack, team }: (typeof seededProjects)[number],
+  idOf: IdOf
+) {
+  const members = await Promise.all(
+    team.map(async ({ person, role }) => ({
+      personId: await idOf(person.email),
+      role,
+    }))
+  )
+
+  return database.transaction(async (transaction) => {
+    const [added] = await transaction
+      .insert(projects)
+      .values({ requestId, name, serviceTrack })
+      .onConflictDoNothing({ target: projects.requestId })
+      .returning({ id: projects.id })
+
+    if (added) {
+      await transaction
+        .insert(personProjectRoles)
+        .values(members.map((member) => ({ ...member, projectId: added.id })))
+
+      return added.id
+    }
+
+    const [existing] = await transaction
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.requestId, requestId))
+
+    return existing!.id
+  })
+}
+
+// The groups, the projects and one supervisor request each, made as the app
+// makes them, at a time some working days before the first seed. A project that
+// ever had a request is left alone, so what someone decided by hand stays.
+export async function seedSupervisors(
+  database: Database,
+  idOf: IdOf,
+  now = new Date()
+): Promise<void> {
+  const groupIds = await addGroups(database, idOf)
+  // Seeding never sends a real email.
+  const transport = createFakeTransport()
+
+  for (const project of seededProjects) {
+    const projectId = await findOrAddProject(database, project, idOf)
+
+    const [asked] = await database
+      .select({ id: supervisorRequests.id })
+      .from(supervisorRequests)
+      .where(eq(supervisorRequests.projectId, projectId))
+      .limit(1)
+
+    if (!asked) {
+      await askForSupervisor({
+        ctx: {
+          database,
+          actor: await idOf(project.team[0].person.email),
+          transport,
+        },
+        input: {
+          ...project.supervisor,
+          projectId,
+          teamKind: project.teamKind,
+          groupId: project.group && groupIds[project.group],
+        },
+        now: workingDaysBefore(project.askedDaysAgo, now),
+      })
+    }
+
+    // One that waited too long went to IMHOGEN on the day the limit passed. Also
+    // for a seed that stopped halfway: moving twice does nothing.
+    if (project.askedDaysAgo >= MOVE_AFTER_WORKING_DAYS) {
+      const [waiting] = await database
+        .select({ id: supervisorRequests.id })
+        .from(supervisorRequests)
+        .where(
+          and(
+            eq(supervisorRequests.projectId, projectId),
+            isNull(supervisorRequests.movedAt),
+            eq(supervisorRequests.status, "waiting")
+          )
+        )
+
+      if (waiting) {
+        await moveRequestToImhogen({
+          ctx: { database, actor: systemActor, transport },
+          input: { requestId: waiting.id, reason: "no_answer" },
+          now: workingDaysBefore(
+            project.askedDaysAgo - MOVE_AFTER_WORKING_DAYS,
+            now
+          ),
+        })
+      }
+    }
+  }
+}

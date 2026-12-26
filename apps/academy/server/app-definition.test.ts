@@ -49,7 +49,13 @@ describe("Academy's lists", () => {
       "AC-PR-B",
       "AC-RD",
     ])
-    expect(await valuesOf("notification_kind")).toEqual(["added_to_workspace"])
+    expect(await valuesOf("notification_kind")).toEqual([
+      "added_to_workspace",
+      "supervisor_to_confirm",
+      "supervisor_reminder",
+      "supervisor_decided",
+      "added_as_contact",
+    ])
   })
 
   it("name 24 workbooks, each once", () => {

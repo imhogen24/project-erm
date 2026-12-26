@@ -7,3 +7,5 @@ export * from "./lists"
 export * from "./workspaces"
 
 export * from "./person-profiles"
+
+export * from "./supervisors"

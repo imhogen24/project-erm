@@ -20,6 +20,7 @@ import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { addWorkspaceMember } from "@/server/workspaces/add-workspace-member"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
+import { addStaff } from "@/server/staff/staff"
 import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
 export const PASSWORD = "correct-horse-battery"
@@ -88,6 +89,11 @@ export async function makePerson(
   return { id, name, email }
 }
 
+// As the command staff:add does.
+export async function makeStaff(email: string) {
+  await withDatabase((database) => addStaff(database, email))
+}
+
 // Made as the app makes one, so its owner is its first member.
 export async function makeWorkspace(owner: string, name: string) {
   return withDatabase(async (database) => {
@@ -132,12 +138,20 @@ export async function addNotification(
   personId: string,
   title: string,
   createdAt: Date,
-  path = "/"
+  path = "/",
+  text?: string
 ) {
   return withDatabase(async (database) => {
     const [added] = await database
       .insert(notifications)
-      .values({ personId, kind: "added_to_workspace", title, path, createdAt })
+      .values({
+        personId,
+        kind: "added_to_workspace",
+        title,
+        path,
+        text,
+        createdAt,
+      })
       .returning({ id: notifications.id })
 
     return added!.id

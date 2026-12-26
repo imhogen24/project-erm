@@ -64,17 +64,18 @@ export default async function Page({
           </div>
         }
         actions={
-          may.fillIn ? (
-            <SubmitPhase {...of} isReady={view.isReadyToSubmit} />
+          may.decide && waitingId ? (
+            <DecidePhase
+              {...of}
+              submissionId={waitingId}
+              title={phaseTitle(phase)}
+            />
           ) : (
-            may.decide &&
-            waitingId && (
-              <DecidePhase
-                {...of}
-                submissionId={waitingId}
-                title={phaseTitle(phase)}
-              />
-            )
+            <SubmitPhase
+              {...of}
+              mayFillIn={may.fillIn}
+              isReady={view.isReadyToSubmit}
+            />
           )
         }
       >

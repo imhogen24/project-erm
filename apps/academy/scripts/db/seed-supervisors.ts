@@ -115,10 +115,23 @@ async function addGroups(database: Database, idOf: IdOf) {
   }
 }
 
-// The project with its team, unless it is there already. The rows are inserted,
+// The sample project with this ID. None when a project someone made by hand has the
+// ID, which then is left alone.
+export async function sampleProject(database: Database, requestId: string) {
+  const sample = seededProjects.find((each) => each.requestId === requestId)
+
+  const [found] = await database
+    .select()
+    .from(projects)
+    .where(eq(projects.requestId, requestId))
+
+  return found?.name === sample?.name ? found : undefined
+}
+
+// The project with its team, unless its ID is there already. The rows are inserted,
 // because createProject takes neither a closed route nor a fixed project ID.
 // What its form holds and who is invited follow in seed-projects.ts.
-async function findOrAddProject(
+async function addProject(
   database: Database,
   {
     requestId,
@@ -155,12 +168,7 @@ async function findOrAddProject(
       return added.id
     }
 
-    const [existing] = await transaction
-      .select({ id: projects.id })
-      .from(projects)
-      .where(eq(projects.requestId, requestId))
-
-    return existing!.id
+    return undefined
   })
 }
 
@@ -178,7 +186,13 @@ export async function seedSupervisors(
   const transport = createFakeTransport()
 
   for (const project of seededProjects) {
-    const projectId = await findOrAddProject(database, project, idOf)
+    const projectId =
+      (await addProject(database, project, idOf)) ??
+      (await sampleProject(database, project.requestId))?.id
+
+    if (!projectId) {
+      continue
+    }
 
     const [asked] = await database
       .select({ id: supervisorRequests.id })

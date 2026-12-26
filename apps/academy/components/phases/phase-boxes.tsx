@@ -237,17 +237,14 @@ export function ReleaseBox({
                 <Line className="whitespace-nowrap">{owner}</Line>
               </DataCell>
               <DataCell label="Checked by the team">
-                {mayTick ? (
-                  <ReleaseChoice
-                    projectId={projectId}
-                    workbook={workbook}
-                    item={id}
-                    deliverable={deliverable}
-                    isChecked={isChecked}
-                  />
-                ) : (
-                  <Line>{isChecked ? "Yes" : "No"}</Line>
-                )}
+                <ReleaseChoice
+                  projectId={projectId}
+                  workbook={workbook}
+                  item={id}
+                  deliverable={deliverable}
+                  isChecked={isChecked}
+                  mayTick={mayTick}
+                />
               </DataCell>
               <DataCell label="Status">
                 <Line>{isIssued ? "Issued" : "Pending"}</Line>

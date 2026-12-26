@@ -788,6 +788,82 @@ describe("seed", () => {
     expect(await seeded()).toEqual(first)
   })
 
+  it.each([
+    ["the supervisor", "supervisor.cl3@university.example"],
+    ["who ticked the release list", "design.lead@university.example"],
+  ])(
+    "leaves the review of IGA-2026-006 alone once %s is off it",
+    async (_who, email) => {
+      await seed(testDatabaseUrl())
+
+      const of006 =
+        "(SELECT id FROM projects WHERE request_id = 'IGA-2026-006')"
+
+      await database.pool.query(
+        `DELETE FROM person_project_roles WHERE project_id = ${of006}
+         AND person_id = (SELECT id FROM people WHERE email = '${email}')`
+      )
+      await database.pool.query(
+        `DELETE FROM project_limits WHERE project_id = ${of006}`
+      )
+      await database.pool.query(
+        `DELETE FROM phase_releases WHERE project_id = ${of006}`
+      )
+
+      const before = await seeded()
+
+      await seed(testDatabaseUrl())
+      expect(await seeded()).toEqual(before)
+    }
+  )
+
+  it("fills in no screen for someone who left the team", async () => {
+    await seed(testDatabaseUrl())
+
+    const of006 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-006')"
+
+    await database.pool.query("TRUNCATE tool_records CASCADE")
+    await database.pool.query(
+      `DELETE FROM person_project_roles WHERE project_id = ${of006}
+       AND person_id = (SELECT id FROM people WHERE email = 'design.lead@university.example')`
+    )
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT tool_id FROM tool_records WHERE project_id = ${of006}`
+      )
+    ).toEqual([{ tool_id: "S2" }])
+  })
+
+  it("leaves a project someone made by hand alone when it has a sample's ID", async () => {
+    await database.pool.query(
+      `INSERT INTO projects (request_id, name, service_track)
+       VALUES ('IGA-2026-007', 'My own project', 'AC-PD')`
+    )
+    await seed(testDatabaseUrl())
+    // The next start finds the same.
+    await seed(testDatabaseUrl())
+
+    const mine = "(SELECT id FROM projects WHERE name = 'My own project')"
+
+    for (const table of [
+      "supervisor_requests",
+      "person_project_roles",
+      "project_details",
+      "project_phases",
+      "project_limits",
+    ]) {
+      expect(
+        await rowsOf(`SELECT 1 FROM ${table} WHERE project_id = ${mine}`)
+      ).toEqual([])
+    }
+
+    expect(
+      await rowsOf("SELECT 1 FROM projects WHERE request_id = 'IGA-2026-006'")
+    ).toHaveLength(1)
+  })
+
   it("leaves a newer request of the project that went to IMHOGEN alone", async () => {
     await seed(testDatabaseUrl())
 

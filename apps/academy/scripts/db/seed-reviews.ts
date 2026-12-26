@@ -1,4 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
+import { rolesOn } from "@imhogen/engine/permissions"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
@@ -7,7 +8,6 @@ import {
   phaseSubmissions,
   projectLimits,
   projectPhases,
-  projects,
 } from "@/db/schema"
 import { gateOf } from "@/lib/gates"
 import { firstWorkbook } from "@/lib/project-routes"
@@ -15,22 +15,25 @@ import { changeLimit } from "@/server/limits/change-limit"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
+import { isStudentRole } from "@/server/projects/project-people"
+import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { seededReviews } from "./seed-data"
-import { workingDaysBefore, type IdOf } from "./seed-supervisors"
+import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 type Seeded = (typeof seededReviews)[number]
 
 // The project's open first phase, unless someone closed the project, moved it to
 // another route, or submitted the phase by hand or in an earlier seed.
 async function phaseToSeed(database: Database, requestId: string) {
-  const [project] = await database
-    .select()
-    .from(projects)
-    .where(eq(projects.requestId, requestId))
+  const project = await sampleProject(database, requestId)
 
-  const workbook = firstWorkbook(project!.serviceTrack)
-  const projectId = project!.id
+  if (!project) {
+    return undefined
+  }
+
+  const workbook = firstWorkbook(project.serviceTrack)
+  const projectId = project.id
 
   const [phase] = await database
     .select({ state: projectPhases.state })
@@ -48,19 +51,56 @@ async function phaseToSeed(database: Database, requestId: string) {
     .where(eq(phaseSubmissions.projectId, projectId))
     .limit(1)
 
-  return project!.status === "active" && phase?.state === "open" && !submitted
+  return project.status === "active" && phase?.state === "open" && !submitted
     ? { projectId, workbook }
     : undefined
 }
 
-async function seedReview(
+// Whether everyone the seed acts as may still do their part: someone may have
+// changed the team or its supervisor by hand.
+async function isTeamAsSeeded(
   database: Database,
-  { requestId, limits, releasedBy, submitted }: Seeded,
+  projectId: string,
+  { limits, releasedBy, submitted }: Seeded,
   idOf: IdOf
 ) {
+  for (const { by } of limits) {
+    const personId = await idOf(by.email)
+    const roles = await rolesOn(database, personId, projectId)
+
+    if (
+      !roles.includes("SUP") ||
+      roles.some(isStudentRole) ||
+      !(await isConfirmedSupervisor(database, { projectId, personId }))
+    ) {
+      return false
+    }
+  }
+
+  for (const { email } of [releasedBy, ...(submitted ? [submitted.by] : [])]) {
+    const roles = await rolesOn(database, await idOf(email), projectId)
+
+    if (!roles.some(isStudentRole)) {
+      return false
+    }
+  }
+
+  for (const { by, role } of submitted?.signatures ?? []) {
+    const roles = await rolesOn(database, await idOf(by.email), projectId)
+
+    if (!roles.includes(role)) {
+      return false
+    }
+  }
+
+  return true
+}
+
+async function seedReview(database: Database, review: Seeded, idOf: IdOf) {
+  const { requestId, limits, releasedBy, submitted } = review
   const at = await phaseToSeed(database, requestId)
 
-  if (!at) {
+  if (!at || !(await isTeamAsSeeded(database, at.projectId, review, idOf))) {
     return
   }
 
@@ -114,7 +154,15 @@ async function seedReview(
   const submitter = await as(submitted.by)
 
   for (const { by, role } of submitted.signatures) {
-    const { version, signOffs } = await readPhase({ ctx: submitter, input: at })
+    const { version, signOffs, isComplete } = await readPhase({
+      ctx: submitter,
+      input: at,
+    })
+
+    // Someone changed an answer or a limit by hand.
+    if (!isComplete) {
+      return
+    }
 
     // Signed by a seed that stopped halfway.
     if (signOffs.some((row) => row.key === role && row.date)) {

@@ -603,8 +603,8 @@ export async function makeCompletePhase() {
   return { ...made, analyst }
 }
 
-// The same, signed by both and submitted by the leader.
-export async function makeSubmittedPhase() {
+// The same, signed by both, so either may submit it.
+export async function makeSignedPhase() {
   const made = await makeCompletePhase()
   const { project, leader, analyst } = made
   const at = { projectId: project.id, workbook: "02A" }
@@ -620,9 +620,22 @@ export async function makeSubmittedPhase() {
 
       await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
     }
-
-    await submitPhase({ ctx: asPerson(database, leader), input: at })
   })
+
+  return made
+}
+
+// The same, submitted by the leader.
+export async function makeSubmittedPhase() {
+  const made = await makeSignedPhase()
+  const { project, leader } = made
+
+  await withDatabase((database) =>
+    submitPhase({
+      ctx: asPerson(database, leader),
+      input: { projectId: project.id, workbook: "02A" },
+    })
+  )
 
   return made
 }

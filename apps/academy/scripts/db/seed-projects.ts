@@ -8,7 +8,6 @@ import {
   projectCalendars,
   projectDetails,
   projectInvitations,
-  projects,
   supervisorRequests,
 } from "@/db/schema"
 import { proposedDates } from "@/lib/project-calendar"
@@ -22,7 +21,12 @@ import { inviteObserver, inviteStudent } from "@/server/projects/invite"
 import { supervisorOn } from "@/server/projects/project-people"
 
 import { seededProjects } from "./seed-data"
-import { workingDaysBefore, type GroupIds, type IdOf } from "./seed-supervisors"
+import {
+  sampleProject,
+  workingDaysBefore,
+  type GroupIds,
+  type IdOf,
+} from "./seed-supervisors"
 
 type Seeded = (typeof seededProjects)[number]
 
@@ -303,14 +307,15 @@ export async function seedProjects(
   await raiseCounter(database)
 
   for (const project of seededProjects) {
-    const [found] = await database
-      .select({ id: projects.id })
-      .from(projects)
-      .where(eq(projects.requestId, project.requestId))
+    const found = await sampleProject(database, project.requestId)
 
-    await addDetails(database, found!.id, project, ids)
-    await addPending(database, found!.id, project, ids)
-    await addCalendar(database, found!.id, project, ids)
-    await agreeFirstCalendar(database, found!.id, project, ids)
+    if (!found) {
+      continue
+    }
+
+    await addDetails(database, found.id, project, ids)
+    await addPending(database, found.id, project, ids)
+    await addCalendar(database, found.id, project, ids)
+    await agreeFirstCalendar(database, found.id, project, ids)
   }
 }

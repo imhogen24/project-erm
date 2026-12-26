@@ -52,7 +52,7 @@ export function PageSheet({
             {below}
           </div>
           {actions && (
-            <div className="page-sheet-actions flex shrink-0 gap-2">
+            <div className="page-sheet-actions flex shrink-0 gap-2 empty:hidden">
               {actions}
             </div>
           )}

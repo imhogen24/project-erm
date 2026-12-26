@@ -2,6 +2,7 @@ import {
   joinProject,
   makeCompletePhase,
   makePerson,
+  makeSignedPhase,
   makeSubmittedPhase,
   sidewaysScroll,
   signIn,
@@ -120,6 +121,48 @@ test("a release row set to No, or an edited screen, asks for the signature again
   await expect(row(page, "Checks", "C-2")).toContainText(
     "The parts cost GHS 4,280, GHS 80 over the budget cap."
   )
+})
+
+test("whoever submits or ticks second can read why it did not count", async ({
+  page,
+  browser,
+}) => {
+  const { project, leader, analyst } = await makeSignedPhase()
+  const LATE = "This phase was already submitted."
+  const context = await browser.newContext()
+  const second = await context.newPage()
+
+  await signIn(page, leader.email)
+  await page.goto(phaseOf(project))
+  await signIn(second, analyst.email)
+  await second.goto(phaseOf(project))
+
+  const third = await context.newPage()
+
+  await third.goto(phaseOf(project))
+  await expect(button(third, "Submit for review")).toBeEnabled()
+  await expect(button(second, "Submit for review")).toBeEnabled()
+
+  await button(page, "Submit for review").click()
+  await state(page, "In review")
+  await expect(page.getByText(LATE)).toHaveCount(0)
+
+  await button(second, "Submit for review").click()
+  await state(second, "In review")
+  await expect(button(second, "Submit for review")).toHaveCount(0)
+
+  const release = row(third, "Release list", "REL-01")
+
+  await release.getByRole("radio", { name: "No" }).click()
+  await state(third, "In review")
+  await expect(release.getByRole("radio")).toHaveCount(0)
+
+  // Still there well after the page was read again.
+  await third.waitForTimeout(2000)
+  await expect(second.getByText(LATE)).toBeVisible()
+  await expect(release.getByText(LATE)).toBeVisible()
+  await expect(release.getByText("Yes", { exact: true })).toBeVisible()
+  await context.close()
 })
 
 test("the supervisor sends a phase back from the queue, and the team reads why", async ({

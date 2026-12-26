@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { projectLimits } from "@/db/schema"
 import { limitsPath } from "@/lib/project-paths"
@@ -52,6 +52,21 @@ describe("the limits of a project", () => {
     ])
     expect(await stored()).toEqual([])
     expect((await read(team.lecturer)).mayChange).toBe(true)
+  })
+
+  it("are read once, so a value never goes with another change's date and name", async () => {
+    await world.setLimit(team, "budget_cap", "4200")
+
+    const query = vi.spyOn(database.pool, "query")
+
+    await read(team.kwaku)
+
+    const reads = query.mock.calls.filter((call) =>
+      JSON.stringify(call[0]).includes('from \\"project_limits\\"')
+    )
+
+    query.mockRestore()
+    expect(reads).toHaveLength(1)
   })
 
   it("are none on a route that has none yet", async () => {

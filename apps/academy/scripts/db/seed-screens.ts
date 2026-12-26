@@ -4,20 +4,20 @@ import {
   whyNoComment,
 } from "@imhogen/engine/comments/comments"
 import { currentRecordId } from "@imhogen/engine/records/screen"
-import { eq } from "drizzle-orm"
+import { rolesOn } from "@imhogen/engine/permissions"
 
 import type { Database } from "@/db"
-import { projects } from "@/db/schema"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
+import { isStudentRole } from "@/server/projects/project-people"
 
 import { seededScreens } from "./seed-data"
-import type { IdOf } from "./seed-supervisors"
+import { sampleProject, type IdOf } from "./seed-supervisors"
 
 // The screens the sample teams filled in, and the comment on one of them. Runs
 // after seedProjects, which opens the phase they are in. A screen that has a
-// record is left alone, and so is a project someone closed or moved to another
-// route by hand.
+// record is left alone, and so is a project someone closed, moved to another route
+// or took the writer off by hand.
 export async function seedScreens(
   database: Database,
   idOf: IdOf
@@ -32,12 +32,13 @@ async function seedTeam(
   { requestId, records, comment }: (typeof seededScreens)[number],
   idOf: IdOf
 ) {
-  const [project] = await database
-    .select({ id: projects.id })
-    .from(projects)
-    .where(eq(projects.requestId, requestId))
+  const project = await sampleProject(database, requestId)
 
-  const projectId = project!.id
+  if (!project) {
+    return
+  }
+
+  const projectId = project.id
 
   for (const { by, toolId, values } of records) {
     const actor = await idOf(by.email)
@@ -45,6 +46,7 @@ async function seedTeam(
 
     if (
       !(await currentRecordId(database, projectId, toolId)) &&
+      (await rolesOn(database, actor, projectId)).some(isStudentRole) &&
       !(await writeRefusal(database, actor, screen))
     ) {
       await saveScreen({
@@ -93,7 +95,10 @@ async function addThread(
   const { id: parentId } =
     thread ?? (await addComment({ ctx: author, input: { recordId, body } }))
 
-  if (!thread) {
+  if (
+    !thread &&
+    !(await whyNoComment(database, answers.actor, { projectId, toolId }))
+  ) {
     await addComment({
       ctx: answers,
       input: { recordId, parentId, body: reply.body },

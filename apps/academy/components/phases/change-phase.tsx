@@ -1,7 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useEffect, useRef, type ReactNode, type Ref } from "react"
+import type { Ref } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import { controlClass } from "@imhogen/ui/components/field-control"
@@ -13,12 +13,14 @@ import { AskFirst } from "@/components/ask-first"
 import {
   DialogField,
   DialogForm,
-  FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
-import { useReadAgain } from "@/components/phases/use-read-again"
+import {
+  ChangeDialog,
+  ReasonForm,
+  useFocusAfter,
+} from "@/components/phases/change-dialog"
 import { ReasonField } from "@/components/projects/reason-field"
-import { focusFirstOf } from "@/lib/focus"
 import {
   approveChangeAction,
   askForChangeAction,
@@ -30,11 +32,9 @@ import {
   putBackFields,
   rejectChangeFields,
   requestChangeFields,
-  type RejectChangeFields,
   type RequestChangeFields,
 } from "@/lib/phase-fields"
 import { CHANGE_REQUEST_ID, PHASE_STATE_ID } from "@/lib/phase-page"
-import type { SaveResult } from "@/lib/run-change"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
 
 type Screen = { toolId: string; name: string }
@@ -205,45 +205,7 @@ function RequestForm({
   )
 }
 
-// A dialog that reads the page again when it is closed after a refusal.
-function ChangeDialog({
-  title,
-  trigger,
-  mayBeGone,
-  children,
-}: {
-  title: string
-  trigger: ReactNode
-  mayBeGone?: () => void
-  children: (save: SaveForm) => ReactNode
-}) {
-  const { saving, onClose } = useReadAgain(mayBeGone)
-
-  return (
-    <FormDialog title={title} trigger={trigger} onClose={onClose}>
-      {(save) => children(saving(save))}
-    </FormDialog>
-  )
-}
-
-// For a button that is gone once its change is saved: the keyboard then goes on to
-// the first of `ids` on the page. Returns what to call when it may be gone.
-function useFocusAfter(ids: readonly string[]) {
-  const saved = useRef(false)
-
-  useEffect(
-    () => () => {
-      if (saved.current) {
-        focusFirstOf(ids)
-      }
-    },
-    [ids]
-  )
-
-  return () => {
-    saved.current = true
-  }
-}
+const SENT_TO_TEAM = "Reason, sent to the team"
 
 const AFTER_ASKING = [CHANGE_REQUEST_ID, PHASE_STATE_ID]
 
@@ -292,56 +254,6 @@ function ApproveForm({
   )
 }
 
-// Asks why, for a decision the team is told of. `fields` checks it.
-function ReasonForm({
-  fields,
-  button,
-  busyButton,
-  run,
-  save,
-}: {
-  fields: typeof rejectChangeFields
-  button: string
-  busyButton: string
-  run: (values: RejectChangeFields) => Promise<SaveResult>
-  save: SaveForm
-}) {
-  const { control, formState, handleSubmit, setError } =
-    useForm<RejectChangeFields>({
-      resolver: zodResolver(fields, undefined, { raw: true }),
-      defaultValues: { reason: "" },
-    })
-
-  const submit = handleSubmit((values) =>
-    save(
-      () => run(values),
-      ({ reason }) => reason?.[0] && setError("reason", { message: reason[0] })
-    )
-  )
-
-  return (
-    <DialogForm
-      busy={formState.isSubmitting}
-      button={button}
-      busyButton={busyButton}
-      variant="destructive"
-      onSubmit={submit}
-    >
-      <Controller
-        name="reason"
-        control={control}
-        render={({ field, fieldState }) => (
-          <ReasonField
-            label="Reason, sent to the team"
-            field={field}
-            error={fieldState.error}
-          />
-        )}
-      />
-    </DialogForm>
-  )
-}
-
 // The confirmed supervisor's two answers to a request. Both lead on to what waits
 // for them.
 export function DecideChange({
@@ -363,6 +275,8 @@ export function DecideChange({
         {(save) => (
           <ReasonForm
             fields={rejectChangeFields}
+            label={SENT_TO_TEAM}
+            variant="destructive"
             button="Reject"
             busyButton="Rejecting…"
             run={(values) =>
@@ -411,6 +325,8 @@ export function PutVersionBack({
       {(save) => (
         <ReasonForm
           fields={putBackFields}
+          label={SENT_TO_TEAM}
+          variant="destructive"
           button={`Put version ${version} back`}
           busyButton="Putting back…"
           run={(values) => putVersionBackAction(projectId, requestId, values)}

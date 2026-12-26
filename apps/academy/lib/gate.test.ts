@@ -19,7 +19,7 @@ import {
 import { sampleParts } from "@/scripts/db/sample-parts"
 import { allGates } from "@/workbooks/gates"
 
-import { gateProblems, type Gate, type GateCheck } from "./gate"
+import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"
 import { gateOf } from "./gates"
 import {
   limitFields,
@@ -27,11 +27,6 @@ import {
   type LimitKey,
   type LimitsNow,
 } from "./project-limits"
-
-const screensOf = (workbook: string) =>
-  listTools()
-    .filter((tool) => tool.workbook === workbook)
-    .map(({ id }) => id)
 
 const limits: LimitsNow = {
   budget_cap: 4200,
@@ -407,8 +402,8 @@ describe("the sample checks of 02E", () => {
 })
 
 describe("every gate", () => {
-  it("names only screens and limits that exist", () => {
-    expect(gateProblems(allGates, screensOf)).toEqual([])
+  it("names only screens, limits and fields that exist", () => {
+    expect(gateProblems(allGates, listTools())).toEqual([])
   })
 
   it("is refused when it names one that does not, or an ID twice", () => {
@@ -431,7 +426,7 @@ describe("every gate", () => {
       signsFor: {},
     }
 
-    expect(gateProblems({ "02A": gate }, screensOf)).toEqual([
+    expect(gateProblems({ "02A": gate }, listTools())).toEqual([
       "02A X-1 names no screen: S9",
       "02A X-1 names no screen: S8",
       "02A X-1 names no limit: no_such_limit",
@@ -440,6 +435,46 @@ describe("every gate", () => {
       "02A X-1 names no limit: no_such_limit",
       "02A has two checks X-1",
       "02A has two release rows REL-01",
+    ])
+  })
+
+  it("is refused when it uses a field that does not exist, or one of a later phase", () => {
+    const problemsOf = (workbook: string, ...uses: GateUse[]) =>
+      gateProblems(
+        { [workbook]: { checks: [], releases: [], signsFor: {}, uses } },
+        listTools()
+      )
+
+    const objective = {
+      screen: "S3",
+      tool: DESIGN_BRIEF,
+      field: "primaryObjective",
+    }
+
+    expect(problemsOf("02B", objective)).toEqual([])
+    expect(problemsOf("02B", { ...objective, field: "objective" })).toEqual([
+      "02B uses 02A-P1.1 objective, which does not exist",
+    ])
+    expect(problemsOf("02B", { ...objective, tool: "02A-P9.9" })).toEqual([
+      "02B uses 02A-P9.9 primaryObjective, which does not exist",
+    ])
+    expect(problemsOf("02B", { ...objective, screen: "S2" })).toEqual([
+      "02B uses 02A-P1.1 primaryObjective on no screen: S2",
+    ])
+    expect(
+      problemsOf("02A", {
+        screen: DESIGN_BRIEF,
+        tool: "S3",
+        field: "concept",
+      })
+    ).toEqual(["02A uses S3 concept, which is not in an earlier phase"])
+    // Its own phase is no earlier one, and neither is one of another route.
+    expect(
+      problemsOf("02B", { screen: "S3", tool: "S3", field: "concept" })
+    ).toEqual(["02B uses S3 concept, which is not in an earlier phase"])
+    expect(problemsOf("03A", { ...objective, screen: "S3" })).toEqual([
+      "03A uses 02A-P1.1 primaryObjective on no screen: S3",
+      "03A uses 02A-P1.1 primaryObjective, which is not in an earlier phase",
     ])
   })
 

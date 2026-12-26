@@ -1,5 +1,8 @@
+import { getApp } from "@imhogen/engine/app-definition"
 import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
 import { isKept } from "@imhogen/engine/fields/kept-ids"
+import { moneyText } from "@imhogen/engine/fields/money"
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { Reader } from "@imhogen/engine/permissions"
 import { readPayload } from "@imhogen/engine/records/inherited"
 import type { ToolRecord } from "@imhogen/engine/records/record"
@@ -150,19 +153,79 @@ function differs(field: Field, before: JsonObject, after: JsonObject) {
 }
 
 // Which fields of a phase's screens differ between two versions of its answers, by
-// the screen's ID: the labels, in the order of the screen. A table counts as one
-// field. A screen in only one of the two differs in every field it holds.
+// the screen's ID, in the order of the screen. A table counts as one field. A screen
+// in only one of the two differs in every field it holds.
+export const differingFields = (
+  before: PhaseAnswers,
+  after: PhaseAnswers
+): ReadonlyMap<string, Field[]> =>
+  new Map(
+    [...new Set([...before.keys(), ...after.keys()])].map((toolId) => [
+      toolId,
+      (getTool(toolId)?.fields ?? []).filter((field) =>
+        differs(field, before.get(toolId) ?? {}, after.get(toolId) ?? {})
+      ),
+    ])
+  )
+
+// The same as their labels.
 export const changedFields = (
   before: PhaseAnswers,
   after: PhaseAnswers
 ): ReadonlyMap<string, string[]> =>
   new Map(
-    [...new Set([...before.keys(), ...after.keys()])].map((toolId) => [
+    [...differingFields(before, after)].map(([toolId, fields]) => [
       toolId,
-      (getTool(toolId)?.fields ?? [])
-        .filter((field) =>
-          differs(field, before.get(toolId) ?? {}, after.get(toolId) ?? {})
-        )
-        .map(({ label }) => label),
+      fields.map(({ label }) => label),
     ])
   )
+
+// The types that hold one value, which people can read beside another.
+const singleTypes: readonly Field["type"][] = [
+  "text",
+  "longText",
+  "email",
+  "number",
+  "currency",
+  "percentage",
+  "date",
+  "time",
+  "select",
+  "boolean",
+]
+
+const singleAnswer = z
+  .union([
+    z.boolean().transform((isYes) => (isYes ? "Yes" : "No")),
+    z.number().transform(String),
+    z.string().trim(),
+  ])
+  .catch("")
+
+// What a field with one value says, as people read it, "" for no answer. Undefined
+// for a table, a drawing or a file.
+export function shownAnswer(
+  { type }: Field,
+  value: JsonValue | undefined
+): string | undefined {
+  if (!singleTypes.includes(type)) {
+    return undefined
+  }
+
+  const text = singleAnswer.parse(value)
+
+  if (text === "") {
+    return ""
+  }
+
+  switch (type) {
+    case "date":
+      return shownDay(text)
+    case "currency":
+      return moneyText(Number(text), getApp().currency)
+    case "percentage":
+      return `${text} %`
+    default:
+      return text
+  }
+}

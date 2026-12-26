@@ -24,6 +24,14 @@ export const limitsPath = (projectId: string) =>
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`
 
+// The row of one mark in the boxes of its phase's page.
+export const markRowId = (markId: string) => `mark-${markId}`
+
+export const markPath = (
+  projectId: string,
+  { id, workbook }: { id: string; workbook: Workbook }
+) => `${phasePath(projectId, workbook)}#${markRowId(id)}`
+
 // An earlier version of a phase, as it was approved.
 export const versionPath = (
   projectId: string,

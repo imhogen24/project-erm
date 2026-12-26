@@ -41,6 +41,7 @@ import {
   type ScreenWork,
 } from "./phase-work"
 import { changeFacts } from "./read-changes"
+import { marksOf, type MarkView } from "./read-marks"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
 import { whyNoSupervisor } from "./why-no-supervisor"
 
@@ -109,6 +110,9 @@ export type PhaseView = {
   approvedVersion: number
   // Why another phase stops this one from being submitted, or from being approved.
   held: string[]
+  // What it used of an earlier phase that changed since: the oldest first until it is
+  // settled, then the newest first.
+  marks: { open: MarkView[]; closed: MarkView[] }
   // The newest first. The first one may wait.
   changes: PhaseChange[]
   // While the phase is open, or in review, for a change.
@@ -140,6 +144,8 @@ export type PhaseView = {
     // The version the change replaced.
     putBack: boolean
   }
+  // About data it used that changed: who says what was checked, and who agrees.
+  mayMark: { answer: boolean; decide: boolean }
 }
 
 async function submissionsOf(
@@ -444,6 +450,15 @@ async function read(
     kept
   )
 
+  const marks = stored
+    ? await marksOf(transaction, {
+        projectId,
+        track: project.serviceTrack,
+        workbook,
+        state: stored.state,
+      })
+    : []
+
   const isRequested = changes[0] !== undefined && !changes[0].decided
 
   return {
@@ -452,6 +467,14 @@ async function read(
     state,
     approvedVersion: version,
     held,
+    marks: {
+      open: marks.filter(({ closed }) => !closed),
+      closed: marks
+        .filter(({ closed }) => closed)
+        .toSorted(
+          (one, other) => other.closed!.at.getTime() - one.closed!.at.getTime()
+        ),
+    },
     changes,
     replaced:
       inWork &&
@@ -511,6 +534,10 @@ async function read(
       withdraw: isActiveNow && isStudent && isRequested,
       decide: mayDecide && isRequested,
       putBack: mayDecide && inWork !== undefined,
+    },
+    mayMark: {
+      answer: isActiveNow && isStudent,
+      decide: mayDecide && stored?.state === "approved",
     },
   }
 }

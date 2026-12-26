@@ -690,6 +690,8 @@ type SeedChange = {
   roles: SigningRole[]
   // Approves.
   supervisor: SeedPerson
+  // The second phase, approved before the change. It used what the change altered.
+  next: { toolId: string; values: JsonObject }
   // The approved change to the first phase, and the answers it changed on one
   // screen. The rest of that screen stays.
   changed: {
@@ -698,8 +700,6 @@ type SeedChange = {
     affectedIds: string
     edit: { toolId: string; values: JsonObject }
   }
-  // The second phase, approved after it.
-  next: { toolId: string; values: JsonObject }
   // The request that waits, on the first phase again.
   waiting: {
     reason: string
@@ -716,6 +716,13 @@ export const seededChange: SeedChange = {
   student: nanaYaa,
   roles: ["PL", "DE", "AN"],
   supervisor: mensahBonsu,
+  next: {
+    toolId: "S3",
+    values: {
+      concept:
+        "A perforated stainless drum under a hinged cover with a rubber seal. Dust stays in the hood, and the cover lifts off with two latches for washing.",
+    },
+  },
   changed: {
     reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
     screens: [DESIGN_BRIEF],
@@ -728,13 +735,6 @@ export const seededChange: SeedChange = {
           ">=180 kg/hr"
         ),
       },
-    },
-  },
-  next: {
-    toolId: "S3",
-    values: {
-      concept:
-        "A perforated stainless drum under a hinged cover with a rubber seal. Dust stays in the hood, and the cover lifts off with two latches for washing.",
     },
   },
   waiting: {

@@ -44,6 +44,7 @@ import { sampleParts } from "@/scripts/db/sample-parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
 import { approveChange } from "@/server/phases/decide-change"
+import { answerMark } from "@/server/phases/decide-mark"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
@@ -809,7 +810,11 @@ export async function putPhaseIn(projectId: string, state: PhaseState) {
 export async function recordOf(projectId: string, toolId: string) {
   return withDatabase(async (database) => {
     const [record] = await database
-      .select({ id: toolRecords.id, payload: toolRecords.payload })
+      .select({
+        id: toolRecords.id,
+        payload: toolRecords.payload,
+        updatedAt: toolRecords.updatedAt,
+      })
       .from(toolRecords)
       .where(
         and(
@@ -858,5 +863,112 @@ export async function addUpload(
       .returning({ id: files.id, name: files.name })
 
     return added!
+  })
+}
+
+type ReviewedPhase = Awaited<ReturnType<typeof makeSignedPhase>>
+
+// Signs a phase that is complete, submits it and has it approved.
+async function takeThrough(
+  { project, leader, supervisor, analyst }: ReviewedPhase,
+  workbook: "02A" | "02B"
+) {
+  await withDatabase(async (database) => {
+    const at = { projectId: project.id, workbook }
+
+    for (const { id: item, isChecked } of (
+      await readPhase({ ctx: asPerson(database, leader), input: at })
+    ).releases) {
+      if (!isChecked) {
+        await tickRelease({
+          ctx: asPerson(database, leader),
+          input: { ...at, item, isChecked: true },
+        })
+      }
+    }
+
+    for (const [person, role] of [
+      [leader, "PL"],
+      [leader, "DE"],
+      [analyst, "AN"],
+    ] as const) {
+      const ctx = asPerson(database, person)
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx: asPerson(database, leader), input: at })
+
+    const ctx = asPerson(database, supervisor)
+    const { waitingId } = await readPhase({ ctx, input: at })
+
+    await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
+  })
+}
+
+// Changes the objective of the approved first phase, and has it approved again.
+export async function changeObjective(made: ReviewedPhase, objective: string) {
+  const { project, leader } = made
+
+  await askToChange(project, leader, "The mill needs more.")
+  await reopenFirstPhase(made)
+
+  const brief = await recordOf(project.id, "02A-P1.1")
+
+  await withDatabase((database) =>
+    saveScreen({
+      ctx: asPerson(database, leader),
+      input: {
+        projectId: project.id,
+        toolId: "02A-P1.1",
+        values: { ...brief!.payload, primaryObjective: objective },
+        expectedUpdatedAt: brief!.updatedAt,
+      },
+    })
+  )
+  await takeThrough(made, "02A")
+}
+
+// A project whose approved second phase used the objective, which changed since.
+export async function makeMarkedPhase() {
+  const made = await makeApprovedPhase()
+  const { project, leader } = made
+
+  await withDatabase((database) =>
+    saveScreen({
+      ctx: asPerson(database, leader),
+      input: {
+        projectId: project.id,
+        toolId: "S3",
+        values: { concept: "A drum" },
+      },
+    })
+  )
+  await takeThrough(made, "02B")
+  await changeObjective(made, "Deliver >=180 kg/hr.")
+
+  return made
+}
+
+// Says what was checked, as the page's dialog does.
+export async function answerLastMark(
+  project: { id: string },
+  person: Person,
+  reason: string
+) {
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, person)
+    const projectId = project.id
+
+    const { marks } = await readPhase({
+      ctx,
+      input: { projectId, workbook: "02B" },
+    })
+
+    await answerMark({
+      ctx,
+      input: { projectId, markId: marks.open.at(-1)!.id, reason },
+    })
   })
 }

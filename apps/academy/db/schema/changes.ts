@@ -21,7 +21,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core"
 
-import { phaseChangeStatuses } from "../project-lists"
+import { phaseChangeStatuses, type MarkedChange } from "../project-lists"
 import { projectPhases, workbookEnum } from "./phases"
 import { phaseSubmissions } from "./reviews"
 
@@ -195,3 +195,75 @@ export const phaseChangeRequests = pgTable(
 )
 
 export type PhaseChangeRequest = typeof phaseChangeRequests.$inferSelect
+
+// A mark on a later phase that used data which an approved change altered. It never
+// reopens the phase: the team says what it checked, and the supervisor agrees. Its
+// status is worked out from what is here and the state of its phase
+// (lib/phase-marks.ts).
+export const phaseMarks = pgTable(
+  "phase_marks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    // The change that made it.
+    changeRequestId: uuid("change_request_id")
+      .notNull()
+      .references(() => phaseChangeRequests.id, { onDelete: "restrict" }),
+    projectId: uuid("project_id").notNull(),
+    // The marked phase, not the one that changed.
+    workbook: workbookEnum().notNull(),
+    changes: jsonb().$type<MarkedChange[]>().notNull(),
+    markedAt: timeColumn("marked_at").notNull(),
+    // What the team checked.
+    answer: text(),
+    answeredBy: personColumn("answered_by"),
+    answeredAt: timeColumn("answered_at"),
+    // The supervisor's words when they asked again, until the team answers. It takes
+    // the place of the answer.
+    comment: text(),
+    askedAgainBy: personColumn("asked_again_by"),
+    askedAgainAt: timeColumn("asked_again_at"),
+    closedBy: personColumn("closed_by"),
+    closedAt: timeColumn("closed_at"),
+    // The version its phase was approved as, which closed it. Without one, the
+    // supervisor agreed with the answer.
+    closedVersion: integer("closed_version"),
+  },
+  (table) => [
+    foreignKey({
+      name: "phase_marks_phase_fk",
+      columns: [table.projectId, table.workbook],
+      foreignColumns: [projectPhases.projectId, projectPhases.workbook],
+    }).onDelete("restrict"),
+    check(
+      "phase_marks_changes",
+      sql`jsonb_array_length(${table.changes}) >= 1`
+    ),
+    check(
+      "phase_marks_answer",
+      sql`(${table.answer} IS NULL) = (${table.answeredAt} IS NULL)
+        AND (${table.answeredBy} IS NULL) = (${table.answeredAt} IS NULL)
+        AND (${table.answer} IS NULL OR char_length(${table.answer}) BETWEEN 1 AND 1000)`
+    ),
+    check(
+      "phase_marks_comment",
+      sql`(${table.comment} IS NULL) = (${table.askedAgainAt} IS NULL)
+        AND (${table.askedAgainBy} IS NULL) = (${table.askedAgainAt} IS NULL)
+        AND (${table.comment} IS NULL OR char_length(${table.comment}) BETWEEN 1 AND 1000)
+        AND (${table.comment} IS NULL OR ${table.answer} IS NULL)`
+    ),
+    check(
+      "phase_marks_closed",
+      sql`(${table.closedBy} IS NULL) = (${table.closedAt} IS NULL)
+        AND (${table.closedVersion} IS NULL OR ${table.closedAt} IS NOT NULL)
+        AND (${table.closedAt} IS NULL OR ${table.closedVersion} IS NOT NULL OR ${table.answer} IS NOT NULL)`
+    ),
+    // One change marks a phase once.
+    uniqueIndex("phase_marks_change_unique").on(
+      table.changeRequestId,
+      table.workbook
+    ),
+    index("phase_marks_phase_idx").on(table.projectId, table.workbook),
+  ]
+)
+
+export type PhaseMark = typeof phaseMarks.$inferSelect

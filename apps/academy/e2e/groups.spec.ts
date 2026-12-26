@@ -244,7 +244,10 @@ test("a contact reads their own page, and loses it at the next page once removed
   })
 
   await expect(row(page, akua.email)).toBeVisible()
-  await expect(page.locator("main").getByRole("button")).toHaveCount(0)
+  // Theirs to change is the list of lecturers, and nothing else.
+  await expect(page.locator("main").getByRole("button")).toHaveText([
+    "Add lecturer",
+  ])
   await expect(page.getByText("Called the office")).toHaveCount(0)
   await expect(
     sidebar(page).getByRole("navigation").getByRole("link")

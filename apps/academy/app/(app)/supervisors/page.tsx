@@ -15,7 +15,7 @@ import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { cn } from "@imhogen/ui/lib/utils"
 import { AppFrame } from "@/components/app-frame"
 import { DecisionButtons } from "@/components/supervisors/decision-dialogs"
-import { SUPERVISORS_PATH } from "@/lib/groups"
+import { listNames, SUPERVISORS_PATH } from "@/lib/groups"
 import { requireSession } from "@/lib/session"
 import {
   confirmButtonId,
@@ -185,9 +185,11 @@ function WaitingBox({
                   requestId={request.id}
                   supervisor={request.supervisor.name}
                   titleLabel={
-                    request.teamKind === "university_course"
-                      ? "Academic Title"
-                      : "Job title and company"
+                    listNames[
+                      request.teamKind === "university_course"
+                        ? "department"
+                        : "association"
+                    ].personTitle
                   }
                   asks={request.asks}
                   focusAfter={focusAfter(requests, index)}

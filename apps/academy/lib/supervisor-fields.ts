@@ -1,7 +1,7 @@
 import { personName } from "@imhogen/engine/fields/person-name"
 import { z } from "zod"
 
-import { phoneField } from "@/lib/account-details"
+import { phoneField, requiredText } from "@/lib/account-details"
 import { NAME_RULES } from "@/lib/auth-page"
 
 const atMost = (max: number) => `Use at most ${max} characters.`
@@ -50,6 +50,22 @@ export function confirmFields(asks: { title: boolean; isOnStaff: boolean }) {
 }
 
 export type ConfirmFields = z.input<ReturnType<typeof confirmFields>>
+
+// Someone a contact or IMHOGEN's staff put on a group's list.
+export const listPersonFields = supervisorFields.extend({
+  title: supervisorTitle,
+})
+
+export type ListPersonFields = z.input<typeof listPersonFields>
+
+// An account that was set up as a student by mistake, and why it is a
+// lecturer's.
+export const lecturerFields = z.object({
+  email: emailField,
+  reason: requiredText("Say why this is a lecturer's account.", 300),
+})
+
+export type LecturerFields = z.input<typeof lecturerFields>
 
 const SAY_WHY = "Say why, so the team knows what to do."
 

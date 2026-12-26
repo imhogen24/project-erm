@@ -228,6 +228,7 @@ export function AddDepartment() {
   return (
     <FormDialog
       title="Add department"
+      addsToSearched
       trigger={<AddButton>Add department</AddButton>}
     >
       {(save) => (
@@ -245,6 +246,7 @@ export function AddAssociation() {
   return (
     <FormDialog
       title="Add association"
+      addsToSearched
       trigger={<AddButton>Add association</AddButton>}
     >
       {(save) => (

@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname, useRouter } from "next/navigation"
 import { useId, useState, type ComponentProps, type ReactNode } from "react"
 
 import { Button } from "@imhogen/ui/components/ui/button"
@@ -29,26 +30,36 @@ export type SaveForm = (
 ) => Promise<void>
 
 // A button that opens a form in a dialog. The form starts afresh each time it
-// opens. It stays open while it is saved, and shows a refusal in place.
+// opens. It stays open while it is saved, and shows a refusal in place. Once
+// saved it closes, or says `saved` in place of the form when nothing on the
+// page behind it shows the change. `addsToSearched` is for a form that adds to
+// the list the page's search narrows: once saved, the search is cleared, so what
+// was added always shows.
 export function FormDialog({
   trigger,
   title,
+  saved,
+  addsToSearched = false,
   onClose,
   children,
 }: {
   trigger: ReactNode
   title: string
+  saved?: string
+  addsToSearched?: boolean
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog.
   children: (save: SaveForm) => ReactNode
 }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   const [message, setMessage] = useState<string>()
 
   const save: SaveForm = async (run, showErrors) => {
-    setMessage(undefined)
     setSaving(true)
 
     // A lost connection throws.
@@ -61,7 +72,15 @@ export function FormDialog({
     setSaving(false)
 
     if (result.status === "saved") {
-      setOpen(false)
+      if (addsToSearched && window.location.search !== "") {
+        router.replace(pathname, { scroll: false })
+      }
+
+      if (saved === undefined) {
+        setOpen(false)
+      } else {
+        setIsSaved(true)
+      }
 
       return
     }
@@ -78,7 +97,9 @@ export function FormDialog({
           setOpen(next)
           setMessage(undefined)
 
-          if (!next) {
+          if (next) {
+            setIsSaved(false)
+          } else {
             onClose?.()
           }
         }
@@ -87,12 +108,21 @@ export function FormDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
+        // The last refusal goes as soon as the form is sent again, also when
+        // its own checks stop it before it is saved.
+        onSubmitCapture={() => setMessage(undefined)}
         className="max-h-[calc(100svh-2rem)] overflow-y-auto"
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        {children(save)}
+        {isSaved ? (
+          <p role="status" className="note-panel text-sm">
+            {saved}
+          </p>
+        ) : (
+          children(save)
+        )}
         {message && (
           <FieldError role="alert" className="order-1 text-sm">
             {message}
@@ -150,7 +180,7 @@ export function DialogField({
   error,
   children,
 }: {
-  label: string
+  label: ReactNode
   error?: { message?: string }
   children: (control: {
     id: string

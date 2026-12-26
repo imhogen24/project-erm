@@ -96,7 +96,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm. The menu has one group, Supervisors, with Waiting list and Mechanical. Open Mechanical: its contacts, no buttons and no word on how a contact was checked. /groups says "Page not found".',
+      'Leads to Supervisors to confirm. The menu has one group, Supervisors, with Waiting list and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
   },
   {
     screen: "One department, as IMHOGEN staff (RDP-368)",
@@ -125,6 +125,27 @@ export const previews: Preview[] = [
     path: "/welcome",
     expect:
       'First sign in as ops@imhogen.example and add analysis.eng@university.example as a contact of Mechanical. Then, as Yaw: the form starts on Lecturer / Faculty Supervisor, has no Workspace Name, and its button says Save and continue. Student / Design Team Member is refused with "A student cannot be a department contact." Saving it opens Supervisors to confirm. A contact of the association only may choose Student.',
+  },
+  {
+    screen: "A department's lecturers (RDP-369)",
+    loginAs: AKUA,
+    path: "/",
+    expect:
+      'Open Mechanical in the menu. Under Contacts, the box Lecturers: Dr. K. Mensah-Bonsu, "Senior Lecturer (Course PM)" under the name, +233501234567, and the day over Prof. Akua Sarpong. Add lecturer with efua.quaye@university.example lists her, and Abena (cad.specialist@university.example) finds in the bell that she is confirmed for Cassava Flour Line, 1,000 kg/hr. n.adjei@mail.example gets "Other email" under it. Refused in the dialog, which keeps what was typed: student.lead@university.example, and a new email with the phone 00233 24 123 4567, both "This person cannot supervise. Their email, phone or account matches a student in Academy."; department.contact@university.example, "You cannot add yourself. Ask IMHOGEN or another contact." The bin asks "Remove Dr. K. Mensah-Bonsu?" with "Teams they already supervise keep them.", and the same person can be added again. Typing part of a name in the search narrows the lecturers; "nothing" says "Nobody matches the search". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "An association's experts (RDP-369)",
+    loginAs: KOFI,
+    path: "/",
+    expect:
+      'Open MechEng Student Assoc. in the menu. It has the box Approved outside experts: Ing. Yaa Boakye, "Production engineer, Boakye Millworks", no phone ("-"), added by Ama Owusu. Add expert asks for Job title and company. No email is ever marked "Other email".',
+  },
+  {
+    screen: "Change to lecturer (RDP-369)",
+    loginAs: AMA,
+    path: "/groups",
+    expect:
+      'Change to lecturer beside the title opens a dialog with Email and Why. student.lead@university.example is refused: "This person is a student on a team, so the account stays a student\'s." nobody@university.example says "No account uses this email.", and supervisor.cl3@university.example "This account is a lecturer already." selorm.agbeko@university.example, who left the setup on Student, is changed: "The account is a lecturer\'s now." Before that the same address is refused as a lecturer of Mechanical, and after it it is not, until the database is reset. A contact has no such button, and /groups is "Page not found" for them.',
   },
   {
     screen: "A contact's reminder (RDP-371)",

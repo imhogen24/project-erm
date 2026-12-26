@@ -157,6 +157,31 @@ export async function askSupervisor(
   })
 }
 
+// A department's contact with an account set up as a lecturer, who has
+// no workspace.
+export async function makeLecturerContact(staff: string, groupId: string) {
+  const person = await makePerson("Prof. Akua Sarpong", { setUp: false })
+
+  await withDatabase((database) =>
+    savePersonDetails({
+      ctx: { database, actor: person.id },
+      input: {
+        persona: "lecturer",
+        phone: "+233 54 123 4567",
+        university: "KNUST — Kwame Nkrumah Univ. of Science & Tech",
+        department: "Mechanical",
+      },
+    })
+  )
+  await makeContact(staff, groupId, {
+    name: person.name,
+    email: person.email,
+    position: "department_contact",
+  })
+
+  return person
+}
+
 // Made as the app makes one, so its owner is its first member.
 export async function makeWorkspace(owner: string, name: string) {
   return withDatabase(async (database) => {

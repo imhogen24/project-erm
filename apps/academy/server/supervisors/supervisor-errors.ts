@@ -45,6 +45,15 @@ export const addsThemselves = () =>
     "You cannot add yourself. Someone else at IMHOGEN adds you."
   )
 
+export const addsThemselvesToList = () =>
+  new EngineError(
+    "FORBIDDEN",
+    "You cannot add yourself. Ask IMHOGEN or another contact."
+  )
+
+export const alreadyOnList = () =>
+  new EngineError("INVALID_INPUT", "This person is already on the list.")
+
 // The same for a department or association that does not exist and one the
 // person may not see or change.
 export const groupNotFound = () =>

@@ -87,6 +87,20 @@ test("a student sees what changed and says what was checked, with the keyboard a
   await expect(note).toContainText(/Was: .*>=150 kg\/hr/)
   await expect(page.getByLabel("Primary Objective")).toHaveValue(/>=150 kg\/hr/)
 
+  // On a phone the whole text can be read, over several lines.
+  const wide = page.viewportSize()!
+
+  await page.setViewportSize(PHONE)
+  expect(
+    await page
+      .getByLabel("Primary Objective")
+      .evaluate(
+        ({ scrollWidth, clientWidth, scrollHeight, clientHeight }) =>
+          scrollWidth <= clientWidth && scrollHeight <= clientHeight
+      )
+  ).toBe(true)
+  await page.setViewportSize(wide)
+
   await page.goto(phaseOf(project))
   await expect(box(page, OPEN)).toContainText(
     "P1 Brief and specifications, version 2"

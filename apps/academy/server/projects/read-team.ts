@@ -18,6 +18,10 @@ import {
   earlierSupervisorsOf,
   type EarlierSupervisor,
 } from "@/server/supervisors/earlier-supervisors"
+import {
+  readTeamReplacement,
+  type TeamReplacement,
+} from "@/server/supervisors/read-team-replacement"
 import { openReplacementOf } from "@/server/supervisors/replacements"
 
 import { maySetSupervisor } from "./invite"
@@ -57,6 +61,7 @@ export type Team = {
   students: TeamRow[]
   observers: TeamRow[]
   supervisor?: TeamSupervisor
+  replacement: TeamReplacement
   earlierSupervisors: EarlierSupervisor[]
   // What this person may do here, all none on a closed project.
   may: {
@@ -104,9 +109,11 @@ function latestOf(invitations: ProjectInvitation[]): ProjectInvitation[] {
 export async function readTeam({
   ctx,
   input: { projectId },
+  now = new Date(),
 }: {
   ctx: ActionContext
   input: { projectId: string }
+  now?: Date
 }): Promise<Team> {
   const { database, actor } = ctx
   const opened = await openProject({ ctx, input: { projectId } })
@@ -219,6 +226,11 @@ export async function readTeam({
           ? (request.supervisorPhone ?? undefined)
           : undefined,
     },
+    replacement: await readTeamReplacement(database, {
+      opened,
+      open: replacement,
+      now,
+    }),
     may: {
       changeTeam: isLeader && isActiveNow,
       changeSupervisor:

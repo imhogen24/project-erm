@@ -1,11 +1,13 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
+import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import { and, eq, isNull } from "drizzle-orm"
 
 import {
   supervisorListPeople,
   supervisorLog,
   supervisorRequests,
+  supervisorReplacements,
   type SupervisorReplacement,
   type SupervisorRequest,
 } from "@/db/schema"
@@ -41,6 +43,7 @@ import { phaseWaits } from "./phase-waits"
 import {
   openReplacement,
   openReplacementOf,
+  isRequest,
   requestShownFor,
   waitForChosen,
 } from "./replacements"
@@ -48,6 +51,7 @@ import { confirmedRequestOf, lockRequest, logAsked } from "./request-rows"
 import {
   choosesThemselves,
   isAStudent,
+  requestEnded,
   supervisesAlready,
   supervisorChanged,
 } from "./supervisor-errors"
@@ -200,12 +204,15 @@ const personIn = ({
 async function logReplaced(
   { transaction, actor }: InDecision,
   {
-    replacement: { id, reason, details },
+    replacement: { id },
+    why: { reason, details },
     old,
     chosen,
     now,
   }: {
     replacement: SupervisorReplacement
+    // As whoever replaced them gave it: a request keeps its asker's own.
+    why: Pick<SupervisorReplacement, "reason"> & { details?: string | null }
     old: SupervisorRequest
     chosen: SupervisorRequest
     now: Date
@@ -218,13 +225,54 @@ async function logReplaced(
     action: "supervisor_replaced",
     reason: replacementReasonNames[reason],
     oldValue: personIn(old),
-    newValue: { ...personIn(chosen), replacementId: id, details },
+    newValue: {
+      ...personIn(chosen),
+      replacementId: id,
+      details: details ?? null,
+    },
     createdAt: now,
   })
 }
 
+// The page showed another supervisor, or a request that ended meanwhile. The team
+// asking while the page was open changes nothing: replacing them is the answer.
+async function assertStillSeen(
+  { transaction }: InDecision,
+  seen: SeenSupervisor,
+  open: SupervisorReplacement | undefined,
+  present: SupervisorRequest | undefined
+): Promise<void> {
+  const shownId = open ? requestShownFor(open) : present?.id
+
+  const isAskedMeanwhile =
+    seen.replacementId === undefined && open !== undefined && isRequest(open)
+
+  if (
+    shownId === seen.requestId &&
+    (open?.id === seen.replacementId || isAskedMeanwhile)
+  ) {
+    return
+  }
+
+  const [ended] =
+    seen.replacementId && isUuid(seen.replacementId)
+      ? await transaction
+          .select({ id: supervisorReplacements.id })
+          .from(supervisorReplacements)
+          .where(
+            and(
+              eq(supervisorReplacements.id, seen.replacementId),
+              eq(supervisorReplacements.status, "ended")
+            )
+          )
+      : []
+
+  throw ended ? requestEnded() : supervisorChanged()
+}
+
 // Replaces a project's supervisor, or chooses somebody else while a replacement
-// is open, and invites the new one. The old one loses the project at once; what
+// is open, and invites the new one. A request that waits is answered by it. The
+// old one loses the project at once; what
 // they approved stays, and a phase in review waits for the new one, because
 // everything that waits asks who supervises now. All of it is saved together or
 // not at all.
@@ -243,13 +291,14 @@ export async function replaceSupervisor({
     const { transaction, actor, group, as } = inside
     const open = await openReplacementOf(transaction, projectId)
     const present = await confirmedRequestOf(transaction, projectId)
-    const shownId = open ? requestShownFor(open) : present?.id
 
-    if (open?.id !== seen.replacementId || shownId !== seen.requestId) {
-      throw supervisorChanged()
-    }
+    await assertStillSeen(inside, seen, open, present)
 
-    const { why, chosen } = await readForm(inside, form, open !== undefined)
+    const { why, chosen } = await readForm(
+      inside,
+      form,
+      open !== undefined && !isRequest(open)
+    )
 
     if (why?.reason === "no_answer") {
       await assertSilent(inside, now)
@@ -286,19 +335,21 @@ export async function replaceSupervisor({
       now
     )
 
-    if (why) {
-      await openReplacement(inside, {
+    // Without one the form asked why.
+    const replaced =
+      open ??
+      (await openReplacement(inside, {
         projectId,
         oldRequestId: old!.id,
-        ...why,
+        ...why!,
         now,
-      })
-    }
+      }))
 
-    const replacement = (await waitForChosen(transaction, request))!
+    const replacement = await waitForChosen(transaction, replaced, request, now)
 
     await logReplaced(inside, {
       replacement,
+      why: why ?? replacement,
       old: old!,
       chosen: request,
       now,

@@ -1,4 +1,5 @@
 import type { ActionContext } from "@imhogen/engine/context"
+import type { Reader } from "@imhogen/engine/permissions"
 import { matching } from "@imhogen/ui/lib/search-options"
 import {
   and,
@@ -13,7 +14,6 @@ import {
 } from "drizzle-orm"
 
 import {
-  people,
   projectDetails,
   projects,
   supervisorGroups,
@@ -26,19 +26,19 @@ import {
 import type { TeamKind } from "@/db/supervisor-lists"
 import { inboxOf } from "@/lib/email-address"
 import { groupShortName } from "@/lib/groups"
-import type { SeenSupervisor } from "@/lib/replacement-fields"
+import type { ReplaceStart } from "@/lib/replacement-fields"
 import { SILENT_AFTER_WORKING_DAYS, waitedText } from "@/lib/working-days"
-import { isStaff } from "@/server/staff/is-staff"
 
-import { groupsOf } from "./groups-of"
 import { inboxIn } from "./inbox-in"
 import { acceptedSupervisors, phaseWaits } from "./phase-waits"
-import { notOnTeam, studentsOf } from "./read-requests"
-import { isOpenReplacement, requestShownFor } from "./replacements"
+import { isOpenReplacement, isRequest, requestShownFor } from "./replacements"
 import { requestNotFound } from "./supervisor-errors"
+import { deciderOf, notOnTeam, studentsOf, type DeciderSeen } from "./viewer"
 
 export type TeamStatus =
   | { kind: "in_place" }
+  // The team or the supervisor asked for another, and this one is still there.
+  | { kind: "asked" }
   | { kind: "waiting"; name: string; since: Date }
   // Somebody must be chosen: the last one declined, or the student rule refused
   // them.
@@ -56,15 +56,14 @@ export type SupervisedTeam = {
   // The phase that has waited the longest. "Today" or "6 working days".
   waiting?: { phase: number; text: string; isLong: boolean }
   status: TeamStatus
-  // What the dialog that replaces them needs.
-  replace: {
-    seen: SeenSupervisor
-    listed: { id: string; name: string; email: string }[]
-    // Only for a contact of a department.
-    staffDomains?: string[]
-    // Whether "Does not answer" can be the reason now.
-    isSilent: boolean
-  }
+  replace: ReplaceStart
+}
+
+// A team as the lists read it, with its open replacement.
+export type TeamRead = SupervisedTeam & {
+  replacement?: SupervisorReplacement
+  // How many working days its longest phase has waited, -1 when none does.
+  phaseDays: number
 }
 
 function statusOf(
@@ -73,6 +72,10 @@ function statusOf(
   hasAccepted: boolean
 ): TeamStatus {
   const name = shown.supervisorName
+
+  if (replacement && isRequest(replacement)) {
+    return { kind: "asked" }
+  }
 
   if (replacement?.status === "choosing") {
     // A decline withdraws the request, and the student rule refuses it.
@@ -87,37 +90,52 @@ function statusOf(
 const isToChoose = ({ status }: SupervisedTeam) =>
   status.kind === "declined" || status.kind === "refused"
 
-// The active projects whose first phase has opened and that have a supervisor or
-// an open replacement, for whoever may replace that supervisor: a contact those
-// of their own groups, whoever confirmed the supervisor, and IMHOGEN's staff
-// every one. Never a project they are on or supervise, the same as the gate
-// (changeAsDecider). Anyone else is answered as if there were nothing here.
-//
-// First those where somebody must be chosen, then the longest waiting phase, then
-// by name. `search` narrows them to a project's name or ID, or a supervisor.
-export async function listTeams({
-  ctx: { database, actor },
-  input: { search },
-  now = new Date(),
-}: {
-  ctx: ActionContext
-  input: { search: string }
-  now?: Date
-}): Promise<SupervisedTeam[]> {
-  const [staff, groups, [person]] = await Promise.all([
-    isStaff(database, actor),
-    groupsOf(database, actor),
-    database
-      .select({ email: people.email })
-      .from(people)
-      .where(eq(people.id, actor)),
-  ])
+// Who the team suggested, for the form to start on. Left out once that person
+// declined or cannot supervise, and for somebody who cannot choose themselves.
+function suggestedIn(
+  replacement: SupervisorReplacement | null,
+  listed: { id: string; email: string }[],
+  leftOut: string[]
+): ReplaceStart["suggested"] {
+  const { suggestedName: name, suggestedEmail: email } = replacement ?? {}
 
-  if (!person || (!staff && groups.length === 0)) {
-    throw requestNotFound()
+  if (!name || !email || leftOut.includes(inboxOf(email))) {
+    return undefined
   }
 
-  const inbox = inboxOf(person.email)
+  return {
+    name,
+    email,
+    listedId: listed.find((each) => inboxOf(each.email) === inboxOf(email))?.id,
+  }
+}
+
+// Holds for the active projects whose first phase has opened and whose supervisor
+// this person may replace, the same as the gate (changeAsDecider). The query joins
+// project_details and the confirmed supervisor_requests.
+export function mayDecideFor(database: Reader, decider: DeciderSeen) {
+  return and(
+    eq(projects.status, "active"),
+    isNotNull(projectDetails.firstReadyAt),
+    notOnTeam(database, projects.id, decider),
+    or(
+      isNull(supervisorRequests.id),
+      ne(inboxIn(supervisorRequests.supervisorEmail), decider.inbox)
+    ),
+    decider.isStaff
+      ? undefined
+      : inArray(projectDetails.groupId, decider.groupIds)
+  )
+}
+
+// The projects a decider sees here, in no order. With `onlyToChoose`, those whose
+// replacement waits for somebody to be chosen.
+export async function readTeams(
+  database: Reader,
+  decider: DeciderSeen,
+  { now, onlyToChoose = false }: { now: Date; onlyToChoose?: boolean }
+): Promise<TeamRead[]> {
+  const { inbox, isStaff: staff } = decider
 
   const rows = await database
     .select({
@@ -143,23 +161,12 @@ export async function listTeams({
     )
     .where(
       and(
-        eq(projects.status, "active"),
-        isNotNull(projectDetails.firstReadyAt),
+        mayDecideFor(database, decider),
         or(
           isNotNull(supervisorRequests.id),
           isNotNull(supervisorReplacements.id)
         ),
-        notOnTeam(database, projects.id, { actor, inbox }),
-        or(
-          isNull(supervisorRequests.id),
-          ne(inboxIn(supervisorRequests.supervisorEmail), inbox)
-        ),
-        staff
-          ? undefined
-          : inArray(
-              projectDetails.groupId,
-              groups.map(({ id }) => id)
-            )
+        onlyToChoose ? eq(supervisorReplacements.status, "choosing") : undefined
       )
     )
 
@@ -195,8 +202,8 @@ export async function listTeams({
       ),
   ])
 
-  const teams = rows.flatMap(
-    ({ project, details, group, present, replacement }): SupervisedTeam[] => {
+  return rows.flatMap(
+    ({ project, details, group, present, replacement }): TeamRead[] => {
       const shown =
         present ??
         lost.find(
@@ -216,6 +223,15 @@ export async function listTeams({
         inbox,
         ...(present ? [inboxOf(present.supervisorEmail)] : []),
       ]
+
+      const listedHere = listed
+        .filter(
+          (each) =>
+            each.groupId === group?.id && !leftOut.includes(inboxOf(each.email))
+        )
+        .map(({ id, name, email }) => ({ id, name, email }))
+
+      const isAsked = replacement !== null && isRequest(replacement)
 
       return [
         {
@@ -241,26 +257,56 @@ export async function listTeams({
           status: statusOf(shown, replacement, accepted.has(project.id)),
           replace: {
             seen: { requestId: shown.id, replacementId: replacement?.id },
-            listed: listed
-              .filter(
-                (each) =>
-                  each.groupId === group?.id &&
-                  !leftOut.includes(inboxOf(each.email))
-              )
-              .map(({ id, name, email }) => ({ id, name, email })),
+            listed: listedHere,
             staffDomains:
               !staff && group?.kind === "department"
                 ? group.emailDomains
                 : undefined,
             isSilent,
+            isChoosingAgain: replacement !== null && !isAsked,
+            asked: isAsked
+              ? {
+                  reason: replacement.reason,
+                  details: replacement.details ?? "",
+                }
+              : undefined,
+            suggested: suggestedIn(replacement, listedHere, [
+              ...leftOut,
+              inboxOf(shown.supervisorEmail),
+            ]),
           },
+          replacement: replacement ?? undefined,
+          phaseDays: longest?.days ?? -1,
         },
       ]
     }
   )
+}
 
-  const daysOf = ({ projectId }: SupervisedTeam) =>
-    waits.get(projectId)?.[0]?.days ?? -1
+// The active projects whose first phase has opened and that have a supervisor or
+// an open replacement, for whoever may replace that supervisor: a contact those
+// of their own groups, whoever confirmed the supervisor, and IMHOGEN's staff
+// every one. Never a project they are on or supervise, the same as the gate
+// (changeAsDecider). Anyone else is answered as if there were nothing here.
+//
+// First those where somebody must be chosen, then the longest waiting phase, then
+// by name. `search` narrows them to a project's name or ID, or a supervisor.
+export async function listTeams({
+  ctx,
+  input: { search },
+  now = new Date(),
+}: {
+  ctx: ActionContext
+  input: { search: string }
+  now?: Date
+}): Promise<SupervisedTeam[]> {
+  const decider = await deciderOf(ctx)
+
+  if (!decider) {
+    throw requestNotFound()
+  }
+
+  const teams = await readTeams(ctx.database, decider, { now })
 
   return teams
     .filter(({ project, supervisor, status }) => {
@@ -268,7 +314,7 @@ export async function listTeams({
         project.code,
         supervisor?.name,
         supervisor?.email,
-        status.kind === "in_place" ? undefined : status.name,
+        "name" in status ? status.name : undefined,
       ]
 
       const option = {
@@ -281,7 +327,7 @@ export async function listTeams({
     .toSorted(
       (one, other) =>
         Number(isToChoose(other)) - Number(isToChoose(one)) ||
-        daysOf(other) - daysOf(one) ||
+        other.phaseDays - one.phaseDays ||
         one.project.name.localeCompare(other.project.name)
     )
 }

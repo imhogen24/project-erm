@@ -28,6 +28,12 @@ import {
   WithdrawInvitation,
   WithdrawSupervisor,
 } from "@/components/projects/people-dialogs"
+import {
+  AskForReplacement,
+  AskToStop,
+  SuggestSupervisor,
+  WithdrawReplacement,
+} from "@/components/projects/replacement-dialogs"
 import { buttonAfter } from "@/lib/groups"
 import {
   kindNames,
@@ -38,6 +44,7 @@ import {
 import { dayOf } from "@/lib/project-calendar"
 import { projectPath, teamPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
+import { replacementReasonNames, waitsForName } from "@/lib/replacement-fields"
 import { isTeamRole, roleTitle, teamRoles } from "@/lib/role-names"
 import { imhogenReasonNames } from "@/lib/supervisor-requests"
 import { takesMentors } from "@/server/projects/invitation-rules"
@@ -290,16 +297,108 @@ function Confirmation({
   )
 }
 
+type Suggested = { name: string; email: string }
+
+function SuggestedItem({ suggested }: { suggested?: Suggested }) {
+  return (
+    <FieldItem label="Someone who could take over">
+      {suggested ? (
+        <div className="flex flex-col gap-1 [overflow-wrap:anywhere]">
+          <span>{suggested.name}</span>
+          <span className={quiet}>{suggested.email}</span>
+        </div>
+      ) : (
+        <span>-</span>
+      )}
+    </FieldItem>
+  )
+}
+
+// What became of the wish for another supervisor, under who supervises: a request
+// that waits, somebody who must be chosen again, or the last refusal.
+function ReplacementFields({
+  teamKind,
+  replacement: { asked, choosing, refused, maySuggest },
+}: {
+  teamKind: keyof typeof waitsFor
+  replacement: Team["replacement"]
+}) {
+  if (asked) {
+    return (
+      <FieldGrid>
+        <FieldItem label="Replacement asked">
+          <div className="flex flex-col gap-1">
+            <span>{replacementReasonNames[asked.reason]}</span>
+            <span className={`${quiet} [overflow-wrap:anywhere]`}>
+              {asked.askedBy}, {shownDay(dayOf(asked.askedAt))}
+            </span>
+          </div>
+        </FieldItem>
+        <FieldItem label="Waiting for">
+          <span>{waitsForName(asked.waitsFor, teamKind)}</span>
+        </FieldItem>
+        {asked.details && (
+          <FieldItem label="What happened (the supervisor does not see this)">
+            <span className="[overflow-wrap:anywhere] whitespace-pre-line">
+              {asked.details}
+            </span>
+          </FieldItem>
+        )}
+        {maySuggest && <SuggestedItem suggested={asked.suggested} />}
+      </FieldGrid>
+    )
+  }
+
+  if (choosing) {
+    return (
+      <FieldGrid>
+        <FieldItem label="New supervisor needed">
+          <span className="[overflow-wrap:anywhere] text-destructive">
+            {choosing.name}{" "}
+            {choosing.kind === "declined"
+              ? "declined"
+              : "can no longer supervise"}
+          </span>
+        </FieldItem>
+        <FieldItem label="Waiting for">
+          <span>{waitsForName(choosing.waitsFor, teamKind)}</span>
+        </FieldItem>
+        <SuggestedItem suggested={choosing.suggested} />
+      </FieldGrid>
+    )
+  }
+
+  return refused ? (
+    <FieldGrid>
+      <FieldItem label="Replacement asked" wide>
+        <div className="flex flex-col gap-1">
+          <span className="text-destructive">Not replaced</span>
+          <span
+            className={`${quiet} [overflow-wrap:anywhere] whitespace-pre-line`}
+          >
+            {refused.reason}
+          </span>
+          <span className={quiet}>{shownDay(dayOf(refused.at))}</span>
+        </div>
+      </FieldItem>
+    </FieldGrid>
+  ) : null
+}
+
 function SupervisorBox({
   projectId,
+  project,
   teamKind,
   supervisor,
+  replacement,
   mayInvite,
   mayChange,
 }: {
   projectId: string
+  project: string
   teamKind: keyof typeof waitsFor
   supervisor?: TeamSupervisor
+  replacement: Team["replacement"]
   // The leader's, on an open project.
   mayInvite: boolean
   mayChange: boolean
@@ -308,6 +407,16 @@ function SupervisorBox({
 
   const isAsked =
     supervisor !== undefined && supervisor.confirmation.status !== "refused"
+
+  const { asked, choosing, refused, mayAsk, maySuggest, mayStop } = replacement
+
+  const hasButtons =
+    mayChange ||
+    (mayInvite && supervisor?.invitationId !== undefined) ||
+    mayAsk !== undefined ||
+    maySuggest ||
+    asked?.mayWithdraw ||
+    mayStop
 
   return (
     <TableBox title="Supervisor">
@@ -357,7 +466,12 @@ function SupervisorBox({
           }
         />
       )}
-      {(mayChange || (mayInvite && supervisor?.invitationId)) && (
+      {(asked || choosing || refused) && (
+        <div className="border-t border-foreground/20">
+          <ReplacementFields teamKind={teamKind} replacement={replacement} />
+        </div>
+      )}
+      {hasButtons && (
         <div className="flex flex-wrap gap-2 border-t border-foreground/20 p-4">
           {mayChange && (
             <InviteSupervisor
@@ -382,6 +496,16 @@ function SupervisorBox({
               focusAfter={INVITE_SUPERVISOR_ID}
             />
           )}
+          {mayAsk && <AskForReplacement projectId={projectId} {...mayAsk} />}
+          {maySuggest && <SuggestSupervisor projectId={projectId} />}
+          {asked?.mayWithdraw && (
+            <WithdrawReplacement
+              projectId={projectId}
+              replacementId={asked.id}
+              by={asked.by}
+            />
+          )}
+          {mayStop && <AskToStop projectId={projectId} project={project} />}
         </div>
       )}
     </TableBox>
@@ -510,8 +634,16 @@ export default async function Page({
   const opened = await enterProject(projectId)
   const { project, details } = opened
 
-  const { students, observers, supervisor, earlierSupervisors, may } =
-    await orNotFound(readTeam({ ctx: await myContext(), input: { projectId } }))
+  const {
+    students,
+    observers,
+    supervisor,
+    replacement,
+    earlierSupervisors,
+    may,
+  } = await orNotFound(
+    readTeam({ ctx: await myContext(), input: { projectId } })
+  )
 
   return (
     <AppFrame project={opened} current={teamPath(projectId)}>
@@ -539,8 +671,10 @@ export default async function Page({
           />
           <SupervisorBox
             projectId={projectId}
+            project={project.name}
             teamKind={details.teamKind}
             supervisor={supervisor}
+            replacement={replacement}
             mayInvite={may.changeTeam}
             mayChange={may.changeSupervisor}
           />

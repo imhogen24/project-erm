@@ -92,7 +92,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/welcome",
     expect:
-      'Leads to / and on to Supervisors to confirm, with no workspace card and no Your projects. Set up your account never shows. The bell shows 3, one for each supervisor that waits for IMHOGEN: "Confirm a supervisor for Workshop Layout Improvement" with "No answer in 5 working days" under it, "Bench-Top Meat Slicer" with "Independent team", and "Solar-Biomass Flash Dryer" with "The contact is on the team". Opening one leads to Supervisors to confirm.',
+      'Leads to / and on to Supervisors to confirm or replace, with no workspace card and no Your projects. Set up your account never shows. The bell shows 3, one for each supervisor that waits for IMHOGEN: "Confirm a supervisor for Workshop Layout Improvement" with "No answer in 5 working days" under it, "Bench-Top Meat Slicer" with "Independent team", and "Solar-Biomass Flash Dryer" with "The contact is on the team". Opening one leads to Supervisors to confirm or replace.',
   },
   {
     screen: "Departments and associations (RDP-368)",
@@ -106,7 +106,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'Leads to Supervisors to confirm. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
+      'Leads to Supervisors to confirm or replace. The menu has Work with Invitations, 1 after it, and Supervisors, with Waiting list, Teams and Mechanical. Open Mechanical: its contacts, which have no buttons and no word on how a contact was checked, and Lecturers under them. /groups says "Page not found".',
   },
   {
     screen: "One department, as IMHOGEN staff (RDP-368)",
@@ -162,17 +162,17 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      'The bell holds "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" and the same for Workshop Layout Improvement and for Cassava Slicer for Cooperatives, which Ama Owusu confirmed. Once the job supervisor-reminder-run has run, on a working day after 9:00, it also holds "Reminder: confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "Dr. Efua Quaye has waited 3 working days" under it, 3 on the day the database was seeded and more later. Running the job again the same day adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job. Opening the reminder leads to Supervisors to confirm.',
+      'The bell holds "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" and the same for Workshop Layout Improvement and for Cassava Slicer for Cooperatives, which Ama Owusu confirmed. Once the job supervisor-reminder-run has run, on a working day after 9:00, it also holds "Reminder: confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "Dr. Efua Quaye has waited 3 working days" under it, 3 on the day the database was seeded and more later. Running the job again the same day adds nothing. How to run it is in docs/DEPLOYMENT/_.md, Academy\'s scheduled job. Opening the reminder leads to Supervisors to confirm or replace.',
   },
   {
-    screen: "Supervisors to confirm, as IMHOGEN staff (RDP-370)",
+    screen: "Supervisors to confirm or replace, as IMHOGEN staff (RDP-370)",
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
-    screen: "Supervisors to confirm, as a contact (RDP-370)",
+    screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
     loginAs: AKUA,
     path: "/supervisors",
     expect:
@@ -280,7 +280,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/",
     expect:
-      "Opens Supervisors to confirm, and the menu has Invitations with 1 after it. Accept Solar-Biomass Flash Dryer: the project opens, its Team page has no email address and no button but Leave. The menu now has Your projects, which opens /projects with that project, and so does the way back inside it. Reset the database afterwards.",
+      "Opens Supervisors to confirm or replace, and the menu has Invitations with 1 after it. Accept Solar-Biomass Flash Dryer: the project opens, its Team page has no email address and no button but Leave. The menu now has Your projects, which opens /projects with that project, and so does the way back inside it. Reset the database afterwards.",
   },
   {
     screen: "The phases of a project (RDP-373)",
@@ -421,5 +421,33 @@ export const previews: Preview[] = [
     path: "/invitations",
     expect:
       'After Prof. Akua Sarpong chose Dr. K. Mensah-Bonsu: Accept opens Phases to review, where IGA-2026-009 waits with the day it was first submitted; approving it opens P2. Decline instead: the row on Teams says "Dr. K. Mensah-Bonsu declined" in red with None as the supervisor, and Prof. Akua Sarpong finds it in the bell and can choose someone else. Reset the database afterwards.',
+  },
+  {
+    screen: "Asking for a replacement (RDP-381)",
+    loginAs: KOJO,
+    path: "/projects/<the id of IGA-2026-009, from its tile>/team",
+    expect:
+      'Under Supervisor, Ask for a replacement. Send request on the empty dialog says "Choose a reason." and "Say what happened."; a name without an email says "Enter both the name and the email." Does not answer can be picked, as P1 has waited 6 working days on the day the database was seeded. With a text, Dr. K. Mensah-Bonsu and supervisor.cl3@university.example, the box shows Replacement asked: Does not answer, Kojo Antwi with the date, "The department contact", the text and who was suggested, with Suggest someone and Withdraw request. On IGA-2026-006 as its student no phase waits: Does not answer is off, with "No phase is waiting" under the list. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "Supervisors to replace, as a contact (RDP-381)",
+    loginAs: AKUA,
+    path: "/supervisors",
+    expect:
+      'First ask as test.engineer@university.example. Then "2 waiting", 2 after Waiting list in the menu, and Supervisors to replace has IGA-2026-009: Dr. Akosua Tetteh, Does not answer with the text under it, Kojo Antwi, Today. Teams says "Replacement asked". Replace starts on the reason, the text and Dr. K. Mensah-Bonsu; sending it invites them, and Decided says "Replaced by Dr. K. Mensah-Bonsu". Refuse with no reason says "Say why, so the team knows what to do."; with one, Decided says "Not replaced" in red with the reason, and Kojo Antwi reads it on the Team page and in the bell. Before anyone asks the box says "Nobody to replace".',
+  },
+  {
+    screen: "Supervisors to replace, as IMHOGEN staff (RDP-381)",
+    loginAs: AMA,
+    path: "/supervisors",
+    expect:
+      'After the same request: Supervisors to replace has IGA-2026-009 with "The contact" under With, and the number stays 3, as it does not wait for IMHOGEN. Replace and Refuse are there all the same.',
+  },
+  {
+    screen: "The supervisor of a team that asked (RDP-381)",
+    loginAs: AKOSUA,
+    path: "/projects/<the id of IGA-2026-009, from its tile>/team",
+    expect:
+      'After the same request: the bell holds "The team asked for another supervisor for Cassava Slicer for Cooperatives" with "Does not answer", and the box shows the same without the text or who was suggested. Approving P1 or sending it back takes the request off the waiting list. Ask to stop asks "Stop supervising Cassava Slicer for Cooperatives?" with one optional field; her request then takes the place of the team\'s, and the waiting list has it with no Refuse. Withdraw request takes it off.',
   },
 ]

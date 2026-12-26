@@ -6,6 +6,7 @@ import {
   phaseSubmissions,
   projectInvitations,
   projects,
+  supervisorReplacements,
 } from "@/db/schema"
 import { phaseOfRoute } from "@/lib/project-routes"
 import { workingDaysWaited } from "@/lib/working-days"
@@ -108,4 +109,35 @@ export async function phaseWaits(
     )
 
   return Map.groupBy(waits, ({ projectId }) => projectId)
+}
+
+// The longest of those waits as the team may count it: its days also begin again
+// on the day its last "Does not answer" was refused. A refusal holds back only the
+// team, so whoever decides counts by phaseWaits.
+export async function silenceFor(
+  database: Reader,
+  projectId: string,
+  now: Date
+): Promise<PhaseWait | undefined> {
+  const [longest] =
+    (await phaseWaits(database, [projectId], now)).get(projectId) ?? []
+
+  if (!longest) {
+    return undefined
+  }
+
+  const [refused] = await database
+    .select({ last: max(supervisorReplacements.endedAt) })
+    .from(supervisorReplacements)
+    .where(
+      and(
+        eq(supervisorReplacements.projectId, projectId),
+        eq(supervisorReplacements.ending, "refused"),
+        eq(supervisorReplacements.reason, "no_answer")
+      )
+    )
+
+  const since = later(longest.since, refused?.last)
+
+  return { ...longest, since, days: workingDaysWaited(since, now) }
 }

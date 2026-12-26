@@ -76,6 +76,9 @@ describe("Academy's lists", () => {
       "limit_changed",
       "supervisor_replaced",
       "supervisor_declined",
+      "replacement_asked",
+      "supervisor_asked_to_stop",
+      "replacement_refused",
       "commented",
       "comment_replied",
     ])

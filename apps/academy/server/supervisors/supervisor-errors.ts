@@ -78,3 +78,25 @@ export const supervisorChanged = () =>
     "INVALID_STATE",
     "The supervisor was already changed. Reload the page."
   )
+
+const replacementRefused = (message: string) =>
+  new EngineError("INVALID_STATE", message)
+
+export const alreadyAsked = () =>
+  replacementRefused("A replacement was already asked for.")
+
+export const newOneChosen = () =>
+  replacementRefused("A new supervisor was already chosen.")
+
+export const cannotSuperviseNow = () =>
+  replacementRefused(
+    "This supervisor can no longer supervise, so someone else must be chosen."
+  )
+
+export const requestEnded = () =>
+  replacementRefused("This request no longer waits.")
+
+export const askedToStop = () =>
+  replacementRefused(
+    "This supervisor asked to stop, so someone else must be chosen."
+  )

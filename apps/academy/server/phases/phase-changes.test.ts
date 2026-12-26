@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   notifications,
@@ -17,6 +17,12 @@ import {
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { phasePath } from "@/lib/project-paths"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+} from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 import { listMyProjects } from "@/server/projects/list-projects"
 import { NOW } from "@/server/projects/testing"
@@ -29,9 +35,19 @@ import {
   createReviewWorld,
   partsWithQuantity,
   refused,
-  S1,
+  BRIEF,
   type Team,
 } from "./testing"
+
+// Each test fills in a whole phase, which is slow while other files run too.
+vi.setConfig({ testTimeout: 20_000 })
+
+const EARLIER = [
+  DESIGN_BRIEF,
+  LIFE_PHASE_ANALYSIS,
+  PLAN_AND_STRATEGY,
+  CYCLE_PLAN,
+]
 
 const world = createReviewWorld()
 
@@ -159,7 +175,7 @@ describe("asking for a change", () => {
   it("is for any student, and the phase stays approved and locked", async () => {
     await world.ask(team, team.abena, {
       reason: `  ${REASON}  `,
-      screens: ["S2", "S1", "S2"],
+      screens: ["S2", DESIGN_BRIEF, "S2"],
       affectedIds: " DS-014 ",
       now: at(2),
     })
@@ -168,7 +184,7 @@ describe("asking for a change", () => {
       {
         workbook: "02A",
         reason: REASON,
-        screens: ["S1", "S2"],
+        screens: [DESIGN_BRIEF, "S2"],
         affectedIds: "DS-014",
         requestedBy: team.abena,
         requestedAt: at(2),
@@ -177,7 +193,7 @@ describe("asking for a change", () => {
     ])
     expect(await world.phaseState(team)).toBe("approved")
     expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
+      ...EARLIER.map((toolId) => [toolId, "locked"]),
       ["S2", "locked"],
     ])
     expect(await numbers()).toEqual([])
@@ -190,7 +206,7 @@ describe("asking for a change", () => {
         askedBy: "Abena Darkoa",
         reason: REASON,
         screens: [
-          { toolId: "S1", name: "Problem and objective" },
+          { toolId: DESIGN_BRIEF, name: "Design Brief" },
           { toolId: "S2", name: "Parts and cost" },
         ],
         affectedIds: "DS-014",
@@ -217,7 +233,7 @@ describe("asking for a change", () => {
       "Use at most 2000 characters."
     )
     expect(await ask({ screens: [] })).toContain("Pick at least one screen.")
-    expect(await ask({ screens: ["S1", "S3"] })).toBe("Page not found")
+    expect(await ask({ screens: [DESIGN_BRIEF, "S3"] })).toBe("Page not found")
     expect(await ask({ affectedIds: "x".repeat(201) })).toContain(
       "Use at most 200 characters."
     )
@@ -269,7 +285,7 @@ describe("asking for a change", () => {
     await expect(
       database.pool.query(
         `INSERT INTO phase_change_requests (project_id, workbook, reason, screens, requested_by, requested_at)
-         VALUES ($1, '02A', 'Again', '{S1}', $2, now())`,
+         VALUES ($1, '02A', 'Again', '{02A-P1.1}', $2, now())`,
         [team.id, team.kwaku]
       )
     ).rejects.toThrow("phase_change_requests_open_unique")
@@ -304,7 +320,7 @@ describe("asking for a change", () => {
       projectId: team.id,
       workbook: "02A",
       reason: REASON,
-      screens: ["S1"],
+      screens: [DESIGN_BRIEF],
       affectedIds: "",
     }
 
@@ -423,7 +439,9 @@ describe("approving a request", () => {
 
     const after = await world.records(team)
 
-    expect(after.map(({ state }) => state)).toEqual(["draft", "draft"])
+    expect(after.map(({ state }) => state)).toEqual(
+      Array.from({ length: 5 }, () => "draft")
+    )
     expect(after.map(({ payload }) => payload)).toEqual(
       before.map(({ payload }) => payload)
     )
@@ -441,10 +459,9 @@ describe("approving a request", () => {
         },
       ],
     })
-    expect(page.releases.map(({ isChecked }) => isChecked)).toEqual([
-      false,
-      false,
-    ])
+    expect(page.releases.map(({ isChecked }) => isChecked)).toEqual(
+      Array.from({ length: 3 }, () => false)
+    )
     expect(page.signOffs.map(({ decision }) => decision)).toEqual([
       "Pending",
       "Pending",
@@ -463,8 +480,8 @@ describe("approving a request", () => {
     const before = await world.records(team)
 
     await reopened()
-    await world.save(team, team.kwaku, "S1", {
-      ...S1,
+    await world.save(team, team.kwaku, DESIGN_BRIEF, {
+      ...BRIEF,
       primaryObjective: "Deliver >=180 kg/hr.",
     })
     await changedAgain(4)
@@ -515,7 +532,7 @@ describe("approving a request", () => {
     )
     expect(await world.phaseState(team)).toBe("approved")
     expect(await world.statesOf(team)).toEqual([
-      ["S1", "locked"],
+      ...EARLIER.map((toolId) => [toolId, "locked"]),
       ["S2", "submitted"],
     ])
     expect(await numbers()).toEqual([])
@@ -585,7 +602,7 @@ describe("the version numbers", () => {
     expect([await inForce(), await numbers()]).toEqual([3, [1, 2]])
 
     // The checks ran on the new values: 4,125 less one bearing of 85.
-    expect((await view()).checks[1]!.found).toBe("GHS 4,040")
+    expect((await view()).checks[3]!.found).toBe("GHS 4,040")
 
     const [states] = await phaseStatesOf(database, [team.id])
 
@@ -667,7 +684,7 @@ describe("working on the change", () => {
     await reopened()
     await world.setLimit(team, "budget_cap", "4000")
 
-    expect((await view()).checks[1]!.problem).toContain("over the budget cap")
+    expect((await view()).checks[3]!.problem).toContain("over the budget cap")
     expect(await refused(world.submitAgain(team, at(4)))).toBe(
       "This phase cannot be signed yet."
     )
@@ -1130,7 +1147,7 @@ describe("the audit log", () => {
         ({ field, newValue }) =>
           field.startsWith("release.02A.") && newValue === false
       )
-    ).toHaveLength(2)
+    ).toHaveLength(3)
   })
 })
 

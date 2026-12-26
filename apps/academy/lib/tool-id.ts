@@ -1,0 +1,25 @@
+import type { Workbook } from "@/db/workbook-list"
+
+// Three routes have a screen P1.1, and the engine refuses one ID twice. So a
+// screen's ID is its workbook and its number, such as 02A-P1.1.
+export const toolIdOf = <Of extends Workbook, Number extends string>(
+  workbook: Of,
+  number: Number
+) => `${workbook}-${number}` as const
+
+// The ID as people see it, "P1.1", never the workbook.
+export const shownToolId = (toolId: string) =>
+  toolId.replace(/^\d{2}[A-Z]?-/, "")
+
+// "P1.1 Design Brief".
+export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
+  `${shownToolId(toolId)} ${name}`
+
+// The screens of 02A that are built.
+export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
+
+export const LIFE_PHASE_ANALYSIS = toolIdOf("02A", "P1.2")
+
+export const PLAN_AND_STRATEGY = toolIdOf("02A", "P2.1")
+
+export const CYCLE_PLAN = toolIdOf("02A", "P2.2")

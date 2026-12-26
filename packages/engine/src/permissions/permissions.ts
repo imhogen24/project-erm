@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray } from "drizzle-orm"
 
-import { getApp } from "../app/app-definition"
+import { getApp, shownToolId } from "../app/app-definition"
 import type { Database } from "../db"
 import { personCompanyRoles, personProjectRoles, projects } from "../db/schema"
 import { EngineError } from "../errors/engine-error"
@@ -215,7 +215,7 @@ export async function assertCan(
 ): Promise<void> {
   if (!(await can(database, actor, projectId, toolId, action))) {
     throw new PermissionDeniedError(
-      `This person may not ${action} ${toolId} on this project`
+      `This person may not ${action} ${shownToolId(toolId)} on this project`
     )
   }
 }

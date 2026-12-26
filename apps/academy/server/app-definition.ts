@@ -10,6 +10,7 @@ import {
 } from "@/db/schema"
 import { workbooks, type Workbook } from "@/db/workbook-list"
 import { roleNames } from "@/lib/role-names"
+import { shownToolId } from "@/lib/tool-id"
 import { workbookTools } from "@/server/workbook-tools"
 
 // Academy as the engine reads it: its roles and their names, routes, workbooks
@@ -60,6 +61,7 @@ export const academyApp = {
   tracks: serviceTracks,
   tierOf,
   workbooks,
+  shownToolId,
   sequences,
   requestColumns: {
     "AC-PD": [],

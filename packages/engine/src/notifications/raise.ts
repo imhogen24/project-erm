@@ -1,6 +1,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm"
 
-import { clientRoles, getApp, isClientRole } from "../app/app-definition"
+import {
+  clientRoles,
+  getApp,
+  isClientRole,
+  shownToolId,
+} from "../app/app-definition"
 import type { Transaction } from "../db"
 import {
   notifications,
@@ -242,7 +247,7 @@ export async function notifyApprovalNeeded(
   const written = await notify(transaction, {
     personIds: others(actor, approvers),
     kind: "approval_needed",
-    title: `${record.toolId} is waiting for your approval`,
+    title: `${shownToolId(record.toolId)} is waiting for your approval`,
     text: `${toolName(record.toolId)} on ${name}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -258,7 +263,7 @@ export async function notifyApprovalNeeded(
     projectId: record.projectId,
     recordId: record.id,
     path,
-    recordTitle: `${record.toolId} ${toolName(record.toolId)}`,
+    recordTitle: `${shownToolId(record.toolId)} ${toolName(record.toolId)}`,
   }))
 }
 
@@ -305,7 +310,7 @@ export async function notifySignatureNeeded(
   const written = await notify(transaction, {
     personIds: others(actor, signers),
     kind: "signature_needed",
-    title: `${record.toolId} is waiting for your signature`,
+    title: `${shownToolId(record.toolId)} is waiting for your signature`,
     text: `${signature.label} on ${toolName(record.toolId)}, ${name}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -321,7 +326,7 @@ export async function notifySignatureNeeded(
     projectId: record.projectId,
     recordId: record.id,
     path,
-    recordTitle: `${record.toolId} ${toolName(record.toolId)} on ${name}`,
+    recordTitle: `${shownToolId(record.toolId)} ${toolName(record.toolId)} on ${name}`,
     signature: signature.label,
   }))
 }
@@ -388,7 +393,7 @@ export async function notifyRowSignaturesNeeded(
     const written = await notify(transaction, {
       personIds,
       kind: "signature_needed",
-      title: `${record.toolId} is waiting for your signature`,
+      title: `${shownToolId(record.toolId)} is waiting for your signature`,
       text: `${row.label} on ${toolName(record.toolId)}, ${name}`,
       projectId: record.projectId,
       recordId: record.id,
@@ -405,7 +410,7 @@ export async function notifyRowSignaturesNeeded(
         projectId: record.projectId,
         recordId: record.id,
         path,
-        recordTitle: `${record.toolId} ${toolName(record.toolId)} on ${name}`,
+        recordTitle: `${shownToolId(record.toolId)} ${toolName(record.toolId)} on ${name}`,
         signature: row.label,
       }))
     )
@@ -470,7 +475,7 @@ export async function notifySentBack(
   await notify(transaction, {
     personIds: others(actor, [record.submittedBy]),
     kind: "sent_back",
-    title: `${record.toolId} was sent back to you`,
+    title: `${shownToolId(record.toolId)} was sent back to you`,
     text: `${toolName(record.toolId)} on ${name}: ${reason}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -503,7 +508,7 @@ export async function notifyRolesSentBack(
   const written = await notify(transaction, {
     personIds: others(actor, holders).filter((person) => person !== besides),
     kind: "sent_back",
-    title: `${record.toolId} is open again`,
+    title: `${shownToolId(record.toolId)} is open again`,
     text: `${toolName(record.toolId)} on ${name}: ${reason}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -519,7 +524,7 @@ export async function notifyRolesSentBack(
     projectId: record.projectId,
     recordId: record.id,
     path,
-    recordTitle: `${record.toolId} ${toolName(record.toolId)} on ${name}`,
+    recordTitle: `${shownToolId(record.toolId)} ${toolName(record.toolId)} on ${name}`,
     reason,
   }))
 }
@@ -536,7 +541,7 @@ export async function notifyLockAnnounced(
 ): Promise<PendingEmail[]> {
   return announce(transaction, actor, record, told, {
     kind: "lock_announced",
-    title: `${record.toolId} is approved`,
+    title: `${shownToolId(record.toolId)} is approved`,
     message,
   })
 }
@@ -552,7 +557,7 @@ export async function notifySubmitAnnounced(
 ): Promise<PendingEmail[]> {
   return announce(transaction, actor, record, told, {
     kind: "submit_announced",
-    title: `${record.toolId} was submitted`,
+    title: `${shownToolId(record.toolId)} was submitted`,
     message,
   })
 }
@@ -565,7 +570,7 @@ export async function notifyRowAnnounced(
   record: RecordRef,
   told: readonly AppRole[],
   message: string,
-  title = `${record.toolId} reports a problem`
+  title = `${shownToolId(record.toolId)} reports a problem`
 ): Promise<PendingEmail[]> {
   return announce(transaction, actor, record, told, {
     kind: "row_announced",
@@ -622,7 +627,7 @@ async function announce(
     projectId: record.projectId,
     recordId: record.id,
     path,
-    recordTitle: `${record.toolId} ${toolName(record.toolId)} on ${name}`,
+    recordTitle: `${shownToolId(record.toolId)} ${toolName(record.toolId)} on ${name}`,
     message,
   }))
 }
@@ -635,7 +640,7 @@ export async function notifyRaised(
   actor: string,
   record: RecordRef,
   message: string,
-  title = `${record.toolId} was raised`
+  title = `${shownToolId(record.toolId)} was raised`
 ): Promise<void> {
   const writers = await holdersOf(
     transaction,
@@ -695,7 +700,7 @@ export async function notifyCommented(
   await notify(transaction, {
     personIds: others(actor, team),
     kind: "commented",
-    title: `New comment on ${record.toolId}`,
+    title: `New comment on ${shownToolId(record.toolId)}`,
     text: `${toolName(record.toolId)} on ${name}: ${excerpt(body)}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -717,7 +722,7 @@ export async function notifyReplied(
   await notify(transaction, {
     personIds: others(actor, [answered]),
     kind: "comment_replied",
-    title: `New reply on ${record.toolId}`,
+    title: `New reply on ${shownToolId(record.toolId)}`,
     text: `${toolName(record.toolId)} on ${name}: ${excerpt(body)}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -835,7 +840,7 @@ export async function notifyReviewAgain(
   await notify(transaction, {
     personIds: others(actor, writers),
     kind: "tool_open",
-    title: `${record.toolId} is open again`,
+    title: `${shownToolId(record.toolId)} is open again`,
     text: `${toolName(record.toolId)} on ${await projectName(transaction, record.projectId)}: ${reason}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -860,7 +865,7 @@ export async function notifyChangeWaiting(
   await notify(transaction, {
     personIds: others(actor, deciders),
     kind: "change_waiting",
-    title: `A change to ${record.toolId} is waiting for your decision`,
+    title: `A change to ${shownToolId(record.toolId)} is waiting for your decision`,
     text: reason,
     projectId: record.projectId,
     recordId: record.id,
@@ -886,7 +891,7 @@ export async function notifyChangeDecided(
       others(actor, [requestedBy])
     ),
     kind: "change_decided",
-    title: `Your change to ${record.toolId} was ${outcome}`,
+    title: `Your change to ${shownToolId(record.toolId)} was ${outcome}`,
     text: rejection,
     projectId: record.projectId,
     recordId: record.id,

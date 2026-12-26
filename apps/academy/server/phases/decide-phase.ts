@@ -11,6 +11,7 @@ import {
   type SendBackPhaseFields,
 } from "@/lib/phase-fields"
 import { phaseAfter } from "@/lib/project-routes"
+import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -141,7 +142,7 @@ export async function sendBackPhase({
 const problemsOf = ({ screens, checks, releases }: PhaseWork): string[] => [
   ...screens
     .filter(({ state, wrong }) => state === "notStarted" || wrong > 0)
-    .map(({ toolId, name }) => `${toolId} ${name} is not complete.`),
+    .map((screen) => `${toolTitle(screen)} is not complete.`),
   ...checks.flatMap(({ id, problem }) => (problem ? [`${id} ${problem}`] : [])),
   ...releases
     .filter(({ isChecked }) => !isChecked)

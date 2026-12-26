@@ -1,50 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
-// Samples for development and tests (server/workbook-tools.ts), from the tabs
-// P1.1 Design Brief of 02A and P6.1 Master BOM of 02E.
-
-export const problemAndObjective = defineTool({
-  id: "S1",
-  name: "Problem and objective",
-  workbook: "02A",
-  tier: "both",
-  fields: [
-    {
-      key: "problemStatement",
-      label: "Problem Statement",
-      type: "longText",
-      required: true,
-    },
-    {
-      key: "primaryObjective",
-      label: "Primary Objective",
-      type: "longText",
-      required: true,
-    },
-    {
-      key: "verificationStatus",
-      label: "Verification Status",
-      type: "select",
-      options: ["Draft", "Needs Clarification", "Verified"],
-      required: true,
-    },
-    { key: "systemBoundary", label: "System boundary", type: "drawing" },
-    {
-      key: "evidence",
-      label: "Evidence",
-      type: "table",
-      columns: [
-        {
-          key: "description",
-          label: "Description",
-          type: "text",
-          required: true,
-        },
-        { key: "file", label: "File", type: "fileLink" },
-      ],
-    },
-  ],
-})
+// A sample for development and tests (server/workbook-tools.ts), from the tab
+// P6.1 Master BOM of 02E. It is the only sample that takes files.
 
 export const partsAndCost = defineTool({
   id: "S2",
@@ -101,6 +58,20 @@ export const partsAndCost = defineTool({
           systemFilled: true,
           computed: { times: "quantity", by: "unitCost" },
         },
+      ],
+    },
+    {
+      key: "evidence",
+      label: "Evidence",
+      type: "table",
+      columns: [
+        {
+          key: "description",
+          label: "Description",
+          type: "text",
+          required: true,
+        },
+        { key: "file", label: "File", type: "fileLink" },
       ],
     },
   ],

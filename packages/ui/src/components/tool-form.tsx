@@ -597,11 +597,26 @@ function systemOf(tool: ToolDefinition, values: FormValues): FormValues {
   )
 }
 
+// What the server refused, then what the app finds wrong as it is typed, unless
+// the same cell already says something.
+function withFound(
+  refused: ToolFieldError[],
+  found: ToolFieldError[]
+): ToolFieldError[] {
+  const isSaid = ({ field, row, column }: ToolFieldError) =>
+    refused.some(
+      (error) =>
+        error.field === field && error.row === row && error.column === column
+    )
+
+  return [...refused, ...found.filter((error) => !isSaid(error))]
+}
+
 export function ToolForm({
   tool,
   values,
   fills: systemFills = {},
-  errors = [],
+  errors: refused = [],
   onSave,
   onSubmit,
   readOnly = false,
@@ -620,7 +635,7 @@ export function ToolForm({
   // Whether the person may not change the field here.
   const shut = (key: string) => readOnly || heldBack.includes(key)
 
-  const { hasLiveValues, liveValues } = useRecordApp()
+  const { hasLiveValues, liveValues, problems } = useRecordApp()
 
   const defaultValues: Record<
     string,
@@ -715,6 +730,11 @@ export function ToolForm({
     }),
     ...shownFromValues(tool, typed),
   }
+
+  const errors = withFound(
+    refused,
+    problems?.(tool.id, { ...values, ...typed }) ?? []
+  )
 
   // The fields the [bracketed] names are filled from, such as D2.1's [X]%,
   // so the fixed text follows them as they are typed.

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   notifications,
@@ -13,6 +13,9 @@ import { NOW } from "@/server/projects/testing"
 
 import { countReviews, listReviews } from "./read-reviews"
 import { createReviewWorld, refused, type Team } from "./testing"
+
+// Each test fills in a whole phase, which is slow while other files run too.
+vi.setConfig({ testTimeout: 20_000 })
 
 const world = createReviewWorld()
 

@@ -48,8 +48,8 @@ test("the team signs with the keyboard alone, submits, and the phase is in revie
     timeout: 30_000,
   })
   await state(page, "Open")
-  await expect(row(page, "Screens", "Nothing")).toHaveCount(2)
-  await expect(row(page, "Checks", "Passed")).toHaveCount(3)
+  await expect(row(page, "Screens", "Nothing")).toHaveCount(5)
+  await expect(row(page, "Checks", "Passed")).toHaveCount(5)
   await expect(button(page, "Submit for review")).toBeDisabled()
 
   await button(page, "Sign as Project Lead").focus()
@@ -189,11 +189,10 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
   })
 
   // Its screens open, with nothing to type in.
-  await page
-    .getByRole("link", { name: "S1 Problem and objective" })
-    .first()
-    .click()
-  await expect(page.getByLabel("Problem Statement")).toBeDisabled({
+  await page.getByRole("link", { name: "P1.1 Design Brief" }).first().click()
+  await expect(
+    page.getByLabel("Problem Statement *", { exact: true })
+  ).toBeDisabled({
     timeout: 30_000,
   })
   await page.goto(phaseOf(project))
@@ -225,7 +224,7 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
   )
   await expect(button(theirs, "Sign as Project Lead")).toBeEnabled()
 
-  for (const screen of ["S1", "S2"]) {
+  for (const screen of ["02A-P1.1", "S2"]) {
     await theirs.goto(`${project.path}/tools/${screen}`)
     await expect(theirs.getByText("Sent back for changes")).toBeVisible()
     await expect(theirs.getByText("Compare a second motor.")).toBeVisible()
@@ -282,8 +281,8 @@ test("a changed limit stops an approval, and approving opens the next phase", as
   await expect(theirs.getByText("P2 Open")).toBeVisible()
   await theirs.goto(phaseOf(project))
   await state(theirs, "Approved")
-  await expect(row(theirs, "Release list", "Issued")).toHaveCount(2)
-  await expect(row(theirs, "Screens", "Locked")).toHaveCount(2)
+  await expect(row(theirs, "Release list", "Issued")).toHaveCount(3)
+  await expect(row(theirs, "Screens", "Locked")).toHaveCount(5)
   await theirs.goto(phaseOf(project, "02B"))
   await expect(row(theirs, "Screens", "S3 Concept note")).toContainText(
     "Not started"

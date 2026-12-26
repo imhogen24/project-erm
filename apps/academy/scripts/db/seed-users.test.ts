@@ -1,4 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
+import { storages } from "@imhogen/engine/files/storage"
 import { systemActor } from "@imhogen/engine/system"
 import { asc, eq, inArray } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
@@ -78,6 +79,7 @@ const seeded = async () => ({
     "SELECT * FROM project_phases ORDER BY project_id, workbook"
   ),
   records: await rowsOf("SELECT * FROM tool_records ORDER BY id"),
+  files: await rowsOf("SELECT * FROM files ORDER BY id"),
   submissions: await rowsOf("SELECT * FROM phase_submissions ORDER BY id"),
   signatures: await rowsOf("SELECT * FROM phase_signatures ORDER BY id"),
   releases: await rowsOf(
@@ -794,7 +796,7 @@ describe("seed", () => {
     ])
   })
 
-  it("opens the first phase of IGA-2026-006, with two screens filled in and a comment", async () => {
+  it("opens the first phase of IGA-2026-006, with five screens filled in and a comment", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -842,14 +844,26 @@ describe("seed", () => {
     ])
     expect(
       await rowsOf(
-        "SELECT state, payload->>'verificationStatus' AS status FROM tool_records WHERE tool_id = 'S1' ORDER BY state"
+        "SELECT state, payload->>'primaryObjectiveStatus' AS status, payload->'contextDiagram' IS NOT NULL AS drawn FROM tool_records WHERE tool_id = '02A-P1.1' ORDER BY state"
       )
     ).toEqual([
-      { state: "draft", status: "Verified" },
-      { state: "submitted", status: "Verified" },
-      { state: "submitted", status: "Verified" },
-      { state: "locked", status: "Verified" },
+      { state: "draft", status: "Verified", drawn: true },
+      { state: "submitted", status: "Verified", drawn: true },
+      { state: "submitted", status: "Verified", drawn: true },
+      { state: "locked", status: "Verified", drawn: true },
     ])
+    // The two files of each drawing are kept with the app, and open.
+
+    for (const { id, key } of await rowsOf(
+      "SELECT id, key FROM files WHERE storage = 'seed'"
+    )) {
+      expect(
+        (await storages.seed!.read(key)).length,
+        `${id} ${key}`
+      ).toBeGreaterThan(1000)
+    }
+
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(8)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts
@@ -1000,23 +1014,34 @@ describe("seed", () => {
       await rowsOf(
         `SELECT v.number, r.payload->>'primaryObjective' AS objective
          FROM phase_versions v JOIN phase_version_records r ON r.version_id = v.id
-         WHERE r.tool_id = 'S1'`
+         WHERE r.tool_id = '02A-P1.1'`
       )
     ).toEqual([{ number: 1, objective: objective("150") }])
     expect(
       await rowsOf(
         `SELECT payload->>'primaryObjective' AS objective
-         FROM tool_records WHERE tool_id = 'S1' AND project_id = '${projectId}'`
+         FROM tool_records WHERE tool_id = '02A-P1.1' AND project_id = '${projectId}'`
       )
     ).toEqual([{ objective: objective("180") }])
-    // The parts are the same in both.
+    // Everything else is the same in both, the diagram too.
     expect(
       await rowsOf(
-        `SELECT k.payload = r.payload AS same
+        `SELECT k.tool_id, k.payload - 'primaryObjective' = r.payload - 'primaryObjective' AS same
          FROM phase_version_records k JOIN tool_records r ON r.id = k.record_id
-         WHERE k.tool_id = 'S2'`
+         ORDER BY k.tool_id`
       )
-    ).toEqual([{ same: true }])
+    ).toEqual(
+      ["02A-P1.1", "02A-P1.2", "02A-P2.1", "02A-P2.2", "S2"].map((id) => ({
+        tool_id: id,
+        same: true,
+      }))
+    )
+    // The concept note took the changed objective.
+    expect(
+      await rowsOf(
+        `SELECT payload->>'primaryObjective' AS objective FROM tool_records WHERE tool_id = 'S3'`
+      )
+    ).toEqual([{ objective: objective("180") }])
   })
 
   it("goes on with IGA-2026-008 when a seed stopped halfway, and leaves a decided request alone", async () => {

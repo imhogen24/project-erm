@@ -190,10 +190,14 @@ export async function seedSupervisors(
     }
 
     // One that waited too long went to IMHOGEN on the day the limit passed. Also
-    // for a seed that stopped halfway: moving twice does nothing.
+    // for a seed that stopped halfway: moving twice does nothing. It goes by the
+    // request's own age, because someone may have asked again since.
     if (project.askedDaysAgo >= MOVE_AFTER_WORKING_DAYS) {
       const [waiting] = await database
-        .select({ id: supervisorRequests.id })
+        .select({
+          id: supervisorRequests.id,
+          askedAt: supervisorRequests.askedAt,
+        })
         .from(supervisorRequests)
         .where(
           and(
@@ -203,14 +207,13 @@ export async function seedSupervisors(
           )
         )
 
-      if (waiting) {
+      const waited = waiting ? workingDaysWaited(waiting.askedAt, now) : 0
+
+      if (waiting && waited >= MOVE_AFTER_WORKING_DAYS) {
         await moveRequestToImhogen({
           ctx: { database, actor: systemActor, transport },
           input: { requestId: waiting.id, reason: "no_answer" },
-          now: workingDaysBefore(
-            project.askedDaysAgo - MOVE_AFTER_WORKING_DAYS,
-            now
-          ),
+          now: workingDaysBefore(waited - MOVE_AFTER_WORKING_DAYS, now),
         })
       }
     }

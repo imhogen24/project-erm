@@ -59,6 +59,11 @@ describe("what a signed-out person can open in Academy", () => {
     }
   })
 
+  it("is also the address Inngest calls, which carries a signature and no session", async () => {
+    expect(await sentTo("/api/inngest")).toBeNull()
+    expect(await sentTo("/api/inngest/more")).toBe("/sign-in")
+  })
+
   it("is nothing else", async () => {
     for (const path of [
       "/",

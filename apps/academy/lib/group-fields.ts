@@ -31,7 +31,7 @@ const HOW_CHECKED_LENGTH = 300
 // Two or more parts of letters, digits and hyphens with a dot between them, the
 // last with no digits only, so an address such as 10.0.0.1 is not one.
 const domainForm =
-  /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(?!\d+$)[a-z0-9-]{2,63}$/
+  /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(?!\d+$)[a-z0-9][a-z0-9-]{0,61}[a-z0-9]$/
 
 // "@University.example, uni.example" comes out as ["university.example",
 // "uni.example"], each once.

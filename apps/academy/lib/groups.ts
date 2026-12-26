@@ -15,6 +15,12 @@ export function groupPath(groupId: string): string {
   return `${GROUPS_PATH}/${groupId}`
 }
 
+// The buttons of a group's contacts, so the keyboard goes on to the next one
+// when a contact is removed.
+export const ADD_CONTACT_ID = "add-contact"
+
+export const removeContactId = (contactId: string) => `remove-${contactId}`
+
 type Named = {
   kind: SupervisorGroupKind
   university: string | null

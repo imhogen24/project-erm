@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import { controlClass } from "@imhogen/ui/components/field-control"
@@ -35,8 +35,10 @@ import {
 } from "@/lib/group-actions"
 import { contactFields, type ContactFields } from "@/lib/group-fields"
 import {
+  ADD_CONTACT_ID,
   positionNames,
   positionsOf,
+  removeContactId,
   type SupervisorGroupKind,
 } from "@/lib/groups"
 
@@ -167,7 +169,7 @@ export function AddContact(group: GroupProps) {
     <FormDialog
       title="Add contact"
       trigger={
-        <Button variant="secondary" className="tile-action">
+        <Button id={ADD_CONTACT_ID} variant="secondary" className="tile-action">
           <PlusIcon aria-hidden weight="bold" />
           Add contact
         </Button>
@@ -184,17 +186,33 @@ export function RemoveContact({
   contactId,
   name,
   group,
+  focusAfter,
 }: {
   contactId: string
   name: string
   group: string
+  // The id of the button to go on to once this row is gone.
+  focusAfter: string
 }) {
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState<string>()
   const [removing, startRemoving] = useTransition()
+  const leaving = useRef(false)
+
+  // The bin that opened the question goes with its row, so focus moves on from
+  // it. After the dialog has let go of it, hence the wait.
+  useEffect(
+    () => () => {
+      if (leaving.current) {
+        setTimeout(() => document.getElementById(focusAfter)?.focus())
+      }
+    },
+    [focusAfter]
+  )
 
   function remove() {
     setMessage(undefined)
+    leaving.current = true
     startRemoving(async () => {
       // A lost connection throws.
       const result = await removeContactAction(contactId).catch(
@@ -208,6 +226,7 @@ export function RemoveContact({
       if (result.status === "saved") {
         setOpen(false)
       } else {
+        leaving.current = false
         setMessage(result.message)
       }
     })
@@ -224,7 +243,12 @@ export function RemoveContact({
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Remove ${name}`}>
+        <Button
+          id={removeContactId(contactId)}
+          variant="ghost"
+          size="icon"
+          aria-label={`Remove ${name}`}
+        >
           <TrashIcon aria-hidden />
         </Button>
       </AlertDialogTrigger>

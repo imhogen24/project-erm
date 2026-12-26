@@ -20,6 +20,18 @@ it("says what they confirm supervisors for, and how to start without an account"
   )
 })
 
+it("ends the sentence once for a name that ends in a full stop", () => {
+  const { text, html } = addedAsContact({
+    ...data,
+    group: "MechEng Student Assoc.",
+  })
+
+  for (const body of [text, html]) {
+    expect(body).toContain("supervisors for MechEng Student Assoc.")
+    expect(body).not.toContain("Assoc..")
+  }
+})
+
 it("tells someone with an account to sign in, with nothing in it read as markup", () => {
   const email = addedAsContact({ ...data, name: "<b>A</b>", hasAccount: true })
 

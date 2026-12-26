@@ -40,6 +40,8 @@ describe("a department's email domains", () => {
     "uni.edu other.edu",
     "uni.edu, wrong",
     "-uni.edu",
+    "uni.edu-",
+    "uni.-edu",
     "uni..edu",
     "10.0.0.1",
   ])("%j is refused", (typed) => {

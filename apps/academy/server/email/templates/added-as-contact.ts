@@ -14,9 +14,12 @@ export const addedAsContactTitle = (group: string) =>
 // Sent to a contact IMHOGEN's staff added. The link never signs them in: the
 // email they are known by is how they get in.
 export function addedAsContact(data: AddedAsContactData): RenderedEmail {
+  // A name may end in a full stop of its own, such as "MechEng Student Assoc."
+  const title = addedAsContactTitle(data.group).replace(/\.$/, "")
+
   const lines = [
     `Hello ${data.name},`,
-    `IMHOGEN added you as a contact in IMHOGEN Academy. You now confirm supervisors for ${data.group}.`,
+    `IMHOGEN added you as a contact in IMHOGEN Academy. ${title}.`,
     data.hasAccount
       ? "Sign in with this email address to see the supervisors waiting for you."
       : "Create an account with this email address to start.",

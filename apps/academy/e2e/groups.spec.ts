@@ -325,8 +325,14 @@ test("a contact is added and removed with the keyboard alone", async ({
   page,
 }) => {
   const staff = await newStaff()
-  const { path } = await newAssociation(staff.id)
+  const { id, path } = await newAssociation(staff.id)
   const { keyboard } = page
+
+  await makeContact(staff.id, id, {
+    name: "Esi Mansah",
+    email: newEmail(),
+    position: "association_admin",
+  })
 
   await signIn(page, staff.email, LIST)
   await page.goto(path)
@@ -360,7 +366,18 @@ test("a contact is added and removed with the keyboard alone", async ({
   await expect(page.getByRole("button", { name: "Keep them" })).toBeFocused()
   await keyboard.press("Tab")
   await keyboard.press("Enter")
+
+  // Focus goes on to the bin that is left, then to Add contact.
+  await expect(row(page, "Kofi Asante")).toHaveCount(0)
+  await expect(
+    page.getByRole("button", { name: "Remove Esi Mansah" })
+  ).toBeFocused()
+  await keyboard.press("Enter")
+  await expect(page.getByRole("button", { name: "Keep them" })).toBeFocused()
+  await keyboard.press("Tab")
+  await keyboard.press("Enter")
   await expect(page.getByText("No contacts yet")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Add contact" })).toBeFocused()
 })
 
 for (const colorScheme of ["light", "dark"] as const) {

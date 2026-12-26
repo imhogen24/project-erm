@@ -7,7 +7,7 @@ import { alias } from "drizzle-orm/pg-core"
 
 import { people, supervisorContacts, supervisorGroups } from "@/db/schema"
 import type { ContactPosition } from "@/db/supervisor-lists"
-import { groupFullName, groupName } from "@/lib/groups"
+import { groupName } from "@/lib/groups"
 import { isStaff } from "@/server/staff/is-staff"
 
 import { groupsOf, type Group } from "./groups-of"
@@ -54,7 +54,8 @@ export async function listGroups({
   const groups = rows
     .map(({ group, contacts }) => ({ ...group, contacts }))
     .filter((group) => {
-      const option = { value: groupFullName(group), label: groupName(group) }
+      const name = groupName(group)
+      const option = { value: `${name} ${group.university ?? ""}`, label: name }
 
       return matching([option], search).found.length > 0
     })

@@ -1,6 +1,6 @@
 import { createFakeTransport, type FakeTransport } from "@imhogen/engine/email"
 import { asc, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   notifications,
@@ -20,6 +20,8 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import type { ContactFields, GroupFields } from "@/lib/group-fields"
+
+import { setUpAccount } from "@/server/accounts/set-up-account"
 
 import { askForSupervisor } from "./ask-for-supervisor"
 import { addContact, removeContact } from "./change-contacts"
@@ -317,6 +319,8 @@ describe("the list", () => {
     expect(await list("nkrumah")).toEqual([department])
     expect(await list("student assoc")).toEqual([chapter])
     expect(await list("nothing")).toEqual([])
+    // In neither the names nor the university.
+    expect(await list("at")).toEqual([])
   })
 })
 
@@ -386,6 +390,81 @@ describe("adding a contact", () => {
     await contact(association, "student.lead@university.example")
     expect(await contactsIn(association)).toHaveLength(1)
   })
+
+  // Each step must wait for the account the other holds, whichever is first.
+  it.each([["the contact"], ["the account"]])(
+    "never leaves a student as a department contact when both are saved at once, %s first",
+    async (first) => {
+      const email = "new.person@university.example"
+      const person = await addPerson("New Person", email)
+      const holder = await database.pool.connect()
+
+      const untilWaiting = (count: number) =>
+        vi.waitFor(async () => {
+          const { rows } = await database.pool.query(
+            "SELECT pid FROM pg_locks WHERE NOT granted AND pid IN (SELECT pid FROM pg_stat_activity WHERE datname = current_database())"
+          )
+
+          expect(rows).toHaveLength(count)
+        }, 5000)
+
+      const steps = [
+        () => contact(mechanical, email),
+        async () => {
+          await setUpAccount({
+            ctx: as(person),
+            input: {
+              persona: "student",
+              phone: "+233 24 765 4321",
+              university: KNUST,
+              department: "Mechanical",
+              workspaceName: "Mine",
+            },
+          })
+        },
+      ]
+
+      const running: Promise<PromiseSettledResult<void>[]>[] = []
+
+      try {
+        await holder.query("BEGIN")
+        await holder.query(
+          "SELECT id FROM people WHERE id = $1 FOR NO KEY UPDATE",
+          [person]
+        )
+
+        for (const step of first === "the contact"
+          ? steps
+          : steps.toReversed()) {
+          running.push(Promise.allSettled([step()]))
+          await untilWaiting(running.length)
+        }
+      } finally {
+        await holder.query("COMMIT")
+        holder.release()
+        await Promise.all(running)
+      }
+
+      const results = (await Promise.all(running)).flat()
+
+      expect(results.map(({ status }) => status).toSorted()).toEqual([
+        "fulfilled",
+        "rejected",
+      ])
+      expect(results.find(({ status }) => status === "rejected")).toMatchObject(
+        {
+          reason: { message: "A student cannot be a department contact." },
+        }
+      )
+
+      const profiles = await database
+        .select()
+        .from(personProfiles)
+        .where(eq(personProfiles.personId, person))
+
+      expect(profiles.length + (await contactsIn(mechanical)).length).toBe(1)
+    }
+  )
 
   it("refuses the position of the other kind", async () => {
     await expect(

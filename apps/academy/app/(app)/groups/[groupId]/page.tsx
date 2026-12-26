@@ -16,11 +16,18 @@ import { AppFrame } from "@/components/app-frame"
 import { AddContact, RemoveContact } from "@/components/groups/contact-dialogs"
 import { EditGroup } from "@/components/groups/group-forms"
 import type { GroupFields } from "@/lib/group-fields"
-import { groupName, groupPath, GROUPS_PATH, positionNames } from "@/lib/groups"
+import {
+  ADD_CONTACT_ID,
+  groupName,
+  groupPath,
+  GROUPS_PATH,
+  positionNames,
+  removeContactId,
+} from "@/lib/groups"
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
 import type { Group } from "@/server/supervisors/groups-of"
-import { openGroup } from "@/server/supervisors/read-groups"
+import { openGroup, type OpenedContact } from "@/server/supervisors/read-groups"
 
 // The group as its dialog fills it in.
 function fieldsOf(group: Group): GroupFields {
@@ -49,6 +56,14 @@ async function enterGroup(groupId: string) {
 
     throw error
   }
+}
+
+// Where the keyboard goes on once a contact is removed: the next one's bin, or
+// the one before for the last, or Add contact when none is left.
+function buttonAfter(contacts: OpenedContact[], index: number): string {
+  const near = contacts[index + 1] ?? contacts[index - 1]
+
+  return near ? removeContactId(near.id) : ADD_CONTACT_ID
 }
 
 const columns = ["SN", "Name", "Email", "Position", "Added"]
@@ -149,6 +164,7 @@ export default async function Page({
                           contactId={contact.id}
                           name={contact.name}
                           group={name}
+                          focusAfter={buttonAfter(contacts, index)}
                         />
                       </DataCell>
                     )}

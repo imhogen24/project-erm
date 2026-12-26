@@ -14,6 +14,7 @@ import {
 import { MOVE_AFTER_WORKING_DAYS, workingDaysWaited } from "@/lib/working-days"
 import { addToList } from "@/server/supervisors/add-to-list"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
+import { decideRequest } from "@/server/supervisors/decide-request"
 import { moveRequestToImhogen } from "@/server/supervisors/move-request"
 
 import { seededBy, seededGroups, seededProjects } from "./seed-data"
@@ -172,6 +173,39 @@ async function addProject(
   })
 }
 
+// The supervisor confirmed by hand on the day they were asked for. One who does not
+// wait any more was decided by an earlier seed, or by someone.
+async function confirmAsked(
+  database: Database,
+  projectId: string,
+  { confirmedBy, supervisor }: (typeof seededProjects)[number],
+  idOf: IdOf
+) {
+  const [waiting] = await database
+    .select({ id: supervisorRequests.id, askedAt: supervisorRequests.askedAt })
+    .from(supervisorRequests)
+    .where(
+      and(
+        eq(supervisorRequests.projectId, projectId),
+        eq(supervisorRequests.supervisorEmail, supervisor.email),
+        eq(supervisorRequests.status, "waiting")
+      )
+    )
+
+  if (waiting && confirmedBy) {
+    await decideRequest({
+      ctx: {
+        database,
+        actor: await idOf(confirmedBy.email),
+        // Seeding never sends a real email.
+        transport: createFakeTransport(),
+      },
+      input: { requestId: waiting.id, decision: "confirm" },
+      now: waiting.askedAt,
+    })
+  }
+}
+
 // The groups, the projects and one supervisor request each, made as the app
 // makes them, at a time some working days before the first seed. A project that
 // ever had a request is left alone, so what someone decided by hand stays.
@@ -217,6 +251,10 @@ export async function seedSupervisors(
         },
         now: workingDaysBefore(project.askedDaysAgo, now),
       })
+    }
+
+    if (project.confirmedBy) {
+      await confirmAsked(database, projectId, project, idOf)
     }
 
     // One that waited too long went to IMHOGEN on the day the limit passed. Also

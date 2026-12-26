@@ -15,7 +15,7 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm"
-import { alias } from "drizzle-orm/pg-core"
+import { alias, type AnyPgColumn } from "drizzle-orm/pg-core"
 
 import {
   people,
@@ -86,6 +86,26 @@ type Viewer = {
   sees: SQL | undefined
 }
 
+// Holds for the projects this person holds no role on, by account or by inbox.
+export function notOnTeam(
+  database: Reader,
+  projectId: AnyPgColumn,
+  { actor, inbox }: { actor: string; inbox: string }
+): SQL {
+  return notExists(
+    database
+      .select({ personId: personProjectRoles.personId })
+      .from(personProjectRoles)
+      .innerJoin(people, eq(people.id, personProjectRoles.personId))
+      .where(
+        and(
+          eq(personProjectRoles.projectId, projectId),
+          or(eq(people.id, actor), eq(inboxIn(people.email), inbox))
+        )
+      )
+  )
+}
+
 // Which requests this person may see. Nothing for someone who is neither
 // IMHOGEN's staff nor a contact. Never one of a team they are on, or one that
 // asks for them, by account or by inbox: the same as who may decide.
@@ -108,21 +128,10 @@ async function viewerOf({
 
   const inbox = inboxOf(person.email)
 
-  const onTeam = database
-    .select({ personId: personProjectRoles.personId })
-    .from(personProjectRoles)
-    .innerJoin(people, eq(people.id, personProjectRoles.personId))
-    .where(
-      and(
-        eq(personProjectRoles.projectId, supervisorRequests.projectId),
-        or(eq(people.id, actor), eq(inboxIn(people.email), inbox))
-      )
-    )
-
   return {
     isStaff: staff,
     sees: and(
-      notExists(onTeam),
+      notOnTeam(database, supervisorRequests.projectId, { actor, inbox }),
       ne(inboxIn(supervisorRequests.supervisorEmail), inbox),
       staff
         ? undefined
@@ -166,7 +175,7 @@ export async function countRequests({
 }
 
 // The students of each project by name, and nothing else about them.
-async function studentsOf(database: Reader, projectIds: string[]) {
+export async function studentsOf(database: Reader, projectIds: string[]) {
   const rows = await database
     .select({
       projectId: personProjectRoles.projectId,

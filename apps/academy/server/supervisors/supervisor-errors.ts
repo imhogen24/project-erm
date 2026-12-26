@@ -63,3 +63,18 @@ export const groupNotFound = () =>
 // decide, so nobody can tell that a request exists.
 export const requestNotFound = () =>
   new EngineError("NOT_FOUND", "Page not found")
+
+export const choosesThemselves = () =>
+  new EngineError("FORBIDDEN", "You cannot choose yourself.")
+
+export const supervisesAlready = () =>
+  new EngineError(
+    "INVALID_INPUT",
+    "This person is already this project's supervisor."
+  )
+
+export const supervisorChanged = () =>
+  new EngineError(
+    "INVALID_STATE",
+    "The supervisor was already changed. Reload the page."
+  )

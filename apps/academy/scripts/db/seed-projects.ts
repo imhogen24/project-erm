@@ -253,7 +253,9 @@ async function addCalendar(
 // The sample project IDs were not given by the app's counter, so it goes on
 // after the last one, or the first new project would get one of them.
 async function raiseCounter(database: Database) {
-  const last = seededProjects.length
+  const last = Math.max(
+    ...seededProjects.map(({ requestId }) => Number(requestId.slice(-3)))
+  )
 
   await database
     .insert(counters)

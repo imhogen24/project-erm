@@ -2,30 +2,18 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { Reader } from "@imhogen/engine/permissions"
 import { systemActor } from "@imhogen/engine/system"
-import { and, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 
-import { people, supervisorRequests } from "@/db/schema"
+import { people } from "@/db/schema"
 import { sendQueued } from "@/server/email/queued-email"
+import { lockProject } from "@/server/projects/with-project"
 
 import { invitedStudentsOf } from "./invited-students"
 import { isStudent } from "./is-student"
-import { decide, lockRequest } from "./request-rows"
+import { chooseAfterRefusal } from "./replacements"
+import { confirmedRequestOf, decide, lockRequest } from "./request-rows"
 import { STUDENT_MESSAGE } from "./supervisor-errors"
 import { tellDecided } from "./tell"
-
-export async function confirmedRequestOf(database: Reader, projectId: string) {
-  const [request] = await database
-    .select()
-    .from(supervisorRequests)
-    .where(
-      and(
-        eq(supervisorRequests.projectId, projectId),
-        eq(supervisorRequests.status, "confirmed")
-      )
-    )
-
-  return request
-}
 
 // Whether this person is the project's confirmed supervisor now. Call it before
 // every approval, in the same transaction: a person confirmed last month may
@@ -74,8 +62,9 @@ export async function holdConfirmedSupervisor(
 // Checks a project's confirmed supervisor against the student rule again. Call
 // it after the supervisor accepts, or a student joins the team, once that is
 // saved. If they now match a student, the request becomes refused, and the
-// project's leader and IMHOGEN's staff are told. Returns whether it refused
-// them.
+// project's leader and IMHOGEN's staff are told. Once the first phase has opened,
+// the next supervisor is chosen as a replacement, and those who may choose are
+// told too. Returns whether it refused them.
 export async function recheckSupervisor({
   ctx,
   input: { projectId },
@@ -86,6 +75,8 @@ export async function recheckSupervisor({
   now?: Date
 }): Promise<boolean> {
   const emails = await ctx.database.transaction(async (transaction) => {
+    await lockProject(transaction, projectId)
+
     const found = await confirmedRequestOf(transaction, projectId)
 
     if (!found) {
@@ -111,7 +102,9 @@ export async function recheckSupervisor({
       refusedBecause: STUDENT_MESSAGE,
     })
 
-    return tellDecided(transaction, refused, { alsoStaff: true })
+    const isToChoose = await chooseAfterRefusal(transaction, refused, now)
+
+    return tellDecided(transaction, refused, { alsoStaff: true, isToChoose })
   })
 
   await sendQueued(ctx, emails ?? [])

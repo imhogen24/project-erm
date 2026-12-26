@@ -27,8 +27,13 @@ export const roleIsVacant = (roles: readonly SigningRole[]) =>
 
 export const NO_CONFIRMED_SUPERVISOR = "Your supervisor is not confirmed yet."
 
-export const noConfirmedSupervisor = () =>
-  new EngineError("INVALID_STATE", NO_CONFIRMED_SUPERVISOR)
+export const NEW_SUPERVISOR_BEING_CHOSEN = "A new supervisor is being chosen."
+
+export const notAcceptedYet = (supervisor: string) =>
+  `${supervisor} has not accepted yet.`
+
+export const noSupervisor = (why: string) =>
+  new EngineError("INVALID_STATE", why)
 
 export const workChanged = () =>
   new EngineError(

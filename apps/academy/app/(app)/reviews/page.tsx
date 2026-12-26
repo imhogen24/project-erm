@@ -18,10 +18,12 @@ import { dayOf } from "@/lib/project-calendar"
 import { phasePath, REVIEWS_PATH } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 import { myContext, orNotFound } from "@/lib/projects"
+import { toolTitle } from "@/lib/tool-id"
 import {
   listReviews,
   type DecidedReview,
   type WaitingChange,
+  type WaitingMark,
   type WaitingReview,
 } from "@/server/phases/read-reviews"
 
@@ -179,6 +181,77 @@ function ChangesBox({ changes }: { changes: WaitingChange[] }) {
   )
 }
 
+function MarksBox({ marks }: { marks: WaitingMark[] }) {
+  return (
+    <TableBox title="Checked after a change">
+      <DataTable
+        label="Checked after a change"
+        columns={[
+          "SN",
+          "Project",
+          "Phase",
+          "What changed",
+          "Answer",
+          "Answered",
+          "Review",
+        ]}
+        widths={widthsOf([
+          "serial",
+          "text",
+          "text",
+          "text",
+          "long",
+          "standard",
+          "short",
+        ])}
+        keepsLast
+      >
+        {marks.map(({ id, project, phase, changes, ...mark }, index) => (
+          <DataRow key={id}>
+            <DataCell label="SN">
+              <span className="tabular-nums">{index + 1}</span>
+            </DataCell>
+            <ProjectCell project={project} />
+            <DataCell label="Phase">
+              <Line>{phaseTitle(phase)}</Line>
+              <Line quiet>{phase.gate}</Line>
+            </DataCell>
+            <DataCell label="What changed">
+              {changes.map(({ screen, field, label }) => (
+                <Line key={`${screen.toolId} ${field}`}>
+                  {toolTitle(screen)}: {label}
+                </Line>
+              ))}
+            </DataCell>
+            <DataCell label="Answer">
+              <Line typed className="line-clamp-3">
+                {mark.answer}
+              </Line>
+            </DataCell>
+            <DataCell label="Answered">
+              <Line className="whitespace-nowrap">{mark.waited}</Line>
+              <Line quiet className="whitespace-nowrap">
+                {shown(mark.answeredAt)}
+              </Line>
+              <Line quiet>{mark.answeredBy}</Line>
+            </DataCell>
+            <DataCell label="Review">
+              <Button asChild className="w-fit">
+                <Link
+                  href={phasePath(project.id, phase.workbook)}
+                  aria-label={`Review what was checked in ${phaseTitle(phase)} of ${project.name}`}
+                >
+                  Review
+                </Link>
+              </Button>
+            </DataCell>
+          </DataRow>
+        ))}
+      </DataTable>
+    </TableBox>
+  )
+}
+
 const decisionNames = {
   ...reviewDecisionNames,
   change_approved: "Change approved",
@@ -235,10 +308,10 @@ function DecidedBox({ reviews }: { reviews: DecidedReview[] }) {
   )
 }
 
-// Every phase and change request that waits for this supervisor, from all their
-// teams, and what they decided last. Whoever supervises no project gets the 404.
+// Every phase, change request and answer about changed data that waits for this
+// supervisor, from all their teams, and what they decided last. Whoever supervises no project gets the 404.
 export default async function Page() {
-  const { waiting, changes, decided } = await orNotFound(
+  const { waiting, changes, marks, decided } = await orNotFound(
     listReviews({ ctx: await myContext() })
   )
 
@@ -248,13 +321,14 @@ export default async function Page() {
         title="Phases to review"
         below={
           <p className="text-sm text-muted-foreground">
-            {waiting.length + changes.length} waiting
+            {waiting.length + changes.length + marks.length} waiting
           </p>
         }
       >
         <div className="@container relative flex flex-col gap-6">
           <WaitingBox reviews={waiting} />
           <ChangesBox changes={changes} />
+          {marks.length > 0 && <MarksBox marks={marks} />}
           <DecidedBox reviews={decided} />
         </div>
       </PageSheet>

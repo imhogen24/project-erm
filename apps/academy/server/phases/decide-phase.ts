@@ -21,10 +21,12 @@ import { movePhase, openPhase } from "./change-phases"
 import { completeChange } from "./decide-change"
 import { holdPhase, waitingSubmission } from "./hold-phase"
 import { nextVersion } from "./keep-version"
+import { closeMarks, markLaterPhases } from "./make-marks"
 import { alreadyDecided, cannotApprove } from "./phase-errors"
 import { workOf, type PhaseWork } from "./phase-work"
 import { assertNotHeld, changeInWork } from "./read-changes"
 import { assertSupervises } from "./supervises"
+import { tellMarked } from "./tell-marks"
 import { clearSubmitted, tellApproved, tellSentBack } from "./tell-review"
 
 type Input = {
@@ -154,7 +156,8 @@ const problemsOf = ({ screens, checks, releases }: PhaseWork): string[] => [
 
 // Approves a phase: its screens are locked, what the approval was based on is
 // kept, and the next phase of the route opens. After a change it completes the
-// request instead, as the next version. Only the confirmed supervisor.
+// request instead, as the next version, and marks the later phases that used what
+// changed. Only the confirmed supervisor.
 export async function approvePhase({
   ctx,
   input,
@@ -207,9 +210,13 @@ export async function approvePhase({
       version,
     })
 
+    await closeMarks(inside, { workbook, version: version ?? 1, now })
+
     if (change && version) {
       await completeChange(inside, change, { version, now })
     }
+
+    const marked = change ? await markLaterPhases(inside, change, now) : []
 
     // A changed phase opened the next one when it was first approved.
     const next = change ? undefined : phaseAfter(project.serviceTrack, workbook)
@@ -222,12 +229,17 @@ export async function approvePhase({
 
     await clearSubmitted(transaction, { projectId, workbook })
 
-    return tellApproved(inside, {
+    const emails = await tellApproved(inside, {
       phase,
       submission,
       next,
       isAgain: change !== undefined,
+      marked,
     })
+
+    await tellMarked(inside, { changed: phase, marked })
+
+    return emails
   })
 
   await sendQueued(ctx, emails)

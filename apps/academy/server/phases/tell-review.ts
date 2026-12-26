@@ -33,7 +33,7 @@ type Waited = { projectId: string; workbook?: Workbook }
 // Without a workbook, those of every phase, for a project that closes.
 export async function clearWaiting(
   transaction: Transaction,
-  kind: "phase_submitted" | "phase_change_requested",
+  kind: "phase_submitted" | "phase_change_requested" | "phase_mark_answered",
   { projectId, workbook }: Waited
 ): Promise<void> {
   await transaction
@@ -133,11 +133,14 @@ export function tellApproved(
     submission,
     next,
     isAgain,
+    marked,
   }: Told & {
     // The phase that opened with it.
     next?: Phase
     // After an approved change.
     isAgain: boolean
+    // The later phases that used what the change altered.
+    marked: readonly Phase[]
   }
 ): Promise<QueuedEmail[]> {
   const { project } = inside
@@ -157,6 +160,7 @@ export function tellApproved(
         name,
         title: `${phaseCode(phase)} of ${project.name} ${approved}`,
         opens,
+        marked: marked.map(phaseCode),
         link: linkTo(path),
       }),
   })

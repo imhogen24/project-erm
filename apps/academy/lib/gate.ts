@@ -1,7 +1,9 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 import type { SigningRole } from "@/lib/phase-signers"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
+import { comesBefore } from "@/lib/project-routes"
 
 // What a check reads: the phase's records by their screen's ID, with nothing for
 // one that is not started, and the project's limits.
@@ -29,22 +31,61 @@ export type GateCheck = {
 // REL-05 of 02A: the approval in the app is that one.
 export type ReleaseRow = { id: string; deliverable: string; owner: string }
 
+// A field of an earlier phase that a check or a calculation of a workbook reads.
+export type GateUse = {
+  // The workbook's own screen that uses it, by its ID.
+  screen: string
+  // The earlier screen and the key of its field.
+  tool: string
+  field: string
+}
+
 // What stands at the end of one workbook's phase. Who signs it is in
 // phase-signers.ts.
 export type Gate = {
   checks: readonly GateCheck[]
   releases: readonly ReleaseRow[]
   signsFor: Partial<Record<SigningRole, string>>
+  // What its checks and calculations read of earlier phases. A field that a screen's
+  // definition names is known already, and needs no line here. When one of these
+  // changes, the phase is marked.
+  uses?: readonly GateUse[]
 }
 
 export type Gates = Partial<Record<string, Gate>>
 
+// What is wrong with what a workbook uses of earlier phases.
+function useProblems(
+  workbook: string,
+  { screen, tool: toolId, field }: GateUse,
+  tools: readonly ToolDefinition[]
+): string[] {
+  const tool = tools.find(({ id }) => id === toolId)
+  const used = `${workbook} uses ${toolId} ${field}`
+
+  return [
+    ...(tools.some(({ id, workbook: of }) => id === screen && of === workbook)
+      ? []
+      : [`${used} on no screen: ${screen}`]),
+    ...(tool?.fields.some(({ key }) => key === field)
+      ? []
+      : [`${used}, which does not exist`]),
+    ...(tool && !comesBefore(tool.workbook, workbook)
+      ? [`${used}, which is not in an earlier phase`]
+      : []),
+  ]
+}
+
 // What is wrong with the gates themselves: a check that names a screen its
-// workbook does not have or a limit that does not exist, or an ID used twice.
+// workbook does not have or a limit that does not exist, an ID used twice, or a use of
+// a field that does not exist or is not in an earlier phase.
 export function gateProblems(
   gates: Gates,
-  screensOf: (workbook: string) => readonly string[]
+  tools: readonly ToolDefinition[]
 ): string[] {
+  const screensOf = (of: string) =>
+    tools.flatMap(({ id, workbook }) => (workbook === of ? [id] : []))
+
   return Object.entries(gates).flatMap(([workbook, gate]) => {
     if (!gate) {
       return []
@@ -70,6 +111,7 @@ export function gateProblems(
       ...twice(gate.releases.map(({ id }) => id)).map(
         (id) => `${workbook} has two release rows ${id}`
       ),
+      ...(gate.uses ?? []).flatMap((use) => useProblems(workbook, use, tools)),
     ]
   })
 }

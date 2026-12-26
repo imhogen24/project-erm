@@ -24,20 +24,21 @@ import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 // submitted before them (seededReviews).
 const DAYS_AGO = {
   firstApproval: 10,
-  asked: 9,
-  reopened: 8,
-  submittedAgain: 6,
-  approvedAgain: 5,
-  nextSubmitted: 3,
-  nextApproved: 2,
+  nextSubmitted: 9,
+  nextApproved: 8,
+  asked: 7,
+  reopened: 6,
+  submittedAgain: 5,
+  approvedAgain: 3,
 } as const
 
 // Answers false when it could not do its part, because someone changed the work by
 // hand.
 type Step = (at: Date) => Promise<boolean | void>
 
-// The sample project whose first phase is approved as version 2 with a second
-// request waiting, made as the app makes it. Runs after seedReviews, which submits
+// The sample project whose first phase is approved as version 2 with a second request
+// waiting. Its second phase was approved before that change, so it has a mark to check.
+// All of it is made as the app makes it. Runs after seedReviews, which submits
 // that phase. Each step runs only on what the one before it left, so a seed that
 // stopped halfway goes on, and what someone changed by hand stays.
 export async function seedChange(
@@ -203,9 +204,24 @@ export async function seedChange(
         return [DAYS_AGO.firstApproval, (now) => approve(first, now)]
       }
 
-      return phase.state === "approved" && (await view(first)).reviews[0]
-        ? [DAYS_AGO.asked, (now) => ask(changed, now)]
-        : undefined
+      if (phase.state !== "approved" || !follows) {
+        return undefined
+      }
+
+      if (follows.state === "open") {
+        return [
+          DAYS_AGO.nextSubmitted,
+          async (now) => {
+            await save(next)
+
+            return submit(second, now)
+          },
+        ]
+      }
+
+      return follows.state === "in_review"
+        ? [DAYS_AGO.nextApproved, (now) => approve(second, now)]
+        : [DAYS_AGO.asked, (now) => ask(changed, now)]
     }
 
     if (change.status === "requested") {
@@ -233,24 +249,8 @@ export async function seedChange(
         : [DAYS_AGO.approvedAgain, (now) => approve(first, now)]
     }
 
-    if (change.status !== "applied" || !follows) {
-      return undefined
-    }
-
-    if (follows.state === "open") {
-      return [
-        DAYS_AGO.nextSubmitted,
-        async (now) => {
-          await save(next)
-
-          return submit(second, now)
-        },
-      ]
-    }
-
-    return follows.state === "in_review"
-      ? [DAYS_AGO.nextApproved, (now) => approve(second, now)]
-      : [
+    return change.status === "applied" && follows?.state === "approved"
+      ? [
           waiting.daysAgo,
           (now) =>
             ask(
@@ -262,6 +262,7 @@ export async function seedChange(
               now
             ),
         ]
+      : undefined
   }
 
   for (

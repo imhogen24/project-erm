@@ -15,18 +15,20 @@ type Told = {
   title: string
   text?: string
   path: string
+  // For what somebody did without knowing it, such as marking a later phase.
+  actorToo?: boolean
 }
 
 // Puts a line about a project in people's bell, saved with the change it is
-// about. Nobody is told about what they did themselves.
+// about. Nobody is told about what they did themselves, but with `actorToo`.
 export async function tellPeople(
   { transaction, actor, projectId }: About,
-  { to, ...told }: Told
+  { to, actorToo = false, ...told }: Told
 ): Promise<void> {
   await notify(transaction, {
     ...told,
     projectId,
-    personIds: to.flatMap(({ id }) => (id === actor ? [] : id)),
+    personIds: to.flatMap(({ id }) => (id === actor && !actorToo ? [] : id)),
   })
 }
 

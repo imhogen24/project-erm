@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import {
   phaseChangeRequests,
+  phaseMarks,
   phaseSignatures,
   phaseSubmissions,
   projectPhases,
@@ -26,6 +27,7 @@ import { DESIGN_BRIEF } from "@/lib/tool-id"
 
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"
+import { agreeMark, answerMark, askMarkAgain } from "./decide-mark"
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { putVersionBack } from "./put-back"
 import { readPhase } from "./read-phase"
@@ -375,6 +377,68 @@ export function createReviewWorld() {
     await submit(team, team.kwaku, now)
   }
 
+  const marks = ({ id }: Pick<Team, "id">) =>
+    database
+      .select()
+      .from(phaseMarks)
+      .where(eq(phaseMarks.projectId, id))
+      .orderBy(asc(phaseMarks.markedAt), asc(phaseMarks.workbook))
+
+  // These three are about the last mark, or the one given.
+  const lastMark = async (team: Pick<Team, "id">) => (await marks(team)).at(-1)!
+
+  const answer = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    { reason = "It still holds.", markId = "", now = NOW } = {}
+  ) =>
+    answerMark({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        markId: markId || (await lastMark(team)).id,
+        reason,
+      },
+      now,
+    })
+
+  const agree = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    { answeredAt, now = NOW }: { answeredAt?: Date; now?: Date } = {}
+  ) => {
+    const mark = await lastMark(team)
+
+    return agreeMark({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        markId: mark.id,
+        answeredAt: answeredAt ?? mark.answeredAt ?? NOW,
+      },
+      now,
+    })
+  }
+
+  const askAgain = async (
+    team: Pick<Team, "id">,
+    actor: string,
+    { reason = "Look at the drum size.", now = NOW } = {}
+  ) => {
+    const mark = await lastMark(team)
+
+    return askMarkAgain({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        markId: mark.id,
+        answeredAt: mark.answeredAt ?? NOW,
+        reason,
+      },
+      now,
+    })
+  }
+
   const records = ({ id }: Pick<Team, "id">) =>
     database
       .select()
@@ -452,6 +516,10 @@ export function createReviewWorld() {
     openRequestId,
     inOrder,
     submitAgain,
+    marks,
+    answerMark: answer,
+    agreeMark: agree,
+    askMarkAgain: askAgain,
     records,
     statesOf,
     signatures,

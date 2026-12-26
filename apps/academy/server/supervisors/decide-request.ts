@@ -1,0 +1,216 @@
+import type { Transaction } from "@imhogen/engine/audit"
+import type { ActionContext } from "@imhogen/engine/context"
+import { companyRolesOf } from "@imhogen/engine/permissions"
+import { and, eq, isNull } from "drizzle-orm"
+import type { z } from "zod"
+
+import {
+  people,
+  supervisorListPeople,
+  type SupervisorRequest,
+} from "@/db/schema"
+import { inboxOf, isUniversityEmail } from "@/lib/email-address"
+import { refusalReason, supervisorTitle } from "@/lib/supervisor-fields"
+import { invalidInput } from "@/server/workspaces/workspace-errors"
+
+import { addToList } from "./add-to-list"
+import { contactsOf } from "./group-contacts"
+import { isStudent, type InvitedStudents } from "./is-student"
+import { decide, lockRequest } from "./request-rows"
+import { settleRequests } from "./settle-requests"
+import {
+  alreadyDecided,
+  confirmsThemselves,
+  isAStudent,
+  notOnStaff,
+  onThisTeam,
+  requestNotFound,
+} from "./supervisor-errors"
+import { isOnTeam, teamOf } from "./team"
+import { sendSupervisorEmails, tellDecided } from "./tell"
+
+type Decision =
+  | {
+      requestId: string
+      decision: "confirm"
+      // Asked of a contact, as the supervisor joins their group's list. Not
+      // needed for someone on it already.
+      title?: string
+      // A contact's yes that the person is on the department's staff, asked when
+      // the email is not one of the university's.
+      isOnStaff?: boolean
+      invitedStudents?: InvitedStudents
+    }
+  | { requestId: string; decision: "refuse"; reason: string }
+
+function valueOf<T extends z.ZodType>(schema: T, given: z.input<T>) {
+  const parsed = schema.safeParse(given)
+
+  if (!parsed.success) {
+    throw invalidInput(parsed.error)
+  }
+
+  return parsed.data
+}
+
+// Whether the actor decides as a contact or as IMHOGEN. Throws for anyone who
+// may not decide this request now. Someone who has nothing to do with it only
+// sees "Page not found".
+async function decidesAs(
+  transaction: Transaction,
+  actor: string,
+  request: SupervisorRequest
+): Promise<"contact" | "imhogen"> {
+  const contacts = request.groupId
+    ? await contactsOf(transaction, request.groupId)
+    : []
+
+  const isContact = contacts.some(({ personId }) => personId === actor)
+
+  const isStaff = (await companyRolesOf(transaction, actor)).includes("IMHOGEN")
+
+  const [person] = await transaction
+    .select({ personId: people.id, email: people.email })
+    .from(people)
+    .where(eq(people.id, actor))
+
+  if (!person || (!isContact && !isStaff)) {
+    throw requestNotFound()
+  }
+
+  if (isOnTeam(await teamOf(transaction, request.projectId), person)) {
+    throw onThisTeam()
+  }
+
+  if (inboxOf(person.email) === inboxOf(request.supervisorEmail)) {
+    throw confirmsThemselves()
+  }
+
+  if (request.status !== "waiting") {
+    throw alreadyDecided()
+  }
+
+  if (isContact && request.waitsFor === "contact") {
+    return "contact"
+  }
+
+  // Once it is with IMHOGEN, the contact may not decide it any more.
+  if (!isStaff) {
+    throw requestNotFound()
+  }
+
+  return "imhogen"
+}
+
+async function isOnList(
+  transaction: Transaction,
+  { groupId, supervisorEmail }: { groupId: string; supervisorEmail: string }
+) {
+  const [entry] = await transaction
+    .select({ id: supervisorListPeople.id })
+    .from(supervisorListPeople)
+    .where(
+      and(
+        eq(supervisorListPeople.groupId, groupId),
+        eq(supervisorListPeople.email, supervisorEmail),
+        isNull(supervisorListPeople.removedAt)
+      )
+    )
+
+  return entry !== undefined
+}
+
+// Confirms or refuses a waiting request, and tells the student who asked. The
+// request is locked, so of two people deciding at once the first counts.
+//
+// When a contact confirms, the supervisor joins the group's list, and the
+// group's other waiting requests for the same person are settled. Nothing joins
+// a list when IMHOGEN confirms.
+export async function decideRequest({
+  ctx,
+  input,
+  now = new Date(),
+}: {
+  ctx: ActionContext
+  input: Decision
+  now?: Date
+}): Promise<SupervisorRequest> {
+  const { decided, emails } = await ctx.database.transaction(
+    async (transaction) => {
+      const { request, group } = await lockRequest(transaction, input.requestId)
+      const as = await decidesAs(transaction, ctx.actor, request)
+      const { supervisorEmail: email, supervisorPhone: phone } = request
+
+      if (input.decision === "refuse") {
+        const refused = await decide(transaction, request, {
+          actor: ctx.actor,
+          now,
+          refusedBecause: valueOf(refusalReason, input.reason),
+        })
+
+        return {
+          decided: refused,
+          emails: await tellDecided(transaction, refused),
+        }
+      }
+
+      const { invitedStudents, isOnStaff = false } = input
+
+      if (await isStudent(transaction, { email, phone, invitedStudents })) {
+        throw isAStudent()
+      }
+
+      // Only a contact's group gets the supervisor on its list.
+      const joins = as === "contact" ? group : undefined
+
+      if (
+        joins?.kind === "department" &&
+        !isUniversityEmail(email, joins.emailDomains) &&
+        !isOnStaff
+      ) {
+        throw notOnStaff()
+      }
+
+      const entry =
+        joins &&
+        !(await isOnList(transaction, {
+          groupId: joins.id,
+          supervisorEmail: email,
+        }))
+          ? {
+              groupId: joins.id,
+              name: request.supervisorName,
+              email,
+              phone,
+              title: valueOf(supervisorTitle, input.title ?? ""),
+            }
+          : undefined
+
+      const confirmed = await decide(transaction, request, {
+        actor: ctx.actor,
+        now,
+      })
+
+      const toSend = await tellDecided(transaction, confirmed)
+
+      if (entry) {
+        const inside = { transaction, actor: ctx.actor }
+
+        await addToList({ ctx: inside, input: entry, now })
+        toSend.push(
+          ...(await settleRequests({
+            ctx: inside,
+            input: { groupId: entry.groupId, email },
+            now,
+          }))
+        )
+      }
+
+      return { decided: confirmed, emails: toSend }
+    }
+  )
+
+  await sendSupervisorEmails(ctx, emails)
+
+  return decided
+}

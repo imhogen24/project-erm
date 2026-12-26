@@ -29,10 +29,10 @@ const requiredText = (message: string, max: number) =>
     .min(1, message)
     .max(max, `Use at most ${max} characters.`)
 
-// What a person says about themselves. The phone comes out in its stored form.
-export const personDetails = z.object({
-  persona: z.enum(personas, messages.persona),
-  phone: z.string(messages.phone).transform((typed, context) => {
+// A phone number as it is typed. It comes out in its stored form.
+export const phoneField = z
+  .string(messages.phone)
+  .transform((typed, context) => {
     const phone = phoneNumber(typed)
 
     if (!phone) {
@@ -42,7 +42,12 @@ export const personDetails = z.object({
     }
 
     return phone
-  }),
+  })
+
+// What a person says about themselves.
+export const personDetails = z.object({
+  persona: z.enum(personas, messages.persona),
+  phone: phoneField,
   university: requiredText(messages.university, UNIVERSITY_LENGTH),
   department: z
     .string(messages.department)

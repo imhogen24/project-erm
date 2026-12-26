@@ -1,5 +1,9 @@
+import { systemActor } from "@imhogen/engine/system"
+import { asc, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
+import { projects, supervisorRequests } from "@/db/schema"
+import { workingDaysWaited } from "@/lib/working-days"
 import { createAuth } from "@/server/auth/auth"
 import {
   createTestDatabase,
@@ -9,6 +13,7 @@ import {
 } from "@/db/testing"
 
 import { SEED_PASSWORD, seededPeople } from "./seed-data"
+import { workingDaysBefore } from "./seed-supervisors"
 import { seed } from "./seed-users"
 
 const database = createTestDatabase()
@@ -38,37 +43,43 @@ const seeded = async () => ({
   profiles: await rowsOf("SELECT * FROM person_profiles ORDER BY person_id"),
   log: await rowsOf("SELECT * FROM workspace_log ORDER BY id"),
   notifications: await rowsOf("SELECT * FROM notifications ORDER BY id"),
+  staff: await rowsOf("SELECT * FROM person_company_roles"),
+  accessLog: await rowsOf("SELECT * FROM access_log ORDER BY id"),
+  projects: await rowsOf("SELECT * FROM projects ORDER BY id"),
+  teams: await rowsOf(
+    "SELECT * FROM person_project_roles ORDER BY project_id, person_id"
+  ),
+  groups: await rowsOf("SELECT * FROM supervisor_groups ORDER BY id"),
+  contacts: await rowsOf("SELECT * FROM supervisor_contacts ORDER BY id"),
+  lists: await rowsOf("SELECT * FROM supervisor_list_people ORDER BY id"),
+  requests: await rowsOf("SELECT * FROM supervisor_requests ORDER BY id"),
+  supervisorLog: await rowsOf("SELECT * FROM supervisor_log ORDER BY id"),
+  emails: await rowsOf("SELECT * FROM email_log ORDER BY id"),
 })
 
 describe("seed", () => {
-  it("adds three students and a lecturer, who can sign in, and nobody twice", async () => {
+  it("adds the students, the lecturers and IMHOGEN's staff, who can sign in, and nobody twice", async () => {
     await seed(testDatabaseUrl())
     await seed(testDatabaseUrl())
 
     const { rows } = await database.pool.query(
-      "SELECT name, email, account_type FROM people WHERE name <> 'System' ORDER BY email"
+      "SELECT name, email FROM people WHERE name <> 'System' AND account_type = 'client' ORDER BY email"
     )
 
     expect(rows).toEqual([
+      { name: "Yaw Frimpong", email: "analysis.eng@university.example" },
+      { name: "Kofi Asante", email: "association.contact@university.example" },
+      { name: "Abena Darkoa", email: "cad.specialist@university.example" },
       {
-        name: "Yaw Frimpong",
-        email: "analysis.eng@university.example",
-        account_type: "client",
+        name: "Prof. Akua Sarpong",
+        email: "department.contact@university.example",
       },
-      {
-        name: "Esi Mansah",
-        email: "design.lead@university.example",
-        account_type: "client",
-      },
-      {
-        name: "Kwaku Boateng",
-        email: "student.lead@university.example",
-        account_type: "client",
-      },
+      { name: "Esi Mansah", email: "design.lead@university.example" },
+      { name: "Ama Owusu", email: "ops@imhogen.example" },
+      { name: "Kwaku Boateng", email: "student.lead@university.example" },
       {
         name: "Dr. K. Mensah-Bonsu",
         email: "supervisor.cl3@university.example",
-        account_type: "client",
       },
     ])
 
@@ -84,7 +95,8 @@ describe("seed", () => {
 
       expect(user.email).toBe(email)
     }
-  })
+    // Each sign-in checks a password, which is slow on purpose.
+  }, 30_000)
 
   it("keeps a password already set", async () => {
     await seed(testDatabaseUrl())
@@ -137,7 +149,7 @@ describe("seed", () => {
     ])
   })
 
-  it("sets up everyone but Yaw, all at KNUST, Mechanical", async () => {
+  it("sets up everyone but Yaw and Ama, all at KNUST, Mechanical", async () => {
     await seed(testDatabaseUrl())
 
     const knust = {
@@ -152,26 +164,138 @@ describe("seed", () => {
          ORDER BY person.name`
       )
     ).toEqual([
+      { name: "Abena Darkoa", persona: "student", ...knust },
       { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
       { name: "Esi Mansah", persona: "student", ...knust },
+      { name: "Kofi Asante", persona: "student", ...knust },
       { name: "Kwaku Boateng", persona: "student", ...knust },
+      { name: "Prof. Akua Sarpong", persona: "lecturer", ...knust },
     ])
   })
 
-  it("leaves one unread notification, Esi's", async () => {
+  it("leaves Ama IMHOGEN staff, and the five requests as the issue lists them", async () => {
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT person.name, r.role
+         FROM person_company_roles r JOIN people person ON person.id = r.person_id`
+      )
+    ).toEqual([{ name: "Ama Owusu", role: "IMHOGEN" }])
+
+    const requests = await database
+      .select({
+        project: projects.requestId,
+        supervisor: supervisorRequests.supervisorEmail,
+        status: supervisorRequests.status,
+        waitsFor: supervisorRequests.waitsFor,
+        reason: supervisorRequests.imhogenReason,
+        decidedBy: supervisorRequests.decidedBy,
+        askedAt: supervisorRequests.askedAt,
+      })
+      .from(supervisorRequests)
+      .innerJoin(projects, eq(projects.id, supervisorRequests.projectId))
+      .orderBy(asc(projects.requestId))
+
+    const waiting = { status: "waiting", decidedBy: null }
+
+    expect(
+      requests.map(({ askedAt, ...request }) => ({
+        ...request,
+        waited: workingDaysWaited(askedAt, new Date()),
+      }))
+    ).toEqual([
+      {
+        project: "IGA-2026-001",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 0,
+      },
+      {
+        project: "IGA-2026-002",
+        supervisor: "efua.quaye@university.example",
+        ...waiting,
+        waitsFor: "contact",
+        reason: null,
+        waited: 3,
+      },
+      {
+        project: "IGA-2026-003",
+        supervisor: "k.ofori@drytech.example",
+        ...waiting,
+        waitsFor: "imhogen",
+        reason: "contact_on_team",
+        waited: 1,
+      },
+      {
+        project: "IGA-2026-004",
+        supervisor: "a.badu@slicers.example",
+        ...waiting,
+        waitsFor: "imhogen",
+        reason: "independent_team",
+        waited: 1,
+      },
+      {
+        project: "IGA-2026-005",
+        supervisor: "n.adjei@mail.example",
+        ...waiting,
+        waitsFor: "imhogen",
+        reason: "no_answer",
+        waited: 6,
+      },
+    ])
+  })
+
+  it.each([
+    // A Monday, a Friday and a Sunday.
+    "2027-01-04T08:00:00Z",
+    "2027-01-08T23:00:00Z",
+    "2027-01-10T00:30:00Z",
+  ])("counts working days back from %s, to a weekday", (today) => {
+    const now = new Date(today)
+
+    for (const days of [1, 3, 6]) {
+      const asked = workingDaysBefore(days, now)
+
+      expect(workingDaysWaited(asked, now)).toBe(days)
+      expect([0, 6]).not.toContain(asked.getUTCDay())
+    }
+  })
+
+  it("leaves these unread: Esi's workspace, and the requests of Akua and Ama", async () => {
     await seed(testDatabaseUrl())
 
     expect(
       await rowsOf(
         `SELECT person.name, n.title, n.read_at
-         FROM notifications n JOIN people person ON person.id = n.person_id`
+         FROM notifications n JOIN people person ON person.id = n.person_id
+         ORDER BY person.name, n.title`
       )
     ).toEqual([
+      ...[
+        "Bench-Top Meat Slicer",
+        "Solar-Biomass Flash Dryer",
+        "Workshop Layout Improvement",
+      ].map((project) => ({
+        name: "Ama Owusu",
+        title: `Confirm a supervisor for ${project}`,
+        read_at: null,
+      })),
       {
         name: "Esi Mansah",
         title: "You were added to KNUST MechEng Capstone 2026",
         read_at: null,
       },
+      ...["Cassava Flour Line, 1,000 kg/hr", "Workshop Layout Improvement"].map(
+        (project) => ({
+          name: "Prof. Akua Sarpong",
+          title: `Confirm a supervisor for ${project}`,
+          read_at: null,
+        })
+      ),
     ])
   })
 

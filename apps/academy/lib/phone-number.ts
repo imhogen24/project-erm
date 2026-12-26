@@ -12,7 +12,15 @@ const storedForm = /^\+[1-9][0-9]{1,14}$/
 // the length is not enough: Ghana also has shorter numbers, so a mobile number
 // with a digit missing would pass.
 export function phoneNumber(typed: string): string | undefined {
-  const parsed = parsePhoneNumber(typed.trim().replace(/^00/, "+"), {
+  const plain = typed
+    // Marks nobody sees, such as the text direction copied from another app.
+    .replace(/\p{Cf}/gu, "")
+    .trim()
+    // "(+233) 24 123 4567" and "(00233) 24 123 4567".
+    .replace(/^\(\s*((?:\+|00)\s*\d+)\s*\)/, "$1")
+    .replace(/^00/, "+")
+
+  const parsed = parsePhoneNumber(plain, {
     // Only a number, not the first one found in some text.
     extract: false,
   })

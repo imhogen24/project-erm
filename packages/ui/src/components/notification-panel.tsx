@@ -132,6 +132,11 @@ export function NotificationPanel({
                   >
                     {notification.title}
                   </span>
+                  {notification.text && (
+                    <span className="line-clamp-3 text-xs break-words text-muted-foreground">
+                      {notification.text}
+                    </span>
+                  )}
                   <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <time dateTime={notification.createdAt}>
                       {notification.timeAgo}

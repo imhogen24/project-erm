@@ -27,6 +27,7 @@ export const loadNotifications = cache(async (personId: string) => {
   const notifications: NotificationView[] = list.map((notification) => ({
     id: notification.id,
     title: notification.title,
+    text: notification.text ?? undefined,
     path: notification.path,
     createdAt: notification.createdAt.toISOString(),
     timeAgo: timeAgo(notification.createdAt, now),

@@ -25,8 +25,8 @@ export function matching(options: SearchOption[], search: string) {
   const words = wanted.split(" ")
 
   return {
-    found: options.filter(({ value }) => {
-      const name = plain(value)
+    found: options.filter(({ value, label, mark = "" }) => {
+      const name = plain([value, label, mark].join(" "))
 
       return words.every((word) => name.includes(word))
     }),

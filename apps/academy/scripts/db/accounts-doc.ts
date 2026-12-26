@@ -26,13 +26,20 @@ function screens() {
     .join("\n\n")
 }
 
+function whoIs({ isStaff, details }: (typeof seededPeople)[number]) {
+  if (isStaff) {
+    return "IMHOGEN staff"
+  }
+
+  return details ? personaNames[details.persona] : "Not set up yet"
+}
+
 function accountsTable() {
   return [
     "| Name | Email | Who |",
     "| ---- | ----- | --- |",
     ...seededPeople.map(
-      ({ name, email, details }) =>
-        `| ${name} | ${email} | ${details ? personaNames[details.persona] : "Not set up yet"} |`
+      (person) => `| ${person.name} | ${person.email} | ${whoIs(person)} |`
     ),
   ].join("\n")
 }

@@ -25,6 +25,20 @@ describe("searching a pick list", () => {
     expect(search(text).found).toEqual(found)
   })
 
+  // Neither its mark nor its label is part of its value.
+  it.each(["MIT", "boston", "Massachusetts", "mit boston"])(
+    "finds an option by its value, label and mark, as %s",
+    (text) => {
+      const mit = {
+        value: "Massachusetts Institute of Technology",
+        label: "Boston",
+        mark: "MIT",
+      }
+
+      expect(matching([oak, mit], text).found).toEqual([mit])
+    }
+  )
+
   it("knows an option written out, so it is not offered twice", () => {
     for (const text of ["oak", " quercus ROBUR", oak.value, "Acai Palm"]) {
       expect(search(text).exact).toBe(true)

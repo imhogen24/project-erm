@@ -157,6 +157,7 @@ export function ChecksBox({
     found: string
     needed: string
     screen: { toolId: string; name: string }
+    alsoScreens?: { toolId: string; name: string }[]
     alsoScreen?: { toolId: string; name: string }
     problem?: string
     note?: string
@@ -195,6 +196,7 @@ export function ChecksBox({
               needed,
               screen,
               alsoScreen,
+              alsoScreens = alsoScreen ? [alsoScreen] : [],
               problem,
               note,
             }) => (
@@ -218,14 +220,15 @@ export function ChecksBox({
                     isOpened={isOpened}
                     version={version}
                   />
-                  {alsoScreen && (
+                  {alsoScreens.map((each) => (
                     <ScreenName
+                      key={each.toolId}
                       projectId={projectId}
-                      screen={alsoScreen}
+                      screen={each}
                       isOpened={isOpened}
                       version={version}
                     />
-                  )}
+                  ))}
                 </DataCell>
                 <DataCell label="Result">
                   {!isOpened ? (

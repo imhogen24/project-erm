@@ -1,5 +1,6 @@
-import { and, desc, eq } from "drizzle-orm"
+import { and, desc, eq, ne } from "drizzle-orm"
 
+import { getApp } from "../app/app-definition"
 import type { Transaction } from "../db"
 import {
   people,
@@ -25,6 +26,36 @@ export async function lockedPayload(
         eq(toolRecords.projectId, projectId),
         eq(toolRecords.toolId, toolId),
         eq(toolRecords.state, "locked")
+      )
+    )
+    .orderBy(desc(toolRecords.cycle))
+    .limit(1)
+
+  return record?.payload ?? {}
+}
+
+// Which records of another tool a pick list reads: the locked ones, or in an app
+// whose screens are drafts together (`picksFromDrafts`), any that is not void.
+export const isPickable = () =>
+  getApp().picksFromDrafts
+    ? ne(toolRecords.state, "void")
+    : eq(toolRecords.state, "locked")
+
+// The payload a pick list reads its rows from: the latest such record's, or
+// empty.
+export async function pickedFrom(
+  database: Reader,
+  projectId: string,
+  toolId: string
+): Promise<JsonObject> {
+  const [record] = await database
+    .select({ payload: toolRecords.payload })
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        eq(toolRecords.toolId, toolId),
+        isPickable()
       )
     )
     .orderBy(desc(toolRecords.cycle))

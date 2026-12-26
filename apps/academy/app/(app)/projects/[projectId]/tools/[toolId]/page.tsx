@@ -23,6 +23,7 @@ import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { screenWithLists } from "@/server/phases/pick-lists"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readKeptScreen } from "@/server/phases/read-version"
 import { startingValues } from "@/server/phases/starting-values"
@@ -93,7 +94,7 @@ export default async function Page({
             <RecordForm
               // Another version is another sheet, though on the same page.
               key={kept.number}
-              tool={tool}
+              tool={kept.tool}
               projectId={projectId}
               cycle={1}
               // SAFETY: a saved payload was checked against the tool's
@@ -126,20 +127,23 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment, start, sentBack, marks] = await Promise.all([
-    record && listComments({ ctx, input: { recordId: record.id } }),
-    whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
-    record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
-    record &&
-      state !== "notStarted" &&
-      sentBackReason(ctx.database, { id: record.id, state }),
-    marksOnScreen(ctx.database, {
-      projectId,
-      track: project.serviceTrack,
-      workbook: phase.workbook,
-      toolId,
-    }),
-  ])
+  const [threads, noComment, start, sentBack, shown, marks] = await Promise.all(
+    [
+      record && listComments({ ctx, input: { recordId: record.id } }),
+      whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
+      record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
+      record &&
+        state !== "notStarted" &&
+        sentBackReason(ctx.database, { id: record.id, state }),
+      screenWithLists(ctx.database, projectId, tool),
+      marksOnScreen(ctx.database, {
+        projectId,
+        track: project.serviceTrack,
+        workbook: phase.workbook,
+        toolId,
+      }),
+    ]
+  )
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
@@ -155,7 +159,7 @@ export default async function Page({
           <AcademyRecordApp>
             <RecordForm
               key="now"
-              tool={tool}
+              tool={shown}
               projectId={projectId}
               cycle={cycle}
               // SAFETY: a saved payload was checked against the tool's

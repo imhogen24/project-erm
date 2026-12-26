@@ -77,6 +77,10 @@ export type AppDefinition = {
     actor: string,
     record: { projectId: string; toolId: string }
   ) => Promise<string | undefined>
+  // Whether a pick list of another tool's rows reads that tool's record in any
+  // state but void, such as Academy's, where the screens of a phase are drafts
+  // together. Left out, it reads only locked records, as in the ERM.
+  picksFromDrafts?: boolean
   // The order each workbook's tools open in, one map per workbook
   // (workflow/map.ts). A workbook with no map opens none of its tools.
   workflowMaps: readonly WorkbookMap[]

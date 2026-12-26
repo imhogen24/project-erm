@@ -1,5 +1,7 @@
 import type { Column, TableField } from "../tools/define-tool"
 
+import { isKept } from "./kept-ids"
+
 // The number of the row at `rowIndex` in a column `numbered` from a number,
 // such as "2.3" for the third row from 2, by the row alone, "3", for `true`
 // or none, after a prefix and padded, such as "LP-003", or before a
@@ -25,9 +27,20 @@ export function serialOf(
 
 // What a numbered column shows in a row, such as "2.3" for the third row of
 // an SN column numbered from 2, or "3" for one numbered by the row alone.
-// It is never typed or stored.
-export function rowNumber(column: Column, rowIndex: number) {
-  return column.numbered ? serialOf(column.numbered, rowIndex) : undefined
+// It is never typed, and stored only in a column that keeps its IDs (`keptIn`),
+// where it is read from the row and never worked out from its place.
+export function rowNumber<Value>(
+  column: Column,
+  rowIndex: number,
+  row?: Readonly<Record<string, Value>>
+): string | undefined {
+  if (!column.numbered) {
+    return undefined
+  }
+
+  return isKept(column)
+    ? String(row?.[column.key] ?? "")
+    : serialOf(column.numbered, rowIndex)
 }
 
 // The value a fixed row fixes in a column, or undefined where the person

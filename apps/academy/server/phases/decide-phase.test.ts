@@ -213,40 +213,44 @@ describe("approving", () => {
   })
 
   it("is refused by a limit that changed since, naming the check", async () => {
+    await world.submitParts(team)
     await world.setLimit(team, "budget_cap", "4000")
+
+    const approve = () =>
+      refused(world.approve(team, team.lecturer, { workbook: "02E" }))
 
     const FAILS =
       "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap."
 
-    expect(await refused(world.approve(team, team.lecturer))).toBe(FAILS)
-    expect(await world.phaseState(team)).toBe("in_review")
-    expect(await world.statesOf(team)).toEqual(
-      seededScreens[0]!.records.map(({ toolId }) => [toolId, "submitted"])
-    )
+    expect(await approve()).toBe(FAILS)
+    expect(await world.phaseState(team, "02E")).toBe("in_review")
+    expect(await world.statesOf(team)).toContainEqual(["S2", "submitted"])
 
     await world.setLimit(team, "budget_cap", "4200")
-    expect(await refused(world.approve(team, team.lecturer))).toBe(
-      "it was not refused"
-    )
+    expect(await approve()).toBe("it was not refused")
   })
 
   it("keeps what it was based on, whatever a limit says later", async () => {
+    await world.submitParts(team)
     await world.setLimit(team, "budget_cap", "4500")
-    await world.approve(team, team.lecturer)
+    await world.approve(team, team.lecturer, { workbook: "02E" })
 
-    const { checks } = await world.view(team, team.kwaku)
+    const view = () => world.view(team, team.kwaku, "02E")
+    const { checks } = await view()
 
-    expect(checks[3]).toMatchObject({
+    expect(checks[0]).toMatchObject({
       needed: "At most GHS 4,500",
       note: "375 below the cap",
     })
     await world.setLimit(team, "budget_cap", "4000")
 
-    expect((await world.view(team, team.kwaku)).checks).toEqual(checks)
-    expect((await world.submissions(team))[0]!.limitValues).toMatchObject({
-      budget_cap: 4500,
-    })
-    expect(await world.phaseState(team)).toBe("approved")
+    expect((await view()).checks).toEqual(checks)
+    expect(
+      (await world.submissions(team)).find(
+        ({ workbook }) => workbook === "02E"
+      )!.limitValues
+    ).toMatchObject({ budget_cap: 4500 })
+    expect(await world.phaseState(team, "02E")).toBe("approved")
   })
 
   it("does not wait for someone who left the team after signing", async () => {
@@ -470,7 +474,7 @@ describe("the order of the phases", () => {
             )
           )
 
-        const hasScreens = ["02A", "02B"].includes(workbook)
+        const hasScreens = ["02A", "02B", "02E"].includes(workbook)
 
         if (hasScreens) {
           // Its screens would have to be filled in first.

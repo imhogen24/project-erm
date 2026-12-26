@@ -86,7 +86,9 @@ export type CheckResult = {
   found: string
   needed: string
   screen: { toolId: string; name: string }
-  // The second screen of a check that reads two.
+  // The other screens of a check that reads more than one. A submission kept from
+  // before it could be several has one, as alsoScreen.
+  alsoScreens?: { toolId: string; name: string }[]
   alsoScreen?: { toolId: string; name: string }
   problem?: string
   // Said under Passed, such as "75 below the cap".

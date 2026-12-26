@@ -473,7 +473,12 @@ const previewColumn = z.object({
 // such as P1.1's assumptions, or by the row alone after a prefix and
 // padded to `digits`, such as P1.3's LP-001, LP-002, or by the row alone
 // before a `suffix`, such as D6.5.2a's Item IDs 1.0, 2.0: never typed and
-// never stored. `startsAs` is
+// never stored. With `keptIn`, a row keeps its number for good, such as the
+// LP-001 of Academy's requirements that later tools name: the server gives it
+// when the row is first saved and stores it in the row, a removed row changes no
+// other's, and a removed number is never given again. `keptIn` names the hidden
+// number field of the tool that holds the highest given so far
+// (fields/kept-ids.ts). `startsAs` is
 // the option a select column starts on in each new row, such as "Active".
 const columnRequired = {
   required: z.boolean().optional(),
@@ -489,6 +494,7 @@ const columnRequired = {
       z.strictObject({
         prefix: z.string().min(1),
         digits: z.number().int().min(1).max(6),
+        keptIn: fieldKey.optional(),
       }),
       z.strictObject({ suffix: z.string().min(1) }),
     ])
@@ -511,6 +517,16 @@ const columnRequired = {
   // written as "N/A" does without.
   requiredUnless: z
     .strictObject({ column: fieldKey, is: z.string().min(1) })
+    .optional(),
+  // Used only in a row whose select `column` holds one of `is`, such as the
+  // second number of a target "Between" two on Academy's design specification.
+  // Needed there at submit, as a `required` column is everywhere. In any other
+  // row the cell shows "-", takes nothing and is emptied (fields/used-cells.ts).
+  usedWhen: z
+    .strictObject({
+      column: fieldKey,
+      is: z.array(z.string().min(1)).min(1),
+    })
     .optional(),
   // Needed at submit in a row whose `requiredWith` column is answered, such
   // as P3b.1's Evoked Function Description once its Evoked Function is
@@ -556,7 +572,9 @@ const columnRequired = {
   // Status, "Valid" or "Missing prefix". Or `rowFilled`, a system text
   // column saying `says` once every one of the named columns of the row is
   // filled in, and `otherwise` while any is empty, such as Academy's Mapped?
-  // on its life phases. Or the row's `countedFrom` number column to its `to`
+  // on its life phases. A column the row does not use (`usedWhen`) is not asked
+  // for, and with `noStandIns` a cell that says TBD or the like counts as empty,
+  // such as Academy's Complete? on a specification. Or the row's `countedFrom` number column to its `to`
   // number column, both counted: last - first + 1, such as the weeks a cycle
   // of Academy's execution plan takes.
   computed: z
@@ -616,6 +634,7 @@ const columnRequired = {
         rowFilled: z.array(fieldKey).min(1),
         says: z.string().min(1),
         otherwise: z.string().min(1),
+        noStandIns: z.literal(true).optional(),
       }),
       z.strictObject({ countedFrom: fieldKey, to: fieldKey }),
     ])
@@ -722,8 +741,11 @@ const columnRequired = {
 // A row whose description is empty or "N/A" is left out. `prefix` goes
 // before each ID, such as "S" for P3a.2's stages, numbered 1, 2, 3, so
 // P3b.1's Linked SID reads "S3: Start Machine" and stores "S3".
+// Without `tool`, the rows are those of another table of the same record, as it
+// is typed, such as the specifications in Academy's conflict log. It is listed
+// first, for a cell of several picks (fields/own-rows.ts).
 const describedSource = z.strictObject({
-  tool: z.string().min(1),
+  tool: z.string().min(1).optional(),
   field: fieldKey,
   column: fieldKey,
   describedBy: fieldKey,
@@ -1131,6 +1153,9 @@ const table = z
     // With a number, the table opens on that many empty rows, such as
     // P2.2's five tasks.
     startsWithRow: z.union([z.boolean(), z.number().int().min(1)]).optional(),
+    // The fewest rows the table may have, checked at submit, such as the 12 of
+    // Academy's life phase requirements.
+    leastRows: z.number().int().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
     // Name each row from a column's value, falling back to "Prefix N" when
@@ -2153,6 +2178,63 @@ const table = z
         })
       }
     })
+
+    value.columns.forEach((entry, index) => {
+      const rule = entry.usedWhen
+
+      const choice =
+        rule && value.columns.find((each) => each.key === rule.column)
+
+      if (
+        rule &&
+        (!isWritten(entry) ||
+          entry.required ||
+          choice?.type !== "select" ||
+          choice.multiple ||
+          !rule.is.every((option) => choice.options.includes(option)))
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "usedWhen"],
+          message:
+            "A cell used for some options is written by the person, not required everywhere, and names options of a select column of the table",
+        })
+      }
+    })
+
+    const kept = value.columns.filter(
+      ({ numbered }) =>
+        numbered instanceof Object && "keptIn" in numbered && numbered.keptIn
+    )
+
+    // Rows the app fixes, starts or reads are not given an ID as they are added.
+    const isGrowing = !(
+      value.prefilledRows ||
+      value.lockedRows ||
+      value.fixedRows ||
+      value.keptRows ||
+      value.rowsFrom ||
+      value.readOnly ||
+      value.systemFilled ||
+      value.blankRowsDropped
+    )
+
+    if (kept.length > 1 || (kept.length === 1 && !isGrowing)) {
+      context.addIssue({
+        code: "custom",
+        path: ["columns"],
+        message:
+          "One column keeps its numbers, in a table whose rows are all added by the person",
+      })
+    }
+
+    if (value.leastRows !== undefined && !isGrowing) {
+      context.addIssue({
+        code: "custom",
+        path: ["leastRows"],
+        message: "Only a table the person adds rows to has a least number",
+      })
+    }
 
     if (
       value.blankRowsDropped &&
@@ -3265,6 +3347,10 @@ const toolDefinition = z
       context.addIssue({ code: "custom", path: ["fields"], message: problem })
     }
 
+    for (const problem of keptNumberProblems(value.fields)) {
+      context.addIssue({ code: "custom", path: ["fields"], message: problem })
+    }
+
     value.fields.forEach((field, fieldIndex) => {
       if (field.type !== "table") {
         return
@@ -4007,6 +4093,78 @@ function columnWriterProblems(value: {
         : [`${key} is not a column of ${rule.field} the form writes`]
     }),
   ]
+}
+
+// What is wrong with the numbers a tool's tables keep, and with the picks of
+// another table of the same record.
+function keptNumberProblems(fields: FieldOutput[]): string[] {
+  const used: string[] = []
+
+  return fields.flatMap((field) =>
+    field.type !== "table"
+      ? []
+      : field.columns.flatMap((column) => {
+          const { numbered } = column
+
+          const keptIn =
+            numbered instanceof Object && "keptIn" in numbered
+              ? numbered.keptIn
+              : undefined
+
+          const count = fields.find((each) => each.key === keptIn)
+          const isTwice = keptIn !== undefined && used.includes(keptIn)
+
+          if (keptIn !== undefined) {
+            used.push(keptIn)
+          }
+
+          const isKeptWrong =
+            keptIn !== undefined &&
+            (isTwice ||
+              count?.type !== "number" ||
+              !count.systemFilled ||
+              !count.hidden)
+
+          const sources =
+            column.type === "select" && Array.isArray(column.optionsFrom)
+              ? column.optionsFrom
+              : []
+
+          const isOwnWrong = sources.some((source, index) => {
+            if (source.tool !== undefined) {
+              return false
+            }
+
+            const table = fields.find((each) => each.key === source.field)
+
+            return (
+              source.prefix !== undefined ||
+              source.unique !== undefined ||
+              (index > 0 && sources[index - 1]?.tool !== undefined) ||
+              column.type !== "select" ||
+              !column.multiple ||
+              table?.type !== "table" ||
+              table.key === field.key ||
+              ![source.column, source.describedBy].every((key) =>
+                table.columns.some((each) => each.key === key)
+              )
+            )
+          })
+
+          return [
+            ...(isKeptWrong
+              ? [
+                  `${field.key}.${column.key} keeps its numbers in a hidden system number field of its own`,
+                ]
+              : []),
+            ...(isOwnWrong
+              ? [
+                  `${field.key}.${column.key} lists another table of the tool first, by its columns, for several picks`,
+                ]
+              : []),
+          ]
+        })
+  )
 }
 
 // A told pick names people, so it lists them.

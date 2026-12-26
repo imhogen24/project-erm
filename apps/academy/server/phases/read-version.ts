@@ -8,6 +8,7 @@ import {
 import { getRecord } from "@imhogen/engine/records/get-record"
 import { copyShownTo } from "@imhogen/engine/records/record"
 import { withSignerNames } from "@imhogen/engine/records/screen"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { CheckResult } from "@/db/project-lists"
@@ -24,6 +25,7 @@ import {
 } from "./kept-versions"
 import { rowsOf, signaturesOf } from "./phase-signatures"
 import { screensOf } from "./phase-work"
+import { screenWithLists } from "./pick-lists"
 import { changeInWork } from "./read-changes"
 import { phasesOf } from "./read-phases"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
@@ -48,6 +50,8 @@ export type KeptScreen = {
   number: number
   approvedAt: Date
   recordId: string
+  // With the lists of the other screens as they were in that version.
+  tool: ToolDefinition
   shown: JsonObject
   control: DocumentControl
 }
@@ -166,7 +170,7 @@ export async function readKeptScreen({
 }): Promise<KeptScreen> {
   const { database, actor } = ctx
 
-  const { phase, version, copy } = await database.transaction(
+  const { phase, version, copies, copy } = await database.transaction(
     async (transaction) => {
       const { project } = await openProject({
         ctx: { database: transaction, actor },
@@ -180,15 +184,14 @@ export async function readKeptScreen({
         version: asked,
       })
 
-      const copy = (await keptRecordsOf(transaction, found.version.id)).find(
-        (each) => each.toolId === toolId
-      )
+      const copies = await keptRecordsOf(transaction, found.version.id)
+      const copy = copies.find((each) => each.toolId === toolId)
 
       if (!copy) {
         throw projectNotFound()
       }
 
-      return { ...found, copy }
+      return { ...found, copies, copy }
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }
   )
@@ -204,6 +207,13 @@ export async function readKeptScreen({
     number: version.number,
     approvedAt: version.approvedAt,
     recordId,
+    tool: await screenWithLists(
+      database,
+      projectId,
+      // A copy is only ever of a registered screen of the phase.
+      getTool(toolId)!,
+      new Map(copies.map((each) => [each.toolId, each.payload]))
+    ),
     shown: await withSignerNames(database, toolId, payload),
     control: await getDocumentControl(database, actor, recordId, copy),
   }

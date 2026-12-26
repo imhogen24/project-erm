@@ -60,7 +60,10 @@ export function kindOf(column: Column): ColumnKind {
   }
 
   switch (column.type) {
+    // One used only for some choices, such as Up to, has room for the message
+    // about it against the cell beside it.
     case "number":
+      return column.usedWhen ? "standard" : "short"
     case "percentage":
     case "time":
     case "boolean":

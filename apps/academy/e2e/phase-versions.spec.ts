@@ -5,7 +5,7 @@ import {
   makeApprovedPhase,
   makePerson,
   makeStaff,
-  makeSubmittedPhase,
+  makeSubmittedParts,
   reopenFirstPhase,
   setEvidence,
   sidewaysScroll,
@@ -18,7 +18,7 @@ const PHONE = { width: 375, height: 812 }
 
 const REASON = "The mill needs 180 kg/hr."
 
-const WHY = "Five bearings do not fit the budget."
+const WHY = "The target was right as it was."
 
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1, exact: true })
@@ -42,7 +42,7 @@ const phaseOf = (project: { path: string }) => `${project.path}/phases/02A`
 const versionOf = (project: { path: string }, number: number) =>
   `${phaseOf(project)}/versions/${number}`
 
-const quantity = (page: Page) => page.getByLabel(/^Qty/).nth(4)
+const unit = (page: Page) => page.getByLabel("Unit, row 1", { exact: true })
 
 async function openAs(browser: Browser, person: Person) {
   const context = await browser.newContext()
@@ -70,32 +70,33 @@ test("a change that cannot pass ends by putting the version back, with the keybo
   const { project, leader, supervisor } = await makeReopenedPhase()
   const theirs = await openAs(browser, leader)
 
-  const setQuantity = async (value: string) => {
-    await theirs.goto(`${project.path}/tools/S2`)
-    await quantity(theirs).fill(value)
+  const setUnit = async (value: string) => {
+    await theirs.goto(`${project.path}/tools/02A-P1.6`)
+    await unit(theirs).fill(value)
     await expect(theirs.getByText("✓ Saved")).toBeVisible()
     await theirs.goto(phaseOf(project))
   }
 
-  const parts = row(theirs, "Screens", "S2 Parts and cost")
+  const spec = row(theirs, "Screens", "P1.6 Master Design Spec")
+  const changed = "Master design specification"
 
   await theirs.goto(phaseOf(project))
   await expect(
     theirs.getByRole("columnheader", { name: "Changed since version 1" })
   ).toBeVisible()
-  await expect(parts.getByRole("cell").last()).toContainText("-")
+  await expect(spec.getByRole("cell").last()).toContainText("-")
 
-  await setQuantity("5")
-  await expect(parts.getByRole("cell").last()).toContainText("Parts")
-  await expect(row(theirs, "Checks", "C-2")).toContainText(
-    "The parts cost GHS 4,210, GHS 10 over the budget cap."
+  await setUnit("")
+  await expect(spec.getByRole("cell").last()).toContainText(changed)
+  await expect(row(theirs, "Checks", "G-1.3")).toContainText(
+    "Incomplete: DS-001."
   )
   await expect(button(theirs, "Put version 1 back")).toHaveCount(0)
 
   // Typed back by hand, it is no change.
-  await setQuantity("4")
-  await expect(parts.getByRole("cell").last()).not.toContainText("Parts")
-  await setQuantity("5")
+  await setUnit("kg/hr")
+  await expect(spec.getByRole("cell").last()).not.toContainText(changed)
+  await setUnit("")
 
   await signIn(page, supervisor.email)
   await page.goto(phaseOf(project))
@@ -129,8 +130,8 @@ test("a change that cannot pass ends by putting the version back, with the keybo
     page.getByRole("table", { name: "Earlier versions" })
   ).toHaveCount(0)
 
-  await theirs.goto(`${project.path}/tools/S2`)
-  await expect(quantity(theirs)).toHaveValue("4")
+  await theirs.goto(`${project.path}/tools/02A-P1.6`)
+  await expect(unit(theirs)).toHaveValue("kg/hr")
   await theirs.locator('[data-testid="notification-bell"]:visible').click()
   await expect(theirs.getByText("P1 is back to version 1")).toBeVisible()
   await expect(theirs.getByText(WHY)).toBeVisible()
@@ -147,6 +148,10 @@ test("every screen saved again with the same answers shows no change", async ({
   for (const [toolId, label] of [
     ["02A-P1.1", "Primary Objective *"],
     ["02A-P1.2", "Outputs, row 9"],
+    ["02A-P1.3", "Rationale / Source Need, row 1"],
+    ["02A-P1.4", "Rationale / Source Need, row 1"],
+    ["02A-P1.5", "Reg / Env Domain, row 1"],
+    ["02A-P1.6", "Target Value, row 1"],
     ["02A-P2.1", "Key Output, row 1"],
     ["02A-P2.2", "Est. Student Hrs, row 1"],
   ] as const) {
@@ -164,7 +169,7 @@ test("every screen saved again with the same answers shows no change", async ({
 
   const screens = page.getByRole("table", { name: "Screens" })
 
-  await expect(screens.getByRole("row")).toHaveCount(6)
+  await expect(screens.getByRole("row")).toHaveCount(9)
 
   for (const name of await screens.getByRole("row").all()) {
     if ((await name.getByRole("columnheader").count()) === 0) {
@@ -201,7 +206,7 @@ test("an observer opens an earlier version and its screens, with nothing to pres
     heading(page, "P1 Brief and specifications, version 1")
   ).toBeVisible({ timeout: 30_000 })
   await expect(page.locator("main").getByRole("button")).toHaveCount(0)
-  await expect(row(page, "Checks", "C-2")).toContainText("GHS 4,125")
+  await expect(row(page, "Checks", "G-1.6")).toContainText("32 of 32")
   await expect(row(page, "Sign-off", "Approved")).toHaveCount(4)
   // The menu has this phase open, not the one that opened last.
   await expect(
@@ -223,6 +228,12 @@ test("an observer opens an earlier version and its screens, with nothing to pres
   await expect(
     page.locator("main").getByRole("textbox", { disabled: false })
   ).toHaveCount(0)
+
+  // The IDs and what they were picked from are those of then.
+  await page.goto(`${project.path}/tools/02A-P1.6?version=1`)
+  await expect(page.getByText("DS-021", { exact: true })).toBeVisible()
+  await expect(page.getByTitle(/^LP-003: System shall/)).toBeVisible()
+  await expect(page.getByText("is not one of the options")).toHaveCount(0)
   await page.getByRole("link", { name: "Back to version 1" }).click()
   await expect(
     heading(page, "P1 Brief and specifications, version 1")
@@ -238,7 +249,7 @@ test("a file taken away during the change still opens, only for someone on the p
   page,
   browser,
 }) => {
-  const made = await makeSubmittedPhase()
+  const made = await makeSubmittedParts()
   const { project, leader } = made
   const link = "https://files.example/visit.pdf"
 
@@ -246,9 +257,9 @@ test("a file taken away during the change still opens, only for someone on the p
     { description: "Field visit", file: link },
   ])
 
-  await approveFirstPhase(made)
-  await askToChange(project, leader, REASON)
-  await reopenFirstPhase(made)
+  await approveFirstPhase(made, "02E")
+  await askToChange(project, leader, REASON, { workbook: "02E", screen: "S2" })
+  await reopenFirstPhase(made, "02E")
   await setEvidence(project.id, [])
 
   const get = async (from: Page, reference: string) => {
@@ -321,7 +332,7 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
     for (const path of [
       phaseOf(project),
       versionOf(project, 1),
-      `${project.path}/tools/S2?version=1`,
+      `${project.path}/tools/02A-P1.6?version=1`,
     ]) {
       await page.goto(path)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()

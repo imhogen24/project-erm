@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import { sampleCycles } from "@/scripts/db/seed-brief"
 import { FORM } from "@/server/projects/testing"
-import { CYCLE_PLAN, DESIGN_BRIEF } from "@/lib/tool-id"
+import { CYCLE_PLAN, DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
 
 import { startingValues } from "./starting-values"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
@@ -66,7 +66,7 @@ describe("what a new screen starts with", () => {
   })
 
   it("is nothing on any other, and stores nothing", async () => {
-    expect(await start("S2")).toEqual({})
+    expect(await start(MASTER_SPEC)).toEqual({})
     await start(DESIGN_BRIEF)
     expect(await world.records(team)).toEqual([])
   })

@@ -4,6 +4,7 @@ import { CaretDownIcon } from "@phosphor-icons/react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PdfPreviewField } from "@imhogen/ui/components/pdf-preview-field"
+import { usePickStyle } from "@imhogen/ui/components/record-app"
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import {
   Popover,
@@ -33,7 +34,7 @@ type Props = {
 // A table cell that holds several picks (`multiple`), such as P1.6's
 // Source Requirement. Choose opens the options as checkbox tiles. The picks
 // show as their IDs; an ID of another tool's rows opens that tool as a PDF,
-// on a locked record too.
+// on a locked record too, or in an app without PDFs reads as text.
 export function MultiPickCell({
   table,
   column,
@@ -46,6 +47,7 @@ export function MultiPickCell({
 }: Props) {
   const described = "optionsFrom" in column && Array.isArray(column.optionsFrom)
   const picks = picksOf(value)
+  const { withoutPdf, mayGo } = usePickStyle()
 
   // An option only the app sets, such as SUP on Academy's P2.8, is no choice.
   const choices = column.options.filter(
@@ -54,17 +56,26 @@ export function MultiPickCell({
 
   const valueOf = (option: string) => (described ? idOfOption(option) : option)
 
+  const known = column.options.map(valueOf)
+
+  // Picked rows of another tool that were removed since.
+  const gone =
+    described && mayGo ? picks.filter((each) => !known.includes(each)) : []
+
   function toggle(option: string, on: boolean) {
     const picked = valueOf(option)
-
-    const known = column.options.map(valueOf)
 
     // Kept in the order of the options, so the cell reads the same way
     // whichever was picked first. A saved pick no longer among them, such
     // as someone who no longer holds the role, stays after them.
     const next = [
       ...known.filter((each) => (each === picked ? on : picks.includes(each))),
-      ...picks.filter((each) => !known.includes(each)),
+      ...picks.filter(
+        (each) =>
+          !known.includes(each) &&
+          // One that is gone gives way to another, or is taken off itself.
+          !(gone.includes(each) && (on || each === picked))
+      ),
     ]
 
     onChange(joinPicks(next))
@@ -88,7 +99,7 @@ export function MultiPickCell({
             // its column; the whole option shows on hover.
             return (
               <li key={pick} title={label === pick ? undefined : label}>
-                {described ? (
+                {described && !withoutPdf ? (
                   <PdfPreviewField
                     id={`${id}-${pick}`}
                     text={pick}
@@ -128,7 +139,7 @@ export function MultiPickCell({
             align="start"
             className="max-h-96 w-[min(32rem,calc(100vw-2rem))] overflow-y-auto p-2"
           >
-            {choices.length === 0 ? (
+            {choices.length === 0 && gone.length === 0 ? (
               <EmptyState size="inline" title="None" />
             ) : (
               <div
@@ -136,7 +147,7 @@ export function MultiPickCell({
                 aria-label={column.label}
                 className="flex flex-col gap-2"
               >
-                {choices.map((option) => (
+                {[...gone, ...choices].map((option) => (
                   <label key={option} className="tile-choice items-start p-3">
                     <Checkbox
                       checked={picks.includes(valueOf(option))}

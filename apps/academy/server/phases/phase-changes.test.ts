@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { z } from "zod"
 
 import {
   notifications,
@@ -20,12 +21,17 @@ import { phasePath } from "@/lib/project-paths"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
+  ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
+  LIFE_PHASE_REQS,
+  MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SYSTEM_REQS,
 } from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 import { listMyProjects } from "@/server/projects/list-projects"
 import { NOW } from "@/server/projects/testing"
+import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 
 import { askForChangeIn } from "./ask-change"
@@ -33,18 +39,22 @@ import { phaseStatesOf } from "./phase-states"
 import { countReviews, listReviews } from "./read-reviews"
 import {
   createReviewWorld,
-  partsWithQuantity,
   refused,
   BRIEF,
+  withCell,
   type Team,
 } from "./testing"
 
 // Each test fills in a whole phase, which is slow while other files run too.
 vi.setConfig({ testTimeout: 20_000 })
 
-const EARLIER = [
+const SCREENS = [
   DESIGN_BRIEF,
   LIFE_PHASE_ANALYSIS,
+  LIFE_PHASE_REQS,
+  SYSTEM_REQS,
+  ENV_REG_REQS,
+  MASTER_SPEC,
   PLAN_AND_STRATEGY,
   CYCLE_PLAN,
 ]
@@ -175,7 +185,7 @@ describe("asking for a change", () => {
   it("is for any student, and the phase stays approved and locked", async () => {
     await world.ask(team, team.abena, {
       reason: `  ${REASON}  `,
-      screens: ["S2", DESIGN_BRIEF, "S2"],
+      screens: [MASTER_SPEC, DESIGN_BRIEF, MASTER_SPEC],
       affectedIds: " DS-014 ",
       now: at(2),
     })
@@ -184,7 +194,7 @@ describe("asking for a change", () => {
       {
         workbook: "02A",
         reason: REASON,
-        screens: [DESIGN_BRIEF, "S2"],
+        screens: [DESIGN_BRIEF, MASTER_SPEC],
         affectedIds: "DS-014",
         requestedBy: team.abena,
         requestedAt: at(2),
@@ -192,10 +202,9 @@ describe("asking for a change", () => {
       },
     ])
     expect(await world.phaseState(team)).toBe("approved")
-    expect(await world.statesOf(team)).toEqual([
-      ...EARLIER.map((toolId) => [toolId, "locked"]),
-      ["S2", "locked"],
-    ])
+    expect(await world.statesOf(team)).toEqual(
+      SCREENS.map((toolId) => [toolId, "locked"])
+    )
     expect(await numbers()).toEqual([])
 
     const page = await view(team.esi)
@@ -207,7 +216,7 @@ describe("asking for a change", () => {
         reason: REASON,
         screens: [
           { toolId: DESIGN_BRIEF, name: "Design Brief" },
-          { toolId: "S2", name: "Parts and cost" },
+          { toolId: MASTER_SPEC, name: "Master Design Spec" },
         ],
         affectedIds: "DS-014",
         decided: undefined,
@@ -442,7 +451,7 @@ describe("approving a request", () => {
     const after = await world.records(team)
 
     expect(after.map(({ state }) => state)).toEqual(
-      Array.from({ length: 5 }, () => "draft")
+      Array.from({ length: 8 }, () => "draft")
     )
     expect(after.map(({ payload }) => payload)).toEqual(
       before.map(({ payload }) => payload)
@@ -462,7 +471,7 @@ describe("approving a request", () => {
       ],
     })
     expect(page.releases.map(({ isChecked }) => isChecked)).toEqual(
-      Array.from({ length: 3 }, () => false)
+      Array.from({ length: 4 }, () => false)
     )
     expect(page.signOffs.map(({ decision }) => decision)).toEqual([
       "Pending",
@@ -524,7 +533,10 @@ describe("approving a request", () => {
       .update(toolRecords)
       .set({ state: "submitted" })
       .where(
-        and(eq(toolRecords.projectId, team.id), eq(toolRecords.toolId, "S2"))
+        and(
+          eq(toolRecords.projectId, team.id),
+          eq(toolRecords.toolId, CYCLE_PLAN)
+        )
       )
 
     const before = await world.auditLines(team.id)
@@ -534,8 +546,8 @@ describe("approving a request", () => {
     )
     expect(await world.phaseState(team)).toBe("approved")
     expect(await world.statesOf(team)).toEqual([
-      ...EARLIER.map((toolId) => [toolId, "locked"]),
-      ["S2", "submitted"],
+      ...SCREENS.slice(0, -1).map((toolId) => [toolId, "locked"]),
+      [CYCLE_PLAN, "submitted"],
     ])
     expect(await numbers()).toEqual([])
     expect(await database.select().from(phaseVersionRecords)).toEqual([])
@@ -583,11 +595,8 @@ describe("the version numbers", () => {
     await reopened()
     expect([await inForce(), await numbers()]).toEqual([1, [1]])
 
-    await world.save(
-      team,
-      team.kwaku,
-      "S2",
-      partsWithQuantity("Pillow Block", 3)
+    await world.edit(team, team.kwaku, CYCLE_PLAN, (payload) =>
+      withCell(payload, "cycles", 4, { endWeek: 15 })
     )
     await changedAgain(4)
     expect([await inForce(), await numbers()]).toEqual([2, [1]])
@@ -603,8 +612,20 @@ describe("the version numbers", () => {
     await changedAgain(8)
     expect([await inForce(), await numbers()]).toEqual([3, [1, 2]])
 
-    // The checks ran on the new values: 4,125 less one bearing of 85.
-    expect((await view()).checks[3]!.found).toBe("GHS 4,040")
+    // The approved work is the changed one, and the first version is as it was.
+    const lastWeeks = await database.pool.query(
+      `SELECT payload->'cycles'->4->>'endWeek' AS week FROM phase_version_records
+       WHERE tool_id = $1
+       UNION ALL
+       SELECT payload->'cycles'->4->>'endWeek' FROM tool_records WHERE tool_id = $1`,
+      [CYCLE_PLAN]
+    )
+
+    expect(lastWeeks.rows).toEqual([
+      { week: "16" },
+      { week: "15" },
+      { week: "15" },
+    ])
 
     const [states] = await phaseStatesOf(database, [team.id])
 
@@ -682,14 +703,54 @@ describe("working on the change", () => {
     expect((await view()).state).toBe("open_for_change")
   })
 
-  it("runs the checks on the limits as they are now", async () => {
+  it("runs the checks on the answers as they are now", async () => {
     await reopened()
-    await world.setLimit(team, "budget_cap", "4000")
+    await world.editUnit(team, team.kwaku, "")
 
-    expect((await view()).checks[3]!.problem).toContain("over the budget cap")
+    const { checks, screens } = await view()
+
+    expect(checks.find(({ id }) => id === "G-1.3")).toMatchObject({
+      found: "1",
+      problem: "Incomplete: DS-001.",
+    })
+    expect(screens.find(({ toolId }) => toolId === MASTER_SPEC)!.wrong).toBe(1)
     expect(await refused(world.submitAgain(team, at(4)))).toBe(
       "This phase cannot be signed yet."
     )
+  })
+
+  it("keeps every ID, gives none twice, and still offers the requirements", async () => {
+    const idsOf = async (toolId: string, table: string) =>
+      z
+        .array(z.object({ id: z.string() }))
+        .parse(
+          (await world.records(team)).find((each) => each.toolId === toolId)!
+            .payload[table]
+        )
+        .map(({ id }) => id)
+
+    const before = await idsOf(LIFE_PHASE_REQS, "requirements")
+
+    await reopened()
+    expect(await idsOf(LIFE_PHASE_REQS, "requirements")).toEqual(before)
+
+    const offered = await liveColumnOptionsOf(database, team.id, MASTER_SPEC)
+
+    expect(offered.get("specifications")!.get("sources")).toHaveLength(32)
+
+    await world.edit(team, team.kwaku, LIFE_PHASE_REQS, (payload) => ({
+      requirements: [
+        ...z
+          .array(z.record(z.string(), z.json()))
+          .parse(payload.requirements)
+          .slice(0, -1),
+        { statement: "Another" },
+      ],
+    }))
+    expect(await idsOf(LIFE_PHASE_REQS, "requirements")).toEqual([
+      ...before.slice(0, -1),
+      "LP-013",
+    ])
   })
 
   it("after the second approval nothing opens, and nobody hears that something did", async () => {
@@ -1113,7 +1174,7 @@ describe("the audit log", () => {
         ({ field, newValue }) =>
           field.startsWith("release.02A.") && newValue === false
       )
-    ).toHaveLength(3)
+    ).toHaveLength(4)
   })
 })
 

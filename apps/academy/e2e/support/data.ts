@@ -38,7 +38,9 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
+import { MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens } from "@/scripts/db/seed-data"
+import { sampleParts } from "@/scripts/db/sample-parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
 import { approveChange } from "@/server/phases/decide-change"
@@ -596,7 +598,7 @@ export async function makeCompletePhase() {
       })
     }
 
-    for (const item of ["REL-01", "REL-02", "REL-04"]) {
+    for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
       await tickRelease({
         ctx: lead,
         input: {
@@ -675,30 +677,36 @@ export async function makeApprovedPhase() {
 
 type FirstPhase = { project: { id: string }; supervisor: Person }
 
-export async function approveFirstPhase({ project, supervisor }: FirstPhase) {
+export async function approveFirstPhase(
+  { project, supervisor }: FirstPhase,
+  workbook = "02A"
+) {
   await withDatabase(async (database) => {
     const ctx = asPerson(database, supervisor)
-    const at = { projectId: project.id, workbook: "02A" }
+    const at = { projectId: project.id, workbook }
     const { waitingId } = await readPhase({ ctx, input: at })
 
     await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
   })
 }
 
+const SPEC_SCREEN: string = MASTER_SPEC
+
 // Asks to change the approved first phase, as the page's dialog does.
 export async function askToChange(
   project: { id: string },
   person: Person,
-  reason: string
+  reason: string,
+  { workbook = "02A", screen = SPEC_SCREEN } = {}
 ) {
   await withDatabase((database) =>
     askForChange({
       ctx: asPerson(database, person),
       input: {
         projectId: project.id,
-        workbook: "02A",
+        workbook,
         reason,
-        screens: ["S2"],
+        screens: [screen],
         affectedIds: "",
       },
     })
@@ -706,13 +714,16 @@ export async function askToChange(
 }
 
 // The supervisor approves the request that waits.
-export async function reopenFirstPhase({ project, supervisor }: FirstPhase) {
+export async function reopenFirstPhase(
+  { project, supervisor }: FirstPhase,
+  workbook = "02A"
+) {
   await withDatabase(async (database) => {
     const ctx = asPerson(database, supervisor)
 
     const { changes } = await readPhase({
       ctx,
-      input: { projectId: project.id, workbook: "02A" },
+      input: { projectId: project.id, workbook },
     })
 
     await approveChange({
@@ -720,6 +731,70 @@ export async function reopenFirstPhase({ project, supervisor }: FirstPhase) {
       input: { projectId: project.id, requestId: changes[0]!.id },
     })
   })
+}
+
+// The phase of the parts list open, as if the ones before it were approved, for
+// what only its sample screen has: files, a total and limits.
+export async function openPartsPhase(projectId: string) {
+  await withDatabase((database) =>
+    database
+      .insert(projectPhases)
+      .values({ projectId, workbook: "02E", openedAt: new Date() })
+  )
+}
+
+// A project with that phase open and nothing filled in.
+export async function makePartsPhase() {
+  const made = await makeReadyProject()
+
+  await putPhaseIn(made.project.id, "approved")
+  await openPartsPhase(made.project.id)
+
+  return made
+}
+
+// The same, with the sheet's parts and both limits, signed and submitted.
+export async function makeSubmittedParts() {
+  const made = await makePartsPhase()
+  const { project, leader, supervisor } = made
+  const at = { projectId: project.id, workbook: "02E" }
+
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, leader)
+
+    await changeRoles({
+      ctx,
+      input: {
+        projectId: project.id,
+        personId: leader.id,
+        roles: ["DE", "CA"],
+      },
+    })
+    await saveScreen({
+      ctx,
+      input: { projectId: project.id, toolId: "S2", values: sampleParts },
+    })
+
+    for (const [limit, value] of [
+      ["budget_cap", "4200"],
+      ["max_dry_mass", "65"],
+    ] as const) {
+      await changeLimit({
+        ctx: asPerson(database, supervisor),
+        input: { projectId: project.id, limit, value, reason: "Agreed" },
+      })
+    }
+
+    for (const role of ["PL", "DE", "CA"] as const) {
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx, input: at })
+  })
+
+  return made
 }
 
 // Puts the phase in a state without what leads there.

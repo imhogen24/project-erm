@@ -123,7 +123,11 @@ function withoutRowSignatures(toolId: string, payload: JsonObject) {
 
 // A row's signature as a person reads it, by the table's numbered column,
 // such as "Technician Signature, row 2.1".
-export function rowSignatureLabel(toolId: string, cell: RowSignature) {
+export function rowSignatureLabel(
+  toolId: string,
+  cell: RowSignature,
+  payload: JsonObject
+) {
   const found = rowSignatureTables(toolId).find(
     ({ table }) => table.key === cell.field
   )
@@ -133,7 +137,9 @@ export function rowSignatureLabel(toolId: string, cell: RowSignature) {
   const numbered = found?.table.columns.find((each) => each.numbered)
 
   const row =
-    (numbered && rowNumber(numbered, cell.row)) || String(cell.row + 1)
+    (numbered &&
+      rowNumber(numbered, cell.row, rowsOf(payload, cell.field)[cell.row])) ||
+    String(cell.row + 1)
 
   return `${column?.label ?? "Signature"}, row ${row}`
 }
@@ -208,7 +214,7 @@ export function signOffWaits(
     const above = rowsOf(payload, cell.field)[cell.row - 1]
 
     if (!isSignedCell(above?.[cell.column])) {
-      return `Sign off ${rowSignatureLabel(toolId, { ...cell, row: cell.row - 1 })} first`
+      return `Sign off ${rowSignatureLabel(toolId, { ...cell, row: cell.row - 1 }, payload)} first`
     }
   }
 

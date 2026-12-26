@@ -9,6 +9,7 @@ import { projects, supervisorRequests } from "@/db/schema"
 import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
 import { createAuth } from "@/server/auth/auth"
 import { listReviews } from "@/server/phases/read-reviews"
+import { sendBackPhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { followUpRequests } from "@/server/supervisors/follow-up-requests"
@@ -723,7 +724,7 @@ describe("seed", () => {
         "Cassava Peeler for Small Processors is ready to start",
         "Maximum dry mass is now 65 kg",
         "Maximum dry mass is now 65 kg",
-        "New comment on S2",
+        "New comment on P1.6",
         "You were added to Cassava Processing Group 2026",
         "You were added to KNUST MechEng Capstone 2026",
       ].map((title) => ({ name: "Abena Darkoa", title, read_at: null })),
@@ -746,7 +747,7 @@ describe("seed", () => {
         "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
         "Nana Yaa Serwaa asks to change P1 of Cassava Grater with Dust Cover",
         "Nana Yaa Serwaa proposed the calendar of Cassava Grater with Dust Cover",
-        "New reply on S2",
+        "New reply on P1.6",
         "P1 of Cassava Grater with Interlocked Hopper waits for your review",
         "P2 used data that changed in P1",
       ].map((title) => ({ name: "Dr. K. Mensah-Bonsu", title, read_at: null })),
@@ -754,7 +755,7 @@ describe("seed", () => {
         "Budget cap is now GHS 4,200",
         "Cassava Peeler for Small Processors is ready to start",
         "Maximum dry mass is now 65 kg",
-        "New comment on S2",
+        "New comment on P1.6",
         "You were added to KNUST MechEng Capstone 2026",
       ].map((title) => ({ name: "Esi Mansah", title, read_at: null })),
       ...[
@@ -802,7 +803,7 @@ describe("seed", () => {
     ])
   })
 
-  it("opens the first phase of IGA-2026-006, with five screens filled in and a comment", async () => {
+  it("opens the first phase of IGA-2026-006, with eight screens filled in and a comment", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -832,21 +833,62 @@ describe("seed", () => {
       { name: "Esi Mansah", roles: ["PL", "DE"] },
     ])
 
-    // The sheet's own totals, the same for every team: 18 parts, 24 pieces, 57.6 kg and
-    // GHS 4,125. Two teams have submitted theirs, and one's is approved.
+    // The same for every team: the sheet's requirements, and its 18 specifications
+    // as 21 of one number each.
+    const counts = (toolId: string, table: string) =>
+      rowsOf(
+        `SELECT DISTINCT
+           (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}')) AS rows,
+           (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}') e WHERE e->>'priority' = 'F') AS fixed,
+           (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}') e WHERE e->>'priority' = 'S') AS strong,
+           (SELECT count(*)::int FROM jsonb_array_elements(r.payload->'${table}') e WHERE e->>'priority' = 'W') AS wish
+         FROM tool_records r WHERE r.tool_id = '${toolId}'`
+      )
+
+    expect(await counts("02A-P1.3", "requirements")).toEqual([
+      { rows: 12, fixed: 5, strong: 6, wish: 1 },
+    ])
+    expect(await counts("02A-P1.4", "requirements")).toEqual([
+      { rows: 12, fixed: 7, strong: 5, wish: 0 },
+    ])
+    expect(await counts("02A-P1.5", "requirements")).toEqual([
+      { rows: 8, fixed: 5, strong: 2, wish: 1 },
+    ])
+    expect(await counts("02A-P1.6", "specifications")).toEqual([
+      { rows: 21, fixed: 11, strong: 9, wish: 1 },
+    ])
+    expect(
+      await rowsOf("SELECT 1 FROM tool_records WHERE tool_id = 'S2'")
+    ).toEqual([])
+
+    // Each number and its comparison on its own, as the issue lists them.
     expect(
       await rowsOf(
-        `SELECT r.state, count(*)::int AS parts,
-           sum((part->>'quantity')::numeric)::float AS pieces,
-           sum((part->>'quantity')::numeric * (part->>'unitMass')::numeric)::float AS mass,
-           sum((part->>'quantity')::numeric * (part->>'unitCost')::numeric)::float AS cost
-         FROM tool_records r, jsonb_array_elements(r.payload->'parts') part
-         WHERE r.tool_id = 'S2' GROUP BY r.state ORDER BY r.state`
+        `SELECT e->>'id' AS id, e->>'parameter' AS parameter, e->>'comparison' AS comparison,
+           e->'target' AS target, e->'upTo' AS up_to, e->>'targetText' AS words
+         FROM tool_records r JOIN projects p ON p.id = r.project_id,
+           jsonb_array_elements(r.payload->'specifications') e
+         WHERE r.tool_id = '02A-P1.6' AND p.request_id = 'IGA-2026-006'
+           AND e->>'id' IN ('DS-004', 'DS-005', 'DS-006', 'DS-009', 'DS-011', 'DS-014', 'DS-016', 'DS-019', 'DS-020', 'DS-021')
+         ORDER BY e->>'id'`
       )
-    ).toEqual([
-      { state: "draft", parts: 18, pieces: 24, mass: 57.6, cost: 4125 },
-      { state: "submitted", parts: 36, pieces: 48, mass: 115.2, cost: 8250 },
-      { state: "locked", parts: 18, pieces: 24, mass: 57.6, cost: 4125 },
+    ).toMatchObject([
+      { id: "DS-004", comparison: "Between", target: 40, up_to: 120 },
+      { id: "DS-005", comparison: "Between", target: 4.5, up_to: 6.5 },
+      { id: "DS-006", comparison: "Exactly", target: 1350, up_to: null },
+      { id: "DS-009", comparison: "Is", target: null, words: "AISI 304" },
+      { id: "DS-011", comparison: "Is", target: null, words: "IP55" },
+      { id: "DS-014", parameter: "Maximum machine length", target: 1200 },
+      { id: "DS-016", parameter: "Maximum motor draw", target: 1.5 },
+      { id: "DS-019", parameter: "Maximum machine width", target: 800 },
+      { id: "DS-020", parameter: "Maximum machine height", target: 1200 },
+      {
+        id: "DS-021",
+        parameter: "Electrical supply voltage",
+        comparison: "Between",
+        target: 220,
+        up_to: 240,
+      },
     ])
     expect(
       await rowsOf(
@@ -999,8 +1041,9 @@ describe("seed", () => {
       mayChange: { ask: false, withdraw: true, decide: false },
       changes: [
         {
-          reason: "The bearing supplier only sells sets of three.",
-          screens: [{ toolId: "S2" }],
+          reason: "The workshop can only bend sheets up to 1,000 mm.",
+          screens: [{ toolId: "02A-P1.6" }],
+          affectedIds: "DS-014",
           decided: undefined,
         },
         {
@@ -1037,7 +1080,16 @@ describe("seed", () => {
          ORDER BY k.tool_id`
       )
     ).toEqual(
-      ["02A-P1.1", "02A-P1.2", "02A-P2.1", "02A-P2.2", "S2"].map((id) => ({
+      [
+        "02A-P1.1",
+        "02A-P1.2",
+        "02A-P1.3",
+        "02A-P1.4",
+        "02A-P1.5",
+        "02A-P1.6",
+        "02A-P2.1",
+        "02A-P2.2",
+      ].map((id) => ({
         tool_id: id,
         same: true,
       }))
@@ -1098,6 +1150,64 @@ describe("seed", () => {
     ])
   })
 
+  it("goes on with IGA-2026-008 when its second phase was sent back", async () => {
+    await seed(testDatabaseUrl())
+
+    const of008 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-008')"
+
+    // As when the seed stopped once the second phase was submitted, before the
+    // change to the first.
+    await database.pool.query(
+      "TRUNCATE phase_marks, phase_change_requests, phase_version_records, phase_versions"
+    )
+    await database.pool.query(
+      `UPDATE project_phases SET version = 1 WHERE workbook = '02A' AND project_id = ${of008}`
+    )
+    await database.pool.query(
+      `DELETE FROM project_phases WHERE workbook = '02C' AND project_id = ${of008}`
+    )
+    await database.pool.query(
+      `UPDATE project_phases SET state = 'in_review', approved_at = NULL WHERE workbook = '02B' AND project_id = ${of008}`
+    )
+    await database.pool.query(
+      `UPDATE phase_submissions SET decision = NULL, decided_by = NULL, decided_at = NULL WHERE workbook = '02B' AND project_id = ${of008}`
+    )
+    await database.pool.query(
+      `UPDATE tool_records SET state = 'submitted', approved_by = NULL, approved_at = NULL WHERE tool_id = 'S3' AND project_id = ${of008}`
+    )
+
+    const [submission] = await rowsOf(
+      `SELECT id, project_id FROM phase_submissions WHERE workbook = '02B' AND project_id = ${of008}`
+    )
+
+    const [supervisor] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'supervisor.cl3@university.example'"
+    )
+
+    await sendBackPhase({
+      ctx: { database, actor: supervisor.id, transport: createFakeTransport() },
+      input: {
+        projectId: submission.project_id,
+        workbook: "02B",
+        submissionId: submission.id,
+        reason: "Say how the cover opens.",
+      },
+    })
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT state FROM project_phases WHERE workbook = '02B' AND project_id = ${of008}`
+      )
+    ).toEqual([{ state: "approved" }])
+    // And on to the end, as a first seed does.
+    expect(
+      await rowsOf(
+        "SELECT status FROM phase_change_requests ORDER BY requested_at"
+      )
+    ).toEqual([{ status: "applied" }, { status: "requested" }])
+  })
+
   it("changes nothing when it runs again", async () => {
     await seed(testDatabaseUrl())
 
@@ -1153,7 +1263,7 @@ describe("seed", () => {
       await rowsOf(
         `SELECT tool_id FROM tool_records WHERE project_id = ${of006}`
       )
-    ).toEqual([{ tool_id: "S2" }])
+    ).toEqual([{ tool_id: "02A-P1.5" }])
   })
 
   it("leaves a project someone made by hand alone when it has a sample's ID", async () => {
@@ -1349,7 +1459,8 @@ describe("seed", () => {
        WHERE p.request_id = 'IGA-2026-008' AND r.state = 'locked'`
     )
 
-    expect(shown).toHaveLength(6)
+    // The eight of the first phase, and the concept note.
+    expect(shown).toHaveLength(9)
 
     const [supervisor] = await rowsOf(
       "SELECT id FROM people WHERE email = 'supervisor.cl3@university.example'"
@@ -1376,7 +1487,7 @@ describe("seed", () => {
        FROM phase_version_records r`
     )
 
-    expect(kept).toHaveLength(5)
+    expect(kept).toHaveLength(8)
 
     for (const copy of kept) {
       expect(

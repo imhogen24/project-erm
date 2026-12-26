@@ -10,6 +10,11 @@ import { systemActor } from "../system/system"
 import { tools } from "../tools/registry"
 import { ToolNotAvailableError, assertAvailable } from "../workflow/workflow"
 import { tellPicked } from "./picked"
+import {
+  withGivenIds,
+  withoutLastNumbers,
+  withoutUnusedCells,
+} from "./kept-ids"
 import { issuedValues } from "./issued"
 import { raisedValues } from "./raised"
 import { assertValid } from "./validate"
@@ -123,9 +128,15 @@ export async function createRecordIn({
   }
 
   // A new record is a draft, so required fields are not checked yet.
-  const payload = assertValid(input.toolId, input.payload ?? {}, {
+  const checked = assertValid(input.toolId, input.payload ?? {}, {
     forSubmit: false,
   })
+
+  const payload = withGivenIds(
+    input.toolId,
+    undefined,
+    withoutUnusedCells(input.toolId, checked)
+  )
 
   await assertProjectActive(transaction, input.projectId)
 
@@ -174,7 +185,10 @@ export async function createRecordIn({
       actor,
       action: "created",
     },
-    [stateChange(null, "draft"), ...payloadChanges({}, record!.payload)]
+    [
+      stateChange(null, "draft"),
+      ...payloadChanges({}, withoutLastNumbers(input.toolId, record!.payload)),
+    ]
   )
 
   await tellPicked(transaction, actor, record!, undefined, record!.payload)

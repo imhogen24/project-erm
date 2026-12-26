@@ -121,13 +121,17 @@ test("nobody can mark another person's notification read", async ({ page }) => {
   expect(await unreadOf(someoneElse.id)).toBe(1)
   expect(await unreadOf(person.id)).toBe(1)
 
-  // The panel closes by itself once that is answered. Before that, the bell
-  // would close it instead of opening it.
-  await expect(items(page)).toHaveCount(0)
+  // Marking all touches only their own too. The click above also opens a page,
+  // and the bell starts again closed when that page is there.
+  await expect(async () => {
+    if ((await items(page).count()) === 0) {
+      await bell(page).click()
+    }
 
-  // Marking all touches only their own too.
-  await bell(page).click()
-  await page.getByRole("button", { name: "Mark all read" }).click()
+    await page
+      .getByRole("button", { name: "Mark all read" })
+      .click({ timeout: 2_000 })
+  }).toPass()
   await expect(bellCount(page)).toHaveCount(0)
   expect(await unreadOf(someoneElse.id)).toBe(1)
 })

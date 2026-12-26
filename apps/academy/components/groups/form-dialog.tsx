@@ -29,19 +29,24 @@ export type SaveForm = (
 ) => Promise<void>
 
 // A button that opens a form in a dialog. The form starts afresh each time it
-// opens. It stays open while it is saved, and shows a refusal in place.
+// opens. It stays open while it is saved, and shows a refusal in place. Once
+// saved it closes, or says `saved` in place of the form when nothing on the
+// page behind it shows the change.
 export function FormDialog({
   trigger,
   title,
+  saved,
   children,
 }: {
   trigger: ReactNode
   title: string
+  saved?: string
   // The form (DialogForm), given what saves it and closes the dialog.
   children: (save: SaveForm) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   const [message, setMessage] = useState<string>()
 
   const save: SaveForm = async (run, showErrors) => {
@@ -58,7 +63,11 @@ export function FormDialog({
     setSaving(false)
 
     if (result.status === "saved") {
-      setOpen(false)
+      if (saved === undefined) {
+        setOpen(false)
+      } else {
+        setIsSaved(true)
+      }
 
       return
     }
@@ -74,6 +83,10 @@ export function FormDialog({
         if (!saving) {
           setOpen(next)
           setMessage(undefined)
+
+          if (next) {
+            setIsSaved(false)
+          }
         }
       }}
     >
@@ -85,7 +98,13 @@ export function FormDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        {children(save)}
+        {isSaved ? (
+          <p role="status" className="note-panel text-sm">
+            {saved}
+          </p>
+        ) : (
+          children(save)
+        )}
         {message && (
           <FieldError role="alert" className="order-1 text-sm">
             {message}
@@ -140,7 +159,7 @@ export function DialogField({
   error,
   children,
 }: {
-  label: string
+  label: ReactNode
   error?: { message?: string }
   children: (control: {
     id: string

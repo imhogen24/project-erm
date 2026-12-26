@@ -15,11 +15,25 @@ export function groupPath(groupId: string): string {
   return `${GROUPS_PATH}/${groupId}`
 }
 
-// The buttons of a group's contacts, so the keyboard goes on to the next one
-// when a contact is removed.
+// The buttons of a group's two tables, so the keyboard goes on to the next one
+// when a row is removed.
 export const ADD_CONTACT_ID = "add-contact"
 
-export const removeContactId = (contactId: string) => `remove-${contactId}`
+export const ADD_LIST_PERSON_ID = "add-list-person"
+
+export const removeButtonId = (rowId: string) => `remove-${rowId}`
+
+// Where the keyboard goes on once a row is removed: the next one's bin, or the
+// one before for the last, or the table's Add button when none is left.
+export function buttonAfter(
+  rows: readonly { id: string }[],
+  index: number,
+  addButtonId: string
+): string {
+  const near = rows[index + 1] ?? rows[index - 1]
+
+  return near ? removeButtonId(near.id) : addButtonId
+}
 
 type Named = {
   kind: SupervisorGroupKind
@@ -50,3 +64,35 @@ export const positionsOf = {
   department: ["department_contact"],
   association: ["association_admin", "faculty_patron"],
 } as const satisfies Record<SupervisorGroupKind, readonly ContactPosition[]>
+
+// What a group calls the people on its list.
+export const listNames = {
+  department: {
+    title: "Lecturers",
+    one: "lecturer",
+    many: "lecturers",
+    personTitle: "Academic Title",
+  },
+  association: {
+    title: "Approved outside experts",
+    one: "expert",
+    many: "experts",
+    personTitle: "Job title and company",
+  },
+} as const satisfies Record<
+  SupervisorGroupKind,
+  { title: string; one: string; many: string; personTitle: string }
+>
+
+// Someone on a group's list, as its page shows them.
+export type ListedPerson = {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  title: string
+  addedAt: Date
+  addedBy: string
+  // For a department: the email is not on one of its domains.
+  isOtherEmail: boolean
+}

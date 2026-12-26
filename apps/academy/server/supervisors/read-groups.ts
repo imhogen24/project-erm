@@ -66,6 +66,34 @@ export async function listGroups({
   }
 }
 
+// The group, for one of its contacts or IMHOGEN's staff, and which of the two
+// asks. Anyone else is answered as if it did not exist.
+export async function groupFor(
+  database: Reader,
+  actor: string,
+  groupId: string
+): Promise<{ group: Group; asStaff: boolean }> {
+  // The id comes from the address, so it can be any text.
+  if (!isUuid(groupId)) {
+    throw groupNotFound()
+  }
+
+  const asStaff = await isStaff(database, actor)
+
+  const [group] = asStaff
+    ? await database
+        .select()
+        .from(supervisorGroups)
+        .where(eq(supervisorGroups.id, groupId))
+    : (await groupsOf(database, actor)).filter(({ id }) => id === groupId)
+
+  if (!group) {
+    throw groupNotFound()
+  }
+
+  return { group, asStaff }
+}
+
 export type OpenedContact = {
   id: string
   name: string
@@ -78,9 +106,9 @@ export type OpenedContact = {
   howChecked?: string
 }
 
-// One group with its contacts, for IMHOGEN's staff, who may change it, and for
-// its own contacts, who only read it. Anyone else is answered as if it did not
-// exist.
+// One group with its contacts, for IMHOGEN's staff, who may change both, and for
+// its own contacts, who only read them. Its list of supervisors, which both
+// change, is listPeopleOf (read-list.ts).
 export async function openGroup({
   ctx: { database, actor },
   input: { groupId },
@@ -88,24 +116,7 @@ export async function openGroup({
   ctx: ActionContext
   input: { groupId: string }
 }): Promise<{ group: Group; canChange: boolean; contacts: OpenedContact[] }> {
-  // The id comes from the address, so it can be any text.
-  if (!isUuid(groupId)) {
-    throw groupNotFound()
-  }
-
-  const canChange = await isStaff(database, actor)
-
-  const [group] = canChange
-    ? await database
-        .select()
-        .from(supervisorGroups)
-        .where(eq(supervisorGroups.id, groupId))
-    : (await groupsOf(database, actor)).filter(({ id }) => id === groupId)
-
-  if (!group) {
-    throw groupNotFound()
-  }
-
+  const { group, asStaff: canChange } = await groupFor(database, actor, groupId)
   const adder = alias(people, "adder")
 
   const rows = await database

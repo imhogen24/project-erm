@@ -1,7 +1,6 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
 import { Controller, useForm } from "react-hook-form"
 
@@ -13,11 +12,11 @@ import {
   FormDialog,
   type SaveForm,
 } from "@/components/groups/form-dialog"
+import { useReadAgain } from "@/components/phases/use-read-again"
 import { focusFirstOf } from "@/lib/focus"
 import { signPhaseAction } from "@/lib/phase-actions"
 import { signFields, type SignFields } from "@/lib/phase-fields"
 import { signButtonId } from "@/lib/phase-page"
-import type { SaveResult } from "@/lib/run-change"
 
 type Props = {
   projectId: string
@@ -100,9 +99,12 @@ export function SignButton({
   isOff: boolean
   focusAfter: string[]
 }) {
-  const router = useRouter()
   const signed = useRef(false)
-  const refused = useRef(false)
+
+  // Refused, the page may be out of date.
+  const { saving, onClose } = useReadAgain(() => {
+    signed.current = true
+  })
 
   useEffect(
     () => () => {
@@ -113,23 +115,10 @@ export function SignButton({
     [focusAfter]
   )
 
-  const signing =
-    (save: SaveForm): SaveForm =>
-    (run, showErrors) =>
-      save(async (): Promise<SaveResult> => {
-        const result = await run()
-
-        signed.current = result.status === "saved"
-        refused.current = result.status === "refused"
-
-        return result
-      }, showErrors)
-
   return (
     <FormDialog
       title={`Sign as ${roleName}?`}
-      // Refused because the page is out of date: read it again.
-      onClose={() => refused.current && router.refresh()}
+      onClose={onClose}
       trigger={
         <Button
           id={signButtonId(rowKey)}
@@ -141,7 +130,7 @@ export function SignButton({
         </Button>
       }
     >
-      {(save) => <SignForm {...props} save={signing(save)} />}
+      {(save) => <SignForm {...props} save={saving(save)} />}
     </FormDialog>
   )
 }

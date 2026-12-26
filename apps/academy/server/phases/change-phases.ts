@@ -1,9 +1,10 @@
 import { writeAudit, type Transaction } from "@imhogen/engine/audit"
-import { and, eq, sql } from "drizzle-orm"
+import { and, eq, isNull, sql } from "drizzle-orm"
 
 import { phaseReleases, phaseSignatures, projectPhases } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
+import { gateOf } from "@/lib/gates"
 
 import { releaseField, signatureField, signatureValue } from "./signature-audit"
 
@@ -23,6 +24,7 @@ export async function movePhase(
     workbook: Workbook
     from: PhaseState
     to: PhaseState
+    // When it was approved, for one that moves there.
     now: Date
     reason?: string
     // The number it is approved as, once it was changed.
@@ -106,16 +108,60 @@ export async function clearReleases(
   )
 }
 
-// Ends what was signed and ticked in the project's phases, with an audit line for
-// each signature. Only before the first submission, which nothing was signed for
-// yet.
-async function endSigning(
+// Puts every row of a phase's release list on Yes again, as it was when the version
+// that is put back was approved.
+export async function putReleasesBack(
   { transaction, actor, projectId }: InProject,
-  reason: string
-) {
+  { workbook, now, reason }: { workbook: Workbook; now: Date; reason: string }
+): Promise<void> {
+  const items = gateOf(workbook).releases.map(({ id }) => id)
+
+  if (items.length === 0) {
+    return
+  }
+
+  const changed = { isChecked: true, changedBy: actor, changedAt: now }
+
+  const checked = await transaction
+    .insert(phaseReleases)
+    .values(items.map((item) => ({ projectId, workbook, item, ...changed })))
+    .onConflictDoUpdate({
+      target: [
+        phaseReleases.projectId,
+        phaseReleases.workbook,
+        phaseReleases.item,
+      ],
+      set: { ...changed, revision: sql`${phaseReleases.revision} + 1` },
+      setWhere: eq(phaseReleases.isChecked, false),
+    })
+    .returning({ item: phaseReleases.item })
+
+  await writeAudit(
+    transaction,
+    { recordId: null, projectId, actor, action: "updated", reason },
+    checked.map(({ item }) => ({
+      field: releaseField(workbook, item),
+      oldValue: false,
+      newValue: true,
+    }))
+  )
+}
+
+// Ends the signatures that went with no submission yet, of one phase or of all, with
+// an audit line for each.
+export async function dropSignatures(
+  { transaction, actor, projectId }: InProject,
+  { workbook, reason }: { workbook?: Workbook; reason: string }
+): Promise<void> {
   const signed = await transaction
     .delete(phaseSignatures)
-    .where(eq(phaseSignatures.projectId, projectId))
+    .where(
+      and(
+        eq(phaseSignatures.projectId, projectId),
+        workbook && eq(phaseSignatures.workbook, workbook),
+        isNull(phaseSignatures.submissionId)
+      )
+    )
     .returning()
 
   await writeAudit(
@@ -127,9 +173,6 @@ async function endSigning(
       newValue: null,
     }))
   )
-  await transaction
-    .delete(phaseReleases)
-    .where(eq(phaseReleases.projectId, projectId))
 }
 
 // Takes the project's phases away, when the team changes the route before the
@@ -146,7 +189,11 @@ export async function takeAwayPhases(
     .from(projectPhases)
     .where(eq(projectPhases.projectId, projectId))
     .for("update")
-  await endSigning({ transaction, actor, projectId }, reason)
+  // Nothing was submitted yet, so no signature went with a submission.
+  await dropSignatures({ transaction, actor, projectId }, { reason })
+  await transaction
+    .delete(phaseReleases)
+    .where(eq(phaseReleases.projectId, projectId))
 
   const taken = await transaction
     .delete(projectPhases)

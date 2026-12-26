@@ -435,7 +435,7 @@ export async function makeProject(
   return { id: projectId, title, workspace, path: projectPath(projectId) }
 }
 
-type Person = { id: string; name: string; email: string }
+export type Person = { id: string; name: string; email: string }
 
 // Invites them as the leader would. They have not answered.
 export async function inviteTo(
@@ -725,6 +725,23 @@ export async function recordOf(projectId: string, toolId: string) {
 
     return record
   })
+}
+
+// Puts these rows in the Evidence of S2, whatever state its phase is in.
+export async function setEvidence(
+  projectId: string,
+  evidence: { description: string; file: string }[]
+) {
+  const record = await recordOf(projectId, "S2")
+
+  await withDatabase((database) =>
+    database
+      .update(toolRecords)
+      .set({ payload: { ...record!.payload, evidence } })
+      .where(eq(toolRecords.id, record!.id))
+  )
+
+  return record!.id
 }
 
 // As the storage's callback saves one.

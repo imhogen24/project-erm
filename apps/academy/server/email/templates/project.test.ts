@@ -7,6 +7,7 @@ import { changeApproved } from "./change-approved"
 import { changeRejected } from "./change-rejected"
 import { changeRequested } from "./change-requested"
 import { phaseApproved } from "./phase-approved"
+import { phasePutBack } from "./phase-put-back"
 import { phaseSentBack } from "./phase-sent-back"
 import { phaseSubmitted } from "./phase-submitted"
 import { projectInvitation } from "./project-invitation"
@@ -86,6 +87,7 @@ describe("what people typed", () => {
       changeRequested({ name, title: typed, reason: typed, link }),
       changeApproved({ name, title: typed, link }),
       changeRejected({ name, title: typed, reason: typed, link }),
+      phasePutBack({ name, title: typed, reason: typed, link }),
     ]) {
       expect(html).not.toContain("<b>")
       expect(text).toContain(typed)
@@ -219,6 +221,18 @@ describe("the emails about a change to a phase", () => {
         link,
       }).text
     ).toContain("Reason: Too late")
+    expect(
+      plain(
+        phasePutBack({
+          name,
+          title: "P1 of Peeler is back to version 1",
+          reason: "Over the cap",
+          link,
+        }).text
+      )
+    ).toBe(
+      `Hello Yaw Frimpong, P1 of Peeler is back to version 1. Reason: Over the cap Open the phase: ${link}`
+    )
     expect(
       changeApproved({
         name,

@@ -48,6 +48,8 @@ export function ProjectTree({
     project.workbooks.find(
       (workbook) =>
         workbook.page?.href === pathname ||
+        // A page under it, such as an earlier version of the phase.
+        (workbook.page && pathname.startsWith(`${workbook.page.href}/`)) ||
         workbook.tools.some((tool) => tool.toolId === current)
     ) ??
     project.workbooks.find((workbook) => workbook.id === startsOpen) ??

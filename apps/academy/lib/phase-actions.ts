@@ -4,6 +4,7 @@
 import "@/lib/tools"
 
 import type {
+  PutBackFields,
   RejectChangeFields,
   RequestChangeFields,
   SendBackPhaseFields,
@@ -16,6 +17,7 @@ import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange, withdrawChange } from "@/server/phases/ask-change"
 import { approveChange, rejectChange } from "@/server/phases/decide-change"
 import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
+import { putVersionBack } from "@/server/phases/put-back"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 
@@ -128,6 +130,17 @@ export async function rejectChangeAction(
 
     return { path: REVIEWS_PATH }
   })
+}
+
+// The supervisor stays: the page shows the version in force again.
+export async function putVersionBackAction(
+  projectId: string,
+  requestId: string,
+  { reason }: PutBackFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    putVersionBack({ ctx, input: { projectId, requestId, reason } })
+  )
 }
 
 export async function changeLimitAction(

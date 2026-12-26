@@ -1,0 +1,210 @@
+import type { Transaction } from "@imhogen/engine/audit"
+import type { ActionContext } from "@imhogen/engine/context"
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import {
+  getDocumentControl,
+  type DocumentControl,
+} from "@imhogen/engine/document-control"
+import { getRecord } from "@imhogen/engine/records/get-record"
+import { copyShownTo } from "@imhogen/engine/records/record"
+import { withSignerNames } from "@imhogen/engine/records/screen"
+import { getTool } from "@imhogen/engine/tools/registry"
+
+import type { CheckResult } from "@/db/project-lists"
+import type { ServiceTrack } from "@/db/schema"
+import { isEarlier, versionNumber } from "@/lib/phase-versions"
+import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { projectNotFound } from "@/server/projects/project-errors"
+import { openProject } from "@/server/projects/with-project"
+
+import {
+  keptRecordsOf,
+  keptVersionsOf,
+  type KeptVersion,
+} from "./kept-versions"
+import { rowsOf, signaturesOf } from "./phase-signatures"
+import { screensOf } from "./phase-work"
+import { changeInWork } from "./read-changes"
+import { phasesOf } from "./read-phases"
+import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
+
+type OfVersion = {
+  projectId: string
+  // As the address has it.
+  version: string
+}
+
+export type VersionView = {
+  phase: Phase
+  number: number
+  approvedAt: Date
+  screens: { toolId: string; name: string }[]
+  checks: CheckResult[]
+  signOffs: SignOffRow[]
+}
+
+export type KeptScreen = {
+  phase: Phase
+  number: number
+  approvedAt: Date
+  recordId: string
+  shown: JsonObject
+  control: DocumentControl
+}
+
+// A version the phase's page lists as an earlier one. Any other number is refused
+// as if it was not there, also that of the version in force, which the phase's own
+// page shows.
+async function earlierVersion(
+  transaction: Transaction,
+  {
+    projectId,
+    track,
+    workbook,
+    version,
+  }: OfVersion & { track: ServiceTrack; workbook: string }
+): Promise<{ phase: Phase; version: KeptVersion }> {
+  const phase = phaseOfRoute(track, workbook)
+  const number = versionNumber(version)
+
+  const stored = (await phasesOf(transaction, projectId)).find(
+    (each) => each.workbook === phase?.workbook
+  )
+
+  if (!phase || !stored || number === undefined) {
+    throw projectNotFound()
+  }
+
+  const at = { projectId, workbook: phase.workbook }
+  const change = await changeInWork(transaction, at)
+
+  const kept = (await keptVersionsOf(transaction, at)).find(
+    (each) => each.number === number
+  )
+
+  if (
+    !kept ||
+    !isEarlier(number, {
+      version: stored.version,
+      isChanging: change !== undefined,
+    })
+  ) {
+    throw projectNotFound()
+  }
+
+  return { phase, version: kept }
+}
+
+// An earlier version of a phase, for anyone on the project: its screens, what its
+// checks found and who signed.
+export async function readVersion({
+  ctx: { database, actor },
+  input: { projectId, workbook, version: asked },
+}: {
+  ctx: ActionContext
+  input: OfVersion & { workbook: string }
+}): Promise<VersionView> {
+  return database.transaction(
+    async (transaction) => {
+      const { project } = await openProject({
+        ctx: { database: transaction, actor },
+        input: { projectId },
+      })
+
+      const { phase, version } = await earlierVersion(transaction, {
+        projectId,
+        track: project.serviceTrack,
+        workbook,
+        version: asked,
+      })
+
+      const at = { projectId, workbook: phase.workbook }
+      const { submission } = version
+
+      const kept = (await keptRecordsOf(transaction, version.id)).map(
+        ({ toolId }) => toolId
+      )
+
+      const rows = rowsOf(phase.workbook, {
+        holders: [],
+        signatures: await signaturesOf(transaction, at, submission.id),
+        counts: () => true,
+      })
+
+      return {
+        phase,
+        number: version.number,
+        approvedAt: version.approvedAt,
+        screens: screensOf({
+          track: project.serviceTrack,
+          workbook: phase.workbook,
+        }).filter(({ toolId }) => kept.includes(toolId)),
+        checks: submission.checkResults,
+        signOffs: [
+          ...rows.map((row) => studentRow(row, phase.workbook, [], false)),
+          supervisorRow(
+            undefined,
+            "approved",
+            { ...submission, decidedBy: version.approvedBy },
+            undefined
+          ),
+        ],
+      }
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" }
+  )
+}
+
+// One screen as it was in an earlier version of its phase, for anyone on the
+// project, with the document control of then.
+export async function readKeptScreen({
+  ctx,
+  input: { projectId, toolId, version: asked },
+}: {
+  ctx: ActionContext
+  input: OfVersion & { toolId: string }
+}): Promise<KeptScreen> {
+  const { database, actor } = ctx
+
+  const { phase, version, copy } = await database.transaction(
+    async (transaction) => {
+      const { project } = await openProject({
+        ctx: { database: transaction, actor },
+        input: { projectId },
+      })
+
+      const found = await earlierVersion(transaction, {
+        projectId,
+        track: project.serviceTrack,
+        workbook: getTool(toolId)?.workbook ?? "",
+        version: asked,
+      })
+
+      const copy = (await keptRecordsOf(transaction, found.version.id)).find(
+        (each) => each.toolId === toolId
+      )
+
+      if (!copy) {
+        throw projectNotFound()
+      }
+
+      return { ...found, copy }
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" }
+  )
+
+  // The engine checks that the person may read the record. A kept copy never
+  // changes, so it needs no part of the transaction.
+  const { recordId } = copy
+  const record = await getRecord({ ctx, input: { recordId } })
+  const payload = await copyShownTo(database, actor, record, copy.payload)
+
+  return {
+    phase,
+    number: version.number,
+    approvedAt: version.approvedAt,
+    recordId,
+    shown: await withSignerNames(database, toolId, payload),
+    control: await getDocumentControl(database, actor, recordId, copy),
+  }
+}

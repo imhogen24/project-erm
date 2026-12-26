@@ -24,6 +24,7 @@ export const changeMessages = {
   finalApproval: "This project has its final approval, so it cannot change.",
   decidedAlready: "This request was already decided.",
   withdrawn: "This request was withdrawn.",
+  noOpenChange: "There is no open change to this phase.",
 } as const
 
 // "P1".

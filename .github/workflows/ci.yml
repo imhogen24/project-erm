@@ -97,10 +97,10 @@ jobs:
       - run: bun run test ${{ needs.what-changed.outputs.erm == 'false' && '--filter=!@imhogen/erm' || '' }}
 
   # The browser tests run on pull requests only: main gets the same code the
-  # pull request already passed. They are split across twelve machines, each
+  # pull request already passed. They are split across ten machines, each
   # with its own database, so the groups cannot touch each other's data.
-  # Twelve, with the six other jobs, stays inside the 20 jobs GitHub runs at
-  # once for a free account.
+  # Ten, with Academy's four and the five other jobs, stays inside the 20 jobs
+  # GitHub runs at once for a free account.
   e2e:
     needs: what-changed
     if: needs.what-changed.outputs.erm == 'true'
@@ -108,7 +108,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     services:
       postgres:
         image: postgres:17
@@ -144,7 +144,7 @@ jobs:
           key: playwright-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install chromium
         working-directory: apps/erm
-      - run: bun run test:e2e --shard=${{ matrix.shard }}/12
+      - run: bun run test:e2e --shard=${{ matrix.shard }}/10
         working-directory: apps/erm
 
   # The one browser test that needs a production build, kept apart so the
@@ -187,10 +187,14 @@ jobs:
       - run: bun run test:e2e
         working-directory: apps/erm
 
-  # Academy's browser tests, on one machine with Academy's own database.
+  # Academy's browser tests, split the same way, with Academy's own database.
   e2e-academy:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     services:
       postgres:
         image: postgres:17
@@ -223,7 +227,7 @@ jobs:
           key: playwright-${{ hashFiles('bun.lock') }}
       - run: bunx playwright install chromium
         working-directory: apps/academy
-      - run: bun run test:e2e
+      - run: bun run test:e2e --shard=${{ matrix.shard }}/4
         working-directory: apps/academy
 
   # One check that is green only when every browser test group passed, so a

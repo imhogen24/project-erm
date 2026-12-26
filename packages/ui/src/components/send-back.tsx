@@ -20,6 +20,21 @@ export function SentBackNotice({ reason }: { reason?: string }) {
   )
 }
 
+// Why approved work is open again, shown above the sheet until it is sent back or
+// approved.
+export function OpenForChangeNotice({ reason }: { reason?: string }) {
+  if (!reason) {
+    return null
+  }
+
+  return (
+    <div role="status" className="note-panel text-sm">
+      <p className="font-medium">Open for a change</p>
+      <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">{reason}</p>
+    </div>
+  )
+}
+
 // The approver's button beside Approve. It opens and closes the reason form.
 export function SendBackButton({
   open,

@@ -233,6 +233,7 @@ describe("when the first phase opens", () => {
         state: "open",
         openedAt: NOW,
         approvedAt: null,
+        version: 1,
       },
     ])
     expect(await phaseLines()).toEqual([

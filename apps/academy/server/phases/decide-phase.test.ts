@@ -482,6 +482,16 @@ describe("the order of the phases", () => {
               )
             )
 
+          await database
+            .update(projectPhases)
+            .set({ state: "approved", approvedAt: NOW })
+            .where(
+              and(
+                eq(projectPhases.projectId, id),
+                eq(projectPhases.workbook, workbook)
+              )
+            )
+
           const next = phaseAfter(track, workbook)!
 
           await database.insert(projectPhases).values({

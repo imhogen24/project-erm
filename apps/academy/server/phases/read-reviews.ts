@@ -5,9 +5,12 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 import {
   people,
   personProjectRoles,
+  phaseChangeRequests,
   phaseSubmissions,
   projects,
+  type ServiceTrack,
 } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
 import type { ReviewDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
@@ -33,8 +36,15 @@ export type WaitingReview = OfProject & {
   isLate: boolean
 }
 
+export type WaitingChange = OfProject & {
+  reason: string
+  askedAt: Date
+  askedBy: string
+  waited: string
+}
+
 export type DecidedReview = OfProject & {
-  decision: ReviewDecision
+  decision: ReviewDecision | "change_approved" | "change_rejected"
   decidedAt: Date
 }
 
@@ -57,6 +67,24 @@ const project = {
   name: projects.name,
   code: projects.requestId,
   track: projects.serviceTrack,
+}
+
+// Only the rows of projects this person is the confirmed supervisor of now.
+async function whereConfirmed<Row extends { project: { id: string } }>(
+  database: Reader,
+  actor: string,
+  rows: Row[]
+): Promise<Row[]> {
+  const confirmed = await Promise.all(
+    rows.map((row) =>
+      isConfirmedSupervisor(database, {
+        projectId: row.project.id,
+        personId: actor,
+      })
+    )
+  )
+
+  return rows.filter((_, index) => confirmed[index])
 }
 
 // The submissions that wait for this supervisor, the oldest first: of the
@@ -89,20 +117,47 @@ async function waitingFor(
           )
           .orderBy(asc(phaseSubmissions.submittedAt), asc(phaseSubmissions.id))
 
-  const confirmed = await Promise.all(
-    rows.map((row) =>
-      isConfirmedSupervisor(database, {
-        projectId: row.project.id,
-        personId: actor,
-      })
-    )
-  )
-
-  return rows.filter((_, index) => confirmed[index])
+  return whereConfirmed(database, actor, rows)
 }
 
-// Whether the person supervises any project, and how many phases wait for them:
-// what the menu shows.
+// The change requests that wait for this supervisor, by the same rules.
+async function changesFor(
+  database: Reader,
+  actor: string,
+  supervised: string[]
+) {
+  const rows =
+    supervised.length === 0
+      ? []
+      : await database
+          .select({
+            id: phaseChangeRequests.id,
+            workbook: phaseChangeRequests.workbook,
+            reason: phaseChangeRequests.reason,
+            askedAt: phaseChangeRequests.requestedAt,
+            askedBy: people.name,
+            project,
+          })
+          .from(phaseChangeRequests)
+          .innerJoin(projects, eq(projects.id, phaseChangeRequests.projectId))
+          .innerJoin(people, eq(people.id, phaseChangeRequests.requestedBy))
+          .where(
+            and(
+              inArray(phaseChangeRequests.projectId, supervised),
+              eq(phaseChangeRequests.status, "requested"),
+              eq(projects.status, "active")
+            )
+          )
+          .orderBy(
+            asc(phaseChangeRequests.requestedAt),
+            asc(phaseChangeRequests.id)
+          )
+
+  return whereConfirmed(database, actor, rows)
+}
+
+// Whether the person supervises any project, and how many phases and change
+// requests wait for them: what the menu shows.
 export async function countReviews({
   ctx: { database, actor },
 }: {
@@ -110,9 +165,14 @@ export async function countReviews({
 }): Promise<{ supervises: boolean; waiting: number }> {
   const supervised = await supervisedBy(database, actor)
 
+  const [phases, changes] = await Promise.all([
+    waitingFor(database, actor, supervised),
+    changesFor(database, actor, supervised),
+  ])
+
   return {
     supervises: supervised.length > 0,
-    waiting: (await waitingFor(database, actor, supervised)).length,
+    waiting: phases.length + changes.length,
   }
 }
 
@@ -122,24 +182,10 @@ async function targetOf(database: Reader, projectId: string, phase: Phase) {
   return agreed && (await datesOf(database, agreed.id)).get(phase.number)
 }
 
-// Every phase that waits for a supervisor and what was decided last, from all
-// their teams. Refused, as a page that is not there, for whoever supervises none.
-export async function listReviews({
-  ctx: { database, actor },
-  now = new Date(),
-}: {
-  ctx: ActionContext
-  now?: Date
-}): Promise<{ waiting: WaitingReview[]; decided: DecidedReview[] }> {
-  const supervised = await supervisedBy(database, actor)
-
-  if (supervised.length === 0) {
-    throw projectNotFound()
-  }
-
-  const waiting = await waitingFor(database, actor, supervised)
-
-  const decided = await database
+// What was decided last in these projects: the phases and the requests to change
+// one. A request that was withdrawn was not decided.
+async function decidedIn(database: Reader, supervised: string[]) {
+  const phases = await database
     .select({
       id: phaseSubmissions.id,
       workbook: phaseSubmissions.workbook,
@@ -158,33 +204,99 @@ export async function listReviews({
     .orderBy(desc(phaseSubmissions.decidedAt), desc(phaseSubmissions.id))
     .limit(DECIDED_SHOWN)
 
+  const changes = await database
+    .select({
+      id: phaseChangeRequests.id,
+      workbook: phaseChangeRequests.workbook,
+      status: phaseChangeRequests.status,
+      decidedAt: phaseChangeRequests.decidedAt,
+      project,
+    })
+    .from(phaseChangeRequests)
+    .innerJoin(projects, eq(projects.id, phaseChangeRequests.projectId))
+    .where(
+      and(
+        inArray(phaseChangeRequests.projectId, supervised),
+        inArray(phaseChangeRequests.status, ["approved", "applied", "rejected"])
+      )
+    )
+    .orderBy(desc(phaseChangeRequests.decidedAt), desc(phaseChangeRequests.id))
+    .limit(DECIDED_SHOWN)
+
+  // The queries ask only for decided ones, and the database refuses one without
+  // its time.
+  return [
+    ...phases.map(({ decision, decidedAt, ...row }) => ({
+      ...row,
+      decision: decision!,
+      decidedAt: decidedAt!,
+    })),
+    ...changes.map(({ status, decidedAt, ...row }) => ({
+      ...row,
+      decision:
+        status === "rejected"
+          ? ("change_rejected" as const)
+          : ("change_approved" as const),
+      decidedAt: decidedAt!,
+    })),
+  ]
+    .toSorted(
+      (one, other) => other.decidedAt.getTime() - one.decidedAt.getTime()
+    )
+    .slice(0, DECIDED_SHOWN)
+}
+
+// A row with its phase, whose route is fixed from the first submission on.
+const withPhase = <
+  Row extends {
+    workbook: Workbook
+    project: OfProject["project"] & { track: ServiceTrack }
+  },
+>({
+  workbook,
+  project: { track, ...of },
+  ...row
+}: Row) => ({ ...row, project: of, phase: phaseOfRoute(track, workbook)! })
+
+// Every phase and change request that waits for a supervisor and what was decided
+// last, from all their teams. Refused, as a page that is not there, for whoever
+// supervises none.
+export async function listReviews({
+  ctx: { database, actor },
+  now = new Date(),
+}: {
+  ctx: ActionContext
+  now?: Date
+}): Promise<{
+  waiting: WaitingReview[]
+  changes: WaitingChange[]
+  decided: DecidedReview[]
+}> {
+  const supervised = await supervisedBy(database, actor)
+
+  if (supervised.length === 0) {
+    throw projectNotFound()
+  }
+
+  const waiting = await waitingFor(database, actor, supervised)
+  const changes = await changesFor(database, actor, supervised)
+
   return {
     waiting: await Promise.all(
-      waiting.map(async ({ workbook, project: { track, ...of }, ...row }) => {
-        // The route is fixed from the first submission on.
-        const phase = phaseOfRoute(track, workbook)!
-        const targetDate = await targetOf(database, of.id, phase)
+      waiting.map(withPhase).map(async (row) => {
+        const targetDate = await targetOf(database, row.project.id, row.phase)
 
         return {
           ...row,
-          project: of,
-          phase,
           waited: waitedText(row.submittedAt, now),
           targetDate,
           isLate: targetDate !== undefined && targetDate < dayOf(now),
         }
       })
     ),
-    decided: decided.map(
-      ({ id, workbook, project: { track, ...of }, ...row }) => ({
-        id,
-        project: of,
-        phase: phaseOfRoute(track, workbook)!,
-        // The query asks only for decided ones, and the database refuses one
-        // without its time.
-        decision: row.decision!,
-        decidedAt: row.decidedAt!,
-      })
-    ),
+    changes: changes
+      .map(withPhase)
+      .map((row) => ({ ...row, waited: waitedText(row.askedAt, now) })),
+    decided: (await decidedIn(database, supervised)).map(withPhase),
   }
 }

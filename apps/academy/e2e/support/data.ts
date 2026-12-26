@@ -40,6 +40,9 @@ import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { seededScreens } from "@/scripts/db/seed-data"
 import { changeLimit } from "@/server/limits/change-limit"
+import { askForChange } from "@/server/phases/ask-change"
+import { approveChange } from "@/server/phases/decide-change"
+import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
@@ -638,6 +641,64 @@ export async function makeSubmittedPhase() {
   )
 
   return made
+}
+
+// The same, approved by the supervisor, so the next phase is open.
+export async function makeApprovedPhase() {
+  const made = await makeSubmittedPhase()
+
+  await approveFirstPhase(made)
+
+  return made
+}
+
+type FirstPhase = { project: { id: string }; supervisor: Person }
+
+export async function approveFirstPhase({ project, supervisor }: FirstPhase) {
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, supervisor)
+    const at = { projectId: project.id, workbook: "02A" }
+    const { waitingId } = await readPhase({ ctx, input: at })
+
+    await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
+  })
+}
+
+// Asks to change the approved first phase, as the page's dialog does.
+export async function askToChange(
+  project: { id: string },
+  person: Person,
+  reason: string
+) {
+  await withDatabase((database) =>
+    askForChange({
+      ctx: asPerson(database, person),
+      input: {
+        projectId: project.id,
+        workbook: "02A",
+        reason,
+        screens: ["S2"],
+        affectedIds: "",
+      },
+    })
+  )
+}
+
+// The supervisor approves the request that waits.
+export async function reopenFirstPhase({ project, supervisor }: FirstPhase) {
+  await withDatabase(async (database) => {
+    const ctx = asPerson(database, supervisor)
+
+    const { changes } = await readPhase({
+      ctx,
+      input: { projectId: project.id, workbook: "02A" },
+    })
+
+    await approveChange({
+      ctx,
+      input: { projectId: project.id, requestId: changes[0]!.id },
+    })
+  })
 }
 
 // Puts the phase in a state without what leads there.

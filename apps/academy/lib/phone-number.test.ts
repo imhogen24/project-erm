@@ -25,6 +25,7 @@ describe("a phone number", () => {
     ["no country code", "024 123 4567"],
     ["a country code with no plus", "233 24 123 4567"],
     ["too few digits", "+233 24 123"],
+    ["a start Ghana gives to no number", "+233 22 123 4567"],
     ["one digit missing", "+233 24 123 456"],
     ["more digits than any number has", "+49 15123456789012"],
     ["too many digits", "+233 24 123 45678"],

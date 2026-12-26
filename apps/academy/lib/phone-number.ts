@@ -1,4 +1,6 @@
-import parsePhoneNumber from "libphonenumber-js/min"
+// The full data. The smaller sets leave out most countries' own digit rules, so
+// with them a number is hardly checked beyond its length.
+import parsePhoneNumber from "libphonenumber-js/max"
 
 // The form the database checks too (person_profiles_phone_form).
 const storedForm = /^\+[1-9][0-9]{1,14}$/

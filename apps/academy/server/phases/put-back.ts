@@ -15,6 +15,7 @@ import { sendQueued } from "@/server/email/queued-email"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
+import { endSilence } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { auditChange } from "./change-audit"
@@ -130,6 +131,9 @@ export async function putVersionBack({
           decidedAt: now,
         })
         .where(eq(phaseSubmissions.id, waiting.id))
+      // Ending a review is an answer, so the team no longer asks for somebody
+      // who gives one.
+      await endSilence({ transaction, actor }, { projectId, now })
     }
 
     const by = { transaction, actor, projectId }

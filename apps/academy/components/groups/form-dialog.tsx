@@ -14,6 +14,7 @@ import {
 } from "@imhogen/ui/components/ui/dialog"
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -196,12 +197,15 @@ export function DialogField({
   label,
   required = false,
   error,
+  hint,
   children,
 }: {
   label: ReactNode
   // Said to a screen reader. Left out for a field that may stay empty.
   required?: boolean
   error?: { message?: string }
+  // Something to know before answering, such as why an option is off.
+  hint?: string
   children: (control: {
     id: string
     "aria-required": true | undefined
@@ -211,6 +215,11 @@ export function DialogField({
 }) {
   const id = useId()
   const errorId = `${id}-error`
+  const hintId = `${id}-hint`
+
+  const describedBy = [error && errorId, hint && hintId]
+    .filter((each) => each !== undefined)
+    .join(" ")
 
   return (
     <Field data-invalid={error !== undefined}>
@@ -221,8 +230,9 @@ export function DialogField({
         id,
         "aria-required": required || undefined,
         "aria-invalid": error !== undefined,
-        "aria-describedby": error ? errorId : undefined,
+        "aria-describedby": describedBy || undefined,
       })}
+      {hint && <FieldDescription id={hintId}>{hint}</FieldDescription>}
       {error && (
         <FieldError id={errorId} className="text-sm" errors={[error]} />
       )}

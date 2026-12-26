@@ -28,7 +28,7 @@ export const listMyGroups = cache(async () => {
   return groupsOf(getDatabase(), session.user.id)
 })
 
-// How many supervisor requests wait for the signed-in person. Asked once per
+// How many supervisors to confirm or replace wait for the signed-in person. Asked once per
 // request.
 const countMyRequests = cache(async () => {
   const session = await requireSession()

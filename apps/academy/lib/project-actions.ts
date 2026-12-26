@@ -15,6 +15,7 @@ import type {
   SendBackFields,
 } from "@/lib/project-fields"
 import { projectPath, REVIEWS_PATH } from "@/lib/project-paths"
+import type { AskForm, StopForm, SuggestForm } from "@/lib/replacement-fields"
 import { runChange, type SaveResult } from "@/lib/run-change"
 import {
   acceptInvitation,
@@ -45,6 +46,12 @@ import {
   withdrawInvitation,
   withdrawSupervisor,
 } from "@/server/projects/invite"
+import {
+  askForReplacement,
+  askToStop,
+  suggestSupervisor,
+  withdrawReplacement,
+} from "@/server/supervisors/ask-for-replacement"
 
 // Each change checks on the server that the signed-in person may make it, and
 // everything that was filled in. Only what a form sends is passed on: a caller
@@ -131,6 +138,43 @@ export async function withdrawSupervisorAction(
   projectId: string
 ): Promise<SaveResult> {
   return runChange((ctx) => withdrawSupervisor({ ctx, input: { projectId } }))
+}
+
+export async function askForReplacementAction(
+  projectId: string,
+  { reason, details, name, email }: AskForm
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    askForReplacement({
+      ctx,
+      input: { projectId, reason, details, name, email },
+    })
+  )
+}
+
+export async function askToStopAction(
+  projectId: string,
+  { details }: StopForm
+): Promise<SaveResult> {
+  return runChange((ctx) => askToStop({ ctx, input: { projectId, details } }))
+}
+
+export async function suggestSupervisorAction(
+  projectId: string,
+  { name, email }: SuggestForm
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    suggestSupervisor({ ctx, input: { projectId, name, email } })
+  )
+}
+
+export async function withdrawReplacementAction(
+  projectId: string,
+  replacementId: string
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    withdrawReplacement({ ctx, input: { projectId, replacementId } })
+  )
 }
 
 export async function changeRolesAction(

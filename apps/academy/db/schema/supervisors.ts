@@ -22,6 +22,8 @@ import {
 import {
   contactPositions,
   imhogenReasons,
+  replacementAskers,
+  replacementEndings,
   replacementReasons,
   replacementStatuses,
   requestDeciders,
@@ -63,6 +65,16 @@ export const replacementReasonEnum = pgEnum(
 export const replacementStatusEnum = pgEnum(
   "replacement_status",
   replacementStatuses
+)
+
+export const replacementAskerEnum = pgEnum(
+  "replacement_asker",
+  replacementAskers
+)
+
+export const replacementEndingEnum = pgEnum(
+  "replacement_ending",
+  replacementEndings
 )
 
 const personColumn = (name: string) =>
@@ -274,9 +286,10 @@ export const supervisorRequests = pgTable(
 
 export type SupervisorRequest = typeof supervisorRequests.$inferSelect
 
-// One time a project's supervisor is replaced, from when it is opened until
-// somebody accepted. It may have had several chosen people: `new_request_id` is
-// the last of them. How it moves is in server/supervisors/replacements.ts.
+// One time a project's supervisor is replaced, from when it is asked for or opened
+// until somebody accepted. It may have had several chosen people:
+// `new_request_id` is the last of them. How it moves is in
+// server/supervisors/replacements.ts.
 export const supervisorReplacements = pgTable(
   "supervisor_replacements",
   {
@@ -285,9 +298,21 @@ export const supervisorReplacements = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),
     reason: replacementReasonEnum().notNull(),
-    // What happened, which the team never sees. Empty when the app opened it.
+    // What happened. What the team wrote the supervisor never sees, and what
+    // anyone else wrote the team never sees. Empty when the app opened it, or when
+    // a supervisor who asked to stop said nothing.
     details: text(),
-    // The System when the student rule refused the supervisor.
+    // Empty when nobody asked for it.
+    askedBy: replacementAskerEnum("asked_by"),
+    // Who the students think could take over. It gives no right.
+    suggestedName: text("suggested_name"),
+    suggestedEmail: text("suggested_email"),
+    // Whom it waits for and since when. Each wait sets them (startWait).
+    waitsFor: requestDeciderEnum("waits_for"),
+    imhogenReason: imhogenReasonEnum("imhogen_reason"),
+    waitingSince: timeColumn("waiting_since"),
+    // Who asked, or replaced the supervisor themselves. The System when the
+    // student rule refused the supervisor.
     openedBy: personColumn("opened_by").notNull(),
     openedAt: timeColumn("opened_at").notNull(),
     oldRequestId: uuid("old_request_id")
@@ -299,12 +324,16 @@ export const supervisorReplacements = pgTable(
     ),
     status: replacementStatusEnum().notNull().default("choosing"),
     endedAt: timeColumn("ended_at"),
+    endedBy: personColumn("ended_by"),
+    ending: replacementEndingEnum(),
+    // Sent to the team.
+    refusalReason: text("refusal_reason"),
   },
   (table) => [
     check(
       "supervisor_replacements_details",
       sql`CASE WHEN ${table.details} IS NULL
-        THEN ${table.reason} = 'cannot_supervise'
+        THEN ${table.reason} = 'cannot_supervise' OR ${table.askedBy} IS NOT DISTINCT FROM 'supervisor'
         ELSE char_length(${table.details}) BETWEEN 1 AND 500 END`
     ),
     check(
@@ -314,6 +343,31 @@ export const supervisorReplacements = pgTable(
     check(
       "supervisor_replacements_ended",
       sql`(${table.status} IN ('done', 'ended')) = (${table.endedAt} IS NOT NULL)`
+    ),
+    check(
+      "supervisor_replacements_suggested",
+      sql`CASE WHEN ${table.suggestedName} IS NULL THEN ${table.suggestedEmail} IS NULL
+        ELSE ${table.suggestedEmail} IS NOT NULL AND ${nameLength(table.suggestedName)}
+          AND ${lowerCase(table.suggestedEmail)} END`
+    ),
+    check(
+      "supervisor_replacements_waits",
+      sql`${table.status} NOT IN ('choosing', 'invited')
+        OR (${table.waitsFor} IS NOT NULL AND ${table.waitingSince} IS NOT NULL)`
+    ),
+    check(
+      "supervisor_replacements_with_imhogen",
+      sql`(${table.waitsFor} IS NOT DISTINCT FROM 'imhogen') = (${table.imhogenReason} IS NOT NULL)`
+    ),
+    check(
+      "supervisor_replacements_ending",
+      sql`(${table.status} = 'ended') = (${table.ending} IS NOT NULL)`
+    ),
+    check(
+      "supervisor_replacements_refusal_reason",
+      sql`CASE WHEN ${table.ending} IS NOT DISTINCT FROM 'refused'
+        THEN ${table.refusalReason} IS NOT NULL AND char_length(${table.refusalReason}) BETWEEN 1 AND 500
+        ELSE ${table.refusalReason} IS NULL END`
     ),
     uniqueIndex("supervisor_replacements_open_unique")
       .on(table.projectId)

@@ -1,5 +1,5 @@
 {
-  "id": "c27788fa-f191-489b-bb3d-e699405c72cf",
+  "id": "3332b565-e437-487f-8e43-86e765686451",
   "prevId": "f8bf55bc-713b-4e03-a671-6d1088aa1bdf",
   "version": "7",
   "dialect": "postgresql",
@@ -3053,6 +3053,45 @@
           "primaryKey": false,
           "notNull": false
         },
+        "asked_by": {
+          "name": "asked_by",
+          "type": "replacement_asker",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suggested_name": {
+          "name": "suggested_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suggested_email": {
+          "name": "suggested_email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waits_for": {
+          "name": "waits_for",
+          "type": "request_decider",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "imhogen_reason": {
+          "name": "imhogen_reason",
+          "type": "imhogen_reason",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waiting_since": {
+          "name": "waiting_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "opened_by": {
           "name": "opened_by",
           "type": "uuid",
@@ -3088,6 +3127,25 @@
         "ended_at": {
           "name": "ended_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_by": {
+          "name": "ended_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ending": {
+          "name": "ending",
+          "type": "replacement_ending",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refusal_reason": {
+          "name": "refusal_reason",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -3177,6 +3235,19 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "supervisor_replacements_ended_by_people_id_fk": {
+          "name": "supervisor_replacements_ended_by_people_id_fk",
+          "tableFrom": "supervisor_replacements",
+          "tableTo": "people",
+          "columnsFrom": [
+            "ended_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3185,7 +3256,7 @@
       "checkConstraints": {
         "supervisor_replacements_details": {
           "name": "supervisor_replacements_details",
-          "value": "CASE WHEN \"supervisor_replacements\".\"details\" IS NULL\n        THEN \"supervisor_replacements\".\"reason\" = 'cannot_supervise'\n        ELSE char_length(\"supervisor_replacements\".\"details\") BETWEEN 1 AND 500 END"
+          "value": "CASE WHEN \"supervisor_replacements\".\"details\" IS NULL\n        THEN \"supervisor_replacements\".\"reason\" = 'cannot_supervise' OR \"supervisor_replacements\".\"asked_by\" IS NOT DISTINCT FROM 'supervisor'\n        ELSE char_length(\"supervisor_replacements\".\"details\") BETWEEN 1 AND 500 END"
         },
         "supervisor_replacements_chosen": {
           "name": "supervisor_replacements_chosen",
@@ -3194,6 +3265,26 @@
         "supervisor_replacements_ended": {
           "name": "supervisor_replacements_ended",
           "value": "(\"supervisor_replacements\".\"status\" IN ('done', 'ended')) = (\"supervisor_replacements\".\"ended_at\" IS NOT NULL)"
+        },
+        "supervisor_replacements_suggested": {
+          "name": "supervisor_replacements_suggested",
+          "value": "CASE WHEN \"supervisor_replacements\".\"suggested_name\" IS NULL THEN \"supervisor_replacements\".\"suggested_email\" IS NULL\n        ELSE \"supervisor_replacements\".\"suggested_email\" IS NOT NULL AND char_length(\"supervisor_replacements\".\"suggested_name\") BETWEEN 3 AND 100\n          AND \"supervisor_replacements\".\"suggested_email\" = lower(\"supervisor_replacements\".\"suggested_email\") END"
+        },
+        "supervisor_replacements_waits": {
+          "name": "supervisor_replacements_waits",
+          "value": "\"supervisor_replacements\".\"status\" NOT IN ('choosing', 'invited')\n        OR (\"supervisor_replacements\".\"waits_for\" IS NOT NULL AND \"supervisor_replacements\".\"waiting_since\" IS NOT NULL)"
+        },
+        "supervisor_replacements_with_imhogen": {
+          "name": "supervisor_replacements_with_imhogen",
+          "value": "(\"supervisor_replacements\".\"waits_for\" IS NOT DISTINCT FROM 'imhogen') = (\"supervisor_replacements\".\"imhogen_reason\" IS NOT NULL)"
+        },
+        "supervisor_replacements_ending": {
+          "name": "supervisor_replacements_ending",
+          "value": "(\"supervisor_replacements\".\"status\" = 'ended') = (\"supervisor_replacements\".\"ending\" IS NOT NULL)"
+        },
+        "supervisor_replacements_refusal_reason": {
+          "name": "supervisor_replacements_refusal_reason",
+          "value": "CASE WHEN \"supervisor_replacements\".\"ending\" IS NOT DISTINCT FROM 'refused'\n        THEN \"supervisor_replacements\".\"refusal_reason\" IS NOT NULL AND char_length(\"supervisor_replacements\".\"refusal_reason\") BETWEEN 1 AND 500\n        ELSE \"supervisor_replacements\".\"refusal_reason\" IS NULL END"
         }
       },
       "isRLSEnabled": false
@@ -4585,12 +4676,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "put_back_version": {
-          "name": "put_back_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "decided_by": {
           "name": "decided_by",
           "type": "uuid",
@@ -4725,10 +4810,6 @@
         "phase_submissions_comment": {
           "name": "phase_submissions_comment",
           "value": "CASE WHEN \"phase_submissions\".\"decision\" = 'sent_back'\n        THEN \"phase_submissions\".\"comment\" IS NOT NULL AND char_length(\"phase_submissions\".\"comment\") BETWEEN 1 AND 2000\n        ELSE \"phase_submissions\".\"comment\" IS NULL END"
-        },
-        "phase_submissions_put_back": {
-          "name": "phase_submissions_put_back",
-          "value": "(\"phase_submissions\".\"decision\" IS NOT NULL AND \"phase_submissions\".\"decision\" NOT IN ('approved', 'sent_back'))\n        = (\"phase_submissions\".\"put_back_version\" IS NOT NULL)"
         }
       },
       "isRLSEnabled": false
@@ -4920,24 +5001,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "put_back_by": {
-          "name": "put_back_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "put_back_at": {
-          "name": "put_back_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "put_back_reason": {
-          "name": "put_back_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -5031,19 +5094,6 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "phase_change_requests_put_back_by_people_id_fk": {
-          "name": "phase_change_requests_put_back_by_people_id_fk",
-          "tableFrom": "phase_change_requests",
-          "tableTo": "people",
-          "columnsFrom": [
-            "put_back_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
         "phase_change_requests_phase_fk": {
           "name": "phase_change_requests_phase_fk",
           "tableFrom": "phase_change_requests",
@@ -5090,15 +5140,11 @@
         },
         "phase_change_requests_replaces": {
           "name": "phase_change_requests_replaces",
-          "value": "(\"phase_change_requests\".\"status\" IN ('requested', 'rejected', 'withdrawn')) = (\"phase_change_requests\".\"replaces_version_id\" IS NULL)"
+          "value": "(\"phase_change_requests\".\"status\" IN ('approved', 'applied')) = (\"phase_change_requests\".\"replaces_version_id\" IS NOT NULL)"
         },
         "phase_change_requests_applied": {
           "name": "phase_change_requests_applied",
           "value": "(\"phase_change_requests\".\"status\" = 'applied') = (\"phase_change_requests\".\"applied_at\" IS NOT NULL)\n        AND (\"phase_change_requests\".\"applied_version\" IS NULL) = (\"phase_change_requests\".\"applied_at\" IS NULL)"
-        },
-        "phase_change_requests_put_back": {
-          "name": "phase_change_requests_put_back",
-          "value": "(\"phase_change_requests\".\"status\" NOT IN ('requested', 'approved', 'rejected', 'applied', 'withdrawn')) = (\"phase_change_requests\".\"put_back_at\" IS NOT NULL)\n        AND (\"phase_change_requests\".\"put_back_by\" IS NULL) = (\"phase_change_requests\".\"put_back_at\" IS NULL)\n        AND (\"phase_change_requests\".\"put_back_reason\" IS NULL) = (\"phase_change_requests\".\"put_back_at\" IS NULL)\n        AND (\"phase_change_requests\".\"put_back_reason\" IS NULL OR char_length(\"phase_change_requests\".\"put_back_reason\") BETWEEN 1 AND 500)"
         },
         "phase_change_requests_closing": {
           "name": "phase_change_requests_closing",
@@ -5461,10 +5507,12 @@
         "phase_change_approved",
         "phase_change_rejected",
         "phase_approved_again",
-        "phase_put_back",
         "limit_changed",
         "supervisor_replaced",
         "supervisor_declined",
+        "replacement_asked",
+        "supervisor_asked_to_stop",
+        "replacement_refused",
         "commented",
         "comment_replied"
       ]
@@ -5561,6 +5609,25 @@
         "no_answer"
       ]
     },
+    "public.replacement_asker": {
+      "name": "replacement_asker",
+      "schema": "public",
+      "values": [
+        "team",
+        "supervisor"
+      ]
+    },
+    "public.replacement_ending": {
+      "name": "replacement_ending",
+      "schema": "public",
+      "values": [
+        "withdrawn",
+        "refused",
+        "supervisor_answered",
+        "supervisor_asked",
+        "project_closed"
+      ]
+    },
     "public.replacement_reason": {
       "name": "replacement_reason",
       "schema": "public",
@@ -5608,6 +5675,12 @@
         "request_refused",
         "request_withdrawn",
         "supervisor_replaced",
+        "replacement_asked",
+        "replacement_suggested",
+        "replacement_withdrawn",
+        "replacement_refused",
+        "replacement_reason_changed",
+        "replacement_ended",
         "account_made_lecturer"
       ]
     },
@@ -5732,8 +5805,7 @@
       "schema": "public",
       "values": [
         "approved",
-        "sent_back",
-        "put_back"
+        "sent_back"
       ]
     },
     "public.phase_change_status": {
@@ -5744,8 +5816,7 @@
         "approved",
         "rejected",
         "applied",
-        "withdrawn",
-        "put_back"
+        "withdrawn"
       ]
     }
   },

@@ -7,7 +7,10 @@ import { closeFields, type CloseFields } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
 import { withdrawChangesOnClosing } from "@/server/phases/ask-change"
 import { clearSubmitted } from "@/server/phases/tell-review"
-import { endReplacement } from "@/server/supervisors/replacements"
+import {
+  endReplacement,
+  openReplacementOf,
+} from "@/server/supervisors/replacements"
 import { lockRequest } from "@/server/supervisors/request-rows"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -80,7 +83,15 @@ export async function closeProject({
         })
       }
 
-      await endReplacement(transaction, projectId, now)
+      const replacement = await openReplacementOf(transaction, projectId)
+
+      if (replacement) {
+        await endReplacement(transaction, replacement, {
+          actor,
+          ending: "project_closed",
+          now,
+        })
+      }
 
       // A phase in review keeps its state and waits for nobody any more.
       await clearSubmitted(transaction, { projectId })

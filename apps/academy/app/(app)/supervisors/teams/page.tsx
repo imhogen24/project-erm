@@ -33,13 +33,7 @@ function WaitingCell({ waiting }: Pick<SupervisedTeam, "waiting">) {
   return (
     <DataCell label="Phase waiting">
       {waiting ? (
-        <Line
-          className={
-            waiting.isLong
-              ? "whitespace-nowrap text-destructive"
-              : "whitespace-nowrap"
-          }
-        >
+        <Line className={waiting.isLong ? "text-destructive" : undefined}>
           P{waiting.phase}, {waiting.text}
         </Line>
       ) : (
@@ -53,6 +47,8 @@ function Status({ status }: { status: TeamStatus }) {
   switch (status.kind) {
     case "in_place":
       return <Line>In place</Line>
+    case "asked":
+      return <Line>Replacement asked</Line>
     case "waiting":
       return (
         <>

@@ -228,7 +228,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("neither S7 nor its results are there, and no route has the page", async () => {
+  it("neither S7 nor its results are there, and only 03B has results", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -237,8 +237,9 @@ describe("in production", () => {
     const { hasLinkedPage } = await import("@/lib/results")
 
     expect(registeredTools.map(({ id }) => id)).not.toContain(EQUIPMENT_LIST)
-    expect(allResults).toEqual({})
+    expect(Object.keys(allResults)).toEqual(["03B"])
     expect(hasLinkedPage("AC-PR-B")).toBe(false)
+    expect(hasLinkedPage("AC-PR-A")).toBe(true)
   })
 
   it("while in development a new line has it, and a product design has not", async () => {

@@ -229,6 +229,7 @@
     position: relative;
     z-index: 50;
     min-width: var(--radix-select-trigger-width);
+    max-width: var(--radix-select-content-available-width);
     max-height: min(var(--radix-select-content-available-height), 22rem);
     overflow-x: hidden;
     overflow-y: auto;
@@ -276,6 +277,7 @@
     min-width: 0;
     flex: 1;
     align-items: center;
+    overflow-wrap: break-word;
   }
 
   .select-check {

@@ -1231,6 +1231,11 @@ const column = z.discriminatedUnion("type", [
         z.array(describedSource).min(1),
       ])
       .optional(),
+    // For a single pick of rows from another screen (`optionsFrom` as a list
+    // of described sources), store only the row's kept ID, such as "UOP-04",
+    // instead of "UOP-04: name", so renaming the row changes no pick. Only
+    // allowed when every source table keeps its IDs.
+    storesId: z.literal(true).optional(),
     // A heading shown under the table listing the options of this column that
     // no row has picked, for information only (not a submit rule). Use it on a
     // multiple select, such as P4.5a's "Functions not in any organ".
@@ -2485,6 +2490,28 @@ const table = z
           path: ["columns", index, "optionsFromKeptRows"],
           message:
             "One pick of another row by its ID needs a column of the table that keeps its numbers and a text column that names the row",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      if (entry.type !== "select" || !entry.storesId) {
+        return
+      }
+
+      if (
+        entry.multiple ||
+        !Array.isArray(entry.optionsFrom) ||
+        entry.optionsFrom.some((source) => source.tool === undefined) ||
+        entry.optionsFromRows ||
+        entry.optionsFromKeptRows ||
+        entry.optionsFromPeople
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "storesId"],
+          message:
+            "storesId is only for a single pick of rows from another screen",
         })
       }
     })

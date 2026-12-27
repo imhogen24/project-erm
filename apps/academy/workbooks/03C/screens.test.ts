@@ -312,10 +312,12 @@ describe("the checks of PG-3", () => {
   it("stand beside the release row and what each role signs for", () => {
     expect(
       unfinishedGate.checks.map(({ id, check }) => [id, check])
-    ).toMatchObject([
-      ["CHK-01", "Design basis locked"],
-      ["CHK-02", "Unit operations on the flow diagram"],
-    ])
+    ).toEqual(
+      expect.arrayContaining([
+        ["CHK-01", "Design basis locked"],
+        ["CHK-02", "Unit operations on the flow diagram"],
+      ])
+    )
     expect(unfinishedGate.releases[0]).toEqual({
       id: "REL-01",
       deliverable: "P3.1 Process Design Basis & BFD/PFD Flowsheet",

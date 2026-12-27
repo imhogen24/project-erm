@@ -1,3 +1,4 @@
+import { idOfOption } from "@imhogen/engine/fields/multi-pick"
 import type { Column } from "@imhogen/engine/tools/define-tool"
 
 // How wide a table's columns are when there is room: each column takes what
@@ -70,10 +71,13 @@ export function kindOf(column: Column): ColumnKind {
       return "short"
     case "date":
       return column.systemFilled || column.inherited ? "standard" : "date"
-    // A pick of codes, such as P3a.1's operand Type (M, E, I, L), shows only
-    // the code in its cell, so it is a short column.
+    // A pick of codes, such as P3a.1's operand Type (M, E, I, L), or of a kept
+    // ID (`storesId`), shows only the code or ID in its cell, so it is a short
+    // column.
     case "select":
-      return column.optionNames && !column.multiple ? "short" : "standard"
+      return (column.optionNames || column.storesId) && !column.multiple
+        ? "short"
+        : "standard"
     case "text":
       return "text"
     case "longText":
@@ -171,10 +175,16 @@ function choiceWidth(column: Column) {
     return 0
   }
 
-  // A pick of codes shows only the code, or "Choose" until one is picked.
+  // A pick of codes or kept IDs shows only the code or ID, or "Choose" until
+  // one is picked.
   const longest = column.optionNames
     ? Math.max("Choose".length, ...column.options.map((code) => code.length))
-    : Math.max(0, ...column.options.map((option) => option.length))
+    : column.storesId
+      ? Math.max(
+          "Choose".length,
+          ...column.options.map((option) => idOfOption(option).length)
+        )
+      : Math.max(0, ...column.options.map((option) => option.length))
 
   return Math.min(
     sizes.widestChoice,

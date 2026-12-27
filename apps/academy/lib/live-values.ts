@@ -21,6 +21,7 @@ import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
+import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -46,6 +47,7 @@ import {
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
+  MASS_BALANCE,
   MASTER_SPEC,
   MATH_GROUPS,
   MORPH_MATRIX,
@@ -152,6 +154,14 @@ const works = new Map<string, Work>([
     },
   ],
   [DESIGN_BASIS, { totals: designBasisTotals, problems: designBasisProblems }],
+  [
+    MASS_BALANCE,
+    {
+      totals: massBalanceValues,
+      problems: (values) => massBalanceProblems(values),
+      reads: [DESIGN_BASIS],
+    },
+  ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,

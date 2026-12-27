@@ -411,6 +411,14 @@ export function textOf(
         )
       }
 
+      if (cell.type === "select" && "storesId" in cell && cell.storesId) {
+        const option = cell.options.find(
+          (each) => idOfOption(each) === text.data
+        )
+
+        return option ?? text.data
+      }
+
       return plainText(cell, text.data, names, words.safeParse(answer).success)
     }
   }

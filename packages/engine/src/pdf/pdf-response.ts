@@ -1,4 +1,14 @@
-import type { RecordPdf } from "./record-pdf"
+export type RecordPdf = { fileName: string; content: Buffer }
+
+// Characters a file name may not hold on Windows or macOS.
+function safeName(name: string) {
+  return name.replaceAll(/[\\/:*?"<>|]+/g, "-").trim()
+}
+
+// "D1.3 Received Request Record - Meat Slicer.pdf": a document's title, its
+// project, and what else tells it apart, such as "version 1".
+export const pdfFileName = (...parts: string[]) =>
+  `${safeName(parts.join(" - "))}.pdf`
 
 // The whole name for filename*, which may not hold ' ( ) or * as they are,
 // though encodeURIComponent leaves them.

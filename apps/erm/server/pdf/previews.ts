@@ -42,8 +42,10 @@ import {
 } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
+import type { RecordPdf } from "@imhogen/engine/pdf/pdf-response"
+
 import { shownSource, shownTool, sourceName } from "./preview-source"
-import { recordPdf, type RecordPdf } from "./record-pdf"
+import { recordPdf } from "./record-pdf"
 
 // The PDFs kept with the app, such as the company SLA. They are never public:
 // only the routes below send them, to someone a tool shows them to.

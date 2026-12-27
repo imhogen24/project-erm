@@ -24,8 +24,8 @@ const academyRecordApp: RecordApp = {
     ...tableProblems(tool.fields, values),
     ...problemsIn(toolId, values),
   ],
-  // Academy has no PDF of a screen yet, and the screens of a phase are drafts
-  // together.
+  // A picked ID does not open the screen it came from, and the screens of a phase are
+  // drafts together.
   picksWithoutPdf: true,
   picksMayGo: true,
   // The server's own words reach the screen. Anything else that goes wrong,

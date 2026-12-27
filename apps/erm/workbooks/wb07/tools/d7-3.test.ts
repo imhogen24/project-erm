@@ -6,7 +6,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { requestForQuotationValues } from "@/server/procurement/request-for-quotation"

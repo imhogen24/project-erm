@@ -6,7 +6,7 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { signField } from "@imhogen/engine/records/sign-field"

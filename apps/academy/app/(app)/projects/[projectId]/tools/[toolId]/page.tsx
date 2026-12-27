@@ -2,10 +2,8 @@ import { commentTablesOf } from "@imhogen/engine/comments/comment-rows"
 import { listComments, whyNoComment } from "@imhogen/engine/comments/comments"
 import { mentionable } from "@imhogen/engine/comments/mentionable"
 import type { FormValues } from "@imhogen/engine/fields/values"
-import { getRecordScreen } from "@imhogen/engine/records/screen"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
-import { getTool } from "@imhogen/engine/tools/registry"
-import { notFound, redirect } from "next/navigation"
+import { redirect } from "next/navigation"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { RecordComments } from "@imhogen/ui/components/record-comments"
@@ -18,17 +16,20 @@ import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { VersionNote } from "@/components/tools/version-note"
-import { projectPath, toolPath, versionPath } from "@/lib/project-paths"
+import {
+  projectPath,
+  recordPdfPath,
+  toolPath,
+  versionPath,
+} from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
 import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
-import { phaseStatesOf } from "@/server/phases/phase-states"
-import { screenWithLists } from "@/server/phases/pick-lists"
 import { marksOnScreen } from "@/server/phases/read-marks"
-import { readKeptScreen } from "@/server/phases/read-version"
+import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
 
 import { saveDraftAction } from "./actions"
@@ -48,62 +49,59 @@ export default async function Page({
   const { projectId, toolId } = await params
   const opened = await enterProject(projectId)
   const { project } = opened
-  const tool = getTool(toolId)
-  const route = routes[project.serviceTrack]
-
-  if (
-    !tool ||
-    !route.phases.some(({ workbook }) => workbook === tool.workbook)
-  ) {
-    notFound()
-  }
-
   const ctx = await myContext()
   const { version } = await searchParams
+
+  const shown = await orNotFound(
+    readShownScreen({
+      ctx,
+      // Asked for twice, it is no version.
+      input: { projectId, toolId, version: version && [version].flat().join() },
+    })
+  )
+
+  // Its phase has not opened.
+  if (!shown) {
+    redirect(projectPath(projectId))
+  }
+
+  const { tool, phase, control, recordId } = shown
 
   const topBar = {
     title: toolTitle({ toolId, name: tool.name }),
     projectHref: projectPath(projectId),
     projectName: project.name,
-    tier: route.name,
+    tier: routes[project.serviceTrack].name,
     requestId: project.requestId,
+    iteration: control?.iteration,
+    control: controlFacts(control),
+    // Nothing to download until someone started it.
+    exportHref: recordId && recordPdfPath(recordId, shown.version?.number),
   }
 
-  if (version !== undefined) {
-    const kept = await orNotFound(
-      readKeptScreen({
-        ctx,
-        // Asked for twice, it is no version.
-        input: { projectId, toolId, version: [version].flat().join() },
-      })
-    )
+  if (shown.version) {
+    const { number, approvedAt, isThesisOnly } = shown.version
 
     return (
       <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-        <ToolSheet
-          topBar={{
-            ...topBar,
-            state: "locked",
-            iteration: kept.control.iteration,
-            control: controlFacts(kept.control),
-          }}
-        >
+        <ToolSheet topBar={{ ...topBar, state: "locked" }}>
           <VersionNote
-            number={kept.number}
-            approvedAt={kept.approvedAt}
-            backTo={versionPath(projectId, kept.phase.workbook, kept.number)}
+            number={number}
+            approvedAt={approvedAt}
+            isThesisOnly={isThesisOnly}
+            backTo={versionPath(projectId, phase.workbook, number)}
           />
           <AcademyRecordApp>
             <RecordForm
               // Another version is another sheet, though on the same page.
-              key={kept.number}
-              tool={kept.tool}
+              key={number}
+              tool={tool}
               projectId={projectId}
               cycle={1}
               // SAFETY: a saved payload was checked against the tool's
               // definition when it was written.
-              values={kept.shown as FormValues}
-              recordId={kept.recordId}
+              values={shown.values as FormValues}
+              recordId={recordId}
               canWrite={false}
               canApprove={false}
               signable={[]}
@@ -115,22 +113,9 @@ export default async function Page({
     )
   }
 
-  const phase = (await phaseStatesOf(ctx.database, [projectId])).find(
-    ({ workbook }) => workbook === tool.workbook
-  )
+  const { record, state, cycle, can } = shown.screen
 
-  if (!phase) {
-    redirect(projectPath(projectId))
-  }
-
-  const { record, state, cycle, can, control } = await getRecordScreen(
-    ctx.database,
-    ctx.actor,
-    projectId,
-    toolId
-  )
-
-  const [threads, noComment, others, start, sentBack, shown, marks] =
+  const [threads, noComment, others, start, sentBack, marks] =
     await Promise.all([
       record && listComments({ ctx, input: { recordId: record.id } }),
       whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
@@ -139,7 +124,6 @@ export default async function Page({
       record &&
         state !== "notStarted" &&
         sentBackReason(ctx.database, { id: record.id, state }),
-      screenWithLists(ctx.database, projectId, tool),
       marksOnScreen(ctx.database, {
         projectId,
         track: project.serviceTrack,
@@ -168,26 +152,19 @@ export default async function Page({
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
-      <ToolSheet
-        topBar={{
-          ...topBar,
-          state,
-          iteration: control?.iteration,
-          control: controlFacts(control),
-        }}
-      >
+      <ToolSheet topBar={{ ...topBar, state }}>
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
           {record || can.write ? (
             <AcademyRecordApp>
               <RecordForm
                 key="now"
-                tool={shown}
+                tool={tool}
                 projectId={projectId}
                 cycle={cycle}
                 // SAFETY: a saved payload was checked against the tool's
                 // definition when it was written, and a starting one is made of
                 // its fields.
-                values={(record?.shown ?? start) as FormValues}
+                values={(record ? shown.values : start) as FormValues}
                 recordId={record?.id}
                 updatedAt={record?.updatedAt.toISOString()}
                 canWrite={can.write}
@@ -196,7 +173,7 @@ export default async function Page({
                 save={saveDraftAction}
                 // The supervisor's words when they sent the whole phase back.
                 sentBack={sentBack || undefined}
-                openForChange={phase.changeReason}
+                openForChange={shown.standing.changeReason}
                 notes={marks.map((mark) => (
                   <ChangedDataNote
                     key={mark.id}

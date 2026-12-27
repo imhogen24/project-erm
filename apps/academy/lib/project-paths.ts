@@ -53,5 +53,10 @@ export const keptToolPath = (
   version: number
 ) => `${toolPath(projectId, toolId)}?version=${version}`
 
+// Where a record downloads as a PDF, as it is now or in an earlier version of its
+// phase.
+export const recordPdfPath = (recordId: string, version?: number) =>
+  `/api/records/${recordId}/pdf${version === undefined ? "" : `?version=${version}`}`
+
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

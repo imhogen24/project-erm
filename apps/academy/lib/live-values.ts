@@ -16,6 +16,12 @@ import {
   organValues,
   transformationProblems,
 } from "@/lib/concept-work"
+import {
+  basisProblems,
+  basisTotals,
+  studyProblems,
+  studyTotals,
+} from "@/lib/capacity-screens"
 import { chapterProblems } from "@/lib/chapter-problems"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import type { GateWork } from "@/lib/gate"
@@ -34,6 +40,7 @@ import { allChapters } from "@/lib/thesis"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   BELIEVE_AND_PUGH,
+  CAPACITY_BASIS,
   CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   ENV_REG_REQS,
@@ -52,6 +59,7 @@ import {
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
+  TIME_STUDY,
   TRANSFORMATION,
 } from "@/lib/tool-id"
 import { equipmentProblems } from "@/workbooks/03D/equipment"
@@ -128,6 +136,14 @@ const works = new Map<string, Work>([
       totals: reviewTotals,
       reads: [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES, PROCESS_SEQUENCE],
     },
+  ],
+  [
+    CAPACITY_BASIS,
+    { totals: basisTotals, problems: basisProblems, reads: [TIME_STUDY] },
+  ],
+  [
+    TIME_STUDY,
+    { totals: studyTotals, problems: studyProblems, reads: [CAPACITY_BASIS] },
   ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [

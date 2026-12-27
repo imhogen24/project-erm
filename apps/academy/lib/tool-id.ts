@@ -61,6 +61,11 @@ export const PROCESS_SEQUENCE = toolIdOf("03A", "P1.3")
 
 export const STAKEHOLDER_REVIEW = toolIdOf("03A", "P1.4")
 
+// The first screens of 03B.
+export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
+
+export const TIME_STUDY = toolIdOf("03B", "P2.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

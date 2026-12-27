@@ -21,7 +21,9 @@ import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
+import { capacityBasis } from "./03B/capacity-basis"
 import { charts } from "./03B/samples"
+import { timeStudy } from "./03B/time-study"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
@@ -66,6 +68,8 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
+  capacityBasis,
+  timeStudy,
   charts,
   equipmentList,
   ...thesisOf("03H"),

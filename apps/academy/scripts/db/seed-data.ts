@@ -64,7 +64,7 @@ import {
 import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 
-type SeedPerson = {
+export type SeedPerson = {
   name: string
   email: string
   // Holds the IMHOGEN role, so they are never asked to set up an account.
@@ -73,7 +73,7 @@ type SeedPerson = {
   details?: PersonDetails
 }
 
-type SeedWorkspace = {
+export type SeedWorkspace = {
   name: string
   plan: PlanKey
   owner: SeedPerson
@@ -399,7 +399,7 @@ export const seededGroups = {
   },
 } as const
 
-type SeedProject = {
+export type SeedProject = {
   requestId: string
   name: string
   serviceTrack: ServiceTrack
@@ -1006,7 +1006,7 @@ export const seededOrigin = {
   },
 }
 
-type SeedScreens = {
+export type SeedScreens = {
   requestId: string
   records: {
     by: SeedPerson
@@ -1181,7 +1181,7 @@ export const seededNextReleases = [
   { requestId: "IGA-2026-010", releasedBy: efuaDarko },
 ]
 
-type SeedReview = {
+export type SeedReview = {
   requestId: string
   limits: { by: SeedPerson; limit: LimitKey; value: string; reason: string }[]
   // Who answered Yes to every row of the release list.
@@ -1434,3 +1434,32 @@ export const seededResearch: SeedResearch[] = [
     },
   },
 ]
+
+// For the samples with a file of their own (samples/).
+export {
+  abena,
+  adwoa,
+  akosua,
+  akua,
+  ama,
+  amaOsei,
+  efua,
+  efuaDarko,
+  esi,
+  ingKojo,
+  kofi,
+  kojo,
+  kwaku,
+  kwame,
+  kwesi,
+  mawuli,
+  mensahBonsu,
+  nanaYaa,
+  selorm,
+  yaa,
+  yaw,
+  atKnust,
+  firstPhase,
+  limitsSetBy,
+  secondPhase,
+}

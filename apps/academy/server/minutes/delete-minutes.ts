@@ -6,7 +6,7 @@ import { meetingMinutes } from "@/db/schema"
 import { formOf } from "@/lib/minutes/forms"
 
 import { changeMinutes, minutesOf } from "./access"
-import { notADraft, noSuchForm, notYoursToDelete } from "./minutes-errors"
+import { notADraft, notYoursToDelete } from "./minutes-errors"
 import { auditedValues, withRows } from "./minutes-values"
 
 // Deletes a draft for good: only whoever started it, or the leader. The audit log keeps
@@ -34,10 +34,6 @@ export async function deleteMinutes({
     }
 
     const form = formOf(minutes.form)
-
-    if (!form) {
-      throw noSuchForm()
-    }
 
     const held = auditedValues(form, await withRows(transaction, minutes))
 

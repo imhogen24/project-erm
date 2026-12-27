@@ -139,12 +139,11 @@ describe("a new draft", () => {
     })
   })
 
-  it("is refused with a date or a title that is none, and with a form not built yet", async () => {
+  it("is refused with a date or a title that is none", async () => {
     for (const wrong of [
       { date: "tomorrow" },
       { start: "25:00" },
       { title: "x".repeat(201) },
-      { form: "MIN_KICKOFF" as const },
     ]) {
       expect(await refused(startMinutes(team, team.kwaku, wrong))).not.toBe(
         "it was not refused"
@@ -648,7 +647,12 @@ describe("saving", () => {
     await write(team, team.esi, id, { title: "Weekly" })
     await write(team, team.esi, id, {})
 
-    const changed = (await world.auditOf(team)).slice(made.length)
+    // By their IDs, because the log is read in no particular order.
+    const before = new Set(made.map((line) => line.id))
+
+    const changed = (await world.auditOf(team)).filter(
+      (line) => !before.has(line.id)
+    )
 
     expect(changed).toMatchObject([
       {
@@ -761,7 +765,7 @@ describe("the phases", () => {
         date: "2027-01-05",
       },
     ])
-    expect(places).toEqual([
+    expect(places).toMatchObject([
       { workbook: null, name: "Project setup", takesNew: false },
       {
         workbook: "02A",

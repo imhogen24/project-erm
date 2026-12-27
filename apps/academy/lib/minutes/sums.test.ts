@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { blankPage } from "./blank-page"
-import { agendaSums, attendanceSums, openTasks, taskSums } from "./sums"
+import { agendaSums } from "./form-sums"
+import { attendanceSums, openTasks, taskSums } from "./sums"
 
 const attended = (present: number, rows: number) => ({
   attendance: Array.from({ length: rows }, (_, index) => ({
@@ -61,7 +62,7 @@ describe("the working notes", () => {
       "Complete",
     ],
   ])("with %s", (_name, notes, topics, agendaTime, agendaState) => {
-    expect(agendaSums(blankPage, { notes })).toEqual({
+    expect(agendaSums(blankPage.agenda!, { notes })).toEqual({
       topics,
       agendaTime,
       agendaState,

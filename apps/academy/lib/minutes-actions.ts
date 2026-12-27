@@ -5,6 +5,7 @@ import { ValidationError } from "@imhogen/engine/records/validate"
 import type { SaveResult as AutosaveResult } from "@imhogen/ui/lib/use-autosave"
 import { z } from "zod"
 
+import { minutesForms } from "@/db/minutes-lists"
 import { workbooks } from "@/db/workbook-list"
 import type { Answer, MinutesList, ShownMinutes } from "@/lib/minutes/shown"
 import { myContext } from "@/lib/projects"
@@ -38,7 +39,11 @@ async function answer<Found>(
 const listInput = z.object({
   projectId: z.string(),
   behind: z
-    .object({ workbook: z.string().optional(), toolId: z.string().optional() })
+    .object({
+      workbook: z.string().optional(),
+      toolId: z.string().optional(),
+      page: z.string().optional(),
+    })
     .optional(),
 })
 
@@ -63,6 +68,7 @@ export async function readMinutesAction(
 const newInput = z.object({
   projectId: z.string(),
   workbook: z.enum(workbooks).nullable(),
+  form: z.enum(minutesForms),
   zone: z.string().optional(),
 })
 
@@ -71,12 +77,7 @@ export async function createMinutesAction(
 ): Promise<Answer<{ id: string }>> {
   const ctx = await myContext()
 
-  return answer(() =>
-    createMinutes({
-      ctx,
-      input: { ...newInput.parse(input), form: "MIN_BLANK_PAD" },
-    })
-  )
+  return answer(() => createMinutes({ ctx, input: newInput.parse(input) }))
 }
 
 const saveInput = oneInput.extend({

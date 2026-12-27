@@ -18,6 +18,7 @@ import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { VersionNote } from "@/components/tools/version-note"
 import {
   projectPath,
+  recordDataPath,
   recordPdfPath,
   toolPath,
   versionPath,
@@ -77,6 +78,7 @@ export default async function Page({
     control: controlFacts(control),
     // Nothing to download until someone started it.
     exportHref: recordId && recordPdfPath(recordId, shown.version?.number),
+    dataHref: recordId && recordDataPath(recordId, shown.version?.number),
   }
 
   if (shown.version) {
@@ -91,7 +93,7 @@ export default async function Page({
             isThesisOnly={isThesisOnly}
             backTo={versionPath(projectId, phase.workbook, number)}
           />
-          <AcademyRecordApp>
+          <AcademyRecordApp isKept>
             <RecordForm
               // Another version is another sheet, though on the same page.
               key={number}

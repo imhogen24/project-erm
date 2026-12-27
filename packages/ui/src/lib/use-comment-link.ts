@@ -28,6 +28,8 @@ export function leaveCommentLink() {
       "",
       `${window.location.pathname}${window.location.search}`
     )
-    window.dispatchEvent(new HashChangeEvent("hashchange"))
   }
+
+  // Also when a refresh of the page took it out already, which tells nobody.
+  window.dispatchEvent(new HashChangeEvent("hashchange"))
 }

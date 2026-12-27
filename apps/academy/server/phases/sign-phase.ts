@@ -6,6 +6,7 @@ import { phaseReleases, phaseSignatures } from "@/db/schema"
 import { gateOf } from "@/lib/gates"
 import { signFields, type SignFields } from "@/lib/phase-fields"
 import { projectNotFound } from "@/server/projects/project-errors"
+import { targetDateOf } from "@/server/projects/calendar-rows"
 import { changeProject } from "@/server/projects/with-project"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
@@ -19,7 +20,7 @@ import {
   workChanged,
 } from "./phase-errors"
 import { isFor, signaturesOf, signersOf } from "./phase-signatures"
-import { workOf } from "./phase-work"
+import { whyNoPass, workOf } from "./phase-work"
 import { releaseField, signatureField, signatureValue } from "./signature-audit"
 
 // Answers one row of a phase's release list, Yes or No. Any student on the
@@ -97,7 +98,8 @@ export async function tickRelease({
 
 // Signs a phase for one role, which the actor must hold. `version` is the work as
 // the page showed it: nobody signs what they have not seen. It replaces a
-// signature on the same row that no longer counts.
+// signature on the same row that no longer counts. The phase must be ready for a full
+// pass, or for a thesis-only pass with its failed tests.
 export async function signPhase({
   ctx,
   input: { projectId, workbook, role, version, ...input },
@@ -157,7 +159,15 @@ export async function signPhase({
       throw workChanged()
     }
 
-    if (!work.isComplete) {
+    if (
+      !work.isComplete &&
+      whyNoPass(
+        phase.workbook,
+        work,
+        await targetDateOf(transaction, projectId, phase.number),
+        now
+      )
+    ) {
       throw cannotSign()
     }
 

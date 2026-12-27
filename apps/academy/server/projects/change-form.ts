@@ -7,6 +7,7 @@ import {
   projectDetails,
   projectInvitations,
   projects,
+  serviceTracks,
   supervisorRequests,
   type ServiceTrack,
 } from "@/db/schema"
@@ -15,6 +16,7 @@ import { projectFields, type ProjectForm } from "@/lib/project-fields"
 import { formPath } from "@/lib/project-paths"
 import { openTracks, routes, trackOf } from "@/lib/project-routes"
 import { takeAwayPhases } from "@/server/phases/change-phases"
+import { linkOf } from "@/server/linked/links"
 import { openReplacementOf } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
@@ -24,7 +26,12 @@ import {
   latestStart,
   unproposeCalendar,
 } from "./calendar-rows"
-import { formChanged, formIsFixed, wrongField } from "./project-errors"
+import {
+  formChanged,
+  formIsFixed,
+  keepsItsRoute,
+  wrongField,
+} from "./project-errors"
 import { everyoneOn } from "./project-people"
 import { groupShown, groupStored } from "./team-group"
 import { tellPeople } from "./tell-people"
@@ -138,11 +145,13 @@ export async function changeForm({
       throw formChanged()
     }
 
+    const isLinked = (await linkOf(transaction, projectId)) !== undefined
     const calendars = await calendarsOf(transaction, projectId)
 
     const parsed = projectFields({
       today: dayOf(now),
-      open,
+      // Whatever other route is asked for, a linked project says why below.
+      open: isLinked ? serviceTracks : open,
       saved: {
         track: project.serviceTrack,
         defenceDate: details.defenceDate,
@@ -157,6 +166,10 @@ export async function changeForm({
     const { title, group, ...answers } = parsed.data
     const track = trackOf(answers)
     const changesRoute = track !== project.serviceTrack
+
+    if (isLinked && changesRoute) {
+      throw keepsItsRoute()
+    }
 
     if (changesRoute && newRoute !== track) {
       throw wrongField("output", `Change the route to ${routes[track].name}?`)

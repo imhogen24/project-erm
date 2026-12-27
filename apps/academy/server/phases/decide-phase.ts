@@ -9,6 +9,7 @@ import { eq } from "drizzle-orm"
 import { phaseSubmissions, type PhaseSubmission } from "@/db/schema"
 import { usedUpThings } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
+import { allPass } from "@/lib/failed-tests"
 import { linkedRefusal } from "@/lib/linked-projects"
 import { skipRefusal } from "@/lib/phase-changes"
 import {
@@ -21,6 +22,7 @@ import { passMessages, phaseResultRules } from "@/lib/phase-results"
 import { phasesToSkip } from "@/lib/phase-road"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
+import { tellResultsReady } from "@/server/linked/tell-results"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -37,7 +39,12 @@ import {
   changeRefused,
   passRefused,
 } from "./phase-errors"
-import { workOf, type PhaseWork, type WorkResult } from "./phase-work"
+import {
+  resultInReview,
+  workOf,
+  type PhaseWork,
+  type WorkResult,
+} from "./phase-work"
 import { assertNotHeld, changeFacts, changeInWork } from "./read-changes"
 import { assertSupervises } from "./supervises"
 import { tellMarked } from "./tell-marks"
@@ -93,6 +100,7 @@ type Decision = Pick<PhaseSubmission, "decision"> &
       | "isThesisOnly"
       | "usedUp"
       | "thesisOnlyReason"
+      | "failedTests"
     >
   >
 
@@ -181,13 +189,28 @@ const problemsOf = ({ screens, checks, releases }: PhaseWork): string[] => [
     .map(({ id, deliverable }) => `${id} ${deliverable} is not checked.`),
 ]
 
-// What a thesis-only pass says, checked against the phase's result.
-function readPass(work: PhaseWork, input: ThesisOnlyFields): ThesisOnlyFields {
-  if (!work.result) {
+// What a thesis-only pass says, checked against the phase's result. One the team asked
+// for while tests still fail needs every point again but the date, which counted when
+// they submitted.
+function readPass(
+  { asksThesisOnly }: PhaseSubmission,
+  work: PhaseWork,
+  result: WorkResult | undefined,
+  input: ThesisOnlyFields
+): ThesisOnlyFields {
+  if (asksThesisOnly && allPass(work.checks)) {
+    throw passRefused(passMessages.testsPassNow)
+  }
+
+  if (asksThesisOnly && work.passRefusal) {
+    throw passRefused(work.passRefusal)
+  }
+
+  if (!result) {
     throw passRefused(passMessages.notAllowed)
   }
 
-  const { asksUsedUp } = phaseResultRules[work.result.result]
+  const { asksUsedUp } = phaseResultRules[result.result]
   const parsed = thesisOnlyFields({ asksUsedUp }).safeParse(input)
 
   if (!parsed.success) {
@@ -252,12 +275,17 @@ async function approve(
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase
     const before = await changeFacts(transaction, project)
-    const pass = asked && readPass(work, asked)
+    const result = resultInReview(submission, work)
+    const pass = asked && readPass(submission, work, result, asked)
+    // The tests that still fail, which readPass found all in order.
+    const failedTests = pass && submission.asksThesisOnly && work.tests
 
+    // Of tests that still fail, the checks below say what is wrong.
     if (
       !pass &&
-      work.result &&
-      !phaseResultRules[work.result.result].allowsApproval
+      result &&
+      result.result !== "tests_failed" &&
+      !phaseResultRules[result.result].allowsApproval
     ) {
       throw passRefused(passMessages.onlyThesis)
     }
@@ -270,7 +298,7 @@ async function approve(
 
     await assertNotHeld(transaction, project, workbook, "approve")
 
-    const problems = problemsOf(work)
+    const problems = failedTests ? [] : problemsOf(work)
 
     if (problems.length > 0) {
       throw cannotApprove(problems)
@@ -288,13 +316,11 @@ async function approve(
         decision: "approved",
         checkResults: work.checks,
         limitValues: work.limits,
-        ...(work.result && {
-          result: work.result.result,
-          resultFound: {
-            found: work.result.found,
-            screen: work.result.screen,
-          },
+        ...(result && {
+          result: result.result,
+          resultFound: { found: result.found, screen: result.screen },
         }),
+        ...(failedTests && { failedTests }),
         ...(pass && {
           isThesisOnly: true,
           usedUp: pass.usedUp.length > 0 ? pass.usedUp : null,
@@ -304,8 +330,8 @@ async function approve(
       now
     )
 
-    if (work.result) {
-      await auditResult(inside, workbook, work.result, pass)
+    if (result) {
+      await auditResult(inside, workbook, result, pass)
     }
 
     const change = await changeInWork(transaction, { projectId, workbook })
@@ -326,6 +352,8 @@ async function approve(
     if (change && version) {
       await completeChange(inside, change, { version, now })
     }
+
+    await tellResultsReady(inside, phase, change)
 
     const usedChanged = change ? await markLaterPhases(inside, change, now) : []
 

@@ -42,8 +42,10 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
-import { MASTER_SPEC } from "@/lib/tool-id"
-import { seededScreens } from "@/scripts/db/seed-data"
+import { EQUIPMENT_LIST, MASTER_SPEC } from "@/lib/tool-id"
+import { seededNextScreens, seededScreens } from "@/scripts/db/seed-data"
+import { sampleEquipment } from "@/scripts/db/seed-equipment"
+import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleParts } from "@/scripts/db/sample-parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
@@ -87,7 +89,7 @@ export const PASSWORD = "correct-horse-battery"
 // Each helper opens its own connection and closes it, so a test never holds one
 // while the browser runs. Emails are random, so tests never collide and can be
 // run again against the same dev database.
-async function withDatabase<T>(run: (database: Database) => Promise<T>) {
+export async function withDatabase<T>(run: (database: Database) => Promise<T>) {
   const url = process.env.DATABASE_URL
 
   if (!url) {
@@ -283,6 +285,16 @@ export async function putOnPlan(
   )
 }
 
+// Gives a workspace its own limit of students in a team.
+export async function limitStudents(workspaceId: string, most: number) {
+  await withDatabase((database) =>
+    database
+      .update(workspaces)
+      .set({ ownLimits: { studentsInTeam: most } })
+      .where(eq(workspaces.id, workspaceId))
+  )
+}
+
 // Inserted directly, so a test can pick when it was made.
 export async function addNotification(
   personId: string,
@@ -403,7 +415,7 @@ export function sidewaysScroll(page: Page) {
 
 type Leader = { id: string }
 
-const asPerson = (database: Database, person: { id: string }) => ({
+export const asPerson = (database: Database, person: { id: string }) => ({
   database,
   actor: person.id,
   transport: createFakeTransport(),
@@ -536,6 +548,77 @@ export async function proposeFor(
       },
     })
   })
+}
+
+// A new process line whose list of equipment, the sheet's, is approved. It has three
+// custom machines. P3, which has no screens, is approved without a submission.
+export async function makeApprovedLine() {
+  const [leader, analyst, supervisor, staff] = await Promise.all([
+    makePerson("Efua Ansah"),
+    makePerson("Mawuli Tetteh"),
+    makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
+    makePerson("Ama Owusu", { setUp: false }),
+  ])
+
+  await makeStaff(staff.email)
+
+  const project = await makeProject(leader, { output: "new_line" })
+  const at = { projectId: project.id, workbook: "03D" as const }
+
+  await joinProject(project.id, leader, analyst, "student")
+  await joinProject(project.id, leader, supervisor, "supervisor")
+  await confirmSupervisorOf(project.id, staff.id)
+  await withDatabase(async (database) => {
+    const leads = asPerson(database, leader)
+
+    await changeRoles({
+      ctx: leads,
+      input: {
+        projectId: project.id,
+        personId: analyst.id,
+        roles: ["AN", "DE"],
+      },
+    })
+    await database.transaction(async (transaction) => {
+      await lockProject(transaction, project.id)
+
+      const inside = { transaction, actor: supervisor.id, ...at }
+      const now = new Date()
+
+      await openPhase(inside, { workbook: "03C", now })
+      await movePhase(inside, {
+        workbook: "03C",
+        from: "open",
+        to: "approved",
+        now,
+      })
+      await openPhase(inside, { workbook: "03D", now })
+    })
+    await saveScreen({
+      ctx: leads,
+      input: { ...at, toolId: EQUIPMENT_LIST, values: sampleEquipment },
+    })
+
+    for (const [person, role] of [
+      [leader, "PL"],
+      [analyst, "DE"],
+      [analyst, "AN"],
+    ] as const) {
+      const ctx = asPerson(database, person)
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx: leads, input: at })
+
+    const ctx = asPerson(database, supervisor)
+    const { waitingId } = await readPhase({ ctx, input: at })
+
+    await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
+  })
+
+  return { project, leader, analyst, supervisor }
 }
 
 // A project whose first phase has just opened, with its leader, who is a
@@ -994,21 +1077,31 @@ export async function changeObjective(made: ReviewedPhase, objective: string) {
   await takeThrough(made, "02A")
 }
 
-// A project whose approved second phase used the objective, which changed since.
-export async function makeMarkedPhase() {
+// A project whose second phase is open, with its four screens filled in from the sheet.
+export async function makeConceptPhase() {
   const made = await makeApprovedPhase()
   const { project, leader } = made
 
   await withDatabase((database) =>
-    saveScreen({
-      ctx: asPerson(database, leader),
-      input: {
+    fillScreens(
+      database,
+      {
         projectId: project.id,
-        toolId: "S3",
-        values: { concept: "A drum" },
+        // Its drawings are files of its own.
+        requestId: project.id,
+        records: seededNextScreens[0]!.records,
       },
-    })
+      async () => leader.id
+    )
   )
+
+  return made
+}
+
+// A project whose approved second phase used the objective, which changed since.
+export async function makeMarkedPhase() {
+  const made = await makeConceptPhase()
+
   await takeThrough(made, "02B")
   await changeObjective(made, "Deliver >=180 kg/hr.")
 

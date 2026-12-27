@@ -185,6 +185,8 @@ export function ChecksBox({
           widths={widthsOf([
             "serial",
             "text",
+            // Some say several things, such as "4 of 4 operands, 5 of 5 operators,
+            // 7 stages", so they wrap and Result stays in view.
             "standard",
             "standard",
             "text",

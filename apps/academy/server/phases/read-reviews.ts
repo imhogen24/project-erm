@@ -19,7 +19,7 @@ import type { SupervisorsDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { waitedText } from "@/lib/working-days"
-import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
+import { targetDateOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
@@ -43,6 +43,8 @@ export type WaitingReview = OfProject & {
   isLate: boolean
   // The bad result its screens say, such as "Not enough evidence".
   result?: string
+  // Whether the team asked for a thesis-only pass because tests still fail.
+  asksThesisOnly: boolean
 }
 
 export type WaitingChange = OfProject & {
@@ -122,6 +124,7 @@ async function waitingFor(
             workbook: phaseSubmissions.workbook,
             submittedAt: phaseSubmissions.submittedAt,
             submittedBy: people.name,
+            asksThesisOnly: phaseSubmissions.asksThesisOnly,
             project,
           })
           .from(phaseSubmissions)
@@ -234,12 +237,6 @@ export async function countReviews({
     supervises: supervised.length > 0,
     waiting: phases.length + changes.length + marks.length,
   }
-}
-
-async function targetOf(database: Reader, projectId: string, phase: Phase) {
-  const { agreed } = await calendarsOf(database, projectId)
-
-  return agreed && (await datesOf(database, agreed.id)).get(phase.number)
 }
 
 // The bad result a phase in review says, which nobody can change meanwhile.
@@ -379,7 +376,12 @@ export async function listReviews({
     waiting: await Promise.all(
       waiting.map(async (each) => {
         const row = withPhase(each)
-        const targetDate = await targetOf(database, row.project.id, row.phase)
+
+        const targetDate = await targetDateOf(
+          database,
+          row.project.id,
+          row.phase.number
+        )
 
         return {
           ...row,

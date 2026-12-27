@@ -8,17 +8,10 @@ import {
   MASTER_SPEC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
+import { comparisons, ederProperties, PRIORITIES } from "@/lib/spec-lists"
 
-import {
-  CLOSED,
-  comparisons,
-  completeRule,
-  ederProperties,
-  OPEN,
-  PRIORITIES,
-  targetCells,
-} from "./fixed-rows"
-import { lastNumber, total } from "./totals"
+import { CLOSED, completeRule, OPEN, targetCells } from "./fixed-rows"
+import { lastNumber, total } from "../totals"
 
 const requirements = [LIFE_PHASE_REQS, SYSTEM_REQS, ENV_REG_REQS].map(
   (tool) => ({

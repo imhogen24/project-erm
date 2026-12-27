@@ -24,6 +24,7 @@ export const sectionTitles = {
   identity: "Project identity and academic target",
   route: "Route",
   team: "Kind of team",
+  people: "People",
 } as const
 
 export const questions = {
@@ -38,4 +39,6 @@ export const questions = {
   teamKind: "Kind of team",
   department: "Department",
   association: "Association",
+  students: "Students who join",
+  supervisor: "Supervisor",
 } as const

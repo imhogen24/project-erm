@@ -11,6 +11,7 @@ import {
   writeOnRow,
   type Person,
 } from "./support/data"
+import { commentWith } from "./support/process"
 import { expect, test, type Browser, type Page } from "./support/test"
 
 const SPEC = "02A-P1.6"
@@ -358,4 +359,71 @@ test("on a phone the panel fills the screen and nothing scrolls sideways, also w
   expect((await recordOf(project.id, SPEC))?.payload).toHaveProperty(
     "specifications"
   )
+})
+
+test("Mention after a sent comment writes only the @", async ({ page }) => {
+  const { project, supervisor } = await makeCompletePhase()
+
+  await signIn(page, supervisor.email)
+  await page.goto(toolOf(project, SPEC))
+  await button(page, "DS-003").click()
+
+  const open = panel(page, "DS-003")
+  const text = open.getByLabel("Add a comment")
+
+  await text.fill("Is this measured?")
+  await open.getByRole("button", { name: "Comment", exact: true }).click()
+  await expect(open.getByRole("article")).toContainText("Is this measured?")
+  await expect(text).toHaveValue("")
+  await open.getByRole("button", { name: "Mention" }).last().click()
+  await expect(text).toHaveValue("@")
+})
+
+test("a newer link wins over a row opened by hand, and the same link unfolds a folded thread again", async ({
+  page,
+}) => {
+  const { project, leader, supervisor } = await makeCompletePhase()
+
+  for (const row of ["DS-001", "DS-002"]) {
+    await writeOnRow(
+      project,
+      supervisor,
+      SPEC,
+      "specifications",
+      row,
+      `On ${row}`
+    )
+  }
+
+  await signIn(page, leader.email)
+  await page.goto(toolOf(project, SPEC))
+  await button(page, "DS-001").click()
+  await expect(panel(page, "DS-001")).toBeVisible()
+
+  const id = await commentWith(project.id, "On DS-002")
+
+  // As a pressed link does.
+  const follow = () =>
+    page.evaluate((hash) => {
+      window.location.hash = hash
+    }, `#comment-${id}`)
+
+  await follow()
+
+  const open = panel(page, "DS-002")
+
+  await expect(open).toBeVisible()
+  await expect(panel(page, "DS-001")).toHaveCount(0)
+
+  await open.getByRole("button", { name: "Resolve" }).click()
+
+  const folded = open.getByRole("button", { name: /^Resolved by/ })
+
+  await expect(folded).toHaveAttribute("aria-expanded", "true")
+  // Folded by hand, the panel stays, and the same link unfolds the thread.
+  await folded.click()
+  await expect(folded).toHaveAttribute("aria-expanded", "false")
+  await expect(open).toBeVisible()
+  await follow()
+  await expect(folded).toHaveAttribute("aria-expanded", "true")
 })

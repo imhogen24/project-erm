@@ -104,15 +104,27 @@ export type InChange = {
 
 export type InProject = OpenedProject & InChange
 
+// Whether a linked project may start from this one: it is under way, or completed
+// with its final approval. One that was closed early starts nothing.
+export const mayStartLinked = ({ status }: Pick<Project, "status">) =>
+  status === "active" || status === "completed"
+
 // The same gate for every change of a project. It runs `change` with the
 // project locked, and refuses it once the project is closed. `leaderOnly`
-// refuses anyone but the leader.
+// refuses anyone but the leader. `allows` is only for what a project may still do
+// once it is completed, such as starting a linked one.
 export async function changeProject<Result>(
   {
     ctx: { database, actor },
     projectId,
     leaderOnly = false,
-  }: { ctx: ActionContext; projectId: string; leaderOnly?: boolean },
+    allows = isActive,
+  }: {
+    ctx: ActionContext
+    projectId: string
+    leaderOnly?: boolean
+    allows?: (project: Project) => boolean
+  },
   change: (inside: InProject) => Promise<Result>
 ): Promise<Result> {
   return database.transaction(async (transaction) => {
@@ -120,7 +132,7 @@ export async function changeProject<Result>(
 
     const opened = await openFor(transaction, actor, projectId)
 
-    if (!isActive(opened.project)) {
+    if (!allows(opened.project)) {
       throw projectClosed()
     }
 

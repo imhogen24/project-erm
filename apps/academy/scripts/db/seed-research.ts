@@ -1,10 +1,10 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
 import { currentRecordId } from "@imhogen/engine/records/screen"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseSubmissions } from "@/db/schema"
+import { phaseSubmissions, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { phaseAfter, routes } from "@/lib/project-routes"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
@@ -25,13 +25,17 @@ type Seeded = (typeof seededResearch)[number]
 
 // The phases before the one with the result. Most have no screens yet, so all are
 // approved with no submission, one each working day, and the phase itself opens.
-async function passEarlier(
+export async function passEarlier(
   database: Database,
   projectId: string,
   actor: string,
-  { phase: until, approvedDaysAgo }: Seeded
+  {
+    track,
+    phase: until,
+    approvedDaysAgo,
+  }: { track: ServiceTrack; phase: Workbook; approvedDaysAgo: number }
 ) {
-  const { phases } = routes["AC-RD"]
+  const { phases } = routes[track]
 
   const earlier = phases.slice(
     0,
@@ -59,7 +63,7 @@ async function passEarlier(
 
       await movePhase(by, { workbook, from: "open", to: "approved", now })
       await openPhase(by, {
-        workbook: phaseAfter("AC-RD", workbook)!.workbook,
+        workbook: phaseAfter(track, workbook)!.workbook,
         now,
       })
     })
@@ -100,19 +104,29 @@ async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
     return
   }
 
-  await passEarlier(database, projectId, lecturer.actor, seeded)
+  await passEarlier(database, projectId, lecturer.actor, {
+    track: project.serviceTrack,
+    phase,
+    approvedDaysAgo: seeded.approvedDaysAgo,
+  })
 
   const stateNow = async () =>
     (await phasesOf(database, projectId)).find(
       (each) => each.workbook === workbook
     )?.state
 
-  const submissions = await database
-    .select({ id: phaseSubmissions.id })
-    .from(phaseSubmissions)
-    .where(eq(phaseSubmissions.projectId, projectId))
+  const submissionsNow = () =>
+    database
+      .select({ id: phaseSubmissions.id })
+      .from(phaseSubmissions)
+      .where(
+        and(
+          eq(phaseSubmissions.projectId, projectId),
+          eq(phaseSubmissions.workbook, workbook)
+        )
+      )
 
-  if ((await stateNow()) === "open" && submissions.length === 0) {
+  if ((await stateNow()) === "open" && (await submissionsNow()).length === 0) {
     const now = workingDaysBefore(submitted.daysAgo, new Date())
 
     if (!(await currentRecordId(database, projectId, screen.toolId))) {
@@ -148,7 +162,8 @@ async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
 
   const { waitingId } = await readPhase({ ctx: lecturer, input: at })
 
-  if (waitingId) {
+  // Only the submission the seed made. A later one is someone's own, to decide by hand.
+  if (waitingId && (await submissionsNow()).length === 1) {
     const { daysAgo, reason } = seeded.thesisOnly
 
     await openThesisOnly({

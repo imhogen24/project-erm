@@ -8,14 +8,18 @@ import { drawingValue, emptyDrawing } from "../fields/drawing-value"
 import { fileIdOf } from "../fields/file-reference"
 import { rowNumber } from "../fields/fixed-rows"
 import { isKept } from "../fields/kept-ids"
-import { tooFewRows } from "../fields/own-rows"
+import { NOT_AN_OPTION, tooFewRows } from "../fields/own-rows"
 import { isUsed } from "../fields/used-cells"
 import { listItems, unmetListCell, type ListColumn } from "../fields/list-cell"
 import { conceptGridOf, conceptNameAt } from "../fields/concept-grid"
 import { groupTitle, scoreGridOf } from "../fields/score-grid"
 import { picksOf } from "../fields/multi-pick"
 import { namesIn } from "../fields/people-columns"
-import { rowOptionsAt, rowPickOptions } from "../fields/row-options"
+import {
+  goneRowPicks,
+  rowOptionsAt,
+  rowPickOptions,
+} from "../fields/row-options"
 import { rowPreviewsOf } from "../fields/pdf-preview"
 import {
   numericTypes,
@@ -384,6 +388,12 @@ function selectSchema(cell: Extract<Field | Column, { type: "select" }>) {
   // so a save takes any of them; submitting checks the pick against the
   // project's rows (records/options-from.ts).
   if ("optionsFrom" in cell && cell.optionsFrom) {
+    return z.string({ error: "Must be text" })
+  }
+
+  // A pick of another row by its kept ID stays when that row is removed, so a
+  // save takes it; submitting checks it against the rows (goneRowPicks).
+  if ("optionsFromKeptRows" in cell && cell.optionsFromKeptRows) {
     return z.string({ error: "Must be text" })
   }
 
@@ -1290,6 +1300,13 @@ export function validateRecord(
         ...unpicked(field, payload[field.key]),
         ...unofferedPicks(field, payload[field.key]),
         ...unheldPicks(tool, field, payload),
+        ...goneRowPicks(field.columns, objectRows(payload[field.key])).map(
+          ({ pick, ...cell }) => ({
+            field: field.key,
+            ...cell,
+            message: `${pick} ${NOT_AN_OPTION}`,
+          })
+        ),
         ...repeatedValues(field, payload[field.key])
       )
     }

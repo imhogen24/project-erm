@@ -1,3 +1,4 @@
+import type { JsonValue } from "@imhogen/engine/db/schema"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { addComment } from "@imhogen/engine/comments/comments"
 import { and, asc, eq } from "drizzle-orm"
@@ -21,6 +22,7 @@ import { listMyProjects } from "@/server/projects/list-projects"
 
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
+import { TRANSFORMATION, ORGANS } from "@/lib/tool-id"
 
 // Each test fills in a whole phase, which is slow while other files run too.
 vi.setConfig({ testTimeout: 20_000 })
@@ -277,7 +279,7 @@ describe("approving", () => {
     ).toMatchObject({ names: ["Abena Darkoa"], decision: "Approved" })
   })
 
-  it("opens a second phase that cannot be submitted while its screen is empty", async () => {
+  it("opens a second phase that cannot be submitted while a screen is empty", async () => {
     await world.approve(team, team.lecturer)
 
     const screens = async () =>
@@ -287,21 +289,44 @@ describe("approving", () => {
 
     const submit = () => refused(world.submit(team, team.kwaku, NOW, "02B"))
 
-    expect(await screens()).toEqual([["notStarted", 0]])
+    expect(await screens()).toEqual(
+      Array.from({ length: 4 }, () => ["notStarted", 0])
+    )
     expect(await submit()).toBe("This phase cannot be submitted yet.")
 
-    await world.save(team, team.kwaku, "S3", { concept: "" })
-    expect(await screens()).toEqual([["draft", 1]])
+    await world.fillConcepts(team)
+    expect(await screens()).toEqual(
+      Array.from({ length: 4 }, () => ["draft", 0])
+    )
+
+    let schematic: JsonValue = null
+
+    await world.edit(
+      team,
+      team.kwaku,
+      ORGANS,
+      ({ organSchematic, ...rest }) => {
+        schematic = organSchematic!
+
+        return rest
+      }
+    )
+    expect((await screens()).at(-1)).toEqual(["draft", 1])
     expect(await submit()).toBe("This phase cannot be submitted yet.")
 
-    await world.save(team, team.kwaku, "S3", { concept: "A drum" })
+    await world.edit(team, team.kwaku, ORGANS, (payload) => ({
+      ...payload,
+      organSchematic: schematic,
+    }))
     await world.signAll(team, "02B")
     await submit()
     expect(await world.phaseState(team, "02B")).toBe("in_review")
     // Fixed as it was submitted.
     expect(
-      (await world.records(team)).find(({ toolId }) => toolId === "S3")?.payload
-    ).toEqual({ concept: "A drum", primaryObjective: BRIEF.primaryObjective })
+      (await world.records(team)).find(
+        ({ toolId }) => toolId === TRANSFORMATION
+      )?.payload
+    ).toMatchObject({ primaryObjective: BRIEF.primaryObjective })
   })
 })
 
@@ -478,9 +503,17 @@ describe("the order of the phases", () => {
             )
           )
 
-        const hasScreens = ["02A", "02B", "02E", "04A", "04E", "04F"].includes(
-          workbook
-        )
+        const hasScreens = [
+          "02A",
+          "02B",
+          "02E",
+          "02F",
+          "03A",
+          "03D",
+          "04A",
+          "04E",
+          "04F",
+        ].includes(workbook)
 
         if (hasScreens) {
           // Its screens would have to be filled in first.

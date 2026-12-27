@@ -25,11 +25,13 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 import {
   BRIEF,
@@ -300,11 +302,30 @@ describe("what a screen's PDF says", () => {
     ])
   })
 
+  it("has every worked-out cell of a row, whoever works it out", async () => {
+    await approved()
+    await world.fillConcepts(team)
+
+    const { sections } = (await contentOf(FUNCTION_STRUCTURE)).content
+    const evoked = rowsIn(sections, "Evoked functions")
+
+    expect(evoked).toHaveLength(6)
+
+    // Verb + Noun, then Status.
+    for (const row of evoked) {
+      expect(row.slice(-2)).toEqual(["OK", "Mapped"])
+    }
+
+    expect(rowsIn(sections, "Main & assisting functions")[0]).toContain("OK")
+  })
+
   it("takes a value from another screen, and names an uploaded file", async () => {
     await approved()
-    await world.save(team, team.kwaku, "S3", { concept: "A drum." })
+    await world.save(team, team.kwaku, TRANSFORMATION, {
+      stages: [{ name: "Peel" }],
+    })
 
-    const concept = (await contentOf("S3")).content
+    const concept = (await contentOf(TRANSFORMATION)).content
 
     expect(valueIn(concept.sections, "Primary Objective")).toBe(
       BRIEF.primaryObjective
@@ -595,9 +616,11 @@ describe("what is not there", () => {
 
   it("a draft of a phase that is not open, as an earlier route may leave", async () => {
     await approved()
-    await world.save(team, team.kwaku, "S3", { concept: "A drum." })
+    await world.save(team, team.kwaku, TRANSFORMATION, {
+      stages: [{ name: "Peel" }],
+    })
 
-    const recordId = await recordOf("S3")
+    const recordId = await recordOf(TRANSFORMATION)
 
     expect(await refusalOf(recordId)).toBe("It was not refused")
 

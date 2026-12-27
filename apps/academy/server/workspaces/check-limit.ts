@@ -16,6 +16,10 @@ export type Feature = Exclude<Limit, CountLimit | "paysClosingFee">
 const counted: Record<CountLimit, { one: string; many: string }> = {
   activeProjects: { one: "active project", many: "active projects" },
   studentsInTeam: { one: "student in a team", many: "students in a team" },
+  machinesBesideProcess: {
+    one: "linked machine project beside each process project",
+    many: "linked machine projects beside each process project",
+  },
 }
 
 const featureNames: Record<Feature, string> = {
@@ -49,41 +53,69 @@ export function limitsOf(workspace: OnPlan): Limits {
   return { ...planInForce(workspace).limits, ...workspace.ownLimits }
 }
 
+// Who sets a limit, as the messages name it. The plan's name would be wrong on a
+// value the workspace has of its own.
+const holderOf = (workspace: OnPlan, limits: readonly Limit[]) =>
+  limits.every((limit) => workspace.ownLimits[limit] === undefined)
+    ? planInForce(workspace).name
+    : "This workspace"
+
+const allowedText = (limit: CountLimit, allowed: number) =>
+  `${allowed} ${allowed === 1 ? counted[limit].one : counted[limit].many}`
+
+// The refusal of one more machine of a process project that is open. It names both
+// limits, since the machine would have passed on either.
+export function noRoomForMachine(workspace: OnPlan): EngineError {
+  const limits = limitsOf(workspace)
+
+  const texts = (["activeProjects", "machinesBesideProcess"] as const).flatMap(
+    (limit) => {
+      const allowed = limits[limit]
+
+      return allowed === null ? [] : allowedText(limit, allowed)
+    }
+  )
+
+  return new EngineError(
+    "LIMIT_EXCEEDED",
+    `${holderOf(workspace, ["activeProjects", "machinesBesideProcess"])} allows ${texts.join(", and ")}.`
+  )
+}
+
 type LimitCheck =
   | { workspace: OnPlan; limit: CountLimit; inUse: number }
   | { workspace: OnPlan; limit: Feature; inUse?: undefined }
 
-// Allows one more, or throws LIMIT_EXCEEDED with the message people see. For a
-// count, lock the workspace's row and count in the transaction that adds the
-// new one; otherwise two people adding at once both pass.
-export function checkLimit({ workspace, limit, inUse }: LimitCheck): void {
+// Why there is no room for one more, or why the plan does not include it, in the
+// words people see. Undefined when it is allowed.
+export function limitProblem({
+  workspace,
+  limit,
+  inUse,
+}: LimitCheck): string | undefined {
   const limits = limitsOf(workspace)
-
-  // The plan's name would be wrong on a value the workspace has of its own.
-  const holder =
-    workspace.ownLimits[limit] === undefined
-      ? planInForce(workspace).name
-      : "This workspace"
+  const holder = holderOf(workspace, [limit])
 
   if (inUse === undefined) {
-    if (!limits[limit]) {
-      throw new EngineError(
-        "LIMIT_EXCEEDED",
-        `${holder} does not include ${featureNames[limit]}.`
-      )
-    }
-
-    return
+    return limits[limit]
+      ? undefined
+      : `${holder} does not include ${featureNames[limit]}.`
   }
 
   const allowed = limits[limit]
 
-  if (allowed !== null && !(inUse < allowed)) {
-    const { one, many } = counted[limit]
+  return allowed === null || inUse < allowed
+    ? undefined
+    : `${holder} allows ${allowedText(limit, allowed)}.`
+}
 
-    throw new EngineError(
-      "LIMIT_EXCEEDED",
-      `${holder} allows ${allowed} ${allowed === 1 ? one : many}.`
-    )
+// Allows one more, or throws LIMIT_EXCEEDED with the message people see. For a
+// count, lock the workspace's row and count in the transaction that adds the
+// new one; otherwise two people adding at once both pass.
+export function checkLimit(check: LimitCheck): void {
+  const problem = limitProblem(check)
+
+  if (problem) {
+    throw new EngineError("LIMIT_EXCEEDED", problem)
   }
 }

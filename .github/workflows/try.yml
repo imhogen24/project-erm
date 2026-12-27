@@ -1,0 +1,88 @@
+name: Try
+
+# Tests for work that is not in a pull request yet, on GitHub's machines instead
+# of a laptop. Whoever starts it says which commit, and which parts: one shard of
+# an app's unit tests, or an app's browser tests by file. The software factory
+# starts it for its engineers (docs/SOFTWARE_FACTORY). It only reports: what goes
+# into main is decided by CI.
+run-name: ${{ inputs.name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: What this run is called
+        required: true
+      commit:
+        description: The commit to test
+        required: true
+      parts:
+        description: 'For example [{"app":"academy","shard":"1/4"},{"app":"academy","files":"e2e/projects.spec.ts"}]'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  part:
+    name: ${{ matrix.part.app }} ${{ matrix.part.shard || 'browser' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: erm
+          POSTGRES_PASSWORD: erm
+          # Academy's unit tests create their own database beside the ERM's.
+          POSTGRES_DB: ${{ matrix.part.shard && 'erm_test' || format('{0}_dev', matrix.part.app) }}
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U erm"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      APP: ${{ matrix.part.app }}
+      SHARD: ${{ matrix.part.shard }}
+      FILES: ${{ matrix.part.files }}
+      EMAIL_FROM: noreply@admin.imhogen.com
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else
+      BETTER_AUTH_URL: http://localhost:${{ matrix.part.app == 'erm' && '3000' || '3001' }}
+      E2E_PRODUCTION: skip
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+
+      - if: matrix.part.shard
+        env:
+          TEST_DATABASE_URL: postgres://erm:erm@localhost:5433/erm_test
+          ACADEMY_TEST_DATABASE_URL: postgres://erm:erm@localhost:5433/academy_test
+        run: bun run test --filter="@imhogen/$APP" -- "--shard=$SHARD"
+      # The shared packages take seconds, so they go along with one of them.
+      - if: matrix.part.app == 'academy' && startsWith(matrix.part.shard, '1/')
+        run: bun run test --filter="./packages/*"
+
+      - if: matrix.part.files
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('bun.lock') }}
+      - if: matrix.part.files
+        env:
+          DATABASE_URL: postgres://erm:erm@localhost:5433/${{ matrix.part.app }}_dev
+        run: |
+          cd "apps/$APP"
+          bun run db:migrate
+          bun run db:seed
+          bunx playwright install chromium
+          read -ra files <<< "$FILES"
+          bun run test:e2e "${files[@]}"

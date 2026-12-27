@@ -11,7 +11,7 @@ import {
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
-import { CYCLE_PLAN, DESIGN_BRIEF } from "@/lib/tool-id"
+import { CYCLE_PLAN, DESIGN_BRIEF, TRANSFORMATION } from "@/lib/tool-id"
 import { NOW } from "@/server/projects/testing"
 
 import { usesOf } from "./phase-uses"
@@ -42,7 +42,7 @@ registerTool(
         key: "objective",
         label: "Objective",
         type: "longText",
-        inherited: { tool: "S3", field: "primaryObjective" },
+        inherited: { tool: TRANSFORMATION, field: "primaryObjective" },
       },
       {
         key: "during",
@@ -151,7 +151,7 @@ describe("when a mark is made", () => {
               values: { was, now: objectiveOf(180) },
             },
           ],
-          usedIn: [{ toolId: "S3", name: "Concept note" }],
+          usedIn: [{ toolId: TRANSFORMATION, name: "TrfP & Operators" }],
         },
       ])
     }
@@ -160,11 +160,13 @@ describe("when a mark is made", () => {
   it("none on a phase whose screen was not started, which starts with the new value", async () => {
     await changeFirst()
     expect(await world.marks(team)).toEqual([])
-    await save("S3", { concept: "A drum" })
+    await world.fillConcepts(team)
     await world.signAll(team, "02B")
     await world.submit(team, team.kwaku, at(20), "02B")
     expect(
-      (await world.records(team)).find(({ toolId }) => toolId === "S3")!.payload
+      (await world.records(team)).find(
+        ({ toolId }) => toolId === TRANSFORMATION
+      )!.payload
     ).toMatchObject({ primaryObjective: objectiveOf(180) })
   })
 
@@ -229,11 +231,13 @@ describe("when a mark is made", () => {
   })
 
   it("also for what the workbook's checks read, as its gate lists it", () => {
-    const used = { screen: "S3", tool: CYCLE_PLAN, field: "cycles" }
+    const used = { screen: TRANSFORMATION, tool: CYCLE_PLAN, field: "cycles" }
 
-    expect(usesOf("02B")).toEqual([
-      { screen: "S3", tool: DESIGN_BRIEF, field: "primaryObjective" },
-    ])
+    expect(usesOf("02B")).toContainEqual({
+      screen: TRANSFORMATION,
+      tool: DESIGN_BRIEF,
+      field: "primaryObjective",
+    })
     expect(usesOf("02B", { uses: [used] })).toEqual([...usesOf("02B"), used])
   })
 
@@ -260,7 +264,9 @@ describe("when a mark is made", () => {
     await secondPhase("approved")
 
     const theirs = async () => ({
-      record: (await world.records(team)).find(({ toolId }) => toolId === "S3"),
+      record: (await world.records(team)).find(
+        ({ toolId }) => toolId === TRANSFORMATION
+      ),
       phases: await database
         .select()
         .from(projectPhases)
@@ -301,7 +307,12 @@ describe("when a mark is made", () => {
       projectId: team.id,
       workbook: "02B",
       changes: [
-        { toolId: DESIGN_BRIEF, field: "x", label: "X", usedIn: ["S3"] },
+        {
+          toolId: DESIGN_BRIEF,
+          field: "x",
+          label: "X",
+          usedIn: [TRANSFORMATION],
+        },
       ],
       markedAt: NOW,
     })
@@ -355,7 +366,7 @@ describe("a change made because of a mark", () => {
         changedIn: { phase: { number: 2 }, version: 2 },
         changes: [
           {
-            screen: { toolId: "S3" },
+            screen: { toolId: TRANSFORMATION },
             label: "Primary Objective",
             values: { was, now: objectiveOf(180) },
           },
@@ -407,7 +418,9 @@ describe("what a mark stops", () => {
     await world.submit(team, team.kwaku, at(21), "02B")
     expect(await approve()).toBe(DONE)
     expect(
-      (await world.records(team)).find(({ toolId }) => toolId === "S3")!.payload
+      (await world.records(team)).find(
+        ({ toolId }) => toolId === TRANSFORMATION
+      )!.payload
     ).toMatchObject({ primaryObjective: objectiveOf(180) })
   })
 

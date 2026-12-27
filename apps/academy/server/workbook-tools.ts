@@ -4,13 +4,20 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  EQUIPMENT_LIST,
+  FUNCTION_STRUCTURE,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MORPH_MATRIX,
+  ORGANS,
   PLAN_AND_STRATEGY,
   PROBLEM_FILTER,
   STAKEHOLDER_CONTEXT,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
@@ -33,12 +40,15 @@ const built: ToolIds = {
 }
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2 to S5, small samples that show the tool page works. Finishing a
+// some, and S2 and S4 to S7, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02B": ["S3"],
+  "02B": [TRANSFORMATION, FUNCTION_STRUCTURE, MORPH_MATRIX, ORGANS],
   "02E": ["S2"],
+  "02F": ["S6"],
+  "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
+  "03D": [EQUIPMENT_LIST],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT],
   "04E": ["S4"],
   "04F": ["S5"],

@@ -12,16 +12,15 @@ import { approvalsInForce } from "./approvals"
 import { phasesOf } from "./read-phases"
 
 // Why nothing can be done in a phase now, in the words people read: it was skipped, or
-// it is not open. The road is asked only about one that never opened.
+// it is not open. One that was put away is skipped only while it is off the road: on the
+// road again, it waits for the phase before it.
 export async function whyShut(
   database: Reader,
   { projectId, workbook }: { projectId: string; workbook: Workbook },
   phase: Pick<ProjectPhase, "state"> | undefined
 ): Promise<string> {
-  if (phase) {
-    return phase.state === "skipped"
-      ? refusals.phaseSkipped
-      : refusals.phaseNotOpen
+  if (phase && phase.state !== "skipped") {
+    return refusals.phaseNotOpen
   }
 
   const [project] = await database

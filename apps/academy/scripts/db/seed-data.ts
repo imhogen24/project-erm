@@ -10,13 +10,19 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  FUNCTION_STRUCTURE,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MORPH_MATRIX,
+  ORGANS,
   PLAN_AND_STRATEGY,
   PROBLEM_FILTER,
   STAKEHOLDER_CONTEXT,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 
 import {
@@ -27,12 +33,20 @@ import {
   sampleTexts,
 } from "./seed-brief"
 import { sampleContext, sampleProblems } from "./seed-problem"
+import { sampleGemba, sampleScope } from "./seed-process"
+import {
+  sampleFunctions,
+  sampleMatrix,
+  sampleOrgans,
+  sampleTransformation,
+} from "./seed-concepts"
 import {
   sampleEnvRegReqs,
   sampleLifePhaseReqs,
   sampleSpec,
   sampleSystemReqs,
 } from "./seed-spec"
+import { sampleTests } from "./sample-tests"
 
 type SeedPerson = {
   name: string
@@ -67,6 +81,13 @@ const kwaku: SeedPerson = {
   name: "Kwaku Boateng",
   email: "student.lead@university.example",
   details: atKnust("student", "+233 24 123 4567"),
+}
+
+// Leads the team that improves a cassava line, the sample of workbook 03A.
+const kwame: SeedPerson = {
+  name: "Kwame Boateng",
+  email: "line.lead@university.example",
+  details: atKnust("student", "+233 26 765 4321"),
 }
 
 const esi: SeedPerson = {
@@ -138,6 +159,13 @@ const nanaYaa: SeedPerson = {
   details: atKnust("student", "+233 59 123 4567"),
 }
 
+// A student whose project is in its second phase.
+const efuaDarko: SeedPerson = {
+  name: "Efua Darko",
+  email: "concept.lead@university.example",
+  details: atKnust("student", "+233 24 765 1234"),
+}
+
 const kwesi: SeedPerson = {
   name: "Kwesi Appiah",
   email: "research.lead@university.example",
@@ -164,15 +192,30 @@ const ingKojo: SeedPerson = {
   details: atKnust("lecturer", "+233 23 123 4567"),
 }
 
+// The two who design a whole flour line, whose custom machines become projects of
+// their own.
+const efua: SeedPerson = {
+  name: "Efua Ansah",
+  email: "process.lead@university.example",
+  details: atKnust("student", "+233 24 765 4321"),
+}
+
+const mawuli: SeedPerson = {
+  name: "Mawuli Tetteh",
+  email: "process.analyst@university.example",
+  details: atKnust("student", "+233 20 765 4321"),
+}
+
 // The student who runs the research on flash drying alone.
 const amaOsei: SeedPerson = {
   name: "Ama Osei",
   email: "dryer.lead@university.example",
-  details: atKnust("student", "+233 24 765 4321"),
+  details: atKnust("student", "+233 24 876 5432"),
 }
 
 export const seededPeople: SeedPerson[] = [
   kwaku,
+  kwame,
   esi,
   yaw,
   mensahBonsu,
@@ -184,11 +227,14 @@ export const seededPeople: SeedPerson[] = [
   kojo,
   akosua,
   nanaYaa,
+  efuaDarko,
   kwesi,
   amaOsei,
   adwoa,
   yaa,
   ingKojo,
+  efua,
+  mawuli,
 ]
 
 // Everyone's, on a local database only.
@@ -220,10 +266,22 @@ export const seededWorkspaces: SeedWorkspace[] = [
     members: [kofi],
   },
   {
+    name: "Cassava Line Team 2026",
+    plan: "academy_free",
+    owner: kwame,
+    members: [],
+  },
+  {
     name: "Flash Dryer Research 2026",
     plan: "academy_free",
     owner: kofi,
     members: [],
+  },
+  {
+    name: "Flour Line Machines 2026",
+    plan: "academy_free",
+    owner: efua,
+    members: [mawuli],
   },
   {
     name: "Grater Team 2026",
@@ -235,6 +293,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Slicer Team 2026",
     plan: "academy_free",
     owner: kojo,
+    members: [],
+  },
+  {
+    name: "Cassava Concept Team 2026",
+    plan: "academy_free",
+    owner: efuaDarko,
     members: [],
   },
   {
@@ -627,7 +691,35 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 18,
     askedDaysAgo: 20,
   },
-  // IGA-2026-010 is for the samples of the concept screens.
+  {
+    requestId: "IGA-2026-010",
+    name: "Cassava Peeler with Twin Drums",
+    serviceTrack: "AC-PD",
+    workspace: "Cassava Concept Team 2026",
+    team: [{ person: efuaDarko, role: "PL" }],
+    leaderAlso: ["DE", "AN", "CA"],
+    details: {
+      problemStatement:
+        "Small processors peel cassava with knives and grate it in a second machine, so peel, soil and mash mix on the way. Design one machine with a drum for each step that keeps the peel out of the mash.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 8,
+    askedDaysAgo: 9,
+  },
   {
     requestId: "IGA-2026-011",
     name: "Cassava Peeler for the Association Workshop",
@@ -668,6 +760,97 @@ export const seededProjects: SeedProject[] = [
   ),
   {
     requestId: "IGA-2026-014",
+    name: "HQCF Cassava Flour Line",
+    serviceTrack: "AC-PR-B",
+    workspace: "Flour Line Machines 2026",
+    team: [
+      { person: efua, role: "PL" },
+      { person: mawuli, role: "AN" },
+    ],
+    leaderAlso: ["DE"],
+    details: {
+      problemStatement:
+        "Bakeries in Kumasi import wheat flour while cassava rots at the farm gate. Design a line that turns 1,000 kg of fresh roots an hour into high-quality cassava flour a bakery can blend.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "new_line",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 8,
+    askedDaysAgo: 8,
+  },
+  {
+    requestId: "IGA-2026-015",
+    name: "Cassava Processing Line Optimization",
+    serviceTrack: "AC-PR-A",
+    workspace: "Cassava Line Team 2026",
+    team: [{ person: kwame, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "The pilot lab's cassava line is meant to process 1,200 kg of roots an hour. Roots and mash wait between washing, peeling, grating and pressing, and nobody has measured where the time goes. Map the line as it works today.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "existing_process",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 5,
+    askedDaysAgo: 5,
+  },
+  // Its prototype fails one test when the semester ends (seededPrototype).
+  {
+    requestId: "IGA-2026-016",
+    name: "Cassava Peeler with Sealed Chute",
+    serviceTrack: "AC-PD",
+    workspace: "Solar Drying Team 2026",
+    team: [{ person: kwesi, role: "PL" }],
+    leaderAlso: ["CA", "TE"],
+    details: {
+      problemStatement:
+        "Peelers leak wash water at the discharge chute, and the floor stays wet and unsafe. Design a peeler whose chute stays sealed through a 20-hour washdown.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-01-04",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2026-09-14",
+    isAgreed: true,
+    calendarDaysAgo: 15,
+    askedDaysAgo: 16,
+  },
+  {
+    requestId: "IGA-2026-017",
     name: "Cassava Flash-Drying Kinetics",
     serviceTrack: "AC-RD",
     workspace: "Flash Drying Research Team 2026",
@@ -696,15 +879,23 @@ export const seededProjects: SeedProject[] = [
   },
 ]
 
+// The line whose list of equipment is approved (seed-linked.ts).
+export const seededLine = {
+  requestId: "IGA-2026-014",
+  leader: efua,
+  analyst: mawuli,
+  supervisor: mensahBonsu,
+}
+
 type SeedScreens = {
   requestId: string
   records: {
     by: SeedPerson
     toolId: string
     values: JsonObject
-    // A drawing on one of its canvases: the name of its two files in
+    // The drawings on its canvases: the name of the two files of each in
     // public/seed-files, the scene to open again and its picture.
-    drawing?: { field: string; picture: string }
+    drawings?: { field: string; picture: string }[]
   }[]
   comment?: {
     toolId: string
@@ -725,7 +916,7 @@ const firstPhase = (
     by: lead,
     toolId: DESIGN_BRIEF,
     values: sampleBrief,
-    drawing: { field: "contextDiagram", picture: "system-boundary" },
+    drawings: [{ field: "contextDiagram", picture: "system-boundary" }],
   },
   { by: lead, toolId: LIFE_PHASE_ANALYSIS, values: sampleLifePhases },
   { by: lead, toolId: LIFE_PHASE_REQS, values: sampleLifePhaseReqs },
@@ -736,7 +927,33 @@ const firstPhase = (
   { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
 ]
 
-// What six teams have filled in on the screens of their first phase, and what
+// The same on the four screens of the second phase, from the sheet.
+const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
+  {
+    by,
+    toolId: TRANSFORMATION,
+    values: sampleTransformation,
+    drawings: [{ field: "processDiagram", picture: "transformation-process" }],
+  },
+  {
+    by,
+    toolId: FUNCTION_STRUCTURE,
+    values: sampleFunctions,
+    drawings: [{ field: "blockDiagram", picture: "function-structure" }],
+  },
+  { by, toolId: MORPH_MATRIX, values: sampleMatrix },
+  {
+    by,
+    toolId: ORGANS,
+    values: sampleOrgans,
+    drawings: [
+      { field: "arrangementSketch", picture: "spatial-arrangement" },
+      { field: "organSchematic", picture: "organ-structure" },
+    ],
+  },
+]
+
+// What eight teams have filled in on the screens of their first phase, and what
 // was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -766,6 +983,10 @@ export const seededScreens: SeedScreens[] = [
     records: firstPhase(kojo, kojo),
   },
   {
+    requestId: "IGA-2026-010",
+    records: firstPhase(efuaDarko, efuaDarko),
+  },
+  {
     requestId: "IGA-2026-011",
     records: firstPhase(adwoa, adwoa),
     comment: {
@@ -780,17 +1001,39 @@ export const seededScreens: SeedScreens[] = [
     },
   },
   {
-    requestId: "IGA-2026-014",
+    requestId: "IGA-2026-015",
+    records: [
+      {
+        by: kwame,
+        toolId: SCOPE_AND_SIPOC,
+        values: sampleScope,
+        drawings: [{ field: "boundaryDiagram", picture: "process-boundary" }],
+      },
+      {
+        by: kwame,
+        toolId: GEMBA_AND_ISSUES,
+        values: sampleGemba,
+        drawings: [{ field: "evidencePhotos", picture: "gemba-floor" }],
+      },
+    ],
+  },
+  {
+    requestId: "IGA-2026-017",
     records: [
       { by: amaOsei, toolId: PROBLEM_FILTER, values: sampleProblems },
       {
         by: amaOsei,
         toolId: STAKEHOLDER_CONTEXT,
         values: sampleContext,
-        drawing: { field: "contextDiagram", picture: "research-context" },
+        drawings: [{ field: "contextDiagram", picture: "research-context" }],
       },
     ],
   },
+]
+
+// What a team filled in once its first phase was approved, which nobody signed yet.
+export const seededNextScreens: SeedScreens[] = [
+  { requestId: "IGA-2026-010", records: secondPhase(efuaDarko) },
 ]
 
 type SeedReview = {
@@ -804,13 +1047,18 @@ type SeedReview = {
     by: SeedPerson
     daysAgo: number
   }
+  // Who approved it, after which the second phase is open.
+  approved?: { by: SeedPerson; daysAgo: number }
 }
 
-const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
+const limitsSetBy = (
+  by: SeedPerson,
+  budgetCap = "4200"
+): SeedReview["limits"] => [
   {
     by,
     limit: "budget_cap",
-    value: "4200",
+    value: budgetCap,
     reason: "The department pays for parts up to this amount.",
   },
   {
@@ -821,16 +1069,16 @@ const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
   },
 ]
 
-// How far the first phase of five projects is: two ready to be signed, two that
-// wait for their supervisor, one of them for too long, and one that goes on in
-// seededChange.
+// How far the first phase of seven projects is: three ready to be signed, two that
+// wait for their supervisor, one of them for too long, one that goes on in
+// seededChange, and one that is approved.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
     limits: limitsSetBy(mensahBonsu),
     releasedBy: esi,
   },
-  { requestId: "IGA-2026-014", limits: [], releasedBy: amaOsei },
+  { requestId: "IGA-2026-017", limits: [], releasedBy: amaOsei },
   {
     requestId: "IGA-2026-007",
     limits: limitsSetBy(mensahBonsu),
@@ -873,6 +1121,23 @@ export const seededReviews: SeedReview[] = [
       daysAgo: 6,
     },
   },
+  {
+    requestId: "IGA-2026-010",
+    limits: limitsSetBy(mensahBonsu, "4800"),
+    releasedBy: efuaDarko,
+    submitted: {
+      signatures: [
+        { by: efuaDarko, role: "PL" },
+        { by: efuaDarko, role: "DE" },
+        { by: efuaDarko, role: "AN" },
+      ],
+      by: efuaDarko,
+      daysAgo: 6,
+    },
+    approved: { by: mensahBonsu, daysAgo: 4 },
+  },
+  // Its route has no limits.
+  { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 
 type SeedChange = {
@@ -883,7 +1148,7 @@ type SeedChange = {
   // Approves.
   supervisor: SeedPerson
   // The second phase, approved before the change. It used what the change altered.
-  next: { toolId: string; values: JsonObject }
+  next: SeedScreens["records"]
   // The approved change to the first phase, and the answers it changed on one
   // screen. The rest of that screen stays.
   changed: {
@@ -908,13 +1173,7 @@ export const seededChange: SeedChange = {
   student: nanaYaa,
   roles: ["PL", "DE", "AN"],
   supervisor: mensahBonsu,
-  next: {
-    toolId: "S3",
-    values: {
-      concept:
-        "A perforated stainless drum under a hinged cover with a rubber seal. Dust stays in the hood, and the cover lifts off with two latches for washing.",
-    },
-  },
+  next: secondPhase(nanaYaa),
   changed: {
     reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
     screens: [DESIGN_BRIEF],
@@ -935,6 +1194,36 @@ export const seededChange: SeedChange = {
     affectedIds: "DS-014",
     daysAgo: 1,
   },
+}
+
+// A prototype whose washdown test failed, at the target date of its phase: the sheet's
+// results, with the team's texts. The phases before it have no screens yet.
+export const seededPrototype = {
+  requestId: "IGA-2026-016",
+  student: kwesi,
+  supervisor: mensahBonsu,
+  phase: "02F",
+  approvedDaysAgo: 5,
+  screen: {
+    toolId: "S6",
+    values: sampleTests(),
+  },
+  explained: {
+    testId: "TST-06",
+    why: "The chute lip has no seal.",
+    next: "Add a food-grade gasket and repeat the 20-hour wash.",
+  },
+} as const satisfies SeedPrototype
+
+type SeedPrototype = {
+  requestId: string
+  student: SeedPerson
+  supervisor: SeedPerson
+  phase: "02F"
+  // The last phase before it was approved this many working days ago.
+  approvedDaysAgo: number
+  screen: { toolId: string; values: JsonObject }
+  explained: { testId: string; why: string; next: string }
 }
 
 type SeedResearch = {

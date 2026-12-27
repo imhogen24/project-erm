@@ -1,5 +1,5 @@
 import type { Gate, GateCheck } from "@/lib/gate"
-import { problemOf } from "@/lib/gate-problem"
+import { namedProblem } from "@/lib/named-problem"
 import type { LimitsNow } from "@/lib/project-limits"
 import { PROBLEM_FILTER, STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
 
@@ -57,7 +57,7 @@ function settledCheck({
         found: tables
           .map((table) => `${settledCount(table, payload)} ${table.plural}`)
           .join(", "),
-        ...(short ? { problem: short } : problemOf("Not settled yet", open)),
+        ...(short ? { problem: short } : namedProblem("Not settled yet", open)),
       }
     },
   }

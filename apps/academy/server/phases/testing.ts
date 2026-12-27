@@ -24,8 +24,14 @@ import { gateOf } from "@/lib/gates"
 import { changeLimit } from "@/server/limits/change-limit"
 import { changeForm } from "@/server/projects/change-form"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
-import { seededScreens } from "@/scripts/db/seed-data"
-import { CYCLE_PLAN, DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import { seededNextScreens, seededScreens } from "@/scripts/db/seed-data"
+import { fillScreens } from "@/scripts/db/seed-screens"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  MASTER_SPEC,
+  TRANSFORMATION,
+} from "@/lib/tool-id"
 import { sampleParts } from "@/scripts/db/sample-parts"
 
 import { askForChange, withdrawChange } from "./ask-change"
@@ -135,6 +141,19 @@ export function createReviewWorld() {
       },
     })
   }
+
+  // The sheet's sample on every screen of the second phase that has no record yet, with
+  // its drawings.
+  const fillConcepts = ({ id, kwaku }: Pick<Team, "id" | "kwaku">) =>
+    fillScreens(
+      database,
+      {
+        projectId: id,
+        requestId: id,
+        records: seededNextScreens[0]!.records,
+      },
+      async () => kwaku
+    )
 
   // Saves what a screen holds, as a student's page would send it, changed.
   async function edit(
@@ -350,7 +369,7 @@ export function createReviewWorld() {
         projectId: id,
         workbook,
         reason: "The mill needs 180 kg/hr.",
-        screens: [workbook === "02B" ? "S3" : DESIGN_BRIEF],
+        screens: [workbook === "02B" ? TRANSFORMATION : DESIGN_BRIEF],
         affectedIds: "",
         ...fields,
       },
@@ -577,8 +596,11 @@ export function createReviewWorld() {
 
   return {
     ...world,
+    // Only the people and their groups, without this folder's project.
+    setUpPeople: world.setUp,
     setUp,
     save,
+    fillConcepts,
     edit,
     editUnit,
     openParts,
@@ -592,6 +614,7 @@ export function createReviewWorld() {
     submit,
     submitted,
     submissions,
+    waitingOf: waitingId,
     sendBack,
     approve,
     requests,

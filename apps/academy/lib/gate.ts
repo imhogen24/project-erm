@@ -2,7 +2,8 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
-import type { PhaseResult } from "@/db/project-lists"
+import type { FailedTest, PhaseResult } from "@/db/project-lists"
+import { testPhases } from "@/lib/failed-tests"
 import type { SigningRole } from "@/lib/phase-signers"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
 import { comesBefore } from "@/lib/project-routes"
@@ -24,6 +25,9 @@ export type GateCheck = {
   // The limits it reads. The Limits page says where each is used.
   limits: readonly LimitKey[]
   needed: (limits: LimitsNow) => string
+  // Whether a thesis-only pass may be given while it fails, such as the one over all
+  // tests. Never one about safety, the build or the parts. Without it, it must pass.
+  mayStillFail?: true
   // A pure function of the work. `problem` says what is wrong; without one the
   // check passed, and `note` may say by how much.
   run: (work: GateWork) => { found: string; problem?: string; note?: string }
@@ -36,6 +40,23 @@ export const tableOf = (
   payload: JsonObject | undefined,
   key: string
 ): JsonObject[] => rows.parse(payload?.[key])
+
+// Everything that is wrong, one sentence after the other.
+export function allProblems(...found: readonly { problem?: string }[]): {
+  problem?: string
+} {
+  const problems = found.flatMap(({ problem }) => problem ?? [])
+
+  return problems.length === 0 ? {} : { problem: problems.join(" ") }
+}
+
+const text = z.string().catch("")
+
+// The IDs of the rows that do not pass.
+export const idsWithout = (
+  rows: readonly JsonObject[],
+  passes: (row: JsonObject) => boolean
+) => rows.flatMap((row) => (passes(row) ? [] : [text.parse(row.id)]))
 
 // A document the phase hands over. Never the supervisor's own sign-off, such as
 // REL-05 of 02A: the approval in the app is that one.
@@ -52,8 +73,14 @@ export type GateUse = {
 
 // A bad result, with the answer that says so and the screen it is on, by its ID.
 export type GateResult = {
-  result: PhaseResult
+  result: Exclude<PhaseResult, "tests_failed">
   found: string
+  screen: string
+}
+
+// A test that failed or was not run (`found` is left out then), with the ID of the
+// screen it is on.
+export type GateTest = Omit<FailedTest, "screen" | "why" | "next"> & {
   screen: string
 }
 
@@ -70,6 +97,9 @@ export type Gate = {
   // The bad result the phase's records say, if they say one: a pure function. What
   // follows from each is in phase-results.ts.
   result?: (records: GateWork["records"]) => GateResult | undefined
+  // The tests that failed or were not run, in the order of the sheet: a pure function.
+  // Only in 02F and 04G, whose teams may ask for a thesis-only pass with them.
+  failedTests?: (work: GateWork) => GateTest[]
 }
 
 export type Gates = Partial<Record<string, Gate>>
@@ -96,9 +126,31 @@ function useProblems(
   ]
 }
 
+// What is wrong with the checks a workbook lets fail, and with its list of tests.
+function testProblems(
+  workbook: string,
+  { checks, failedTests }: Gate
+): string[] {
+  const marked = checks.filter(({ mayStillFail }) => mayStillFail)
+  const hasTests = testPhases.some((each) => each === workbook)
+
+  return [
+    ...marked.flatMap(({ id }) => [
+      ...(hasTests ? [] : [`${workbook} ${id} may never still fail`]),
+      ...(failedTests
+        ? []
+        : [`${workbook} ${id} may still fail, but no failed tests are listed`]),
+    ]),
+    ...(failedTests && !hasTests
+      ? [`${workbook} may not list failed tests`]
+      : []),
+  ]
+}
+
 // What is wrong with the gates themselves: a check that names a screen its
-// workbook does not have or a limit that does not exist, an ID used twice, or a use of
-// a field that does not exist or is not in an earlier phase.
+// workbook does not have or a limit that does not exist, an ID used twice, a use of
+// a field that does not exist or is not in an earlier phase, or a check that may still
+// fail where none may.
 export function gateProblems(
   gates: Gates,
   tools: readonly ToolDefinition[]
@@ -132,6 +184,7 @@ export function gateProblems(
         (id) => `${workbook} has two release rows ${id}`
       ),
       ...(gate.uses ?? []).flatMap((use) => useProblems(workbook, use, tools)),
+      ...testProblems(workbook, gate),
     ]
   })
 }

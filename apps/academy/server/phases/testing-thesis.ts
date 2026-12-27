@@ -2,6 +2,7 @@ import type { Database } from "@/db"
 import { toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { isChapter } from "@/lib/thesis"
+import { offeredTo } from "@/server/thesis/offered-work"
 
 import { neededScreensOf } from "./phase-work"
 
@@ -25,16 +26,25 @@ export async function submitThesis(
     isChapter(toolId)
   )
 
-  if (chapters.length > 0) {
-    await database.insert(toolRecords).values(
-      chapters.map(({ toolId }) => ({
-        projectId: of.projectId,
-        toolId,
-        state: "submitted" as const,
-        payload: { sections: [{ heading: "Summary", text: "It works." }] },
-        submittedBy: by,
-        submittedAt: at,
-      }))
-    )
+  for (const { toolId } of chapters) {
+    const offered = await offeredTo(database, of.projectId, toolId)
+
+    await database.insert(toolRecords).values({
+      projectId: of.projectId,
+      toolId,
+      state: "submitted",
+      payload: {
+        sections: [
+          {
+            heading: "Summary",
+            text: "It works.",
+            // One that is about approved work picks some.
+            ...(offered?.needsPart && { approved: offered.parts[0] }),
+          },
+        ],
+      },
+      submittedBy: by,
+      submittedAt: at,
+    })
   }
 }

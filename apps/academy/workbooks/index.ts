@@ -23,8 +23,10 @@ import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
+import { capacityBasis } from "./03B/capacity-basis"
 import { charts } from "./03B/samples"
 import { designBasis } from "./03C/design-basis"
+import { timeStudy } from "./03B/time-study"
 import { massBalance } from "./03C/mass-balance"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
@@ -72,6 +74,8 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
+  capacityBasis,
+  timeStudy,
   charts,
   designBasis,
   massBalance,

@@ -6,7 +6,7 @@ import { meetingMinutes } from "@/db/schema"
 import { formOf } from "@/lib/minutes/forms"
 
 import { changeMinutes, minutesOf } from "./access"
-import { notADraft, notYoursToDelete } from "./minutes-errors"
+import { NoDraftError, notYoursToDelete } from "./minutes-errors"
 import { auditedValues, withRows } from "./minutes-values"
 
 // Deletes a draft for good: only whoever started it, or the leader. The audit log keeps
@@ -26,7 +26,7 @@ export async function deleteMinutes({
     })
 
     if (minutes.state !== "draft") {
-      throw notADraft()
+      throw new NoDraftError()
     }
 
     if (minutes.createdBy !== actor && !isLeader) {

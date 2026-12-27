@@ -1,20 +1,63 @@
 import type { ActionContext } from "@imhogen/engine/context"
+import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import {
   coverOf,
+  filesOf,
   pagesOf,
   sectionsOf,
-  type ThesisChapter,
+  type Section,
 } from "@/lib/chapter-problems"
 import { routes, type Phase } from "@/lib/project-routes"
-import { thesisTotals } from "@/lib/thesis"
+import {
+  thesisTotals,
+  type Limitations,
+  type ListedChapter,
+} from "@/lib/thesis"
 import { recordsOf } from "@/server/phases/phase-work"
 import { phaseStatesOf, type PhaseStateRow } from "@/server/phases/phase-states"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 
+import {
+  approvedWorkOf,
+  type ApprovedFile,
+  type ApprovedPart,
+  type ApprovedPhase,
+} from "./approved-work"
 import { chaptersNow } from "./left-out"
+import { limitationsOf } from "./limitations"
+
+// One pick as it is now: its approved answers with its screen and version, or only that it
+// was removed.
+export type ResolvedPart =
+  | { code: string; isRemoved: true }
+  | (Pick<ApprovedPart, "code" | "name" | "toolId" | "title" | "sections"> & {
+      isRemoved: false
+      phase: Phase
+      version: number
+      isKept: boolean
+    })
+
+export type ResolvedFile =
+  | { code: string; isRemoved: true }
+  | (Pick<ApprovedFile, "code" | "name" | "toolId" | "fileId" | "fileName"> & {
+      isRemoved: false
+      phase: Phase
+      version: number
+      isKept: boolean
+    })
+
+// A chapter as the thesis has it.
+export type ThesisChapter = ListedChapter & {
+  // Nobody started it, or it is left out, while there is none.
+  recordId?: string
+  cover?: DrawingValue
+  sections: (Section & { approved: ResolvedPart[] })[]
+  // The files the appendix attaches.
+  files: ResolvedFile[]
+}
 
 export type Thesis = {
   project: Project
@@ -23,6 +66,30 @@ export type Thesis = {
   standing: PhaseStateRow
   chapters: ThesisChapter[]
   totals: ReturnType<typeof thesisTotals>
+  // What the chapter marked L must name. Left out without a thesis-only pass.
+  limitations?: Limitations
+}
+
+// The picks of a list by what the chapter may pick. One that is not there gives nothing
+// but its code.
+function resolved<Item extends { code: string }>(
+  codes: readonly string[],
+  work: readonly ApprovedPhase[],
+  itemsOf: (phase: ApprovedPhase) => readonly Item[]
+) {
+  return codes.map((code) => {
+    for (const each of work) {
+      const item = itemsOf(each).find((one) => one.code === code)
+
+      if (item && each.version !== undefined) {
+        const { phase, version, isKept } = each
+
+        return { ...item, isRemoved: false as const, phase, version, isKept }
+      }
+    }
+
+    return { code, isRemoved: true as const }
+  })
 }
 
 // The thesis of a project: every chapter with its number, whether it is left out and
@@ -67,15 +134,34 @@ export async function readThesis({
         workbook: phase.workbook,
       })
 
+      const approved = await approvedWorkOf(transaction, project)
+
       const chapters = placed.map((chapter): ThesisChapter => {
         const record = records.find(({ toolId }) => toolId === chapter.toolId)
+
+        const work = approved.filter(
+          ({ phase: { workbook } }) =>
+            chapter.from.length === 0 || chapter.from.includes(workbook)
+        )
 
         return {
           ...chapter,
           recordId: record?.id,
           isStarted: record !== undefined,
           cover: coverOf(record?.payload),
-          sections: sectionsOf(record?.payload),
+          sections: sectionsOf(record?.payload).map((section) => ({
+            ...section,
+            approved: resolved(section.picks, work, ({ parts }) => parts),
+          })),
+          files: resolved(filesOf(record?.payload), work, ({ files }) => files),
+          work:
+            chapter.from.length === 0
+              ? []
+              : work.map(({ phase: about, isSkipped, version }) => ({
+                  phase: about,
+                  isSkipped,
+                  version,
+                })),
           pages: pagesOf(record?.payload),
         }
       })
@@ -86,6 +172,7 @@ export async function readThesis({
         standing,
         chapters,
         totals: thesisTotals(chapters),
+        limitations: await limitationsOf(transaction, project),
       }
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }

@@ -15,6 +15,7 @@ import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
+import { ThesisLimitations } from "@/components/thesis/limitations"
 import { VersionNote } from "@/components/tools/version-note"
 import {
   projectPath,
@@ -26,12 +27,14 @@ import {
 import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
+import { isMarked } from "@/lib/thesis"
 import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
+import { limitationsOf } from "@/server/thesis/limitations"
 
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
@@ -117,7 +120,7 @@ export default async function Page({
 
   const { record, state, cycle, can } = shown.screen
 
-  const [threads, noComment, others, start, sentBack, marks] =
+  const [threads, noComment, others, start, sentBack, marks, limitations] =
     await Promise.all([
       record && listComments({ ctx, input: { recordId: record.id } }),
       whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
@@ -132,6 +135,7 @@ export default async function Page({
         workbook: phase.workbook,
         toolId,
       }),
+      isMarked(toolId, "L") ? limitationsOf(ctx.database, project) : undefined,
     ])
 
   const comments =
@@ -166,7 +170,7 @@ export default async function Page({
                 // SAFETY: a saved payload was checked against the tool's
                 // definition when it was written, and a starting one is made of
                 // its fields.
-                values={(record ? shown.values : start) as FormValues}
+                values={{ ...start, ...shown.values } as FormValues}
                 recordId={record?.id}
                 updatedAt={record?.updatedAt.toISOString()}
                 canWrite={can.write}
@@ -187,6 +191,12 @@ export default async function Page({
             </AcademyRecordApp>
           ) : (
             <EmptyState drawing="gear" title="Not started yet" />
+          )}
+          {limitations && (
+            <ThesisLimitations
+              projectId={projectId}
+              limitations={limitations}
+            />
           )}
           {comments && <RecordComments {...comments} />}
         </RowComments>

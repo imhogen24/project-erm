@@ -11,13 +11,27 @@ import {
   registerTool,
 } from "@imhogen/engine/tools/registry"
 
+import { followsAnother, withFollowedRows } from "@/lib/followed-rows"
 import { hasProblemRules, problemsIn } from "@/lib/live-values"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { aroundScreen } from "@/server/phases/around-screen"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { offeredTo } from "@/server/thesis/offered-work"
 import { allTools } from "@/workbooks"
 
 defineRecordHooks({
+  // So a station that was removed stops no submission, and one nobody timed does.
+  answersToSubmit: async (database, { projectId, toolId, payload }) => {
+    const tool = getTool(toolId)
+
+    if (!tool || !followsAnother(tool)) {
+      return payload
+    }
+
+    const { records } = await aroundScreen(database, { projectId, toolId })
+
+    return withFollowedRows(tool, payload, records)
+  },
   submitProblems: async (database, { projectId, toolId, payload }) => {
     if (!hasProblemRules(toolId)) {
       return []
@@ -31,11 +45,10 @@ defineRecordHooks({
     // wrong in it.
     const limits = phase && (await limitsOfPhase(database, phase))
 
-    return problemsIn(
-      toolId,
-      payload,
-      await aroundScreen(database, { projectId, toolId, limits })
-    )
+    return problemsIn(toolId, payload, {
+      ...(await aroundScreen(database, { projectId, toolId, limits })),
+      offered: await offeredTo(database, projectId, toolId),
+    })
   },
 })
 

@@ -130,45 +130,56 @@ export function FailedTestsBox({
   )
 }
 
-// On the page of the last phase: what the thesis says of the tests that still failed
-// when a phase was approved for the thesis only.
-export function LimitationsBox({
+type Limitations = { phase: Phase; tests: FailedTest[] }[]
+
+// The tests that still failed when a phase was approved for the thesis only, by phase.
+export function LimitationsTable({
   projectId,
   limitations,
 }: {
   projectId: string
-  limitations: { phase: Phase; tests: FailedTest[] }[]
+  limitations: Limitations
+}) {
+  return (
+    <DataTable
+      label="Limitations and future work"
+      columns={["Phase", "Test", "Needed", "Found", "Why", NEXT]}
+      widths={widthsOf(["text", "text", "short", "short", "long", "long"])}
+    >
+      {limitations.flatMap(({ phase, tests }) =>
+        tests.map((test) => (
+          <DataRow key={`${phase.workbook} ${test.id}`}>
+            <DataCell label="Phase">
+              <LineLink href={phasePath(projectId, phase.workbook)}>
+                {phaseTitle(phase)}
+              </LineLink>
+            </DataCell>
+            <DataCell label="Test">
+              <Line>{testTitle(test)}</Line>
+            </DataCell>
+            <DataCell label="Needed">
+              <Line className="tabular-nums">{test.needed}</Line>
+            </DataCell>
+            <DataCell label="Found">
+              <Line typed>{test.found ?? NOT_RUN}</Line>
+            </DataCell>
+            <TextCell label="Why" text={test.why} />
+            <TextCell label={NEXT} text={test.next} />
+          </DataRow>
+        ))
+      )}
+    </DataTable>
+  )
+}
+
+// On the page of the last phase: what the thesis says of those tests.
+export function LimitationsBox(props: {
+  projectId: string
+  limitations: Limitations
 }) {
   return (
     <TableBox title="Limitations and future work">
-      <DataTable
-        label="Limitations and future work"
-        columns={["Phase", "Test", "Needed", "Found", "Why", NEXT]}
-        widths={widthsOf(["text", "text", "short", "short", "long", "long"])}
-      >
-        {limitations.flatMap(({ phase, tests }) =>
-          tests.map((test) => (
-            <DataRow key={`${phase.workbook} ${test.id}`}>
-              <DataCell label="Phase">
-                <LineLink href={phasePath(projectId, phase.workbook)}>
-                  {phaseTitle(phase)}
-                </LineLink>
-              </DataCell>
-              <DataCell label="Test">
-                <Line>{testTitle(test)}</Line>
-              </DataCell>
-              <DataCell label="Needed">
-                <Line className="tabular-nums">{test.needed}</Line>
-              </DataCell>
-              <DataCell label="Found">
-                <Line typed>{test.found ?? NOT_RUN}</Line>
-              </DataCell>
-              <TextCell label="Why" text={test.why} />
-              <TextCell label={NEXT} text={test.next} />
-            </DataRow>
-          ))
-        )}
-      </DataTable>
+      <LimitationsTable {...props} />
     </TableBox>
   )
 }

@@ -755,6 +755,7 @@ export function ToolForm({
     liveValues,
     problems,
     control: ownControl,
+    staysOpen,
   } = useRecordApp()
 
   const rowComments = useRowComments()
@@ -1610,6 +1611,12 @@ export function ToolForm({
       // works for someone who only reads the sheet, such as the supervisor.
       const staysUsable =
         rowComments?.takes(field.key) ||
+        field.columns.some(({ key }) =>
+          liveRow.parse(values[field.key] ?? []).some((row) =>
+            // SAFETY: a table's rows hold what a raw cell holds.
+            staysOpen?.(field.key, key, row as RawRow)
+          )
+        ) ||
         field.columns.some(
           (column) =>
             column.type === "pdfPreview" ||

@@ -19,6 +19,13 @@ import { isRow, memberKey } from "@/lib/minutes/record-link"
 import { SIGN_OFF, signOffs } from "@/lib/minutes/sign-off"
 import { LONGEST_TITLE } from "@/lib/minutes/title"
 import type { PersonOption, ShownMinutes } from "@/lib/minutes/shown"
+import { SavingSelect } from "@/components/minutes/saving-select"
+import {
+  setItemStatusAction,
+  setSignOffAction,
+} from "@/lib/final-minutes-actions"
+import { itemStatuses, whyNotSignOff, whyNotStatus } from "@/lib/minutes/steps"
+import { textIn } from "@/lib/minutes/rows"
 
 // The inputs of the minutes that the shared form does not have: a person, a zone, a
 // name on the attendance, a linked record, an issue and the supervisor's sign-off.
@@ -239,6 +246,67 @@ function SignOffSelect({ at }: { at: OwnControl }) {
   )
 }
 
+// SAFETY: a row's cells are plain data.
+const cellOf = (row: OwnControl["row"], key: string) =>
+  textIn((row ?? {}) as ShownMinutes["values"], key)
+
+// Whether a cell of finished minutes still has its list for this person: the status of a
+// task or a parked topic, and the supervisor's sign-off.
+export function staysOpen(
+  { state, standing, form, me }: ShownMinutes,
+  column: string,
+  row: OwnControl["row"] = {}
+) {
+  if (state === "draft") {
+    return false
+  }
+
+  if (column === SIGN_OFF) {
+    return !whyNotSignOff({ state, standing, form: form.code }, me)
+  }
+
+  return (
+    column === "status" &&
+    !whyNotStatus(
+      {
+        state,
+        standing,
+        personId: cellOf(row, "assignee") || cellOf(row, "owner"),
+      },
+      me
+    )
+  )
+}
+
+// That list, or nothing for a cell that reads as text like the rest.
+function finalControl(minutes: ShownMinutes, at: OwnControl) {
+  const { projectId, id: minutesId } = minutes
+
+  if (!at.column || !staysOpen(minutes, at.column, at.row)) {
+    return undefined
+  }
+
+  const row = { projectId, minutesId, rowId: cellOf(at.row, "id") }
+
+  return at.column === SIGN_OFF ? (
+    <SavingSelect
+      id={at.id}
+      value={signOffs.find((each) => each === at.value) ?? "Pending"}
+      options={signOffs}
+      save={(value, seen) => setSignOffAction({ ...row, value, seen })}
+      onSaved={at.onChange}
+    />
+  ) : (
+    <SavingSelect
+      id={at.id}
+      value={itemStatuses.find((each) => each === at.value) ?? "Open"}
+      options={itemStatuses}
+      save={(value, seen) => setItemStatusAction({ ...row, value, seen })}
+      onSaved={at.onChange}
+    />
+  )
+}
+
 // The minutes' own input for a field or cell, or nothing for the shared one.
 export function minutesControl(
   minutes: ShownMinutes,
@@ -254,6 +322,8 @@ export function minutesControl(
   )
 
   switch (at.column ?? at.field) {
+    case "status":
+      return finalControl(minutes, at)
     case "title":
       return <TitleInput at={at} />
     case "zone":
@@ -282,6 +352,10 @@ export function minutesControl(
     case "issue":
       return <IssueSelect at={at} minutes={minutes} />
     case SIGN_OFF:
+      if (minutes.state !== "draft") {
+        return finalControl(minutes, at)
+      }
+
       return minutes.canSign ? (
         <SignOffSelect at={at} />
       ) : (

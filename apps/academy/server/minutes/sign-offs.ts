@@ -17,6 +17,7 @@ import {
   withoutSignOffs,
 } from "@/lib/minutes/sign-off"
 import { assertSupervises } from "@/server/phases/supervises"
+import type { InProject } from "@/server/projects/with-project"
 
 import type { InMinutes } from "./access"
 
@@ -25,7 +26,7 @@ import type { InMinutes } from "./access"
 // nobody else's save can carry or change one.
 
 // Whether whoever saves is that supervisor, who stays so until the transaction ends.
-async function supervisesNow(inside: InMinutes): Promise<boolean> {
+export async function supervisesNow(inside: InProject): Promise<boolean> {
   try {
     await assertSupervises(inside)
 

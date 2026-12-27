@@ -49,3 +49,19 @@ describe("a table that is only read", () => {
     expect(least("")).toBeGreaterThanOrEqual("Section".length * 0.55)
   })
 })
+
+it("a short text the app works out is as narrow as a number", () => {
+  const share: Column = {
+    key: "share",
+    label: "OEE (%)",
+    type: "text",
+    systemFilled: true,
+  }
+
+  const widthOf = (column: Column) => remOf(tableLayout([column]).least)
+
+  expect(widthOf({ ...share, isShort: true })).toBe(
+    widthOf({ key: "share", label: "OEE (%)", type: "number" })
+  )
+  expect(widthOf({ ...share, isShort: true })).toBeLessThan(widthOf(share))
+})

@@ -79,7 +79,7 @@ export function kindOf(column: Column): ColumnKind {
         ? "short"
         : "standard"
     case "text":
-      return "text"
+      return column.isShort ? "short" : "text"
     case "longText":
     case "instruction":
     case "staticList":

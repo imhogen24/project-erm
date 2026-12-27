@@ -134,6 +134,13 @@
       "when": 1798380332068,
       "tag": "0018_minutes_sign_offs",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798391016189,
+      "tag": "0019_final_minutes",
+      "breakpoints": true
     }
   ]
 }

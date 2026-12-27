@@ -17,6 +17,22 @@ const pageNotFound = () =>
     },
   })
 
+// Every refusal to give a file is that answer.
+export async function orPageNotFound(answer: () => Promise<Response>) {
+  try {
+    return await answer()
+  } catch (error) {
+    if (
+      isEngineError(error, "NOT_FOUND") ||
+      isEngineError(error, "FORBIDDEN")
+    ) {
+      return pageNotFound()
+    }
+
+    throw error
+  }
+}
+
 // Answers with a file made of a screen, as it is now or, with `?version=1`, as it was
 // in that earlier version of its phase.
 export async function downloadOf(
@@ -28,8 +44,8 @@ export async function downloadOf(
   const ctx = await myContext()
   const versions = request.nextUrl.searchParams.getAll("version")
 
-  try {
-    return await answer({
+  return orPageNotFound(() =>
+    answer({
       ctx,
       input: {
         recordId,
@@ -37,14 +53,5 @@ export async function downloadOf(
         ...(versions.length > 0 && { version: versions.join() }),
       },
     })
-  } catch (error) {
-    if (
-      isEngineError(error, "NOT_FOUND") ||
-      isEngineError(error, "FORBIDDEN")
-    ) {
-      return pageNotFound()
-    }
-
-    throw error
-  }
+  )
 }

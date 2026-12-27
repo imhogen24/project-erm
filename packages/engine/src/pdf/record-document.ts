@@ -14,7 +14,7 @@ import {
   textPartOf,
   type ListColumn,
 } from "../fields/list-cell"
-import { idOfOption, picksOf } from "../fields/multi-pick"
+import { idOfOption, pickName, picksOf } from "../fields/multi-pick"
 import { drawingOfSignature } from "../fields/on-site-signature"
 import { rowPreviewsOf } from "../fields/pdf-preview"
 import {
@@ -402,9 +402,7 @@ export function textOf(
                 (each) => idOfOption(each) === pick
               )
 
-              return cell.showsNames
-                ? (cell.optionNames?.[pick] ?? pick)
-                : (option ?? pick)
+              return cell.showsNames ? pickName(cell, pick) : (option ?? pick)
             })
             // A name may hold a comma.
             .join(cell.showsNames ? "; " : ", ")
@@ -1039,17 +1037,12 @@ function ownSections(
   }
 }
 
-// The sections of a tool's record, in the tool page's order and with its
-// titles. `values` is what the page shows: the saved answers with the
-// system's over them. `previews` names the documents it shows as previews.
-// `fills` fills in the [bracketed] names of fixed text.
-export function sectionsOf(
+// The things a record's PDF draws, in the tool page's order: each run of plain fields
+// that share a box, and each field with a section of its own.
+function groupsOf(
   tool: ToolDefinition,
-  values: JsonObject,
-  names: ReadonlyMap<string, string> = new Map(),
-  previews?: PreviewNames,
-  fills: Fills = {}
-): Section[] {
+  values: JsonObject
+): (Run | OwnField)[] {
   const parts: (Run | OwnField)[] = []
 
   // A skipped step's fields, such as P4.4a's canvas marked Not required, are
@@ -1094,24 +1087,79 @@ export function sectionsOf(
     }
   }
 
-  const firstRun = parts.findIndex((part) => "fields" in part)
+  return parts
+}
 
-  return parts.flatMap((part, index): Section | Section[] => {
-    if (!("fields" in part)) {
-      return ownSections(tool, part, values, names, fills, previews)
+type Drawn = {
+  names?: ReadonlyMap<string, string>
+  // The documents it shows as previews.
+  previews?: PreviewNames
+  // What fills in the [bracketed] names of fixed text.
+  fills?: Fills
+}
+
+// Each group with its title and the sections it is drawn as.
+export function drawnGroupsOf(
+  tool: ToolDefinition,
+  values: JsonObject,
+  { names = new Map(), previews, fills = {} }: Drawn = {}
+): {
+  title: string
+  fields: Field[]
+  // Whether it goes on in the box of an earlier one, so it has no heading.
+  continues: boolean
+  sections: Section[]
+}[] {
+  const groups = groupsOf(tool, values)
+  const firstRun = groups.findIndex((group) => "fields" in group)
+
+  return groups.map((group, index) => {
+    if (!("fields" in group)) {
+      return {
+        title: group.label,
+        fields: [group],
+        continues: false,
+        sections: ownSections(tool, group, values, names, fills, previews),
+      }
     }
+
+    const title =
+      group.title ?? (index === firstRun ? "Details" : "More details")
+
+    const continues = group.continues === true
 
     return {
-      kind: "rows",
-      title: part.continues
-        ? ""
-        : (part.title ?? (index === firstRun ? "Details" : "More details")),
-      rows: part.fields.map((field) => ({
-        label: fillText(field.label, fills),
-        value: textOf(field, values[field.key], names, previews),
-      })),
+      title,
+      fields: group.fields,
+      continues,
+      sections: [
+        {
+          kind: "rows",
+          title: continues ? "" : title,
+          rows: group.fields.map((field) => ({
+            label: fillText(field.label, fills),
+            value: textOf(field, values[field.key], names, previews),
+          })),
+        },
+      ],
     }
   })
+}
+
+// The sections of a tool's record, in the tool page's order and with its
+// titles. `values` is what the page shows: the saved answers with the
+// system's over them. `previews` names the documents it shows as previews.
+// `fills` fills in the [bracketed] names of fixed text.
+export function sectionsOf(
+  tool: ToolDefinition,
+  values: JsonObject,
+  names: ReadonlyMap<string, string> = new Map(),
+  previews?: PreviewNames,
+  fills: Fills = {}
+): Section[] {
+  return drawnGroupsOf(tool, values, { names, previews, fills }).flatMap(
+    ({ sections }) => sections
+  )
 }
 
 const reference = z.string().catch("")

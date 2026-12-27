@@ -118,7 +118,8 @@ export function createMinutesWorld() {
       })
   }
 
-  // Oldest first, so what a later change wrote comes after what was there.
+  // Oldest first, so what a later step wrote comes after what was there. Without an
+  // order the database may return the lines in any.
   const auditOf = ({ id }: Pick<Team, "id">) =>
     database
       .select()

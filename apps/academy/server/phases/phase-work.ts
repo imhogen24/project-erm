@@ -22,7 +22,6 @@ import type {
 } from "@/db/project-lists"
 import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
-import type { Around } from "@/lib/around"
 import {
   allPass,
   countOf,
@@ -33,7 +32,7 @@ import {
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
-import { problemsIn } from "@/lib/live-values"
+import { problemsIn, type Around } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
 

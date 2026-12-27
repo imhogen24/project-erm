@@ -15,11 +15,8 @@ describe("a row added on the screen", () => {
     other: "text",
   }
 
-  it("goes to the server without its stand-in, and everything else as it is", () => {
-    expect(withKnownIds(kept, sent, new Map())).toEqual({
-      rows: [{ id: "LP-001" }, {}, { text: "b" }],
-      other: "text",
-    })
+  it("goes to the server with its stand-in, and everything else as it is", () => {
+    expect(withKnownIds(kept, sent, new Map())).toEqual(sent)
     expect(withKnownIds(kept, { other: "text" }, new Map())).toEqual({
       other: "text",
     })
@@ -45,7 +42,7 @@ describe("a row added on the screen", () => {
         { rows: [{ id: "new:2", text: "b" }, { id: "new:3" }] },
         given
       )
-    ).toEqual({ rows: [{ id: "LP-014", text: "b" }, {}] })
+    ).toEqual({ rows: [{ id: "LP-014", text: "b" }, { id: "new:3" }] })
   })
 
   it("sends the answers of a grid that follows the rows with its row", () => {

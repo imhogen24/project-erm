@@ -23,7 +23,7 @@ import { allGates } from "@/workbooks/gates"
 import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"
 import { gateOf } from "./gates"
 import {
-  limitFields,
+  limitFieldsOf,
   limitsOfRoute,
   type LimitKey,
   type LimitsNow,
@@ -34,6 +34,8 @@ const limits: LimitsNow = {
   max_dry_mass: 65,
   min_safety_factor: 2,
   min_believe_score: 0.8,
+  target_pce: 35,
+  min_process_steps: 8,
   min_problems: 3,
   min_stakeholders: 4,
 }
@@ -491,7 +493,7 @@ describe("every gate", () => {
       id: "X-1",
       check: "A check",
       screen: "S9",
-      alsoScreens: ["S8"],
+      alsoScreens: ["S99"],
       // SAFETY: a limit that does not exist, as a typing mistake that a cast hid.
       limits: ["no_such_limit" as LimitKey],
       needed: () => "",
@@ -508,10 +510,10 @@ describe("every gate", () => {
 
     expect(gateProblems({ "02A": gate }, listTools())).toEqual([
       "02A X-1 names no screen: S9",
-      "02A X-1 names no screen: S8",
+      "02A X-1 names no screen: S99",
       "02A X-1 names no limit: no_such_limit",
       "02A X-1 names no screen: S9",
-      "02A X-1 names no screen: S8",
+      "02A X-1 names no screen: S99",
       "02A X-1 names no limit: no_such_limit",
       "02A has two checks X-1",
       "02A has two release rows REL-01",
@@ -629,7 +631,7 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    for (const workbook of ["02A", "02B"] as const) {
+    for (const workbook of ["02A", "02B", "03A"] as const) {
       const { checks, releases } = inProduction(workbook)
 
       expect(checks).toHaveLength(gateOf(workbook).checks.length)
@@ -637,7 +639,7 @@ describe("in production", () => {
     }
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "03A", "04E", "04F"] as const) {
+    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],
@@ -652,7 +654,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these four, and the process routes have none", () => {
+  it("of product design are these four, and of the route not built yet none", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -667,9 +669,7 @@ describe("the limits", () => {
       ["Minimum Believe score", undefined, "at_least", 0.8],
     ])
 
-    for (const track of ["AC-PR-A", "AC-PR-B"] as const) {
-      expect(limitsOfRoute(track)).toEqual([])
-    }
+    expect(limitsOfRoute("AC-PR-B")).toEqual([])
   })
 
   it.each([
@@ -678,15 +678,19 @@ describe("the limits", () => {
     ["1,234,567.5", 1234567.5],
     ["0.5", 0.5],
   ])("take %j as a number", (value, number) => {
-    expect(limitFields.parse({ value, reason: "Agreed" }).value).toBe(number)
+    expect(
+      limitFieldsOf("budget_cap").parse({ value, reason: "Agreed" }).value
+    ).toBe(number)
   })
 
   it.each(["", "0", "-5", "abc", "1e9", "4,2", "0.0000001", "9".repeat(400)])(
     "refuse %j",
     (value) => {
       expect(
-        limitFields.safeParse({ value, reason: "Agreed" }).error?.issues[0]
-          ?.message
+        limitFieldsOf("budget_cap").safeParse({
+          value,
+          reason: "Agreed",
+        }).error?.issues[0]?.message
       ).toBe("Enter a number above 0.")
     }
   )

@@ -24,8 +24,8 @@ const tableRows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
 const rowsOf = (values: FormValues, table: string) =>
   tableRows.parse(values[table])
 
-// The values as the server takes them: each stand-in is its ID, or left out while
-// it has none.
+// The values as the server takes them: each stand-in is its ID once it has one. Until
+// then it is sent as it is, and tells the server which row was added first.
 export function withKnownIds(
   kept: readonly KeptColumn[],
   values: FormValues,
@@ -39,17 +39,11 @@ export function withKnownIds(
       continue
     }
 
-    // SAFETY: the table's own rows, with one text cell replaced or left out.
+    // SAFETY: the table's own rows, with one text cell replaced.
     next[table] = rowsOf(values, table).map((row) => {
-      const id = text.parse(row[column])
+      const known = given.get(text.parse(row[column]))
 
-      return isWaiting(id)
-        ? Object.fromEntries(
-            Object.entries({ ...row, [column]: given.get(id) }).filter(
-              ([, cell]) => cell !== undefined
-            )
-          )
-        : row
+      return known === undefined ? row : { ...row, [column]: known }
     }) as FormValues[string]
 
     // The answers of a grid that follows these rows: a new row has no ID to send, so

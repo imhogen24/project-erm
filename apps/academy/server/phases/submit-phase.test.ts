@@ -17,6 +17,7 @@ import {
   type Role,
 } from "@/db/schema"
 import { gateOf } from "@/lib/gates"
+import { startingLimits } from "@/lib/project-limits"
 import { phasePath } from "@/lib/project-paths"
 import { leaveProject } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
@@ -559,12 +560,9 @@ describe("submitting", () => {
       decision: null,
       checkResults: checks,
       limitValues: {
+        ...startingLimits,
         budget_cap: 4200,
         max_dry_mass: 65,
-        min_safety_factor: 2,
-        min_believe_score: 0.8,
-        min_problems: 3,
-        min_stakeholders: 4,
       },
     })
     expect(

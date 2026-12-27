@@ -16,9 +16,8 @@ import type {
   ToolDefinition,
 } from "@imhogen/engine/tools/define-tool"
 
-import type { Around } from "@/lib/around"
 import { tableOf } from "@/lib/gate"
-import { problemsIn } from "@/lib/live-values"
+import { problemsIn, type Around } from "@/lib/live-values"
 
 // Whether somebody wrote something in a row: not what the app fills in, fixes or
 // starts it with.

@@ -23,8 +23,6 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
 ])
 
-export const hasLimitedRows = (toolId: string) => limited.has(toolId)
-
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any
 // other does.
 export function withLimitedRows(

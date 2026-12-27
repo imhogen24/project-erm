@@ -15,6 +15,7 @@ import { liveValues } from "@/lib/live-values"
 import {
   limitFieldsOf,
   limitsOfRoute,
+  startingLimits,
   type LimitsNow,
 } from "@/lib/project-limits"
 import { PROBLEM_FILTER, STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
@@ -22,6 +23,7 @@ import "@/lib/tools"
 import { sampleContext, sampleProblems } from "@/scripts/db/seed-problem"
 
 const limits: LimitsNow = {
+  ...startingLimits,
   budget_cap: null,
   max_dry_mass: null,
   min_safety_factor: 2,

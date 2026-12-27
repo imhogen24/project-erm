@@ -287,10 +287,16 @@ export async function addCalendar(
 }
 
 // The sample project IDs were not given by the app's counter, so it goes on
-// after the last one, or the first new project would get one of them.
-async function raiseCounter(database: Database) {
+// after the last one, or the first new project would get one of them. Those after the
+// linked project's ID count only once it is made.
+export async function raiseCounter(
+  database: Database,
+  { isLinkedMade }: { isLinkedMade: boolean }
+) {
   const last = Math.max(
-    ...seededProjects.map(({ requestId }) => Number(requestId.slice(-3)))
+    ...seededProjects
+      .filter(({ isAfterLinked }) => isLinkedMade || !isAfterLinked)
+      .map(({ requestId }) => Number(requestId.slice(-3)))
   )
 
   await database
@@ -342,7 +348,7 @@ export async function seedProjects(
   database: Database,
   ids: Ids
 ): Promise<void> {
-  await raiseCounter(database)
+  await raiseCounter(database, { isLinkedMade: false })
 
   for (const project of seededProjects) {
     const found = await sampleProject(database, project.requestId)

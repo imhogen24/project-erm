@@ -15,6 +15,7 @@ import {
 } from "@/lib/concept-work"
 import { gateOf } from "@/lib/gates"
 import { problemsIn } from "@/lib/live-values"
+import { startingLimits } from "@/lib/project-limits"
 import {
   FUNCTION_STRUCTURE,
   MORPH_MATRIX,
@@ -572,14 +573,7 @@ const run = (
     .checks.find((check) => check.id === id)!
     .run({
       records: { ...samples, ...changes },
-      limits: {
-        budget_cap: null,
-        max_dry_mass: null,
-        min_safety_factor: 2,
-        min_believe_score: 0.8,
-        min_problems: null,
-        min_stakeholders: null,
-      },
+      limits: startingLimits,
     })
 
 describe("the checks", () => {

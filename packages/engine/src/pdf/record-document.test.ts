@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { defineApp } from "../app/app-definition"
 import { fileReference } from "../fields/file-reference"
+import { withLive } from "../fields/with-live"
 import { testApp } from "../testing/test-app"
 import { defineTool, fieldTypes, type Field } from "../tools/define-tool"
 
@@ -11,7 +12,6 @@ import {
   textOf,
   uploadIdsOf,
   widestTable,
-  withLive,
 } from "./record-document"
 
 defineApp({

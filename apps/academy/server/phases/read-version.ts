@@ -13,14 +13,14 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { CheckResult, FailedTest } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
-import type { Around } from "@/lib/around"
 import { withLimitedRows } from "@/lib/limited-rows"
+import type { Around } from "@/lib/live-values"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
-import { withStarts } from "@/server/limits/read-limits"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
+import { aroundThen } from "./around-screen"
 import {
   keptRecordsOf,
   keptTestsOf,
@@ -30,7 +30,6 @@ import {
 import { rowsOf, signaturesOf } from "./phase-signatures"
 import { screensOf } from "./phase-work"
 import { screenWithLists } from "./pick-lists"
-import { aroundFrom } from "./read-around"
 import { changeInWork } from "./read-changes"
 import { phasesOf } from "./read-phases"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
@@ -62,7 +61,7 @@ export type KeptScreen = {
   // With the lists of the other screens as they were in that version.
   tool: ToolDefinition
   shown: JsonObject
-  // The other screens of that version, and the limits its approval kept.
+  // The limits and the other screens of that version, for its sums.
   around: Around
   control: DocumentControl
 }
@@ -214,15 +213,14 @@ export async function readKeptScreen({
   const record = await getRecord({ ctx, input: { recordId } })
   const payload = await copyShownTo(database, actor, record, copy.payload)
 
-  const kept = new Map(copies.map((each) => [each.toolId, each.payload]))
-  const limits = withStarts(version.submission.limitValues)
+  const answers = new Map(copies.map((each) => [each.toolId, each.payload]))
+  const around = aroundThen(toolId, version.submission.limitValues, answers)
 
   return {
     phase,
     number: version.number,
     approvedAt: version.approvedAt,
     isThesisOnly: version.submission.isThesisOnly,
-    around: await aroundFrom(toolId, limits, async (tool) => kept.get(tool)),
     recordId,
     tool: withLimitedRows(
       await screenWithLists(
@@ -230,10 +228,11 @@ export async function readKeptScreen({
         projectId,
         // A copy is only ever of a registered screen of the phase.
         getTool(toolId)!,
-        kept
+        answers
       ),
-      limits
+      around.limits
     ),
+    around,
     shown: await withSignerNames(database, toolId, payload),
     control: await getDocumentControl(database, actor, recordId, copy),
   }

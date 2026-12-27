@@ -8,7 +8,7 @@ import {
 import { withGivenIds } from "@imhogen/engine/records/kept-ids"
 import { describe, expect, it } from "vitest"
 
-import type { Around } from "@/lib/around"
+import type { Around } from "@/lib/live-values"
 import {
   choiceProblems,
   choiceValues,

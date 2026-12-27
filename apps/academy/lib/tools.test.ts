@@ -45,29 +45,32 @@ const CONCEPTS = [
   "02B-P4.4-4.5",
 ].map((id) => ["02B", id])
 
-const FINISHED = [...FIRST_PHASE, ...CONCEPTS]
+const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
+  (id) => ["03A", id]
+)
+
+const BUILT = [...FIRST_PHASE, ...CONCEPTS, ...MAP_PROCESS]
 
 describe("the registered screens", () => {
-  it("are the eight of 02A and the six of 02B in production, with their rights, and no sample", async () => {
+  it("are the eight of 02A, the six of 02B and the four of 03A in production, with their rights, and no sample", async () => {
     const { registered, listed, matrix } = await start("production")
 
-    expect(registered).toEqual(FINISHED)
+    expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
-    expect(Object.keys(matrix)).toEqual(FINISHED.map(([, id]) => id))
+    expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
 
-    expect(Object.keys(allGates)).toEqual(["02A", "02B"])
+    expect(Object.keys(allGates)).toEqual(["02A", "02B", "03A"])
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
-        ...FINISHED,
+        ...BUILT,
         ["02E", "S2"],
         ["02F", "S6"],
-        ["03A", "03A-P1.1"],
-        ["03A", "03A-P1.2"],
+        ["03B", "S8"],
         ["03D", "S7"],
         ["04A", "04A-P1.1"],
         ["04A", "04A-P1.2"],

@@ -42,7 +42,7 @@ import {
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
-import { drawingOf } from "@imhogen/engine/fields/diagrams"
+import { drawingOf, fieldsDrawnFrom } from "@imhogen/engine/fields/diagrams"
 import {
   drawingOfText,
   drawingOfValue,
@@ -76,6 +76,7 @@ import {
   waitingId,
 } from "@imhogen/engine/fields/kept-ids"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
+import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
 import type { GivenIds } from "@imhogen/ui/lib/kept-rows"
 import { cn } from "@imhogen/ui/lib/utils"
@@ -826,7 +827,7 @@ export function ToolForm({
   // The fields a diagram is drawn from, such as P3a.1's operands, so it
   // is drawn again as they are typed.
   const drawnFrom = tool.fields.flatMap((field) =>
-    field.type === "diagram" ? Object.values(field.from) : []
+    field.type === "diagram" ? fieldsDrawnFrom(field) : []
   )
 
   useWatch({
@@ -1410,7 +1411,19 @@ export function ToolForm({
           <div className="p-4">
             <DiagramField
               label={field.label}
-              drawing={drawingOf(tool.fields, field, { ...values, ...typed })}
+              drawing={drawingOf(
+                tool.fields,
+                field,
+                field.kind === "chart"
+                  ? chartValues(tool.fields, {
+                      saved: values,
+                      typed,
+                      held: inForm,
+                      live,
+                      lastNumber,
+                    })
+                  : { ...values, ...typed }
+              )}
             />
           </div>
         </TableBox>

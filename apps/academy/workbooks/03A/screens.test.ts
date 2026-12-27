@@ -7,19 +7,20 @@ import { z } from "zod"
 
 import "@/lib/tools"
 
-import { GEMBA_AND_ISSUES, SCOPE_AND_SIPOC } from "@/lib/tool-id"
-import { sampleGemba, sampleScope } from "@/scripts/db/seed-process"
+import { startingLimits } from "@/lib/project-limits"
+import {
+  GEMBA_AND_ISSUES,
+  PROCESS_SEQUENCE,
+  SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
+} from "@/lib/tool-id"
+import {
+  sampleGemba,
+  sampleScope,
+  sampleSequence,
+} from "@/scripts/db/seed-process"
 
-import { unfinishedGate } from "./gate"
-
-const noLimits = {
-  budget_cap: null,
-  max_dry_mass: null,
-  min_safety_factor: null,
-  min_believe_score: null,
-  min_problems: null,
-  min_stakeholders: null,
-}
+import { gate } from "./gate"
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -37,6 +38,11 @@ const samples: [string, JsonObject, string][] = [
     GEMBA_AND_ISSUES,
     { ...sampleGemba, evidencePhotos: drawn },
     "evidencePhotos",
+  ],
+  [
+    PROCESS_SEQUENCE,
+    { ...sampleSequence, valueStreamMap: drawn },
+    "valueStreamMap",
   ],
 ]
 
@@ -58,7 +64,7 @@ const withRows = (
 const tablesOf = (id: string) =>
   getTool(id)!.fields.flatMap((field) => (field.type === "table" ? field : []))
 
-describe("the two screens", () => {
+describe("the screens with a canvas", () => {
   it.each(samples)("%s takes the sheet's sample as complete", (id, sample) => {
     expect(problems(id, sample)).toEqual([])
   })
@@ -212,12 +218,12 @@ describe("the IDs", () => {
 })
 
 describe("the gate PG-1", () => {
-  it("has two checks and two release rows until the other screens are built", () => {
+  it("has a check and a release row for each screen", () => {
     expect(
-      unfinishedGate.checks.map(({ id, screen, needed }) => [
+      gate.checks.map(({ id, screen, needed }) => [
         id,
         screen,
-        needed(noLimits),
+        needed(startingLimits),
       ])
     ).toEqual([
       [
@@ -226,12 +232,22 @@ describe("the gate PG-1", () => {
         "4 of 4 boundaries, all of at least 5 interviewed, all of at least 5 SIPOC stages",
       ],
       ["CHK-02", GEMBA_AND_ISSUES, "At least 3 observations and 3 issues"],
+      ["CHK-03", PROCESS_SEQUENCE, "At least 8 steps, and a PCE"],
+      ["CHK-04", STAKEHOLDER_REVIEW, "At least 3 corrections, none open"],
     ])
-    expect(unfinishedGate.releases.map(({ id }) => id)).toEqual([
-      "REL-01",
-      "REL-02",
+    expect(
+      gate.releases.map(({ id, deliverable, owner }) => [
+        id,
+        deliverable.slice(0, 4),
+        owner,
+      ])
+    ).toEqual([
+      ["REL-01", "P1.1", "PL / DE"],
+      ["REL-02", "P1.2", "DE"],
+      ["REL-03", "P1.3", "DE / AN"],
+      ["REL-04", "P1.4", "PL"],
     ])
-    expect(Object.keys(unfinishedGate.signsFor)).toEqual(["PL", "DE", "AN"])
+    expect(Object.keys(gate.signsFor)).toEqual(["PL", "DE", "AN"])
   })
 })
 
@@ -258,21 +274,20 @@ describe("in production", () => {
     }
   }
 
-  it("no screen, check or release row of 03A is registered", async () => {
-    const { screens, gate } = await start("production")
+  it.each(["production", "development"])(
+    "the four screens and the whole gate are there, and new projects take the route: %s",
+    async (environment) => {
+      const { screens, gate: found, openTracks } = await start(environment)
 
-    expect(screens).toEqual([])
-    expect(gate).toEqual({ checks: [], releases: [], signsFor: {} })
-  })
-
-  it("they are in development, and new projects take the route in neither", async () => {
-    const development = await start("development")
-
-    expect(development.screens).toEqual([SCOPE_AND_SIPOC, GEMBA_AND_ISSUES])
-    expect(development.gate.checks).toHaveLength(2)
-
-    for (const { openTracks } of [development, await start("production")]) {
-      expect(openTracks).not.toContain("AC-PR-A")
+      expect(screens).toEqual([
+        SCOPE_AND_SIPOC,
+        GEMBA_AND_ISSUES,
+        PROCESS_SEQUENCE,
+        STAKEHOLDER_REVIEW,
+      ])
+      expect(found.checks).toHaveLength(4)
+      expect(found.releases).toHaveLength(4)
+      expect(openTracks).toContain("AC-PR-A")
     }
-  })
+  )
 })

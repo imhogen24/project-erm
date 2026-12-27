@@ -15,7 +15,7 @@ import { believeOf } from "@imhogen/engine/fields/score-grid"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
-import type { Around } from "@/lib/around"
+import type { Around } from "@/lib/live-values"
 import { FULL_WEIGHT, weightText } from "@/lib/concept-work"
 import { tableOf } from "@/lib/gate"
 import { limitOf, numberText, rounded, withUnit } from "@/lib/project-limits"

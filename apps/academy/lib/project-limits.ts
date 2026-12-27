@@ -10,16 +10,16 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg"
+  unit?: "GHS" | "kg" | "%"
   rule: "at_most" | "at_least"
   // Null for one the supervisor must set first.
   startsOn: number | null
   // Digits always shown after the point, such as 1 for "2.0".
   decimals?: number
-  // The least and the most it can be set to, for one that is only a number in a range.
+  // The least and the most the supervisor may set. Left out, any number above 0.
   range?: { from: number; to: number }
-  // Set for one that is a whole number in a range, such as a number of rows.
-  whole?: { from: number; to: number }
+  // Only whole numbers, such as a number of steps.
+  isWhole?: true
   tracks: readonly ServiceTrack[]
 }
 
@@ -53,18 +53,36 @@ const limits = {
     range: { from: 0.6, to: 1 },
     tracks: ["AC-PD"],
   },
+  target_pce: {
+    name: "Target PCE",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 35,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-A"],
+  },
+  min_process_steps: {
+    name: "Minimum process steps",
+    rule: "at_least",
+    startsOn: 8,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-PR-A"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",
     startsOn: 3,
-    whole: { from: 1, to: 50 },
+    range: { from: 1, to: 50 },
+    isWhole: true,
     tracks: ["AC-RD"],
   },
   min_stakeholders: {
     name: "Minimum stakeholders",
     rule: "at_least",
     startsOn: 4,
-    whole: { from: 1, to: 50 },
+    range: { from: 1, to: 50 },
+    isWhole: true,
     tracks: ["AC-RD"],
   },
 } as const satisfies Record<string, Omit<Limit, "key">>
@@ -125,7 +143,8 @@ export const numberText = (value: number, decimals = 0) =>
 
 export const NOT_SET = "Not set"
 
-// An amount of what a limit is about, with its unit: "GHS 4,200" or "65 kg".
+// An amount of what a limit is about, with its unit: "GHS 4,200", "65 kg" or
+// "35%".
 export function withUnit(
   { unit, decimals }: Pick<Limit, "unit" | "decimals">,
   value: number
@@ -136,10 +155,27 @@ export function withUnit(
     return text
   }
 
-  return unit === "GHS" ? `GHS ${text}` : `${text} ${unit}`
+  switch (unit) {
+    case "GHS":
+      return `GHS ${text}`
+    case "%":
+      return `${text}%`
+    default:
+      return `${text} ${unit}`
+  }
 }
 
-export const WRONG_LIMIT = "Enter a number above 0."
+type Allowed = Pick<Limit, "range" | "isWhole" | "decimals">
+
+// What the dialog says about a number the limit does not take, such as "Enter a number
+// from 0.60 to 1."
+function wrongLimit({ range, isWhole, decimals }: Allowed): string {
+  const number = isWhole ? "a whole number" : "a number"
+
+  return range
+    ? `Enter ${number} from ${numberText(range.from, decimals)} to ${numberText(range.to)}.`
+    : `Enter ${number} above 0.`
+}
 
 export const NO_REASON = "Say why, so the team knows."
 
@@ -148,23 +184,12 @@ const REASON_LENGTH = 500
 // 4200, 4,200 or 2.5.
 const TYPED_NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/
 
-// What a limit refuses with: "Enter a number from 0.60 to 1.", "Enter a whole number
-// from 1 to 50.", or above 0 for one with no range.
-function wrongLimit({ range, whole, decimals }: Bounds): string {
-  if (whole) {
-    return `Enter a whole number from ${whole.from} to ${whole.to}.`
-  }
-
-  return range
-    ? `Enter a number from ${numberText(range.from, decimals)} to ${numberText(range.to)}.`
-    : WRONG_LIMIT
-}
-
-type Bounds = Pick<Limit, "range" | "whole" | "decimals">
-
-function fieldsWithin(limit: Bounds) {
+// The form of a limit's dialog, by its key, checked in the browser and again on the
+// server.
+export function limitFieldsOf(key: string) {
+  const limit: Allowed = isLimitKey(key) ? limitOf(key) : {}
   const wrong = wrongLimit(limit)
-  const { from = 0, to = Infinity } = limit.whole ?? limit.range ?? {}
+  const { range, isWhole } = limit
 
   return z.object({
     value: z
@@ -176,18 +201,15 @@ function fieldsWithin(limit: Bounds) {
         z
           .number(wrong)
           .positive(wrong)
-          .refine((value) => value >= from && value <= to, wrong)
-          .refine((value) => !limit.whole || Number.isInteger(value), wrong)
+          .refine(
+            (value) =>
+              (!isWhole || Number.isInteger(value)) &&
+              (!range || (value >= range.from && value <= range.to)),
+            wrong
+          )
       ),
     reason: requiredText(NO_REASON, REASON_LENGTH),
   })
 }
 
-// The dialog's form, checked in the browser and again on the server.
-export const limitFields = fieldsWithin({})
-
-// The same form for one limit, which may take only numbers in its range.
-export const limitFieldsOf = (key: string): typeof limitFields =>
-  isLimitKey(key) ? fieldsWithin(limitOf(key)) : limitFields
-
-export type LimitFields = z.input<typeof limitFields>
+export type LimitFields = z.input<ReturnType<typeof limitFieldsOf>>

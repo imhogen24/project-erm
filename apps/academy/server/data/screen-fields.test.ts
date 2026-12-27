@@ -19,6 +19,66 @@ const drawing = {
 
 const text = (key: string) => ({ key, label: key, type: "text" as const })
 
+describe("a chart", () => {
+  const table: Field = {
+    key: "scores",
+    label: "Scores",
+    type: "table",
+    required: false,
+    columns: [
+      { ...text("option"), required: false },
+      { key: "score", label: "Score", type: "number", required: false },
+    ],
+  }
+
+  const chart = {
+    key: "totals",
+    label: "Total of each option",
+    type: "diagram",
+    kind: "chart",
+    required: false,
+    series: [{ column: "score", as: "bars", label: "Total score" }],
+  } as const
+
+  it("of a list the app works out has it under worked_out, and described", () => {
+    const tool = toolWith(table, {
+      ...chart,
+      series: [...chart.series],
+      from: {},
+      worksFrom: ["scores"],
+      name: { column: "option", label: "Option" },
+    })
+
+    const list = [{ option: "ALT-01 (Diesel)", score: 2.850267 }]
+    const payload = answersIn({}, fieldsOf(tool))
+
+    expect(fieldsOf(tool).at(-1)).toEqual({
+      key: "totals",
+      label: "Total of each option",
+      type: "diagram",
+      columns: [
+        { key: "option", label: "Option", type: "text" },
+        { key: "score", label: "Total score", type: "number" },
+      ],
+    })
+    expect(payload).toEqual({})
+    expect(workedOutOf(tool, payload, { totals: list })).toEqual({
+      totals: list,
+    })
+  })
+
+  it("of a table adds nothing", () => {
+    const tool = toolWith(table, {
+      ...chart,
+      series: [...chart.series],
+      from: { rows: "scores" },
+      name: { column: "option" },
+    })
+
+    expect(fieldsOf(tool).map(({ key }) => key)).toEqual(["scores"])
+  })
+})
+
 describe("an answer nobody gave", () => {
   const tool = toolWith(
     { ...text("typed"), required: false },
@@ -111,6 +171,40 @@ describe("what a file never holds", () => {
     expect(fieldsOf(tool).map(({ key }) => key)).toEqual(["kept", "log"])
     expect(payload).toEqual({ kept: "x", log: [{ item: "Belt" }] })
     expect(workedOutOf(tool, payload, { log: values.log })).toEqual({})
+  })
+})
+
+describe("a table only the app fills in", () => {
+  const tool = toolWith({
+    key: "baseline",
+    label: "Baseline",
+    type: "table",
+    required: false,
+    readOnly: true,
+    fixedRows: [{ dimension: "Scope" }, { dimension: "Flow" }],
+    columns: [
+      { ...text("dimension"), required: false },
+      { ...text("outcome"), required: false, systemFilled: true },
+      { ...text("inner"), required: false, systemFilled: true, hidden: true },
+    ],
+  })
+
+  it("is given whole, its fixed cells too, as the payload has none of it", () => {
+    const baseline = [
+      { dimension: "Scope", outcome: "4 of 4", inner: "1" },
+      { dimension: "Flow", outcome: "", inner: "" },
+    ]
+
+    expect(workedOutOf(tool, {}, { baseline })).toEqual({
+      baseline: [
+        { dimension: "Scope", outcome: "4 of 4" },
+        { dimension: "Flow" },
+      ],
+    })
+  })
+
+  it("is left out when the app worked out none of it", () => {
+    expect(workedOutOf(tool, {}, {})).toEqual({})
   })
 })
 

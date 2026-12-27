@@ -6,8 +6,9 @@ import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
 import { shownFromValues } from "@imhogen/engine/fields/shown-from"
+import { withLive } from "@imhogen/engine/fields/with-live"
 import { uploadNames } from "@imhogen/engine/files/files"
-import { uploadIdsOf, withLive } from "@imhogen/engine/pdf/record-document"
+import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
 import {
   getRecordScreen,
   type RecordScreen,
@@ -16,16 +17,15 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { z } from "zod"
 
-import type { Around } from "@/lib/around"
-import { hasLimitedRows, withLimitedRows } from "@/lib/limited-rows"
-import { liveValues } from "@/lib/live-values"
+import { withLimitedRows } from "@/lib/limited-rows"
+import { liveValues, type Around } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 
+import { aroundScreen } from "./around-screen"
 import { phaseStatesOf, type PhaseStateRow } from "./phase-states"
-import { readAround } from "./read-around"
 import { screenWithLists } from "./pick-lists"
 import { readKeptScreen } from "./read-version"
 
@@ -43,7 +43,7 @@ type Shown = {
   // The same with the starting rows, the worked-out cells and the totals, for whoever
   // does not work them out as they are typed.
   worked: JsonObject
-  // What its sums and rules read beside its own answers.
+  // The limits and the other screens its sums read, for whoever works them out.
   around: Around
   // Only what the app works out: each total by its key, and for a table its rows with
   // their worked-out cells among the others.
@@ -106,9 +106,7 @@ async function shownOf(
   database: Transaction,
   project: Project,
   phase: Phase,
-  tool: ToolDefinition,
-  values: JsonObject,
-  around: Around
+  { tool, values, around }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
@@ -182,14 +180,11 @@ export async function readShownScreen({
         })
 
         return {
-          ...(await shownOf(
-            transaction,
-            project,
-            phase,
-            kept.tool,
-            kept.shown,
-            kept.around
-          )),
+          ...(await shownOf(transaction, project, phase, {
+            tool: kept.tool,
+            values: kept.shown,
+            around: kept.around,
+          })),
           version: {
             number: kept.number,
             approvedAt: kept.approvedAt,
@@ -217,25 +212,21 @@ export async function readShownScreen({
 
       const listed = await screenWithLists(transaction, projectId, defined)
 
-      const tool = hasLimitedRows(toolId)
-        ? withLimitedRows(listed, await limitsOfPhase(transaction, standing))
-        : listed
+      const around = await aroundScreen(transaction, {
+        projectId,
+        toolId,
+        limits: await limitsOfPhase(transaction, standing),
+      })
 
+      const tool = withLimitedRows(listed, around.limits)
       const values = screen.record?.shown ?? {}
 
       return {
-        ...(await shownOf(
-          transaction,
-          project,
-          phase,
+        ...(await shownOf(transaction, project, phase, {
           tool,
           values,
-          await readAround(transaction, {
-            projectId,
-            workbook: phase.workbook,
-            toolId,
-          })
-        )),
+          around,
+        })),
         recordId: screen.record?.id,
         control: screen.control,
         standing,

@@ -26,11 +26,12 @@ export const lastGiven = (key: string) => ({
   hidden: true,
 })
 
-// A count under the tables, such as "5" or "4 of 5" (lib/process-map.ts).
-export const count = (key: string, label: string) => ({
+// A value under the tables that the app works out, such as "5" or "4 of 5"
+// (lib/process-map.ts, process-steps.ts and process-review.ts).
+export const count = (key: string, label: string, section = "Totals") => ({
   key,
   label,
   type: "text" as const,
   systemFilled: true,
-  section: "Totals",
+  section,
 })

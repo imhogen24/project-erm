@@ -71,9 +71,37 @@ function described(each: Field | Column): DataField[] {
     // Shown, and never an answer.
     case "instruction":
     case "staticList":
-    case "pdfPreview":
-    case "diagram": {
+    case "pdfPreview": {
       return []
+    }
+
+    // Drawn from answers the file has already, but for a chart of a list the app
+    // works out, which is under `worked_out`.
+    case "diagram": {
+      if (each.kind !== "chart" || each.worksFrom === undefined) {
+        return []
+      }
+
+      const { name, series, limit } = each
+
+      return [
+        {
+          key,
+          label,
+          type,
+          columns: [
+            text(name.column, name.label ?? name.column),
+            ...series.map((one) => ({
+              key: one.column,
+              label: one.label ?? one.column,
+              type: "number",
+            })),
+            ...(limit?.column === undefined
+              ? []
+              : [{ key: limit.column, label: limit.name, type: "number" }]),
+          ],
+        },
+      ]
     }
 
     case "text":
@@ -382,6 +410,21 @@ function workedIn(
     // One the app works out whole has no rows in `payload`.
     const rows = field.workedOut ? lively.map((): Row => ({})) : rowsOf(answer)
 
+    // Only the app fills it in, so `payload` has none of its rows.
+    if (field.readOnly && rows.length === 0) {
+      const whole = lively.map((each) =>
+        filled(
+          Object.fromEntries(
+            field.columns
+              .filter((column) => described(column).length > 0)
+              .map(({ key }) => [key, each[key]])
+          )
+        )
+      )
+
+      return whole.length > 0 ? whole : undefined
+    }
+
     if (columns.length === 0 || rows.length === 0) {
       return undefined
     }
@@ -422,6 +465,12 @@ function workedIn(
         })
       }),
     }
+  }
+
+  if (field.type === "diagram") {
+    const [chart] = described(field)
+
+    return chart && answerIn(live, chart)
   }
 
   return isEmpty(live) ? undefined : live

@@ -51,6 +51,22 @@ test("the team signs with the keyboard alone, submits, and the phase is in revie
   await state(page, "Open")
   await expect(row(page, "Screens", "Nothing")).toHaveCount(8)
   await expect(row(page, "Checks", "Passed")).toHaveCount(6)
+
+  // Found and Needed are wide enough to read, and Result is in view beside them.
+  const widthOf = async (column: string) =>
+    (await page
+      .getByRole("table", { name: "Checks" })
+      .getByRole("columnheader", { name: column })
+      .boundingBox())!.width
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  expect(await widthOf("Found")).toBeGreaterThan(190)
+  expect(await widthOf("Needed")).toBeGreaterThan(190)
+  await expect(
+    page.getByRole("table", { name: "Checks" }).getByRole("columnheader", {
+      name: "Result",
+    })
+  ).toBeInViewport({ ratio: 1 })
   await expect(button(page, "Submit for review")).toBeDisabled()
 
   await button(page, "Sign as Project Lead").focus()

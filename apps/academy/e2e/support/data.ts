@@ -928,6 +928,23 @@ export async function writeOnRow(
   )
 }
 
+// A comment on a whole screen, as the box under its sheet sends it.
+export async function writeOnScreen(
+  project: { id: string },
+  person: Person,
+  toolId: string,
+  body: string
+) {
+  const record = await recordOf(project.id, toolId)
+
+  await withDatabase((database) =>
+    addComment({
+      ctx: asPerson(database, person),
+      input: { recordId: record!.id, body },
+    })
+  )
+}
+
 // Puts the phase in a state without what leads there.
 export async function putPhaseIn(projectId: string, state: PhaseState) {
   await withDatabase((database) =>

@@ -138,7 +138,27 @@ const nanaYaa: SeedPerson = {
 const kwesi: SeedPerson = {
   name: "Kwesi Appiah",
   email: "research.lead@university.example",
-  details: atKnust("student", "+233 53 123 4567"),
+  details: atKnust("student", "+233 24 987 6543"),
+}
+
+// The team of the student association: its lead, the engineer on the association's
+// list who supervises it, and the outside expert who advises it.
+const adwoa: SeedPerson = {
+  name: "Adwoa Nyarko",
+  email: "association.lead@university.example",
+  details: atKnust("student", "+233 28 123 4567"),
+}
+
+const yaa: SeedPerson = {
+  name: "Ing. Yaa Boakye",
+  email: "yaa.boakye@millworks.example",
+  details: atKnust("lecturer", "+233 53 123 4567"),
+}
+
+const ingKojo: SeedPerson = {
+  name: "Ing. Kojo Antwi",
+  email: "mentor@millworks.example",
+  details: atKnust("lecturer", "+233 23 123 4567"),
 }
 
 export const seededPeople: SeedPerson[] = [
@@ -155,6 +175,9 @@ export const seededPeople: SeedPerson[] = [
   akosua,
   nanaYaa,
   kwesi,
+  adwoa,
+  yaa,
+  ingKojo,
 ]
 
 // Everyone's, on a local database only.
@@ -209,6 +232,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     owner: kwesi,
     members: [],
   },
+  {
+    name: "Association Workshop Team 2026",
+    plan: "academy_free",
+    owner: adwoa,
+    members: [],
+  },
 ]
 
 // The one department and the one association, which IMHOGEN's staff made. Each
@@ -244,8 +273,8 @@ export const seededGroups = {
       howChecked: "Called the association's patron",
     },
     listed: {
-      name: "Ing. Yaa Boakye",
-      email: "yaa.boakye@millworks.example",
+      name: yaa.name,
+      email: yaa.email,
       phone: undefined,
       title: "Production engineer, Boakye Millworks",
       addedBy: ama,
@@ -284,6 +313,8 @@ type SeedProject = {
   confirmedBy?: SeedPerson
   // Set for a supervisor who accepted. The others have a pending invitation.
   supervisorAccepted?: SeedPerson
+  // An association mentor who accepted.
+  mentorAccepted?: SeedPerson
   invited?: {
     student?: { person: SeedPerson; role: TeamRole }
     mentor?: SeedPerson
@@ -579,13 +610,42 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 18,
     askedDaysAgo: 20,
   },
+  // IGA-2026-010 is for the samples of the concept screens.
+  {
+    requestId: "IGA-2026-011",
+    name: "Cassava Peeler for the Association Workshop",
+    serviceTrack: "AC-PD",
+    workspace: "Association Workshop Team 2026",
+    team: [{ person: adwoa, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "The association peels cassava by hand for its yearly food fair, which takes a day and wastes a fifth of each tuber. Design a peeler its members can run and repair in their own workshop.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "student_association",
+    group: "mechEngAssociation",
+    supervisor: {
+      name: yaa.name,
+      email: yaa.email,
+      title: "Production engineer, Boakye Millworks",
+    },
+    supervisorAccepted: yaa,
+    mentorAccepted: ingKojo,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    askedDaysAgo: 0,
+  },
   dryingResearch(
-    "IGA-2026-011",
+    "IGA-2026-012",
     "Solar Cabinet Dryer for Cassava Chips",
     "Cassava chips dried on roadside mats take four days and pick up dust and mould. Find out whether a solar cabinet can bring them to 12% moisture within two days in the rainy season."
   ),
   dryingResearch(
-    "IGA-2026-012",
+    "IGA-2026-013",
     "Biogas Dryer for Cassava Peels",
     "Processors throw away the peels, which rot beside the shed. Find out whether the biogas from one processor's own peels can dry the rest of them into animal feed."
   ),
@@ -603,6 +663,8 @@ type SeedScreens = {
   }[]
   comment?: {
     toolId: string
+    // The table and the row it is on.
+    row: { field: string; key: string }
     by: SeedPerson
     body: string
     reply: { by: SeedPerson; body: string }
@@ -629,19 +691,20 @@ const firstPhase = (
   { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
 ]
 
-// What four teams have filled in on the screens of their first phase, and what
-// was said about one of them.
+// What five teams have filled in on the screens of their first phase, and what
+// was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
     requestId: "IGA-2026-006",
     records: firstPhase(esi, abena),
     comment: {
       toolId: MASTER_SPEC,
+      row: { field: "specifications", key: "DS-014" },
       by: mensahBonsu,
-      body: "DS-014 allows a machine 1,200 mm long. Does that fit the pickup in your life phases?",
+      body: "@Abena Darkoa will this fit through a workshop door with the hopper on?",
       reply: {
         by: abena,
-        body: "It should. I will measure the load bed this week.",
+        body: "The hopper lifts off, and the body is 800 mm wide.",
       },
     },
   },
@@ -656,6 +719,20 @@ export const seededScreens: SeedScreens[] = [
   {
     requestId: "IGA-2026-009",
     records: firstPhase(kojo, kojo),
+  },
+  {
+    requestId: "IGA-2026-011",
+    records: firstPhase(adwoa, adwoa),
+    comment: {
+      toolId: LIFE_PHASE_ANALYSIS,
+      row: { field: "activities", key: "9. Storage / Idle" },
+      by: ingKojo,
+      body: "Where does the machine stand in the rainy season? A damp store will rust the drum shaft.",
+      reply: {
+        by: adwoa,
+        body: "@Ing. Kojo Antwi in the association's workshop, on a raised floor.",
+      },
+    },
   },
 ]
 
@@ -819,7 +896,7 @@ type SeedResearch = {
 
 export const seededResearch: SeedResearch[] = [
   {
-    requestId: "IGA-2026-011",
+    requestId: "IGA-2026-012",
     student: kwesi,
     supervisor: mensahBonsu,
     phase: "04E",
@@ -834,7 +911,7 @@ export const seededResearch: SeedResearch[] = [
     submitted: { roles: ["PL", "DE", "AN"], daysAgo: 1 },
   },
   {
-    requestId: "IGA-2026-012",
+    requestId: "IGA-2026-013",
     student: kwesi,
     supervisor: mensahBonsu,
     phase: "04E",

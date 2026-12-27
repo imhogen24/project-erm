@@ -77,6 +77,11 @@ export type AppDefinition = {
     actor: string,
     record: { projectId: string; toolId: string }
   ) => Promise<string | undefined>
+  // Whether a comment can be about one row of a table and mention people with @
+  // (comments/comment-rows.ts, comments/mentionable.ts). Such an app has the kind
+  // of notification `mentioned`. Left out, comments are about a whole tool and @ is
+  // ordinary text, as in the ERM.
+  rowComments?: boolean
   // Whether a pick list of another tool's rows reads that tool's record in any
   // state but void, such as Academy's, where the screens of a phase are drafts
   // together. Left out, it reads only locked records, as in the ERM.

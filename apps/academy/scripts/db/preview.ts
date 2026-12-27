@@ -31,6 +31,10 @@ const AKOSUA = "visiting.lecturer@university.example"
 
 const NANA_YAA = "test.lead@university.example"
 
+const ADWOA = "association.lead@university.example"
+
+const MENTOR = "mentor@millworks.example"
+
 const SELORM = "selorm.agbeko@university.example"
 
 const KWESI = "research.lead@university.example"
@@ -331,7 +335,35 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.6",
     expect:
-      'P1.6 Master Design Spec: DS-001 to DS-021, all Complete, with Specifications 21, Fixed 11, Strong 9, Wish 1 and TBD or gaps 0, then CNF-01 to CNF-03, all Closed, and Open conflicts 0. Hovering a picked ID shows its statement; it opens nothing. Emptying the Unit of DS-001, or "TBD" as its Verification Method, turns Complete? to "TBD or gap" at once and fails G-1.3 by its name. Comparison Between opens Up to: 100 there says "The upper value must be above the target value." Is empties both numbers and opens Target in words. A conflict with one ID says "Pick at least two."; one that is Open, or No under Verified?, fails G-1.4. After LP-003 is removed, DS-003 says "LP-003 is not one of the options". Under the sheet is the supervisor\'s comment about DS-014 with Abena\'s reply, and Reply, Resolve and Add a comment. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P1.6 Master Design Spec: DS-001 to DS-021, all Complete, with Specifications 21, Fixed 11, Strong 9, Wish 1 and TBD or gaps 0, then CNF-01 to CNF-03, all Closed, and Open conflicts 0. Hovering a picked ID shows its statement; it opens nothing. Emptying the Unit of DS-001, or "TBD" as its Verification Method, turns Complete? to "TBD or gap" at once and fails G-1.3 by its name. Comparison Between opens Up to: 100 there says "The upper value must be above the target value." Is empties both numbers and opens Target in words. A conflict with one ID says "Pick at least two."; one that is Open, or No under Verified?, fails G-1.4. After LP-003 is removed, DS-003 says "LP-003 is not one of the options". Row DS-014 has the number 1, and the supervisor\'s comment with Abena\'s reply is also under the sheet. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Comments on a row, as the supervisor (RDP-389)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'Each row has a speech bubble after its ID, and DS-014 the number 1, though nothing in the sheet can be typed in. It opens a panel from the right, "DS-014" over "Master design specification", with "@Abena Darkoa will this fit through a workshop door with the hopper on?" and Abena\'s answer. On DS-001, typing "@ab" offers "Abena Darkoa, Analysis & Simulation Engineer"; Enter picks her, and Escape closes the list and then the panel, with focus back on the bubble and the text kept. Sent, DS-001 has the number 1, and under the sheet the comment is below "DS-001 · Master design specification", which leads back to the row. Abena finds "Dr. K. Mensah-Bonsu mentioned you on P1.6, DS-001" in the bell, once, and Esi "New comment on P1.6, DS-001"; both open the row and its panel. Resolve takes the number away and folds the thread. Check light, dark, the keyboard alone and 375px, where the panel fills the screen. Reset the database afterwards.',
+  },
+  {
+    screen: "Comments on a row that was removed (RDP-389)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'After a comment on DS-001: with DS-001 removed and the sheet saved, its thread under the sheet says "DS-001 · Master design specification · Row removed", still with Reply and Resolve. DS-002 keeps only its own. A row just added has a bubble once it is saved, and no comments. With the panel of a row open in another browser while the row is removed here, Comment there says "That row is no longer there. Reload the page." and keeps the text. Reset the database afterwards.',
+  },
+  {
+    screen: "An association's mentor comments (RDP-389)",
+    loginAs: MENTOR,
+    path: "/projects/<the id of IGA-2026-011, from its tile>/tools/02A-P1.2",
+    expect:
+      'Cassava Peeler for the Association Workshop, P1.2 Life Phase Analysis. In the first table "9. Storage / Idle" has the number 1: the mentor\'s question about the rainy season and Adwoa\'s "@Ing. Kojo Antwi in the association\'s workshop, on a raised floor." The bell has "Adwoa Nyarko mentioned you on P1.2, 9. Storage / Idle". The mentor can comment, reply, mention and resolve, here and under the sheet, and can type in no sheet.',
+  },
+  {
+    screen: "The association's team (RDP-389)",
+    loginAs: ADWOA,
+    path: "/projects/<the id of IGA-2026-011, from its tile>/tools/02A-P1.2",
+    expect:
+      'The same row and thread. The bell has "New comment on P1.2, 9. Storage / Idle", which opens the row\'s panel. The Team page has Ing. Yaa Boakye as the supervisor and Ing. Kojo Antwi as the association mentor, and in the phase nobody has signed.',
   },
   {
     screen: "The same screens as the supervisor (RDP-378)",
@@ -352,7 +384,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-011. Decided has one row of IGA-2026-012, P5 Thesis only, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has one row of IGA-2026-013, P5 Thesis only, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -394,14 +426,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-011 with "P5, 1 working day", and IGA-2026-012, IGA-2026-008 and IGA-2026-006 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008 and IGA-2026-006 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same six projects. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same six projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",
@@ -535,33 +567,33 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'Under Waiting for you, IGA-2026-011, Solar Cabinet Dryer for Cassava Chips, has "Not enough evidence" as a muted line under P5 Feasibility and RG-5, 1 working day on the day the database was seeded, Kwesi Appiah and Review. Under Decided, IGA-2026-012 reads "Thesis only". Check light, dark and 375px, where each row is a card.',
+      'Under Waiting for you, IGA-2026-012, Solar Cabinet Dryer for Cassava Chips, has "Not enough evidence" as a muted line under P5 Feasibility and RG-5, 1 working day on the day the database was seeded, Kwesi Appiah and Review. Under Decided, IGA-2026-013 reads "Thesis only". Check light, dark and 375px, where each row is a card.',
   },
   {
     screen: "Open only the thesis (RDP-385)",
     loginAs: SUPERVISOR,
-    path: "/projects/<the id of IGA-2026-011>/phases/04E",
+    path: "/projects/<the id of IGA-2026-012>/phases/04E",
     expect:
       'P5 Feasibility, In review. The box Result is first: "Not enough evidence" and "Insufficient Evidence to Conclude", which opens S4 Feasibility result. The buttons are Send back, Open thesis only and Approve. Open thesis on the empty dialog says "Say what has run out." and "Say why, so the team knows."; each goes as soon as it is right. With Budget and a reason it leads to Phases to review. Then P5 says "Approved, thesis only" with Decision, Used up, Why, Decided and Linked projects Blocked; P6 and P7 say Skipped, P8 is Open, and the project page has the chip Thesis only. Kwesi finds "P5 is approved for the thesis only. P8 is open" with the reason in the bell. After a reset, Approve on the same phase opens P6 instead, and nothing is skipped. As student.lead@university.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "A thesis-only pass, as the team reads it (RDP-385)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-012, from its tile>/phases/04E",
+    path: "/projects/<the id of IGA-2026-013, from its tile>/phases/04E",
     expect:
       'P5 Feasibility, "Approved, thesis only". Result: The idea is not feasible, Not Currently Feasible, Thesis only, "The numbers are clear. Write it up.", the date and Dr. K. Mensah-Bonsu, and Linked projects: Blocked with "P5 ended with a thesis-only pass, so this project cannot feed a linked project." Request a change is there. The project page has the chip Thesis only; its table Phases says "Approved, thesis only" for P5, Skipped for P6 and P7 and Open for P8. The tile on Your projects says "P8 Open".',
   },
   {
     screen: "A skipped phase (RDP-385)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-012>/phases/04F",
+    path: "/projects/<the id of IGA-2026-013>/phases/04F",
     expect:
       'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. In the menu its screen is greyed. No button, no checks, no release list and no sign-off. /tools/S5 under the project leads back to the project.',
   },
   {
     screen: "From skipped to open again (RDP-385)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-012>/phases/04E",
+    path: "/projects/<the id of IGA-2026-013>/phases/04E",
     expect:
       'Request a change to S4 Feasibility result and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. Set the Feasibility Verdict to Feasible: the box Result goes. Sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
   },

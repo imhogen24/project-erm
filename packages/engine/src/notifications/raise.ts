@@ -673,34 +673,51 @@ function excerpt(body: string): string {
   return line.length > 120 ? `${line.slice(0, 117)}...` : line
 }
 
-// The people who write and approve the tool, told of a new comment on it,
-// by the same rules that let them write and approve. Dashboard only.
-export async function notifyCommented(
-  transaction: Transaction,
-  actor: string,
-  record: RecordRef,
-  commentId: string,
+// A comment as those told of it read it.
+type ToldComment = {
+  record: RecordRef
+  // What the row it is about is called, for one about a single row.
+  row?: string
+  commentId: string
   body: string
-): Promise<void> {
-  // The Client role is left out, but someone who also holds a team role
-  // still hears through it.
-  const team = await holdersOf(
-    transaction,
-    record.projectId,
-    getApp().roles.filter(
-      (role) =>
-        !isClientRole(role) &&
-        (roleAllows([role], record.toolId, "write") ||
-          roleAllows([role], record.toolId, "approve"))
-    )
-  )
+}
 
+const LONGEST_ROW_NAME = 40
+
+// What a comment is on, such as "P1.6" or "P1.6, DS-014".
+function commentedOn({ record, row }: ToldComment): string {
+  const tool = shownToolId(record.toolId)
+  const letters = [...(row ?? "")]
+
+  if (letters.length === 0) {
+    return tool
+  }
+
+  return letters.length > LONGEST_ROW_NAME
+    ? `${tool}, ${letters.slice(0, LONGEST_ROW_NAME).join("").trimEnd()}…`
+    : `${tool}, ${letters.join("")}`
+}
+
+async function notifyOfComment(
+  transaction: Transaction,
+  told: ToldComment,
+  {
+    personIds,
+    kind,
+    title,
+  }: {
+    personIds: string[]
+    kind: "commented" | "comment_replied" | "mentioned"
+    title: string
+  }
+): Promise<void> {
+  const { record, commentId, body } = told
   const name = await projectName(transaction, record.projectId)
 
   await notify(transaction, {
-    personIds: others(actor, team),
-    kind: "commented",
-    title: `New comment on ${shownToolId(record.toolId)}`,
+    personIds,
+    kind,
+    title: `${title} ${commentedOn(told)}`,
     text: `${toolName(record.toolId)} on ${name}: ${excerpt(body)}`,
     projectId: record.projectId,
     recordId: record.id,
@@ -708,25 +725,77 @@ export async function notifyCommented(
   })
 }
 
-// Whoever wrote the comment being answered, told of the reply. Dashboard only.
+// The people who write and approve the tool, told of a new comment on it,
+// by the same rules that let them write and approve, but for those told already
+// (`besides`). Dashboard only.
+export async function notifyCommented(
+  transaction: Transaction,
+  actor: string,
+  told: ToldComment,
+  besides: readonly string[] = []
+): Promise<void> {
+  const { projectId, toolId } = told.record
+
+  // The Client role is left out, but someone who also holds a team role
+  // still hears through it.
+  const team = await holdersOf(
+    transaction,
+    projectId,
+    getApp().roles.filter(
+      (role) =>
+        !isClientRole(role) &&
+        (roleAllows([role], toolId, "write") ||
+          roleAllows([role], toolId, "approve"))
+    )
+  )
+
+  await notifyOfComment(transaction, told, {
+    personIds: others(actor, team).filter(
+      (personId) => !besides.includes(personId)
+    ),
+    kind: "commented",
+    title: "New comment on",
+  })
+}
+
+// Whoever wrote the comment being answered, told of the reply, unless they were
+// told already (`besides`). Dashboard only.
 export async function notifyReplied(
   transaction: Transaction,
   actor: string,
-  record: RecordRef,
-  replyId: string,
+  told: ToldComment,
   answered: string,
-  body: string
+  besides: readonly string[] = []
 ): Promise<void> {
-  const name = await projectName(transaction, record.projectId)
-
-  await notify(transaction, {
-    personIds: others(actor, [answered]),
+  await notifyOfComment(transaction, told, {
+    personIds: others(actor, [answered]).filter(
+      (personId) => !besides.includes(personId)
+    ),
     kind: "comment_replied",
-    title: `New reply on ${shownToolId(record.toolId)}`,
-    text: `${toolName(record.toolId)} on ${name}: ${excerpt(body)}`,
-    projectId: record.projectId,
-    recordId: record.id,
-    path: commentPath(record, replyId),
+    title: "New reply on",
+  })
+}
+
+// Whoever a comment or a reply mentions. Dashboard only.
+export async function notifyMentioned(
+  transaction: Transaction,
+  actor: string,
+  told: ToldComment,
+  mentioned: readonly string[]
+): Promise<void> {
+  if (mentioned.length === 0) {
+    return
+  }
+
+  const [writer] = await transaction
+    .select({ name: people.name })
+    .from(people)
+    .where(eq(people.id, actor))
+
+  await notifyOfComment(transaction, told, {
+    personIds: others(actor, mentioned),
+    kind: "mentioned",
+    title: `${writer!.name} mentioned you on`,
   })
 }
 

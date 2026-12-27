@@ -317,7 +317,7 @@ test("approving the first phase locks its screens and opens the next", async ({
   await expect(row(theirs, "Release list", "Issued")).toHaveCount(4)
   await expect(row(theirs, "Screens", "Locked")).toHaveCount(8)
   await theirs.goto(phaseOf(project, "02B"))
-  await expect(row(theirs, "Screens", "S3 Concept note")).toContainText(
+  await expect(row(theirs, "Screens", "P3a TrfP & Operators")).toContainText(
     "Not started"
   )
   await expect(button(theirs, "Submit for review")).toBeDisabled()

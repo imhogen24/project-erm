@@ -88,9 +88,25 @@ export function itemHasDrawing(column: ListColumn, item: ListItem): boolean {
   )
 }
 
-// What stops a submit in one list cell: no item at all, when the list is
-// required, or an item missing a required part, each named by its label,
-// such as "Option 2B needs a name".
+// "Add at least 3 options."
+export const tooFewItems = (least: number, itemName: string) =>
+  `Add at least ${least} ${itemName}s.`
+
+// How many items hold every required part.
+export function filledItems(
+  column: Pick<ListColumn, "fields">,
+  held: readonly ListItem[]
+): number {
+  return held.filter((item) =>
+    column.fields.every(
+      (each) => !each.required || !partIsBlank(item[each.key])
+    )
+  ).length
+}
+
+// What stops a submit in one list cell: too few items (`leastItems`), no item at
+// all, when the list is required, or an item missing a required part, each named
+// by its label, such as "Option 2B needs a name".
 export function unmetListCell(
   column: ListColumn,
   held: ListItem[],
@@ -98,6 +114,13 @@ export function unmetListCell(
 ): string[] {
   const name = column.itemName
   const named = `${name.charAt(0).toUpperCase()}${name.slice(1)}`
+
+  if (
+    column.leastItems !== undefined &&
+    filledItems(column, held) < column.leastItems
+  ) {
+    return [tooFewItems(column.leastItems, name)]
+  }
 
   if (column.required && held.length === 0) {
     return [`Add at least one ${name}`]

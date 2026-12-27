@@ -15,6 +15,7 @@ import {
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 import { sampleParts } from "@/scripts/db/sample-parts"
 import { allGates } from "@/workbooks/gates"
@@ -396,8 +397,8 @@ describe("the sample checks of 02E", () => {
     )
   })
 
-  it("02B has none of its own", () => {
-    expect(gateOf("02B")).toEqual({ checks: [], releases: [], signsFor: {} })
+  it("a phase with no screens has none", () => {
+    expect(gateOf("02C")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -522,7 +523,7 @@ describe("every gate", () => {
       )
 
     const objective = {
-      screen: "S3",
+      screen: TRANSFORMATION,
       tool: DESIGN_BRIEF,
       field: "primaryObjective",
     }
@@ -540,18 +541,24 @@ describe("every gate", () => {
     expect(
       problemsOf("02A", {
         screen: DESIGN_BRIEF,
-        tool: "S3",
-        field: "concept",
+        tool: TRANSFORMATION,
+        field: "stages",
       })
-    ).toEqual(["02A uses S3 concept, which is not in an earlier phase"])
+    ).toEqual(["02A uses 02B-P3a stages, which is not in an earlier phase"])
     // Its own phase is no earlier one, and neither is one of another route.
     expect(
-      problemsOf("02B", { screen: "S3", tool: "S3", field: "concept" })
-    ).toEqual(["02B uses S3 concept, which is not in an earlier phase"])
-    expect(problemsOf("03A", { ...objective, screen: "S3" })).toEqual([
-      "03A uses 02A-P1.1 primaryObjective on no screen: S3",
-      "03A uses 02A-P1.1 primaryObjective, which is not in an earlier phase",
-    ])
+      problemsOf("02B", {
+        screen: TRANSFORMATION,
+        tool: TRANSFORMATION,
+        field: "stages",
+      })
+    ).toEqual(["02B uses 02B-P3a stages, which is not in an earlier phase"])
+    expect(problemsOf("03A", { ...objective, screen: TRANSFORMATION })).toEqual(
+      [
+        "03A uses 02A-P1.1 primaryObjective on no screen: 02B-P3a",
+        "03A uses 02A-P1.1 primaryObjective, which is not in an earlier phase",
+      ]
+    )
   })
 
   it("is refused when a check may still fail, or failed tests are listed, where neither may", () => {
@@ -622,7 +629,14 @@ describe("in production", () => {
     expect(inProduction("02A").checks).toHaveLength(gateOf("02A").checks.length)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
+    for (const workbook of [
+      "02B",
+      "02E",
+      "02F",
+      "03A",
+      "04E",
+      "04F",
+    ] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

@@ -41,6 +41,23 @@ export const tableOf = (
   key: string
 ): JsonObject[] => rows.parse(payload?.[key])
 
+// Everything that is wrong, one sentence after the other.
+export function allProblems(...found: readonly { problem?: string }[]): {
+  problem?: string
+} {
+  const problems = found.flatMap(({ problem }) => problem ?? [])
+
+  return problems.length === 0 ? {} : { problem: problems.join(" ") }
+}
+
+const text = z.string().catch("")
+
+// The IDs of the rows that do not pass.
+export const idsWithout = (
+  rows: readonly JsonObject[],
+  passes: (row: JsonObject) => boolean
+) => rows.flatMap((row) => (passes(row) ? [] : [text.parse(row.id)]))
+
 // A document the phase hands over. Never the supervisor's own sign-off, such as
 // REL-05 of 02A: the approval in the app is that one.
 export type ReleaseRow = { id: string; deliverable: string; owner: string }

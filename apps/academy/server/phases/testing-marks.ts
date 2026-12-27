@@ -25,7 +25,7 @@ export const withRate = (rate: number): JsonObject => ({
 })
 
 // The projects of the tests about marks: the first phase is approved, and a change to
-// its objective marks the second one, whose S3 uses it.
+// its objective marks the second one, whose TrfP & Operators uses it.
 export function createMarkWorld() {
   const world = createReviewWorld()
   const { database } = world
@@ -47,7 +47,7 @@ export function createMarkWorld() {
 
   // Takes the second phase as far as this, before the first one changes.
   async function secondPhase(state: PhaseState, now = 2) {
-    await save("S3", { concept: "A drum" })
+    await world.fillConcepts(team)
 
     if (state === "open") {
       return

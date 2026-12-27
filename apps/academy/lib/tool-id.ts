@@ -36,6 +36,15 @@ export const PLAN_AND_STRATEGY = toolIdOf("02A", "P2.1")
 
 export const CYCLE_PLAN = toolIdOf("02A", "P2.2")
 
+// The screens of 02B.
+export const TRANSFORMATION = toolIdOf("02B", "P3a")
+
+export const FUNCTION_STRUCTURE = toolIdOf("02B", "P3b")
+
+export const MORPH_MATRIX = toolIdOf("02B", "P4.1")
+
+export const ORGANS = toolIdOf("02B", "P4.4-4.5")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 

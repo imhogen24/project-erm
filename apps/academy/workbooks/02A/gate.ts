@@ -1,11 +1,16 @@
 import { rowFilledText } from "@imhogen/engine/fields/computed-columns"
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { z } from "zod"
 
 import { unplannedCycles } from "@/lib/cycle-plan"
 import { namedProblem } from "@/lib/named-problem"
 import { isComplete } from "@/lib/spec-totals"
-import { tableOf, type Gate, type GateCheck } from "@/lib/gate"
+import {
+  allProblems,
+  idsWithout,
+  tableOf,
+  type Gate,
+  type GateCheck,
+} from "@/lib/gate"
 
 import {
   activityColumns,
@@ -32,8 +37,6 @@ import {
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
-
-const text = z.string().catch("")
 
 const outOf = (missing: readonly string[], all: number) =>
   `${all - missing.length} of ${all}`
@@ -121,12 +124,6 @@ const lifePhasesMapped: GateCheck = {
   },
 }
 
-// The IDs of the rows that do not pass.
-const idsWithout = (
-  rows: readonly JsonObject[],
-  passes: (row: JsonObject) => boolean
-) => rows.flatMap((row) => (passes(row) ? [] : [text.parse(row.id)]))
-
 const specificationComplete: GateCheck = {
   id: "G-1.3",
   check: "Zero TBD / missing values in the specification",
@@ -195,14 +192,12 @@ const requirementsVerified: GateCheck = {
       (phase) => !ofPhases.some(({ lifePhase }) => lifePhase === phase)
     )
 
-    const problems = [
-      namedProblem("Not verified", open),
-      namedProblem("No requirement for", uncovered),
-    ].flatMap(({ problem }) => problem ?? [])
-
     return {
       found: outOf(open, all.length),
-      ...(problems.length > 0 && { problem: problems.join(" ") }),
+      ...allProblems(
+        namedProblem("Not verified", open),
+        namedProblem("No requirement for", uncovered)
+      ),
     }
   },
 }

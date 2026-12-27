@@ -43,6 +43,8 @@ const MAWULI = "process.analyst@university.example"
 
 const SELORM = "selorm.agbeko@university.example"
 
+const EFUA_DARKO = "concept.lead@university.example"
+
 const KWESI = "research.lead@university.example"
 
 export const previews: Preview[] = [
@@ -181,7 +183,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-013, IGA-2026-012, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -299,7 +301,7 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off and Concept note, which is grey and no link, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/S3 under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix and Organ & Topology, the four grey and no links, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Design Brief (RDP-378)",
@@ -411,7 +413,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has P4 of IGA-2026-014 Approved, one row of IGA-2026-013, P5 Thesis only, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has seven rows: P4 Approved of IGA-2026-014, P5 Thesis only of IGA-2026-013, P1 Approved of IGA-2026-008, P1 Approved of IGA-2026-010, then P1 Change approved, P2 Approved and P1 Approved of IGA-2026-008. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -453,14 +455,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008, IGA-2026-006, IGA-2026-016, IGA-2026-015 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008, IGA-2026-006, IGA-2026-016, IGA-2026-010, IGA-2026-015 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same nine projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same ten projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",
@@ -573,12 +575,12 @@ export const previews: Preview[] = [
     loginAs: NANA_YAA,
     path: "/projects/<the id of IGA-2026-008, from its tile>/phases/02B",
     expect:
-      'The project page has "Data changed" in orange beside P2 Concepts and on no other phase. P2 Concepts, Approved, has the box Data that changed above Screens: P1 Brief and specifications, version 2, with the date; P1.1 Design Brief: Primary Objective, with >=180 kg/hr over "Was:" and >=150 kg/hr; S3 Concept note; To check; and No change needed. Sent empty, it says "Say what you checked." With an answer the status is Waiting for the supervisor, the answer has the name and the date, and the phase stays Approved. The bell has "P2 used data that changed in P1". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'The project page has "Data changed" in orange beside P2 Concepts and on no other phase. P2 Concepts, Approved, has the box Data that changed above Screens: P1 Brief and specifications, version 2, with the date; P1.1 Design Brief: Primary Objective, with >=180 kg/hr over "Was:" and >=150 kg/hr; P3a TrfP & Operators; To check; and No change needed. Sent empty, it says "Say what you checked." With an answer the status is Waiting for the supervisor, the answer has the name and the date, and the phase stays Approved. The bell has "P2 used data that changed in P1". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "The note on a screen that used it (RDP-377)",
     loginAs: NANA_YAA,
-    path: "/projects/<the id of IGA-2026-008>/tools/S3",
+    path: "/projects/<the id of IGA-2026-008>/tools/02B-P3a",
     expect:
       'Above the sheet, "Primary Objective changed in P1" with >=180 kg/hr over "Was:" and >=150 kg/hr. The sheet is locked, and its own Primary Objective still says >=150 kg/hr. The note is gone once the supervisor agrees.',
   },
@@ -587,7 +589,42 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'First answer No change needed as test.lead@university.example. Then Checked after a change, under Change requests, has IGA-2026-008, P2 with AG-2, P1.1 Design Brief: Primary Objective, the answer, Today, and Review; the number under the title and the one in the menu are both 4. Review opens the phase, with Agree and Ask again. Ask again with no text says "Say what the team should look at." With one it leads back here, the row is gone, and for Nana Yaa the status is To check again with the comment under Asked again. After a new answer, Agree asks "P2 Concepts still holds?"; then the chip on the project page and the note on S3 are gone, and P2 has the box Checked after a change with Agreed. Reset the database afterwards.',
+      'First answer No change needed as test.lead@university.example. Then Checked after a change, under Change requests, has IGA-2026-008, P2 with AG-2, P1.1 Design Brief: Primary Objective, the answer, Today, and Review; the number under the title and the one in the menu are both 4. Review opens the phase, with Agree and Ask again. Ask again with no text says "Say what the team should look at." With one it leads back here, the row is gone, and for Nana Yaa the status is To check again with the comment under Asked again. After a new answer, Agree asks "P2 Concepts still holds?"; then the chip on the project page and the note on TrfP & Operators are gone, and P2 has the box Checked after a change with Agreed. Reset the database afterwards.',
+  },
+  {
+    screen: "TrfP & Operators (RDP-383)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010, from its tile>/tools/02B-P3a",
+    expect:
+      'Concepts in the menu holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix and Organ & Topology. The screen has the Primary Objective of the design brief, which nobody can type in, four fixed operands, seven stages and a drawing. Emptying AEnv and IS of Energy says "Fill in the environment, the information system or both." Removing SID-03 leaves the other IDs and picks, such as SID-06 under Prev SID of SID-07, and "SID-03 is not one of the options" is under Next SID of SID-02 and Prev SID of SID-04, and on Function Structure under FID-05 and FID-14. A list never offers the row itself. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Function Structure (RDP-383)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010>/tools/02B-P3b",
+    expect:
+      '14 functions and 6 evoked functions, 20 in all, each name with its first word in bold, OK under Verb + Noun and Mapped under Status, and a drawing. Evoked Ref has EFID-02 beside FID-02 and FID-08 and "-" beside FID-03. A function renamed to "Tubers" says "Add a verb and a noun" at once. FID-03 picked as a parent of EFID-05 shows EFID-05 beside FID-03. A stage added on TrfP & Operators is in the list of Linked SID. Reset the database afterwards.',
+  },
+  {
+    screen: "Morph Matrix (RDP-383)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010>/tools/02B-P4.1",
+    expect:
+      'Eight rows, each with four options lettered A to D and "3 or more" under Coverage; "Functions not in any row" has FID-01, and Total weight is 100.0%. With 5 in place of the last 7 it is 98.0% at once, with "The weights total 98.0%. They must total 100%." under the table, and the draft still saves. Add option adds E. With two options left the row says "Add options" and "Add at least 3 options." FID-06 in a second row says "FID-06 is already in another row." Reset the database afterwards.',
+  },
+  {
+    screen: "Organ & Topology (RDP-383)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010>/tools/02B-P4.4-4.5",
+    expect:
+      'Eight organs, all on Yes under Frozen?, Organ groups 8 and Frozen "8 of 8", "Functions not in any organ" with None, and two drawings. A function taken out of its organ is listed there at once. A new row starts on No. Reset the database afterwards.',
+  },
+  {
+    screen: "The checks of the second phase (RDP-383)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010>/phases/02B",
+    expect:
+      'P2 Concepts, Open, with nothing missing on its four screens and nobody signed. G-2.1 found "4 of 4 operands, 5 of 5 operators, 7 stages", G-2.2 "14 functions, 6 evoked", G-2.3 "100.0%, 8 of 8 rows" and G-2.6 "8 of 8", all Passed. With ORG-05 on No, G-2.6 says "Not frozen: ORG-05." With SID-03 removed, G-2.2 says "Not ready: FID-05, FID-14." As supervisor.cl3@university.example the four screens have nothing to type in, and take a comment. As ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "A bad result to decide, in the queue (RDP-385)",

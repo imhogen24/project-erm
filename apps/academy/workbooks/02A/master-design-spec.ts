@@ -18,7 +18,7 @@ import {
   PRIORITIES,
   targetCells,
 } from "./fixed-rows"
-import { lastNumber, total } from "./totals"
+import { lastNumber, total } from "../totals"
 
 const requirements = [LIFE_PHASE_REQS, SYSTEM_REQS, ENV_REG_REQS].map(
   (tool) => ({

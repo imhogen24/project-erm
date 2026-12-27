@@ -4,7 +4,7 @@ import { studentRoles } from "@/db/schema"
 import { roleTitle } from "@/lib/role-names"
 
 import { cycles } from "./fixed-rows"
-import { total } from "./totals"
+import { total } from "../totals"
 import { CYCLE_PLAN } from "@/lib/tool-id"
 
 // P2.2: which weeks and hours each part of the project takes. A new one starts

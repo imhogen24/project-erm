@@ -1,7 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { EQUIPMENT_LIST } from "@/lib/tool-id"
-import { lastNumber } from "@/workbooks/02A/totals"
+import { lastNumber } from "@/workbooks/totals"
 
 import { EQUIPMENT, equipmentColumns } from "./equipment"
 

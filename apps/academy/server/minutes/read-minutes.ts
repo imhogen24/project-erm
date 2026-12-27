@@ -16,7 +16,16 @@ import { openTasks } from "@/lib/minutes/sums"
 import { usualForm } from "@/lib/minutes/usual-form"
 import { phaseOfRoute, phaseTitle, routes } from "@/lib/project-routes"
 
-import { mayRead, minutesOf, openMinutes, whyNoneNew, whyShut } from "./access"
+import {
+  doerOf,
+  mayRead,
+  minutesOf,
+  openMinutes,
+  standingOf,
+  whyNoneNew,
+  whyShut,
+} from "./access"
+import { finalOf } from "./final-minutes"
 import { linkTargets } from "./link-targets"
 import {
   memberLabel,
@@ -137,6 +146,9 @@ export async function readMinutes({
   const stored = await withRows(database, minutes)
   const people = await minutesPeople(database, projectId)
 
+  const isFinal = minutes.state !== "draft"
+
+  // Final minutes keep every name as it was then, and offer nothing to pick.
   const named = await namesOf(
     database,
     [
@@ -158,6 +170,9 @@ export async function readMinutes({
 
   const isOn = (id: string | null) =>
     people.everyone.some((person) => person.id === id)
+
+  const linkNames = linkNamesOf(stored)
+  const targets = await linkTargets(database, projectId, opened.phases)
 
   const phase =
     minutes.workbook &&
@@ -183,19 +198,27 @@ export async function readMinutes({
       },
     },
     values: valuesOf(stored),
-    members: people.members.map(option),
-    students: people.students.map((person) => ({
-      id: person.id,
-      label: memberLabel(person),
-    })),
+    members: isFinal ? [] : people.members.map(option),
+    students: isFinal
+      ? []
+      : people.students.map((person) => ({
+          id: person.id,
+          label: memberLabel(person),
+        })),
     route: { track: opened.project.serviceTrack, workbook: minutes.workbook },
-    noteTakers: people.noteTakers.map(option),
-    everyone: people.everyone.map((person) => ({
-      id: person.id,
-      label: person.name,
-      role: rolesInFull(person.roles),
-    })),
+    noteTakers: isFinal ? [] : people.noteTakers.map(option),
+    everyone: isFinal
+      ? []
+      : people.everyone.map((person) => ({
+          id: person.id,
+          label: person.name,
+          role: rolesInFull(person.roles),
+        })),
     others: [...named].map(([id, name]) => {
+      if (isFinal) {
+        return { id, label: minutes.personNames[id] ?? name }
+      }
+
       const now = people.everyone.find((person) => person.id === id)
 
       return { id, label: now ? personLabel(now) : name }
@@ -206,7 +229,18 @@ export async function readMinutes({
     attending: stored.attendees.flatMap(({ personId, name, role }) =>
       personId === null ? [] : [{ id: personId, label: name, role }]
     ),
-    targets: await linkTargets(database, projectId, opened.phases),
-    linkNames: linkNamesOf(stored),
+    targets: isFinal
+      ? targets.flatMap((target) => {
+          const name = linkNames[target.link]
+
+          return name === undefined ? [] : [{ ...target, name }]
+        })
+      : targets,
+    linkNames,
+    me: doerOf(opened, actor),
+    standing: standingOf(opened, minutes),
+    ...(isFinal && {
+      final: await finalOf(database, minutes, people.confirmed),
+    }),
   }
 }

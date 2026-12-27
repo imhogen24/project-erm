@@ -667,6 +667,9 @@ const columnRequired = {
   // A system text cell reads as text that wraps, so a long answer of the app is
   // never cut off, such as Evoked Ref on Academy's Function Structure.
   wraps: z.literal(true).optional(),
+  // A system text cell that only holds a short answer, such as "72.2%", so its column
+  // is as narrow as one of numbers. Only shown.
+  isShort: z.literal(true).optional(),
   // A Copy button beside a system cell, such as D6.5.1's file name, to
   // paste it elsewhere.
   copyable: z.literal(true).optional(),
@@ -2328,6 +2331,14 @@ const table = z
           code: "custom",
           path: ["columns", index, "wraps"],
           message: "Only a text or a choice the system fills wraps as text",
+        })
+      }
+
+      if (entry.isShort && (!entry.systemFilled || entry.type !== "text")) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "isShort"],
+          message: "Only a text cell the system fills is known to be short",
         })
       }
 

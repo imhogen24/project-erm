@@ -97,6 +97,24 @@ export const meetingMinutes = pgTable(
       .references(() => people.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     savedAt: timestamp("saved_at", { withTimezone: true }).notNull(),
+    // Once they are final, the database keeps all but the state, the approval and the
+    // sign-offs as written (0019_final_minutes.sql).
+    finalizedBy: uuid("finalized_by").references(() => people.id, {
+      onDelete: "restrict",
+    }),
+    finalizedAt: timestamp("finalized_at", { withTimezone: true }),
+    // Everyone the minutes name by ID, with their roles then, such as "Yaw Osei (CA)",
+    // as they were called when the minutes were finalized.
+    personNames: jsonb("person_names")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
+    // The confirmed supervisor as the minutes were finalized, then whoever approved.
+    supervisorName: text("supervisor_name"),
+    approvedBy: uuid("approved_by").references(() => people.id, {
+      onDelete: "restrict",
+    }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
   },
   (table) => [
     index("meeting_minutes_project_idx").on(table.projectId, table.workbook),
@@ -106,6 +124,16 @@ export const meetingMinutes = pgTable(
       "meeting_minutes_times",
       sql`${table.startsAt} ~ '^[0-2][0-9]:[0-5][0-9]$'
         AND ${table.endsAt} ~ '^[0-2][0-9]:[0-5][0-9]$'`
+    ),
+    check(
+      "meeting_minutes_finalized",
+      sql`(${table.state} = 'draft') = (${table.finalizedAt} IS NULL)
+        AND (${table.finalizedAt} IS NULL) = (${table.finalizedBy} IS NULL)`
+    ),
+    check(
+      "meeting_minutes_approved",
+      sql`(${table.state} = 'approved') = (${table.approvedAt} IS NOT NULL)
+        AND (${table.approvedAt} IS NULL) = (${table.approvedBy} IS NULL)`
     ),
   ]
 )
@@ -159,6 +187,10 @@ export const minutesItems = pgTable(
     priority: itemPriorityEnum(),
     status: itemStatusEnum(),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    // Unknown for one resolved before this was kept.
+    resolvedBy: uuid("resolved_by").references(() => people.id, {
+      onDelete: "restrict",
+    }),
   },
   (table) => [
     primaryKey({ columns: [table.minutesId, table.id] }),
@@ -168,7 +200,42 @@ export const minutesItems = pgTable(
       "meeting_minutes_items_resolved",
       sql`(${table.status} IS NOT DISTINCT FROM 'Resolved') = (${table.resolvedAt} IS NOT NULL)`
     ),
+    check(
+      "meeting_minutes_items_resolved_by",
+      sql`${table.resolvedBy} IS NULL OR ${table.resolvedAt} IS NOT NULL`
+    ),
   ]
 )
 
 export type MinutesItem = typeof minutesItems.$inferSelect
+
+// What was put right after minutes were final. The database refuses to change or delete
+// one, and the text of the minutes stays.
+export const minutesCorrections = pgTable(
+  "meeting_minutes_corrections",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    minutesId: uuid("minutes_id")
+      .notNull()
+      .references(() => meetingMinutes.id, { onDelete: "restrict" }),
+    text: text().notNull(),
+    writtenBy: uuid("written_by")
+      .notNull()
+      .references(() => people.id, { onDelete: "restrict" }),
+    // With the roles they had then.
+    writtenByName: text("written_by_name").notNull(),
+    writtenAt: timestamp("written_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("meeting_minutes_corrections_idx").on(
+      table.minutesId,
+      table.writtenAt
+    ),
+    check(
+      "meeting_minutes_corrections_text",
+      sql`char_length(${table.text}) BETWEEN 1 AND 2000`
+    ),
+  ]
+)
+
+export type MinutesCorrection = typeof minutesCorrections.$inferSelect

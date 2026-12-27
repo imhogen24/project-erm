@@ -166,7 +166,7 @@ export default async function Page({
                 // SAFETY: a saved payload was checked against the tool's
                 // definition when it was written, and a starting one is made of
                 // its fields.
-                values={(record ? shown.values : start) as FormValues}
+                values={{ ...start, ...shown.values } as FormValues}
                 recordId={record?.id}
                 updatedAt={record?.updatedAt.toISOString()}
                 canWrite={can.write}

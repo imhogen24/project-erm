@@ -9,8 +9,8 @@ import {
 } from "./project-limits"
 
 const told = (key: LimitKey, value: string) =>
-  limitFieldsOf(limitOf(key)).safeParse({ value, reason: "Agreed" }).error
-    ?.issues[0]?.message
+  limitFieldsOf(key).safeParse({ value, reason: "Agreed" }).error?.issues[0]
+    ?.message
 
 describe("the limits of Improving a process", () => {
   it("are the target PCE and the least number of steps", () => {

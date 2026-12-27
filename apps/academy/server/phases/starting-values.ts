@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm"
 
 import { projectDetails } from "@/db/schema"
 import { startingCycles } from "@/lib/cycle-plan"
+import { startFromResult } from "@/lib/start-from-result"
+import { originOf } from "@/server/linked/read-origin"
 import { readCalendars } from "@/server/projects/read-calendar"
 import { CYCLE_PLAN, DESIGN_BRIEF } from "@/lib/tool-id"
 
@@ -32,14 +34,27 @@ async function startOf(
   return {}
 }
 
+// What the result a project was started from brings to a screen, if it was.
+async function carriedStart(
+  { database }: ActionContext,
+  { projectId, toolId }: Screen
+): Promise<JsonObject> {
+  const origin = await originOf(database, projectId)
+
+  return origin
+    ? startFromResult(toolId, origin.carried, origin.source.requestId)
+    : {}
+}
+
 // What a screen shows someone on the project before anything is saved on it. The
 // first save keeps it with whatever was typed, and from then on it follows
-// neither the project form nor the calendar.
+// neither the project form, the calendar nor the result the project came from.
 export async function startingValues(
   ctx: ActionContext,
   screen: Screen
 ): Promise<JsonObject> {
   return {
+    ...(await carriedStart(ctx, screen)),
     ...(await startOf(ctx, screen)),
     // Read live from its screen, also before the first save.
     ...(await inheritedValues(ctx.database, { ...screen, cycle: 1 })),

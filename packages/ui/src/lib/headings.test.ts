@@ -13,6 +13,12 @@ describe("headingOf", () => {
     )
   })
 
+  it("keeps the capital of a person's name", () => {
+    expect(
+      headingOf("System context & Pasteur's Quadrant framing diagram")
+    ).toBe("System context & Pasteur's quadrant framing diagram")
+  })
+
   it("leaves out the step code", () => {
     expect(headingOf("P2 — REVIEW SUMMARY")).toBe("Review summary")
     expect(headingOf("P3.1 — Establish the Transformation Process")).toBe(

@@ -1,13 +1,6 @@
 import type { JsonObject } from "@/db/schema"
-import {
-  AT_LEAST,
-  AT_MOST,
-  BETWEEN,
-  CLOSED,
-  EXACTLY,
-  IS,
-  VERIFIED,
-} from "@/workbooks/02A/fixed-rows"
+import { AT_LEAST, AT_MOST, BETWEEN, EXACTLY, IS } from "@/lib/spec-lists"
+import { CLOSED, VERIFIED } from "@/workbooks/02A/fixed-rows"
 
 // The requirements and the design specification of the cassava peeler and grater as
 // workbook 02A has them, tabs P1.3 to P1.6. The app gives the IDs, so the rows are

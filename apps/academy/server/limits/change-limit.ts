@@ -43,7 +43,7 @@ export async function changeLimit({
       throw new EngineError("INVALID_INPUT", "This project has no such limit.")
     }
 
-    const parsed = limitFieldsOf(limit).safeParse(input)
+    const parsed = limitFieldsOf(limit.key).safeParse(input)
 
     if (!parsed.success) {
       throw invalidInput(parsed.error)

@@ -24,7 +24,6 @@ import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"
 import { gateOf } from "./gates"
 import {
   limitFieldsOf,
-  limitOf,
   limitsOfRoute,
   type LimitKey,
   type LimitsNow,
@@ -36,6 +35,8 @@ const limits: LimitsNow = {
   min_safety_factor: 2,
   target_pce: 35,
   min_process_steps: 8,
+  min_problems: 3,
+  min_stakeholders: 4,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -648,7 +649,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these three, and of the routes not built yet none", () => {
+  it("of product design are these three, and of the route not built yet none", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -662,9 +663,7 @@ describe("the limits", () => {
       ["Minimum safety factor", undefined, "at_least", 2],
     ])
 
-    for (const track of ["AC-PR-B", "AC-RD"] as const) {
-      expect(limitsOfRoute(track)).toEqual([])
-    }
+    expect(limitsOfRoute("AC-PR-B")).toEqual([])
   })
 
   it.each([
@@ -674,8 +673,7 @@ describe("the limits", () => {
     ["0.5", 0.5],
   ])("take %j as a number", (value, number) => {
     expect(
-      limitFieldsOf(limitOf("budget_cap")).parse({ value, reason: "Agreed" })
-        .value
+      limitFieldsOf("budget_cap").parse({ value, reason: "Agreed" }).value
     ).toBe(number)
   })
 
@@ -683,7 +681,7 @@ describe("the limits", () => {
     "refuse %j",
     (value) => {
       expect(
-        limitFieldsOf(limitOf("budget_cap")).safeParse({
+        limitFieldsOf("budget_cap").safeParse({
           value,
           reason: "Agreed",
         }).error?.issues[0]?.message

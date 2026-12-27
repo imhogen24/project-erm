@@ -37,7 +37,7 @@ function linkIn(value: JsonObject[string] | undefined): string[] {
 // The links held in the record's fileLink fields and fileLink table cells, as
 // they were saved, and the files of its drawings, those drawn in a list
 // cell's items too, such as P4.1a's option pictures.
-function storedLinks(toolId: string, payload: JsonObject): string[] {
+export function storedLinks(toolId: string, payload: JsonObject): string[] {
   const tool = tools.getTool(toolId)
 
   if (!tool) {

@@ -34,12 +34,10 @@ function LimitForm({
   value: startsAs,
   save,
 }: Props & { save: SaveForm }) {
-  const { unit, isWhole, ...rules } = limitOf(limit)
+  const { unit, isWhole } = limitOf(limit)
 
   const { control, formState, handleSubmit, setError } = useForm<LimitFields>({
-    resolver: zodResolver(limitFieldsOf({ ...rules, isWhole }), undefined, {
-      raw: true,
-    }),
+    resolver: zodResolver(limitFieldsOf(limit), undefined, { raw: true }),
     defaultValues: { value: startsAs, reason: "" },
   })
 

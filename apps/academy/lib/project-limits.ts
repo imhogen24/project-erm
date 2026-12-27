@@ -61,6 +61,22 @@ const limits = {
     isWhole: true,
     tracks: ["AC-PR-A"],
   },
+  min_problems: {
+    name: "Minimum problems",
+    rule: "at_least",
+    startsOn: 3,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_stakeholders: {
+    name: "Minimum stakeholders",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits
@@ -149,8 +165,10 @@ const REASON_LENGTH = 500
 // 4200, 4,200 or 2.5.
 const TYPED_NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/
 
-// The form of a limit's dialog, checked in the browser and again on the server.
-export function limitFieldsOf(limit: Allowed) {
+// The form of a limit's dialog, by its key, checked in the browser and again on the
+// server.
+export function limitFieldsOf(key: string) {
+  const limit: Allowed = isLimitKey(key) ? limitOf(key) : {}
   const wrong = wrongLimit(limit)
   const { range, isWhole } = limit
 

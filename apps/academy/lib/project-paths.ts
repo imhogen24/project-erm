@@ -66,5 +66,9 @@ export const keptToolPath = (
 export const recordPdfPath = (recordId: string, version?: number) =>
   `/api/records/${recordId}/pdf${version === undefined ? "" : `?version=${version}`}`
 
+// Where its answers download as data, in the same way.
+export const recordDataPath = (recordId: string, version?: number) =>
+  `/api/records/${recordId}/data${version === undefined ? "" : `?version=${version}`}`
+
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

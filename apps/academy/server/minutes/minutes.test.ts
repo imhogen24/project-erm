@@ -648,7 +648,12 @@ describe("saving", () => {
     await write(team, team.esi, id, { title: "Weekly" })
     await write(team, team.esi, id, {})
 
-    const changed = (await world.auditOf(team)).slice(made.length)
+    // By their IDs, because the log is read in no particular order.
+    const before = new Set(made.map((line) => line.id))
+
+    const changed = (await world.auditOf(team)).filter(
+      (line) => !before.has(line.id)
+    )
 
     expect(changed).toMatchObject([
       {

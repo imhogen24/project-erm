@@ -44,9 +44,18 @@ async function pageOf(browser: Browser, person: Person, path: string) {
   return page
 }
 
+async function createBlank(page: Page) {
+  await panel(page).getByRole("button", { name: "New minutes" }).click()
+
+  const choice = page.getByRole("dialog", { name: "New minutes" })
+
+  await choice.getByRole("radio", { name: "Blank page" }).click()
+  await choice.getByRole("button", { name: "Create" }).click()
+}
+
 async function startNew(page: Page) {
   await opener(page).click()
-  await panel(page).getByRole("button", { name: "New minutes" }).click()
+  await createBlank(page)
   await expect(panel(page).getByLabel("Title")).toHaveValue("Blank page")
 }
 
@@ -320,7 +329,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await page.goto(project.path)
     await page.getByRole("button", { name: "Menu", exact: true }).click()
     await page.getByRole("button", { name: "Minutes", exact: true }).click()
-    await panel(page).getByRole("button", { name: "New minutes" }).click()
+    await createBlank(page)
     await expect(panel(page).getByLabel("Title")).toBeVisible()
     await expect
       .poll(async () => (await panel(page).boundingBox())?.width)

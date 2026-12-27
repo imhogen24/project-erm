@@ -43,4 +43,8 @@ export type LinkTarget = {
   path: string
 }
 
+// Where the minutes keep the name and role a student had when picked, beside the names
+// of the linked records.
+export const memberKey = (personId: string) => `member:${personId}`
+
 export const isRow = (text: string) => readLink(text)?.[0] === "row"

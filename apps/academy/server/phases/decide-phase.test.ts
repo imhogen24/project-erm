@@ -1,6 +1,7 @@
 import type { JsonValue } from "@imhogen/engine/db/schema"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 import { addComment } from "@imhogen/engine/comments/comments"
+import { toolRecords } from "@imhogen/engine/db/schema"
 import { and, asc, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -23,7 +24,7 @@ import { listMyProjects } from "@/server/projects/list-projects"
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
 import { submitThesis } from "./testing-thesis"
-import { TRANSFORMATION, ORGANS } from "@/lib/tool-id"
+import { DESIGN_BRIEF, ORGANS, TRANSFORMATION } from "@/lib/tool-id"
 
 // Each test fills in a whole phase, which is slow while other files run too.
 vi.setConfig({ testTimeout: 20_000 })
@@ -112,6 +113,32 @@ describe("sending back", () => {
     )
     // They stay with the submission they went with.
     expect(await world.signatures(team)).toHaveLength(3)
+  })
+
+  it("leaves a screen that is a draft as it is", async () => {
+    // As a chapter that was left out when the phase was submitted, and is needed again.
+    const { id } = (await world.records(team)).find(
+      ({ toolId }) => toolId === DESIGN_BRIEF
+    )!
+
+    await database
+      .update(toolRecords)
+      .set({ state: "draft" })
+      .where(eq(toolRecords.id, id))
+
+    const [before] = await database
+      .select()
+      .from(toolRecords)
+      .where(eq(toolRecords.id, id))
+
+    await world.sendBack(team, team.lecturer, "Write the chapter again.")
+    expect(await world.phaseState(team)).toBe("open")
+    expect(
+      (await world.records(team)).every(({ state }) => state === "draft")
+    ).toBe(true)
+    expect(
+      await database.select().from(toolRecords).where(eq(toolRecords.id, id))
+    ).toEqual([before])
   })
 
   it("needs a comment, of at most 2,000 characters", async () => {

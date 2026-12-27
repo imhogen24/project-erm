@@ -20,7 +20,8 @@ import {
   startOf,
   testDatabaseUrl,
 } from "@/db/testing"
-import { seed } from "@/scripts/db/seed-users"
+import { withSamples } from "@/scripts/db/all-samples"
+import { seed as seedWith } from "@/scripts/db/seed-users"
 
 import { decideRequest } from "./decide-request"
 import { moveRequestToImhogen } from "./move-request"
@@ -33,6 +34,9 @@ import {
 // Each test seeds a whole database, which is slow on a machine that runs other
 // tests at the same time.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
+
+// The lists here are those of the first samples, whatever is added later.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 const database = createTestDatabase()
 
@@ -72,11 +76,8 @@ const KINETICS = "IGA-2026-018"
 // Confirmed at once too, from the association's list.
 const WORKSHOP = "IGA-2026-011"
 
-// Confirmed by IMHOGEN's staff, 20 working days ago.
+// Confirmed by IMHOGEN's staff, 20 working days ago, so it is the last.
 const COOPERATIVES = "IGA-2026-009"
-
-// Confirmed at once in September, so it is the last.
-const THESIS = "IGA-2026-021"
 
 const FLOUR = "IGA-2026-002"
 
@@ -209,7 +210,7 @@ describe("who sees which requests", () => {
       forImhogen: [],
       forContact: [FLOUR],
       // Confirmed from the department's list.
-      decided: [KINETICS, ...LISTED, COOPERATIVES, THESIS],
+      decided: [KINETICS, ...LISTED, COOPERATIVES],
       count: 1,
     })
     expect((await list(AKUA)).isStaff).toBe(false)
@@ -226,7 +227,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AMA)).toEqual({
       forImhogen: [LAYOUT, DRYER, SLICER],
       forContact: [FLOUR],
-      decided: [KINETICS, WORKSHOP, ...LISTED, COOPERATIVES, THESIS],
+      decided: [KINETICS, WORKSHOP, ...LISTED, COOPERATIVES],
       count: 3,
     })
   })
@@ -305,7 +306,6 @@ describe("who sees which requests", () => {
       KINETICS,
       ...LISTED,
       COOPERATIVES,
-      THESIS,
     ])
   })
 })
@@ -461,7 +461,7 @@ describe("the decided requests", () => {
     expect(await boxes(AKUA)).toEqual({
       forImhogen: [],
       forContact: [],
-      decided: [FLOUR, KINETICS, ...LISTED, COOPERATIVES, THESIS],
+      decided: [FLOUR, KINETICS, ...LISTED, COOPERATIVES],
       count: 0,
     })
     expect((await list(AMA)).decided).toMatchObject([
@@ -480,7 +480,6 @@ describe("the decided requests", () => {
         decidedBy: undefined,
       })),
       { project: { code: COOPERATIVES }, decidedBy: "Ama Owusu" },
-      { project: { code: THESIS }, decidedBy: undefined },
     ])
   })
 

@@ -6,7 +6,6 @@ import type { SigningRole } from "@/lib/phase-signers"
 import type { LimitKey } from "@/lib/project-limits"
 import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
-import { workingDaysWaited } from "@/lib/working-days"
 import {
   CHARTS,
   CYCLE_PLAN,
@@ -58,7 +57,7 @@ import {
 import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 
-type SeedPerson = {
+export type SeedPerson = {
   name: string
   email: string
   // Holds the IMHOGEN role, so they are never asked to set up an account.
@@ -67,7 +66,7 @@ type SeedPerson = {
   details?: PersonDetails
 }
 
-type SeedWorkspace = {
+export type SeedWorkspace = {
   name: string
   plan: PlanKey
   owner: SeedPerson
@@ -197,13 +196,6 @@ const adwoa: SeedPerson = {
   details: atKnust("student", "+233 28 123 4567"),
 }
 
-// A student who writes the thesis of a product design project alone (seed-thesis.ts).
-export const thesisLead: SeedPerson = {
-  name: "Yaa Ofori",
-  email: "thesis.lead@university.example",
-  details: atKnust("student", "+233 27 123 4567"),
-}
-
 const yaa: SeedPerson = {
   name: "Ing. Yaa Boakye",
   email: "yaa.boakye@millworks.example",
@@ -237,8 +229,6 @@ const amaOsei: SeedPerson = {
   details: atKnust("student", "+233 24 876 5432"),
 }
 
-export const thesisSupervisor = mensahBonsu
-
 export const seededPeople: SeedPerson[] = [
   kwaku,
   kwame,
@@ -258,7 +248,6 @@ export const seededPeople: SeedPerson[] = [
   kwesi,
   amaOsei,
   adwoa,
-  thesisLead,
   yaa,
   ingKojo,
   efua,
@@ -359,12 +348,6 @@ export const seededWorkspaces: SeedWorkspace[] = [
     owner: adwoa,
     members: [],
   },
-  {
-    name: "Peeler Thesis Team 2026",
-    plan: "academy_free",
-    owner: thesisLead,
-    members: [],
-  },
 ]
 
 // The one department and the one association, which IMHOGEN's staff made. Each
@@ -409,7 +392,7 @@ export const seededGroups = {
   },
 } as const
 
-type SeedProject = {
+export type SeedProject = {
   requestId: string
   name: string
   serviceTrack: ServiceTrack
@@ -459,11 +442,6 @@ type SeedProject = {
   // takes the next number of the app's counter.
   isAfterLinked?: true
 }
-
-// How many working days ago a day of a sample project's calendar was, for the steps
-// that count back from today.
-export const daysSince = (day: string) =>
-  workingDaysWaited(new Date(`${day}T09:00:00Z`), new Date())
 
 // Research that Kwesi runs alone, whose feasibility phase ends badly (seededResearch).
 const dryingResearch = (
@@ -991,37 +969,6 @@ export const seededProjects: SeedProject[] = [
     isAgreed: true,
     askedDaysAgo: 0,
   },
-  // Only its thesis is still to be written (seed-thesis.ts).
-  {
-    requestId: "IGA-2026-021",
-    name: "Cassava Peeler with Drip Tray",
-    serviceTrack: "AC-PD",
-    workspace: "Peeler Thesis Team 2026",
-    team: [{ person: thesisLead, role: "PL" }],
-    leaderAlso: ["DE", "AN", "CA", "TE"],
-    details: {
-      problemStatement:
-        "Water and peel run off small peelers onto the workshop floor, where people slip. Design a peeler that catches both in a tray one person can lift off and empty.",
-      academicLevel: "final_year_capstone",
-      defenceDate: "2027-01-04",
-      durationWeeks: 16,
-      output: "machine",
-    },
-    teamKind: "university_course",
-    group: "knustMechanical",
-    supervisor: {
-      name: mensahBonsu.name,
-      email: mensahBonsu.email,
-      phone: "+233 50 123 4567",
-      title: "Senior Lecturer (Course PM)",
-    },
-    supervisorAccepted: mensahBonsu,
-    proposedFrom: "2026-09-14",
-    isAgreed: true,
-    calendarDaysAgo: daysSince("2026-09-11"),
-    askedDaysAgo: daysSince("2026-09-09"),
-    isAfterLinked: true,
-  },
 ]
 
 // The line whose list of equipment is approved (seed-linked.ts).
@@ -1052,7 +999,7 @@ export const seededOrigin = {
   },
 }
 
-type SeedScreens = {
+export type SeedScreens = {
   requestId: string
   records: {
     by: SeedPerson
@@ -1073,7 +1020,7 @@ type SeedScreens = {
 }
 
 // What a team fills in on the screens of the first phase, and who does it.
-export const firstPhase = (
+const firstPhase = (
   lead: SeedPerson,
   other: SeedPerson
 ): SeedScreens["records"] => [
@@ -1093,7 +1040,7 @@ export const firstPhase = (
 ]
 
 // The same on the four screens of the second phase, from the sheet.
-export const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
+const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
   {
     by,
     toolId: TRANSFORMATION,
@@ -1208,7 +1155,7 @@ export const seededNextScreens: SeedScreens[] = [
   { requestId: "IGA-2026-010", records: secondPhase(efuaDarko) },
 ]
 
-type SeedReview = {
+export type SeedReview = {
   requestId: string
   limits: { by: SeedPerson; limit: LimitKey; value: string; reason: string }[]
   // Who answered Yes to every row of the release list.
@@ -1223,7 +1170,7 @@ type SeedReview = {
   approved?: { by: SeedPerson; daysAgo: number }
 }
 
-export const limitsSetBy = (
+const limitsSetBy = (
   by: SeedPerson,
   budgetCap = "4200"
 ): SeedReview["limits"] => [
@@ -1461,3 +1408,32 @@ export const seededResearch: SeedResearch[] = [
     },
   },
 ]
+
+// For the samples with a file of their own (samples/).
+export {
+  abena,
+  adwoa,
+  akosua,
+  akua,
+  ama,
+  amaOsei,
+  efua,
+  efuaDarko,
+  esi,
+  ingKojo,
+  kofi,
+  kojo,
+  kwaku,
+  kwame,
+  kwesi,
+  mawuli,
+  mensahBonsu,
+  nanaYaa,
+  selorm,
+  yaa,
+  yaw,
+  atKnust,
+  firstPhase,
+  limitsSetBy,
+  secondPhase,
+}

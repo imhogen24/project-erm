@@ -1,0 +1,1 @@
+ALTER TABLE "meeting_minutes" ADD COLUMN "sign_offs" jsonb DEFAULT '{}'::jsonb NOT NULL;

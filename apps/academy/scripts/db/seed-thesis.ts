@@ -17,21 +17,18 @@ import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
+import { daysSince, THESIS_PROJECT, thesisLead } from "./samples/rdp-399"
 import {
-  daysSince,
   firstPhase,
   limitsSetBy,
+  mensahBonsu,
   secondPhase,
   seededPrototype,
-  thesisLead,
-  thesisSupervisor,
 } from "./seed-data"
 import { passEarlier } from "./seed-research"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, type IdOf } from "./seed-supervisors"
-
-const REQUEST_ID = "IGA-2026-021"
 
 const chapter = (id: string, values: JsonObject) => ({
   by: thesisLead,
@@ -127,7 +124,7 @@ export async function seedThesis(
   database: Database,
   idOf: IdOf
 ): Promise<void> {
-  const project = await sampleProject(database, REQUEST_ID)
+  const project = await sampleProject(database, THESIS_PROJECT)
 
   if (project?.status !== "active" || project.serviceTrack !== "AC-PD") {
     return
@@ -143,7 +140,7 @@ export async function seedThesis(
   })
 
   const team = await as(thesisLead)
-  const lecturer = await as(thesisSupervisor)
+  const lecturer = await as(mensahBonsu)
   const held = await rolesOn(database, team.actor, projectId)
 
   if (
@@ -180,7 +177,7 @@ export async function seedThesis(
       .from(projectLimits)
       .where(eq(projectLimits.projectId, projectId))
 
-    for (const { limit, value, reason } of limitsSetBy(thesisSupervisor)) {
+    for (const { limit, value, reason } of limitsSetBy(mensahBonsu)) {
       if (!set.some((each) => each.limit === limit)) {
         await changeLimit({
           ctx: lecturer,
@@ -210,7 +207,7 @@ export async function seedThesis(
     ) {
       await fillScreens(
         database,
-        { projectId, requestId: REQUEST_ID, records },
+        { projectId, requestId: THESIS_PROJECT, records },
         idOf
       )
       await startScreens(database, at, daysSince(submitted), new Date())
@@ -305,7 +302,7 @@ export async function seedThesis(
   // Only the first time: a team that goes on by hand keeps what it did.
   await fillScreens(
     database,
-    { projectId, requestId: REQUEST_ID, records: chapters },
+    { projectId, requestId: THESIS_PROJECT, records: chapters },
     idOf
   )
 }

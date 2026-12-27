@@ -7,8 +7,11 @@ import { docsFolder } from "@/lib/docs-folder"
 import { plans } from "@/db/plans"
 import { personaNames } from "@/lib/account-details"
 
+import { withSamples } from "./all-samples"
 import { previews } from "./preview"
-import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
+import { SEED_PASSWORD, type SeedPerson } from "./seed-data"
+
+const all = withSamples()
 
 export const ACCOUNTS_DOC = path.join(docsFolder, "ACADEMY_TEST_ACCOUNTS/_.md")
 
@@ -26,7 +29,7 @@ function screens() {
     .join("\n\n")
 }
 
-function whoIs({ isStaff, details }: (typeof seededPeople)[number]) {
+function whoIs({ isStaff, details }: SeedPerson) {
   if (isStaff) {
     return "IMHOGEN staff"
   }
@@ -38,7 +41,7 @@ function accountsTable() {
   return [
     "| Name | Email | Who |",
     "| ---- | ----- | --- |",
-    ...seededPeople.map(
+    ...all.people.map(
       (person) => `| ${person.name} | ${person.email} | ${whoIs(person)} |`
     ),
   ].join("\n")
@@ -48,7 +51,7 @@ function workspacesTable() {
   return [
     "| Workspace | Plan | Owner | Members |",
     "| --------- | ---- | ----- | ------- |",
-    ...seededWorkspaces.map(
+    ...all.workspaces.map(
       ({ name, plan, owner, members }) =>
         `| ${name} | ${plans[plan].name} | ${owner.name} | ${members.map((member) => member.name).join(", ")} |`
     ),
@@ -69,7 +72,7 @@ function markdown() {
 
 Who to log in as in IMHOGEN Academy Studios on your own computer, and the screens to check. Start it with \`bun run dev:academy\` at the repository root and open http://localhost:3001.
 
-Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`preview.ts\` and \`seed-data.ts\` in \`apps/academy/scripts/db/\`; do not edit it by hand.
+Written by \`bun run accounts:doc\` (in \`apps/academy\`) from \`preview.ts\`, \`seed-data.ts\` and \`samples/\` in \`apps/academy/scripts/db/\`; do not edit it by hand.
 
 ## Accounts
 

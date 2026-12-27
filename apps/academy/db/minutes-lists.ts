@@ -32,3 +32,11 @@ export type ItemPriority = (typeof itemPriorities)[number]
 export const itemStatuses = ["Open", "In progress", "Resolved"] as const
 
 export type ItemStatus = (typeof itemStatuses)[number]
+
+// What the supervisor says of a question of a defense.
+export const signOffs = ["Approved", "Revision Req", "Pending"] as const
+
+export type SignOff = (typeof signOffs)[number]
+
+// Kept with who set it and when.
+export type SetSignOff = { value: SignOff; by: string; at: string }

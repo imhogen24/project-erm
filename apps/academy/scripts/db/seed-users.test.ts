@@ -32,13 +32,18 @@ import {
 } from "@/db/testing"
 
 import { previews } from "./preview"
-import { daysSince, SEED_PASSWORD, seededPeople } from "./seed-data"
+import { SEED_PASSWORD, seededPeople } from "./seed-data"
 import { workingDaysBefore } from "./seed-supervisors"
-import { seed } from "./seed-users"
+import { withSamples } from "./all-samples"
+import { seed as seedWith } from "./seed-users"
 
 // Each test seeds a whole database, some of them twice, and a machine that runs
 // other tests at the same time is slow at it.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
+
+// A sample with a file of its own is tested beside it, so a new one never changes
+// what these tests list and count.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 const database = createTestDatabase()
 
@@ -156,7 +161,6 @@ describe("seed", () => {
       },
       { name: "Kojo Antwi", email: "test.engineer@university.example" },
       { name: "Nana Yaa Serwaa", email: "test.lead@university.example" },
-      { name: "Yaa Ofori", email: "thesis.lead@university.example" },
       {
         name: "Dr. Akosua Tetteh",
         email: "visiting.lecturer@university.example",
@@ -323,12 +327,6 @@ describe("seed", () => {
         name: "Grater Team 2026",
         plan: "academy_free",
       },
-      {
-        person: "Yaa Ofori",
-        role: "owner",
-        name: "Peeler Thesis Team 2026",
-        plan: "academy_free",
-      },
     ])
   })
 
@@ -367,7 +365,6 @@ describe("seed", () => {
       { name: "Mawuli Tetteh", persona: "student", ...knust },
       { name: "Nana Yaa Serwaa", persona: "student", ...knust },
       { name: "Prof. Akua Sarpong", persona: "lecturer", ...knust },
-      { name: "Yaa Ofori", persona: "student", ...knust },
     ])
   })
 
@@ -543,8 +540,6 @@ describe("seed", () => {
         ["017", 12],
         ["018", 0],
         ["019", expect.any(Number)],
-        ["020", 4],
-        ["021", daysSince("2026-09-09")],
       ].map(([id, waited]) => ({
         project: `IGA-2026-${id}`,
         supervisor: "supervisor.cl3@university.example",
@@ -554,6 +549,15 @@ describe("seed", () => {
         decidedBy: systemActor,
         waited,
       })),
+      {
+        project: "IGA-2026-020",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 4,
+      },
     ])
   })
 
@@ -776,17 +780,6 @@ describe("seed", () => {
           "2027-04-26",
           16,
           "existing_process",
-          false,
-          "university_course",
-        ],
-        [
-          "021",
-          "AC-PD",
-          "Peeler Thesis Team 2026",
-          "final_year_capstone",
-          "2027-01-04",
-          16,
-          "machine",
           false,
           "university_course",
         ],
@@ -1062,22 +1055,9 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
-      {
-        status: "agreed",
-        start_date: "2026-09-14",
-        dates: [
-          "2026-09-28",
-          "2026-10-12",
-          "2026-10-26",
-          "2026-11-09",
-          "2026-11-23",
-          "2026-12-14",
-          "2027-01-04",
-        ],
-      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 21 },
+      { name: "project", period: "26", value: 900 },
     ])
   })
 
@@ -1090,18 +1070,17 @@ describe("seed", () => {
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
     )
-    await database.pool.query("UPDATE counters SET value = 22")
+    await database.pool.query("UPDATE counters SET value = 950")
     await seed(testDatabaseUrl())
 
     // The linked project is no sample of its own, so its form is not made again.
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      20
+      19
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
-      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -1138,9 +1117,8 @@ describe("seed", () => {
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
-      { role: "SUP" },
     ])
-    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 22 }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 950 }])
   })
 
   it.each([
@@ -1228,7 +1206,6 @@ describe("seed", () => {
         "P1 of Cassava Grater with Interlocked Hopper waits for your review",
         "P2 used data that changed in P1",
         "P5 of Solar Cabinet Dryer for Cassava Chips waits for your review",
-        "Yaa Ofori proposed the calendar of Cassava Peeler with Drip Tray",
       ].map((title) => ({ name: "Dr. K. Mensah-Bonsu", title, read_at: null })),
       ...[
         "3 results can start a linked project",
@@ -1316,14 +1293,6 @@ describe("seed", () => {
         title: "Kofi Asante invites you to Solar-Biomass Flash Dryer",
         read_at: null,
       },
-      ...[
-        "Budget cap is now GHS 4,200",
-        "Cassava Peeler with Drip Tray is ready to start",
-        "Maximum dry mass is now 65 kg",
-        "P1 is approved. P2 is open",
-        "P2 is approved. P3 is open",
-        "P6 is approved for the thesis only. P7 is open",
-      ].map((title) => ({ name: "Yaa Ofori", title, read_at: null })),
       {
         name: "Yaw Frimpong",
         title:
@@ -1379,12 +1348,6 @@ describe("seed", () => {
       { request_id: "IGA-2026-019", workbook: "02A", state: "open" },
       { request_id: "IGA-2026-020", workbook: "03A", state: "approved" },
       { request_id: "IGA-2026-020", workbook: "03B", state: "open" },
-      ...["02A", "02B", "02C", "02D", "02E", "02F"].map((workbook) => ({
-        request_id: "IGA-2026-021",
-        workbook,
-        state: "approved",
-      })),
-      { request_id: "IGA-2026-021", workbook: "02G", state: "open" },
     ])
     // The second one opened only the thesis, and the first waits.
     expect(
@@ -1490,7 +1453,6 @@ describe("seed", () => {
       { state: "submitted", status: "Verified", drawn: true },
       { state: "locked", status: "Verified", drawn: true },
       { state: "locked", status: "Verified", drawn: true },
-      { state: "locked", status: "Verified", drawn: true },
     ])
     // The two files of each drawing are kept with the app, and open.
 
@@ -1503,7 +1465,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(46)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(36)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1663,7 +1625,7 @@ describe("seed", () => {
     // The next project gets a number of its own.
     expect(
       await rowsOf("SELECT value FROM counters WHERE name = 'project'")
-    ).toEqual([{ value: 21 }])
+    ).toEqual([{ value: 900 }])
   })
 
   it("has an association's team with its supervisor and a mentor who accepted, and nobody signed", async () => {
@@ -1871,7 +1833,6 @@ describe("seed", () => {
       ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-020", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
-      ["IGA-2026-021", undefined, "in_place"],
       ["IGA-2026-016", undefined, "in_place"],
       ["IGA-2026-010", undefined, "in_place"],
       ["IGA-2026-015", undefined, "in_place"],
@@ -1882,7 +1843,7 @@ describe("seed", () => {
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(16)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(15)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {

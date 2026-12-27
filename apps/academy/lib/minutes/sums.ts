@@ -1,7 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 
-import type { MinutesForm } from "./form"
+import type { Agenda, MinutesForm } from "./form"
 import { typedRows } from "./rows"
 
 // What the app works out of a set of minutes, on the page as it is typed and on the
@@ -9,9 +9,7 @@ import { typedRows } from "./rows"
 
 const QUORUM = 0.5
 
-const TOPICS_NEEDED = 2
-
-export type Sums = Pick<MinutesForm, "agenda">
+export type Sums = Pick<MinutesForm, "code" | "agenda">
 
 const wholeMinutes = z.number().int().min(1).optional().catch(undefined)
 
@@ -19,33 +17,26 @@ const wholeMinutes = z.number().int().min(1).optional().catch(undefined)
 export const minutesIn = (cell: JsonObject[string] | undefined) =>
   wholeMinutes.parse(cell)
 
-export const agendaMinutes = ({ agenda }: Sums, values: JsonObject): number =>
+export const agendaMinutes = (agenda: Agenda, values: JsonObject): number =>
   typedRows(values, agenda.table).reduce(
     (total, { row }) => total + (minutesIn(row[agenda.minutes]) ?? 0),
     0
   )
 
-export function attendanceSums(values: JsonObject) {
+// Half is a quorum, but a kick-off needs everyone.
+export function attendanceSums(values: JsonObject, needsEveryone = false) {
   const rows = typedRows(values, "attendance")
 
   const present = rows.filter(({ row }) => row.attendance === "Present").length
   const rate = rows.length === 0 ? 0 : present / rows.length
 
+  const whole = rate === 1 ? "Everyone present" : "Check absences"
+  const half = rate >= QUORUM ? "Quorum met" : "Low attendance"
+
   return {
     present: `${present} of ${rows.length} present`,
     presentRate: `${(rate * 100).toFixed(1)}%`,
-    quorum: rate >= QUORUM ? "Quorum met" : "Low attendance",
-  }
-}
-
-export function agendaSums(form: Sums, values: JsonObject) {
-  const { table, one, many } = form.agenda
-  const count = typedRows(values, table).length
-
-  return {
-    topics: `${count} ${count === 1 ? one : many}`,
-    agendaTime: `${agendaMinutes(form, values)} min`,
-    agendaState: count >= TOPICS_NEEDED ? "Complete" : "Add items",
+    quorum: needsEveryone ? whole : half,
   }
 }
 
@@ -64,9 +55,3 @@ export function taskSums(values: JsonObject) {
     closing: high === 0 ? "Ready to close" : "Open high-priority tasks",
   }
 }
-
-export const minutesSums = (form: Sums, values: JsonObject): JsonObject => ({
-  ...attendanceSums(values),
-  ...agendaSums(form, values),
-  ...taskSums(values),
-})

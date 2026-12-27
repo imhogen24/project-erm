@@ -16,7 +16,9 @@ import { transformation } from "./02B/transformation"
 import { partsAndCost } from "./02E/samples"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
+import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
+import { stakeholderReview } from "./03A/stakeholder-review"
 import { charts } from "./03B/samples"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
@@ -36,6 +38,10 @@ const built: ToolDefinition[] = [
   masterDesignSpec,
   planAndStrategy,
   cyclePlan,
+  scopeAndSipoc,
+  gembaAndIssues,
+  processSequence,
+  stakeholderReview,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -50,8 +56,6 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  scopeAndSipoc,
-  gembaAndIssues,
   charts,
   equipmentList,
   ...thesisOf("03H"),

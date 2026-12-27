@@ -89,7 +89,7 @@ export const routes: Record<ServiceTrack, Route> = {
     track: "AC-PR-A",
     name: "Improving a process",
     mark: "Process",
-    isOpen: false,
+    isOpen: true,
     leavesOut: PROCESS_LEAVES_OUT,
     phases: only(processPhases, [1, 2, 6, 7, 8]),
   },

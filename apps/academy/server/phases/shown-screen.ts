@@ -17,14 +17,15 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { z } from "zod"
 
-import { hasLimitedRows, withLimitedRows } from "@/lib/limited-rows"
-import { liveValues } from "@/lib/live-values"
+import { withLimitedRows } from "@/lib/limited-rows"
+import { liveValues, type Around } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 import { isLeftOutChapter } from "@/server/thesis/left-out"
 
+import { aroundScreen } from "./around-screen"
 import { phaseStatesOf, type PhaseStateRow } from "./phase-states"
 import { screenWithLists } from "./pick-lists"
 import { readKeptScreen } from "./read-version"
@@ -43,6 +44,8 @@ type Shown = {
   // The same with the starting rows, the worked-out cells and the totals, for whoever
   // does not work them out as they are typed.
   worked: JsonObject
+  // The limits and the other screens its sums read, for whoever works them out.
+  around: Around
   // Only what the app works out: each total by its key, and for a table its rows with
   // their worked-out cells among the others.
   live: JsonObject
@@ -104,13 +107,12 @@ async function shownOf(
   database: Transaction,
   project: Project,
   phase: Phase,
-  tool: ToolDefinition,
-  values: JsonObject
+  { tool, values, around }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
   const parts = [
-    liveValues(tool.id, opened),
+    liveValues(tool.id, opened, around),
     computedCells(tool.fields, opened),
     shownFromValues(tool, opened),
   ]
@@ -132,6 +134,7 @@ async function shownOf(
     tool,
     values,
     worked,
+    around,
     live,
     files: await uploadNames(database, project.id, uploadIdsOf(tool, worked)),
   }
@@ -178,13 +181,11 @@ export async function readShownScreen({
         })
 
         return {
-          ...(await shownOf(
-            transaction,
-            project,
-            phase,
-            kept.tool,
-            kept.shown
-          )),
+          ...(await shownOf(transaction, project, phase, {
+            tool: kept.tool,
+            values: kept.shown,
+            around: kept.around,
+          })),
           version: {
             number: kept.number,
             approvedAt: kept.approvedAt,
@@ -216,14 +217,21 @@ export async function readShownScreen({
 
       const listed = await screenWithLists(transaction, projectId, defined)
 
-      const tool = hasLimitedRows(toolId)
-        ? withLimitedRows(listed, await limitsOfPhase(transaction, standing))
-        : listed
+      const around = await aroundScreen(transaction, {
+        projectId,
+        toolId,
+        limits: await limitsOfPhase(transaction, standing),
+      })
 
+      const tool = withLimitedRows(listed, around.limits)
       const values = screen.record?.shown ?? {}
 
       return {
-        ...(await shownOf(transaction, project, phase, tool, values)),
+        ...(await shownOf(transaction, project, phase, {
+          tool,
+          values,
+          around,
+        })),
         recordId: screen.record?.id,
         control: screen.control,
         standing,

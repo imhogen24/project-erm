@@ -143,8 +143,13 @@ test("a student starts a project: the form names what is missing, and closed rou
     await expect(field).toHaveAttribute("aria-required", "true")
   }
 
+  await expect(
+    page.getByRole("radio", {
+      name: "Existing workshop or factory process optimization",
+    })
+  ).toBeEnabled()
+
   for (const name of [
-    "Existing workshop or factory process optimization",
     "New processing line or plant design",
     "Open scientific question or feasibility study first",
     "Yes",
@@ -152,7 +157,7 @@ test("a student starts a project: the form names what is missing, and closed rou
     await expect(page.getByRole("radio", { name })).toBeDisabled()
   }
 
-  await expect(page.getByText("Not available yet")).toHaveCount(4)
+  await expect(page.getByText("Not available yet")).toHaveCount(3)
 
   await page.getByLabel("Project Title").fill("Bench-Top Slicer")
   await page

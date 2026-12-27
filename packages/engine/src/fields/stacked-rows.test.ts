@@ -63,10 +63,11 @@ describe("a stacked table", () => {
     ).toThrow("A stacked table holds rows the person adds")
   })
 
-  it("is the only one whose rows move", () => {
-    expect(() => chapter({ layout: "blocks" })).toThrow(
-      "Only the rows of a stacked table can be moved"
-    )
+  it("may have rows that move, as a plain table may", () => {
+    expect(chapter().fields[0]).toMatchObject({ movableRows: true })
+    expect(chapter({ layout: "table" }).fields[0]).toMatchObject({
+      movableRows: true,
+    })
   })
 })
 

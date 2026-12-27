@@ -25,7 +25,21 @@ const day = z.iso.date()
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-function isAnswered(column: ColumnInput, cell: JsonValue | undefined): boolean {
+const minutes = z.number().min(0)
+
+// The IDs a column that picks rows of other screens may hold now, by its key.
+export type Pickable = Readonly<Record<string, ReadonlySet<string>>>
+
+function isAnswered(
+  column: ColumnInput,
+  cell: JsonValue | undefined,
+  pickable: Pickable
+): boolean {
+  // Every number on these screens is a time.
+  if (column.type === "number") {
+    return minutes.safeParse(cell).success
+  }
+
   const value = text.parse(cell)
 
   if (value === "") {
@@ -34,11 +48,9 @@ function isAnswered(column: ColumnInput, cell: JsonValue | undefined): boolean {
 
   if (column.type === "select") {
     const picks = column.multiple ? picksOf(value) : [value]
+    const offered = pickable[column.key] ?? new Set(column.options)
 
-    return (
-      picks.length > 0 &&
-      picks.every((pick) => column.options?.includes(pick) ?? false)
-    )
+    return picks.length > 0 && picks.every((pick) => offered.has(pick))
   }
 
   if (column.type === "date") {
@@ -54,10 +66,12 @@ function isAnswered(column: ColumnInput, cell: JsonValue | undefined): boolean {
 // unfinished row is left out of every number.
 export const isFinished = (
   columns: readonly ColumnInput[],
-  row: JsonObject
+  row: JsonObject,
+  pickable: Pickable = {}
 ): boolean =>
   columns.every(
-    (column) => !column.required || isAnswered(column, row[column.key])
+    (column) =>
+      !column.required || isAnswered(column, row[column.key], pickable)
   )
 
 // How many rows of a table are finished and say so, out of all its rows, and the
@@ -118,6 +132,10 @@ export function gembaCounts(payload: JsonObject | undefined) {
     highSeverity: issues.filter(({ severity }) => severity === HIGH).length,
   }
 }
+
+// "1 step" or "5 steps".
+export const counted = (count: number, one: string) =>
+  `${count} ${one}${count === 1 ? "" : "s"}`
 
 // "4 of 5".
 export const outOf = ({ done, all }: Tally) => `${done} of ${all}`

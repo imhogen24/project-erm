@@ -20,9 +20,11 @@ import {
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  PROCESS_SEQUENCE,
   PROBLEM_FILTER,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -35,7 +37,12 @@ import {
   sampleTexts,
 } from "./seed-brief"
 import { sampleContext, sampleProblems } from "./seed-problem"
-import { sampleGemba, sampleScope } from "./seed-process"
+import {
+  sampleGemba,
+  sampleReview,
+  sampleScope,
+  sampleSequence,
+} from "./seed-process"
 import {
   sampleFunctions,
   sampleMatrix,
@@ -1173,6 +1180,13 @@ export const seededScreens: SeedScreens[] = [
         values: sampleGemba,
         drawings: [{ field: "evidencePhotos", picture: "gemba-floor" }],
       },
+      {
+        by: kwame,
+        toolId: PROCESS_SEQUENCE,
+        values: sampleSequence,
+        drawings: [{ field: "valueStreamMap", picture: "value-stream-map" }],
+      },
+      { by: kwame, toolId: STAKEHOLDER_REVIEW, values: sampleReview },
     ],
   },
   {
@@ -1294,7 +1308,7 @@ export const seededReviews: SeedReview[] = [
     },
     approved: { by: mensahBonsu, daysAgo: 4 },
   },
-  // Its route has no limits.
+  // Its limits are as they start.
   { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 

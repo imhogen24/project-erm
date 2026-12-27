@@ -1185,6 +1185,11 @@ const table = z
     leastRowsMessage: z.string().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
+    // Each row has Move up and Move down beside Remove, such as the steps of
+    // Academy's process or the sections of its thesis chapters, whose order matters.
+    // The whole row moves, with its canvas. Only in a table whose rows are all added by
+    // the person, and where no cell is about a row by its place.
+    movableRows: z.literal(true).optional(),
     // Name each row from a column's value, falling back to "Prefix N" when
     // empty (used for block headings and submit error messages).
     rowName: z
@@ -1198,9 +1203,6 @@ const table = z
     // each other, such as the sections of an Academy thesis chapter
     // (packages/ui/src/components/row-blocks.tsx).
     layout: z.enum(["table", "blocks", "stacked"]).optional(),
-    // The rows of a stacked table can be moved up and down. The whole row moves,
-    // with its canvas.
-    movableRows: z.literal(true).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
@@ -2303,19 +2305,32 @@ const table = z
       })
     }
 
+    // Moving a row would change which row such a cell means.
+    const isByPlace = value.columns.some(
+      (entry) =>
+        (entry.type === "select" && entry.optionsFromRows) ||
+        ("followsRowAbove" in entry && entry.followsRowAbove) ||
+        ("rowOptions" in entry && entry.rowOptions) ||
+        ("rowPreviews" in entry && entry.rowPreviews)
+    )
+
+    if (
+      value.movableRows &&
+      (!isGrowing || value.pickOne || value.onlyFixedRows || isByPlace)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["movableRows"],
+        message:
+          "Only a table the person adds rows to, with no cell about a row's place, has rows that can be moved",
+      })
+    }
+
     if (value.leastRowsMessage && value.leastRows === undefined) {
       context.addIssue({
         code: "custom",
         path: ["leastRowsMessage"],
         message: "Only a table with a least number of rows says so",
-      })
-    }
-
-    if (value.movableRows && value.layout !== "stacked") {
-      context.addIssue({
-        code: "custom",
-        path: ["movableRows"],
-        message: "Only the rows of a stacked table can be moved",
       })
     }
 

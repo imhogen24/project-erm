@@ -15,9 +15,11 @@ import {
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  PROCESS_SEQUENCE,
   PROBLEM_FILTER,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -39,6 +41,12 @@ const built: ToolIds = {
     PLAN_AND_STRATEGY,
     CYCLE_PLAN,
   ],
+  "03A": [
+    SCOPE_AND_SIPOC,
+    GEMBA_AND_ISSUES,
+    PROCESS_SEQUENCE,
+    STAKEHOLDER_REVIEW,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -55,7 +63,6 @@ const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
   "03B": [CHARTS],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),

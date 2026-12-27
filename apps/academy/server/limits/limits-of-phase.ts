@@ -2,6 +2,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { and, desc, eq } from "drizzle-orm"
 
 import { phaseSubmissions } from "@/db/schema"
+import { isApproved } from "@/lib/phase-state"
 import type { LimitsNow } from "@/lib/project-limits"
 import { keptVersionsOf } from "@/server/phases/kept-versions"
 import type { PhaseStateRow } from "@/server/phases/phase-states"
@@ -46,7 +47,7 @@ export async function limitsOfPhase(
 ): Promise<LimitsNow> {
   const phase = { projectId, workbook }
 
-  if (state !== "approved") {
+  if (!isApproved(state)) {
     return limitsNow(database, projectId)
   }
 

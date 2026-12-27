@@ -150,6 +150,18 @@ test("a kick-off is the usual form over the calendar during the setup, and lists
   await expect(box(page, "Sprint goals *")).toContainText("DE")
   await expect(box(page, "Sprint goals *")).toContainText("CA")
   await expect(cell(page, "Objectives Clear?", 1)).toContainText("Yes")
+
+  // One picked by mistake is let go, and the rest of its row stays.
+  await cell(page, "Issue ID", 1).click()
+  await page.getByRole("option", { name: "No issue" }).click()
+  await expect(cell(page, "Issue ID", 1)).not.toContainText("PD-201")
+  await saved(page)
+  await page.reload()
+  await expect(cell(page, "Objectives Clear?", 1)).toContainText("Yes")
+  await expect(cell(page, "Issue ID", 1)).not.toContainText("PD-201")
+  await cell(page, "Issue ID", 1).click()
+  await expect(search).toBeVisible()
+  await expect(page.getByRole("option", { name: "No issue" })).toHaveCount(0)
 })
 
 test("only the supervisor signs off a defense, and a student's change takes it back", async ({

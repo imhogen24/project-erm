@@ -123,12 +123,23 @@ test("a student starts a project: the form names what is missing, and closed rou
 
   await level.hover()
 
+  // Once the colour has stopped fading in.
   const borderOf = (field: Locator) =>
-    field.evaluate((each) => getComputedStyle(each).borderColor)
+    field.evaluate(async (each) => {
+      await Promise.allSettled(
+        each.getAnimations().map(({ finished }) => finished)
+      )
+
+      return getComputedStyle(each).borderColor
+    })
 
   await expect
-    .poll(() => borderOf(level))
-    .toBe(await borderOf(page.getByLabel("Project Title")))
+    .poll(
+      async () =>
+        (await borderOf(level)) ===
+        (await borderOf(page.getByLabel("Project Title")))
+    )
+    .toBe(true)
 
   for (const field of [
     page.getByLabel("Project Title"),

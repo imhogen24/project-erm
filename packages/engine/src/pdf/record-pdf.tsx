@@ -1038,8 +1038,7 @@ function firstAlone(pages: LaidOut[], ids: string[]): string | undefined {
 
 // A record as a PDF. It is laid out once, and only when that shows a row taller than
 // a page or a heading left alone, again with it put right: the row goes on over the
-// next page, and the heading moves there. A heading moves only with an app's own
-// fonts, so the PDFs in Helvetica stay as they were.
+// next page, and the heading moves there.
 export async function renderRecord(
   content: Content,
   look: Look = {}
@@ -1079,7 +1078,7 @@ export async function renderRecord(
       continue
     }
 
-    const alone = look.fonts && firstAlone(laidOut.children ?? [], ids)
+    const alone = firstAlone(laidOut.children ?? [], ids)
 
     if (alone === undefined || moved.has(alone)) {
       return pdf

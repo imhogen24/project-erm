@@ -22,6 +22,7 @@ import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
 import { charts } from "./03B/samples"
+import { designBasis } from "./03C/design-basis"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
@@ -67,6 +68,7 @@ const unfinished: ToolDefinition[] = [
   prototypeTests,
   ...thesisOf("02G"),
   charts,
+  designBasis,
   equipmentList,
   ...thesisOf("03H"),
   feasibilityResult,

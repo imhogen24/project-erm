@@ -86,6 +86,56 @@ describe("a PDF as the ERM asks for it", () => {
   })
 })
 
+describe("a heading at the foot of a page", () => {
+  const next: [string, Section][] = [
+    [
+      "rows",
+      {
+        kind: "rows",
+        title: "Reference documents",
+        rows: [{ label: "Guide", value: "P3a.1" }],
+      },
+    ],
+    [
+      "a table",
+      {
+        kind: "table",
+        title: "Reference documents",
+        columns: ["Guide"],
+        rows: [["P3a.1"]],
+      },
+    ],
+  ]
+
+  it.each(next)(
+    "is never alone there, before %s",
+    async (_, section) => {
+      // One more line each time, so some heading falls on every place of a page.
+      for (let lines = 36; lines < 60; lines += 1) {
+        const pages = await readPdf(
+          await renderRecord(
+            contentOf(
+              {
+                kind: "text",
+                title: "First",
+                text: Array.from({ length: lines }, () => "a line").join("\n"),
+              },
+              section
+            )
+          )
+        )
+
+        const page = pages.find(({ text }) => text.includes("Reference"))
+
+        expect(page!.text, `${lines} lines`).toContain(
+          "Reference documents Guide P3a.1"
+        )
+      }
+    },
+    60_000
+  )
+})
+
 describe("a row and the pages", () => {
   const rowsOf = (...rows: string[][]): Section => ({
     kind: "table",

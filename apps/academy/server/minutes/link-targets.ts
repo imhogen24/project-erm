@@ -5,8 +5,9 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { pickedFrom } from "@imhogen/engine/records/project-reads"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { listTools } from "@imhogen/engine/tools/registry"
+import { eq } from "drizzle-orm"
 
-import type { ProjectPhase } from "@/db/schema"
+import { projects, type ProjectPhase } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { tableOf } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
@@ -19,6 +20,7 @@ import {
 import { textIn } from "@/lib/minutes/rows"
 import { phasePath, toolPath } from "@/lib/project-paths"
 import { shownToolId, toolTitle } from "@/lib/tool-id"
+import { leftOutChapters } from "@/server/thesis/left-out"
 // The screens and what they hold.
 import "@/lib/tools"
 
@@ -51,11 +53,16 @@ function wordsOf(
 async function targetsIn(
   database: Reader,
   projectId: string,
-  workbook: Workbook
+  workbook: Workbook,
+  leftOut: ReadonlySet<string>
 ): Promise<LinkTarget[]> {
   const targets: LinkTarget[] = []
 
-  for (const tool of listTools().filter((each) => each.workbook === workbook)) {
+  const tools = listTools().filter(
+    (each) => each.workbook === workbook && !leftOut.has(each.id)
+  )
+
+  for (const tool of tools) {
     const toolId = tool.id
     const path = toolPath(projectId, toolId)
     const payload = await pickedFrom(database, projectId, toolId)
@@ -89,7 +96,8 @@ async function targetsIn(
 }
 
 // Everything minutes can point at now: the screens, the rows with a lasting name and
-// the checks of every phase that has opened, as each is called now.
+// the checks of every phase that has opened, as each is called now. A chapter the
+// thesis leaves out has no page to open, so it is not among them.
 export async function linkTargets(
   database: Reader,
   projectId: string,
@@ -97,8 +105,23 @@ export async function linkTargets(
 ): Promise<LinkTarget[]> {
   const found: LinkTarget[] = []
 
+  const [project] = await database
+    .select({ track: projects.serviceTrack })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+
+  if (!project) {
+    return found
+  }
+
   for (const { workbook } of phases) {
-    found.push(...(await targetsIn(database, projectId, workbook)))
+    const leftOut = await leftOutChapters(database, {
+      projectId,
+      track: project.track,
+      workbook,
+    })
+
+    found.push(...(await targetsIn(database, projectId, workbook, leftOut)))
   }
 
   return found

@@ -215,7 +215,12 @@ function IssueSelect({
   return (
     <SearchSelect
       {...at}
-      options={options}
+      options={[
+        ...(at.value === ""
+          ? []
+          : [{ value: "", name: "No issue", label: "No issue" }]),
+        ...options,
+      ]}
       mayType={false}
       says={at.value === "" ? undefined : nameOfIssue(at.value)}
       searchLabel="Search issues"

@@ -1837,7 +1837,7 @@ export function ToolForm({
         !(liveText.parse(live[only.key]) ?? textOf(values[only.key]))?.trim()
 
       return (
-        <TableBox title={heading}>
+        <TableBox title={only.required ? `${heading} *` : heading}>
           {empty ? (
             <p className="fixed-cell p-4 text-sm">
               {only.label.trim().endsWith("?")

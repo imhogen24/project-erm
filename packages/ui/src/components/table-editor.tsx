@@ -23,6 +23,10 @@ import {
   PdfPreviewField,
   usePreviews,
 } from "@imhogen/ui/components/pdf-preview-field"
+import {
+  RowCommentButton,
+  useRowComments,
+} from "@imhogen/ui/components/row-comments"
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { TextCell } from "@imhogen/ui/components/text-cell"
@@ -44,6 +48,8 @@ import { useRef, useState } from "react"
 import { tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@imhogen/engine/fields/emphasis"
+import { headingOf } from "@imhogen/ui/lib/headings"
+import { namedRows, rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import {
@@ -507,7 +513,34 @@ export function TableEditor({
   // typing never moves them.
   const [opened] = useState(() => openingValues(columns, field, rows))
 
-  const layout = tableLayout(columns, field.fixedRows, growable, opened)
+  // A row's comment button is in the cell with what the row is known by. A row just
+  // added has none until it is saved and has its ID.
+  const keyColumn = useRowComments()?.takes(field.key)
+    ? rowKeyColumn(field)
+    : undefined
+
+  const commentRows = keyColumn ? namedRows(field, typed) : []
+
+  function commentButton(rowIndex: number, column: Column) {
+    const row = commentRows[rowIndex]
+
+    return (
+      row &&
+      column.key === keyColumn && (
+        <RowCommentButton
+          row={{ field: field.key, table: headingOf(field.label), ...row }}
+        />
+      )
+    )
+  }
+
+  const layout = tableLayout(
+    columns,
+    field.fixedRows,
+    growable,
+    opened,
+    keyColumn
+  )
 
   return (
     <div ref={box} className="@container w-full">
@@ -724,6 +757,7 @@ export function TableEditor({
                               </span>
                             )}
                         </span>
+                        {commentButton(rowIndex, column)}
                       </span>
                       {/* A save that sent an ID the app did not give. */}
                       {message && isKept(column) && (
@@ -797,6 +831,7 @@ export function TableEditor({
                             String(row[column.key] ?? "")
                           )}
                         </span>
+                        {commentButton(rowIndex, column)}
                         {column.copyable && (
                           <CopyButton
                             text={textOf(row[column.key]) ?? ""}

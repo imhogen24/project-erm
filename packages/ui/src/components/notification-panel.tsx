@@ -73,7 +73,20 @@ export function NotificationPanel({
       }
     } finally {
       // Go there even if saving failed. The bell shows the real count next time.
-      router.push(notification.path)
+      const to = new URL(notification.path, window.location.href)
+
+      if (
+        to.hash !== "" &&
+        to.pathname === window.location.pathname &&
+        to.search === window.location.search
+      ) {
+        // Another comment of the page that is open. The router changes the address
+        // without telling the page, and the browser does tell it.
+        window.location.hash = to.hash
+        router.refresh()
+      } else {
+        router.push(notification.path)
+      }
     }
   }
 

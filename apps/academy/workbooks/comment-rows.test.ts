@@ -1,0 +1,56 @@
+import { commentTablesOf } from "@imhogen/engine/comments/comment-rows"
+import { rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
+import { describe, expect, it } from "vitest"
+
+import "@/lib/tools"
+
+import { allTools } from "."
+
+describe("comments on the rows of every screen", () => {
+  it("are taken by the tables with fixed rows and those that keep their IDs", () => {
+    expect(
+      Object.fromEntries(
+        allTools.map(({ id }) => [id, commentTablesOf(id)] as const)
+      )
+    ).toEqual({
+      "02A-P1.1": ["stakeholders", "boundary"],
+      "02A-P1.2": ["activities", "operators"],
+      "02A-P1.3": ["requirements"],
+      "02A-P1.4": ["requirements"],
+      "02A-P1.5": ["requirements"],
+      "02A-P1.6": ["specifications", "conflicts"],
+      "02A-P2.1": ["steps"],
+      "02A-P2.2": ["cycles"],
+      S3: [],
+      // Its rows are known only by their place.
+      S2: [],
+    })
+  })
+
+  // Or the comments of the two rows would mix.
+  it("never find two fixed rows of one table with the same first value", () => {
+    for (const { id, fields } of allTools) {
+      for (const field of fields) {
+        if (field.type !== "table" || !field.fixedRows) {
+          continue
+        }
+
+        const column = rowKeyColumn(field)
+        const keys = field.fixedRows.map((row) => row[column ?? ""])
+
+        expect(keys, `${id} ${field.key}`).not.toContain(undefined)
+        expect(new Set(keys).size, `${id} ${field.key}`).toBe(keys.length)
+      }
+    }
+  })
+
+  it("have their button in the first cell of a row", () => {
+    for (const { id, fields } of allTools) {
+      for (const field of fields) {
+        if (field.type === "table" && commentTablesOf(id).includes(field.key)) {
+          expect(rowKeyColumn(field)).toBe(field.columns[0]!.key)
+        }
+      }
+    }
+  })
+})

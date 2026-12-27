@@ -51,6 +51,9 @@ const LECTURER = "supervisor.cl3@university.example"
 // latest is first.
 const LISTED = ["IGA-2026-006", "IGA-2026-001", "IGA-2026-007", "IGA-2026-008"]
 
+// Confirmed at once too, from the association's list.
+const WORKSHOP = "IGA-2026-011"
+
 // Confirmed by IMHOGEN's staff, 20 working days ago, so it is the last.
 const COOPERATIVES = "IGA-2026-009"
 
@@ -198,7 +201,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AMA)).toEqual({
       forImhogen: [LAYOUT, DRYER, SLICER],
       forContact: [FLOUR],
-      decided: [...LISTED, COOPERATIVES],
+      decided: [WORKSHOP, ...LISTED, COOPERATIVES],
       count: 3,
     })
   })
@@ -233,17 +236,18 @@ describe("who sees which requests", () => {
   })
 
   it("nobody sees a request of a team they are on, by account or by inbox", async () => {
-    // Kofi leads the dryer's team, so it never waited for him.
+    // Kofi leads the dryer's team, so it never waited for him. The other team of
+    // his association is not his.
     expect(await boxes(KOFI)).toEqual({
       forImhogen: [],
       forContact: [],
-      decided: [],
+      decided: [WORKSHOP],
       count: 0,
     })
 
     // Not even once it is decided.
     await confirm(DRYER, AMA)
-    expect((await boxes(KOFI)).decided).toEqual([])
+    expect((await boxes(KOFI)).decided).toEqual([WORKSHOP])
 
     await join(FLOUR, AKUA, "Observer")
     await addPerson("Ama, twice", "ops+private@imhogen.example")
@@ -441,7 +445,7 @@ describe("the decided requests", () => {
         reason: undefined,
         decidedBy: "Prof. Akua Sarpong",
       },
-      ...LISTED.map((code) => ({
+      ...[WORKSHOP, ...LISTED].map((code) => ({
         project: { code },
         decidedBy: undefined,
       })),

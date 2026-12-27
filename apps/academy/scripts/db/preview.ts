@@ -31,6 +31,10 @@ const AKOSUA = "visiting.lecturer@university.example"
 
 const NANA_YAA = "test.lead@university.example"
 
+const ADWOA = "association.lead@university.example"
+
+const MENTOR = "mentor@millworks.example"
+
 const SELORM = "selorm.agbeko@university.example"
 
 export const previews: Preview[] = [
@@ -329,7 +333,35 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.6",
     expect:
-      'P1.6 Master Design Spec: DS-001 to DS-021, all Complete, with Specifications 21, Fixed 11, Strong 9, Wish 1 and TBD or gaps 0, then CNF-01 to CNF-03, all Closed, and Open conflicts 0. Hovering a picked ID shows its statement; it opens nothing. Emptying the Unit of DS-001, or "TBD" as its Verification Method, turns Complete? to "TBD or gap" at once and fails G-1.3 by its name. Comparison Between opens Up to: 100 there says "The upper value must be above the target value." Is empties both numbers and opens Target in words. A conflict with one ID says "Pick at least two."; one that is Open, or No under Verified?, fails G-1.4. After LP-003 is removed, DS-003 says "LP-003 is not one of the options". Under the sheet is the supervisor\'s comment about DS-014 with Abena\'s reply, and Reply, Resolve and Add a comment. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P1.6 Master Design Spec: DS-001 to DS-021, all Complete, with Specifications 21, Fixed 11, Strong 9, Wish 1 and TBD or gaps 0, then CNF-01 to CNF-03, all Closed, and Open conflicts 0. Hovering a picked ID shows its statement; it opens nothing. Emptying the Unit of DS-001, or "TBD" as its Verification Method, turns Complete? to "TBD or gap" at once and fails G-1.3 by its name. Comparison Between opens Up to: 100 there says "The upper value must be above the target value." Is empties both numbers and opens Target in words. A conflict with one ID says "Pick at least two."; one that is Open, or No under Verified?, fails G-1.4. After LP-003 is removed, DS-003 says "LP-003 is not one of the options". Row DS-014 has the number 1, and the supervisor\'s comment with Abena\'s reply is also under the sheet. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Comments on a row, as the supervisor (RDP-389)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'Each row has a speech bubble after its ID, and DS-014 the number 1, though nothing in the sheet can be typed in. It opens a panel from the right, "DS-014" over "Master design specification", with "@Abena Darkoa will this fit through a workshop door with the hopper on?" and Abena\'s answer. On DS-001, typing "@ab" offers "Abena Darkoa, Analysis & Simulation Engineer"; Enter picks her, and Escape closes the list and then the panel, with focus back on the bubble and the text kept. Sent, DS-001 has the number 1, and under the sheet the comment is below "DS-001 · Master design specification", which leads back to the row. Abena finds "Dr. K. Mensah-Bonsu mentioned you on P1.6, DS-001" in the bell, once, and Esi "New comment on P1.6, DS-001"; both open the row and its panel. Resolve takes the number away and folds the thread. Check light, dark, the keyboard alone and 375px, where the panel fills the screen. Reset the database afterwards.',
+  },
+  {
+    screen: "Comments on a row that was removed (RDP-389)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'After a comment on DS-001: with DS-001 removed and the sheet saved, its thread under the sheet says "DS-001 · Master design specification · Row removed", still with Reply and Resolve. DS-002 keeps only its own. A row just added has a bubble once it is saved, and no comments. With the panel of a row open in another browser while the row is removed here, Comment there says "That row is no longer there. Reload the page." and keeps the text. Reset the database afterwards.',
+  },
+  {
+    screen: "An association's mentor comments (RDP-389)",
+    loginAs: MENTOR,
+    path: "/projects/<the id of IGA-2026-011, from its tile>/tools/02A-P1.2",
+    expect:
+      'Cassava Peeler for the Association Workshop, P1.2 Life Phase Analysis. In the first table "9. Storage / Idle" has the number 1: the mentor\'s question about the rainy season and Adwoa\'s "@Ing. Kojo Antwi in the association\'s workshop, on a raised floor." The bell has "Adwoa Nyarko mentioned you on P1.2, 9. Storage / Idle". The mentor can comment, reply, mention and resolve, here and under the sheet, and can type in no sheet.',
+  },
+  {
+    screen: "The association's team (RDP-389)",
+    loginAs: ADWOA,
+    path: "/projects/<the id of IGA-2026-011, from its tile>/tools/02A-P1.2",
+    expect:
+      'The same row and thread. The bell has "New comment on P1.2, 9. Storage / Idle", which opens the row\'s panel. The Team page has Ing. Yaa Boakye as the supervisor and Ing. Kojo Antwi as the association mentor, and in the phase nobody has signed.',
   },
   {
     screen: "The same screens as the supervisor (RDP-378)",
@@ -399,7 +431,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same four projects. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same four projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",

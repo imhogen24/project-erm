@@ -231,6 +231,11 @@ test("an observer opens an earlier version and its screens, with nothing to pres
 
   // The IDs and what they were picked from are those of then.
   await page.goto(`${project.path}/tools/02A-P1.6?version=1`)
+  await expect(page.getByText("DS-001").first()).toBeVisible()
+  // No comments on its rows either.
+  await expect(page.getByRole("button", { name: /^Comments on/ })).toHaveCount(
+    0
+  )
   await expect(page.getByText("DS-021", { exact: true })).toBeVisible()
   await expect(page.getByTitle(/^LP-003: System shall/)).toBeVisible()
   await expect(page.getByText("is not one of the options")).toHaveCount(0)

@@ -4,6 +4,7 @@ import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 
 import { controlClass } from "@imhogen/ui/components/field-control"
+import { RowCommentButton } from "@imhogen/ui/components/row-comments"
 import {
   DataCell,
   DataRow,
@@ -30,6 +31,8 @@ import {
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
 import { Textarea } from "@imhogen/ui/components/ui/textarea"
+import { namedRows } from "@imhogen/engine/fields/comment-rows"
+import { headingOf } from "@imhogen/ui/lib/headings"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import {
   allowedScoreText,
@@ -201,6 +204,20 @@ export function ScoreGrid({
     }
   }
 
+  // A criterion's comments, once and not for each synthesis.
+  const commentRows = namedRows(field, [])
+
+  const commentButton = (row: number) =>
+    commentRows[row] && (
+      <RowCommentButton
+        row={{
+          field: field.key,
+          table: headingOf(field.label),
+          ...commentRows[row],
+        }}
+      />
+    )
+
   const removable = (index: number) => !readOnly && index >= fixed
 
   const removeButton = (index: number) => (
@@ -282,7 +299,7 @@ export function ScoreGrid({
                         <span className="text-muted-foreground">
                           {row + 1}.
                         </span>{" "}
-                        {criterion}
+                        {criterion} {commentButton(row)}
                       </p>
                       <div className="grid grid-cols-3 gap-2">
                         {field.scores.map((bounds) => (
@@ -374,7 +391,7 @@ export function ScoreGrid({
                       className="border-r border-foreground/20 px-4 py-3 text-left font-normal"
                     >
                       <span className="text-muted-foreground">{row + 1}.</span>{" "}
-                      {criterion}
+                      {criterion} {commentButton(row)}
                     </th>
                     {groups.map((_, index) => [
                       ...field.scores.map((bounds) => (

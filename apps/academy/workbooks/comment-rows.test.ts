@@ -47,6 +47,8 @@ describe("comments on the rows of every screen", () => {
       "03B-P2.3": ["takt", "findings"],
       "03B-P2.4": ["actions"],
       "03C-P3.2": ["streams"],
+      "03C-P3.3": ["energyBalances", "seasonalFactors"],
+      "03C-P3.4": [],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

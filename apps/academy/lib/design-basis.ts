@@ -17,6 +17,8 @@ import {
   type BasisId,
 } from "@/workbooks/03C/tables"
 
+export { CUSTOM }
+
 // What P3.1 of a new line says and adds up to: on the screen as it is typed, in the
 // checks CHK-01 and CHK-02 on what is saved, and for the balances of the later screens.
 

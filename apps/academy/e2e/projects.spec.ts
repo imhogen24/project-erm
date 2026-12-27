@@ -170,12 +170,13 @@ test("a student starts a project: the form names what is missing, and closed rou
 
   await expect(page.getByText("Not available yet")).toHaveCount(0)
 
-  // A new line can only start with research.
+  // A new line is open, with or without research first.
   await page.getByRole("radio", { name: /^New processing line/ }).click()
   await expect(
     page.getByRole("radio", { name: "No", exact: true })
-  ).toBeDisabled()
-  await expect(page.getByText("Not available yet")).toHaveCount(1)
+  ).toBeEnabled()
+  await page.getByRole("radio", { name: "No", exact: true }).click()
+  await expect(page.getByText("P3 Flow, mass and energy")).toBeVisible()
   await page.getByRole("radio", { name: "Yes", exact: true }).click()
   await expect(page.getByText("P1 Problem and questions")).toBeVisible()
 

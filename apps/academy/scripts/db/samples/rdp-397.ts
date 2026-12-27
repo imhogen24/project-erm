@@ -12,7 +12,7 @@ import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import { sampleChoiceSettled } from "../seed-concept-choice"
+import { sampleChoiceSettled } from "@/samples/concept-choice"
 import {
   atKnust,
   firstPhase,

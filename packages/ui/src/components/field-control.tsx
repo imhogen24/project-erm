@@ -191,6 +191,24 @@ export function FieldControl({
     return null
   }
 
+  // A long text wraps, so all of it can be read on a phone too.
+  if (cell.type === "longText" && (cell.inherited || cell.systemFilled)) {
+    return (
+      <Textarea
+        {...shared}
+        readOnly
+        tabIndex={-1}
+        value={text}
+        placeholder={placeholder ?? "-"}
+        className={cn(
+          "min-h-12 py-2.5 text-base md:text-base",
+          "system-input",
+          inputClassName
+        )}
+      />
+    )
+  }
+
   if (cell.inherited || cell.systemFilled) {
     return (
       <Input

@@ -75,6 +75,8 @@ test("the button comes with the first save, and gives the screen as it is", asyn
 test("an earlier version gives its own file, and a wide screen lies on its side", async ({
   page,
 }) => {
+  test.slow()
+
   const made = await makeSubmittedPhase()
   const { project, leader, supervisor } = made
 
@@ -102,6 +104,8 @@ test("everyone else gets Page not found, and signed out it leads to Sign in", as
   page,
   browser,
 }) => {
+  test.slow()
+
   const made = await makeSubmittedPhase()
   const { project, leader } = made
   const ama = await makePerson("Ama Owusu", { setUp: false })

@@ -195,12 +195,12 @@ export const streamsMatchBasis: GateCheck = {
 
     const inText =
       match.rawTotal === null
-        ? "no raw material stream"
+        ? "no complete raw material stream"
         : `${flowText(match.rawTotal)} kg/hr in`
 
     const productText =
       match.productMoistureWb === null
-        ? "no product stream"
+        ? "no complete product stream"
         : `product at ${moistureText(match.productMoistureWb)} moisture`
 
     return {

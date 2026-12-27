@@ -5,6 +5,7 @@ import {
 } from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   date,
   index,
@@ -32,6 +33,18 @@ export const workspaces = pgTable(
     plan: workspacePlanEnum().notNull().default("academy_free"),
     planEndsOn: date("plan_ends_on", { mode: "string" }),
     ownLimits: jsonb("own_limits").$type<OwnLimits>().notNull().default({}),
+    // Whether every active project in this workspace needs finished review or
+    // defense minutes before a phase can be approved.
+    requiresReviewMinutes: boolean("requires_review_minutes")
+      .notNull()
+      .default(false),
+    reviewMinutesChangedBy: uuid("review_minutes_changed_by").references(
+      () => people.id,
+      { onDelete: "restrict" }
+    ),
+    reviewMinutesChangedAt: timestamp("review_minutes_changed_at", {
+      withTimezone: true,
+    }),
     createdBy: uuid("created_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -43,6 +56,10 @@ export const workspaces = pgTable(
     check(
       "workspaces_name_length",
       sql`char_length(${table.name}) BETWEEN 1 AND 80`
+    ),
+    check(
+      "workspaces_review_minutes_changed",
+      sql`(${table.reviewMinutesChangedAt} IS NULL) = (${table.reviewMinutesChangedBy} IS NULL)`
     ),
   ]
 )
@@ -83,6 +100,7 @@ export const workspaceActions = [
   "plan_changed",
   "own_limits_changed",
   "member_removed",
+  "review_minutes_changed",
 ] as const
 
 export const workspaceActionEnum = pgEnum("workspace_action", workspaceActions)

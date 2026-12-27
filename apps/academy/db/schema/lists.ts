@@ -86,6 +86,7 @@ export const notificationKinds = [
   "feedback_asked_again",
   "feedback_closed",
   "limit_changed",
+  "review_minutes_changed",
   "supervisor_replaced",
   "supervisor_declined",
   // A replacement was asked for: by the team or the supervisor, for whoever

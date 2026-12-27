@@ -186,9 +186,9 @@ export function ChecksBox({
             "serial",
             "text",
             // Some say several things, such as "4 of 4 operands, 5 of 5 operators,
-            // 7 stages", so they wrap and Result stays in view.
-            "standard",
-            "standard",
+            // 7 stages", so they wrap, as wide as Result, which stays in view.
+            "long",
+            "long",
             "text",
             "long",
           ])}

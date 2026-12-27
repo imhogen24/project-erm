@@ -6,7 +6,6 @@ const nextConfig = {
   // types, and what is compiled is kept, so the next build does only what changed.
   ...(process.env.TEST_BUILD === "1" && {
     typescript: { ignoreBuildErrors: true },
-    experimental: { turbopackFileSystemCacheForBuild: true },
   }),
 }
 

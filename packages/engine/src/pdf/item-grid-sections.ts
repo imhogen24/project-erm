@@ -102,6 +102,7 @@ export function itemGridSections(
     shown: readonly GridItem[]
   ) => {
     const foot = worked.foot[key]
+
     const ownOf = (column: ItemGridField["before"][number]) =>
       foot?.own?.[column.key] ?? ""
 

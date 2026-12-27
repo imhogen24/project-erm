@@ -266,6 +266,7 @@ test("a saved grid that is emptied works out nothing any more", async ({
   await page.goto(toolOf(project, CHOICE))
 
   const knowledge = box(page, BELIEVE, "C1 Knowledge (K), criterion 1")
+
   const first = table(page, BELIEVE)
     .getByRole("row")
     .filter({ has: page.getByLabel("C1 Knowledge (K), criterion 1") })

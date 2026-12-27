@@ -122,11 +122,11 @@ async function addFile(
 }
 
 // How many IDs what a part holds is under, before the keys its columns name.
-const idsAbove: Partial<Record<string, number>> = {
-  byRow: 1,
-  byItem: 1,
-  byItemAndRow: 2,
-}
+const idsAbove = new Map([
+  ["byRow", 1],
+  ["byItem", 1],
+  ["byItemAndRow", 2],
+])
 
 const underIds = (
   value: JsonObject[string],
@@ -157,7 +157,7 @@ function unnamed(
 
     return field
       ? unnamed(
-          underIds(inner, idsAbove[field.type] ?? 0),
+          underIds(inner, idsAbove.get(field.type) ?? 0),
           field.columns ?? [],
           `${path}${key}.`
         )

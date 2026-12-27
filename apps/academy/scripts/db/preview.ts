@@ -302,7 +302,7 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
     expect:
-      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve, Export PDF or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
+      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
   },
   {
     screen: "Life Phase Analysis (RDP-378)",
@@ -633,6 +633,34 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-013>/phases/04E",
     expect:
       'Request a change to S4 Feasibility result and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. Set the Feasibility Verdict to Feasible: the box Result goes. Sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
+  },
+  {
+    screen: "Export PDF of an approved screen (RDP-387)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
+    expect:
+      'Export PDF at the right of the top bar downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.pdf", also with the keyboard alone. Its pages lie on their side and say "Approved, version 2", with DS-001 to DS-021, the totals, CNF-01 to CNF-03 and the words behind each picked ID. A pale IMHOGEN ACADEMY FREE runs across every page. P1.1 Design Brief stands, shows the context diagram and says >=180 kg/hr. With ?version=1 the button gives a file ending in " - version 1.pdf", which says "Version 1, approved" with its date and >=150 kg/hr. Check light, dark and 375px.',
+  },
+  {
+    screen: "Export PDF on Capstone Pro (RDP-387)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
+    expect:
+      'The PDF of each screen says Draft and has no watermark. As ops@imhogen.example the address of the button says "Page not found", and signed out it leads to Sign in.',
+  },
+  {
+    screen: "Export PDF as the supervisor (RDP-387)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-007>/tools/02A-P1.1",
+    expect:
+      "The PDF says In review and has no watermark. That of IGA-2026-008 has the watermark: the plan of the team's workspace decides, not who downloads.",
+  },
+  {
+    screen: "Export PDF after a thesis-only pass (RDP-387)",
+    loginAs: KWESI,
+    path: "/projects/<the id of IGA-2026-013>/tools/S4",
+    expect:
+      'S4 Feasibility result. The PDF says "Approved, thesis only, version 1".',
   },
   {
     screen: "Standards and methods (RDP-390)",

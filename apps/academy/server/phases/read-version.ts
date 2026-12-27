@@ -51,6 +51,8 @@ export type KeptScreen = {
   phase: Phase
   number: number
   approvedAt: Date
+  // Whether its approval was a thesis-only pass.
+  isThesisOnly: boolean
   recordId: string
   // With the lists of the other screens as they were in that version.
   tool: ToolDefinition
@@ -208,6 +210,7 @@ export async function readKeptScreen({
     phase,
     number: version.number,
     approvedAt: version.approvedAt,
+    isThesisOnly: version.submission.isThesisOnly,
     recordId,
     tool: withLimitedRows(
       await screenWithLists(

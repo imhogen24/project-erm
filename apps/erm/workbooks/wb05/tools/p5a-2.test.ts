@@ -9,7 +9,7 @@ import {
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { detailedConstructionalRequirementsStart } from "@/server/design/constructional-requirements"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { approveRecord } from "@imhogen/engine/records/approve-record"
 import { getRecord } from "@imhogen/engine/records/get-record"

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import { z } from "zod"
 
 import type { Database } from "../db"
@@ -266,6 +266,24 @@ export async function fileLinkFor(
   }
 
   return reference
+}
+
+// The names people know these uploads of a project by, by their IDs, for a caller that
+// has already checked who may read them.
+export async function uploadNames(
+  database: Pick<Database, "select">,
+  projectId: string,
+  ids: string[]
+): Promise<ReadonlyMap<string, string>> {
+  const named =
+    ids.length === 0
+      ? []
+      : await database
+          .select({ id: files.id, name: files.name })
+          .from(files)
+          .where(and(inArray(files.id, ids), eq(files.projectId, projectId)))
+
+  return new Map(named.map((file) => [file.id, file.name]))
 }
 
 // The bytes of a file uploaded in the ERM to the project, such as a drawing's

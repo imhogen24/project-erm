@@ -12,7 +12,7 @@ import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
-import { sectionsOf } from "./record-document"
+import { sectionsOf } from "./sections"
 import { sourceName } from "./preview-source"
 import {
   brokenPreviewSources,

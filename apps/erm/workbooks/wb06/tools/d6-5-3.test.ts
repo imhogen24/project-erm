@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { draftingExecutionStart } from "@/server/drafting/drafting-execution"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { submitRecord } from "@imhogen/engine/records/submit-record"

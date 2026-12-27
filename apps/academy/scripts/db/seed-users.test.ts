@@ -36,7 +36,7 @@ import { seed } from "./seed-users"
 
 // Each test seeds a whole database, some of them twice, and a machine that runs
 // other tests at the same time is slow at it.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
 
 const database = createTestDatabase()
 
@@ -96,6 +96,9 @@ const seeded = async () => ({
   releases: await rowsOf(
     "SELECT * FROM phase_releases ORDER BY project_id, workbook, item"
   ),
+  explanations: await rowsOf(
+    "SELECT * FROM phase_test_explanations ORDER BY project_id, workbook, test_id"
+  ),
   changes: await rowsOf("SELECT * FROM phase_change_requests ORDER BY id"),
   marks: await rowsOf("SELECT * FROM phase_marks ORDER BY id"),
   versions: await rowsOf("SELECT * FROM phase_versions ORDER BY id"),
@@ -123,6 +126,7 @@ describe("seed", () => {
       { name: "Kofi Asante", email: "association.contact@university.example" },
       { name: "Adwoa Nyarko", email: "association.lead@university.example" },
       { name: "Abena Darkoa", email: "cad.specialist@university.example" },
+      { name: "Efua Darko", email: "concept.lead@university.example" },
       {
         name: "Prof. Akua Sarpong",
         email: "department.contact@university.example",
@@ -162,7 +166,7 @@ describe("seed", () => {
       expect(user.email).toBe(email)
     }
     // Each sign-in checks a password, which is slow on purpose.
-  }, 30_000)
+  }, 60_000)
 
   it("keeps a password already set", async () => {
     await seed(testDatabaseUrl())
@@ -222,6 +226,12 @@ describe("seed", () => {
         person: "Efua Ansah",
         role: "owner",
         name: "Flour Line Machines 2026",
+        plan: "academy_free",
+      },
+      {
+        person: "Efua Darko",
+        role: "owner",
+        name: "Cassava Concept Team 2026",
         plan: "academy_free",
       },
       {
@@ -308,6 +318,7 @@ describe("seed", () => {
       { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
       { name: "Dr. Selorm Agbeko", persona: "student", ...knust },
       { name: "Efua Ansah", persona: "student", ...knust },
+      { name: "Efua Darko", persona: "student", ...knust },
       { name: "Esi Mansah", persona: "student", ...knust },
       { name: "Ing. Kojo Antwi", persona: "lecturer", ...knust },
       { name: "Ing. Yaa Boakye", persona: "lecturer", ...knust },
@@ -322,7 +333,7 @@ describe("seed", () => {
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the fourteen requests as the issues list them", async () => {
+  it("leaves Ama IMHOGEN staff, and the sixteen requests as the issues list them", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -436,6 +447,15 @@ describe("seed", () => {
         waited: 20,
       },
       {
+        project: "IGA-2026-010",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 9,
+      },
+      {
         project: "IGA-2026-011",
         supervisor: "yaa.boakye@millworks.example",
         status: "confirmed",
@@ -470,6 +490,15 @@ describe("seed", () => {
         reason: null,
         decidedBy: systemActor,
         waited: 5,
+      },
+      {
+        project: "IGA-2026-016",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 16,
       },
     ])
   })
@@ -587,6 +616,17 @@ describe("seed", () => {
           "university_course",
         ],
         [
+          "010",
+          "AC-PD",
+          "Cassava Concept Team 2026",
+          "final_year_capstone",
+          "2027-04-26",
+          16,
+          "machine",
+          false,
+          "university_course",
+        ],
+        [
           "011",
           "AC-PD",
           "Association Workshop Team 2026",
@@ -627,6 +667,17 @@ describe("seed", () => {
           "2027-04-26",
           16,
           "existing_process",
+          false,
+          "university_course",
+        ],
+        [
+          "016",
+          "AC-PD",
+          "Solar Drying Team 2026",
+          "final_year_capstone",
+          "2027-01-04",
+          16,
+          "machine",
           false,
           "university_course",
         ],
@@ -789,6 +840,19 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-18",
+          "2027-02-01",
+          "2027-02-15",
+          "2027-03-01",
+          "2027-03-15",
+          "2027-04-05",
+          "2027-04-26",
+        ],
+      },
       ...["012", "013"].map(() => ({
         status: "agreed",
         start_date: "2027-01-04",
@@ -826,9 +890,22 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2026-09-14",
+        dates: [
+          "2026-09-28",
+          "2026-10-12",
+          "2026-10-26",
+          "2026-11-09",
+          "2026-11-23",
+          "2026-12-14",
+          "2027-01-04",
+        ],
+      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 15 },
+      { name: "project", period: "26", value: 16 },
     ])
   })
 
@@ -845,12 +922,14 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
 
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      14
+      16
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -867,6 +946,8 @@ describe("seed", () => {
       )
     ).toEqual([
       { role: "CA" },
+      { role: "SUP" },
+      { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
@@ -939,10 +1020,12 @@ describe("seed", () => {
       ...[
         "Abena Darkoa proposed the calendar of Cassava Grater with Interlocked Hopper",
         "Efua Ansah proposed the calendar of HQCF Cassava Flour Line",
+        "Efua Darko proposed the calendar of Cassava Peeler with Twin Drums",
         "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
         "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
         "Kwame Boateng proposed the calendar of Cassava Processing Line Optimization",
         "Kwesi Appiah proposed the calendar of Biogas Dryer for Cassava Peels",
+        "Kwesi Appiah proposed the calendar of Cassava Peeler with Sealed Chute",
         "Kwesi Appiah proposed the calendar of Solar Cabinet Dryer for Cassava Chips",
         "Nana Yaa Serwaa asks to change P1 of Cassava Grater with Dust Cover",
         "Nana Yaa Serwaa proposed the calendar of Cassava Grater with Dust Cover",
@@ -956,6 +1039,12 @@ describe("seed", () => {
         "HQCF Cassava Flour Line is ready to start",
         "P4 is approved. P5 is open",
       ].map((title) => ({ name: "Efua Ansah", title, read_at: null })),
+      ...[
+        "Budget cap is now GHS 4,800",
+        "Cassava Peeler with Twin Drums is ready to start",
+        "Maximum dry mass is now 65 kg",
+        "P1 is approved. P2 is open",
+      ].map((title) => ({ name: "Efua Darko", title, read_at: null })),
       ...[
         "Budget cap is now GHS 4,200",
         "Cassava Peeler for Small Processors is ready to start",
@@ -991,6 +1080,7 @@ describe("seed", () => {
       },
       ...[
         "Biogas Dryer for Cassava Peels is ready to start",
+        "Cassava Peeler with Sealed Chute is ready to start",
         "P5 is approved for the thesis only. P8 is open",
         "Solar Cabinet Dryer for Cassava Chips is ready to start",
       ].map((title) => ({ name: "Kwesi Appiah", title, read_at: null })),
@@ -1046,6 +1136,8 @@ describe("seed", () => {
       { request_id: "IGA-2026-008", workbook: "02B", state: "approved" },
       { request_id: "IGA-2026-008", workbook: "02C", state: "open" },
       { request_id: "IGA-2026-009", workbook: "02A", state: "in_review" },
+      { request_id: "IGA-2026-010", workbook: "02A", state: "approved" },
+      { request_id: "IGA-2026-010", workbook: "02B", state: "open" },
       { request_id: "IGA-2026-011", workbook: "02A", state: "open" },
       ...["04A", "04B", "04C", "04D"].map((workbook) => ({
         request_id: "IGA-2026-012",
@@ -1063,6 +1155,12 @@ describe("seed", () => {
       { request_id: "IGA-2026-014", workbook: "03D", state: "approved" },
       { request_id: "IGA-2026-014", workbook: "03E", state: "open" },
       { request_id: "IGA-2026-015", workbook: "03A", state: "open" },
+      ...["02A", "02B", "02C", "02D", "02E"].map((workbook) => ({
+        request_id: "IGA-2026-016",
+        workbook,
+        state: "approved",
+      })),
+      { request_id: "IGA-2026-016", workbook: "02F", state: "open" },
     ])
     // The second one opened only the thesis, and the first waits.
     expect(
@@ -1167,6 +1265,7 @@ describe("seed", () => {
       { state: "submitted", status: "Verified", drawn: true },
       { state: "submitted", status: "Verified", drawn: true },
       { state: "locked", status: "Verified", drawn: true },
+      { state: "locked", status: "Verified", drawn: true },
     ])
     // The two files of each drawing are kept with the app, and open.
 
@@ -1179,7 +1278,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(14)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(32)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1259,6 +1358,44 @@ describe("seed", () => {
       { id: "ISS-03", route: "P6 Layout & Sim" },
       { id: "ISS-05", route: "P6 Layout & Sim" },
     ])
+  })
+
+  it("has IGA-2026-016 with one failed test explained, and nobody signed", async () => {
+    await seed(testDatabaseUrl())
+
+    const [{ id: projectId }] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-016'"
+    )
+
+    const [{ id: actor }] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'research.lead@university.example'"
+    )
+
+    const view = await readPhase({
+      ctx: { database, actor },
+      input: { projectId, workbook: "02F" },
+      now: new Date("2026-12-14T09:00:00Z"),
+    })
+
+    expect(view.targetDate).toBe("2026-12-14")
+    expect(view.checks.map(({ id, problem }) => [id, problem])).toEqual([
+      ["C-1", undefined],
+      ["C-2", "Not passed: TST-06."],
+    ])
+    expect(view.failedTests).toMatchObject([
+      {
+        id: "TST-06",
+        found: "Minor drip @ lip",
+        why: "The chute lip has no seal.",
+        next: "Add a food-grade gasket and repeat the 20-hour wash.",
+      },
+    ])
+    expect(view.releases.every(({ isChecked }) => isChecked)).toBe(true)
+    expect(view.isComplete).toBe(true)
+    expect(view.thesisPass).toMatchObject({ mayAsk: true, isReady: false })
+    expect(
+      view.signOffs.slice(0, 3).map(({ names, date }) => [names, date])
+    ).toEqual(Array.from({ length: 3 }, () => [["Kwesi Appiah"], undefined]))
   })
 
   it("has an association's team with its supervisor and a mentor who accepted, and nobody signed", async () => {
@@ -1463,6 +1600,8 @@ describe("seed", () => {
       ["IGA-2026-013", undefined, "in_place"],
       ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
+      ["IGA-2026-016", undefined, "in_place"],
+      ["IGA-2026-010", undefined, "in_place"],
       ["IGA-2026-015", undefined, "in_place"],
       ["IGA-2026-014", undefined, "in_place"],
     ])
@@ -1470,7 +1609,7 @@ describe("seed", () => {
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(9)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(11)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {
@@ -1565,10 +1704,10 @@ describe("seed", () => {
     ).toContain(
       `${inWords(kept.screens)} screens, ${inWords(kept.checks)} checks and ${inWords(kept.signOffs)} signatures`
     )
-    // The concept note was approved before that, and keeps the objective of then.
+    // The transformation process was approved before that, and keeps the objective of then.
     expect(
       await rowsOf(
-        `SELECT payload->>'primaryObjective' AS objective FROM tool_records WHERE tool_id = 'S3'`
+        `SELECT payload->>'primaryObjective' AS objective FROM tool_records WHERE tool_id = '02B-P3a' AND project_id = '${projectId}'`
       )
     ).toEqual([{ objective: objective("150") }])
 
@@ -1586,7 +1725,7 @@ describe("seed", () => {
               values: { was: objective("150"), now: objective("180") },
             },
           ],
-          usedIn: [{ toolId: "S3" }],
+          usedIn: [{ toolId: "02B-P3a" }],
         },
       ],
       closed: [],
@@ -1594,6 +1733,71 @@ describe("seed", () => {
     expect(await rowsOf("SELECT workbook FROM phase_marks")).toEqual([
       { workbook: "02B" },
     ])
+  })
+
+  it("has the second phase of IGA-2026-010 filled in from the sheet, with its checks passed and nobody signed", async () => {
+    await seed(testDatabaseUrl())
+
+    const [project] = await rowsOf(
+      `SELECT p.id, person.id AS leader, array_agg(r.role::text ORDER BY r.role) AS roles
+       FROM projects p
+       JOIN person_project_roles r ON r.project_id = p.id
+       JOIN people person ON person.id = r.person_id
+       WHERE p.request_id = 'IGA-2026-010' AND person.name = 'Efua Darko'
+       GROUP BY p.id, person.id`
+    )
+
+    expect(project.roles).toEqual(["PL", "DE", "AN", "CA"])
+    expect(
+      await rowsOf(
+        `SELECT "limit", value::float FROM project_limits WHERE project_id = '${project.id}' ORDER BY value`
+      )
+    ).toEqual([
+      { limit: "max_dry_mass", value: 65 },
+      { limit: "budget_cap", value: 4800 },
+    ])
+
+    const view = await readPhase({
+      ctx: { database, actor: project.leader },
+      input: { projectId: project.id, workbook: "02B" },
+    })
+
+    expect(view).toMatchObject({
+      state: "open",
+      isComplete: true,
+      screens: [
+        { toolId: "02B-P3a", state: "draft", wrong: 0 },
+        { toolId: "02B-P3b", state: "draft", wrong: 0 },
+        { toolId: "02B-P4.1", state: "draft", wrong: 0 },
+        { toolId: "02B-P4.4-4.5", state: "draft", wrong: 0 },
+      ],
+    })
+    expect(view.checks.map(({ id, problem }) => [id, problem])).toEqual([
+      ["G-2.1", undefined],
+      ["G-2.2", undefined],
+      ["G-2.3", undefined],
+      ["G-2.6", undefined],
+    ])
+    expect(view.signOffs.every(({ date }) => !date)).toBe(true)
+  })
+
+  it("leaves the first phase of IGA-2026-010 alone once it was decided or sent again by hand", async () => {
+    await seed(testDatabaseUrl())
+
+    const of010 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-010')"
+
+    await database.pool.query(
+      `INSERT INTO phase_submissions (project_id, workbook, submitted_by, submitted_at, check_results, limit_values)
+       SELECT project_id, workbook, submitted_by, now(), check_results, limit_values
+       FROM phase_submissions WHERE project_id = ${of010}`
+    )
+    await seed(testDatabaseUrl())
+
+    expect(
+      await rowsOf(
+        `SELECT decision FROM phase_submissions WHERE project_id = ${of010} ORDER BY submitted_at`
+      )
+    ).toEqual([{ decision: "approved" }, { decision: null }])
   })
 
   it("has three machines of IGA-2026-014 waiting to be started by its leader", async () => {
@@ -1672,7 +1876,7 @@ describe("seed", () => {
       `UPDATE phase_submissions SET decision = NULL, decided_by = NULL, decided_at = NULL WHERE workbook = '02B' AND project_id = ${of008}`
     )
     await database.pool.query(
-      `UPDATE tool_records SET state = 'submitted', approved_by = NULL, approved_at = NULL WHERE tool_id = 'S3' AND project_id = ${of008}`
+      `UPDATE tool_records SET state = 'submitted', approved_by = NULL, approved_at = NULL WHERE tool_id LIKE '02B-%' AND project_id = ${of008}`
     )
 
     const [submission] = await rowsOf(
@@ -1952,14 +2156,14 @@ describe("seed", () => {
        JOIN LATERAL (
          SELECT * FROM phase_submissions s
          WHERE s.project_id = p.id
-           AND s.workbook = CASE r.tool_id WHEN 'S3' THEN '02B' ELSE '02A' END::workbook
+           AND s.workbook = left(r.tool_id, 3)::workbook
          ORDER BY s.submitted_at DESC LIMIT 1
        ) s ON true
        WHERE p.request_id = 'IGA-2026-008' AND r.state = 'locked'`
     )
 
-    // The eight of the first phase, and the concept note.
-    expect(shown).toHaveLength(9)
+    // The eight of the first phase, and the four of the second.
+    expect(shown).toHaveLength(12)
 
     const [supervisor] = await rowsOf(
       "SELECT id FROM people WHERE email = 'supervisor.cl3@university.example'"

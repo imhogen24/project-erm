@@ -105,13 +105,22 @@ async function shownOf(
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
-  const live = {
-    ...liveValues(tool.id, opened),
-    ...computedCells(tool.fields, opened),
-    ...shownFromValues(tool, opened),
-  }
+  const parts = [
+    liveValues(tool.id, opened),
+    computedCells(tool.fields, opened),
+    shownFromValues(tool, opened),
+  ]
 
-  const worked = withLive(opened, live)
+  // One after the other, as they may fill in cells of the same table, such as Verb +
+  // Noun and Status of the evoked functions.
+  const worked = parts.reduce<JsonObject>(withLive, opened)
+
+  // Read from the merged rows, so a table that two of them fill in keeps both.
+  const workedKeys = new Set(parts.flatMap((part) => Object.keys(part ?? {})))
+
+  const live = Object.fromEntries(
+    Object.entries(worked).filter(([key]) => workedKeys.has(key))
+  )
 
   return {
     project,

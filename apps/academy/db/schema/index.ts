@@ -16,6 +16,8 @@ export * from "./phases"
 
 export * from "./reviews"
 
+export * from "./failed-tests"
+
 export * from "./changes"
 
 export * from "./links"

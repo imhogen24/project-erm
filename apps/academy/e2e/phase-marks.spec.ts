@@ -7,6 +7,9 @@ import {
 } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 
+// Each project is taken through its first phase before the test starts.
+test.describe.configure({ timeout: 60_000 })
+
 const PHONE = { width: 375, height: 812 }
 
 const OPEN = "Data that changed"
@@ -77,7 +80,7 @@ test("a student sees what changed and says what was checked, with the keyboard a
     phases.getByRole("row").filter({ hasText: "P2 Concepts" })
   ).toContainText("Data changed")
 
-  await page.goto(`${project.path}/tools/S3`)
+  await page.goto(`${project.path}/tools/02B-P3a`)
 
   const note = page.locator(".note-panel", {
     hasText: "Primary Objective changed in P1",
@@ -85,7 +88,9 @@ test("a student sees what changed and says what was checked, with the keyboard a
 
   await expect(note).toContainText("Deliver >=180 kg/hr.")
   await expect(note).toContainText(/Was: .*>=150 kg\/hr/)
-  await expect(page.getByLabel("Primary Objective")).toHaveValue(/>=150 kg\/hr/)
+  await expect(
+    page.getByRole("textbox", { name: "Primary Objective" })
+  ).toHaveValue(/>=150 kg\/hr/)
 
   // On a phone the whole text can be read, over several lines.
   const wide = page.viewportSize()!
@@ -93,7 +98,7 @@ test("a student sees what changed and says what was checked, with the keyboard a
   await page.setViewportSize(PHONE)
   expect(
     await page
-      .getByLabel("Primary Objective")
+      .getByRole("textbox", { name: "Primary Objective" })
       .evaluate(
         ({ scrollWidth, clientWidth, scrollHeight, clientHeight }) =>
           scrollWidth <= clientWidth && scrollHeight <= clientHeight
@@ -108,7 +113,7 @@ test("a student sees what changed and says what was checked, with the keyboard a
   await expect(box(page, OPEN)).toContainText(
     "P1.1 Design Brief: Primary Objective"
   )
-  await expect(box(page, OPEN)).toContainText("S3 Concept note")
+  await expect(box(page, OPEN)).toContainText("P3a TrfP & Operators")
   await expect(box(page, OPEN)).toContainText("To check")
   await check(page, ANSWER)
   await expect(dialog(page)).toHaveCount(0)
@@ -188,8 +193,10 @@ test("once the supervisor agrees, the chip and the note go", async ({
   await page.goto(project.path)
   await expect(page.getByRole("table", { name: "Phases" })).toBeVisible()
   await expect(page.getByText("Data changed")).toHaveCount(0)
-  await page.goto(`${project.path}/tools/S3`)
-  await expect(page.getByLabel("Primary Objective")).toBeVisible()
+  await page.goto(`${project.path}/tools/02B-P3a`)
+  await expect(
+    page.getByRole("textbox", { name: "Primary Objective" })
+  ).toBeVisible()
   await expect(page.getByText("Primary Objective changed in P1")).toHaveCount(0)
 })
 
@@ -244,17 +251,17 @@ test("on a phone each row is a card and nothing scrolls sideways, in light and d
     for (const path of [
       phaseOf(project),
       project.path,
-      `${project.path}/tools/S3`,
+      `${project.path}/tools/02B-P3a`,
     ]) {
       await page.goto(path)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       expect(await sidewaysScroll(page)).toBe(0)
 
       // The whole inherited text can be read, on as many lines as it needs.
-      if (path.endsWith("/tools/S3")) {
+      if (path.endsWith("/tools/02B-P3a")) {
         expect(
           await page
-            .getByLabel("Primary Objective")
+            .getByRole("textbox", { name: "Primary Objective" })
             .evaluate(
               (field) =>
                 field.scrollWidth <= field.clientWidth &&

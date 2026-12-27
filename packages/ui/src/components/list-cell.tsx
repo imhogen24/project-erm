@@ -1,7 +1,7 @@
 "use client"
 
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { DrawingField } from "@imhogen/ui/components/drawing-field"
 import { controlClass } from "@imhogen/ui/components/field-control"
@@ -23,6 +23,7 @@ import {
   itemHasDrawing,
   itemLabel,
   listItemsOfText,
+  partIsBlank,
   textPartOf,
   type ListColumn,
   type ListItem,
@@ -61,6 +62,9 @@ export function ListCell({
   const held = listItemsOfText(value)
   const items: ListItem[] = held.length > 0 ? held : [{}]
   const [removing, setRemoving] = useState<number>()
+  // What the question names, kept while it closes.
+  const [asked, setAsked] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
   const name = column.itemName
 
   function write(next: ListItem[]) {
@@ -88,13 +92,31 @@ export function ListCell({
     write(items.filter((_, at) => at !== index))
   }
 
+  // Where the keyboard goes on from an item's Remove: the item now in its place,
+  // the last one, or Add once a single item is left, which has no Remove.
+  function focusFrom(index: number) {
+    const buttons = [
+      ...(box.current?.querySelectorAll<HTMLElement>("[data-remove-item]") ??
+        []),
+    ]
+
+    const next =
+      buttons[index] ??
+      buttons.at(-1) ??
+      box.current?.querySelector<HTMLElement>("[data-add-item]")
+
+    next?.focus()
+  }
+
   // Removing an item with a picture asks first; any other goes at once
   // unless the list asks before every remove.
   function askToRemove(index: number) {
     if (column.confirmRemove || itemHasDrawing(column, items[index]!)) {
+      setAsked(index)
       setRemoving(index)
     } else {
       remove(index)
+      requestAnimationFrame(() => focusFrom(index))
     }
   }
 
@@ -110,6 +132,7 @@ export function ListCell({
 
   return (
     <div
+      ref={box}
       id={id}
       aria-invalid={invalid ? true : undefined}
       aria-describedby={describedBy}
@@ -187,6 +210,7 @@ export function ListCell({
                             size="icon"
                             aria-label={`Remove ${name} ${label}`}
                             title={`Remove this ${name}`}
+                            data-remove-item
                             onClick={() => askToRemove(index)}
                           >
                             <TrashIcon aria-hidden className="size-5" />
@@ -221,6 +245,7 @@ export function ListCell({
                       size="icon"
                       aria-label={`Remove ${name} ${label}`}
                       title={`Remove this ${name}`}
+                      data-remove-item
                       onClick={() => askToRemove(index)}
                     >
                       <TrashIcon aria-hidden className="size-5" />
@@ -264,6 +289,12 @@ export function ListCell({
                     id: partId,
                     "aria-label": `${part.label}, ${name} ${label}`,
                     value: text,
+                    "aria-required": part.required || undefined,
+                    // Of an item that is missing, only the empty ones.
+                    "aria-invalid":
+                      (invalid && part.required && partIsBlank(text)) ||
+                      undefined,
+                    "aria-describedby": describedBy,
                   }
 
                   return part.type === "longText" ? (
@@ -297,6 +328,7 @@ export function ListCell({
           type="button"
           variant="secondary"
           className="tile-action self-start"
+          data-add-item
           onClick={() => write([...items, {}])}
         >
           <PlusIcon aria-hidden />
@@ -311,18 +343,18 @@ export function ListCell({
           }
         }}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            focusFrom(asked)
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Remove {name}{" "}
-              {removing === undefined
-                ? ""
-                : itemLabel(after, removing, column.labels)}
-              ?
+              Remove {name} {itemLabel(after, asked, column.labels)}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {removing !== undefined &&
-              itemHasDrawing(column, items[removing]!)
+              {itemHasDrawing(column, items[asked] ?? {})
                 ? "Its picture is removed with it."
                 : `This ${name} will be removed.`}
             </AlertDialogDescription>

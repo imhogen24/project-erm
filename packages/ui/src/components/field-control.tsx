@@ -203,7 +203,7 @@ export function FieldControl({
           value={text}
           placeholder={placeholder ?? "-"}
           className={cn(
-            "system-input min-h-12 py-2.5 text-base md:text-base",
+            "system-input min-h-12 resize-none py-2.5 text-base md:text-base",
             inputClassName
           )}
         />

@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { projectDetails, projects, serviceTracks } from "@/db/schema"
 import type { ProjectForm } from "@/lib/project-fields"
+import { projectStateNames } from "@/lib/project-state"
 import { backPathOf } from "@/lib/start-path"
 import { decideRequest } from "@/server/supervisors/decide-request"
 import { listWorkspacesOf } from "@/server/workspaces/list-workspaces-of"
@@ -16,7 +17,7 @@ import { changeRoles, leaveProject } from "./change-people"
 import { closeProject } from "./close-project"
 import { createProject, whyNoNewProject } from "./create-project"
 import { inviteObserver, inviteStudent, withdrawSupervisor } from "./invite"
-import { listMyProjects } from "./list-projects"
+import { listMyProjects, stateOf } from "./list-projects"
 import { projectSetup } from "./project-setup"
 import { startPathOf } from "./start-path"
 import { groupShown, listTeamGroups, ownDepartment } from "./team-group"
@@ -788,6 +789,15 @@ describe("closing a project", () => {
 })
 
 describe("the list of projects", () => {
+  it("says Finished for one that is completed, and Closed for one that was closed", () => {
+    const named = (status: "active" | "completed" | "closed") =>
+      projectStateNames[stateOf({ status }, { readyAt: NOW })]
+
+    expect(named("active")).toBe("Ready")
+    expect(named("completed")).toBe("Finished")
+    expect(named("closed")).toBe("Closed")
+  })
+
   it("has the workspace's first, then the others with their workspace, and closed ones last", async () => {
     await world.setWorkspace(who.workspace, { plan: "studio_ai" })
 

@@ -1,7 +1,12 @@
 import { writeAudit, type Transaction } from "@imhogen/engine/audit"
 import { and, eq, isNull, sql } from "drizzle-orm"
 
-import { phaseReleases, phaseSignatures, projectPhases } from "@/db/schema"
+import {
+  phaseReleases,
+  phaseSignatures,
+  phaseTestExplanations,
+  projectPhases,
+} from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
@@ -205,8 +210,8 @@ export async function dropSignatures(
 }
 
 // Takes the project's phases away, when the team changes the route before the
-// first one was submitted, and with them every signature and tick on a release
-// list. Their drafts stay, and are there again once the same phase opens. The
+// first one was submitted, and with them every signature, every tick on a release
+// list and every text about a failed test. Their drafts stay, and are there again once the same phase opens. The
 // caller has the project locked.
 export async function takeAwayPhases(
   { transaction, actor, projectId }: InProject,
@@ -223,6 +228,9 @@ export async function takeAwayPhases(
   await transaction
     .delete(phaseReleases)
     .where(eq(phaseReleases.projectId, projectId))
+  await transaction
+    .delete(phaseTestExplanations)
+    .where(eq(phaseTestExplanations.projectId, projectId))
 
   const taken = await transaction
     .delete(projectPhases)

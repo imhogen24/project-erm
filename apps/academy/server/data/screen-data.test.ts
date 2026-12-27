@@ -23,9 +23,11 @@ import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { screenData, type DataField, type ScreenData } from "@/lib/screen-data"
 import {
   DESIGN_BRIEF,
+  FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 import { registeredTools } from "@/lib/tools"
 import {
@@ -257,11 +259,27 @@ describe("the file of a screen", () => {
     expect(mapped[2]).toEqual(mapped[0])
   })
 
+  it("has every worked-out cell of a row, whoever works it out", async () => {
+    await approved()
+    await world.fillConcepts(team)
+
+    const { worked_out } = await dataOf(FUNCTION_STRUCTURE)
+    const evoked = tableIn(worked_out, "evokedFunctions")
+
+    expect(evoked).toHaveLength(6)
+
+    for (const row of evoked) {
+      expect(row).toMatchObject({ verbNoun: "OK", status: "Mapped" })
+    }
+  })
+
   it("takes a value from another screen, as it is shown now", async () => {
     await approved()
-    await world.save(team, team.kwaku, "S3", { concept: "A drum." })
+    await world.save(team, team.kwaku, TRANSFORMATION, {
+      stages: [{ name: "Peel" }],
+    })
 
-    expect((await dataOf("S3")).payload.primaryObjective).toBe(
+    expect((await dataOf(TRANSFORMATION)).payload.primaryObjective).toBe(
       BRIEF.primaryObjective
     )
   })
@@ -656,9 +674,11 @@ describe("what is not there", () => {
 
   it("no such record, a void one, and one of a phase that never opened", async () => {
     await approved()
-    await world.save(team, team.kwaku, "S3", { concept: "A drum." })
+    await world.save(team, team.kwaku, TRANSFORMATION, {
+      stages: [{ name: "Peel" }],
+    })
 
-    const concept = await recordOf("S3")
+    const concept = await recordOf(TRANSFORMATION)
     const brief = await recordOf(DESIGN_BRIEF)
 
     expect(await refusalOf(crypto.randomUUID())).toBe(NOT_FOUND)

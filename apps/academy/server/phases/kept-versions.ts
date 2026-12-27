@@ -11,6 +11,7 @@ import {
   phaseVersions,
   type PhaseSubmission,
 } from "@/db/schema"
+import type { FailedTest } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 
 type PhaseOf = { projectId: string; workbook: Workbook }
@@ -23,6 +24,14 @@ export type KeptVersion = {
   approvedAt: Date
   approvedBy: string
 }
+
+// The tests that still failed when a submission was approved for the thesis only. One
+// that asked for that, and passed after all, has none.
+export const keptTestsOf = ({
+  isThesisOnly,
+  failedTests,
+}: Pick<PhaseSubmission, "isThesisOnly" | "failedTests">): FailedTest[] =>
+  isThesisOnly ? (failedTests ?? []) : []
 
 // Every kept version of a phase, the newest first, whether or not its page lists
 // it.

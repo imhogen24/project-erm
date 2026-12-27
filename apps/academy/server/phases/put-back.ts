@@ -28,6 +28,7 @@ import { recordsOf } from "./phase-work"
 import { assertSupervises } from "./supervises"
 import { tellPutBack } from "./tell-change"
 import { tellMarked } from "./tell-marks"
+import { saveExplanations, textsOf } from "./test-explanations"
 import { clearSubmitted } from "./tell-review"
 
 // The request the phase is open for, held until the transaction ends. Refused once
@@ -61,7 +62,7 @@ async function holdOpenChange(
 }
 
 // Puts back the version that an open change replaced, with its answers, its
-// approval, its signatures and its release list. The phase is approved again as that
+// approval, its signatures, its release list and its texts about failed tests. The phase is approved again as that
 // version, the change is over, and what the team typed for it stays only in the audit
 // log. Nothing is checked: the supervisor approved this work before. All of it, or
 // nothing when one record is refused. Only the confirmed supervisor.
@@ -143,6 +144,12 @@ export async function putVersionBack({
 
     await dropSignatures(by, { workbook: phase.workbook, reason })
     await putReleasesBack(by, { workbook: phase.workbook, now, reason })
+    await saveExplanations(by, {
+      workbook: phase.workbook,
+      texts: textsOf(version.submission.failedTests ?? []),
+      now,
+      reason,
+    })
     await movePhase(by, {
       workbook: phase.workbook,
       from: stored.state,

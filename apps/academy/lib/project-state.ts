@@ -2,6 +2,7 @@
 export const projectStateNames = {
   setting_up: "Setting up",
   ready: "Ready",
+  completed: "Finished",
   closed: "Closed",
 } as const
 

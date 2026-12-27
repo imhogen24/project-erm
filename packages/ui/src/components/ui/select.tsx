@@ -5,10 +5,25 @@ import { cn } from "@imhogen/ui/lib/utils"
 import { Select as SelectPrimitive } from "radix-ui"
 import { CaretDownIcon, CheckIcon, CaretUpIcon } from "@phosphor-icons/react"
 
+// Radix keeps a hidden native select in a form. When the value and the options
+// change together, as when a table row takes the place of a removed one, that
+// select may not have the new option yet and answers with "". No item can have the
+// value "", so it is never a person's pick, and taking it would empty the field.
 function Select({
+  onValueChange,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />
+  return (
+    <SelectPrimitive.Root
+      data-slot="select"
+      onValueChange={(next) => {
+        if (next !== "") {
+          onValueChange?.(next)
+        }
+      }}
+      {...props}
+    />
+  )
 }
 
 function SelectGroup({

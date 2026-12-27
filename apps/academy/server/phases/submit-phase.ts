@@ -4,6 +4,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm"
 
 import { phaseSignatures, phaseSubmissions, projectDetails } from "@/db/schema"
 import { sendQueued } from "@/server/email/queued-email"
+import { targetDateOf } from "@/server/projects/calendar-rows"
 import { supervisorOn } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
 import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -13,11 +14,12 @@ import { holdOpenPhase } from "./hold-phase"
 import {
   cannotSubmit,
   noSupervisor,
+  passRefused,
   roleIsVacant,
   screensNotReady,
 } from "./phase-errors"
 import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
-import { workOf } from "./phase-work"
+import { whyNoPass, workOf } from "./phase-work"
 import { assertNotHeld } from "./read-changes"
 import { tellSubmitted } from "./tell-review"
 import { whyNoSupervisor } from "./why-no-supervisor"
@@ -25,14 +27,15 @@ import { whyNoSupervisor } from "./why-no-supervisor"
 // Submits a whole phase to the supervisor, on any student's word. Everything it
 // needs is worked out again here, whatever the page said. Its records are all
 // submitted or none is, and the signatures and the check results are kept with
-// this submission.
+// this submission. With `asksThesisOnly` it asks for a thesis-only pass while tests
+// still fail, which are kept with it too.
 export async function submitPhase({
   ctx,
-  input: { projectId, workbook },
+  input: { projectId, workbook, asksThesisOnly = false },
   now = new Date(),
 }: {
   ctx: ActionContext
-  input: { projectId: string; workbook: string }
+  input: { projectId: string; workbook: string; asksThesisOnly?: boolean }
   now?: Date
 }): Promise<void> {
   const emails = await changeProject({ ctx, projectId }, async (inside) => {
@@ -58,11 +61,24 @@ export async function submitPhase({
       { hold: true }
     )
 
+    const noPass = asksThesisOnly
+      ? whyNoPass(
+          phase.workbook,
+          work,
+          await targetDateOf(transaction, projectId, phase.number),
+          now
+        )
+      : undefined
+
+    if (noPass) {
+      throw passRefused(noPass)
+    }
+
     if (work.screens.length === 0) {
       throw screensNotReady()
     }
 
-    if (!work.isComplete) {
+    if (!asksThesisOnly && !work.isComplete) {
       throw cannotSubmit()
     }
 
@@ -94,6 +110,7 @@ export async function submitPhase({
         submittedAt: now,
         checkResults: work.checks,
         limitValues: work.limits,
+        ...(asksThesisOnly && { asksThesisOnly, failedTests: work.tests }),
       })
       .returning()
 

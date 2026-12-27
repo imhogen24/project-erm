@@ -41,11 +41,46 @@ const review = (writer: Person): JsonObject => ({
   ],
 })
 
-// A complete review of the first phase, by one student, left a draft or finalized.
+const defense = (writer: Person): JsonObject => ({
+  questions: [
+    {
+      chapter: "Ch. 3",
+      question: "Why this factor of safety?",
+      response: "It covers a jammed tuber.",
+      revision: "No",
+    },
+  ],
+  parked: [
+    {
+      topic: "A bagging conveyor",
+      reason: "Out of scope",
+      owner: writer.id,
+      targetDate: "2099-12-30",
+      status: "Open",
+    },
+  ],
+  tasks: [
+    {
+      action: "Measure the background noise",
+      assignee: writer.id,
+      dueDate: "2099-12-30",
+      priority: "Medium",
+      status: "Open",
+    },
+  ],
+})
+
+const answers = { MIN_TECH_REVIEW: review, MIN_SUPERVISOR_DEFENSE: defense }
+
+// A complete review of the first phase, or a defense of it, by one student, left a
+// draft or finalized.
 export const makeMinutes = (
   projectId: string,
   writer: Person,
-  { isFinal = false } = {}
+  {
+    isFinal = false,
+    form = "MIN_TECH_REVIEW",
+  }: { isFinal?: boolean; form?: keyof typeof answers } = {}
 ) =>
   withDatabase(async (database) => {
     const ctx = asPerson(database, writer)
@@ -55,7 +90,7 @@ export const makeMinutes = (
       input: {
         projectId,
         workbook: "02A",
-        form: "MIN_TECH_REVIEW",
+        form,
         title: TITLE,
         date: "2026-11-20",
         start: "10:00",
@@ -79,7 +114,7 @@ export const makeMinutes = (
             ...row,
             attendance: "Present",
           })),
-          ...review(writer),
+          ...answers[form](writer),
         },
       },
     })

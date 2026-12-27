@@ -54,6 +54,15 @@ const fits =
     (show === "All" || isOpenItem(item)) &&
     (whose === "Everyone" || item.isMine)
 
+// With Mine picked, other people's items may still be open.
+function nothingFits({ show, whose }: TaskFilter) {
+  if (show === "All") {
+    return "Nothing is yours"
+  }
+
+  return whose === "Mine" ? "Nothing of yours is open" : "Nothing is open"
+}
+
 function Filter<Option extends string>({
   id,
   label,
@@ -320,12 +329,7 @@ export function MinutesTasks({
         />
       </div>
       {shown.length === 0 ? (
-        <EmptyState
-          drawing="bracket"
-          title={
-            filter.show === "Open" ? "Nothing is open" : "Nothing is yours"
-          }
-        />
+        <EmptyState drawing="bracket" title={nothingFits(filter)} />
       ) : (
         <TableBox title="Tasks" className="@container">
           <DataTable

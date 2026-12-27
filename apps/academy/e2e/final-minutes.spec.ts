@@ -152,6 +152,113 @@ test("the supervisor comes from the bell, waits for a high task and approves", a
   await expect(button(page, "Add correction")).toBeVisible()
 })
 
+test("the supervisor signs a finalized defense and resolves its items where they are written", async ({
+  page,
+  browser,
+}) => {
+  test.slow()
+
+  const { project, leader, supervisor } = await makeSubmittedPhase()
+  const student = await makePerson("Yaw Darko")
+
+  await joinAs(project.id, student.id, "TE")
+
+  const id = await makeMinutes(project.id, leader, {
+    isFinal: true,
+    form: "MIN_SUPERVISOR_DEFENSE",
+  })
+
+  const address = `${project.path}?minutes=${id}`
+
+  const lists = (of: Page) =>
+    (
+      [
+        ["Critique and defense *", "Supervisor Sign-Off", "Approved"],
+        ["Parking lot", "Status", "Resolved"],
+        ["Tasks", "Status", "Resolved"],
+      ] as const
+    ).map(([table, column, answer]) => ({
+      answer,
+      list: box(of, table).getByLabel(`${column}, row 1`, { exact: true }),
+    }))
+
+  // A student who has none of the items reads them, and sets none.
+  const other = await (await browser.newContext()).newPage()
+
+  await signIn(other, student.email)
+  await other.goto(address)
+
+  for (const { list } of lists(other)) {
+    await expect(list).toBeVisible()
+    await expect(list).toBeDisabled()
+  }
+
+  await other.context().close()
+
+  await signIn(page, supervisor.email)
+  await page.goto(address)
+
+  for (const { list, answer } of lists(page)) {
+    await list.click()
+    await page.getByRole("option", { name: answer, exact: true }).click()
+    await expect(list).toHaveText(answer)
+    await expect(list).not.toHaveAttribute("aria-busy")
+  }
+
+  await page.reload()
+
+  for (const { list, answer } of lists(page)) {
+    await expect(list).toHaveText(answer)
+  }
+
+  await press(page, "Approve")
+  await expect(panel(page).getByText("Approved").first()).toBeVisible()
+})
+
+test("going back while the minutes are still being read shows the list again", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader, supervisor } = await makeSubmittedPhase()
+
+  await makeMinutes(project.id, leader, { isFinal: true })
+  await signIn(page, supervisor.email)
+  await page.goto(project.path)
+  await page
+    .getByRole("complementary", { name: "Sidebar" })
+    .getByRole("button", { name: "Minutes", exact: true })
+    .click()
+
+  const row = panel(page).getByRole("button", { name: TITLE }).first()
+
+  // Slow enough to go back before the answer.
+  await page.route("**/projects/**", async (route) => {
+    if (route.request().method() === "POST") {
+      await new Promise((done) => setTimeout(done, 1500))
+    }
+
+    await route.continue()
+  })
+
+  for (const view of ["Minutes", "Tasks"]) {
+    if (view === "Tasks") {
+      await panel(page).getByRole("radio", { name: view }).click()
+    }
+
+    await row.click()
+    await expect(panel(page).getByText("Loading…")).toBeVisible()
+    await button(page, `All ${view.toLowerCase()}`).click()
+    await expect(row).toBeFocused()
+  }
+
+  // The supervisor has none of the open items.
+  await panel(page).getByRole("radio", { name: "Mine" }).click()
+  await expect(panel(page)).toContainText("Nothing of yours is open")
+  await panel(page).getByRole("radio", { name: "All" }).click()
+  await expect(panel(page)).toContainText("Nothing is yours")
+})
+
 test("an observer reads and downloads finished minutes, and gets no draft", async ({
   page,
 }) => {

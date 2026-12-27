@@ -19,6 +19,7 @@ import { Input } from "@imhogen/ui/components/ui/input"
 import { fileIdOf, fileReference } from "@imhogen/engine/fields/file-reference"
 import {
   UploadRefusedError,
+  useFileAddress,
   useRecordApp,
   type UploadTarget,
 } from "@imhogen/ui/components/record-app"
@@ -107,6 +108,7 @@ export function FileCell({
   const [failed, setFailed] = useState<string>()
 
   const { upload: uploadTo } = useRecordApp()
+  const fileAddress = useFileAddress()
 
   async function upload(chosen: File | undefined) {
     if (!chosen || !uploads) {
@@ -207,9 +209,7 @@ export function FileCell({
         label={label}
         source={
           localPictures.get(value) ??
-          (recordId
-            ? `/api/files/${recordId}?ref=${encodeURIComponent(value)}`
-            : undefined)
+          (recordId ? fileAddress(recordId, value) : undefined)
         }
         readOnly={readOnly}
         onRemove={() => {
@@ -236,7 +236,7 @@ export function FileCell({
         {recordId && (
           <Button asChild variant="outline" size="sm">
             <a
-              href={`/api/files/${recordId}?ref=${encodeURIComponent(value)}`}
+              href={fileAddress(recordId, value)}
               target="_blank"
               rel="noopener noreferrer"
             >

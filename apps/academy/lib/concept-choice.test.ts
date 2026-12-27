@@ -33,8 +33,8 @@ import {
   sampleChoice,
   sampleChoiceSettled,
   sampleSynthesis,
-} from "@/scripts/db/seed-concept-choice"
-import { sampleMatrix } from "@/scripts/db/seed-concepts"
+} from "@/samples/concept-choice"
+import { sampleMatrix } from "@/samples/concepts"
 
 const saved = (toolId: string, sample: JsonObject) =>
   withGivenIds(toolId, undefined, sample)

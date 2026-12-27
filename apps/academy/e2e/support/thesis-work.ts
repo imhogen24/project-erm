@@ -1,7 +1,7 @@
 import { toolRecords } from "@/db/schema"
 import { BELIEVE_AND_PUGH, MASTER_SPEC } from "@/lib/tool-id"
 
-import { sampleChoiceSettled } from "../../scripts/db/seed-concept-choice"
+import { sampleChoiceSettled } from "../../samples/concept-choice"
 import { thesisLead } from "../../scripts/db/samples/rdp-399"
 import { firstPhase } from "../../scripts/db/seed-data"
 

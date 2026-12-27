@@ -101,6 +101,25 @@ describe("the shared frames say only what their app passes in", () => {
     expect(sidebar).toContain("Ama Owusu")
     expect(sidebar).toContain("Student")
   })
+
+  it("replaces the signed-in foot and Sign out when given a custom footer or end", () => {
+    const sidebar = html(
+      <SidebarFrame logoAlt="Another App" footer={<a href="/sign-in">Sign in</a>}>
+        the links
+      </SidebarFrame>
+    )
+
+    const bar = html(
+      <MobileBarFrame logoAlt="Another App" end={<a href="/sign-up">Start</a>}>
+        the links
+      </MobileBarFrame>
+    )
+
+    expect(sidebar).toContain('href="/sign-in"')
+    expect(sidebar).not.toContain('aria-label="Sign out"')
+    expect(bar).toContain('href="/sign-up"')
+    expect(bar).not.toContain('aria-label="Sign out"')
+  })
 })
 
 // Every element a frame draws itself, and what is directly inside each.
@@ -142,5 +161,31 @@ describe("what a shared frame is given", () => {
 
       expect(holders.map(({ type }) => type)).toEqual([Fragment])
     }
+  })
+
+  it("wraps custom footer and end in keyed fragments too", () => {
+    const sidebar = SidebarFrame({
+      logoAlt: "Logo",
+      footer: "custom-foot",
+      children: "links",
+    })
+
+    const bar = MobileBarFrame({
+      logoAlt: "Logo",
+      end: "custom-end",
+      children: "links",
+    })
+
+    expect(
+      drawn(sidebar)
+        .filter(({ inside }) => inside.includes("custom-foot"))
+        .map(({ type }) => type)
+    ).toEqual([Fragment])
+
+    expect(
+      drawn(bar)
+        .filter(({ inside }) => inside.includes("custom-end"))
+        .map(({ type }) => type)
+    ).toEqual([Fragment])
   })
 })

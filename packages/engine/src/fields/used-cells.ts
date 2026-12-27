@@ -1,4 +1,4 @@
-import type { Column } from "../tools/define-tool"
+import type { Column, Field } from "../tools/define-tool"
 
 // Whether a row uses a cell: always, but for a column used only for some options
 // of a select in the same row (`usedWhen`), such as Academy's Up to, which only a
@@ -11,6 +11,42 @@ export function isUsed<Value>(
   const rule = column?.usedWhen
 
   return !rule || rule.is.some((option) => row[rule.column] === option)
+}
+
+// Whether the app fills this cell in this row: always for a `systemFilled` column,
+// or in the rows matched by `systemWhen` (such as DFM-01's Actual and DFM-04's
+// Target and Actual).
+export function isSystemCell<Value>(
+  column: Pick<Column, "systemFilled" | "systemWhen"> | undefined,
+  row: Readonly<Record<string, Value>>
+): boolean {
+  if (column?.systemFilled) {
+    return true
+  }
+
+  const rule = column?.systemWhen
+
+  return (
+    rule !== undefined &&
+    rule.is.some((option) => row[rule.column] === option)
+  )
+}
+
+type Warnable = Pick<Field, "type"> & {
+  warns?: true | { endsWith: string }
+}
+
+// Whether a system-filled field or cell's shown value should read in the destructive
+// colour: any non-empty value for `warns: true`, or one ending with `endsWith`.
+export function isWarningText(
+  cell: Warnable | Column,
+  shown: string
+): boolean {
+  if (!("warns" in cell) || cell.warns === undefined || shown === "") {
+    return false
+  }
+
+  return cell.warns === true || shown.endsWith(cell.warns.endsWith)
 }
 
 // What a cell is called in its row: the column's label, or the one its row's choice

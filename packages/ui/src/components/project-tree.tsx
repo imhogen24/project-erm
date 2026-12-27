@@ -36,10 +36,13 @@ export function ProjectTree({
   project,
   words,
   startsOpen,
+  baseHref = `/projects/${project.id}`,
 }: {
   project: Pick<ProjectNav, "id" | "workbooks">
   words: TreeWords
   startsOpen?: string
+  // Base address for tool links, such as "/demo". Defaults to "/projects/<id>".
+  baseHref?: string
 }) {
   const pathname = usePathname()
   const current = pathname.split("/tools/")[1]
@@ -112,7 +115,7 @@ export function ProjectTree({
               return (
                 <ToolRow
                   key={tool.toolId}
-                  projectId={project.id}
+                  baseHref={baseHref}
                   tool={tool}
                   shut={workbook.shut ?? words.shut}
                   current={current}
@@ -146,7 +149,7 @@ export function ProjectTree({
                   .map((each) => (
                     <ToolRow
                       key={each.toolId}
-                      projectId={project.id}
+                      baseHref={baseHref}
                       tool={each}
                       shut={workbook.shut ?? words.shut}
                       current={current}
@@ -196,12 +199,12 @@ type NavTool = ProjectNav["workbooks"][number]["tools"][number]
 
 // A tool as a link, or as a shut row until the tool before it is locked.
 function ToolRow({
-  projectId,
+  baseHref,
   tool,
   shut,
   current,
 }: {
-  projectId: string
+  baseHref: string
   tool: NavTool
   shut: string
   current: string | undefined
@@ -226,7 +229,7 @@ function ToolRow({
   return tool.open ? (
     <Fragment>
       <Link
-        href={`/projects/${projectId}/tools/${tool.toolId}`}
+        href={`${baseHref}/tools/${tool.toolId}`}
         aria-current={tool.toolId === current ? "page" : undefined}
         className="nav-tool"
       >
@@ -242,7 +245,7 @@ function ToolRow({
         // "D3.3 · 2.2 Fabrication Milestone".
         <Link
           key={entry.cycle}
-          href={`/projects/${projectId}/tools/${tool.toolId}?cycle=${entry.cycle}`}
+          href={`${baseHref}/tools/${tool.toolId}?cycle=${entry.cycle}`}
           className="nav-tool ps-6"
         >
           <ToolMark state={entry.state} />

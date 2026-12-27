@@ -30,10 +30,11 @@ import {
   testPhases,
 } from "@/lib/failed-tests"
 import { withFollowedRows } from "@/lib/followed-rows"
-import { THESIS_PAGE, type ReleaseRow, type ThesisSummary } from "@/lib/gate"
+import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn, type Around } from "@/lib/live-values"
+import { checksOf, namedIn, type NamedScreen } from "@/lib/phase-checks"
 import type { LimitsNow } from "@/lib/project-limits"
 import { isLastWorkbook } from "@/lib/project-routes"
 import { isChapter } from "@/lib/thesis"
@@ -232,47 +233,15 @@ function versionOf(
 const byScreen = (records: readonly ToolRecord[]) =>
   Object.fromEntries(records.map(({ toolId, payload }) => [toolId, payload]))
 
-type Screen = { toolId: string; name: string }
-
-const namedIn = (screens: readonly Screen[], toolId: string): Screen => ({
-  toolId,
-  name:
-    toolId === THESIS_PAGE
-      ? "Thesis"
-      : (screens.find((screen) => screen.toolId === toolId)?.name ?? toolId),
-})
-
 // The bad result of a phase as its records are.
 export function resultOf(
   workbook: Workbook,
   records: readonly ToolRecord[],
-  screens: readonly Screen[]
+  screens: readonly NamedScreen[]
 ): WorkResult | undefined {
   const named = gateOf(workbook).result?.(byScreen(records))
 
   return named && { ...named, screen: namedIn(screens, named.screen) }
-}
-
-// The checks of a phase as its records, the project's limits and, in the last phase, the
-// reviews of the thesis are.
-function checksOf(
-  workbook: Workbook,
-  records: readonly ToolRecord[],
-  limits: LimitsNow,
-  screens: readonly Screen[],
-  thesis: ThesisSummary | undefined
-): CheckResult[] {
-  const work = { records: byScreen(records), limits, thesis }
-  const named = (toolId: string) => namedIn(screens, toolId)
-
-  return gateOf(workbook).checks.map((each) => ({
-    id: each.id,
-    check: each.check,
-    needed: each.needed(limits, work),
-    screen: named(each.screen),
-    ...(each.alsoScreens && { alsoScreens: each.alsoScreens.map(named) }),
-    ...each.run(work),
-  }))
 }
 
 // Everything a phase is judged by, worked out afresh from what is saved. The
@@ -350,7 +319,13 @@ export async function workOf(
           contents: [],
         }
 
-  const checks = checksOf(workbook, records, limits, screens, thesis?.summary)
+  const checks = checksOf(
+    workbook,
+    byScreen(records),
+    limits,
+    screens,
+    thesis?.summary
+  )
 
   const gate = gateOf(workbook)
 

@@ -19,7 +19,7 @@ import {
   type ConceptGridValue,
 } from "@imhogen/engine/fields/concept-grid"
 import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
-import { firstWordOf } from "@imhogen/ui/lib/emphasis"
+import { firstWordOf } from "@imhogen/engine/fields/emphasis"
 import type { ConceptGridField } from "@imhogen/engine/tools/define-tool"
 import type { ConceptGridOption } from "@imhogen/engine/fields/concept-grid"
 

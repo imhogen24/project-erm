@@ -32,13 +32,17 @@
     "./projects/*": "./src/projects/*.ts",
     "./comments/*": "./src/comments/*.ts",
     "./change-requests/*": "./src/change-requests/*.ts",
-    "./document-control": "./src/document-control/document-control.ts"
+    "./document-control": "./src/document-control/document-control.ts",
+    "./testing/read-pdf": "./src/testing/read-pdf.ts",
+    "./pdf/record-pdf": "./src/pdf/record-pdf.tsx",
+    "./pdf/*": "./src/pdf/*.ts"
   },
   "scripts": {
     "typecheck": "node ../../node_modules/typescript-7/bin/tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
+    "@react-pdf/renderer": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "resend": "catalog:",
@@ -49,10 +53,13 @@
     "@imhogen/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
+    "@types/react": "catalog:",
+    "pdfjs-dist": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "next": "catalog:"
+    "next": "catalog:",
+    "react": "catalog:"
   }
 }

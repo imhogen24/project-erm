@@ -4,6 +4,7 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
@@ -35,12 +36,13 @@ const built: ToolIds = {
 }
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2, S4 and S5, small samples that show the tool page works. Finishing a
+// some, and S2, S4, S5 and S7, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "02B": [TRANSFORMATION, FUNCTION_STRUCTURE, MORPH_MATRIX, ORGANS],
   "02E": ["S2"],
+  "03D": [EQUIPMENT_LIST],
   "04E": ["S4"],
   "04F": ["S5"],
 }

@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { startingChecks } from "@/lib/tooling-checklist"
 import { toolingChecklistValues } from "@/server/fabrication/tooling-checklist"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { raisedOptions, raisedValues } from "@imhogen/engine/records/raised"

@@ -5,6 +5,7 @@ import {
   makeGroup,
   makePerson,
   makeReadyProject,
+  makeStaff,
   makeWorkspace,
   newEmail,
   PASSWORD,
@@ -241,6 +242,30 @@ test("it is as it was left on another page, the browser's Back closes it, and a 
   await opener(page).click()
   await expect(rows(page)).toHaveCount(31)
   await expect(search(page)).toHaveValue("")
+})
+
+test("a list's search that is still on its way does not close it", async ({
+  page,
+}) => {
+  const staff = await makePerson("Ama Owusu", { setUp: false })
+
+  await makeStaff(staff.email)
+  await signIn(page, staff.email, "Supervisors to confirm or replace")
+  await page.goto("/groups")
+
+  // Opened well within the pause after the last key.
+  await page
+    .getByRole("searchbox", { name: "Search departments and associations" })
+    .fill("knust")
+  await opener(page).click()
+  await expect(panel(page)).toBeVisible()
+  await expect(page).toHaveURL(/\?q=knust$/)
+  await expect(panel(page)).toBeVisible()
+  await expect(search(page)).toBeFocused()
+
+  // Another page still does.
+  await page.goBack()
+  await expect(panel(page)).toHaveCount(0)
 })
 
 test("the button stays in view under a long menu in a low window", async ({

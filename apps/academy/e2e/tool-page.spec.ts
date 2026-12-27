@@ -54,7 +54,6 @@ async function expectNoPhaseButtons(page: Page) {
   }
 
   await expect(page.getByRole("button", { name: /change/i })).toHaveCount(0)
-  await expect(page.getByRole("link", { name: /PDF/ })).toHaveCount(0)
 }
 
 test("the menu lists the phases, and only an open one's screens are links", async ({

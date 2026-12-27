@@ -1,10 +1,10 @@
 import { z } from "zod"
 
-import type { JsonObject } from "@imhogen/engine/db/schema"
-import { rowNumber } from "@imhogen/engine/fields/fixed-rows"
-import { picksOf } from "@imhogen/engine/fields/multi-pick"
-import type { DiagramField, Field } from "@imhogen/engine/tools/define-tool"
-import type { FormValues } from "@imhogen/engine/fields/values"
+import type { JsonObject } from "../db/schema"
+import { rowNumber } from "./fixed-rows"
+import { picksOf } from "./multi-pick"
+import type { DiagramField, Field } from "../tools/define-tool"
+import type { FormValues } from "./values"
 
 // What a transformation diagram shows, such as P3a.1's: the process in the
 // middle, the operands going in and coming out, each as "Operand · Type",

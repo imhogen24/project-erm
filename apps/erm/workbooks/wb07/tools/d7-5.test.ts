@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { orderCells, orderSums, partNumberOf } from "@/lib/purchase-order"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { purchaseOrderValues } from "@/server/procurement/purchase-order"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"

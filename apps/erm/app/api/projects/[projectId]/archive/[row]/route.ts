@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/session"
 import { ensureToolsRegistered } from "@/lib/tools"
 import { getDatabase } from "@/server/database"
 import { archivedPdf } from "@/server/pdf/archive"
-import { pdfResponse } from "@/server/pdf/pdf-response"
+import { pdfResponse } from "@imhogen/engine/pdf/pdf-response"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 import { RecordNotFoundError } from "@imhogen/engine/records/record-errors"
 

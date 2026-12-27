@@ -123,6 +123,26 @@ const designTracks = {
   new_line: "AC-PR-B",
 } as const satisfies Record<Exclude<ProjectOutput, "research">, ServiceTrack>
 
+export type DesignTrack = (typeof designTracks)[keyof typeof designTracks]
+
+// The answer that picks each design route, with no research first.
+export const designOutputs = {
+  "AC-PD": "machine",
+  "AC-PR-A": "existing_process",
+  "AC-PR-B": "new_line",
+} as const satisfies Record<DesignTrack, ProjectOutput>
+
+export const allDesignTracks = [
+  "AC-PD",
+  "AC-PR-A",
+  "AC-PR-B",
+] as const satisfies readonly DesignTrack[]
+
+// Whether a route designs a process, whose custom machines are projects of their
+// own.
+export const isProcessTrack = (track: ServiceTrack) =>
+  track === "AC-PR-A" || track === "AC-PR-B"
+
 export type RouteAnswers = {
   output: ProjectOutput
   // Null for research itself, which is not asked this.

@@ -9,7 +9,7 @@ import {
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { evokedFunctionsStart } from "@/server/design/evoked-functions"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"

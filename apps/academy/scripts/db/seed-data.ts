@@ -146,10 +146,10 @@ const nanaYaa: SeedPerson = {
 }
 
 // A student whose project is in its second phase.
-const efua: SeedPerson = {
+const efuaDarko: SeedPerson = {
   name: "Efua Darko",
   email: "concept.lead@university.example",
-  details: atKnust("student", "+233 24 765 4321"),
+  details: atKnust("student", "+233 24 765 1234"),
 }
 
 const kwesi: SeedPerson = {
@@ -178,6 +178,20 @@ const ingKojo: SeedPerson = {
   details: atKnust("lecturer", "+233 23 123 4567"),
 }
 
+// The two who design a whole flour line, whose custom machines become projects of
+// their own.
+const efua: SeedPerson = {
+  name: "Efua Ansah",
+  email: "process.lead@university.example",
+  details: atKnust("student", "+233 24 765 4321"),
+}
+
+const mawuli: SeedPerson = {
+  name: "Mawuli Tetteh",
+  email: "process.analyst@university.example",
+  details: atKnust("student", "+233 20 765 4321"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -191,11 +205,13 @@ export const seededPeople: SeedPerson[] = [
   kojo,
   akosua,
   nanaYaa,
-  efua,
+  efuaDarko,
   kwesi,
   adwoa,
   yaa,
   ingKojo,
+  efua,
+  mawuli,
 ]
 
 // Everyone's, on a local database only.
@@ -233,6 +249,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     members: [],
   },
   {
+    name: "Flour Line Machines 2026",
+    plan: "academy_free",
+    owner: efua,
+    members: [mawuli],
+  },
+  {
     name: "Grater Team 2026",
     plan: "academy_free",
     owner: nanaYaa,
@@ -247,7 +269,7 @@ export const seededWorkspaces: SeedWorkspace[] = [
   {
     name: "Cassava Concept Team 2026",
     plan: "academy_free",
-    owner: efua,
+    owner: efuaDarko,
     members: [],
   },
   {
@@ -639,7 +661,7 @@ export const seededProjects: SeedProject[] = [
     name: "Cassava Peeler with Twin Drums",
     serviceTrack: "AC-PD",
     workspace: "Cassava Concept Team 2026",
-    team: [{ person: efua, role: "PL" }],
+    team: [{ person: efuaDarko, role: "PL" }],
     leaderAlso: ["DE", "AN", "CA"],
     details: {
       problemStatement:
@@ -701,7 +723,47 @@ export const seededProjects: SeedProject[] = [
     "Biogas Dryer for Cassava Peels",
     "Processors throw away the peels, which rot beside the shed. Find out whether the biogas from one processor's own peels can dry the rest of them into animal feed."
   ),
+  {
+    requestId: "IGA-2026-014",
+    name: "HQCF Cassava Flour Line",
+    serviceTrack: "AC-PR-B",
+    workspace: "Flour Line Machines 2026",
+    team: [
+      { person: efua, role: "PL" },
+      { person: mawuli, role: "AN" },
+    ],
+    leaderAlso: ["DE"],
+    details: {
+      problemStatement:
+        "Bakeries in Kumasi import wheat flour while cassava rots at the farm gate. Design a line that turns 1,000 kg of fresh roots an hour into high-quality cassava flour a bakery can blend.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "new_line",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 8,
+    askedDaysAgo: 8,
+  },
 ]
+
+// The line whose list of equipment is approved (seed-linked.ts).
+export const seededLine = {
+  requestId: "IGA-2026-014",
+  leader: efua,
+  analyst: mawuli,
+  supervisor: mensahBonsu,
+}
 
 type SeedScreens = {
   requestId: string
@@ -800,7 +862,7 @@ export const seededScreens: SeedScreens[] = [
   },
   {
     requestId: "IGA-2026-010",
-    records: firstPhase(efua, efua),
+    records: firstPhase(efuaDarko, efuaDarko),
   },
   {
     requestId: "IGA-2026-011",
@@ -820,7 +882,7 @@ export const seededScreens: SeedScreens[] = [
 
 // What a team filled in once its first phase was approved, which nobody signed yet.
 export const seededNextScreens: SeedScreens[] = [
-  { requestId: "IGA-2026-010", records: secondPhase(efua) },
+  { requestId: "IGA-2026-010", records: secondPhase(efuaDarko) },
 ]
 
 type SeedReview = {
@@ -910,14 +972,14 @@ export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-010",
     limits: limitsSetBy(mensahBonsu, "4800"),
-    releasedBy: efua,
+    releasedBy: efuaDarko,
     submitted: {
       signatures: [
-        { by: efua, role: "PL" },
-        { by: efua, role: "DE" },
-        { by: efua, role: "AN" },
+        { by: efuaDarko, role: "PL" },
+        { by: efuaDarko, role: "DE" },
+        { by: efuaDarko, role: "AN" },
       ],
-      by: efua,
+      by: efuaDarko,
       daysAgo: 6,
     },
     approved: { by: mensahBonsu, daysAgo: 4 },

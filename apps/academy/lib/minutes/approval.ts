@@ -8,7 +8,7 @@ import { openTasks } from "./sums"
 const NAMED = 5
 
 // "ACT-01", "ACT-01 and ACT-02", or five of them "and 3 more".
-function named(ids: readonly string[]) {
+export function named(ids: readonly string[]) {
   const more = ids.length - NAMED
 
   return more > 0

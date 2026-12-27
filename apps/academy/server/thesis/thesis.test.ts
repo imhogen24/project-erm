@@ -13,6 +13,8 @@ import {
   NOT_FEASIBLE,
   REASON,
 } from "@/server/phases/testing-research"
+import { approveChapters } from "@/server/phases/testing-thesis"
+import { NOW } from "@/server/projects/testing"
 import { openProject } from "@/server/projects/with-project"
 import { uploadRefusal } from "@/server/files/upload-router"
 
@@ -74,6 +76,15 @@ async function passToThesis() {
   await world.submitP5(NOT_FEASIBLE)
   await world.thesisOnly()
 }
+
+// Every chapter approved as it is, as the last phase asks.
+const approved = () =>
+  approveChapters(database, {
+    projectId: team.id,
+    track: "AC-RD",
+    by: team.lecturer,
+    at: NOW,
+  })
 
 const lastPhase = async () =>
   (
@@ -187,6 +198,9 @@ describe("a chapter that is left out", () => {
     expect((await page("04H")).isComplete).toBe(false)
 
     await write(1)
+    // All are written, and none is approved.
+    expect((await page("04H")).isComplete).toBe(false)
+    await approved()
 
     const { isComplete, screens } = await page("04H")
 
@@ -236,6 +250,7 @@ describe("a chapter that is left out", () => {
       await write(number)
     }
 
+    await approved()
     await world.hand("04H", 30)
     await world.approveAt(31, "04H")
 
@@ -332,6 +347,7 @@ describe("writing", () => {
 
     expect(await refused(write(2, undefined, team.lecturer))).not.toBe(DONE)
 
+    await approved()
     await world.hand("04H", 10)
     expect(await refused(write(2))).toBe("This phase is not open.")
     await world.approveAt(11, "04H")

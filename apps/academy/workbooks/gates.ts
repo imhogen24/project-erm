@@ -7,12 +7,15 @@ import { gate as gate02B } from "./02B/gate"
 import { unfinishedGate as unfinishedGate02C } from "./02C/gate"
 import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
 import { unfinishedGate as unfinishedGate02F } from "./02F/gate"
+import { unfinishedGate as unfinishedGate02G } from "./02G/gate"
 import { gate as gate03A } from "./03A/gate"
 import { unfinishedGate as unfinishedGate03C } from "./03C/gate"
 import { unfinishedGate as unfinishedGate03B } from "./03B/gate"
+import { unfinishedGate as unfinishedGate03H } from "./03H/gate"
 import { gate as gate04A } from "./04A/gate"
 import { unfinishedGate as unfinishedGate04E } from "./04E/gate"
 import { unfinishedGate as unfinishedGate04F } from "./04F/gate"
+import { unfinishedGate as unfinishedGate04H } from "./04H/gate"
 
 type GatesByWorkbook = Partial<Record<Workbook, Gate>>
 
@@ -31,10 +34,13 @@ const unfinished: GatesByWorkbook = {
   "02C": unfinishedGate02C,
   "02E": unfinishedGate02E,
   "02F": unfinishedGate02F,
+  "02G": unfinishedGate02G,
   "03C": unfinishedGate03C,
   "03B": unfinishedGate03B,
+  "03H": unfinishedGate03H,
   "04E": unfinishedGate04E,
   "04F": unfinishedGate04F,
+  "04H": unfinishedGate04H,
 }
 
 export const allGates: GatesByWorkbook = hasUnfinished

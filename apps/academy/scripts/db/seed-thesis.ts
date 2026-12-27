@@ -28,6 +28,7 @@ import {
 import { sampleChoiceSettled } from "./seed-concept-choice"
 import { passEarlier } from "./seed-research"
 import { startScreens } from "./seed-reviews"
+import { seedThesisReview } from "./seed-thesis-review"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, type IdOf } from "./seed-supervisors"
 
@@ -310,4 +311,5 @@ export async function seedThesis(
     { projectId, requestId: THESIS_PROJECT, records: chapters },
     idOf
   )
+  await seedThesisReview(projectId, { team, lecturer })
 }

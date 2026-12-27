@@ -3,6 +3,9 @@ import type { ToolRecord } from "@imhogen/engine/records/record"
 import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 
+import { isChapter } from "@/lib/thesis"
+import { chapterEdited } from "@/server/thesis/chapter-edited"
+
 import { writeRefusal } from "./write-refusal"
 
 type Input = Omit<Parameters<typeof saveDraft>[0]["input"], "cycle">
@@ -27,9 +30,15 @@ export async function saveScreen({
       throw new RecordNotEditableError(refused)
     }
 
-    return saveDraft({
+    const saved = await saveDraft({
       ctx: { database: transaction, actor },
       input: { ...input, cycle: 1 },
     })
+
+    if (isChapter(input.toolId)) {
+      await chapterEdited(transaction, input)
+    }
+
+    return saved
   })
 }

@@ -202,9 +202,9 @@ test("the page lists the chapters with their numbers, state and pages", async ({
   await expect(row(page, "CH-04")).toContainText("Drafting")
   await expect(row(page, "CH-05")).toContainText("Not started")
 
-  const totals = page.getByRole("region", { name: "Totals" })
+  const totals = page.getByRole("region", { name: "Totals", exact: true })
 
-  await expect(totals).toContainText("2 / 10")
+  await expect(totals).toContainText("0 / 10")
   await expect(totals).toContainText("12")
 
   await tree(page).getByText("Chapters", { exact: true }).click()

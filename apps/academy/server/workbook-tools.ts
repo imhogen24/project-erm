@@ -3,6 +3,7 @@ import { env } from "@/env"
 import {
   CHARTS,
   CYCLE_PLAN,
+  DESIGN_BASIS,
   DESIGN_BRIEF,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
@@ -57,6 +58,7 @@ const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
   "03B": [CHARTS],
+  "03C": [DESIGN_BASIS],
   "03D": [EQUIPMENT_LIST],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT],
   "04E": ["S4"],

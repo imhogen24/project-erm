@@ -19,6 +19,7 @@ import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
 import { charts } from "./03B/samples"
+import { designBasis } from "./03C/design-basis"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { stakeholderContext } from "./04A/stakeholder-context"
@@ -51,6 +52,7 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   charts,
+  designBasis,
   equipmentList,
   problemFilter,
   stakeholderContext,

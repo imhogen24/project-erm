@@ -12,6 +12,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   personProjectRoles,
   phaseReleases,
+  projectPhases,
   supervisorRequests,
   toolRecords,
   type Role,
@@ -681,20 +682,35 @@ describe("submitting", () => {
       output: "new_line",
     })
 
-    await world.join(id, team.kwaku, team.esi, ["DE"])
     await world.makeReady(id, team.kwaku, team.lecturer)
+
+    await database
+      .insert(projectPhases)
+      .values(
+        (["03C", "03D", "03E"] as const).map((workbook) => ({
+          projectId: id,
+          workbook,
+          state: workbook === "03E" ? ("open" as const) : ("approved" as const),
+          openedAt: NOW,
+          approvedAt: workbook === "03E" ? null : NOW,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: [projectPhases.projectId, projectPhases.workbook],
+        set: { state: "approved", approvedAt: NOW },
+      })
 
     const line = { ...team, id }
     const NOT_READY = "The screens of this phase are not ready yet."
 
-    expect((await world.view(line, team.kwaku, "03C")).noScreens).toBe(
+    expect((await world.view(line, team.kwaku, "03E")).noScreens).toBe(
       NOT_READY
     )
-    expect(await refused(world.submit(line, team.kwaku, NOW, "03C"))).toBe(
+    expect(await refused(world.submit(line, team.kwaku, NOW, "03E"))).toBe(
       NOT_READY
     )
     expect(
-      await refused(world.sign(line, team.esi, "DE", { workbook: "03C" }))
+      await refused(world.sign(line, team.kwaku, "PL", { workbook: "03E" }))
     ).toBe(NOT_READY)
   })
 

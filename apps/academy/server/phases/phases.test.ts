@@ -36,6 +36,7 @@ import {
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { phaseTreeOf } from "@/lib/phase-tree"
+import { chaptersOf } from "@/lib/thesis"
 import type { ProjectForm } from "@/lib/project-fields"
 import { toolPath } from "@/lib/project-paths"
 import { uploadRefusal } from "@/server/files/upload-router"
@@ -45,6 +46,8 @@ import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
 import { openProject } from "@/server/projects/with-project"
 
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -329,6 +332,8 @@ describe("the state of a phase", () => {
       expect.objectContaining({ toolId: TRANSFORMATION, open: false }),
       expect.objectContaining({ toolId: FUNCTION_STRUCTURE, open: false }),
       expect.objectContaining({ toolId: MORPH_MATRIX, open: false }),
+      expect.objectContaining({ toolId: CONCEPT_SYNTHESIS, open: false }),
+      expect.objectContaining({ toolId: BELIEVE_AND_PUGH, open: false }),
       expect.objectContaining({ toolId: ORGANS, open: false }),
     ])
     await expect(
@@ -711,6 +716,8 @@ describe("the menu", () => {
           ["TrfP & Operators", false],
           ["Function Structure", false],
           ["Morph Matrix", false],
+          ["Concept Synthesis", false],
+          ["Believe & Pugh", false],
           ["Organ & Topology", false],
         ],
       ],
@@ -718,7 +725,10 @@ describe("the menu", () => {
       ["Simulation", []],
       ["Parts list and drawings", [["Parts and cost", false]]],
       ["Prototype and tests", [["Safety checks and tests", false]]],
-      ["Thesis and closing", []],
+      [
+        "Thesis and closing",
+        chaptersOf("02G").map(({ name }) => [name, false]),
+      ],
     ])
   })
 })

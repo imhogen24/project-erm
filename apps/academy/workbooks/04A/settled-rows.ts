@@ -2,9 +2,10 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 
 import { finishedRows } from "@/lib/finished-rows"
-import { tableOf } from "@/lib/gate"
+import { tableOf, type GateWork } from "@/lib/gate"
 import type { LimitsNow } from "@/lib/project-limits"
 
+import { withPickedScreens } from "./picked-screens"
 import {
   boundaries,
   gaps,
@@ -20,20 +21,27 @@ const text = z.string().catch("")
 
 export type RowState = { id: string; isFinished: boolean; isSettled: boolean }
 
+type Records = GateWork["records"]
+
+// `records` holds the other screens of the phase, for a table that picks their rows
+// or traces to them.
 export function rowStates(
-  { field, settledWhen }: RegisterTable,
-  payload: JsonObject | undefined
+  { field, settledWhen, traced, wrongIn }: RegisterTable,
+  payload: JsonObject | undefined,
+  records: Records = {}
 ): RowState[] {
-  const finished = finishedRows(field, payload)
+  const finished = finishedRows(withPickedScreens(field, records), payload)
+  const traces = traced?.(payload, records)
 
   return tableOf(payload, field.key).map((row, index) => {
-    const isFinished = finished[index]!
+    const isFinished = finished[index]! && !wrongIn?.(row)
 
     return {
       id: text.parse(row.id),
       isFinished,
       isSettled:
         isFinished &&
+        (traces?.[index] ?? true) &&
         Object.entries(settledWhen).every(
           ([column, answer]) => row[column] === answer
         ),
@@ -44,23 +52,30 @@ export function rowStates(
 // "4 of 5": the settled rows of all rows.
 export function settledCount(
   table: RegisterTable,
-  payload: JsonObject | undefined
+  payload: JsonObject | undefined,
+  records?: Records
 ): string {
-  const states = rowStates(table, payload)
+  const states = rowStates(table, payload, records)
 
   return `${states.filter(({ isSettled }) => isSettled).length} of ${states.length}`
 }
 
-const totalsOf =
+// The counts under the tables of a screen.
+export const totalsOf =
   (...tables: RegisterTable[]) =>
-  (payload: JsonObject): JsonObject =>
+  (payload: JsonObject, records?: Records): JsonObject =>
     Object.fromEntries(
-      tables.map((table) => [table.count.key, settledCount(table, payload)])
+      tables.map((table) => [
+        table.count.key,
+        settledCount(table, payload, records),
+      ])
     )
 
-export const problemTotals = totalsOf(problems, gaps)
+export const problemTotals = (payload: JsonObject) =>
+  totalsOf(problems, gaps)(payload)
 
-export const contextTotals = totalsOf(stakeholders, boundaries)
+export const contextTotals = (payload: JsonObject) =>
+  totalsOf(stakeholders, boundaries)(payload)
 
 // The fewest rows a table may have, with the project's limits as given.
 export const leastOf = (

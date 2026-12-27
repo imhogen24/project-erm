@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
+import { chaptersOf } from "@/lib/thesis"
 import { hasUnfinished } from "@/server/workbook-tools"
 
 import { cyclePlan } from "./02A/cycle-plan"
@@ -8,6 +9,8 @@ import { lifePhaseAnalysis } from "./02A/life-phase-analysis"
 import { masterDesignSpec } from "./02A/master-design-spec"
 import { planAndStrategy } from "./02A/plan-and-strategy"
 import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
+import { believeAndPugh } from "./02B/believe-and-pugh"
+import { conceptSynthesis } from "./02B/concept-synthesis"
 import { functionStructure } from "./02B/function-structure"
 import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
@@ -21,9 +24,12 @@ import { stakeholderReview } from "./03A/stakeholder-review"
 import { charts } from "./03B/samples"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
+import { researchAims } from "./04A/research-aims"
+import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
+import { chapterTool } from "./thesis-chapter"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -36,26 +42,36 @@ const built: ToolDefinition[] = [
   masterDesignSpec,
   planAndStrategy,
   cyclePlan,
+  transformation,
+  functionStructure,
+  morphMatrix,
+  conceptSynthesis,
+  believeAndPugh,
+  organs,
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
   stakeholderReview,
+  problemFilter,
+  stakeholderContext,
+  researchAims,
+  researchBrief,
 ]
+
+const thesisOf = (workbook: "02G" | "03H" | "04H") =>
+  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  transformation,
-  functionStructure,
-  morphMatrix,
-  organs,
   partsAndCost,
   prototypeTests,
+  ...thesisOf("02G"),
   charts,
   equipmentList,
-  problemFilter,
-  stakeholderContext,
+  ...thesisOf("03H"),
   feasibilityResult,
   hypothesisResult,
+  ...thesisOf("04H"),
 ]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished

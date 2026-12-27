@@ -2,6 +2,7 @@ import { commentTablesOf } from "@imhogen/engine/comments/comment-rows"
 import { rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
 import { describe, expect, it } from "vitest"
 
+import { allChapters } from "@/lib/thesis"
 import "@/lib/tools"
 
 import { allTools } from "."
@@ -24,6 +25,8 @@ describe("comments on the rows of every screen", () => {
       "02B-P3a": ["operands", "stages"],
       "02B-P3b": ["functions", "evokedFunctions"],
       "02B-P4.1": ["matrix"],
+      "02B-P4.2": ["concepts", "path"],
+      "02B-P4.3": ["believe", "pugh", "risks"],
       "02B-P4.4-4.5": ["organs"],
       S7: ["equipment"],
       S8: ["takt", "scenarios", "trials"],
@@ -36,8 +39,12 @@ describe("comments on the rows of every screen", () => {
       "03A-P1.4": ["corrections"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
+      "04A-P1.3": ["objectives", "questions"],
+      "04A-P1.4": ["clarifications"],
       S4: [],
       S5: [],
+      // The sections of a chapter can be moved, so they are known only by their place.
+      ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),
     })
   })
 

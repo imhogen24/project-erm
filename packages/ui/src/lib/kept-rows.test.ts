@@ -1,5 +1,6 @@
 import type { KeptColumn } from "@imhogen/engine/fields/kept-ids"
 import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ItemGridField } from "@imhogen/engine/tools/define-tool"
 import { describe, expect, it } from "vitest"
 
 import { learnIds, withKnownIds } from "./kept-rows"
@@ -42,5 +43,46 @@ describe("a row added on the screen", () => {
         given
       )
     ).toEqual({ rows: [{ id: "LP-014", text: "b" }, { id: "new:3" }] })
+  })
+
+  it("sends the answers of a grid that follows the rows with its row", () => {
+    const grid: ItemGridField = {
+      key: "path",
+      label: "Path",
+      type: "itemGrid",
+      required: true,
+      itemsFrom: { field: "rows", column: "id", describedBy: "text" },
+      itemName: "row",
+      rowName: { one: "step", many: "steps" },
+      rows: { fixed: ["First"] },
+      before: [],
+      after: [],
+      cells: [
+        { key: "s", label: "S", type: "number", min: 0, max: 9, decimals: 0 },
+      ],
+      foot: [],
+    }
+
+    const path = {
+      own: {},
+      cells: {
+        "LP-001": { "1": { s: 1 } },
+        "new:1": { "1": { s: 2 } },
+        "new:2": { "1": { s: 3 } },
+      },
+    }
+
+    expect(
+      withKnownIds(kept, { ...sent, path }, new Map([["new:1", "LP-013"]]), [
+        grid,
+      ]).path
+    ).toEqual({
+      own: {},
+      cells: {
+        "LP-001": { "1": { s: 1 } },
+        "LP-013": { "1": { s: 2 } },
+        "#2": { "1": { s: 3 } },
+      },
+    })
   })
 })

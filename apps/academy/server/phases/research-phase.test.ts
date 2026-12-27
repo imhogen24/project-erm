@@ -4,7 +4,13 @@ import { eq } from "drizzle-orm"
 import { z } from "zod"
 
 import { files, projectPhases } from "@/db/schema"
-import { PROBLEM_FILTER, STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
+import {
+  PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
+  STAKEHOLDER_CONTEXT,
+} from "@/lib/tool-id"
+import { sampleClarifications, sampleInquiry } from "@/scripts/db/seed-inquiry"
 import { sampleContext, sampleProblems } from "@/scripts/db/seed-problem"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { NOW } from "@/server/projects/testing"
@@ -77,7 +83,10 @@ async function fillIn() {
     contextDiagram: await drawing(),
   })
 
-  for (const item of ["REL-01", "REL-02"]) {
+  await world.save(team, team.kwaku, RESEARCH_AIMS, sampleInquiry)
+  await world.save(team, team.kwaku, RESEARCH_BRIEF, sampleClarifications)
+
+  for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
     await tickRelease({
       ctx: ctx(team.kwaku),
       input: { projectId: team.id, workbook: "04A", item, isChecked: true },
@@ -104,12 +113,14 @@ const limitsShown = async () => {
 }
 
 describe("the first phase of a research project", () => {
-  it("lists its two screens, and passes once they are filled in", async () => {
+  it("lists its four screens, and passes once they are filled in", async () => {
     const empty = await view()
 
     expect(empty.screens.map(({ toolId, state }) => [toolId, state])).toEqual([
       [PROBLEM_FILTER, "notStarted"],
       [STAKEHOLDER_CONTEXT, "notStarted"],
+      [RESEARCH_AIMS, "notStarted"],
+      [RESEARCH_BRIEF, "notStarted"],
     ])
     expect(empty).toMatchObject({ wasChecked: true, isComplete: false })
 
@@ -122,15 +133,17 @@ describe("the first phase of a research project", () => {
     ).toEqual([
       ["CHK-01", "4 of 4 problems, 4 of 4 gaps", undefined],
       ["CHK-02", "5 of 5 stakeholders, 4 of 4 boundaries", undefined],
+      ["CHK-03", "4 of 4 objectives, 5 of 5 questions", undefined],
+      ["CHK-04", "3 of 3 closed", undefined],
     ])
-    expect(await missing()).toEqual([0, 0])
+    expect(await missing()).toEqual([0, 0, 0, 0])
     expect(filled.isComplete).toBe(true)
   })
 
   it("counts an empty canvas as missing", async () => {
     await world.save(team, team.kwaku, STAKEHOLDER_CONTEXT, sampleContext)
 
-    expect(await missing()).toEqual([0, 1])
+    expect(await missing()).toEqual([0, 1, 0, 0])
   })
 
   it("keeps the other IDs when a problem is removed, and never gives one again", async () => {
@@ -147,7 +160,7 @@ describe("the first phase of a research project", () => {
     await change((rows) => rows.filter(({ id }) => id !== "PRB-03"))
 
     // The gap whose problem is gone.
-    expect(await missing()).toEqual([1, 0])
+    expect(await missing()).toEqual([1, 0, 0, 0])
     expect((await checkOf("CHK-01")).problem).toBe("Not settled yet: GAP-03.")
 
     await change((rows) => [...rows, { need: "Even heat" }])
@@ -185,7 +198,7 @@ describe("the limits of a research project", () => {
       needed: "At least 6 stakeholders, 4 boundaries",
       problem: "Only 5 of 6 stakeholders are complete.",
     })
-    expect(await missing()).toEqual([0, 1])
+    expect(await missing()).toEqual([0, 1, 0, 0])
     expect(await limitsShown()).toMatchObject({ min_stakeholders: 6 })
     expect(
       await refused(world.approve(team, team.lecturer, { workbook: "04A" }))
@@ -201,7 +214,7 @@ describe("the limits of a research project", () => {
     await world.setLimit(team, "min_stakeholders", "6")
 
     expect(await view()).toMatchObject({ wasChecked: true, checks })
-    expect(await missing()).toEqual([0, 0])
+    expect(await missing()).toEqual([0, 0, 0, 0])
     expect(await limitsShown()).toMatchObject({ min_stakeholders: 4 })
   })
 })
@@ -216,8 +229,10 @@ describe("a phase approved with no submission, as the older samples are", () => 
     const seen = await view()
 
     expect(seen).toMatchObject({ state: "approved", wasChecked: false })
-    expect(seen.checks).toHaveLength(2)
+    expect(seen.checks).toHaveLength(4)
     expect(seen.screens.map(({ state }) => state)).toEqual([
+      "notStarted",
+      "notStarted",
       "notStarted",
       "notStarted",
     ])

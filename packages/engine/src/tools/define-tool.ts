@@ -245,6 +245,10 @@ const select = z.object({
   // The field or cell holds several picks, stored as one text, such as
   // P1.6's "SR-005, ER-006" or D10.5's team members (fields/multi-pick.ts).
   multiple: z.boolean().optional(),
+  // The picks of `multiple` read by their `optionNames` wherever they are shown,
+  // also in the PDF, such as "ISO 12100: Safety of machinery" for the key
+  // "iso-12100". Only the record keeps the key.
+  showsNames: z.literal(true).optional(),
 })
 
 const noOptions = "A select has options, or takes them from people"
@@ -762,6 +766,11 @@ const describedSource = z.strictObject({
   prefix: z.string().min(1).optional(),
   // Keep only the first time each option appears.
   unique: z.literal(true).optional(),
+  // List only the rows whose `column` holds this option, such as the Fixed (F)
+  // specifications a concept of Academy does not meet.
+  onlyWhere: z
+    .strictObject({ column: fieldKey, is: z.string().min(1) })
+    .optional(),
 })
 
 export type DescribedSource = z.output<typeof describedSource>
@@ -959,6 +968,143 @@ const scoreGrid = z
         path: ["scores"],
         message: "A score's least value is above its most",
       })
+    }
+  })
+
+// A cell of a row of an item grid that belongs to the row and not to an item, such as
+// the Weight and the Trade-Off Rationale of a criterion.
+const gridColumn = z.strictObject({
+  key: fieldKey,
+  label: z.string().min(1),
+  type: z.enum(["text", "longText", "percentage"]),
+  required: z.boolean().default(false),
+})
+
+// What each item has in each row: one of the row's options, a number in a range, or a
+// value the app works out.
+const gridCell = z.discriminatedUnion("type", [
+  z.strictObject({
+    key: fieldKey,
+    label: z.string().min(1),
+    type: z.literal("pick"),
+  }),
+  z.strictObject({
+    key: fieldKey,
+    label: z.string().min(1),
+    type: z.literal("number"),
+    min: z.number(),
+    max: z.number(),
+    decimals: z.number().int().min(0).max(6),
+  }),
+  z.strictObject({
+    key: fieldKey,
+    label: z.string().min(1),
+    type: z.literal("worked"),
+  }),
+])
+
+// A grid whose columns follow a list of items, such as the concepts of Academy's 02B:
+// one group of `cells` for each. The items are the rows of a table (`itemsFrom`) of
+// another tool, or of this one when it names none, each known by its kept ID. The
+// rows are fixed texts, the rows of another tool's table, whose `options` list a pick
+// is taken from, or rows people add and remove, at least `least`. A row may have cells
+// of its own `before` and `after` the items. Under them are the `foot` rows, whose
+// values the app works out: one for each cell, or one `across` the item's cells.
+//
+// Every answer is stored under its item's ID and its row's ID, never by place, so
+// adding, removing or moving an item or a row moves no answer to another one. The
+// value is in fields/item-grid.ts. What the app works out is never stored: its live
+// values hold it under `workedKeyOf` the field.
+//
+// `sources` holds the items and the rows as they are read when the record is shown. No
+// definition writes it.
+const itemGrid = z
+  .object({
+    ...cellBase,
+    ...required,
+    type: z.literal("itemGrid"),
+    itemsFrom: z.strictObject({
+      tool: z.string().min(1).optional(),
+      field: fieldKey,
+      column: fieldKey,
+      describedBy: fieldKey,
+    }),
+    // What one item is called, such as "concept".
+    itemName: z.string().min(1),
+    // What a row is called, such as "criterion" and "criteria".
+    rowName: z.strictObject({
+      one: z.string().min(1),
+      many: z.string().min(1),
+    }),
+    rows: z.union([
+      z.strictObject({ fixed: distinctTexts }),
+      z.strictObject({
+        from: z.strictObject({
+          tool: z.string().min(1),
+          field: fieldKey,
+          column: fieldKey,
+          shows: z
+            .array(z.strictObject({ key: fieldKey, label: z.string().min(1) }))
+            .min(1),
+          options: z
+            .strictObject({ column: fieldKey, part: fieldKey })
+            .optional(),
+        }),
+      }),
+      z.strictObject({
+        added: z.strictObject({ least: z.number().int().min(1) }),
+      }),
+    ]),
+    before: z.array(gridColumn).default([]),
+    after: z.array(gridColumn).default([]),
+    cells: z.array(gridCell).min(1),
+    foot: z
+      .array(
+        z.strictObject({
+          key: fieldKey,
+          label: z.string().min(1),
+          across: z.literal(true).optional(),
+        })
+      )
+      .default([]),
+    sources: z
+      .strictObject({
+        items: z.array(z.strictObject({ id: z.string(), name: z.string() })),
+        rows: z.array(
+          z.strictObject({
+            id: z.string(),
+            texts: z.record(z.string(), z.string()),
+            options: z.array(
+              z.strictObject({ letter: z.string(), text: z.string() })
+            ),
+          })
+        ),
+      })
+      .optional(),
+  })
+  .superRefine((value, context) => {
+    const refuse = (path: string, message: string) =>
+      context.addIssue({ code: "custom", path: [path], message })
+
+    const keys = [...value.before, ...value.cells, ...value.after].map(
+      ({ key }) => key
+    )
+
+    if (new Set(keys).size !== keys.length) {
+      refuse("cells", "Two cells of an item grid cannot have the same key")
+    }
+
+    if (
+      value.cells.some(({ type }) => type === "pick") &&
+      !("from" in value.rows && value.rows.from.options)
+    ) {
+      refuse("rows", "A pick needs rows that have options")
+    }
+
+    if (
+      value.cells.some((cell) => cell.type === "number" && cell.min > cell.max)
+    ) {
+      refuse("cells", "A number's least value is above its most")
     }
   })
 
@@ -1176,12 +1322,21 @@ const table = z
     // The fewest rows the table may have, checked at submit, such as the 12 of
     // Academy's life phase requirements.
     leastRows: z.number().int().min(1).optional(),
+    // What is said of fewer rows than `leastRows`, in place of "Add at least 12
+    // rows.", such as "Add at least one section."
+    leastRowsMessage: z.string().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
     // Each row has Move up and Move down beside Remove, such as the steps of
-    // Academy's process, whose order matters. Only in a table whose rows are all
-    // added by the person, and where no cell is about a row by its place.
+    // Academy's process or the sections of its thesis chapters, whose order matters.
+    // The whole row moves, with its canvas. Only in a table whose rows are all added by
+    // the person, and where no cell is about a row by its place.
     movableRows: z.literal(true).optional(),
+    // The app works out every row from the other answers as they are typed, such as
+    // the result of each of Academy's concepts: its live values hold them, and none is
+    // stored. `noteFrom` is a hidden system text of the tool that is shown under the
+    // rows while it says something, such as why there is no winner.
+    workedOut: z.strictObject({ noteFrom: fieldKey.optional() }).optional(),
     // Name each row from a column's value, falling back to "Prefix N" when
     // empty (used for block headings and submit error messages).
     rowName: z
@@ -1190,8 +1345,11 @@ const table = z
         fallback: z.string().min(1),
       })
       .optional(),
-    // Show each row as a labeled block instead of a grid row.
-    layout: z.enum(["table", "blocks"]).optional(),
+    // Show each row as a labeled block instead of a grid row. With "stacked",
+    // each row is a block as wide as the box at every width, its cells under
+    // each other, such as the sections of an Academy thesis chapter
+    // (packages/ui/src/components/row-blocks.tsx).
+    layout: z.enum(["table", "blocks", "stacked"]).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
@@ -2315,6 +2473,33 @@ const table = z
       })
     }
 
+    if (value.leastRowsMessage && value.leastRows === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["leastRowsMessage"],
+        message: "Only a table with a least number of rows says so",
+      })
+    }
+
+    // The block draws what a person writes, and names its rows only by place.
+    const isPlainCell = (cell: (typeof value.columns)[number]) =>
+      ["text", "longText", "number", "date", "drawing"].includes(cell.type) &&
+      !cell.systemFilled &&
+      !cell.inherited &&
+      !cell.numbered
+
+    if (
+      value.layout === "stacked" &&
+      (!isGrowing || !value.columns.every(isPlainCell))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["layout"],
+        message:
+          "A stacked table holds rows the person adds, of texts, numbers, dates and canvases",
+      })
+    }
+
     if (
       value.blankRowsDropped &&
       (!value.blankRowsIgnored ||
@@ -2578,6 +2763,7 @@ const field = z
     table,
     conceptGrid,
     scoreGrid,
+    itemGrid,
   ])
   .refine(holdsSystemOptions, { message: strangerSystemOption })
   .refine(
@@ -3446,7 +3632,11 @@ const toolDefinition = z
       context.addIssue({ code: "custom", path: ["fields"], message: problem })
     }
 
-    for (const problem of keptNumberProblems(value.fields)) {
+    for (const problem of [
+      ...keptNumberProblems(value.fields),
+      ...workedOutProblems(value.fields),
+      ...itemGridProblems(value.fields),
+    ]) {
       context.addIssue({ code: "custom", path: ["fields"], message: problem })
     }
 
@@ -4266,6 +4456,53 @@ function keptNumberProblems(fields: FieldOutput[]): string[] {
   )
 }
 
+// Rows the app works out whole are only read, and their note is a hidden text.
+function workedOutProblems(fields: FieldOutput[]): string[] {
+  return fields.flatMap((field) => {
+    if (field.type !== "table" || !field.workedOut) {
+      return []
+    }
+
+    const { noteFrom } = field.workedOut
+    const note = fields.find(({ key }) => key === noteFrom)
+
+    return [
+      ...(field.readOnly &&
+      field.columns.every(({ systemFilled }) => systemFilled)
+        ? []
+        : [`${field.key} is worked out, so it is read only and system-filled`]),
+      ...(noteFrom === undefined || (note?.type === "text" && note.hidden)
+        ? []
+        : [`${field.key} takes its note from a hidden text of the tool`]),
+    ]
+  })
+}
+
+// The items of a grid that are rows of the same record are known by a kept ID.
+function itemGridProblems(fields: FieldOutput[]): string[] {
+  return fields.flatMap((field) => {
+    if (field.type !== "itemGrid" || field.itemsFrom.tool !== undefined) {
+      return []
+    }
+
+    const { field: key, column, describedBy } = field.itemsFrom
+    const table = fields.find((each) => each.key === key)
+
+    const id =
+      table?.type === "table"
+        ? table.columns.find((each) => each.key === column)?.numbered
+        : undefined
+
+    return table?.type === "table" &&
+      id instanceof Object &&
+      "keptIn" in id &&
+      id.keptIn !== undefined &&
+      table.columns.some((each) => each.key === describedBy)
+      ? []
+      : [`${field.key} takes its items from a table of the tool that keeps IDs`]
+  })
+}
+
 // A told pick names people, so it lists them.
 function tellsPickedProblems(fields: FieldOutput[]): string[] {
   return fields.flatMap((field) =>
@@ -4658,6 +4895,8 @@ export type DrawingField = Extract<Field, { type: "drawing" }>
 export type ConceptGridField = Extract<Field, { type: "conceptGrid" }>
 
 export type ScoreGridField = Extract<Field, { type: "scoreGrid" }>
+
+export type ItemGridField = Extract<Field, { type: "itemGrid" }>
 
 export type { Column }
 

@@ -14,7 +14,12 @@ import {
   restoreSystemPerson,
   testDatabaseUrl,
 } from "@/db/testing"
-import { PROBLEM_FILTER, STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
+import {
+  PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
+  STAKEHOLDER_CONTEXT,
+} from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
 import { seed } from "./seed-users"
@@ -72,20 +77,22 @@ describe("the sample of the first research phase", () => {
     expect(phase.screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       [PROBLEM_FILTER, 0],
       [STAKEHOLDER_CONTEXT, 0],
+      [RESEARCH_AIMS, 0],
+      [RESEARCH_BRIEF, 0],
     ])
     expect(
-      phase.checks
-        .slice(0, 2)
-        .map(({ id, found, problem }) => [id, found, problem])
+      phase.checks.map(({ id, found, problem }) => [id, found, problem])
     ).toEqual([
       ["CHK-01", "4 of 4 problems, 4 of 4 gaps", undefined],
       ["CHK-02", "5 of 5 stakeholders, 4 of 4 boundaries", undefined],
+      ["CHK-03", "4 of 4 objectives, 5 of 5 questions", undefined],
+      ["CHK-04", "3 of 3 closed", undefined],
     ])
-    expect(
-      phase.releases.slice(0, 2).map(({ id, isChecked }) => [id, isChecked])
-    ).toEqual([
+    expect(phase.releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
+      ["REL-03", true],
+      ["REL-04", true],
     ])
     expect(
       await database
@@ -138,7 +145,7 @@ describe("the sample of the first research phase", () => {
 
     await seed(testDatabaseUrl())
 
-    expect(first).toHaveLength(2)
+    expect(first).toHaveLength(4)
     expect(await records()).toEqual(first)
   })
 })

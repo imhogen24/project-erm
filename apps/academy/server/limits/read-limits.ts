@@ -6,8 +6,7 @@ import { people, projectLimits } from "@/db/schema"
 import type { LimitValues } from "@/db/project-lists"
 import { gateOf } from "@/lib/gates"
 import {
-  limitKeys,
-  limitOf,
+  limitsFrom,
   limitsOfRoute,
   type Limit,
   type LimitsNow,
@@ -32,14 +31,7 @@ type StoredLimits = Awaited<ReturnType<typeof storedLimits>>
 
 // Each limit's value, or what it starts on. Also for the values kept with a
 // submission, which has none of a limit that was added since.
-export function withStarts(values: LimitValues): LimitsNow {
-  const valueOf = (key: Limit["key"]) => values[key] ?? limitOf(key).startsOn
-
-  // SAFETY: limitKeys holds every key of LimitsNow, once.
-  return Object.fromEntries(
-    limitKeys.map((key) => [key, valueOf(key)])
-  ) as LimitsNow
-}
+export const withStarts = (values: LimitValues): LimitsNow => limitsFrom(values)
 
 // As the supervisor changed them, or what they start on.
 const valuesOf = (stored: StoredLimits): LimitsNow =>

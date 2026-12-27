@@ -14,6 +14,7 @@ import { readLinked } from "@/server/linked/read-linked"
 import { readOrigin } from "@/server/linked/read-origin"
 import { listReviews } from "@/server/phases/read-reviews"
 import { sendBackPhase } from "@/server/phases/decide-phase"
+import { approvedWinner } from "@/server/phases/approved-winner"
 import { readPhase } from "@/server/phases/read-phase"
 import { readVersion } from "@/server/phases/read-version"
 import { signPhase } from "@/server/phases/sign-phase"
@@ -1469,7 +1470,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(36)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(40)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1974,7 +1975,7 @@ describe("seed", () => {
     ])
   })
 
-  it("has the second phase of IGA-2026-010 filled in from the sheet, with its checks passed and nobody signed", async () => {
+  it("has the second phase of IGA-2026-010 filled in from the sheet, with one risk still open and nobody signed", async () => {
     await firstSeed()
 
     const [project] = await rowsOf(
@@ -2003,11 +2004,13 @@ describe("seed", () => {
 
     expect(view).toMatchObject({
       state: "open",
-      isComplete: true,
+      isComplete: false,
       screens: [
         { toolId: "02B-P3a", state: "draft", wrong: 0 },
         { toolId: "02B-P3b", state: "draft", wrong: 0 },
         { toolId: "02B-P4.1", state: "draft", wrong: 0 },
+        { toolId: "02B-P4.2", state: "draft", wrong: 0 },
+        { toolId: "02B-P4.3", state: "draft", wrong: 0 },
         { toolId: "02B-P4.4-4.5", state: "draft", wrong: 0 },
       ],
     })
@@ -2015,9 +2018,47 @@ describe("seed", () => {
       ["G-2.1", undefined],
       ["G-2.2", undefined],
       ["G-2.3", undefined],
+      ["G-2.4", undefined],
+      ["G-2.5", undefined],
       ["G-2.6", undefined],
+      ["G-2.7", "Still open: RSK-C4."],
+    ])
+    expect(view.releases.map(({ isChecked }) => isChecked)).toEqual([
+      true,
+      true,
+      true,
+      true,
     ])
     expect(view.signOffs.every(({ date }) => !date)).toBe(true)
+  })
+
+  it("has every check of the approved second phase of IGA-2026-008 passed, and C1 as its winner", async () => {
+    await firstSeed()
+
+    const [project] = await rowsOf(
+      `SELECT p.id, person.id AS leader
+       FROM projects p
+       JOIN person_project_roles r ON r.project_id = p.id AND r.role = 'PL'
+       JOIN people person ON person.id = r.person_id
+       WHERE p.request_id = 'IGA-2026-008'`
+    )
+
+    const view = await readPhase({
+      ctx: { database, actor: project.leader },
+      input: { projectId: project.id, workbook: "02B" },
+    })
+
+    expect(view.state).toBe("approved")
+    expect(view.checks).toHaveLength(7)
+    expect(view.checks.filter(({ problem }) => problem)).toEqual([])
+    // C2, at GHS 4,300, is over this project's cap.
+    expect(view.checks.find(({ id }) => id === "G-2.4")?.found).toBe(
+      "3 concepts, 1 viable"
+    )
+    expect(await approvedWinner(database, project.id)).toMatchObject({
+      id: "C1",
+      cost: 3850,
+    })
   })
 
   it("leaves the first phase of IGA-2026-010 alone once it was decided or sent again by hand", async () => {
@@ -2441,8 +2482,8 @@ describe("seed", () => {
        WHERE p.request_id = 'IGA-2026-008' AND r.state = 'locked'`
     )
 
-    // The eight of the first phase, and the four of the second.
-    expect(shown).toHaveLength(12)
+    // The eight of the first phase, and the six of the second.
+    expect(shown).toHaveLength(14)
 
     const [supervisor] = await rowsOf(
       "SELECT id FROM people WHERE email = 'supervisor.cl3@university.example'"

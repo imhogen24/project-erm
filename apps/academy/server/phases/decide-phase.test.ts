@@ -23,6 +23,7 @@ import { listMyProjects } from "@/server/projects/list-projects"
 
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
+import { submitThesis } from "./testing-thesis"
 import { DESIGN_BRIEF, ORGANS, TRANSFORMATION } from "@/lib/tool-id"
 
 // Each test fills in a whole phase, which is slow while other files run too.
@@ -324,13 +325,13 @@ describe("approving", () => {
     const submit = () => refused(world.submit(team, team.kwaku, NOW, "02B"))
 
     expect(await screens()).toEqual(
-      Array.from({ length: 4 }, () => ["notStarted", 0])
+      Array.from({ length: 6 }, () => ["notStarted", 0])
     )
     expect(await submit()).toBe("This phase cannot be submitted yet.")
 
     await world.fillConcepts(team)
     expect(await screens()).toEqual(
-      Array.from({ length: 4 }, () => ["draft", 0])
+      Array.from({ length: 6 }, () => ["draft", 0])
     )
 
     let schematic: JsonValue = null
@@ -587,6 +588,13 @@ describe("the order of the phases", () => {
           continue
         }
 
+        await submitThesis(database, {
+          projectId: id,
+          track,
+          workbook,
+          by: team.kwaku,
+          at: NOW,
+        })
         await world.approve({ id }, team.lecturer, {
           workbook,
           now: new Date(NOW.getTime() + (index + 1) * 1000),

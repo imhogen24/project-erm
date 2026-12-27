@@ -6,6 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   phaseMarks,
   phaseSubmissions,
+  phaseReleases,
   projectPhases,
   toolRecords,
 } from "@/db/schema"
@@ -24,6 +25,7 @@ import {
   withRate,
 } from "./testing-marks"
 import { planUntil, refused, BRIEF, type Team } from "./testing"
+import { submitThesis } from "./testing-thesis"
 
 // Each test takes a project through several approvals, which is slow while other files
 // run too.
@@ -122,6 +124,13 @@ async function lastPhase(state: "open" | "in_review") {
       checkResults: [],
       limitValues: {},
     })
+    await submitThesis(database, {
+      projectId: team.id,
+      track: "AC-PD",
+      workbook: "02G",
+      by: team.kwaku,
+      at: NOW,
+    })
   }
 }
 
@@ -172,6 +181,9 @@ describe("when a mark is made", () => {
 
   it("none on a phase that is not open, whatever an earlier route left there", async () => {
     await secondPhase("open")
+    await database
+      .delete(phaseReleases)
+      .where(eq(phaseReleases.workbook, "02B"))
     await database
       .delete(projectPhases)
       .where(eq(projectPhases.workbook, "02B"))
@@ -436,7 +448,7 @@ describe("what a mark stops", () => {
     expect(await submit()).toBe(UNSETTLED)
     await world.agreeMark(team, team.lecturer)
     // The next thing in its way.
-    expect(await submit()).toBe("The screens of this phase are not ready yet.")
+    expect(await submit()).toBe("This phase cannot be submitted yet.")
   })
 
   it("the approval of the last phase, until every other one is settled", async () => {

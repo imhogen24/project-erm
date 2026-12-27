@@ -1,6 +1,11 @@
 import { z } from "zod"
 
-import type { Column, DescribedSource, Field } from "../tools/define-tool"
+import type {
+  Column,
+  DescribedSource,
+  Field,
+  TableField,
+} from "../tools/define-tool"
 
 import { isWaiting } from "./kept-ids"
 import { listItems, unmetListCell } from "./list-cell"
@@ -18,6 +23,13 @@ type OwnSource = DescribedSource & { tool?: undefined }
 const isOwn = (source: DescribedSource): source is OwnSource =>
   source.tool === undefined
 
+// Whether a source lists the row: every row, or only those that hold its option
+// (`onlyWhere`).
+export const isListed = <Value>(
+  { onlyWhere }: Pick<DescribedSource, "onlyWhere">,
+  row: Values<Value>
+) => !onlyWhere || row[onlyWhere.column] === onlyWhere.is
+
 // The options a column takes from another table of the same record, such as the
 // specifications in Academy's conflict log: each row by its ID and description.
 // A row with no description, or no ID yet, is left out.
@@ -30,7 +42,7 @@ export function ownRowOptions<Value>(
       const id = text.parse(row[source.column]).trim()
       const described = text.parse(row[source.describedBy]).trim()
 
-      return isWaiting(id) || described === ""
+      return isWaiting(id) || described === "" || !isListed(source, row)
         ? []
         : [describedOption(id, described)]
     })
@@ -73,7 +85,11 @@ export function withOwnRows<Of extends Field, Value>(
 
 export const NOT_AN_OPTION = "is not one of the options"
 
-export const tooFewRows = (least: number) => `Add at least ${least} rows.`
+export const tooFewRows = ({
+  leastRows,
+  leastRowsMessage,
+}: Pick<TableField, "leastRows" | "leastRowsMessage">) =>
+  leastRowsMessage ?? `Add at least ${leastRows} rows.`
 
 type Problem = { field: string; message: string; row?: number; column?: string }
 
@@ -156,9 +172,7 @@ export function tableProblems<Value>(
     })
 
     return [
-      ...(isShort
-        ? [{ field: field.key, message: tooFewRows(field.leastRows!) }]
-        : []),
+      ...(isShort ? [{ field: field.key, message: tooFewRows(field) }] : []),
       ...gone,
       ...ownGone,
       ...short,

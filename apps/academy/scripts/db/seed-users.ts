@@ -23,6 +23,7 @@ import { seedOrigin } from "./seed-origin"
 import { AFTER_EVERY_SAMPLE, raiseCounter, seedProjects } from "./seed-projects"
 import { seedPrototype } from "./seed-prototype"
 import { seedResearch } from "./seed-research"
+import { seedNextReleases } from "./seed-next-releases"
 import { seedApprovals, seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
 import { seedSupervisors } from "./seed-supervisors"
@@ -181,6 +182,7 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     await seedFinalMinutes(database, id)
     await seedApprovals(database, id, all.reviews)
     await seedScreens(database, id, all.nextScreens)
+    await seedNextReleases(database, id)
     await seedChange(database, id)
     await seedResearch(database, id)
     await seedPrototype(database, id)

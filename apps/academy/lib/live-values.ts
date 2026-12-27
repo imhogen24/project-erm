@@ -2,6 +2,13 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import {
+  choiceProblems,
+  choiceValues,
+  synthesisProblems,
+  synthesisValues,
+  winnerValues,
+} from "@/lib/concept-choice"
+import {
   functionProblems,
   functionValues,
   matrixProblems,
@@ -9,6 +16,7 @@ import {
   organValues,
   transformationProblems,
 } from "@/lib/concept-work"
+import { chapterProblems } from "@/lib/chapter-problems"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
@@ -20,8 +28,13 @@ import {
   specificationProblems,
   specificationTotals,
 } from "@/lib/spec-totals"
+import { briefProblems, briefValues } from "@/workbooks/04A/brief"
+import { inquiryValues } from "@/workbooks/04A/inquiry"
+import { allChapters } from "@/lib/thesis"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
@@ -34,6 +47,8 @@ import {
   PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
@@ -72,7 +87,32 @@ const works = new Map<string, Work>([
   [TRANSFORMATION, { problems: transformationProblems }],
   [FUNCTION_STRUCTURE, { totals: functionValues, problems: functionProblems }],
   [MORPH_MATRIX, { totals: matrixValues, problems: matrixProblems }],
-  [ORGANS, { totals: organValues }],
+  [
+    CONCEPT_SYNTHESIS,
+    {
+      totals: synthesisValues,
+      problems: synthesisProblems,
+      reads: [MORPH_MATRIX],
+    },
+  ],
+  [
+    BELIEVE_AND_PUGH,
+    {
+      totals: choiceValues,
+      problems: choiceProblems,
+      reads: [CONCEPT_SYNTHESIS],
+    },
+  ],
+  [
+    ORGANS,
+    {
+      totals: (values, around) => ({
+        ...winnerValues(values, around),
+        ...organValues(values),
+      }),
+      reads: [CONCEPT_SYNTHESIS, BELIEVE_AND_PUGH],
+    },
+  ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [
@@ -90,8 +130,21 @@ const works = new Map<string, Work>([
     },
   ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
+  ...allChapters.map(({ toolId }): [string, Work] => [
+    toolId,
+    { problems: chapterProblems },
+  ]),
   [PROBLEM_FILTER, { totals: problemTotals }],
   [STAKEHOLDER_CONTEXT, { totals: contextTotals }],
+  [RESEARCH_AIMS, { totals: inquiryValues, reads: [PROBLEM_FILTER] }],
+  [
+    RESEARCH_BRIEF,
+    {
+      totals: briefValues,
+      problems: briefProblems,
+      reads: [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

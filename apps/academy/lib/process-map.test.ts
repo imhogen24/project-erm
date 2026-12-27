@@ -48,7 +48,13 @@ const onlyIds = (payload: JsonObject, table: string, count: number) =>
 const run = (id: string, records: Record<string, JsonObject | undefined>) =>
   allGates["03A"]!.checks.find((check) => check.id === id)!.run({
     records,
-    limits: { budget_cap: null, max_dry_mass: null, min_safety_factor: null },
+    limits: {
+      budget_cap: null,
+      max_dry_mass: null,
+      min_safety_factor: null,
+      min_problems: null,
+      min_stakeholders: null,
+    },
   })
 
 const locked = (payload?: JsonObject) =>

@@ -6,13 +6,21 @@
 //
 // A word of two capitals or more is an acronym and stays (TS, SID, TS(s)),
 // unless the whole title is in capitals, where there is no telling; a word
-// with a digit (2.0, P2) and a single letter (Concept A) stay too.
+// with a digit (2.0, P2) and a single letter (Concept A) stay too, and so does a
+// person's name.
+const names = new Set(["Pasteur's"])
+
 export function headingOf(text: string): string {
   const bare = text.replace(/^P\d+(?:\.\d+)*[a-z]?\s+—\s+/, "")
   const shouting = !/[a-z]/.test(bare)
 
   const words = bare.split(/([\s\-/]+)/).map((word, index) => {
-    if (index % 2 === 1 || /\d/.test(word) || word.length < 2) {
+    if (
+      index % 2 === 1 ||
+      /\d/.test(word) ||
+      word.length < 2 ||
+      names.has(word)
+    ) {
       return word
     }
 

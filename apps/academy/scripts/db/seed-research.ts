@@ -23,7 +23,7 @@ import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 type Seeded = (typeof seededResearch)[number]
 
-// The phases before the one with the result. They have no screens yet, so they are
+// The phases before the one with the result. Most have no screens yet, so all are
 // approved with no submission, one each working day, and the phase itself opens.
 export async function passEarlier(
   database: Database,

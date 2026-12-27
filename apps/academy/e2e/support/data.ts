@@ -27,6 +27,7 @@ import {
   supervisorRequests,
   toolRecords,
   workspaces,
+  type JsonObject,
   type Role,
   type ServiceTrack,
 } from "@/db/schema"
@@ -955,6 +956,21 @@ export async function putPhaseIn(projectId: string, state: PhaseState) {
   )
 }
 
+// Saves a screen that has no record yet, as this student.
+export async function saveAs(
+  person: Leader,
+  projectId: string,
+  toolId: string,
+  values: JsonObject
+) {
+  await withDatabase((database) =>
+    saveScreen({
+      ctx: asPerson(database, person),
+      input: { projectId, toolId, values },
+    })
+  )
+}
+
 export async function recordOf(projectId: string, toolId: string) {
   return withDatabase(async (database) => {
     const [record] = await database
@@ -1132,7 +1148,7 @@ export async function answerLastMark(
 }
 
 // A research project whose feasibility phase is in review with this verdict. The
-// phases before it have no screens yet, so they are approved with no submission. The
+// phases before it are approved with no submission, as most have no screens yet. The
 // leader holds every role that signs.
 export async function makeFeasibilityReview(verdict: string) {
   const made = await makeReadyProject({

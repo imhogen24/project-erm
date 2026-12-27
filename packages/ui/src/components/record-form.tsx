@@ -8,6 +8,7 @@ import { textOf } from "@imhogen/ui/components/field-control"
 import { RecordUploads } from "@imhogen/ui/components/file-cell"
 import { LeaveGuard } from "@imhogen/ui/components/leave-guard"
 import { OnSiteSignaturePad } from "@imhogen/ui/components/on-site-signature-pad"
+import { useRowComments } from "@imhogen/ui/components/row-comments"
 import {
   SendBackButton,
   SendBackForm,
@@ -17,6 +18,7 @@ import {
 import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { ToolForm } from "@imhogen/ui/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
+import { namedRows } from "@imhogen/engine/fields/comment-rows"
 import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
@@ -263,6 +265,26 @@ export function RecordForm({
       (field.type === "signature" && field.onSite)
   )
 
+  // The newest values typed, so a step saves them first.
+  const typed = useRef<FormValues | null>(null)
+  const rowComments = useRowComments()
+
+  // Whether a row with comments was removed here since the page was read, or came
+  // back. The Comments box says so, and only the server knows.
+  function commentedRowsChanged() {
+    return (rowComments?.commented ?? []).some(({ field, key, isThere }) => {
+      const table = tool.fields.find((each) => each.key === field)
+
+      if (!table || keptColumnsOf([table]).length === 0) {
+        return false
+      }
+
+      const rows = namedRows(table, tableRows.parse(typed.current?.[field]))
+
+      return rows.some((row) => row?.key === key) !== isThere
+    })
+  }
+
   const sheet = useAutosave({
     projectId,
     toolId: tool.id,
@@ -271,11 +293,12 @@ export function RecordForm({
     updatedAt: savedUpdatedAt,
     save,
     kept: keptColumnsOf(tool.fields),
-    onSaved: signedRows ? () => router.refresh() : undefined,
+    onSaved: () => {
+      if (signedRows || commentedRowsChanged()) {
+        router.refresh()
+      }
+    },
   })
-
-  // The newest values typed, so a step saves them first.
-  const typed = useRef<FormValues | null>(null)
 
   // Runs a step once what was typed is saved, so the step reads it. When that
   // save fails, the step does not run: it would read an older copy.

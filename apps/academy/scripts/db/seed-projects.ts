@@ -89,6 +89,9 @@ async function addDetails(
     ? await idOf(project.supervisorAccepted.email)
     : undefined
 
+  const { mentorAccepted } = project
+  const mentorId = mentorAccepted && (await idOf(mentorAccepted.email))
+
   // Someone may have asked for another supervisor by hand.
   const [request] = await database
     .select()
@@ -126,6 +129,22 @@ async function addDetails(
         roles: [role],
         status: "accepted",
         answeredBy: personId,
+        answeredAt: sql`now()`,
+      })
+    }
+
+    if (mentorAccepted && mentorId) {
+      await transaction
+        .insert(personProjectRoles)
+        .values({ projectId, personId: mentorId, role: "Mentor" })
+        .onConflictDoNothing()
+      await transaction.insert(projectInvitations).values({
+        ...invited,
+        name: mentorAccepted.name,
+        email: mentorAccepted.email,
+        kind: "mentor",
+        status: "accepted",
+        answeredBy: mentorId,
         answeredAt: sql`now()`,
       })
     }

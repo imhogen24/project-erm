@@ -39,10 +39,11 @@ type EngineNotificationKind =
   | "tool_open"
   | "commented"
   | "comment_replied"
+  | "mentioned"
   | "change_waiting"
   | "change_decided"
 
-// An app lists only the engine's kinds its tools raise, such as Academy's two
+// An app lists only the engine's kinds its tools raise, such as Academy's three
 // about comments. It adds another, in a migration, with the first tool that
 // needs it: until then its database refuses it.
 export type AppNotificationKind =

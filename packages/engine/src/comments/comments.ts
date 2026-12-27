@@ -2,10 +2,20 @@ import type { ActionContext } from "../context"
 import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm"
 
 import type { Database } from "../db"
-import { getApp, isClientRole, shownToolId } from "../app/app-definition"
-import { people, recordComments, toolRecords } from "../db/schema"
+import { getApp, shownToolId } from "../app/app-definition"
+import {
+  people,
+  recordComments,
+  toolRecords,
+  type JsonObject,
+} from "../db/schema"
 import { writeAudit } from "../audit/audit"
-import { notifyCommented, notifyReplied } from "../notifications/raise"
+import { mentionedIn } from "../fields/mentions"
+import {
+  notifyCommented,
+  notifyMentioned,
+  notifyReplied,
+} from "../notifications/raise"
 import {
   PermissionDeniedError,
   roleAllows,
@@ -13,42 +23,50 @@ import {
 } from "../permissions/permissions"
 import { RecordNotFoundError } from "../records/record-errors"
 import type { AppRole } from "../register"
+import { getTool } from "../tools/registry"
+
+import { commentRowsOf, type CommentRow } from "./comment-rows"
+import { commentingRoles, mayComment, whyNoComment } from "./may-comment"
+import { mentionable } from "./mentionable"
+
+export { mayComment, whyNoComment }
 
 export class CommentNotFoundError extends Error {}
 
 export class CommentBodyMissingError extends Error {}
+
+// The row a comment is put on is not there, or its table takes none.
+export class CommentRowGoneError extends Error {}
 
 export type Comment = {
   id: string
   authorName: string
   authorRole: AppRole
   body: string
+  // The names it mentions, as they stood when it was written.
+  mentions: string[]
   createdAt: Date
 }
+
+// The row a thread is about: what it is called now, or, once it is gone, what it
+// was called when the thread was started.
+export type ThreadRow = CommentRow & { isThere: boolean }
 
 // A comment with its replies, oldest first. Resolving a comment resolves the
 // thread.
 export type Thread = Comment & {
   replies: Comment[]
+  // Undefined for a thread about the whole screen.
+  row?: ThreadRow
   resolvedAt: Date | null
   resolvedByName: string | null
 }
 
-type Target = { id: string; projectId: string; toolId: string }
-
-// The roles a person may comment as on a tool: those they hold on the project
-// that may open it. The app's client role is never one: the team's comments
-// are the team's own.
-function commentingRoles(held: readonly AppRole[], toolId: string): AppRole[] {
-  return held.filter(
-    (role) => !isClientRole(role) && roleAllows([role], toolId, "read")
-  )
-}
-
-// Whether someone holding these roles may read the team's comments on a tool,
-// and write them unless the app refuses it (`commentRefusal`).
-export function mayComment(held: readonly AppRole[], toolId: string): boolean {
-  return commentingRoles(held, toolId).length > 0
+type Target = {
+  id: string
+  projectId: string
+  toolId: string
+  payload: JsonObject
 }
 
 // The role a comment is signed with: one that approves the tool, else one
@@ -71,6 +89,7 @@ async function targetOf(database: Reader, recordId: string): Promise<Target> {
       id: toolRecords.id,
       projectId: toolRecords.projectId,
       toolId: toolRecords.toolId,
+      payload: toolRecords.payload,
     })
     .from(toolRecords)
     .where(and(eq(toolRecords.id, recordId), ne(toolRecords.state, "void")))
@@ -80,16 +99,6 @@ async function targetOf(database: Reader, recordId: string): Promise<Target> {
   }
 
   return record
-}
-
-// Why a person who reads the comments on a tool may not write or resolve one,
-// in the app's own words. Undefined when they may.
-export async function whyNoComment(
-  database: Reader,
-  actor: string,
-  record: { projectId: string; toolId: string }
-): Promise<string | undefined> {
-  return getApp().commentRefusal?.(database, actor, record)
 }
 
 // The person's roles that may comment on the record, refused if there are
@@ -126,55 +135,147 @@ function requireBody(body: string): string {
   return trimmed
 }
 
+// What a row is known by, as it is stored with a comment.
+type StoredRow = { field: string; key: string; name: string }
+
+// The row a comment names, if the screen shows it now and its table takes
+// comments.
+async function requireRow(
+  database: Reader,
+  record: Target,
+  { field, key }: { field: string; key: string }
+): Promise<StoredRow> {
+  const row = (await commentRowsOf(database, record)).find(
+    (each) => each.field === field && each.key === key
+  )
+
+  if (!row) {
+    throw new CommentRowGoneError(
+      "That row is no longer there. Reload the page."
+    )
+  }
+
+  return row
+}
+
+const storedRowOf = (comment: {
+  fieldKey: string | null
+  rowKey: string | null
+  rowName: string | null
+}): StoredRow | undefined =>
+  comment.fieldKey !== null && comment.rowKey !== null
+    ? {
+        field: comment.fieldKey,
+        key: comment.rowKey,
+        name: comment.rowName ?? comment.rowKey,
+      }
+    : undefined
+
+// The row as the screen shows it now, from those that are there.
+function shownRow(
+  toolId: string,
+  stored: StoredRow,
+  rows: readonly CommentRow[]
+): ThreadRow {
+  const now = rows.find(
+    ({ field, key }) => field === stored.field && key === stored.key
+  )
+
+  return now
+    ? { ...now, isThere: true }
+    : {
+        ...stored,
+        table:
+          getTool(toolId)?.fields.find(({ key }) => key === stored.field)
+            ?.label ?? "",
+        isThere: false,
+      }
+}
+
+const answered = {
+  id: recordComments.id,
+  parentId: recordComments.parentId,
+  authorId: recordComments.authorId,
+  fieldKey: recordComments.fieldKey,
+  rowKey: recordComments.rowKey,
+  rowName: recordComments.rowName,
+}
+
 // Adds a comment to a record, or a reply when `parentId` names a comment on
 // the same record. A reply to a reply joins the same thread, under the comment
-// that starts it.
-// A new comment tells the tool's writers and approvers; a reply tells whoever
-// wrote the comment it answers. It works at any stage of the record.
+// that starts it. In an app with comments on rows, a new comment may be about one
+// `row`; a reply is always about its thread's, whatever row is sent with it.
+// Whoever the text mentions is told so. Of the others, a new comment tells the
+// tool's writers and approvers, and a reply whoever wrote the comment it answers.
+// It works at any stage of the record.
 export async function addComment({
   ctx: { database, actor },
   input,
 }: {
   ctx: ActionContext
-  input: { recordId: string; body: string; parentId?: string }
+  input: {
+    recordId: string
+    body: string
+    parentId?: string
+    row?: { field: string; key: string }
+  }
 }): Promise<{ id: string }> {
   const record = await targetOf(database, input.recordId)
   const held = await assertMayComment(database, actor, record)
   const body = requireBody(input.body)
 
   return database.transaction(async (transaction) => {
-    let parent:
-      { id: string; parentId: string | null; authorId: string } | undefined
-
-    if (input.parentId) {
-      ;[parent] = await transaction
-        .select({
-          id: recordComments.id,
-          parentId: recordComments.parentId,
-          authorId: recordComments.authorId,
-        })
-        .from(recordComments)
-        .where(
-          and(
-            eq(recordComments.id, input.parentId),
-            eq(recordComments.recordId, record.id)
+    const [parent] = input.parentId
+      ? await transaction
+          .select(answered)
+          .from(recordComments)
+          .where(
+            and(
+              eq(recordComments.id, input.parentId),
+              eq(recordComments.recordId, record.id)
+            )
           )
-        )
+      : []
 
-      if (!parent) {
-        throw new CommentNotFoundError("That comment is no longer there")
-      }
+    if (input.parentId && !parent) {
+      throw new CommentNotFoundError("That comment is no longer there")
     }
+
+    // Read again, as a row may have been removed since.
+    const now = await targetOf(transaction, record.id)
+    const threadId = parent ? (parent.parentId ?? parent.id) : undefined
+
+    const row = parent
+      ? storedRowOf(parent)
+      : input.row && (await requireRow(transaction, now, input.row))
+
+    // As it stands on the screen, for whoever is told.
+    const rowName =
+      row &&
+      shownRow(record.toolId, row, await commentRowsOf(transaction, now)).name
+
+    const mentions = mentionedIn(
+      body,
+      await mentionable(transaction, record)
+    ).filter(({ id }) => id !== actor)
 
     const [comment] = await transaction
       .insert(recordComments)
       .values({
         recordId: record.id,
         projectId: record.projectId,
-        parentId: parent ? (parent.parentId ?? parent.id) : undefined,
+        parentId: threadId,
         authorId: actor,
         authorRole: speakingAs(held, record.toolId),
         body,
+        ...(row && {
+          fieldKey: row.field,
+          rowKey: row.key,
+          rowName: row.name,
+        }),
+        ...(mentions.length > 0 && {
+          mentions: mentions.map(({ id, name }) => ({ personId: id, name })),
+        }),
       })
       .returning({ id: recordComments.id })
 
@@ -192,24 +293,34 @@ export async function addComment({
           oldValue: null,
           newValue: {
             id: comment!.id,
-            parentId: parent ? (parent.parentId ?? parent.id) : null,
+            parentId: threadId ?? null,
             body,
+            ...(getApp().rowComments && {
+              table: row?.field ?? null,
+              row: row?.key ?? null,
+              mentioned: mentions.map(({ id }) => id),
+            }),
           },
         },
       ]
     )
 
+    const told = {
+      record,
+      row: rowName,
+      commentId: comment!.id,
+      body,
+    }
+
+    // One notification for each person: a mention goes before the others.
+    const mentioned = mentions.map(({ id }) => id)
+
+    await notifyMentioned(transaction, actor, told, mentioned)
+
     if (parent) {
-      await notifyReplied(
-        transaction,
-        actor,
-        record,
-        comment!.id,
-        parent.authorId,
-        body
-      )
+      await notifyReplied(transaction, actor, told, parent.authorId, mentioned)
     } else {
-      await notifyCommented(transaction, actor, record, comment!.id, body)
+      await notifyCommented(transaction, actor, told, mentioned)
     }
 
     return comment!
@@ -303,6 +414,10 @@ export async function listComments({
       authorRole: recordComments.authorRole,
       body: recordComments.body,
       createdAt: recordComments.createdAt,
+      fieldKey: recordComments.fieldKey,
+      rowKey: recordComments.rowKey,
+      rowName: recordComments.rowName,
+      mentions: recordComments.mentions,
       resolvedAt: recordComments.resolvedAt,
       resolvedBy: recordComments.resolvedBy,
     })
@@ -326,14 +441,30 @@ export async function listComments({
         ).map((person) => [person.id, person.name])
   )
 
+  const there = rows.some(storedRowOf)
+    ? await commentRowsOf(database, record)
+    : []
+
+  const rowOf = (row: (typeof rows)[number]) => {
+    const stored = storedRowOf(row)
+
+    return stored && shownRow(record.toolId, stored, there)
+  }
+
+  const commentOf = (row: (typeof rows)[number]): Comment => ({
+    id: row.id,
+    authorName: row.authorName,
+    authorRole: row.authorRole,
+    body: row.body,
+    mentions: (row.mentions ?? []).map(({ name }) => name),
+    createdAt: row.createdAt,
+  })
+
   const threads = rows
     .filter((row) => row.parentId === null)
     .map((row): Thread => ({
-      id: row.id,
-      authorName: row.authorName,
-      authorRole: row.authorRole,
-      body: row.body,
-      createdAt: row.createdAt,
+      ...commentOf(row),
+      row: rowOf(row),
       resolvedAt: row.resolvedAt,
       resolvedByName: row.resolvedBy
         ? (names.get(row.resolvedBy) ?? null)
@@ -345,13 +476,7 @@ export async function listComments({
 
   for (const row of rows) {
     if (row.parentId !== null) {
-      byId.get(row.parentId)?.replies.push({
-        id: row.id,
-        authorName: row.authorName,
-        authorRole: row.authorRole,
-        body: row.body,
-        createdAt: row.createdAt,
-      })
+      byId.get(row.parentId)?.replies.push(commentOf(row))
     }
   }
 

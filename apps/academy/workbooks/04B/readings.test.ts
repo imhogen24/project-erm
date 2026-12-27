@@ -507,7 +507,7 @@ describe("CHK-04 and CHK-05", () => {
 
   it("name readings whose calibration did not hold first", () => {
     expect(says(expired, cell("readings", "MEA-02", FLAGGED))).toEqual({
-      found: "5 verified, 1 flags open, 0 estimates",
+      found: "5 verified, 1 flag open, 0 estimates",
       problem: "Calibration did not hold: MEA-06, MEA-07.",
     })
     expect(
@@ -527,6 +527,18 @@ describe("CHK-04 and CHK-05", () => {
         cell("readings", "MEA-02", { ...FLAGGED, settled: "Measured again." })
       )
     ).toEqual({ found: "7 verified, 0 flags open, 0 estimates" })
+  })
+
+  it("say one estimate and one sample as one", () => {
+    expect(says(cell("readings", "MEA-02", ESTIMATE)).found).toBe(
+      "7 verified, 0 flags open, 1 estimate"
+    )
+    expect(
+      run(
+        "CHK-05",
+        after(without("parameters", "DAT-01", "DAT-02", "DAT-04", "DAT-05"))
+      ).found
+    ).toBe("1 of 1 parameters, 1 sample")
   })
 
   it.each<[string, Change, string]>([

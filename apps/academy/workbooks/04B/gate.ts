@@ -1,6 +1,7 @@
 import { EXPIRED, VALID } from "@/lib/calibration"
 import type { Gate, GateCheck } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
+import { counted } from "@/lib/process-map"
 import {
   DATA_REPORT,
   FIELD_LOG,
@@ -123,7 +124,7 @@ export const readingsProven: GateCheck = {
     ]
 
     return {
-      found: `${verified} verified, ${openFlags} flags open, ${estimates} estimates`,
+      found: `${verified} verified, ${counted(openFlags, "flag")} open, ${counted(estimates, "estimate")}`,
       ...problems.find(({ problem }) => problem !== undefined),
     }
   },
@@ -146,7 +147,7 @@ export const parametersWithinTargets: GateCheck = {
     )
 
     return {
-      found: `${parametersVerified(states)} parameters, ${totalSamples(states)} samples`,
+      found: `${parametersVerified(states)} parameters, ${counted(totalSamples(states), "sample")}`,
       ...(finished < parameters.least
         ? {
             problem: `Only ${finished} of ${parameters.least} parameters are complete.`,

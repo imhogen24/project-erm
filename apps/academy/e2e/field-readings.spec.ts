@@ -120,6 +120,34 @@ test("a flag is open until it says how it was settled, and is kept after a reloa
   )
 })
 
+test("a time shows whole beside its icon on a desktop", async ({ page }) => {
+  const { project, leader } = await makeReadings()
+
+  await signIn(page, leader.email)
+
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(toolOf(project, FIELD_LOG))
+
+    const time = cell(page, "Time", 1)
+
+    await time.fill("22:45")
+    await expect(time).toHaveValue("22:45")
+
+    const { has, needs } = await time.evaluate((input) => {
+      const has = input.getBoundingClientRect().width
+
+      // As wide as its icon, its padding and the time together.
+      input.style.width = "max-content"
+
+      return { has, needs: input.getBoundingClientRect().width }
+    })
+
+    expect(needs).toBeGreaterThan(80)
+    expect(has).toBeGreaterThanOrEqual(needs)
+  }
+})
+
 test("a reading whose calibration ran out says so, until another instrument is picked", async ({
   page,
 }) => {

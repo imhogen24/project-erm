@@ -295,6 +295,7 @@ describe("opening only the thesis", () => {
           phase: expect.objectContaining({ number: 5 }),
           result: "not_enough_evidence",
           usedUp: ["time", "budget"],
+          failedTests: [],
           reason: REASON,
           by: "Dr. K. Mensah-Bonsu",
           at: at(2),

@@ -21,11 +21,16 @@ import {
   RequestChange,
   WithdrawChange,
 } from "@/components/phases/change-phase"
+import {
+  FailedTestsBox,
+  LimitationsBox,
+} from "@/components/phases/failed-test-boxes"
 import { MarksBox, SettledMarksBox } from "@/components/phases/mark-boxes"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { ResultBox, SkippedBox } from "@/components/phases/result-boxes"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
+import { SubmitThesisOnly } from "@/components/phases/submit-thesis-only"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
 import { isApproved } from "@/lib/phase-state"
 import { phasePath, projectPath } from "@/lib/project-paths"
@@ -41,7 +46,9 @@ import { readPhase } from "@/server/phases/read-phase"
 // a student may ask to change it, and the supervisor decides that here too, or puts
 // the approved version back. When an earlier phase changed something it used, the
 // students say what they checked, and the supervisor agrees or asks again. A bad
-// result is first on the page, and the supervisor may then open only the thesis. Whoever reads it opens the earlier versions from here.
+// result is first on the page, and the supervisor may then open only the thesis. Where
+// tests still fail, the students say why and may ask for that themselves, and the last
+// phase lists those tests. Whoever reads it opens the earlier versions from here.
 export default async function Page({
   params,
 }: {
@@ -104,6 +111,13 @@ export default async function Page({
               />
             ) : (
               <>
+                {view.thesisPass?.mayAsk && (
+                  <SubmitThesisOnly
+                    {...of}
+                    title={phaseTitle(phase)}
+                    isReady={view.thesisPass.isReady}
+                  />
+                )}
                 <SubmitPhase
                   {...of}
                   mayFillIn={may.fillIn}
@@ -122,6 +136,12 @@ export default async function Page({
         }
       >
         <div className="@container relative flex flex-col gap-6">
+          {view.limitations.length > 0 && (
+            <LimitationsBox
+              projectId={projectId}
+              limitations={view.limitations}
+            />
+          )}
           {view.result && (
             <ResultBox projectId={projectId} result={view.result} />
           )}
@@ -182,6 +202,14 @@ export default async function Page({
                 checks={view.checks}
                 isOpened={isOpened}
               />
+              {view.failedTests.length > 0 && (
+                <FailedTestsBox
+                  {...of}
+                  tests={view.failedTests}
+                  possibleFrom={view.thesisPass?.from}
+                  mayExplain={may.fillIn}
+                />
+              )}
               <ReleaseBox
                 {...of}
                 releases={view.releases}

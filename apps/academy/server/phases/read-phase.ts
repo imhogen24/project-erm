@@ -6,6 +6,7 @@ import { alias } from "drizzle-orm/pg-core"
 
 import type {
   CheckResult,
+  FailedTest,
   PhaseState,
   ResultFound,
   UsedUp,
@@ -17,6 +18,7 @@ import {
   type PhaseChangeRequest,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { allPass, isReached } from "@/lib/failed-tests"
 import { linkedRefusal } from "@/lib/linked-projects"
 import { changeRefusal, heldBy } from "@/lib/phase-changes"
 import { phaseResultRules, resultName } from "@/lib/phase-results"
@@ -27,8 +29,8 @@ import {
   type ReviewDecision,
   type ShownPhaseState,
 } from "@/lib/phase-state"
-import { phaseOfRoute, type Phase } from "@/lib/project-routes"
-import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
+import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
+import { targetDateOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole, supervisorOn } from "@/server/projects/project-people"
 import {
@@ -39,11 +41,19 @@ import {
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { answersNow, changedFields, keptAnswers } from "./changed-fields"
-import { keptVersionsOf, replacedAt, type KeptVersion } from "./kept-versions"
+import {
+  keptTestsOf,
+  keptVersionsOf,
+  replacedAt,
+  type KeptVersion,
+} from "./kept-versions"
 import { SCREENS_NOT_READY } from "./phase-errors"
 import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
 import {
+  listsTests,
   recordsOf,
+  resultInReview,
+  whyNoPass,
   workOf,
   type ReleaseAnswer,
   type ScreenWork,
@@ -51,6 +61,7 @@ import {
 } from "./phase-work"
 import { changeFacts } from "./read-changes"
 import { marksOf, type MarkView } from "./read-marks"
+import { thesisOnlyPassesOf } from "./read-road"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
 import { whyNoSupervisor } from "./why-no-supervisor"
 
@@ -157,12 +168,27 @@ export type PhaseView = {
   // Said in place of the screens while none is built.
   noScreens?: string
   checks: CheckResult[]
+  // The tests that failed or were not run, with the team's texts: of an approved phase
+  // what was kept with the approval.
+  failedTests: FailedTest[]
+  // Only while the phase is under way, in one whose team may ask for a thesis-only pass
+  // with its failed tests.
+  thesisPass?: {
+    // Its target date, if there is one.
+    from?: string
+    // Whether this person may ask for it now, and whether nothing is missing.
+    mayAsk: boolean
+    isReady: boolean
+  }
+  // Of the last phase: the failed tests of the passes in force, for the thesis.
+  limitations: { phase: Phase; tests: FailedTest[] }[]
   releases: ReleaseAnswer[]
   signOffs: SignOffRow[]
   reviews: Review[]
   // The work as this page shows it, sent along with a signature.
   version: string
-  // Every point but the signatures holds, so it can be signed.
+  // Every point but the signatures holds, of a full pass or of a thesis-only pass, so
+  // it can be signed.
   isComplete: boolean
   isReadyToSubmit: boolean
   // The submission that waits for a decision.
@@ -446,7 +472,8 @@ async function read(
   transaction: Transaction,
   actor: string,
   opened: OpenedProject,
-  phase: Phase
+  phase: Phase,
+  now: Date
 ): Promise<PhaseView> {
   const { project, roles } = opened
   const projectId = project.id
@@ -513,8 +540,7 @@ async function read(
       personId: supervisor.id,
     }))
 
-  const { agreed } = await calendarsOf(transaction, projectId)
-  const dates = agreed && (await datesOf(transaction, agreed.id))
+  const targetDate = await targetDateOf(transaction, projectId, phase.number)
   const isActiveNow = isActive(project)
   const isStudent = roles.some(isStudentRole)
   const mayFillIn = isActiveNow && isStudent && isOpen
@@ -550,14 +576,38 @@ async function read(
 
   const isRequested = changes[0] !== undefined && !changes[0].decided
 
+  const isInReview = stored?.state === "in_review"
+
+  const resultNow = isInReview ? resultInReview(last, work) : work.result
+
   const result =
     isOpened && state !== "skipped"
-      ? resultView(stored.state, work.result, shown)
+      ? resultView(stored.state, resultNow, shown)
       : undefined
 
   const skipperResult = skipper && approvalOf(skipper.workbook)?.result
-  const maySettle = mayDecide && stored?.state === "in_review"
-  const rules = work.result && phaseResultRules[work.result.result]
+  const maySettle = mayDecide && isInReview
+  const rules = resultNow && phaseResultRules[resultNow.result]
+
+  // One the team asked for with failed tests needs every point again but the date.
+  const mayPass =
+    rules !== undefined && !(last?.asksThesisOnly && work.passRefusal)
+
+  const isPassReady = !whyNoPass(workbook, work, targetDate, now)
+
+  const isSigned =
+    isConfirmed &&
+    held.length === 0 &&
+    rows.every(({ holders, signed }) => holders.length > 0 && signed?.counts)
+
+  const isApprovedNow = stored?.state === "approved"
+
+  const limitations =
+    routes[project.serviceTrack].phases.at(-1)?.workbook === workbook
+      ? (await thesisOnlyPassesOf(transaction, project)).passes
+          .filter(({ failedTests }) => failedTests.length > 0)
+          .map(({ phase, failedTests: tests }) => ({ phase, tests }))
+      : []
 
   return {
     opened,
@@ -596,12 +646,22 @@ async function read(
       version,
       isChanging: inWork !== undefined,
     }),
-    targetDate: dates?.get(phase.number),
+    targetDate,
     screens: work.screens,
     noScreens: work.screens.length === 0 ? SCREENS_NOT_READY : undefined,
     // What the approval was based on, whatever a limit says now.
-    checks:
-      stored?.state === "approved" && shown ? shown.checkResults : work.checks,
+    checks: isApprovedNow && shown ? shown.checkResults : work.checks,
+    failedTests: isApprovedNow ? (shown ? keptTestsOf(shown) : []) : work.tests,
+    thesisPass:
+      listsTests(workbook) && (isOpen || isInReview)
+        ? {
+            from: targetDate,
+            mayAsk:
+              mayFillIn && isReached(targetDate, now) && work.tests.length > 0,
+            isReady: isPassReady && isSigned,
+          }
+        : undefined,
+    limitations,
     releases: work.releases,
     signOffs: [
       ...rows.map((row) => studentRow(row, workbook, roles, mayFillIn)),
@@ -616,12 +676,8 @@ async function read(
     ],
     reviews: reviewsOf(submissions),
     version: work.version,
-    isComplete: work.isComplete,
-    isReadyToSubmit:
-      work.isComplete &&
-      isConfirmed &&
-      held.length === 0 &&
-      rows.every(({ holders, signed }) => holders.length > 0 && signed?.counts),
+    isComplete: work.isComplete || isPassReady,
+    isReadyToSubmit: work.isComplete && isSigned,
     waitingId:
       stored?.state === "in_review" && last && !last.decision
         ? last.id
@@ -629,9 +685,10 @@ async function read(
     may: {
       fillIn: mayFillIn,
       decide: maySettle,
-      approve: maySettle && (rules?.allowsApproval ?? true),
+      approve:
+        maySettle && allPass(work.checks) && (rules?.allowsApproval ?? true),
       openThesisOnly:
-        maySettle && rules ? { asksUsedUp: rules.asksUsedUp } : undefined,
+        maySettle && mayPass ? { asksUsedUp: rules.asksUsedUp } : undefined,
     },
     mayChange: {
       ask:
@@ -655,9 +712,11 @@ async function read(
 export async function readPhase({
   ctx: { database, actor },
   input: { projectId, workbook },
+  now = new Date(),
 }: {
   ctx: ActionContext
   input: { projectId: string; workbook: string }
+  now?: Date
 }): Promise<PhaseView> {
   return database.transaction(
     async (transaction) => {
@@ -672,7 +731,7 @@ export async function readPhase({
         throw projectNotFound()
       }
 
-      return read(transaction, actor, opened, phase)
+      return read(transaction, actor, opened, phase, now)
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }
   )

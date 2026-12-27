@@ -15,6 +15,7 @@ import { addStaff } from "@/server/staff/staff"
 import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedProjects } from "./seed-projects"
+import { seedPrototype } from "./seed-prototype"
 import { seedResearch } from "./seed-research"
 import { seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
@@ -169,6 +170,7 @@ export async function seed(url: string): Promise<void> {
     await seedReviews(database, (email) => idOf(database, email))
     await seedChange(database, (email) => idOf(database, email))
     await seedResearch(database, (email) => idOf(database, email))
+    await seedPrototype(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()
   }

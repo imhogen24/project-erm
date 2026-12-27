@@ -3,6 +3,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 
 import { unplannedCycles } from "@/lib/cycle-plan"
+import { namedProblem } from "@/lib/named-problem"
 import { isComplete } from "@/lib/spec-totals"
 import { tableOf, type Gate, type GateCheck } from "@/lib/gate"
 
@@ -32,24 +33,7 @@ import {
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
-const MOST_NAMED = 5
-
 const text = z.string().catch("")
-
-// "Not verified yet: Gap Identified, 2. Buyer / Sponsor." It names five at most,
-// then how many more there are, and each once.
-function problemOf(
-  says: string,
-  missing: readonly string[]
-): { problem?: string } {
-  const names = [...new Set(missing)]
-  const more = names.length - MOST_NAMED
-  const named = names.slice(0, MOST_NAMED).join(", ")
-
-  return names.length === 0
-    ? {}
-    : { problem: `${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.` }
-}
 
 const outOf = (missing: readonly string[], all: number) =>
   `${all - missing.length} of ${all}`
@@ -100,7 +84,7 @@ const briefVerified: GateCheck = {
 
     return {
       found: outOf(missing, BRIEF_ITEMS),
-      ...problemOf("Not verified yet", missing),
+      ...namedProblem("Not verified yet", missing),
     }
   },
 }
@@ -132,7 +116,7 @@ const lifePhasesMapped: GateCheck = {
 
     return {
       found: outOf(missing, LIFE_PHASE_ROWS),
-      ...problemOf("Not mapped yet", missing),
+      ...namedProblem("Not mapped yet", missing),
     }
   },
 }
@@ -157,7 +141,7 @@ const specificationComplete: GateCheck = {
       found: String(gaps.length),
       ...(specifications.length === 0
         ? { problem: "No specifications are filled in yet." }
-        : problemOf("Incomplete", gaps)),
+        : namedProblem("Incomplete", gaps)),
     }
   },
 }
@@ -180,7 +164,7 @@ const conflictsSettled: GateCheck = {
       found: String(open.length),
       ...(conflicts.length === 0
         ? { problem: "No conflicts are filled in yet." }
-        : problemOf("Not settled", open)),
+        : namedProblem("Not settled", open)),
     }
   },
 }
@@ -212,8 +196,8 @@ const requirementsVerified: GateCheck = {
     )
 
     const problems = [
-      problemOf("Not verified", open),
-      problemOf("No requirement for", uncovered),
+      namedProblem("Not verified", open),
+      namedProblem("No requirement for", uncovered),
     ].flatMap(({ problem }) => problem ?? [])
 
     return {
@@ -245,7 +229,7 @@ const workPlanReady: GateCheck = {
 
     return {
       found: workPlanFound(steps, weeks),
-      ...problemOf("Not done yet", [...steps, ...weeks]),
+      ...namedProblem("Not done yet", [...steps, ...weeks]),
     }
   },
 }

@@ -11,7 +11,7 @@ import { withSignerNames } from "@imhogen/engine/records/screen"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 
-import type { CheckResult } from "@/db/project-lists"
+import type { CheckResult, FailedTest } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
@@ -20,6 +20,7 @@ import { openProject } from "@/server/projects/with-project"
 
 import {
   keptRecordsOf,
+  keptTestsOf,
   keptVersionsOf,
   type KeptVersion,
 } from "./kept-versions"
@@ -42,6 +43,8 @@ export type VersionView = {
   approvedAt: Date
   screens: { toolId: string; name: string }[]
   checks: CheckResult[]
+  // The tests that still failed, when it was approved for the thesis only with them.
+  failedTests: FailedTest[]
   signOffs: SignOffRow[]
 }
 
@@ -144,6 +147,7 @@ export async function readVersion({
           workbook: phase.workbook,
         }).filter(({ toolId }) => kept.includes(toolId)),
         checks: submission.checkResults,
+        failedTests: keptTestsOf(submission),
         signOffs: [
           ...rows.map((row) => studentRow(row, phase.workbook, [], false)),
           supervisorRow(

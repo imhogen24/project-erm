@@ -86,7 +86,7 @@ export const PASSWORD = "correct-horse-battery"
 // Each helper opens its own connection and closes it, so a test never holds one
 // while the browser runs. Emails are random, so tests never collide and can be
 // run again against the same dev database.
-async function withDatabase<T>(run: (database: Database) => Promise<T>) {
+export async function withDatabase<T>(run: (database: Database) => Promise<T>) {
   const url = process.env.DATABASE_URL
 
   if (!url) {
@@ -402,7 +402,7 @@ export function sidewaysScroll(page: Page) {
 
 type Leader = { id: string }
 
-const asPerson = (database: Database, person: { id: string }) => ({
+export const asPerson = (database: Database, person: { id: string }) => ({
   database,
   actor: person.id,
   transport: createFakeTransport(),

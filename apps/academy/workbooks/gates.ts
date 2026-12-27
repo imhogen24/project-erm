@@ -4,6 +4,7 @@ import { hasUnfinished } from "@/server/workbook-tools"
 
 import { gate as gate02A } from "./02A/gate"
 import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
+import { unfinishedGate as unfinishedGate03A } from "./03A/gate"
 import { unfinishedGate as unfinishedGate04E } from "./04E/gate"
 import { unfinishedGate as unfinishedGate04F } from "./04F/gate"
 
@@ -17,6 +18,7 @@ const built: GatesByWorkbook = { "02A": gate02A }
 // gate.
 const unfinished: GatesByWorkbook = {
   "02E": unfinishedGate02E,
+  "03A": unfinishedGate03A,
   "04E": unfinishedGate04E,
   "04F": unfinishedGate04F,
 }

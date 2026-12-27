@@ -476,7 +476,8 @@ async function read(
     isThesisOnly: approvalOf(workbook)?.isThesisOnly ?? false,
   })
 
-  const isOpened = stored !== undefined && state !== "not_open"
+  // As in the menu: one that was put away and waits on the road again had opened.
+  const isOpened = stored !== undefined
 
   // The submission the page is about: the one that was approved, or the last.
   const shown =
@@ -551,7 +552,7 @@ async function read(
   const isRequested = changes[0] !== undefined && !changes[0].decided
 
   const result =
-    isOpened && state !== "skipped"
+    stored && stored.state !== "skipped"
       ? resultView(stored.state, work.result, shown)
       : undefined
 

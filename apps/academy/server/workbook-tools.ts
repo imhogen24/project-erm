@@ -5,10 +5,12 @@ import {
   DESIGN_BRIEF,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -39,6 +41,7 @@ const unfinished: ToolIds = {
   "02B": ["S3"],
   "02E": ["S2"],
   "02F": ["S6"],
+  "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
   "03D": [EQUIPMENT_LIST],
   "04E": ["S4"],
   "04F": ["S5"],

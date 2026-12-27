@@ -10,10 +10,12 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -24,6 +26,7 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import { sampleGemba, sampleScope } from "./seed-process"
 import {
   sampleEnvRegReqs,
   sampleLifePhaseReqs,
@@ -65,6 +68,13 @@ const kwaku: SeedPerson = {
   name: "Kwaku Boateng",
   email: "student.lead@university.example",
   details: atKnust("student", "+233 24 123 4567"),
+}
+
+// Leads the team that improves a cassava line, the sample of workbook 03A.
+const kwame: SeedPerson = {
+  name: "Kwame Boateng",
+  email: "line.lead@university.example",
+  details: atKnust("student", "+233 26 765 4321"),
 }
 
 const esi: SeedPerson = {
@@ -178,6 +188,7 @@ const mawuli: SeedPerson = {
 
 export const seededPeople: SeedPerson[] = [
   kwaku,
+  kwame,
   esi,
   yaw,
   mensahBonsu,
@@ -224,6 +235,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     plan: "capstone_pro",
     owner: abena,
     members: [kofi],
+  },
+  {
+    name: "Cassava Line Team 2026",
+    plan: "academy_free",
+    owner: kwame,
+    members: [],
   },
   {
     name: "Flash Dryer Research 2026",
@@ -704,9 +721,38 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 8,
     askedDaysAgo: 8,
   },
-  // Its prototype fails one test when the semester ends (seededPrototype).
   {
     requestId: "IGA-2026-015",
+    name: "Cassava Processing Line Optimization",
+    serviceTrack: "AC-PR-A",
+    workspace: "Cassava Line Team 2026",
+    team: [{ person: kwame, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "The pilot lab's cassava line is meant to process 1,200 kg of roots an hour. Roots and mash wait between washing, peeling, grating and pressing, and nobody has measured where the time goes. Map the line as it works today.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "existing_process",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 5,
+    askedDaysAgo: 5,
+  },
+  // Its prototype fails one test when the semester ends (seededPrototype).
+  {
+    requestId: "IGA-2026-016",
     name: "Cassava Peeler with Sealed Chute",
     serviceTrack: "AC-PD",
     workspace: "Solar Drying Team 2026",
@@ -784,7 +830,7 @@ const firstPhase = (
   { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
 ]
 
-// What five teams have filled in on the screens of their first phase, and what
+// What six teams have filled in on the screens of their first phase, and what
 // was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -827,6 +873,23 @@ export const seededScreens: SeedScreens[] = [
       },
     },
   },
+  {
+    requestId: "IGA-2026-015",
+    records: [
+      {
+        by: kwame,
+        toolId: SCOPE_AND_SIPOC,
+        values: sampleScope,
+        drawing: { field: "boundaryDiagram", picture: "process-boundary" },
+      },
+      {
+        by: kwame,
+        toolId: GEMBA_AND_ISSUES,
+        values: sampleGemba,
+        drawing: { field: "evidencePhotos", picture: "gemba-floor" },
+      },
+    ],
+  },
 ]
 
 type SeedReview = {
@@ -857,7 +920,7 @@ const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
   },
 ]
 
-// How far the first phase of four projects is: one ready to be signed, two that
+// How far the first phase of five projects is: two ready to be signed, two that
 // wait for their supervisor, one of them for too long, and one that goes on in
 // seededChange.
 export const seededReviews: SeedReview[] = [
@@ -908,6 +971,8 @@ export const seededReviews: SeedReview[] = [
       daysAgo: 6,
     },
   },
+  // Its route has no limits.
+  { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 
 type SeedChange = {
@@ -975,7 +1040,7 @@ export const seededChange: SeedChange = {
 // A prototype whose washdown test failed, at the target date of its phase: the sheet's
 // results, with the team's texts. The phases before it have no screens yet.
 export const seededPrototype = {
-  requestId: "IGA-2026-015",
+  requestId: "IGA-2026-016",
   student: kwesi,
   supervisor: mensahBonsu,
   phase: "02F",

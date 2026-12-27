@@ -8,11 +8,15 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { projects, supervisorRequests } from "@/db/schema"
 import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
 import { createAuth } from "@/server/auth/auth"
+import { askForChange } from "@/server/phases/ask-change"
+import { approveChange } from "@/server/phases/decide-change"
 import { readLinked } from "@/server/linked/read-linked"
 import { listReviews } from "@/server/phases/read-reviews"
 import { sendBackPhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { readVersion } from "@/server/phases/read-version"
+import { signPhase } from "@/server/phases/sign-phase"
+import { submitPhase } from "@/server/phases/submit-phase"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { followUpRequests } from "@/server/supervisors/follow-up-requests"
 import { followUpWaits } from "@/server/supervisors/follow-up-waits"
@@ -127,6 +131,7 @@ describe("seed", () => {
         email: "department.contact@university.example",
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
+      { name: "Kwame Boateng", email: "line.lead@university.example" },
       { name: "Ing. Kojo Antwi", email: "mentor@millworks.example" },
       { name: "Ama Owusu", email: "ops@imhogen.example" },
       { name: "Mawuli Tetteh", email: "process.analyst@university.example" },
@@ -259,6 +264,12 @@ describe("seed", () => {
         plan: "academy_free",
       },
       {
+        person: "Kwame Boateng",
+        role: "owner",
+        name: "Cassava Line Team 2026",
+        plan: "academy_free",
+      },
+      {
         person: "Kwesi Appiah",
         role: "owner",
         name: "Solar Drying Team 2026",
@@ -306,6 +317,7 @@ describe("seed", () => {
       { name: "Kofi Asante", persona: "student", ...knust },
       { name: "Kojo Antwi", persona: "student", ...knust },
       { name: "Kwaku Boateng", persona: "student", ...knust },
+      { name: "Kwame Boateng", persona: "student", ...knust },
       { name: "Kwesi Appiah", persona: "student", ...knust },
       { name: "Mawuli Tetteh", persona: "student", ...knust },
       { name: "Nana Yaa Serwaa", persona: "student", ...knust },
@@ -313,7 +325,7 @@ describe("seed", () => {
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the fourteen requests as the issues list them", async () => {
+  it("leaves Ama IMHOGEN staff, and the fifteen requests as the issues list them", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -455,6 +467,15 @@ describe("seed", () => {
       },
       {
         project: "IGA-2026-015",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 5,
+      },
+      {
+        project: "IGA-2026-016",
         supervisor: "supervisor.cl3@university.example",
         status: "confirmed",
         waitsFor: null,
@@ -612,6 +633,17 @@ describe("seed", () => {
         ],
         [
           "015",
+          "AC-PR-A",
+          "Cassava Line Team 2026",
+          "final_year_capstone",
+          "2027-04-26",
+          16,
+          "existing_process",
+          false,
+          "university_course",
+        ],
+        [
+          "016",
           "AC-PD",
           "Solar Drying Team 2026",
           "final_year_capstone",
@@ -808,6 +840,17 @@ describe("seed", () => {
       },
       {
         status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-22",
+          "2027-02-10",
+          "2027-03-01",
+          "2027-03-29",
+          "2027-04-26",
+        ],
+      },
+      {
+        status: "agreed",
         start_date: "2026-09-14",
         dates: [
           "2026-09-28",
@@ -821,7 +864,7 @@ describe("seed", () => {
       },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 15 },
+      { name: "project", period: "26", value: 16 },
     ])
   })
 
@@ -838,12 +881,13 @@ describe("seed", () => {
     await seed(testDatabaseUrl())
 
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      14
+      15
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -860,6 +904,7 @@ describe("seed", () => {
       )
     ).toEqual([
       { role: "CA" },
+      { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
@@ -934,6 +979,7 @@ describe("seed", () => {
         "Efua Ansah proposed the calendar of HQCF Cassava Flour Line",
         "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
         "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
+        "Kwame Boateng proposed the calendar of Cassava Processing Line Optimization",
         "Kwesi Appiah proposed the calendar of Biogas Dryer for Cassava Peels",
         "Kwesi Appiah proposed the calendar of Cassava Peeler with Sealed Chute",
         "Kwesi Appiah proposed the calendar of Solar Cabinet Dryer for Cassava Chips",
@@ -977,6 +1023,11 @@ describe("seed", () => {
         "Dr. Akosua Tetteh is confirmed for Cassava Slicer for Cooperatives",
         "Maximum dry mass is now 65 kg",
       ].map((title) => ({ name: "Kojo Antwi", title, read_at: null })),
+      {
+        name: "Kwame Boateng",
+        title: "Cassava Processing Line Optimization is ready to start",
+        read_at: null,
+      },
       ...[
         "Biogas Dryer for Cassava Peels is ready to start",
         "Cassava Peeler with Sealed Chute is ready to start",
@@ -1051,12 +1102,13 @@ describe("seed", () => {
       { request_id: "IGA-2026-014", workbook: "03C", state: "approved" },
       { request_id: "IGA-2026-014", workbook: "03D", state: "approved" },
       { request_id: "IGA-2026-014", workbook: "03E", state: "open" },
+      { request_id: "IGA-2026-015", workbook: "03A", state: "open" },
       ...["02A", "02B", "02C", "02D", "02E"].map((workbook) => ({
-        request_id: "IGA-2026-015",
+        request_id: "IGA-2026-016",
         workbook,
         state: "approved",
       })),
-      { request_id: "IGA-2026-015", workbook: "02F", state: "open" },
+      { request_id: "IGA-2026-016", workbook: "02F", state: "open" },
     ])
     // The second one opened only the thesis, and the first waits.
     expect(
@@ -1173,7 +1225,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(10)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(14)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1204,11 +1256,62 @@ describe("seed", () => {
     ])
   })
 
-  it("has IGA-2026-015 with one failed test explained, and nobody signed", async () => {
+  it("has the first phase of IGA-2026-015 filled in and ready to be signed, by Kwame alone", async () => {
+    await seed(testDatabaseUrl())
     await seed(testDatabaseUrl())
 
     const [{ id: projectId }] = await rowsOf(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-015'"
+    )
+
+    const [{ id: actor }] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'line.lead@university.example'"
+    )
+
+    const phase = await readPhase({
+      ctx: { database, actor },
+      input: { projectId, workbook: "03A" },
+    })
+
+    expect(phase).toMatchObject({ state: "open", isComplete: true })
+    expect(phase.checks).toMatchObject([
+      {
+        id: "CHK-01",
+        found: "4 of 4 boundaries, 5 of 5 interviewed, 5 of 5 SIPOC stages",
+      },
+      { id: "CHK-02", found: "5 observations, 5 issues" },
+    ])
+    expect(phase.signOffs.filter(({ date }) => date)).toEqual([])
+    expect(
+      await rowsOf(
+        `SELECT array_agg(role::text ORDER BY role) AS roles FROM person_project_roles WHERE project_id = '${projectId}' AND person_id = '${actor}'`
+      )
+    ).toEqual([{ roles: ["PL", "DE", "AN"] }])
+    expect(
+      await rowsOf(
+        `SELECT item, is_checked FROM phase_releases WHERE project_id = '${projectId}' ORDER BY item`
+      )
+    ).toEqual([
+      { item: "REL-01", is_checked: true },
+      { item: "REL-02", is_checked: true },
+    ])
+    expect(
+      await rowsOf(
+        `SELECT e->>'id' AS id, e->>'routeTo' AS route FROM tool_records r, jsonb_array_elements(r.payload->'issues') e
+         WHERE r.project_id = '${projectId}' AND e->>'routeTo' LIKE 'P6%' ORDER BY 1`
+      )
+    ).toEqual([
+      { id: "ISS-02", route: "P6 Layout & Sim" },
+      { id: "ISS-03", route: "P6 Layout & Sim" },
+      { id: "ISS-05", route: "P6 Layout & Sim" },
+    ])
+  })
+
+  it("has IGA-2026-016 with one failed test explained, and nobody signed", async () => {
+    await seed(testDatabaseUrl())
+
+    const [{ id: projectId }] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-016'"
     )
 
     const [{ id: actor }] = await rowsOf(
@@ -1347,6 +1450,62 @@ describe("seed", () => {
     ])
   })
 
+  it("leaves a second submission of P5 of IGA-2026-013 for someone to decide", async () => {
+    await seed(testDatabaseUrl())
+
+    const [{ id: projectId }] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-013'"
+    )
+
+    const as = async (email: string) => {
+      const [{ id: actor }] = await rowsOf(
+        `SELECT id FROM people WHERE email = '${email}'`
+      )
+
+      return { database, actor, transport: createFakeTransport() }
+    }
+
+    const student = await as("research.lead@university.example")
+    const supervisor = await as("supervisor.cl3@university.example")
+    const phase = { projectId, workbook: "04E" }
+
+    await askForChange({
+      ctx: student,
+      input: {
+        ...phase,
+        reason: "The gas was measured again.",
+        screens: ["S4"],
+        affectedIds: "",
+      },
+    })
+
+    const [{ id: requestId }] = await rowsOf(
+      `SELECT id FROM phase_change_requests WHERE project_id = '${projectId}'`
+    )
+
+    await approveChange({ ctx: supervisor, input: { projectId, requestId } })
+
+    for (const role of ["PL", "DE", "AN"] as const) {
+      const { version } = await readPhase({ ctx: student, input: phase })
+
+      await signPhase({
+        ctx: student,
+        input: { ...phase, role, version, comment: "" },
+      })
+    }
+
+    await submitPhase({ ctx: student, input: phase })
+
+    const { waitingId } = await readPhase({ ctx: supervisor, input: phase })
+
+    expect(waitingId).toBeDefined()
+    await seed(testDatabaseUrl())
+    expect(await readPhase({ ctx: supervisor, input: phase })).toMatchObject({
+      state: "in_review",
+      waitingId,
+    })
+  })
+
   it("has IGA-2026-009 first on Teams, waiting for 6 working days", async () => {
     await seed(testDatabaseUrl())
 
@@ -1388,6 +1547,7 @@ describe("seed", () => {
       ["IGA-2026-013", undefined, "in_place"],
       ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
+      ["IGA-2026-016", undefined, "in_place"],
       ["IGA-2026-015", undefined, "in_place"],
       ["IGA-2026-014", undefined, "in_place"],
     ])
@@ -1395,7 +1555,7 @@ describe("seed", () => {
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(9)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(10)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {

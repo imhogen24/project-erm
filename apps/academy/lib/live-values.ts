@@ -2,6 +2,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import {
   requirementTotals,
   specificationProblems,
@@ -11,8 +12,10 @@ import {
   CYCLE_PLAN,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 import { equipmentProblems } from "@/workbooks/03D/equipment"
@@ -34,6 +37,8 @@ const works = new Map<string, Work>([
     { totals: specificationTotals, problems: specificationProblems },
   ],
   [CYCLE_PLAN, { totals: planTotals, problems: weekProblems }],
+  [SCOPE_AND_SIPOC, { totals: scopeTotals }],
+  [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
 ])
 

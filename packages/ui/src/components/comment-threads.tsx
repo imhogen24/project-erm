@@ -25,6 +25,7 @@ import {
 } from "@imhogen/ui/components/ui/collapsible"
 import { initialsOf } from "@imhogen/engine/fields/initials"
 import { mentionParts } from "@imhogen/engine/fields/mentions"
+import { leaveCommentLink } from "@imhogen/ui/lib/use-comment-link"
 
 type Result = { status: "done" } | { status: "error"; message: string }
 
@@ -156,7 +157,6 @@ export function CommentThreads({
   const [pending, startTransition] = useTransition()
   const [problem, setProblem] = useState<{ at: string; message: string }>()
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
-  const [dismissed, setDismissed] = useState<string>()
   const list = useRef<HTMLDivElement>(null)
   // Where the keyboard goes on once a step is done, as its button is gone or off.
   const next = useRef<string>(undefined)
@@ -203,9 +203,7 @@ export function CommentThreads({
   })
 
   function isOpen(threadId: string) {
-    return (
-      opened.has(threadId) || (threadId === linked?.id && dismissed !== target)
-    )
+    return opened.has(threadId) || threadId === linked?.id
   }
 
   function setOpen(threadId: string, isNowOpen: boolean) {
@@ -216,9 +214,10 @@ export function CommentThreads({
     } else {
       changed.delete(threadId)
 
-      // Closed by hand, the linked thread stays closed until another link.
+      // Folded by hand, the linked thread stays so until a link is pressed again,
+      // be it the same one.
       if (threadId === linked?.id) {
-        setDismissed(target)
+        leaveCommentLink()
       }
     }
 

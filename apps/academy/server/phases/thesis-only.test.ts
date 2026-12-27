@@ -59,6 +59,8 @@ const ONLY_THESIS = "The idea is not feasible, so only the thesis can open."
 
 const SKIPPED = "This phase was skipped."
 
+const NOT_OPEN = "This phase is not open."
+
 const CHANGING = "P6 is open for a change. Put its approved version back first."
 
 const WAITING = "P6 waits for your review. Send it back first."
@@ -787,7 +789,15 @@ describe("a phase in between with a change that is open", () => {
 
     // P6 is on the road again and open, so P7 waits for it, and is no longer skipped.
     expect((await states())["04G"]).toBe("skipped")
-    expect((await page("04G")).state).toBe("not_open")
+    // As in the menu, what it held can be read, and nothing can be done there.
+    expect(await page("04G")).toMatchObject({
+      state: "not_open",
+      isOpened: true,
+      may: { fillIn: false },
+    })
+    expect(await refused(world.submit(team, team.kwaku, at(24), "04G"))).toBe(
+      NOT_OPEN
+    )
 
     await world.quiet()
     await putP6Back(30)

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 
 import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import { LeaveQuestion } from "@imhogen/ui/components/leave-guard"
@@ -19,15 +19,25 @@ import {
 } from "@/components/minutes/minutes-tasks"
 import type { Behind } from "@/lib/minutes/shown"
 
-// Where the focus goes once the panel closes: its button in the menu, or the phone's
-// Menu. With the sidebar closed, the button that opens it again. Only one of them is on
+// Where the focus goes once the panel closes, when no link on the page opened it: its
+// button in the menu, or the phone's Menu. With the sidebar closed, the button that opens it again. Only one of them is on
 // the screen.
 const RETURNS_TO =
   '[data-minutes-button], [data-nav-menu], [data-sidebar-toggle="open"]'
 
-function giveFocusBack() {
+const isShown = (element: Element) => element.getClientRects().length > 0
+
+// Back to the link on the page that opened the panel, such as the one in the box Review
+// minutes. Opening it may have moved the page, so the link comes into view again.
+function giveFocusBack(link: HTMLAnchorElement | undefined) {
+  if (link && isShown(link)) {
+    link.focus()
+
+    return
+  }
+
   Array.from(document.querySelectorAll<HTMLElement>(RETURNS_TO))
-    .find((element) => element.getClientRects().length > 0)
+    .find(isShown)
     ?.focus({ preventScroll: true })
 }
 
@@ -57,6 +67,7 @@ export function MinutesPanel({
   onClose: () => void
 }) {
   const saveFirstRef = useRef<SaveFirst>(undefined)
+  const linkRef = useRef<HTMLAnchorElement>(undefined)
   const [asking, setAsking] = useState<{ go: () => void }>()
   // The phase picked on this page.
   const [picked, setPicked] = useState<{ address: string; place: Place }>()
@@ -67,6 +78,15 @@ export function MinutesPanel({
   const [isPicked, setIsPicked] = useState(false)
   const [filter, setFilter] = useState<TaskFilter>(firstFilter)
   const [leftItem, setLeftItem] = useState<string>()
+
+  // Before anything in the panel takes the focus, which is still on what opened it.
+  useLayoutEffect(() => {
+    if (isOpen) {
+      const opener = document.activeElement
+
+      linkRef.current = opener instanceof HTMLAnchorElement ? opener : undefined
+    }
+  }, [isOpen])
 
   async function leave(go: () => void) {
     if (saveFirstRef.current && !(await saveFirstRef.current())) {
@@ -99,7 +119,7 @@ export function MinutesPanel({
           setLeftId(undefined)
           setLeftItem(undefined)
           setIsPicked(false)
-          giveFocusBack()
+          giveFocusBack(linkRef.current)
         }}
         className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-3/4 data-[side=right]:xl:w-1/2"
       >

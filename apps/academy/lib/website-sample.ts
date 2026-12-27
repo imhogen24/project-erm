@@ -14,6 +14,7 @@ import {
 import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import { DEMO_PROJECT_ID, phasePath, toolPath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
+import { roleNames } from "@/lib/role-names"
 import { BETWEEN, comparisons, IS } from "@/lib/spec-lists"
 import { chaptersOf } from "@/lib/thesis"
 import { BELIEVE_AND_PUGH, MASTER_SPEC } from "@/lib/tool-id"
@@ -80,11 +81,15 @@ const [leader, ...others] = [
   ),
 ]
 
+// A visitor reads what each student does, never the code of the role.
 export const reportTitleSheet = {
   title: DEMO_TITLE,
   level: DEMO_LEVEL,
   leader: leader!.name,
-  students: others.map(({ name, roleText }) => ({ name, roleText })),
+  students: others.map(({ name, roles }) => ({
+    name,
+    does: roles.map((role) => roleNames[role]).join(", "),
+  })),
   supervisor: DEMO_SUPERVISOR,
 }
 

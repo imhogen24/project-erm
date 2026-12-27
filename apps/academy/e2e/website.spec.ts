@@ -425,3 +425,33 @@ test("at 375px there is Menu and Start, one route and one plan at a time, and no
     ).toBe(0)
   }
 })
+
+for (const width of [320, 360]) {
+  test(`at ${width}px nothing scrolls sideways, and every option of a switch is in view`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto("/")
+    expect(await sidewaysScroll(page)).toBe(0)
+
+    for (const name of ["Route to show", "Plan to show"]) {
+      const control = page.getByRole("radiogroup", { name })
+      const options = control.getByRole("radio")
+      const track = await control.boundingBox()
+
+      for (const option of await options.all()) {
+        await option.click()
+        await expect(option).toBeChecked()
+
+        const box = await option.boundingBox()
+
+        // Inside the track, with its edge of 4px still around the options.
+        expect(box!.x).toBeGreaterThanOrEqual(track!.x + 3.5)
+        expect(box!.x + box!.width).toBeLessThanOrEqual(
+          track!.x + track!.width - 3.5
+        )
+        expect(await sidewaysScroll(page)).toBe(0)
+      }
+    }
+  })
+}

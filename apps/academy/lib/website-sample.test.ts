@@ -42,14 +42,11 @@ describe("what the website shows of the sample project", () => {
       leader: "Kwaku Boateng",
       supervisor: "Dr. K. Mensah-Bonsu",
     })
-    expect(reportTitleSheet.students.map(({ name }) => name)).toEqual([
-      "Esi Mansah",
-      "Yaw Frimpong",
-      "Abena Darkoa",
+    expect(reportTitleSheet.students).toEqual([
+      { name: "Esi Mansah", does: "Design Lead" },
+      { name: "Yaw Frimpong", does: "Analysis & Simulation Engineer" },
+      { name: "Abena Darkoa", does: "CAD & Drafting Specialist" },
     ])
-    expect(reportTitleSheet.students.every(({ roleText }) => roleText)).toBe(
-      true
-    )
   })
 
   it("has the eight chapters of the thesis", () => {

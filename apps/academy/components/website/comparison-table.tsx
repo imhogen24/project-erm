@@ -51,7 +51,8 @@ const WITH_MARK = "flex flex-wrap items-center gap-x-2 gap-y-1"
 
 // A few things side by side, such as the routes, with a column for each. In a box
 // narrower than 48rem, as on a phone, it shows one of them at a time, with a switch over
-// it. It never scrolls sideways.
+// it, whose options stand closer in a box too narrow for them, as at 320px. It never
+// scrolls sideways.
 export function ComparisonTable({
   label,
   compares,
@@ -80,7 +81,7 @@ export function ComparisonTable({
 
   return (
     <div className="@container flex flex-col gap-4">
-      <div className="@3xl:hidden [&_.segmented-item]:min-w-0! [&_.segmented-item]:px-2.5!">
+      <div className="@3xl:hidden @max-[20.75rem]:[&_.segmented]:gap-0! [&_.segmented-item]:min-w-0! [&_.segmented-item]:px-2.5! @max-[20.75rem]:[&_.segmented-item]:px-1!">
         <SegmentedChoice
           label={`${compares} to show`}
           value={columns[active]!.shortName}

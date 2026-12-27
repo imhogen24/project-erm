@@ -36,8 +36,8 @@ function TitleSheet() {
       </div>
       <dl className="grid gap-x-6 gap-y-4 border-t border-foreground/20 pt-6 sm:grid-cols-2">
         <Person role="Project leader">{leader}</Person>
-        {students.map(({ name, roleText }) => (
-          <Person key={name} role={roleText}>
+        {students.map(({ name, does }) => (
+          <Person key={name} role={does}>
             {name}
           </Person>
         ))}

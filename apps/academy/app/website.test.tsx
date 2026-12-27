@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest"
 
 import robots from "@/app/robots"
 import sitemap from "@/app/sitemap"
+import { reportPages } from "@/components/website/report-pages"
 import { Website } from "@/components/website/website"
 import { env } from "@/env"
+import { roleNames } from "@/lib/role-names"
 import { withDatabase } from "@/server/database"
 
 const throwingDatabase = () => {
@@ -13,6 +15,22 @@ const throwingDatabase = () => {
 
 const html = () =>
   withDatabase(throwingDatabase, () => renderToStaticMarkup(<Website />))
+
+// What a person reads of it.
+const wordsOf = (drawn: string) => drawn.replace(/<[^>]+>/g, " ")
+
+function expectNoCodes(words: string) {
+  expect(words).not.toMatch(/\b(AG|PG|RG)-\d|\bCL3\b|\bAC-(PD|PR|RD)\b/)
+  expect(words).not.toMatch(/KNUST|Linear|\$/)
+
+  // Observer, Mentor and IMHOGEN are words, not codes.
+  const codes = Object.keys(roleNames).filter((role) =>
+    /^[A-Z]{2,3}$/.test(role)
+  )
+
+  expect(codes).toEqual(["PL", "DE", "AN", "CA", "TE", "SUP"])
+  expect(words.match(new RegExp(`\\b(${codes.join("|")})\\b`, "g"))).toBeNull()
+}
 
 describe("the public website", () => {
   it("draws without the database, with no form", async () => {
@@ -38,10 +56,9 @@ describe("the public website", () => {
   })
 
   it("says no internal code, no other price and no university", async () => {
-    const words = (await html()).replace(/<[^>]+>/g, " ")
+    const words = wordsOf(await html())
 
-    expect(words).not.toMatch(/\b(AG|PG|RG)-\d|\bCL3\b|\bAC-(PD|PR|RD)\b/)
-    expect(words).not.toMatch(/KNUST|Linear|\$/)
+    expectNoCodes(words)
 
     const prices = [...words.matchAll(/GHS ([\d.,]*\d)/g)].map(
       ([, amount]) => amount
@@ -50,6 +67,16 @@ describe("the public website", () => {
     expect(new Set(prices)).toEqual(
       new Set(["200", "320", "150", "50", "80", "37.50"])
     )
+  })
+
+  // The dialog is closed in the page above, so its pages are drawn by themselves.
+  it("says no internal code on any page of the sample report", () => {
+    for (const { name, content } of reportPages()) {
+      const words = wordsOf(renderToStaticMarkup(content))
+
+      expect(words.trim(), name).not.toBe("")
+      expectNoCodes(words)
+    }
   })
 })
 

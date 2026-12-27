@@ -93,7 +93,7 @@ export default async function Page({
             isThesisOnly={isThesisOnly}
             backTo={versionPath(projectId, phase.workbook, number)}
           />
-          <AcademyRecordApp isKept>
+          <AcademyRecordApp around={shown.around} isKept>
             <RecordForm
               // Another version is another sheet, though on the same page.
               key={number}
@@ -157,7 +157,7 @@ export default async function Page({
       <ToolSheet topBar={{ ...topBar, state }}>
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
           {record || can.write ? (
-            <AcademyRecordApp>
+            <AcademyRecordApp around={shown.around}>
               <RecordForm
                 key="now"
                 tool={tool}

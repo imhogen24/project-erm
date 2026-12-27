@@ -1465,7 +1465,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(34)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(36)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1520,7 +1520,14 @@ describe("seed", () => {
         found: "4 of 4 boundaries, 5 of 5 interviewed, 5 of 5 SIPOC stages",
       },
       { id: "CHK-02", found: "5 observations, 5 issues" },
+      {
+        id: "CHK-03",
+        found: "12 steps, PCE 29.1%",
+        note: "PCE is below the target of 35%. Improve it in P2.",
+      },
+      { id: "CHK-04", found: "3 of 3 closed" },
     ])
+    expect(phase.checks.filter(({ problem }) => problem)).toEqual([])
     expect(phase.signOffs.filter(({ date }) => date)).toEqual([])
     expect(
       await rowsOf(
@@ -1534,6 +1541,8 @@ describe("seed", () => {
     ).toEqual([
       { item: "REL-01", is_checked: true },
       { item: "REL-02", is_checked: true },
+      { item: "REL-03", is_checked: true },
+      { item: "REL-04", is_checked: true },
     ])
     expect(
       await rowsOf(

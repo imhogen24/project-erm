@@ -7,7 +7,7 @@ import type {
 } from "@imhogen/engine/tools/define-tool"
 
 import { tableOf } from "@/lib/gate"
-import { problemsIn } from "@/lib/live-values"
+import { problemsIn, type Around } from "@/lib/live-values"
 
 // Whether somebody wrote something in a row: not what the app fills in, fixes or
 // starts it with.
@@ -33,7 +33,8 @@ const isWritten = (table: TableField, row: JsonObject, index: number) =>
 export function typedProblems(
   toolId: string,
   values: JsonObject,
-  { fields }: Pick<ToolDefinition, "fields">
+  { fields }: Pick<ToolDefinition, "fields">,
+  around?: Around
 ): FieldError[] {
   const tables = new Map(
     fields.flatMap((field) =>
@@ -52,7 +53,7 @@ export function typedProblems(
 
   const found = [
     ...tableProblems(fields, values),
-    ...problemsIn(toolId, values).filter(
+    ...problemsIn(toolId, values, around).filter(
       ({ field, row }) =>
         row !== undefined || (tables.get(field)?.includes(true) ?? true)
     ),

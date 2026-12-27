@@ -6,6 +6,7 @@ import { z } from "zod"
 import "@/lib/tools"
 
 import { liveValues } from "@/lib/live-values"
+import { startingLimits } from "@/lib/project-limits"
 import { GEMBA_AND_ISSUES, SCOPE_AND_SIPOC } from "@/lib/tool-id"
 import { sampleGemba, sampleScope } from "@/scripts/db/seed-process"
 import {
@@ -48,13 +49,7 @@ const onlyIds = (payload: JsonObject, table: string, count: number) =>
 const run = (id: string, records: Record<string, JsonObject | undefined>) =>
   allGates["03A"]!.checks.find((check) => check.id === id)!.run({
     records,
-    limits: {
-      budget_cap: null,
-      max_dry_mass: null,
-      min_safety_factor: null,
-      min_problems: null,
-      min_stakeholders: null,
-    },
+    limits: startingLimits,
   })
 
 const locked = (payload?: JsonObject) =>

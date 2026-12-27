@@ -4,9 +4,18 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { personCompanyRoles, toolRecords, type JsonObject } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
-import { CAPACITY_BASIS, CHARTS, TIME_STUDY } from "@/lib/tool-id"
-import { sampleBasis, sampleStudy } from "@/scripts/db/sample-capacity"
-import { sampleCharts } from "@/scripts/db/sample-charts"
+import {
+  CAPACITY_BASIS,
+  CONSTRAINT_REPORT,
+  TAKT_AND_TOC,
+  TIME_STUDY,
+} from "@/lib/tool-id"
+import {
+  sampleBasis,
+  sampleConstraintReport,
+  sampleStudy,
+  sampleTaktAndToc,
+} from "@/scripts/db/sample-capacity"
 import { screenDataOf } from "@/server/data/screen-data"
 import { readLimits } from "@/server/limits/read-limits"
 import { screenContent } from "@/server/pdf/screen-pdf"
@@ -66,7 +75,14 @@ const opened = world.once(async (): Promise<Team> => {
 
   await world.save(team, who.kwaku, CAPACITY_BASIS, sampleBasis)
   await world.save(team, who.kwaku, TIME_STUDY, sampleStudy)
-  await world.save(team, who.kwaku, CHARTS, sampleCharts)
+  await world.save(team, who.kwaku, TAKT_AND_TOC, {
+    ...sampleTaktAndToc,
+    evidenceCanvas: {
+      scene: "file:00000000-0000-4000-8000-000000000001",
+      image: "file:00000000-0000-4000-8000-000000000001",
+    },
+  })
+  await world.save(team, who.kwaku, CONSTRAINT_REPORT, sampleConstraintReport)
   await tickAll(team)
 
   return team
@@ -137,12 +153,15 @@ describe("the two screens of the second phase", () => {
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       [CAPACITY_BASIS, 0],
       [TIME_STUDY, 0],
-      [CHARTS, 0],
+      [TAKT_AND_TOC, 0],
+      [CONSTRAINT_REPORT, 0],
     ])
     expect(checks.map(({ id, problem }) => [id, problem])).toEqual([
       ["CHK-01", undefined],
       ["CHK-02", undefined],
       ["CHK-03", undefined],
+      ["CHK-04", undefined],
+      ["CHK-05", undefined],
     ])
     expect(isComplete).toBe(true)
   })
@@ -334,7 +353,7 @@ describe("the two screens of the second phase", () => {
 
     await world.ask(team, team.kwaku, {
       workbook,
-      screens: [CAPACITY_BASIS, TIME_STUDY],
+      screens: [CAPACITY_BASIS, TIME_STUDY, TAKT_AND_TOC],
       now: at(3),
     })
     await world.reopen(team, team.lecturer, at(4))
@@ -344,6 +363,9 @@ describe("the two screens of the second phase", () => {
     )
     await edit(TIME_STUDY, (payload) =>
       withCell(payload, "trials", 0, { trial1: 16.5 })
+    )
+    await edit(TAKT_AND_TOC, (payload) =>
+      withCell(payload, "findings", 2, { station: "WS-01" })
     )
     await tickAll(team)
     await approve(5)

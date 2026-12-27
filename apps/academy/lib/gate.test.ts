@@ -637,7 +637,7 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    for (const workbook of ["02A", "02B", "03A", "04B"] as const) {
+    for (const workbook of ["02A", "02B", "03A", "03B", "04B"] as const) {
       const { checks, releases } = inProduction(workbook)
 
       expect(checks).toHaveLength(gateOf(workbook).checks.length)
@@ -645,14 +645,7 @@ describe("in production", () => {
     }
 
     // Nor the result of a sample screen.
-    for (const workbook of [
-      "02E",
-      "02F",
-      "03C",
-      "03B",
-      "04E",
-      "04F",
-    ] as const) {
+    for (const workbook of ["02E", "02F", "03C", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

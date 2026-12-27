@@ -9,8 +9,8 @@ import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
 import { unfinishedGate as unfinishedGate02F } from "./02F/gate"
 import { unfinishedGate as unfinishedGate02G } from "./02G/gate"
 import { gate as gate03A } from "./03A/gate"
+import { gate as gate03B } from "./03B/gate"
 import { unfinishedGate as unfinishedGate03C } from "./03C/gate"
-import { unfinishedGate as unfinishedGate03B } from "./03B/gate"
 import { unfinishedGate as unfinishedGate03H } from "./03H/gate"
 import { gate as gate04A } from "./04A/gate"
 import { gate as gate04B } from "./04B/gate"
@@ -26,6 +26,7 @@ const built: GatesByWorkbook = {
   "02B": gate02B,
   "02C": gate02C,
   "03A": gate03A,
+  "03B": gate03B,
   "04A": gate04A,
   "04B": gate04B,
 }
@@ -38,7 +39,6 @@ const unfinished: GatesByWorkbook = {
   "02F": unfinishedGate02F,
   "02G": unfinishedGate02G,
   "03C": unfinishedGate03C,
-  "03B": unfinishedGate03B,
   "03H": unfinishedGate03H,
   "04E": unfinishedGate04E,
   "04F": unfinishedGate04F,

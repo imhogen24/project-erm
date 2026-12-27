@@ -34,7 +34,6 @@ describe("comments on the rows of every screen", () => {
       "02C-P5b.1-2": ["parts"],
       "02C-S02.3.3": ["cad", "dfma"],
       S7: ["equipment"],
-      S8: ["takt", "scenarios", "trials"],
       // Its rows are known only by their place.
       S2: [],
       S6: ["safety", "tests"],
@@ -45,6 +44,8 @@ describe("comments on the rows of every screen", () => {
       "03C-P3.1": ["designBasis", "otherParameters", "unitOperations"],
       "03B-P2.1": ["stations"],
       "03B-P2.2": ["trials", "oee", "limitations"],
+      "03B-P2.3": ["takt", "findings"],
+      "03B-P2.4": ["actions"],
       "03C-P3.2": ["streams"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],

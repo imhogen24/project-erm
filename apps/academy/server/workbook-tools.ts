@@ -2,12 +2,12 @@ import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
 import { chaptersOf } from "@/lib/thesis"
 import {
-  CHARTS,
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
+  CONSTRAINT_REPORT,
   CYCLE_PLAN,
   DATA_REPORT,
   DEFINITIVE_SPEC,
@@ -38,6 +38,7 @@ import {
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
+  TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -80,6 +81,7 @@ const built: ToolIds = {
     PROCESS_SEQUENCE,
     STAKEHOLDER_REVIEW,
   ],
+  "03B": [CAPACITY_BASIS, TIME_STUDY, TAKT_AND_TOC, CONSTRAINT_REPORT],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
   "04B": [
     INVESTIGATION_PLAN,
@@ -96,14 +98,13 @@ const chapterIds = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => toolId)
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2 and S4 to S8, small samples that show the tool page works. Finishing a
+// some, and S2 and S4 to S7, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03B": [CAPACITY_BASIS, TIME_STUDY, CHARTS],
   "03C": [DESIGN_BASIS, MASS_BALANCE],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),

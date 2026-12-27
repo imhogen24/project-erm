@@ -2,7 +2,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
 
-import { registerFields } from "./fields"
+import { registerFields } from "../settled-tables"
 import { boundaries, stakeholders } from "./tables"
 
 // P1.2: who was asked, what the research covers and leaves out, and a drawing of

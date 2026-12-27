@@ -117,6 +117,14 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  min_calibrated_instruments: {
+    name: "Minimum calibrated instruments",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits

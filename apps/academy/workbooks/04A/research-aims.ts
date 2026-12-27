@@ -2,7 +2,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { RESEARCH_AIMS } from "@/lib/tool-id"
 
-import { registerFields } from "./fields"
+import { registerFields } from "../settled-tables"
 import { objectives, questions } from "./inquiry-tables"
 
 // P1.3: what the research must achieve, and the questions it answers. The sheet names

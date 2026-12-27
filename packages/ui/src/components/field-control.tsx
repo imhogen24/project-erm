@@ -101,7 +101,8 @@ export function signatureText(
     : `Signed by ${signature.signedBy} on ${day}`
 }
 
-// Pressing the chosen option of a list again lets it go, like a checkbox. The
+// Pressing the chosen option of a list that may stay empty again lets it go, like a
+// checkbox. A required list keeps its answer: there is no reason to empty it. The
 // list never reports choosing the same option twice, so the option itself
 // listens. A mouse chooses on release, touch and pen on click, the keyboard on
 // Enter or Space. A release the list holds back, such as the one that opened
@@ -334,6 +335,8 @@ export function FieldControl({
         <Select value={text} onValueChange={onChange}>
           <SelectTrigger
             {...shared}
+            // What the answer means, such as Yes or Measured Fact.
+            data-tone={"tones" in cell ? cell.tones?.[text] : undefined}
             className={inputClassName}
             title={initials ? text : cell.optionNames?.[text]}
           >
@@ -356,7 +359,9 @@ export function FieldControl({
                 key={option}
                 value={option}
                 disabled={cell.systemOptions?.includes(option)}
-                {...unpickWhen(option === text, () => onChange(""))}
+                {...unpickWhen(option === text && !cell.required, () =>
+                  onChange("")
+                )}
               >
                 {cell.optionNames?.[option] ?? option}
               </SelectItem>

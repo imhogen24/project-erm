@@ -1,110 +1,25 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
+import type { Column } from "@imhogen/engine/tools/define-tool"
 
-import type { GateWork } from "@/lib/gate"
-import type { LimitKey } from "@/lib/project-limits"
 import { phaseTitle, routes } from "@/lib/project-routes"
 
-// The tables of P1.1 and P1.2 as data, with when a row of each is settled. Those of
-// P1.3 and P1.4 are in inquiry-tables.ts and clarification-table.ts. The page
-// counts the rows as they are typed and the checks count the saved ones
-// (settled-rows.ts), so nothing here needs the server.
+import {
+  keptId,
+  list,
+  longText,
+  NO,
+  OPEN,
+  register,
+  text,
+  totalsOf,
+  YES,
+} from "../settled-tables"
+
+// The tables of P1.1 and P1.2 as data, with when a row of each is settled
+// (workbooks/settled-tables.ts). Those of P1.3 and P1.4 are in inquiry-tables.ts and
+// clarification-table.ts.
 
 const LEVELS = ["Critical", "High", "Medium", "Low"]
-
-export const YES = "Yes"
-
-export const NO = "No"
-
-export const OPEN = "Open"
-
-export const text = (key: string, label: string): Column => ({
-  key,
-  label,
-  type: "text",
-  required: true,
-})
-
-export const longText = (key: string, label: string): Column => ({
-  key,
-  label,
-  type: "longText",
-  required: true,
-})
-
-export const list = (
-  key: string,
-  label: string,
-  options: string[],
-  startsAs?: string
-): Column => ({
-  key,
-  label,
-  type: "select",
-  options,
-  required: true,
-  ...(startsAs !== undefined && { startsAs }),
-})
-
-export const keptId = (
-  label: string,
-  prefix: string,
-  keptIn: string
-): Column => ({
-  key: "id",
-  label,
-  type: "text",
-  numbered: { prefix, digits: 2, keptIn },
-})
-
-// A table whose rows people add, and what makes a finished row of it settled.
-export type RegisterTable = {
-  // The fewest rows it may have, and the empty rows it opens on. With `limit`, this
-  // is what the limit starts on, and the project's own number counts.
-  least: number
-  limit?: LimitKey
-  // "Only 2 of 3 problems are complete."
-  plural: string
-  // The same as a check says it, "4 of 4 questions". Left out, it is `plural`.
-  foundAs?: string
-  settledWhen: Readonly<Record<string, string>>
-  // For each row, whether it traces to a problem of P1.1. A row that does not is
-  // never settled.
-  traced?: (
-    payload: JsonObject | undefined,
-    records: GateWork["records"]
-  ) => boolean[]
-  // What is wrong between the answers of a row, by its column. Such a row is not
-  // finished.
-  wrongIn?: (row: JsonObject) => { column: string; message: string } | undefined
-  // The count under the table.
-  count: { key: string; label: string }
-  field: TableField
-}
-
-export const register = ({
-  key,
-  label,
-  columns,
-  ...rest
-}: Omit<RegisterTable, "field"> & {
-  key: string
-  label: string
-  columns: Column[]
-}): RegisterTable => ({
-  ...rest,
-  field: {
-    key,
-    label,
-    type: "table",
-    required: true,
-    startsWithRow: rest.least,
-    // One that is a limit is set as the screen is read (lib/limited-rows.ts).
-    ...(!rest.limit && { leastRows: rest.least }),
-    confirmRemove: true,
-    columns,
-  },
-})
 
 const LEAST_PROBLEMS = 3
 
@@ -218,3 +133,9 @@ export const boundaries = register({
     list("status", "Status", ["Confirmed", OPEN], OPEN),
   ],
 })
+
+export const problemTotals = (payload: JsonObject) =>
+  totalsOf(problems, gaps)(payload)
+
+export const contextTotals = (payload: JsonObject) =>
+  totalsOf(stakeholders, boundaries)(payload)

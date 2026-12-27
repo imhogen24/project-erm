@@ -42,7 +42,13 @@ import { briefProblems, briefValues } from "@/workbooks/04A/brief"
 import { inquiryValues } from "@/workbooks/04A/inquiry"
 import type { Offered } from "@/lib/offered-work"
 import { allChapters } from "@/lib/thesis"
-import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
+import {
+  instrumentProblems,
+  instrumentValues,
+} from "@/workbooks/04B/instrument-table"
+import { planValues } from "@/workbooks/04B/plan-tables"
+import { sourceValues } from "@/workbooks/04B/source-tables"
+import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
@@ -54,6 +60,8 @@ import {
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  INSTRUMENT_LOG,
+  INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
   MASTER_SPEC,
@@ -65,6 +73,7 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  SOURCE_LOG,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
@@ -201,6 +210,9 @@ const works = new Map<string, Work>([
       reads: [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS],
     },
   ],
+  [INVESTIGATION_PLAN, { totals: planValues, reads: [INSTRUMENT_LOG] }],
+  [SOURCE_LOG, { totals: sourceValues }],
+  [INSTRUMENT_LOG, { totals: instrumentValues, problems: instrumentProblems }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

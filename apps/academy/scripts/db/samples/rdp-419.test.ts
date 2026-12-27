@@ -70,11 +70,15 @@ describe("the sample in its field investigation", () => {
       ["5 of 5 objectives, 4 of 4 protocols", undefined],
       ["5 of 5 sources, 4 of 4 limitations", undefined],
       ["5 valid, 0 expired", undefined],
+      ["8 verified, 0 flags open, 0 estimates", undefined],
+      ["5 of 5 parameters, 8 samples", undefined],
     ])
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
       ["REL-03", true],
+      ["REL-04", true],
+      ["REL-05", true],
     ])
     expect(isComplete).toBe(true)
     expect(await signed()).toEqual([])

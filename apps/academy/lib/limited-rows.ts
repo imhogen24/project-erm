@@ -7,6 +7,7 @@ import { tableOf } from "@/lib/gate"
 import type { LimitKey, LimitsNow } from "@/lib/project-limits"
 import {
   CAPACITY_BASIS,
+  FIELD_LOG,
   INSTRUMENT_LOG,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
@@ -15,6 +16,7 @@ import {
 import { questions } from "@/workbooks/04A/inquiry-tables"
 import { problems, stakeholders } from "@/workbooks/04A/tables"
 import { instruments } from "@/workbooks/04B/instrument-table"
+import { readings } from "@/workbooks/04B/reading-table"
 import type { RegisterTable } from "@/workbooks/settled-tables"
 
 const limitsOfRows = ({ field, limit }: RegisterTable) =>
@@ -29,6 +31,7 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
   [RESEARCH_AIMS, limitsOfRows(questions)],
   [INSTRUMENT_LOG, limitsOfRows(instruments)],
+  [FIELD_LOG, limitsOfRows(readings)],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

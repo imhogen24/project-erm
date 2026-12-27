@@ -2,42 +2,31 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
-import { files, personProjectRoles } from "@/db/schema"
 import {
+  DATA_REPORT,
+  FIELD_LOG,
   INSTRUMENT_LOG,
   INVESTIGATION_PLAN,
-  PROBLEM_FILTER,
   RESEARCH_AIMS,
-  RESEARCH_BRIEF,
   SOURCE_LOG,
-  STAKEHOLDER_CONTEXT,
 } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
-import type { Workbook } from "@/db/workbook-list"
-import { sampleClarifications, sampleInquiry } from "@/scripts/db/seed-inquiry"
-import {
-  sampleInstruments,
-  samplePlan,
-  sampleSources,
-} from "@/scripts/db/seed-investigation"
-import { sampleContext, sampleProblems } from "@/scripts/db/seed-problem"
 import { screenDataOf } from "@/server/data/screen-data"
 import { screenContent } from "@/server/pdf/screen-pdf"
 import { NOW } from "@/server/projects/testing"
 
 import { readShownScreen } from "./shown-screen"
-import { createReviewWorld, refused, type Team } from "./testing"
+import { refused, type Team } from "./testing"
+import { at, createFieldWorld } from "./testing-field"
 
 // Each test starts from an approved phase, which is slow while other files run too.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 })
 
-const world = createReviewWorld()
+const world = createFieldWorld()
 
-const { database, ctx } = world
+const { database, ctx, started, approvePhase } = world
 
 let team: Team
-
-const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000)
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -86,97 +75,6 @@ async function picksOf(column: string) {
   return picked?.type === "select" ? picked.options : []
 }
 
-const signers = {
-  "04A": ["PL", "DE", "AN"],
-  "04B": ["DE", "AN", "TE"],
-} as const
-
-async function submitPhase(
-  made: Team,
-  workbook: keyof typeof signers,
-  minutes: number
-) {
-  await world.tickAll(made, made.kwaku, workbook satisfies Workbook)
-
-  const holds = { PL: made.kwaku, DE: made.esi, AN: made.abena, TE: made.kwaku }
-
-  for (const role of signers[workbook]) {
-    await world.sign(made, holds[role], role, { workbook })
-  }
-
-  await world.submit(made, made.kwaku, at(minutes), workbook)
-}
-
-async function approvePhase(
-  made: Team,
-  workbook: keyof typeof signers,
-  minutes: number
-) {
-  await submitPhase(made, workbook, minutes)
-  await world.approve(made, made.lecturer, { workbook, now: at(minutes + 1) })
-}
-
-// A research project whose first phase is approved, with the three screens filled in.
-const started = world.once(async (): Promise<Team> => {
-  const who = await world.setUp()
-
-  await world.setWorkspace(who.workspace, { plan: "capstone_pro" })
-
-  const id = await world.start(who.kwaku, who.workspace, {
-    title: "Field study",
-    output: "research",
-    researchFirst: "",
-  })
-
-  await world.join(id, who.kwaku, who.esi, ["DE"])
-  await world.join(id, who.kwaku, who.abena, ["AN"])
-  await database
-    .insert(personProjectRoles)
-    .values({ projectId: id, personId: who.kwaku, role: "TE" })
-  await world.makeReady(id, who.kwaku, who.lecturer)
-
-  const made = { ...who, id }
-
-  const [file] = await database
-    .insert(files)
-    .values({
-      storage: "seed",
-      key: "research-context--test.png",
-      name: "research-context.png",
-      size: 1000,
-      contentType: "image/png",
-      uploadedBy: who.kwaku,
-      projectId: id,
-    })
-    .returning({ id: files.id })
-
-  const picture = `file:${file!.id}`
-
-  for (const [toolId, values] of [
-    [PROBLEM_FILTER, sampleProblems],
-    [
-      STAKEHOLDER_CONTEXT,
-      { ...sampleContext, contextDiagram: { scene: picture, image: picture } },
-    ],
-    [RESEARCH_AIMS, sampleInquiry],
-    [RESEARCH_BRIEF, sampleClarifications],
-  ] as const) {
-    await world.save(made, made.kwaku, toolId, values)
-  }
-
-  await approvePhase(made, "04A", 0)
-
-  for (const [toolId, values] of [
-    [INVESTIGATION_PLAN, samplePlan],
-    [SOURCE_LOG, sampleSources],
-    [INSTRUMENT_LOG, sampleInstruments],
-  ] as const) {
-    await world.save(made, made.kwaku, toolId, values)
-  }
-
-  return made
-})
-
 beforeEach(async () => {
   team = await started()
 })
@@ -186,7 +84,7 @@ afterAll(async () => {
 })
 
 describe("the field investigation while it is open", () => {
-  it("has its three screens in order, with nothing missing and every check passed", async () => {
+  it("has its five screens in order, with nothing missing and every check passed", async () => {
     const { state, screens, checks } = await view()
 
     expect(state).toBe("open")
@@ -194,8 +92,12 @@ describe("the field investigation while it is open", () => {
       { toolId: INVESTIGATION_PLAN, wrong: 0 },
       { toolId: SOURCE_LOG, wrong: 0 },
       { toolId: INSTRUMENT_LOG, wrong: 0 },
+      { toolId: FIELD_LOG, wrong: 0 },
+      { toolId: DATA_REPORT, wrong: 0 },
     ])
     expect(checks.map(({ problem }) => problem)).toEqual([
+      undefined,
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -237,7 +139,7 @@ describe("the field investigation while it is open", () => {
       rows.filter(({ id }) => id !== "INS-02")
     )
 
-    expect(await missing()).toEqual([2, 0, 0])
+    expect(await missing()).toEqual([2, 0, 0, 1, 0])
 
     const { tool, values, around } = await shown(INVESTIGATION_PLAN)
 
@@ -261,7 +163,7 @@ describe("the field investigation while it is open", () => {
       answers: "RQ-09",
     })
 
-    expect(await missing()).toEqual([1, 0, 0])
+    expect(await missing()).toEqual([1, 0, 0, 0, 0])
     expect(await problemOf("CHK-01")).toBeUndefined()
   })
 
@@ -293,9 +195,9 @@ describe("the field investigation while it is open", () => {
       await world.tickAll(team, team.kwaku, "04B")
 
       expect((await view()).isComplete).toBe(false)
-      expect(
-        await refused(world.submit(team, team.kwaku, at(5), "04B"))
-      ).toBe("This phase cannot be submitted yet.")
+      expect(await refused(world.submit(team, team.kwaku, at(5), "04B"))).toBe(
+        "This phase cannot be submitted yet."
+      )
       expect((await view()).state).toBe("open")
     }
   )
@@ -304,11 +206,17 @@ describe("the field investigation while it is open", () => {
     await world.setLimit(team, "min_calibrated_instruments", "6")
 
     expect(await problemOf("CHK-03")).toBe("Only 5 of 6 instruments are valid.")
-    expect(await missing()).toEqual([0, 0, 1])
+    expect(await missing()).toEqual([0, 0, 1, 0, 0])
   })
 
   it("is read by the supervisor, who cannot write, and by nobody outside", async () => {
-    for (const toolId of [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG]) {
+    for (const toolId of [
+      INVESTIGATION_PLAN,
+      SOURCE_LOG,
+      INSTRUMENT_LOG,
+      FIELD_LOG,
+      DATA_REPORT,
+    ]) {
       const seen = await shown(toolId, undefined, team.lecturer)
 
       expect("screen" in seen && seen.screen.can.write).toBe(false)
@@ -323,6 +231,23 @@ describe("the field investigation while it is open", () => {
       [INVESTIGATION_PLAN, ["Traced", "Cleared", "5 of 5", "4 of 4"]],
       [SOURCE_LOG, ["Accepted", "Excluded", "Resolved", "5 of 5"]],
       [INSTRUMENT_LOG, ["272", "236", "103", "215", "319", "VALID — DEPLOY"]],
+      [
+        FIELD_LOG,
+        ["Measured — Pass", "Verified readings", "Flags not settled"],
+      ],
+      [
+        DATA_REPORT,
+        [
+          "677.5",
+          "236.88",
+          "52.04",
+          "23.19",
+          "5 of 5",
+          "Verified readings: 8. Parameters verified: 5 of 5",
+          "At least 6 readings and 5 parameters",
+          "Passed",
+        ],
+      ],
     ] as const) {
       const { recordId } = await shown(toolId)
 

@@ -1,4 +1,13 @@
-import { PDFDocument, PDFName, PDFStream, degrees, type PDFPage } from "pdf-lib"
+import {
+  PDFArray,
+  PDFDocument,
+  PDFName,
+  PDFStream,
+  degrees,
+  type PDFPage,
+} from "pdf-lib"
+
+import { loadLimited, unpackLimit } from "./limited-pdf"
 
 // A PDF file to join after a document: its pages alone, redrawn without the links,
 // scripts and forms it came with.
@@ -9,9 +18,14 @@ export type OpenedFile = {
 
 export type PageSize = { width: number; height: number }
 
-// More pages than any drawing pack has. A small file can name one page so many times
-// that the server is busy with it for hours.
-const MOST_PAGES = 1000
+// The most that what is written on all pages may be before it is redrawn, in bytes,
+// counted for every page that shows it. The library unpacks it for each page, so this
+// is the work a file may ask for: some seconds. A drawing pack of the largest size an
+// app attaches stays under it.
+const MOST_WRITTEN = 250 * 1024 * 1024
+
+// And on one page, as all of a page is in memory at once.
+const MOST_ON_A_PAGE = 50 * 1024 * 1024
 
 // The most that what is written on the pages may take once they are redrawn, in bytes:
 // twice the largest file an app attaches. Each page is then written out for itself, so a
@@ -73,13 +87,8 @@ const placed = (turn: number, { width, height }: PageSize) => {
 // Reads a PDF file, or gives nothing for one that is damaged, locked or no PDF at all.
 export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
   try {
-    // One that asks for a password throws.
-    const source = await PDFDocument.load(bytes, { updateMetadata: false })
+    const source = await loadLimited(bytes)
     const from = source.getPages()
-
-    if (from.length === 0 || from.length > MOST_PAGES) {
-      return undefined
-    }
 
     const drawn = await PDFDocument.create({ updateMetadata: false })
 
@@ -105,6 +114,26 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
       page.node.get(PDFName.of("Contents"))
     )
 
+    const count = unpackLimit(MOST_WRITTEN)
+
+    // Before anything is unpacked by the library, which has no limit.
+    for (const { page } of written) {
+      const contents = page.node.Contents()
+
+      const streams =
+        contents instanceof PDFArray
+          ? Array.from({ length: contents.size() }, (_, index) =>
+              contents.lookup(index)
+            )
+          : [contents]
+
+      const onPage = streams.reduce((total, each) => total + count(each), 0)
+
+      if (onPage > MOST_ON_A_PAGE) {
+        throw new Error("A page says too much")
+      }
+    }
+
     // In one go, so the pictures and fonts that pages share are there once.
     const embedded = await drawn.embedPages(
       written.map(({ page }) => page),
@@ -121,6 +150,11 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
       if (size > MOST_DRAWN) {
         throw new Error("Its pages take too much room")
       }
+
+      // Lets the server answer somebody else between two pages.
+      await new Promise((resolve) => {
+        setImmediate(resolve)
+      })
     }
 
     const drawnOf = new Map(

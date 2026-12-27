@@ -7,7 +7,10 @@ import { readPdf, type PageOfPdf } from "../testing/read-pdf"
 import {
   A3_LANDSCAPE,
   A4,
+  doublingPdf,
   lockedPdf,
+  objectStreamPdf,
+  repeatingPdf,
   samplePdf,
   samplePng,
   sharingPdf,
@@ -324,18 +327,60 @@ describe("what a part holds", () => {
     )
   })
 
-  it("never leaves the number of a source alone at the foot of a page", async () => {
-    for (let lines = 40; lines < 52; lines += 1) {
+  // Every place on the page that a source can start at, for one of a line and of many.
+  it("keeps a source whole beside its number, and loses no word of it", async () => {
+    for (let lines = 36; lines < 52; lines += 1) {
+      for (const words of [8, 90, 140]) {
+        const items = Array.from({ length: 6 }, (_, item) =>
+          Array.from({ length: words }, (_word, at) => `s${item}w${at}`).join(
+            " "
+          )
+        )
+
+        const pages = await pagesOf(
+          one(text(Array.from({ length: lines }, () => "line").join("\n")), {
+            kind: "numbered",
+            items,
+          })
+        )
+
+        const where = `${lines} lines, ${words} words`
+
+        expectInside(pages)
+
+        for (const [item, source] of items.entries()) {
+          const page = pages[withText(pages, `[${item + 1}]`) - 1]!
+
+          const number = page.pieces.find(
+            (piece) => piece.text === `[${item + 1}]`
+          )!
+
+          const first = page.pieces.find((piece) =>
+            piece.text.startsWith(`s${item}w0 `)
+          )
+
+          expect(first?.foot, where).toBeCloseTo(number.foot, 0)
+          expect(page.text, where).toContain(source)
+        }
+      }
+    }
+  })
+
+  it("lets a source taller than a page go on over the next, with every word", async () => {
+    for (const lines of [0, 30]) {
       const pages = await pagesOf(
         one(text(Array.from({ length: lines }, () => "line").join("\n")), {
           kind: "numbered",
-          items: [filler(60)],
+          items: ["Short.", filler(2500), "Last."],
         })
       )
 
-      expect(withText(pages, "[1]"), `${lines} lines`).toBe(
-        withText(pages, "w0")
-      )
+      const all = pages.map((page) => page.text).join(" ")
+
+      expect(new Set(all.match(/\bw\d+\b/g)).size).toBe(2500)
+      expect(all).toContain("[3] Last.")
+      expect(withText(pages, "[2]")).toBe(withText(pages, "w0"))
+      expectInside(pages)
     }
   })
 
@@ -474,6 +519,67 @@ describe("the files after a document", () => {
 
     expect(pages).toHaveLength(2)
     expect(pages[1]!.text).toContain(missing)
+  })
+
+  // Each is a few kilobytes, and asks for a gigabyte or for hours without a limit.
+  it("names one that is small and unpacks to far more, at once", async () => {
+    vi.spyOn(console, "error").mockReturnValue()
+
+    const megabyte = 1024 * 1024
+
+    const files = {
+      "one-page.pdf": await repeatingPdf({
+        pages: 1,
+        times: 1000,
+        size: megabyte,
+      }),
+      "all-pages.pdf": await repeatingPdf({
+        pages: 1000,
+        times: 1,
+        size: megabyte,
+      }),
+      "tall-page.pdf": await repeatingPdf({
+        pages: 1,
+        times: 1,
+        size: 60 * megabyte,
+      }),
+      "objects.pdf": await objectStreamPdf(200 * megabyte),
+      "branches.pdf": await doublingPdf(40),
+    }
+
+    for (const [name, bytes] of Object.entries(files)) {
+      expect(bytes.length, name).toBeLessThan(megabyte)
+
+      const start = performance.now()
+      const pages = await pagesOf(one(text("Hi")), [attached(name, bytes)])
+
+      expect(performance.now() - start, name).toBeLessThan(5000)
+      expect(pages, name).toHaveLength(2)
+      expect(pages[1]!.text, name).toContain(missing)
+    }
+  })
+
+  it("attaches one with packed pages and packed objects, as most are", async () => {
+    const plain = await PDFDocument.load(await samplePdf([{ text: "Stands" }]))
+    const bytes = Buffer.from(await plain.save({ useObjectStreams: true }))
+    const all = bytes.toString("latin1")
+
+    expect(all).toContain("/ObjStm")
+    expect(all).toContain("/FlateDecode")
+    expect(all).not.toContain("/Page ")
+
+    const pages = await pagesOf(one(text("Hi")), [
+      attached("packed.pdf", bytes),
+      attached(
+        "repeats.pdf",
+        await repeatingPdf({ pages: 20, times: 3, size: 64 * 1024 })
+      ),
+    ])
+
+    expect(pages).toHaveLength(24)
+    expect(pages[2]!.text).toContain("Stands")
+    expect(pages[1]!.text).not.toContain(missing)
+    expect(pages[3]!.text).not.toContain(missing)
   })
 
   it("names one that is damaged, locked or missing on a page of its own", async () => {

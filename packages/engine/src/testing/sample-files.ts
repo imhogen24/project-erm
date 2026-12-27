@@ -118,6 +118,70 @@ export async function sharingPdf(
   return Buffer.from(await pdf.save())
 }
 
+// A PDF whose pages all name one stream so many times: so many bytes of drawing
+// commands that do nothing, which pack to almost nothing.
+export async function repeatingPdf({
+  pages,
+  times,
+  size,
+}: {
+  pages: number
+  times: number
+  size: number
+}): Promise<Buffer> {
+  const pdf = await PDFDocument.create()
+  const { context } = pdf
+  const stream = context.register(context.flateStream("q Q\n".repeat(size / 4)))
+  const contents = context.obj(Array.from({ length: times }, () => stream))
+
+  for (let count = 0; count < pages; count += 1) {
+    pdf.addPage(A4).node.set(PDFName.of("Contents"), contents)
+  }
+
+  return Buffer.from(await pdf.save())
+}
+
+// A PDF with one page, and a stream of objects that unpacks to so many bytes.
+export async function objectStreamPdf(size: number): Promise<Buffer> {
+  const pdf = await samplePdf([{ text: "Stands" }])
+  const packed = deflateSync(Buffer.from(`900 0 ${" ".repeat(size)}null`))
+  const first = pdf.indexOf("\n1 0 obj") + 1
+
+  return Buffer.concat([
+    pdf.subarray(0, first),
+    Buffer.from(
+      `901 0 obj\n<< /Type /ObjStm /N 1 /First 6 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`
+    ),
+    packed,
+    Buffer.from("\nendstream\nendobj\n"),
+    pdf.subarray(first),
+  ])
+}
+
+// A PDF whose pages are named again at each of so many levels: two to the power of
+// `levels` pages, in a file of a few lines.
+export async function doublingPdf(levels: number): Promise<Buffer> {
+  const pdf = await PDFDocument.create()
+  const { context } = pdf
+
+  let node = context.register(
+    context.obj({ Type: "Page", MediaBox: [0, 0, ...A4] })
+  )
+
+  for (let level = 0; level < levels; level += 1) {
+    node = context.register(
+      context.obj({ Type: "Pages", Kids: [node, node], Count: 2 })
+    )
+  }
+
+  pdf.catalog.set(PDFName.of("Pages"), node)
+
+  // Not counted here, as that is what never ends.
+  return Buffer.from(
+    await pdf.save({ addDefaultPage: false, useObjectStreams: false })
+  )
+}
+
 // A PDF with a note that it is locked with a password, as a reader finds it.
 export async function lockedPdf(): Promise<Buffer> {
   const pdf = await PDFDocument.load(await samplePdf([{ text: "Secret" }]))

@@ -123,6 +123,9 @@ const CAPTION = 9
 // The tallest a drawing gets, so its caption and the headings above it fit on its page.
 const DRAWING = 500
 
+// The room of the number of a source, such as [12].
+const MARK = 28
+
 // The room of a page number in the contents.
 const NUMBER = 40
 
@@ -140,7 +143,17 @@ const styles = {
   among: { ...spaced(CAPTION), marginBottom: 4 },
   line: { flexDirection: "row", paddingVertical: 3 },
   page: { width: NUMBER, textAlign: "right" },
-  mark: { width: 28, color: muted },
+  // The number of a source stands in the room left of its text. Side by side in a row,
+  // the library loses lines of a text that parts over two pages.
+  numbered: { flexDirection: "column", paddingLeft: MARK },
+  mark: {
+    position: "absolute",
+    left: 0,
+    top: 2,
+    width: MARK,
+    color: muted,
+    lineHeight: spaced(9.5).lineHeight,
+  },
 } as const
 
 const paragraphsOf = (text: string) =>
@@ -264,6 +277,8 @@ function HeadingLine({
 
 const figureMark = (id: string) => `figure ${id}`
 
+const itemMark = (id: string) => `item ${id}`
+
 function Body({
   paper,
   id,
@@ -283,12 +298,21 @@ function Body({
     }
 
     case "item": {
+      const mark = itemMark(id)
+
+      // In one piece, so its number never stands without it and no line of it is lost
+      // at the foot of a page. One taller than a page goes on over the next.
       return (
-        <View style={paper.styles.item}>
-          <Text style={styles.mark}>{body.mark}</Text>
-          {/* May part after any line, so its first is always beside its number. */}
-          <Text style={paper.styles.itemText} orphans={1} widows={1}>
-            {paper.fit(body.text, paper.width - styles.mark.width, 9.5)}
+        <View
+          style={[paper.styles.item, styles.numbered]}
+          wrap={paper.tall.has(mark)}
+          {...{ mark }}
+        >
+          <Text style={styles.mark} {...HEAD}>
+            {body.mark}
+          </Text>
+          <Text style={paper.styles.text}>
+            {paper.fit(body.text, paper.width - MARK, 9.5)}
           </Text>
         </View>
       )
@@ -659,7 +683,8 @@ async function settle(papers: Papers, groups: Group[]): Promise<Settled> {
   // One with headings and nothing under them has nothing to stay with, and a paragraph
   // without a heading leaves nothing behind when it moves.
   const ids = groups.flatMap((group) =>
-    group.body && !(isRunning(group) && group.headings.length === 0)
+    group.body &&
+    !(group.body.kind === "paragraph" && group.headings.length === 0)
       ? [group.id]
       : []
   )

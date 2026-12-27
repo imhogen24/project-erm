@@ -77,3 +77,10 @@ export const STAKEHOLDER_CONTEXT = toolIdOf("04A", "P1.2")
 export const RESEARCH_AIMS = toolIdOf("04A", "P1.3")
 
 export const RESEARCH_BRIEF = toolIdOf("04A", "P1.4")
+
+// The first three screens of 04B.
+export const INVESTIGATION_PLAN = toolIdOf("04B", "P2.1")
+
+export const SOURCE_LOG = toolIdOf("04B", "P2.2")
+
+export const INSTRUMENT_LOG = toolIdOf("04B", "P2.3")

@@ -968,13 +968,12 @@ export function TableEditor({
                         {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
-                      {/* A kept row's locked cell, such as P3b.2's Linked
-                        FID on a row started from P3b.1, reads as a fixed
-                        cell. */}
+                      {/* As every cell nobody can change, such as P3b.2's
+                        Linked FID on a row started from P3b.1. */}
                       <span className="flex items-start gap-2">
                         <span
                           id={id}
-                          className={`flex min-w-0 flex-1 items-start gap-2 text-base [overflow-wrap:anywhere] text-foreground ${kept ? "fixed-cell" : ""}`}
+                          className="fixed-cell flex min-w-0 flex-1 items-start gap-2 text-base [overflow-wrap:anywhere]"
                         >
                           {column.emphasis === "firstWord" ? (
                             <BoldFirstWord
@@ -1359,7 +1358,14 @@ export function TableEditor({
                             // needs, read out as it changes.
                             <output
                               id={id}
-                              className="fixed-cell flex min-h-12 items-center px-2 text-base [overflow-wrap:anywhere]"
+                              data-tone={
+                                column.type === "select"
+                                  ? column.tones?.[
+                                      textOf(row[column.key]) ?? ""
+                                    ]
+                                  : undefined
+                              }
+                              className="fixed-cell flex min-h-12 items-center px-1 text-base [overflow-wrap:anywhere]"
                             >
                               {textOf(row[column.key]) || "-"}
                             </output>

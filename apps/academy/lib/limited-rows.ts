@@ -6,16 +6,15 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { tableOf } from "@/lib/gate"
 import type { LimitKey, LimitsNow } from "@/lib/project-limits"
 import {
+  INSTRUMENT_LOG,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   STAKEHOLDER_CONTEXT,
 } from "@/lib/tool-id"
 import { questions } from "@/workbooks/04A/inquiry-tables"
-import {
-  problems,
-  stakeholders,
-  type RegisterTable,
-} from "@/workbooks/04A/tables"
+import { problems, stakeholders } from "@/workbooks/04A/tables"
+import { instruments } from "@/workbooks/04B/instrument-table"
+import type { RegisterTable } from "@/workbooks/settled-tables"
 
 const limitsOfRows = ({ field, limit }: RegisterTable) =>
   limit ? { [field.key]: limit } : {}
@@ -27,6 +26,7 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [PROBLEM_FILTER, limitsOfRows(problems)],
   [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
   [RESEARCH_AIMS, limitsOfRows(questions)],
+  [INSTRUMENT_LOG, limitsOfRows(instruments)],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

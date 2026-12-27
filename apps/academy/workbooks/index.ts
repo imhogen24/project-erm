@@ -30,6 +30,9 @@ import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
+import { instrumentLog } from "./04B/instrument-log"
+import { investigationPlan } from "./04B/investigation-plan"
+import { sourceLog } from "./04B/source-log"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -75,6 +78,9 @@ const unfinished: ToolDefinition[] = [
   designBasis,
   equipmentList,
   ...thesisOf("03H"),
+  investigationPlan,
+  sourceLog,
+  instrumentLog,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

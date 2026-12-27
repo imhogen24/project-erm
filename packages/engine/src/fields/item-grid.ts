@@ -332,7 +332,7 @@ export function itemGridProblems<Value>(
   // Nothing to answer yet: the screen it reads was not filled in.
   if (field.required && (items.length === 0 || rows.length === 0)) {
     return "added" in from && rows.length === 0
-      ? [{ ...at, message: tooFewRows(from.added.least) }]
+      ? [{ ...at, message: tooFewRows({ leastRows: from.added.least }) }]
       : [{ ...at, message: "Required" }]
   }
 
@@ -341,7 +341,7 @@ export function itemGridProblems<Value>(
 
   return [
     ...("added" in from && rows.length < from.added.least
-      ? [{ ...at, message: tooFewRows(from.added.least) }]
+      ? [{ ...at, message: tooFewRows({ leastRows: from.added.least }) }]
       : []),
     ...rows.flatMap(({ id }, row) =>
       [...field.before, ...field.after].flatMap(({ key, required }) =>

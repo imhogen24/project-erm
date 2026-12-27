@@ -192,7 +192,7 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and last IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and near the end IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",

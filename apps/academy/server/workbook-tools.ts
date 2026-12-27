@@ -1,5 +1,6 @@
 import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
+import { chaptersOf } from "@/lib/thesis"
 import {
   CHARTS,
   BELIEVE_AND_PUGH,
@@ -61,6 +62,11 @@ const built: ToolIds = {
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
 }
 
+// The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
+// `built` with its own screens.
+const chapterIds = (workbook: Workbook) =>
+  chaptersOf(workbook).map(({ toolId }) => toolId)
+
 // In development and tests only: the screens of a workbook that still misses
 // some, and S2 and S4 to S8, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
@@ -68,10 +74,13 @@ const built: ToolIds = {
 const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
+  "02G": chapterIds("02G"),
   "03B": [CHARTS],
   "03D": [EQUIPMENT_LIST],
+  "03H": chapterIds("03H"),
   "04E": ["S4"],
   "04F": ["S5"],
+  "04H": chapterIds("04H"),
 }
 
 export const hasUnfinished = env.NODE_ENV !== "production"

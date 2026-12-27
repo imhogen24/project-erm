@@ -6,6 +6,7 @@ import { refusals } from "@/lib/screen-refusals"
 import { notConfirmedYet } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import { isLeftOutChapter } from "@/server/thesis/left-out"
 
 import { phaseOfTool } from "./read-phases"
 import { whyScreenShut } from "./why-shut"
@@ -45,7 +46,11 @@ export async function commentRefusal(
 
   const phase = await phaseOfTool(database, projectId, toolId)
 
-  return phase && phase.state !== "skipped"
-    ? undefined
-    : whyScreenShut(database, { projectId, toolId }, phase)
+  if (!phase || phase.state === "skipped") {
+    return whyScreenShut(database, { projectId, toolId }, phase)
+  }
+
+  return (await isLeftOutChapter(database, { projectId, toolId }))
+    ? refusals.chapterLeftOut
+    : undefined
 }

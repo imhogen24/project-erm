@@ -66,7 +66,7 @@ function gridProblems(
 
       return (
         isGridWritten(value) ||
-        (isShort && message === tooFewRows(from.added.least))
+        (isShort && message === tooFewRows({ leastRows: from.added.least }))
       )
     }
   )

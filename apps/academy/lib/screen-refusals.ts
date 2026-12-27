@@ -3,6 +3,7 @@
 export const refusals = {
   phaseNotOpen: "This phase is not open.",
   phaseSkipped: "This phase was skipped.",
+  chapterLeftOut: "This chapter is left out of the thesis.",
   projectClosed: "This project is closed.",
   noStorage: "Files cannot be uploaded right now.",
   // The shared upload routes' own (packages/engine/src/files/record-routes.ts).

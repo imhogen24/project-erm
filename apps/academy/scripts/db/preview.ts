@@ -29,6 +29,8 @@ const KOJO = "test.engineer@university.example"
 
 const AKOSUA = "visiting.lecturer@university.example"
 
+const KWAME = "line.lead@university.example"
+
 const NANA_YAA = "test.lead@university.example"
 
 const ADWOA = "association.lead@university.example"
@@ -179,7 +181,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-013 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-013, IGA-2026-012 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -328,6 +330,27 @@ export const previews: Preview[] = [
       'P2.2 Cycle Execution Plan: five cycles over weeks 1–2, 3–5, 6–8, 9–11 and 12–16. Under them First week 1, Last week 16, Total weeks 16 and Total student hours 194. End Week 15 in CATK5 turns its duration to 4 and Total weeks to 15 at once. End Week 11 there says "The end week cannot be before the start week." and leaves its duration and Total weeks empty. Start Week 1 in CATK2 says "CATK2 cannot start before CATK1 ends." Both count as missing on the phase page. Check light, dark, the keyboard alone and 375px.',
   },
   {
+    screen: "Scope & SIPOC (RDP-393)",
+    loginAs: KWAME,
+    path: "/projects/<the id of IGA-2026-015, from its tile>/tools/03A-P1.1",
+    expect:
+      "P1.1 Scope & SIPOC, in the menu under Map the current process. Four boundaries, whose ID, parameter and source cannot be typed in, with no Add row; STK-01 to STK-05; SIP-01 to SIP-05. Under them Boundaries confirmed 4 of 4, Stakeholders interviewed 5 of 5 and SIPOC stages verified 5 of 5, then the diagram, which opens again with Edit. Verified By lists the five student roles in full. SIP-04 on No shows 4 of 5 at once, and Add row shows 5 of 6. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. Reset the database afterwards.",
+  },
+  {
+    screen: "Gemba & Issues Log (RDP-393)",
+    loginAs: KWAME,
+    path: "/projects/<the id of IGA-2026-015>/tools/03A-P1.2",
+    expect:
+      "P1.2 Gemba & Issues Log: OBS-01 to OBS-05 and ISS-01 to ISS-05, with Observations 5, SOP deviations 4, Issues 5 and High-severity issues 3 under them, then the canvas for photos. Emptying the finding of OBS-03 shows 4 and 3 at once. Removing OBS-02 leaves the other IDs as they are, and Add row gives OBS-06. Reset the database afterwards.",
+  },
+  {
+    screen: "The checks of Map the current process (RDP-393)",
+    loginAs: KWAME,
+    path: "/projects/<the id of IGA-2026-015>/phases/03A",
+    expect:
+      'P1 Map the current process, Open, PG-1. CHK-01 Passed with "4 of 4 boundaries, 5 of 5 interviewed, 5 of 5 SIPOC stages", CHK-02 with "5 observations, 5 issues", REL-01 and REL-02 on Yes, and nobody signed. BND-02 on Pending or STK-03 on Scheduled fails CHK-01 by name. With two complete observations CHK-02 says "Only 2 of 3 observations are complete." In production the phase has no screens and no checks until P1.3 and P1.4 are built.',
+  },
+  {
     screen: "Life Phase Reqs, System Reqs and Env & Reg Reqs (RDP-379)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.3",
@@ -430,14 +453,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008, IGA-2026-006 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008, IGA-2026-006, IGA-2026-015 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same seven projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same eight projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",

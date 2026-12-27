@@ -10,6 +10,7 @@ import { z } from "zod"
 
 import { DatePicker } from "@imhogen/ui/components/date-picker"
 import { PdfPreviewField } from "@imhogen/ui/components/pdf-preview-field"
+import { useFileAddress } from "@imhogen/ui/components/record-app"
 import { TimeInput } from "@imhogen/ui/components/time-input"
 import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
 import { MultiPickCell } from "@imhogen/ui/components/multi-pick-cell"
@@ -179,6 +180,8 @@ export function FieldControl({
   placeholder,
   recordId,
 }: Props) {
+  const fileAddress = useFileAddress()
+
   const shared = {
     id,
     "aria-required": required ? (true as const) : undefined,
@@ -258,12 +261,12 @@ export function FieldControl({
       // the white it was drawn on.
       const drawing = recordId ? drawingOfSignature(value) : undefined
 
-      return drawing ? (
+      return drawing && recordId ? (
         <div className="flex flex-col gap-2">
           <span className="drawing-preview" data-size="signature">
             {/* eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised */}
             <img
-              src={`/api/files/${recordId}?ref=${encodeURIComponent(drawing)}`}
+              src={fileAddress(recordId, drawing)}
               alt={`${cell.label}, as drawn`}
             />
           </span>

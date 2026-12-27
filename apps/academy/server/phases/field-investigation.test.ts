@@ -295,7 +295,7 @@ describe("the field investigation while it is open", () => {
       expect((await view()).isComplete).toBe(false)
       expect(
         await refused(world.submit(team, team.kwaku, at(5), "04B"))
-      ).not.toBe("")
+      ).toBe("This phase cannot be submitted yet.")
       expect((await view()).state).toBe("open")
     }
   )

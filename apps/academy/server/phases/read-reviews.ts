@@ -18,10 +18,17 @@ import { resultName } from "@/lib/phase-results"
 import type { SupervisorsDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import type { WaitingThesis } from "@/lib/thesis-shown"
 import { waitedText } from "@/lib/working-days"
 import { targetDateOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import {
+  countWaitingTheses,
+  handedTheses,
+  type HandedThesis,
+  waitingTheses,
+} from "@/server/thesis/waiting-theses"
 
 import { recordsOf, resultOf, screensOf } from "./phase-work"
 import { shownChange, type ShownChange } from "./read-marks"
@@ -218,8 +225,17 @@ async function marksFor(database: Reader, actor: string, supervised: string[]) {
   return whereConfirmed(database, actor, rows)
 }
 
-// Whether the person supervises any project, and how many phases, change requests
-// and answers about changed data wait for them: what the menu shows.
+// The theses in which a chapter or an answer may wait for this supervisor, each project
+// once.
+const thesesFor = async (
+  database: Reader,
+  actor: string,
+  supervised: string[]
+): Promise<HandedThesis[]> =>
+  whereConfirmed(database, actor, await handedTheses(database, supervised))
+
+// Whether the person supervises any project, and how many phases, change requests,
+// answers about changed data and theses wait for them: what the menu shows.
 export async function countReviews({
   ctx: { database, actor },
 }: {
@@ -227,15 +243,18 @@ export async function countReviews({
 }): Promise<{ supervises: boolean; waiting: number }> {
   const supervised = await supervisedBy(database, actor)
 
-  const [phases, changes, marks] = await Promise.all([
+  const [phases, changes, marks, theses] = await Promise.all([
     waitingFor(database, actor, supervised),
     changesFor(database, actor, supervised),
     marksFor(database, actor, supervised),
+    thesesFor(database, actor, supervised).then((handed) =>
+      countWaitingTheses(database, handed)
+    ),
   ])
 
   return {
     supervises: supervised.length > 0,
-    waiting: phases.length + changes.length + marks.length,
+    waiting: phases.length + changes.length + marks.length + theses,
   }
 }
 
@@ -360,6 +379,7 @@ export async function listReviews({
   waiting: WaitingReview[]
   changes: WaitingChange[]
   marks: WaitingMark[]
+  theses: (WaitingThesis & { waited: string })[]
   decided: DecidedReview[]
 }> {
   const supervised = await supervisedBy(database, actor)
@@ -371,6 +391,11 @@ export async function listReviews({
   const waiting = await waitingFor(database, actor, supervised)
   const changes = await changesFor(database, actor, supervised)
   const marks = await marksFor(database, actor, supervised)
+
+  const theses = await waitingTheses(
+    database,
+    await thesesFor(database, actor, supervised)
+  )
 
   return {
     waiting: await Promise.all(
@@ -403,6 +428,10 @@ export async function listReviews({
       answer: row.answer!,
       answeredAt: row.answeredAt!,
       waited: waitedText(row.answeredAt!, now),
+    })),
+    theses: theses.map((row) => ({
+      ...row,
+      waited: waitedText(row.since, now),
     })),
     decided: (await decidedIn(database, supervised)).map(withPhase),
   }

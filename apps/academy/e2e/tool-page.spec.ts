@@ -320,7 +320,10 @@ test("the supervisor reads the screen and comments, and the student is told", as
   await theirs.locator('[data-testid="notification-bell"]:visible').click()
   await theirs.getByText("New comment on P1.1").click()
   await expect(theirs).toHaveURL(/\/tools\/02A-P1\.1#comment-/)
-  await expect(theirs.getByText("Where was this measured?")).toBeVisible()
+  // The bell's panel still holds the same words while it closes.
+  await expect(
+    theirs.getByRole("article", { name: `Comment by ${supervisor.name}` })
+  ).toContainText("Where was this measured?")
   await context.close()
 })
 

@@ -56,7 +56,9 @@ function leavingTo(event: MouseEvent): string | undefined {
 // the minutes in the panel over it, and a link leaves both.
 const waiting = new Set<() => Promise<boolean>>()
 
-const saveAll = async () =>
+// Saves all of them. False when one could not be. For a step beside a form that reads
+// what was typed in it.
+export const saveAll = async () =>
   (await Promise.all([...waiting].map((save) => save()))).every(Boolean)
 
 // While anything typed is not saved yet, leaving the page is held. A link in

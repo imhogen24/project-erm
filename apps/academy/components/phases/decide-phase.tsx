@@ -175,12 +175,16 @@ export function DecidePhase({
   title,
   mayApprove,
   thesisOnly,
+  isBlockedByMinutes = false,
   ...props
 }: Props & {
   title: string
   mayApprove: boolean
   // Left out without a bad result.
   thesisOnly?: { asksUsedUp: boolean }
+  // True while required review minutes are missing: both approval buttons are off,
+  // while Send back still works.
+  isBlockedByMinutes?: boolean
 }) {
   // What the server refused may be out of date on the page too.
   const { saving, onClose } = useReadAgain()
@@ -199,7 +203,10 @@ export function DecidePhase({
           title={`Open only the thesis after ${title}?`}
           onClose={onClose}
           trigger={
-            <Button variant={mayApprove ? "secondary" : "default"}>
+            <Button
+              variant={mayApprove ? "secondary" : "default"}
+              disabled={isBlockedByMinutes}
+            >
               Open thesis only
             </Button>
           }
@@ -217,7 +224,7 @@ export function DecidePhase({
         <FormDialog
           title={`Approve ${title}?`}
           onClose={onClose}
-          trigger={<Button>Approve</Button>}
+          trigger={<Button disabled={isBlockedByMinutes}>Approve</Button>}
         >
           {(save) => <ApproveForm {...props} save={saving(save)} />}
         </FormDialog>

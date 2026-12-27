@@ -48,12 +48,15 @@ afterAll(async () => {
 })
 
 describe("what a signed-out person can open in Academy", () => {
-  it("is signing in, signing up and confirming the email", async () => {
+  it("is signing in, signing up, confirming the email and the public demo", async () => {
     for (const path of [
       "/sign-in",
       "/sign-up",
       "/verify-email",
       "/api/auth/sign-up/email",
+      "/demo",
+      "/demo/phases/02A",
+      "/demo/tools/02A-P1.6",
     ]) {
       expect(await sentTo(path)).toBeNull()
     }
@@ -77,6 +80,8 @@ describe("what a signed-out person can open in Academy", () => {
       "/nothing",
       "/sign-up/more",
       "/invite/token",
+      "/demonstration",
+      "/projects/demo",
     ]) {
       expect(await sentTo(path)).toBe("/sign-in")
     }
@@ -124,6 +129,8 @@ describe("someone signed in who has not set up their account", () => {
       "/sign-in",
       "/sign-up",
       "/verify-email",
+      "/demo",
+      "/demo/tools/02A-P1.6",
     ]) {
       expect(await sentTo(path, cookie)).toBe("/welcome")
     }

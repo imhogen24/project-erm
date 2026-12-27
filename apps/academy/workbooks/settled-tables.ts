@@ -168,7 +168,8 @@ export const register = ({
 // none is given twice, and the count of its settled rows under it.
 export const registerFields = (
   { field, count }: RegisterTable,
-  lastNumber: string
+  lastNumber: string,
+  section = "Totals"
 ) => [
   field,
   {
@@ -182,7 +183,7 @@ export const registerFields = (
     ...count,
     type: "text" as const,
     systemFilled: true,
-    section: "Totals",
+    section,
   },
 ]
 

@@ -10,7 +10,7 @@ import {
 import { getDocumentControl } from "@imhogen/engine/document-control"
 import { safetyBriefingValues } from "@/server/fabrication/safety-briefing"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { approveRecord } from "@imhogen/engine/records/approve-record"

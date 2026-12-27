@@ -3,7 +3,6 @@ import {
   liveColumnOptionsOf,
   type SourceReader,
 } from "@imhogen/engine/records/options-from"
-import { pickedFrom } from "@imhogen/engine/records/project-reads"
 import { toolAsShown } from "@imhogen/engine/records/shown-fields"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
@@ -23,10 +22,9 @@ export async function screenWithLists(
 ): Promise<ToolDefinition> {
   const shown = toolAsShown(tool, { client: false })
 
+  // Never a record of today: a screen that version does not have offers nothing.
   const read: SourceReader | undefined =
-    kept &&
-    (async (toolId) =>
-      kept.get(toolId) ?? pickedFrom(database, projectId, toolId))
+    kept && (async (toolId) => kept.get(toolId) ?? {})
 
   const live = await liveColumnOptionsOf(database, projectId, tool.id, {}, read)
 

@@ -4,7 +4,7 @@ import { ghs } from "@/lib/cost-estimation"
 import type { Receipt } from "@/server/payments/payment-receipt"
 
 import { styles } from "./invoice-pdf"
-import type { RecordPdf } from "./record-pdf"
+import type { RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 
 // The receipt the client receives for one payment milestone, laid out as the
 // invoice is: IMHOGEN, PAYMENT RECEIPT, its number and the day it was

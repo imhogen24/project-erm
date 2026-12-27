@@ -15,7 +15,7 @@ import {
 } from "@imhogen/engine/files/files"
 import type { Storages } from "@imhogen/engine/files/storage"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { recordContent } from "@/server/pdf/record-pdf"
 import { can } from "@imhogen/engine/permissions"
 import { approveRecord } from "@imhogen/engine/records/approve-record"

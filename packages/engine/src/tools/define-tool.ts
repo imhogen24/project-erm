@@ -318,7 +318,7 @@ const staticList = z.object({
 
 // A picture the app draws from other fields of the same record, read only
 // and never stored, on the tool page and in its PDF. Each `kind` names its
-// own drawing (packages/ui/src/lib/diagrams.ts).
+// own drawing (packages/engine/src/fields/diagrams.ts).
 const diagramBase = { ...cellBase, type: z.literal("diagram") }
 
 // A "transformation" diagram, such as P3a.1's, puts the `process` text in
@@ -535,7 +535,7 @@ const columnRequired = {
   // How a text column is shown, never how it is stored: "firstWord" sets
   // the first word of each cell in bold, the action word of a function name
   // such as "Position Meat" on P3b.1, in the table, its View and the PDF
-  // (packages/ui/src/lib/emphasis.ts).
+  // (packages/engine/src/fields/emphasis.ts).
   emphasis: z.literal("firstWord").optional(),
   // A system cell the app works out in every row, the form as it is typed
   // and the server as it is submitted: the row's `times` column, a
@@ -4537,6 +4537,12 @@ export type ToolDefinition = z.output<typeof toolDefinition>
 export type Field = ToolDefinition["fields"][number]
 
 export type FieldType = Field["type"]
+
+// Every type a field can have, read from the definition itself, so a test can ask
+// something of each.
+export const fieldTypes: ReadonlySet<string> = new Set(
+  [...field._zod.propValues.type!].map(String)
+)
 
 export type TableField = Extract<Field, { type: "table" }>
 

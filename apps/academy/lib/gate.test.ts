@@ -17,7 +17,7 @@ import {
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { sampleParts } from "@/scripts/db/sample-parts"
+import { sampleParts } from "@/samples/parts"
 import { allGates } from "@/workbooks/gates"
 
 import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"

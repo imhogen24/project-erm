@@ -9,7 +9,8 @@ export { signOffs } from "@/db/minutes-lists"
 
 // The supervisor's sign-off of each question of a defense. It is kept apart from the
 // answers, by the row's ID (server/minutes/sign-offs.ts), and shown as the row's last
-// cell. It decides nothing about the phase.
+// cell. It counts towards the approval of the phase only while the workspace requires
+// finished review minutes (review-minutes.ts).
 
 export const PENDING = "Pending" satisfies SignOff
 

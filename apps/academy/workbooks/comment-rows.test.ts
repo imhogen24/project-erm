@@ -28,6 +28,8 @@ describe("comments on the rows of every screen", () => {
       "02B-P4.2": ["concepts", "path"],
       "02B-P4.3": ["believe", "pugh", "risks"],
       "02B-P4.4-4.5": ["organs"],
+      "02C-P5a.1-2": ["requirements", "loads"],
+      "02C-P5a.3-4": ["groups", "calculations"],
       S7: ["equipment"],
       S8: ["takt", "scenarios", "trials"],
       // Its rows are known only by their place.

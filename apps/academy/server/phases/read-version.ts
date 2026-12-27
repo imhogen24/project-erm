@@ -14,7 +14,7 @@ import { getTool } from "@imhogen/engine/tools/registry"
 import type { CheckResult, FailedTest } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
 import { withLimitedRows } from "@/lib/limited-rows"
-import type { Around } from "@/lib/live-values"
+import { winnerLineOf, type Around } from "@/lib/live-values"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -170,6 +170,12 @@ export async function readVersion({
   )
 }
 
+// The winning concept is that of today, which may have changed since.
+const withoutWinnerLine = (tool: ToolDefinition): ToolDefinition => ({
+  ...tool,
+  fields: tool.fields.filter(({ key }) => key !== winnerLineOf(tool.id)),
+})
+
 // One screen as it was in an earlier version of its phase, for anyone on the
 // project, with the document control of then.
 export async function readKeptScreen({
@@ -227,7 +233,7 @@ export async function readKeptScreen({
         database,
         projectId,
         // A copy is only ever of a registered screen of the phase.
-        getTool(toolId)!,
+        withoutWinnerLine(getTool(toolId)!),
         answers
       ),
       around.limits

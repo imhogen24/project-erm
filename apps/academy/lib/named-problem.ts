@@ -1,4 +1,4 @@
-const MOST_NAMED = 5
+export const MOST_NAMED = 5
 
 // What a check says is wrong: "Not verified yet: Gap Identified, 2. Buyer / Sponsor."
 // It names five at most, then how many more there are, and each once.

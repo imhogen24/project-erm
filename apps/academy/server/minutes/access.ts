@@ -40,6 +40,8 @@ export type MinutesProject = OpenedProject & {
   // A student, the confirmed supervisor or an association's mentor. They read drafts
   // and write them. Everyone else on the project reads only finished minutes.
   isWriter: boolean
+  // The project's confirmed supervisor now, and no student on it.
+  supervises: boolean
 }
 
 // Refused as if it did not exist for anyone with no role on the project.
@@ -49,18 +51,18 @@ export async function openMinutes({
 }: AtProject): Promise<MinutesProject> {
   const opened = await openProject({ ctx, input: { projectId } })
   const { database, actor } = ctx
+  const isStudent = opened.roles.some(isStudentRole)
+
+  const supervises =
+    !isStudent &&
+    opened.roles.includes("SUP") &&
+    (await isConfirmedSupervisor(database, { projectId, personId: actor }))
 
   return {
     ...opened,
     phases: await phasesOf(database, projectId),
-    isWriter:
-      opened.roles.some(isStudentRole) ||
-      opened.roles.includes("Mentor") ||
-      (opened.roles.includes("SUP") &&
-        (await isConfirmedSupervisor(database, {
-          projectId,
-          personId: actor,
-        }))),
+    isWriter: isStudent || opened.roles.includes("Mentor") || supervises,
+    supervises,
   }
 }
 

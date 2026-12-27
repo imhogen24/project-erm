@@ -22,6 +22,7 @@ export type MinutesPeople = {
   everyone: MinutesPerson[]
   // Who may lead a meeting or have a task: the students and the confirmed supervisor.
   members: MinutesPerson[]
+  students: MinutesPerson[]
   // The same and the association's mentors.
   noteTakers: MinutesPerson[]
   // Who a new draft has in its attendance: the students and whoever accepted to
@@ -32,6 +33,13 @@ export type MinutesPeople = {
 // "Yaw Osei (CA)".
 export const personLabel = ({ name, roles: held }: MinutesPerson) =>
   held.length === 0 ? name : `${name} (${held.join(", ")})`
+
+// "AN — Kofi Boateng", a student as a huddle lists them.
+export const memberLabel = ({ name, roles: held }: MinutesPerson) => {
+  const asStudent = held.filter(isStudentRole)
+
+  return asStudent.length === 0 ? name : `${asStudent.join(", ")} — ${name}`
+}
 
 export const rolesInFull = (held: readonly Role[]) =>
   held.map((role) => roleNames[role]).join(", ")
@@ -81,6 +89,7 @@ export async function minutesPeople(
   return {
     everyone,
     members: everyone.filter(isMember),
+    students: everyone.filter(isStudent),
     noteTakers: everyone.filter(
       (person) => isMember(person) || person.roles.includes("Mentor")
     ),

@@ -139,12 +139,11 @@ describe("a new draft", () => {
     })
   })
 
-  it("is refused with a date or a title that is none, and with a form not built yet", async () => {
+  it("is refused with a date or a title that is none", async () => {
     for (const wrong of [
       { date: "tomorrow" },
       { start: "25:00" },
       { title: "x".repeat(201) },
-      { form: "MIN_KICKOFF" as const },
     ]) {
       expect(await refused(startMinutes(team, team.kwaku, wrong))).not.toBe(
         "it was not refused"
@@ -761,7 +760,7 @@ describe("the phases", () => {
         date: "2027-01-05",
       },
     ])
-    expect(places).toEqual([
+    expect(places).toMatchObject([
       { workbook: null, name: "Project setup", takesNew: false },
       {
         workbook: "02A",

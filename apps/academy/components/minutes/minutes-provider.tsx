@@ -56,7 +56,7 @@ function addressOf(path: string, search: { toString: () => string }) {
   return `${path}?${others}`
 }
 
-// The phase or the screen of the page behind the panel.
+// The page behind the panel: a phase, a screen, or another page of the project.
 function pageOf(path: string) {
   const [, projects, projectId, kind, of] = path.split("/")
 
@@ -65,6 +65,7 @@ function pageOf(path: string) {
     behind: {
       workbook: kind === "phases" ? of : undefined,
       toolId: kind === "tools" && of ? decodeURIComponent(of) : undefined,
+      page: kind,
     },
   }
 }

@@ -27,6 +27,7 @@ import {
   minutesForms,
   minutesItemKinds,
   minutesStates,
+  type SetSignOff,
 } from "../minutes-lists"
 
 import { workbookEnum } from "./phases"
@@ -75,7 +76,14 @@ export const meetingMinutes = pgTable(
     isRecordingAgreed: boolean("is_recording_agreed").notNull().default(false),
     // The part only this form has, by its fields' keys.
     answers: jsonb().$type<JsonObject>().notNull().default({}),
-    // The name of each record the answers link to, as it was when picked.
+    // The supervisor's sign-offs of a defense, by the ID of the row. No other save
+    // carries them (server/minutes/sign-offs.ts).
+    signOffs: jsonb("sign_offs")
+      .$type<Record<string, SetSignOff>>()
+      .notNull()
+      .default({}),
+    // The name of each record the answers link to, as it was when picked, and of each
+    // student of a huddle.
     linkNames: jsonb("link_names")
       .$type<Record<string, string>>()
       .notNull()

@@ -14,7 +14,6 @@ import { dayIn, zoneOr } from "@/lib/minutes/meeting-time"
 import { leaderOf } from "@/server/projects/project-people"
 
 import { changeMinutes, whyNoneNew } from "./access"
-import { noSuchForm } from "./minutes-errors"
 import { minutesPeople, rolesInFull } from "./minutes-people"
 import { auditedValues, withRows } from "./minutes-values"
 import { titleProblem } from "./title"
@@ -54,10 +53,6 @@ export async function createMinutes({
     }
 
     const form = formOf(code)
-
-    if (!form) {
-      throw noSuchForm()
-    }
 
     const zone = zoneOr(known.zone)
     const title = known.title?.trim() || form.name

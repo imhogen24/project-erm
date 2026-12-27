@@ -4,19 +4,22 @@ import { desc, eq, inArray, sql } from "drizzle-orm"
 
 import { meetingMinutes, minutesItems } from "@/db/schema"
 import { workbooks, type Workbook } from "@/db/workbook-list"
+import { formNames } from "@/lib/minutes/form-names"
 import { formOf } from "@/lib/minutes/forms"
 import type {
+  Behind,
   MinutesList,
   MinutesPlace,
   ShownMinutes,
 } from "@/lib/minutes/shown"
 import { openTasks } from "@/lib/minutes/sums"
+import { usualForm } from "@/lib/minutes/usual-form"
 import { phaseOfRoute, phaseTitle, routes } from "@/lib/project-routes"
 
 import { mayRead, minutesOf, openMinutes, whyNoneNew, whyShut } from "./access"
 import { linkTargets } from "./link-targets"
-import { minutesNotThere } from "./minutes-errors"
 import {
+  memberLabel,
   minutesPeople,
   namesOf,
   personLabel,
@@ -28,7 +31,8 @@ const isWorkbook = (text: string | undefined): text is Workbook =>
   workbooks.some((workbook) => workbook === text)
 
 // Every set of minutes on the project this person may read, and where new ones go.
-// `behind` is the phase or the screen of the page the panel opens over.
+// `behind` is the page the panel opens over: a phase, a screen, or another page of the
+// project by its name in the address.
 export async function listMinutes({
   ctx,
   input: { projectId, behind = {} },
@@ -36,7 +40,7 @@ export async function listMinutes({
   ctx: ActionContext
   input: {
     projectId: string
-    behind?: { workbook?: string; toolId?: string }
+    behind?: Behind
   }
 }): Promise<MinutesList> {
   const opened = await openMinutes({ ctx, projectId })
@@ -74,6 +78,10 @@ export async function listMinutes({
     name,
     takesNew:
       isWriter && !isShut && whyNoneNew({ phases }, workbook) === undefined,
+    usual: usualForm(workbook, {
+      state: phases.find((phase) => phase.workbook === workbook)?.state,
+      page: behind.page,
+    }),
   })
 
   const asked = behind.toolId
@@ -99,7 +107,7 @@ export async function listMinutes({
       id: minutes.id,
       workbook: minutes.workbook,
       title: minutes.title,
-      form: formOf(minutes.form)?.name ?? minutes.form,
+      form: formNames[minutes.form],
       date: minutes.date,
       state: minutes.state,
       openTasks: openTasks(
@@ -125,10 +133,6 @@ export async function readMinutes({
   const { database, actor } = ctx
   const minutes = await minutesOf(database, opened, minutesId)
   const form = formOf(minutes.form)
-
-  if (!form) {
-    throw minutesNotThere()
-  }
 
   const stored = await withRows(database, minutes)
   const people = await minutesPeople(database, projectId)
@@ -165,6 +169,7 @@ export async function readMinutes({
     state: minutes.state,
     savedAt: minutes.savedAt.toISOString(),
     canWrite,
+    canSign: canWrite && opened.supervises,
     canDelete: canWrite && (minutes.createdBy === actor || opened.isLeader),
     place: phase ? phaseTitle(phase) : "Project setup",
     form: {
@@ -179,6 +184,11 @@ export async function readMinutes({
     },
     values: valuesOf(stored),
     members: people.members.map(option),
+    students: people.students.map((person) => ({
+      id: person.id,
+      label: memberLabel(person),
+    })),
+    route: { track: opened.project.serviceTrack, workbook: minutes.workbook },
     noteTakers: people.noteTakers.map(option),
     everyone: people.everyone.map((person) => ({
       id: person.id,

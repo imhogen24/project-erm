@@ -85,6 +85,11 @@ async function toDecide(
     submission,
     work,
     recordIds: work.screens.flatMap(({ recordId }) => recordId ?? []),
+    // A screen that became needed again while the phase was in review is a draft, and
+    // stays one when the others are sent back.
+    submittedIds: work.screens.flatMap(({ recordId, state }) =>
+      state === "submitted" ? (recordId ?? []) : []
+    ),
   }
 }
 
@@ -136,7 +141,7 @@ export async function sendBackPhase({
   now?: Date
 }): Promise<void> {
   const emails = await changeProject({ ctx, projectId }, async (inside) => {
-    const { phase, submission, recordIds } = await toDecide(inside, {
+    const { phase, submission, submittedIds } = await toDecide(inside, {
       projectId,
       workbook,
       submissionId,
@@ -153,7 +158,7 @@ export async function sendBackPhase({
 
     await unsafeSendBackGroupIn({
       ctx: { transaction, actor },
-      input: { projectId, recordIds, reason },
+      input: { projectId, recordIds: submittedIds, reason },
       now,
     })
     await saveDecision(

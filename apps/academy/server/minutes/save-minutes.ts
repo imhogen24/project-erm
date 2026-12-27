@@ -15,7 +15,7 @@ import { textIn } from "@/lib/minutes/rows"
 import { changeMinutes, minutesOf } from "./access"
 import { checkedMinutes } from "./checked-minutes"
 import { linkTargets } from "./link-targets"
-import { notADraft, noSuchForm, StaleMinutesError } from "./minutes-errors"
+import { notADraft, StaleMinutesError } from "./minutes-errors"
 import { minutesPeople } from "./minutes-people"
 import {
   auditedValues,
@@ -23,6 +23,7 @@ import {
   valuesOf,
   withRows,
 } from "./minutes-values"
+import { readSigning, signOffsAfter } from "./sign-offs"
 
 export type SavedMinutes = {
   id: string
@@ -65,10 +66,6 @@ export async function saveMinutes({
 
     const form = formOf(minutes.form)
 
-    if (!form) {
-      throw noSuchForm()
-    }
-
     const stored = await withRows(transaction, minutes)
     const linked = new Set(Object.keys(linkNamesOf(stored)))
 
@@ -78,14 +75,27 @@ export async function saveMinutes({
       .map((row) => textIn(row, "link"))
       .some((link) => link !== "" && !linked.has(link))
 
-    const next = checkedMinutes(form, values, {
+    const signing = await readSigning(inside, form, values)
+
+    const next = checkedMinutes(form, signing?.values ?? values, {
       stored,
+      track: inside.project.serviceTrack,
       people: await minutesPeople(transaction, projectId),
       targets: picksNew
         ? await linkTargets(transaction, projectId, phases)
         : [],
       now,
     })
+
+    if (signing) {
+      next.minutes.signOffs = signOffsAfter(signing, {
+        kept: minutes.signOffs,
+        before: minutes.answers,
+        after: next.minutes.answers,
+        by: actor,
+        now,
+      })
+    }
 
     const givenIds = idsGivenBy(form.definition, valuesOf(next)) ?? {}
 

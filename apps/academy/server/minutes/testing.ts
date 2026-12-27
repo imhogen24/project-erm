@@ -1,5 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { and, eq, isNull, like } from "drizzle-orm"
+import { and, asc, eq, isNull, like } from "drizzle-orm"
 
 import {
   auditLog,
@@ -9,6 +9,7 @@ import {
   type Role,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import type { Behind } from "@/lib/minutes/shown"
 import { createReviewWorld, type Team } from "@/server/phases/testing"
 
 import { createMinutes, type NewMinutes } from "./create-minutes"
@@ -92,7 +93,7 @@ export function createMinutesWorld() {
   const list = (
     { id: projectId }: Pick<Team, "id">,
     actor: string,
-    behind?: { workbook?: string; toolId?: string }
+    behind?: Behind
   ) => listMinutes({ ctx: ctx(actor), input: { projectId, behind } })
 
   const remove = (
@@ -129,6 +130,7 @@ export function createMinutesWorld() {
           like(auditLog.field, "minutes.%")
         )
       )
+      .orderBy(asc(auditLog.createdAt))
 
   return {
     ...world,

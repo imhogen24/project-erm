@@ -10,7 +10,10 @@ import {
   type MinutesItem,
 } from "@/db/schema"
 import type { MinutesItemKind } from "@/db/minutes-lists"
+import { tableOf } from "@/lib/gate"
 import type { MinutesForm } from "@/lib/minutes/form"
+import { textIn } from "@/lib/minutes/rows"
+import { PENDING, SIGN_OFF, SIGNED_TABLE } from "@/lib/minutes/sign-off"
 
 // Between the tables and the form, which holds everything by its fields' keys.
 
@@ -115,6 +118,18 @@ const attendeeRow = (attendee: MinutesAttendee): JsonObject =>
     notes: attendee.notes,
   })
 
+// The answers of a form, each question of a defense with its sign-off.
+const answersOf = ({ form, answers, signOffs }: MeetingMinutes): JsonObject =>
+  form !== "MIN_SUPERVISOR_DEFENSE" || answers[SIGNED_TABLE] === undefined
+    ? answers
+    : {
+        ...answers,
+        [SIGNED_TABLE]: tableOf(answers, SIGNED_TABLE).map((row) => ({
+          ...row,
+          [SIGN_OFF]: signOffs[textIn(row, "id")]?.value ?? PENDING,
+        })),
+      }
+
 // What the form holds, with the highest number each table gave.
 export function valuesOf({
   minutes,
@@ -133,7 +148,7 @@ export function valuesOf({
       recordingLink: minutes.recordingLink,
     }),
     recordingAgreed: minutes.isRecordingAgreed,
-    ...minutes.answers,
+    ...answersOf(minutes),
     attendance: attendees.map(attendeeRow),
     ...Object.fromEntries(
       itemTables.map((each) => [

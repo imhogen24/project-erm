@@ -6,49 +6,13 @@ import { dayIn, DEFAULT_ZONE } from "@/lib/minutes/meeting-time"
 // The screens, which the record pick lists.
 import "@/lib/tools"
 import { createMinutes } from "@/server/minutes/create-minutes"
+import { linkTargets } from "@/server/minutes/link-targets"
 import { minutesPeople } from "@/server/minutes/minutes-people"
 import { saveMinutes } from "@/server/minutes/save-minutes"
 import { phasesOf } from "@/server/phases/read-phases"
 
+import { sampleMinutes, type SampleMinutes } from "./sample-minutes"
 import { sampleProject, type IdOf } from "./seed-supervisors"
-
-// The sheet's own blank page (T6 of 00E), on the project whose first phase is filled in.
-// Its linked refs name another phase, so they are left out.
-export const seededMinutes = {
-  requestId: "IGA-2026-006",
-  workbook: "02A",
-  facilitator: "design.lead@university.example",
-  noteTaker: "cad.specialist@university.example",
-  title: "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check",
-  start: "11:00",
-  end: "11:30",
-  supervisorNote: "Not required for Blank Pad",
-  notes: [
-    {
-      topic: "Pillow block bearing P205 bore fit",
-      minutes: 15,
-      notes: "Local workshop lathe holds ±0.03 mm on 25 mm shaft.",
-      followUp: "Specify H7/k6 transition fit on 2D shaft drawing.",
-    },
-    {
-      topic: "Fastener standardization (M8 vs M10)",
-      minutes: 15,
-      notes: "Using M10 SS304 throughout frame reduces wrench changes.",
-      followUp: "Update Master BOM fasteners to M10x30 SS304.",
-    },
-  ],
-  parked: {
-    topic: "Powder-coat color selection",
-    reason: "Pick safety yellow vs food-grade white before fabrication",
-    // Days after the meeting, as on the sheet.
-    daysAfter: 3,
-  },
-  task: {
-    action: "Revise BOM-12 fastener qty to 24 pcs M10x30 SS304",
-    priority: "Medium",
-    daysAfter: 1,
-  },
-} as const
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -64,13 +28,12 @@ export function workingDayBefore(day: string): string {
     : before
 }
 
-// Writes the sample, dated the working day before. Runs after seedProjects. A project
-// that has minutes already, or whose team was changed by hand, is left alone.
-export async function seedMinutes(
+async function seedSample(
   database: Database,
-  idOf: IdOf
+  idOf: IdOf,
+  sample: SampleMinutes
 ): Promise<void> {
-  const { requestId, workbook, title, start, end } = seededMinutes
+  const { requestId, workbook, form, title, start, end } = sample
   const project = await sampleProject(database, requestId)
 
   if (project?.status !== "active") {
@@ -78,33 +41,37 @@ export async function seedMinutes(
   }
 
   const projectId = project.id
-  const facilitator = await idOf(seededMinutes.facilitator)
-  const noteTaker = await idOf(seededMinutes.noteTaker)
-  const { members, team } = await minutesPeople(database, projectId)
+  const facilitator = await idOf(sample.facilitator)
+  const noteTaker = await idOf(sample.noteTaker)
+  const people = await minutesPeople(database, projectId)
   const phases = await phasesOf(database, projectId)
 
-  const [there] = await database
+  const onProject = await database
     .select()
     .from(meetingMinutes)
     .where(eq(meetingMinutes.projectId, projectId))
-    .limit(1)
+
+  const there = onProject.find((minutes) => minutes.title === title)
+
+  // Whoever wrote minutes of their own there has them left alone.
+  const hasOthers = onProject.some((minutes) =>
+    sampleMinutes.every((each) => each.title !== minutes.title)
+  )
 
   // One a seed made and stopped before it was filled in goes on.
-  const isUntouched =
-    there?.title === title &&
-    there.savedAt.getTime() === there.createdAt.getTime()
+  const isDone =
+    there !== undefined && there.savedAt.getTime() !== there.createdAt.getTime()
 
   const isAsSeeded =
-    [facilitator, noteTaker].every((id) =>
-      members.some((person) => person.id === id)
-    ) &&
+    people.members.some(({ id }) => id === facilitator) &&
+    people.noteTakers.some(({ id }) => id === noteTaker) &&
     phases.some(
       (phase) =>
         phase.workbook === workbook &&
         (phase.state === "open" || phase.state === "in_review")
     )
 
-  if ((there && !isUntouched) || !isAsSeeded) {
+  if (hasOthers || isDone || !isAsSeeded) {
     return
   }
 
@@ -120,7 +87,7 @@ export async function seedMinutes(
         input: {
           projectId,
           workbook,
-          form: "MIN_BLANK_PAD",
+          form,
           title,
           date,
           start,
@@ -130,6 +97,8 @@ export async function seedMinutes(
         now,
       })
     ).id
+
+  const targets = await linkTargets(database, projectId, phases)
 
   await saveMinutes({
     ctx,
@@ -146,37 +115,42 @@ export async function seedMinutes(
         facilitator,
         noteTaker,
         recordingAgreed: false,
-        attendance: team.map((person) => ({
-          name: person.id,
-          role: "",
-          ...([facilitator, noteTaker].includes(person.id)
-            ? { attendance: "Present" }
-            : {
-                attendance: "Excused",
-                notes: seededMinutes.supervisorNote,
-              }),
-        })),
-        notes: seededMinutes.notes.map((note) => ({ ...note })),
-        parked: [
-          {
-            topic: seededMinutes.parked.topic,
-            reason: seededMinutes.parked.reason,
-            owner: noteTaker,
-            targetDate: daysAfter(date, seededMinutes.parked.daysAfter),
-            status: "Open",
-          },
+        attendance: [
+          ...people.team.map((person) => ({
+            name: person.id,
+            ...([facilitator, noteTaker].includes(person.id)
+              ? { attendance: "Present" }
+              : { attendance: "Excused", notes: sample.supervisorNote }),
+          })),
+          // The mentor is not in the team's own rows.
+          ...(people.team.some(({ id }) => id === noteTaker)
+            ? []
+            : [{ name: noteTaker, attendance: "Present" }]),
+          ...(sample.guest ? [{ ...sample.guest, attendance: "Present" }] : []),
         ],
-        tasks: [
-          {
-            action: seededMinutes.task.action,
-            assignee: facilitator,
-            dueDate: daysAfter(date, seededMinutes.task.daysAfter),
-            priority: seededMinutes.task.priority,
-            status: "Open",
+        ...sample.values({
+          facilitator,
+          noteTaker,
+          after: (days) => daysAfter(date, days),
+          linkTo: (name) => {
+            const link = targets.find((each) => each.name === name)?.link
+
+            return link === undefined ? {} : { link }
           },
-        ],
+        }),
       },
     },
     now,
   })
+}
+
+// Writes the samples, dated the working day before. Runs after seedProjects. A project
+// with other minutes, or whose team was changed by hand, is left alone.
+export async function seedMinutes(
+  database: Database,
+  idOf: IdOf
+): Promise<void> {
+  for (const sample of sampleMinutes) {
+    await seedSample(database, idOf, sample)
+  }
 }

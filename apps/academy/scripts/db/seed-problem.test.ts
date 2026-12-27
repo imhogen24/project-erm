@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   people,
@@ -22,7 +22,15 @@ import {
 } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
-import { seed } from "./seed-users"
+import { withSamples } from "./all-samples"
+import { seed as seedWith } from "./seed-users"
+
+// Each test seeds a whole database, which is slow on a machine that runs other
+// tests beside it.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
+
+// The first samples alone, so a new sample never makes these tests slower.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 const database = createTestDatabase()
 

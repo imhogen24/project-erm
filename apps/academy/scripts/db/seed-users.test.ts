@@ -116,6 +116,7 @@ const seeded = async () => ({
     'SELECT * FROM project_limits ORDER BY project_id, "limit"'
   ),
   comments: await rowsOf("SELECT * FROM record_comments ORDER BY id"),
+  minutes: await rowsOf("SELECT * FROM meeting_minutes ORDER BY id"),
   audit: await rowsOf("SELECT * FROM audit_log ORDER BY id"),
 })
 

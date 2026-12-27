@@ -36,7 +36,10 @@ export function compareFacts(
 
   const rows = [
     ...carriedRows(carried).map((row): FactRow => {
-      const current = now.get(row.key) ?? REMOVED
+      const current = now.get(row.key)
+
+      // By its key, as a fact may itself read "Removed".
+      if (current === undefined) return { ...row, now: REMOVED }
 
       return current === row.value ? row : { ...row, now: current }
     }),

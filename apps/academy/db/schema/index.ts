@@ -14,6 +14,8 @@ export * from "./projects"
 
 export * from "./phases"
 
+export * from "./minutes"
+
 export * from "./reviews"
 
 export * from "./failed-tests"

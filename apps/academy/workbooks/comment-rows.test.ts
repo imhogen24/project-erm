@@ -24,6 +24,8 @@ describe("comments on the rows of every screen", () => {
       "02B-P3a": ["operands", "stages"],
       "02B-P3b": ["functions", "evokedFunctions"],
       "02B-P4.1": ["matrix"],
+      "02B-P4.2": ["concepts", "path"],
+      "02B-P4.3": ["believe", "pugh", "risks"],
       "02B-P4.4-4.5": ["organs"],
       S7: ["equipment"],
       S8: ["takt", "scenarios", "trials"],
@@ -37,6 +39,8 @@ describe("comments on the rows of every screen", () => {
       "03C-P3.1": ["designBasis", "otherParameters", "unitOperations"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
+      "04A-P1.3": ["objectives", "questions"],
+      "04A-P1.4": ["clarifications"],
       S4: [],
       S5: [],
     })

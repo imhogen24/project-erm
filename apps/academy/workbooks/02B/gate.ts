@@ -31,6 +31,7 @@ import {
   TRANSFORMATION,
 } from "@/lib/tool-id"
 
+import { conceptsScreened, risksClosed, winnerReliable } from "./concept-checks"
 import {
   EITHER,
   LEAST,
@@ -194,12 +195,41 @@ const organsFrozen: GateCheck = {
   },
 }
 
-// The gate AG-2 at the end of P2, from the tab AG-2 Gate Sign-Off of 02B, for
-// development and tests until all six screens are built. The stage that builds the
-// other two adds G-2.4, G-2.5, G-2.7 and the release list, and makes this `gate`.
-export const unfinishedGate: Gate = {
-  checks: [processMapped, functionsLinked, matrixComplete, organsFrozen],
-  releases: [],
+// The gate AG-2 at the end of P2, from the tab AG-2 Gate Sign-Off of 02B. REL-05 of the
+// sheet, the minutes of the concept review, is no row: a workspace asks for minutes or
+// not.
+export const gate: Gate = {
+  checks: [
+    processMapped,
+    functionsLinked,
+    matrixComplete,
+    conceptsScreened,
+    winnerReliable,
+    organsFrozen,
+    risksClosed,
+  ],
+  releases: [
+    {
+      id: "REL-01",
+      deliverable: "P3a TrfP & P3b Function Structure Pack",
+      owner: "DE",
+    },
+    {
+      id: "REL-02",
+      deliverable: "P4.1 Morph Matrix & P4.2 Synthesis Pack",
+      owner: "DE",
+    },
+    {
+      id: "REL-03",
+      deliverable: "P4.2b/P4.4b/P4.5b Sketches & Organ Canvases",
+      owner: "CA",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P4.3 Believe Matrix & Weighted Pugh Report",
+      owner: "AN",
+    },
+  ],
   signsFor: {
     PL: "Completeness and cycle plan",
     DE: "Transformation, functions, solutions and concept",

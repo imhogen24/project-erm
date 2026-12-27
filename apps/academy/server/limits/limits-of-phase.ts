@@ -1,7 +1,7 @@
 import type { Reader } from "@imhogen/engine/permissions"
 import { and, desc, eq } from "drizzle-orm"
 
-import { phaseSubmissions } from "@/db/schema"
+import { phaseSubmissions, projectPhases } from "@/db/schema"
 import { isApproved } from "@/lib/phase-state"
 import type { LimitsNow } from "@/lib/project-limits"
 import { keptVersionsOf } from "@/server/phases/kept-versions"
@@ -59,5 +59,31 @@ export async function limitsOfPhase(
 
   return approved
     ? withStarts(approved.limitValues)
+    : limitsNow(database, projectId)
+}
+
+// The same for whoever has only the project and the workbook, by the state as it is
+// stored: a thesis-only pass is an approval too.
+export async function limitsOfWorkbook(
+  database: Reader,
+  { projectId, workbook }: PhaseOf
+): Promise<LimitsNow> {
+  const [stored] = await database
+    .select({ state: projectPhases.state, version: projectPhases.version })
+    .from(projectPhases)
+    .where(
+      and(
+        eq(projectPhases.projectId, projectId),
+        eq(projectPhases.workbook, workbook)
+      )
+    )
+
+  return stored?.state === "approved"
+    ? limitsOfPhase(database, {
+        projectId,
+        workbook,
+        state: "approved",
+        version: stored.version,
+      })
     : limitsNow(database, projectId)
 }

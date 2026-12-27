@@ -269,6 +269,7 @@ export async function workOf(
     )
 
   const limits = keptLimits ?? (await limitsNow(transaction, projectId))
+  const around: Around = { records: byScreen(records), limits }
   const judged: ScreenWork[] = []
 
   for (const screen of screens) {
@@ -281,12 +282,7 @@ export async function workOf(
       ...screen,
       state: state ?? "notStarted",
       recordId: record?.id,
-      wrong: record
-        ? await wrongAnswers(transaction, record, {
-            limits,
-            records: byScreen(records),
-          })
-        : 0,
+      wrong: record ? await wrongAnswers(transaction, record, around) : 0,
     })
   }
 

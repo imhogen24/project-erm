@@ -46,6 +46,10 @@ export const FUNCTION_STRUCTURE = toolIdOf("02B", "P3b")
 
 export const MORPH_MATRIX = toolIdOf("02B", "P4.1")
 
+export const CONCEPT_SYNTHESIS = toolIdOf("02B", "P4.2")
+
+export const BELIEVE_AND_PUGH = toolIdOf("02B", "P4.3")
+
 export const ORGANS = toolIdOf("02B", "P4.4-4.5")
 
 // The screens of 03A.
@@ -64,3 +68,7 @@ export const DESIGN_BASIS = toolIdOf("03C", "P3.1")
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 
 export const STAKEHOLDER_CONTEXT = toolIdOf("04A", "P1.2")
+
+export const RESEARCH_AIMS = toolIdOf("04A", "P1.3")
+
+export const RESEARCH_BRIEF = toolIdOf("04A", "P1.4")

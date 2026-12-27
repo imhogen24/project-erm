@@ -46,9 +46,15 @@ describe("the limits of a project", () => {
         lastChanged,
       ])
     ).toEqual([
-      ["Budget cap", null, ["P5 Parts list and drawings"], undefined],
+      [
+        "Budget cap",
+        null,
+        ["P2 Concepts", "P5 Parts list and drawings"],
+        undefined,
+      ],
       ["Maximum dry mass", null, ["P5 Parts list and drawings"], undefined],
       ["Minimum safety factor", 2, [], undefined],
+      ["Minimum Believe score", 0.8, ["P2 Concepts"], undefined],
     ])
     expect(await stored()).toEqual([])
     expect((await read(team.lecturer)).mayChange).toBe(true)
@@ -156,6 +162,14 @@ describe("changing a limit", () => {
     expect(
       await refused(world.setLimit(team, "budget_cap", "4200", "x".repeat(501)))
     ).toContain("Use at most 500 characters.")
+
+    // One with a range takes nothing outside it, and both its ends.
+    for (const value of ["", "0.5", "0.599999", "1.01", "80"]) {
+      expect(
+        await refused(world.setLimit(team, "min_believe_score", value))
+      ).toContain("Enter a number from 0.60 to 1.")
+    }
+
     expect(await refused(world.setLimit(team, "no_such", "4200"))).toBe(
       "This project has no such limit."
     )

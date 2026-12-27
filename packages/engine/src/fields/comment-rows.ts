@@ -18,6 +18,8 @@ export type NamedRow = {
 
 const text = z.string().catch("")
 
+const cells = z.record(z.string(), z.unknown()).catch({})
+
 // A row by its text, or by its place while that is empty, such as "Row 3".
 export const rowNameAt = (shown: string, index: number) =>
   shown.trim() || `Row ${index + 1}`
@@ -53,6 +55,30 @@ export function namedRows<Value>(
       key: criterion,
       name: rowNameAt(criterion, index),
     }))
+  }
+
+  // The rows as the grid shows them, each with its ID (fields/item-grid.ts).
+  if (field.type === "itemGrid") {
+    const { rows: from } = field
+
+    return rows.map((row, index) => {
+      const id = text.parse(row.id)
+
+      return {
+        key: id,
+        name:
+          "fixed" in from
+            ? rowNameAt(from.fixed[index] ?? "", index)
+            : "from" in from
+              ? id
+              : rowNameAt(
+                  text.parse(
+                    cells.parse(row.texts)[field.before[0]?.key ?? ""]
+                  ),
+                  index
+                ),
+      }
+    })
   }
 
   const column = field.type === "table" ? rowKeyColumn(field) : undefined

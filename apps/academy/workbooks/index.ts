@@ -8,6 +8,8 @@ import { lifePhaseAnalysis } from "./02A/life-phase-analysis"
 import { masterDesignSpec } from "./02A/master-design-spec"
 import { planAndStrategy } from "./02A/plan-and-strategy"
 import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
+import { believeAndPugh } from "./02B/believe-and-pugh"
+import { conceptSynthesis } from "./02B/concept-synthesis"
 import { functionStructure } from "./02B/function-structure"
 import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
@@ -22,6 +24,8 @@ import { charts } from "./03B/samples"
 import { designBasis } from "./03C/design-basis"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
+import { researchAims } from "./04A/research-aims"
+import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
@@ -37,25 +41,29 @@ const built: ToolDefinition[] = [
   masterDesignSpec,
   planAndStrategy,
   cyclePlan,
+  transformation,
+  functionStructure,
+  morphMatrix,
+  conceptSynthesis,
+  believeAndPugh,
+  organs,
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
   stakeholderReview,
+  problemFilter,
+  stakeholderContext,
+  researchAims,
+  researchBrief,
 ]
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  transformation,
-  functionStructure,
-  morphMatrix,
-  organs,
   partsAndCost,
   prototypeTests,
   charts,
   designBasis,
   equipmentList,
-  problemFilter,
-  stakeholderContext,
   feasibilityResult,
   hypothesisResult,
 ]

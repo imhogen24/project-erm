@@ -1,35 +1,38 @@
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 
+import type { GateWork } from "@/lib/gate"
 import type { LimitKey } from "@/lib/project-limits"
 import { phaseTitle, routes } from "@/lib/project-routes"
 
-// The four tables of 04A as data, with when a row of each is settled. The page
+// The tables of P1.1 and P1.2 as data, with when a row of each is settled. Those of
+// P1.3 and P1.4 are in inquiry-tables.ts and clarification-table.ts. The page
 // counts the rows as they are typed and the checks count the saved ones
 // (settled-rows.ts), so nothing here needs the server.
 
 const LEVELS = ["Critical", "High", "Medium", "Low"]
 
-const YES = "Yes"
+export const YES = "Yes"
 
-const NO = "No"
+export const NO = "No"
 
-const OPEN = "Open"
+export const OPEN = "Open"
 
-const text = (key: string, label: string): Column => ({
+export const text = (key: string, label: string): Column => ({
   key,
   label,
   type: "text",
   required: true,
 })
 
-const longText = (key: string, label: string): Column => ({
+export const longText = (key: string, label: string): Column => ({
   key,
   label,
   type: "longText",
   required: true,
 })
 
-const list = (
+export const list = (
   key: string,
   label: string,
   options: string[],
@@ -43,7 +46,11 @@ const list = (
   ...(startsAs !== undefined && { startsAs }),
 })
 
-const keptId = (label: string, prefix: string, keptIn: string): Column => ({
+export const keptId = (
+  label: string,
+  prefix: string,
+  keptIn: string
+): Column => ({
   key: "id",
   label,
   type: "text",
@@ -58,13 +65,24 @@ export type RegisterTable = {
   limit?: LimitKey
   // "Only 2 of 3 problems are complete."
   plural: string
+  // The same as a check says it, "4 of 4 questions". Left out, it is `plural`.
+  foundAs?: string
   settledWhen: Readonly<Record<string, string>>
+  // For each row, whether it traces to a problem of P1.1. A row that does not is
+  // never settled.
+  traced?: (
+    payload: JsonObject | undefined,
+    records: GateWork["records"]
+  ) => boolean[]
+  // What is wrong between the answers of a row, by its column. Such a row is not
+  // finished.
+  wrongIn?: (row: JsonObject) => { column: string; message: string } | undefined
   // The count under the table.
   count: { key: string; label: string }
   field: TableField
 }
 
-const register = ({
+export const register = ({
   key,
   label,
   columns,
@@ -121,6 +139,19 @@ const laterPhases = routes["AC-RD"].phases.filter(
   ({ number }) => number >= 2 && number <= 7
 )
 
+// One or more of those phases, each named in full in the list.
+export const laterPhase = (key: string, label: string): Column => ({
+  key,
+  label,
+  type: "select",
+  multiple: true,
+  options: laterPhases.map(({ number }) => `P${number}`),
+  optionNames: Object.fromEntries(
+    laterPhases.map((phase) => [`P${phase.number}`, phaseTitle(phase)])
+  ),
+  required: true,
+})
+
 export const gaps = register({
   key: "gaps",
   label: "Knowledge & evidence gap register",
@@ -141,17 +172,7 @@ export const gaps = register({
     },
     longText("description", "Knowledge / Evidence Gap Description"),
     text("evidenceType", "Required Evidence Type"),
-    {
-      key: "targetPhases",
-      label: "Target Phase",
-      type: "select",
-      multiple: true,
-      options: laterPhases.map(({ number }) => `P${number}`),
-      optionNames: Object.fromEntries(
-        laterPhases.map((phase) => [`P${phase.number}`, phaseTitle(phase)])
-      ),
-      required: true,
-    },
+    laterPhase("targetPhases", "Target Phase"),
     text("risk", "Risk if Unresolved"),
     list("priority", "Priority", LEVELS),
     list("status", "Status", ["Mapped", OPEN], OPEN),

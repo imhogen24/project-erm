@@ -1,6 +1,7 @@
 import type { ConceptGridValue } from "./concept-grid"
 import type { DrawingValue } from "./drawing-value"
 import type { ListItem } from "./list-cell"
+import type { ItemGridValue } from "./item-grid"
 import type { ScoreGridValue } from "./score-grid"
 
 // The values a record's fields hold, as a form and a screen read them.
@@ -27,6 +28,6 @@ export type TableRow = Record<string, CellValue>
 
 // A drawing field holds its two files (fields/drawing-value.ts).
 export type FieldValue =
-  CellValue | TableRow[] | ConceptGridValue | ScoreGridValue
+  CellValue | TableRow[] | ConceptGridValue | ScoreGridValue | ItemGridValue
 
 export type FormValues = Record<string, FieldValue>

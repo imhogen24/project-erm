@@ -27,6 +27,7 @@ import {
 } from "../fields/score-grid"
 import { shownFields } from "../fields/skippable"
 import { isUsed } from "../fields/used-cells"
+import { itemGridSections } from "./item-grid-sections"
 import type {
   Column,
   Field,
@@ -365,7 +366,8 @@ export function textOf(
     case "diagram":
     case "drawing":
     case "conceptGrid":
-    case "scoreGrid": {
+    case "scoreGrid":
+    case "itemGrid": {
       return EMPTY
     }
 
@@ -862,6 +864,7 @@ const places = {
   drawing: "own",
   conceptGrid: "own",
   scoreGrid: "own",
+  itemGrid: "own",
 } as const satisfies Record<FieldType, "row" | "own">
 
 type OwnField = Extract<
@@ -886,6 +889,16 @@ function hasOwnSection(field: Field): field is OwnField {
 // Signature, prints no second heading, once an earlier run printed it.
 type Run = { title?: string; fields: Field[]; continues?: boolean }
 
+// What stands under a table the app works out, such as why there is no winner.
+function noteUnder(field: TableField, values: JsonObject): Section[] {
+  const note = words
+    .catch("")
+    .parse(values[field.workedOut?.noteFrom ?? ""])
+    .trim()
+
+  return note === "" ? [] : [{ kind: "text", title: "", text: note }]
+}
+
 // The section, or sections, of a field that has its own.
 function ownSections(
   tool: ToolDefinition,
@@ -908,6 +921,7 @@ function ownSections(
       return [
         tableSection(field, answer, names, fills, previews),
         ...drawnRowSignatures(field, answer),
+        ...noteUnder(field, values),
       ]
     }
 
@@ -917,6 +931,10 @@ function ownSections(
 
     case "scoreGrid": {
       return scoreGridSections(field, answer)
+    }
+
+    case "itemGrid": {
+      return itemGridSections(field, values)
     }
 
     case "checklist": {

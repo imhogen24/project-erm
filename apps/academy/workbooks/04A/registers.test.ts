@@ -27,8 +27,10 @@ const limits: LimitsNow = {
   budget_cap: null,
   max_dry_mass: null,
   min_safety_factor: 2,
+  min_believe_score: 0.8,
   min_problems: 3,
   min_stakeholders: 4,
+  min_research_questions: 4,
 }
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
@@ -238,9 +240,9 @@ describe("CHK-01 and CHK-02", () => {
       "Only 4 of 5 problems are complete."
     )
     expect(
-      gateOf("04A").checks.map(({ needed }) =>
-        needed({ ...limits, min_problems: 5 })
-      )
+      gateOf("04A")
+        .checks.slice(0, 2)
+        .map(({ needed }) => needed({ ...limits, min_problems: 5 }))
     ).toEqual([
       "At least 5 problems, 3 gaps",
       "At least 4 stakeholders, 4 boundaries",
@@ -388,7 +390,7 @@ describe("the two screens", () => {
 })
 
 describe("the gate RG-1", () => {
-  it("has the two release rows and what each role signs for", () => {
+  it("has the four release rows and what each role signs for", () => {
     expect(gateOf("04A")).toMatchObject({
       releases: [
         {
@@ -400,6 +402,16 @@ describe("the gate RG-1", () => {
           id: "REL-02",
           deliverable: "P1.2 Stakeholder Map & Context Canvas",
           owner: "PL / DE",
+        },
+        {
+          id: "REL-03",
+          deliverable: "P1.3 Research Aim, Objectives & RQs",
+          owner: "DE / AN",
+        },
+        {
+          id: "REL-04",
+          deliverable: "P1.4 Stakeholder Clarification Log",
+          owner: "PL",
         },
       ],
       signsFor: {
@@ -415,7 +427,7 @@ describe("the gate RG-1", () => {
     vi.resetModules()
   })
 
-  it("is not in production, and neither are its screens", async () => {
+  it("is in production, with its four screens", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -423,16 +435,26 @@ describe("the gate RG-1", () => {
     const { registeredTools } = await import("@/lib/tools")
     const { workbookTools } = await import("@/server/workbook-tools")
 
-    expect(gateIn("04A")).toEqual({ checks: [], releases: [], signsFor: {} })
+    const screens = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"]
+
+    expect(gateIn("04A").checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+    ])
+    expect(gateIn("04A").releases).toHaveLength(4)
     expect(
-      registeredTools.filter(({ workbook }) => workbook === "04A")
-    ).toEqual([])
-    expect(workbookTools["04A"]).toBeUndefined()
+      registeredTools
+        .filter(({ workbook }) => workbook === "04A")
+        .map(({ id }) => id)
+    ).toEqual(screens)
+    expect(workbookTools["04A"]).toEqual(screens)
   })
 })
 
 describe("the limits of research", () => {
-  it("are these two", () => {
+  it("are these three", () => {
     expect(
       limitsOfRoute("AC-RD").map(({ name, rule, startsOn }) => [
         name,
@@ -442,13 +464,14 @@ describe("the limits of research", () => {
     ).toEqual([
       ["Minimum problems", "at_least", 3],
       ["Minimum stakeholders", "at_least", 4],
+      ["Minimum research questions", "at_least", 4],
     ])
   })
 
   const typed = (limit: string, value: string) =>
     limitFieldsOf(limit).safeParse({ value, reason: "Agreed" })
 
-  it.each(["min_problems", "min_stakeholders"])(
+  it.each(["min_problems", "min_stakeholders", "min_research_questions"])(
     "take a whole number from 1 to 50: %s",
     (limit) => {
       for (const value of ["1", " 6 ", "50"]) {

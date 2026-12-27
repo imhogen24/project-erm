@@ -310,7 +310,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix and Organ & Topology, the four grey and no links, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Design Brief (RDP-378)",
@@ -520,7 +520,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-006>/limits",
     expect:
-      'Budget cap 4,200 GHS, Maximum dry mass 65 kg and Minimum safety factor 2.0, each with Change; the first two are used in P5 Parts list and drawings. Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." After a budget cap of 4,000 Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
+      'Budget cap 4,200 GHS, Maximum dry mass 65 kg, Minimum safety factor 2.0 and Minimum Believe score 0.80, each with Change; the budget cap is used in P2 Concepts and P5 Parts list and drawings, the mass in P5, the Believe score in P2. A Believe score of 0.5 says "Enter a number from 0.60 to 1." Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." After a budget cap of 4,000 Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
   },
   {
     screen: "A changed phase, and a request that waits (RDP-375)",
@@ -689,7 +689,7 @@ const screens: Preview[] = [
     loginAs: EFUA_DARKO,
     path: "/projects/<the id of IGA-2026-010, from its tile>/tools/02B-P3a",
     expect:
-      'Concepts in the menu holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix and Organ & Topology. The screen has the Primary Objective of the design brief, which nobody can type in, four fixed operands, seven stages and a drawing. Emptying AEnv and IS of Energy says "Fill in the environment, the information system or both." Removing SID-03 leaves the other IDs and picks, such as SID-06 under Prev SID of SID-07, and "SID-03 is not one of the options" is under Next SID of SID-02 and Prev SID of SID-04, and on Function Structure under FID-05 and FID-14. A list never offers the row itself. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Concepts in the menu holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology. The screen has the Primary Objective of the design brief, which nobody can type in, four fixed operands, seven stages and a drawing. Emptying AEnv and IS of Energy says "Fill in the environment, the information system or both." Removing SID-03 leaves the other IDs and picks, such as SID-06 under Prev SID of SID-07, and "SID-03 is not one of the options" is under Next SID of SID-02 and Prev SID of SID-04, and on Function Structure under FID-05 and FID-14. A list never offers the row itself. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Function Structure (RDP-383)",
@@ -706,18 +706,32 @@ const screens: Preview[] = [
       'Eight rows, each with four options lettered A to D and "3 or more" under Coverage; "Functions not in any row" has FID-01, and Total weight is 100.0%. With 5 in place of the last 7 it is 98.0% at once, with "The weights total 98.0%. They must total 100%." under the table, and the draft still saves. Add option adds E. With two options left the row says "Add options" and "Add at least 3 options." FID-06 in a second row says "FID-06 is already in another row." Reset the database afterwards.',
   },
   {
+    screen: "Concept Synthesis (RDP-384)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010>/tools/02B-P4.2",
+    expect:
+      'Three concepts with their paths: C1 Pass, C2 Conditional with DS-002 under Fixed Specs Not Met, C3 "Fail: GHS 4,600 over the budget cap"; under them a pick for each row of the Morph Matrix and concept, and one drawing. A cost of 5,000 turns C1 to "Fail: GHS 200 over the budget cap" at once; Believe & Pugh then has C2 as the winner, and G-2.5 names DS-002. Add row adds C4, empty in the path and on Believe & Pugh. Removing C2 leaves the picks and scores of the others. With an option renamed on Morph Matrix its pick says "C1: the option for MR-01 changed. Choose again." On a phone C1, C2 and C3 are buttons that show one concept at a time. As supervisor.cl3@university.example there is nothing to type in. On IGA-2026-008, as test.lead@university.example, C2 fails by GHS 100, and a budget cap of 3,000 changes nothing on its approved P2. Reset the database afterwards.',
+  },
+  {
+    screen: "Believe & Pugh (RDP-384)",
+    loginAs: EFUA_DARKO,
+    path: "/projects/<the id of IGA-2026-010>/tools/02B-P4.3",
+    expect:
+      'Averages 0.831, 0.628 and 0.665, totals 4.79, 3.82 and 3.59, C1 as Winner under Result, four risks and Open risks 1. A changed score changes its weighted value, the total and the result at once. With the scores of C1 given to C2 too, the box says "C1 and C2 have the same total." An emptied Evidence says "Say what the confidence is based on.", but not in a row where every Confidence is below 0.80. A box takes only numbers of its range. Reset the database afterwards.',
+  },
+  {
     screen: "Organ & Topology (RDP-383)",
     loginAs: EFUA_DARKO,
     path: "/projects/<the id of IGA-2026-010>/tools/02B-P4.4-4.5",
     expect:
-      'Eight organs, all on Yes under Frozen?, Organ groups 8 and Frozen "8 of 8", "Functions not in any organ" with None, and two drawings. A function taken out of its organ is listed there at once. A new row starts on No. Reset the database afterwards.',
+      'Winning concept is "C1 Modular Dual-Drum Abrasive Peeler + Perforated Grater". Eight organs, all on Yes under Frozen?, Organ groups 8 and Frozen "8 of 8", "Functions not in any organ" with None, and two drawings. A function taken out of its organ is listed there at once. A new row starts on No. Reset the database afterwards.',
   },
   {
-    screen: "The checks of the second phase (RDP-383)",
+    screen: "The checks of the second phase (RDP-384)",
     loginAs: EFUA_DARKO,
     path: "/projects/<the id of IGA-2026-010>/phases/02B",
     expect:
-      'P2 Concepts, Open, with nothing missing on its four screens and nobody signed. G-2.1 found "4 of 4 operands, 5 of 5 operators, 7 stages", G-2.2 "14 functions, 6 evoked", G-2.3 "100.0%, 8 of 8 rows" and G-2.6 "8 of 8", all Passed. With ORG-05 on No, G-2.6 says "Not frozen: ORG-05." With SID-03 removed, G-2.2 says "Not ready: FID-05, FID-14." As supervisor.cl3@university.example the four screens have nothing to type in, and take a comment. As ops@imhogen.example the address says "Page not found".',
+      'P2 Concepts, Open, with nothing missing on its six screens, Yes on its four release rows and nobody signed. Only G-2.7 fails, with "Still open: RSK-C4." Once that risk is Closed on Believe & Pugh, Efua signs as PL, DE and AN and Submit for review works; Approve as the supervisor locks the phase and opens P3. G-2.1 found "4 of 4 operands, 5 of 5 operators, 7 stages", G-2.2 "14 functions, 6 evoked", G-2.3 "100.0%, 8 of 8 rows", G-2.4 "3 concepts, 2 viable", G-2.5 "C1, Believe 0.831, Pugh 4.79" and G-2.6 "8 of 8", all Passed. With ORG-05 on No, G-2.6 says "Not frozen: ORG-05." With SID-03 removed, G-2.2 says "Not ready: FID-05, FID-14." As supervisor.cl3@university.example the six screens have nothing to type in, and take a comment. As ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "A bad result to decide, in the queue (RDP-385)",

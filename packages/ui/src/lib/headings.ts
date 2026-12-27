@@ -8,7 +8,7 @@
 // unless the whole title is in capitals, where there is no telling; a word
 // with a digit (2.0, P2) and a single letter (Concept A) stay too, and so does a
 // person's name.
-const names = new Set(["Pasteur's"])
+const names = new Set(["Pasteur's", "Pugh"])
 
 export function headingOf(text: string): string {
   const bare = text.replace(/^P\d+(?:\.\d+)*[a-z]?\s+—\s+/, "")

@@ -43,7 +43,7 @@ import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { EQUIPMENT_LIST, MASTER_SPEC } from "@/lib/tool-id"
-import { seededNextScreens, seededScreens } from "@/scripts/db/seed-data"
+import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
 import { sampleEquipment } from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleParts } from "@/scripts/db/sample-parts"
@@ -991,22 +991,29 @@ export async function recordOf(projectId: string, toolId: string) {
   })
 }
 
-// Puts these rows in the Evidence of S2, whatever state its phase is in.
-export async function setEvidence(
+// Puts these answers in a record beside its others, whatever state its phase is in.
+export async function setAnswers(
   projectId: string,
-  evidence: { description: string; file: string }[]
+  toolId: string,
+  answers: JsonObject
 ) {
-  const record = await recordOf(projectId, "S2")
+  const record = await recordOf(projectId, toolId)
 
   await withDatabase((database) =>
     database
       .update(toolRecords)
-      .set({ payload: { ...record!.payload, evidence } })
+      .set({ payload: { ...record!.payload, ...answers } })
       .where(eq(toolRecords.id, record!.id))
   )
 
   return record!.id
 }
+
+// Puts these rows in the Evidence of S2.
+export const setEvidence = (
+  projectId: string,
+  evidence: { description: string; file: string }[]
+) => setAnswers(projectId, "S2", { evidence })
 
 // As the storage's callback saves one.
 export async function addUpload(
@@ -1094,7 +1101,8 @@ export async function changeObjective(made: ReviewedPhase, objective: string) {
   await takeThrough(made, "02A")
 }
 
-// A project whose second phase is open, with its four screens filled in from the sheet.
+// A project whose second phase is open, with its six screens filled in from the
+// sheet and every risk settled.
 export async function makeConceptPhase() {
   const made = await makeApprovedPhase()
   const { project, leader } = made
@@ -1106,7 +1114,7 @@ export async function makeConceptPhase() {
         projectId: project.id,
         // Its drawings are files of its own.
         requestId: project.id,
-        records: seededNextScreens[0]!.records,
+        records: settledNextScreens,
       },
       async () => leader.id
     )

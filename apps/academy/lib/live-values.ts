@@ -2,6 +2,13 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import {
+  choiceProblems,
+  choiceValues,
+  synthesisProblems,
+  synthesisValues,
+  winnerValues,
+} from "@/lib/concept-choice"
+import {
   functionProblems,
   functionValues,
   matrixProblems,
@@ -22,6 +29,8 @@ import {
 } from "@/lib/spec-totals"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
@@ -72,7 +81,32 @@ const works = new Map<string, Work>([
   [TRANSFORMATION, { problems: transformationProblems }],
   [FUNCTION_STRUCTURE, { totals: functionValues, problems: functionProblems }],
   [MORPH_MATRIX, { totals: matrixValues, problems: matrixProblems }],
-  [ORGANS, { totals: organValues }],
+  [
+    CONCEPT_SYNTHESIS,
+    {
+      totals: synthesisValues,
+      problems: synthesisProblems,
+      reads: [MORPH_MATRIX],
+    },
+  ],
+  [
+    BELIEVE_AND_PUGH,
+    {
+      totals: choiceValues,
+      problems: choiceProblems,
+      reads: [CONCEPT_SYNTHESIS],
+    },
+  ],
+  [
+    ORGANS,
+    {
+      totals: (values, around) => ({
+        ...winnerValues(values, around),
+        ...organValues(values),
+      }),
+      reads: [CONCEPT_SYNTHESIS, BELIEVE_AND_PUGH],
+    },
+  ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [

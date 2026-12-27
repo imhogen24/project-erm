@@ -13,6 +13,13 @@ export const organs = defineTool({
   workbook: "02B",
   tier: "both",
   fields: [
+    // Worked out from the other screens (lib/concept-choice.ts).
+    {
+      key: "winningConcept",
+      label: "Winning concept",
+      type: "text",
+      systemFilled: true,
+    },
     {
       key: "organs",
       label: "Function-ranged organ structure",

@@ -15,6 +15,7 @@ import {
   withoutLastNumbers,
   withoutUnusedCells,
 } from "./kept-ids"
+import { withoutGoneAnswers } from "./item-grids"
 import { datedKeys, datedOnSave } from "./dated-on-save"
 import {
   rowSignaturesOf,
@@ -55,7 +56,16 @@ export async function writeDraft(
     ...keepReviewed(
       current.toolId,
       current.payload,
-      keepReadOnly(current.toolId, current.payload, values)
+      keepReadOnly(
+        current.toolId,
+        current.payload,
+        await withoutGoneAnswers(
+          transaction,
+          current.projectId,
+          current.toolId,
+          values
+        )
+      )
     ),
     ...heldDecision(current.toolId, current.payload),
     ...heldIssued(current.toolId, current.payload),

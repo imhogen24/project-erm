@@ -18,6 +18,13 @@ type OwnSource = DescribedSource & { tool?: undefined }
 const isOwn = (source: DescribedSource): source is OwnSource =>
   source.tool === undefined
 
+// Whether a source lists the row: every row, or only those that hold its option
+// (`onlyWhere`).
+export const isListed = <Value>(
+  { onlyWhere }: Pick<DescribedSource, "onlyWhere">,
+  row: Values<Value>
+) => !onlyWhere || row[onlyWhere.column] === onlyWhere.is
+
 // The options a column takes from another table of the same record, such as the
 // specifications in Academy's conflict log: each row by its ID and description.
 // A row with no description, or no ID yet, is left out.
@@ -30,7 +37,7 @@ export function ownRowOptions<Value>(
       const id = text.parse(row[source.column]).trim()
       const described = text.parse(row[source.describedBy]).trim()
 
-      return isWaiting(id) || described === ""
+      return isWaiting(id) || described === "" || !isListed(source, row)
         ? []
         : [describedOption(id, described)]
     })

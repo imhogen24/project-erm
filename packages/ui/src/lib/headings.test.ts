@@ -40,6 +40,7 @@ describe("headingOf", () => {
     expect(headingOf("2.0 Context & reference material")).toBe(
       "2.0 Context & reference material"
     )
+    expect(headingOf("Weighted Pugh Matrix")).toBe("Weighted Pugh matrix")
     expect(headingOf("Linked SID")).toBe("Linked SID")
   })
 })

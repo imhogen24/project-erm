@@ -13,8 +13,10 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { CheckResult, FailedTest } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
+import { withLimitedRows } from "@/lib/limited-rows"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { withStarts } from "@/server/limits/read-limits"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
@@ -214,12 +216,15 @@ export async function readKeptScreen({
     approvedAt: version.approvedAt,
     isThesisOnly: version.submission.isThesisOnly,
     recordId,
-    tool: await screenWithLists(
-      database,
-      projectId,
-      // A copy is only ever of a registered screen of the phase.
-      getTool(toolId)!,
-      new Map(copies.map((each) => [each.toolId, each.payload]))
+    tool: withLimitedRows(
+      await screenWithLists(
+        database,
+        projectId,
+        // A copy is only ever of a registered screen of the phase.
+        getTool(toolId)!,
+        new Map(copies.map((each) => [each.toolId, each.payload]))
+      ),
+      withStarts(version.submission.limitValues)
     ),
     shown: await withSignerNames(database, toolId, payload),
     control: await getDocumentControl(database, actor, recordId, copy),

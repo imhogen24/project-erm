@@ -12,7 +12,7 @@ import { DESIGN_BASIS } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleDesignBasis } from "@/scripts/db/seed-design-basis"
 
-import { basisLocked, unfinishedGate, unitsOnDiagram } from "./gate"
+import { basisLocked, gate, unitsOnDiagram } from "./gate"
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -310,20 +310,21 @@ describe("the checks of PG-3", () => {
   })
 
   it("stand beside the release row and what each role signs for", () => {
-    expect(
-      unfinishedGate.checks.map(({ id, check }) => [id, check])
-    ).toEqual([
+    expect(gate.checks.map(({ id, check }) => [id, check])).toEqual([
       ["CHK-01", "Design basis locked"],
       ["CHK-02", "Unit operations on the flow diagram"],
       ["CHK-03", "Mass balance closed"],
       ["CHK-04", "Streams match the design basis"],
+      ["CHK-05", "Energy balance closed"],
+      ["CHK-06", "Heat covers evaporation and losses"],
+      ["CHK-07", "Peak case carries the seasonal margin"],
     ])
-    expect(unfinishedGate.releases[0]).toEqual({
+    expect(gate.releases[0]).toEqual({
       id: "REL-01",
       deliverable: "P3.1 Process Design Basis & BFD/PFD Flowsheet",
       owner: "DE",
     })
-    expect(unfinishedGate.signsFor).toEqual({
+    expect(gate.signsFor).toEqual({
       PL: "Release list and calendar",
       DE: "Design basis, BFD/PFD and stream table",
       AN: "Wet/dry basis, energy and seasonal margin",
@@ -337,12 +338,9 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it.each([
-    ["production", false],
-    ["development", true],
-  ])(
-    "the screen and its checks, in %s: %s; the route stays closed",
-    async (environment, isThere) => {
+  it.each(["production", "development"] as const)(
+    "registers all four screens and seven checks of 03C in %s, with AC-PR-B open",
+    async (environment) => {
       vi.resetModules()
       vi.stubEnv("NODE_ENV", environment)
 
@@ -350,13 +348,14 @@ describe("in production", () => {
       const { gateOf } = await import("@/lib/gates")
       const { openTracks } = await import("@/lib/project-routes")
 
-      expect(registeredTools.some(({ id }) => id === DESIGN_BASIS)).toBe(
-        isThere
-      )
-      expect(gateOf("03C").checks.length > 0).toBe(isThere)
-      expect(gateOf("03C").releases.length > 0).toBe(isThere)
-      // The form then says "Not available yet" (e2e/projects.spec.ts).
-      expect(openTracks).not.toContain("AC-PR-B")
+      expect(
+        registeredTools
+          .filter(({ workbook }) => workbook === "03C")
+          .map(({ id }) => id)
+      ).toEqual(["03C-P3.1", "03C-P3.2", "03C-P3.3", "03C-P3.4"])
+      expect(gateOf("03C").checks).toHaveLength(7)
+      expect(gateOf("03C").releases).toHaveLength(4)
+      expect(openTracks).toContain("AC-PR-B")
     }
   )
 })

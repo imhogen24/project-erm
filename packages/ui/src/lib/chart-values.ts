@@ -43,7 +43,7 @@ export function chartValues(
   }
 
   for (const field of fields) {
-    if (field.type !== "table") {
+    if (field.type !== "table" || (field.systemFilled && field.readOnly)) {
       continue
     }
 

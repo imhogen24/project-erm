@@ -31,7 +31,9 @@ import { constraintReport } from "./03B/constraint-report"
 import { taktAndToc } from "./03B/takt-and-toc"
 import { timeStudy } from "./03B/time-study"
 import { designBasis } from "./03C/design-basis"
+import { energyBalance } from "./03C/energy-balance"
 import { massBalance } from "./03C/mass-balance"
+import { mebSummary } from "./03C/meb-summary"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
@@ -76,6 +78,10 @@ const built: ToolDefinition[] = [
   timeStudy,
   taktAndToc,
   constraintReport,
+  designBasis,
+  massBalance,
+  energyBalance,
+  mebSummary,
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -95,8 +101,6 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  designBasis,
-  massBalance,
   equipmentList,
   ...thesisOf("03H"),
   feasibilityResult,

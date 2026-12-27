@@ -3,7 +3,12 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import { toolRecords } from "@/db/schema"
-import { DESIGN_BASIS, MASS_BALANCE } from "@/lib/tool-id"
+import {
+  DESIGN_BASIS,
+  ENERGY_BALANCE,
+  MASS_BALANCE,
+  MEB_SUMMARY,
+} from "@/lib/tool-id"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { flourLine } from "@/scripts/db/samples/rdp-414"
 
@@ -84,10 +89,15 @@ describe("P3.1 on the phase page", () => {
       ["CHK-02", "5 of 5 tagged, 2 custom", undefined],
       ["CHK-03", "5 of 5 units closed, largest error 0.000%", undefined],
       ["CHK-04", "1,000 kg/hr in, product at 12.0% moisture", undefined],
+      ["CHK-05", "5 of 5 units closed, plant error 0.000%", undefined],
+      ["CHK-06", "139.5 kW for 125.8 kW of evaporation", undefined],
+      ["CHK-07", "Peak feed 1,150 kg/hr", undefined],
     ])
     expect((await view()).screens).toMatchObject([
       { toolId: DESIGN_BASIS, wrong: 0 },
       { toolId: MASS_BALANCE, wrong: 0 },
+      { toolId: ENERGY_BALANCE, wrong: 0 },
+      { toolId: MEB_SUMMARY, wrong: 0 },
     ])
   })
 

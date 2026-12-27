@@ -8,6 +8,7 @@ import { registerTestTools } from "@/server/tools/testing"
 import {
   CommentBodyMissingError,
   CommentNotFoundError,
+  CommentRowGoneError,
   addComment,
   listComments,
   mayComment,
@@ -96,6 +97,29 @@ describe("who may comment", () => {
     expect(mayComment(["Client"], "D1.1")).toBe(false)
     expect(mayComment(["Client", "OM"], "D1.1")).toBe(true)
     expect(mayComment([], "D1.2")).toBe(false)
+  })
+})
+
+describe("an app without comments on rows and mentions", () => {
+  it("puts none on a row, and takes @ and a name as ordinary text", async () => {
+    const om = await addPerson("Efua", ["OM"])
+    const pm = await addPerson("Ama", ["PM"])
+    const recordId = await addRecord()
+    const ctx = { database, actor: pm }
+
+    await expect(
+      addComment({
+        ctx,
+        input: { recordId, body: "Here", row: { field: "sites", key: "1" } },
+      })
+    ).rejects.toThrow(CommentRowGoneError)
+
+    await addComment({ ctx, input: { recordId, body: "@Efua look" } })
+
+    expect(await notificationsOf(om)).toMatchObject([{ kind: "commented" }])
+    expect(await listComments({ ctx, input: { recordId } })).toMatchObject([
+      { body: "@Efua look", mentions: [], row: undefined },
+    ])
   })
 })
 

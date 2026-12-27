@@ -3,6 +3,7 @@
 import {
   CommentBodyMissingError,
   CommentNotFoundError,
+  CommentRowGoneError,
   addComment,
   resolveComment,
 } from "@imhogen/engine/comments/comments"
@@ -24,6 +25,8 @@ const commentInput = z.object({
   recordId: z.uuid(),
   body: z.string().max(5000),
   parentId: z.uuid().optional(),
+  // The row of a table it is about. The server checks that the screen has it.
+  row: z.object({ field: z.string(), key: z.string() }).optional(),
 })
 
 const resolveInput = z.object({ commentId: z.uuid() })
@@ -42,6 +45,7 @@ async function attempt(
       error instanceof PermissionDeniedError ||
       error instanceof CommentBodyMissingError ||
       error instanceof CommentNotFoundError ||
+      error instanceof CommentRowGoneError ||
       error instanceof RecordNotFoundError
     ) {
       return { status: "error", message: error.message }
@@ -55,7 +59,7 @@ async function attempt(
   return { status: "done" }
 }
 
-// A comment on a screen's record, or a reply to one.
+// A comment on a screen's record or on one row of it, or a reply to one.
 export async function addCommentAction(
   values: z.input<typeof commentInput>
 ): Promise<CommentResult> {

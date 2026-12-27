@@ -43,8 +43,8 @@ export const sequences = {
 } as const
 
 // What each role may do on a screen: any student fills it in, whatever their
-// role, the supervisor approves, observers and mentors read. IMHOGEN's staff may
-// do nothing.
+// role, the supervisor approves, observers and mentors read. Reading is all a mentor
+// needs to comment. IMHOGEN's staff may do nothing.
 const onEveryTool = {
   ...Object.fromEntries(studentRoles.map((role) => [role, "RW" as const])),
   SUP: "RA",
@@ -100,6 +100,7 @@ export const academyApp = {
 
     return commentRefusal(database, actor, record)
   },
+  rowComments: true,
   // The screens of a phase are drafts together, and a changed phase becomes a
   // draft again.
   picksFromDrafts: true,

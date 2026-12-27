@@ -34,7 +34,9 @@
     "./change-requests/*": "./src/change-requests/*.ts",
     "./document-control": "./src/document-control/document-control.ts",
     "./testing/read-pdf": "./src/testing/read-pdf.ts",
+    "./testing/sample-files": "./src/testing/sample-files.ts",
     "./pdf/record-pdf": "./src/pdf/record-pdf.tsx",
+    "./pdf/document-pdf": "./src/pdf/document-pdf.tsx",
     "./pdf/*": "./src/pdf/*.ts"
   },
   "scripts": {
@@ -45,6 +47,7 @@
     "@react-pdf/renderer": "catalog:",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
+    "pdf-lib": "catalog:",
     "resend": "catalog:",
     "uploadthing": "catalog:",
     "zod": "catalog:"

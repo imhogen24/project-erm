@@ -37,7 +37,9 @@ import { problemsIn, type Around } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
 import { leftOutChapters } from "@/server/thesis/left-out"
-import { offeredTo } from "@/server/thesis/offered-work"
+import { isChapter } from "@/lib/thesis"
+import { approvedWorkOf } from "@/server/thesis/approved-work"
+import { offeredFrom } from "@/server/thesis/offered-work"
 
 import { explanationsOf } from "./test-explanations"
 
@@ -183,7 +185,14 @@ async function wrongAnswers(
   const short = limitedRowProblems(record.toolId, record.payload, around.limits)
 
   try {
-    await assertSubmittable(transaction, record)
+    await assertSubmittable(
+      transaction,
+      record,
+      // Its hook would read the approved work again for each chapter.
+      isChapter(record.toolId)
+        ? problemsIn(record.toolId, record.payload, around)
+        : undefined
+    )
 
     return short.length
   } catch (error) {
@@ -302,6 +311,11 @@ export async function workOf(
   const around: Around = { records: byScreen(records), limits }
   const judged: ScreenWork[] = []
 
+  // Read once for all the chapters of a thesis.
+  const approved = records.some(({ toolId }) => isChapter(toolId))
+    ? await approvedWorkOf(transaction, { id: projectId, serviceTrack: track })
+    : []
+
   for (const screen of screens) {
     const record = records.find(({ toolId }) => toolId === screen.toolId)
 
@@ -315,7 +329,7 @@ export async function workOf(
       wrong: record
         ? await wrongAnswers(transaction, record, {
             ...around,
-            offered: await offeredTo(transaction, projectId, screen.toolId),
+            offered: offeredFrom(approved, screen.toolId),
           })
         : 0,
     })

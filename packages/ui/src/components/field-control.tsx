@@ -160,6 +160,9 @@ type Props = {
   inputClassName?: string
   // Hint text for an empty text field, such as the column it fills.
   placeholder?: string
+  // Whether the person may not change it, for a control that has to know it itself. The
+  // others follow the fieldset they are in.
+  disabled?: boolean
   // The saved record, so a signature drawn on site can show its drawing.
   recordId?: string
 }
@@ -176,6 +179,7 @@ export function FieldControl({
   required,
   inputClassName = "",
   placeholder,
+  disabled = false,
   recordId,
 }: Props) {
   const shared = {
@@ -318,7 +322,7 @@ export function FieldControl({
             id={id}
             value={text}
             onChange={onChange}
-            disabled={false}
+            disabled={disabled}
             invalid={invalid === true}
             describedBy={describedBy}
           />

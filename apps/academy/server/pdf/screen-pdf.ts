@@ -12,6 +12,7 @@ import {
 
 import { earlierVersionName, printedState } from "@/lib/phase-state"
 import { phaseTitle } from "@/lib/project-routes"
+import { isChapter } from "@/lib/thesis"
 import {
   downloadName,
   screenOfRecord,
@@ -19,6 +20,7 @@ import {
 } from "@/server/phases/screen-of-record"
 import type { ShownScreen } from "@/server/phases/shown-screen"
 import { withOwnOptions } from "@/server/phases/worked-values"
+import { hasThesisWatermark } from "@/server/workspaces/clean-copy"
 import { hasWatermark, WATERMARK } from "@/server/workspaces/watermark"
 
 import { fonts } from "./fonts"
@@ -30,7 +32,7 @@ type Asked = RecordAsked & {
 }
 
 // A table with this many columns is too wide for a page that stands.
-const WIDE = 8
+export const WIDE = 8
 
 function stateOf(shown: ShownScreen): string {
   if (shown.version) {
@@ -53,7 +55,11 @@ export async function screenContent({
 
   const [title, ...rest] = downloadName(shown)
   const sections = sectionsOf(withOwnOptions(shown), worked, files)
-  const marked = await hasWatermark(ctx.database, project.id)
+
+  // A chapter follows the whole thesis, or a team could put a clean one together.
+  const marked = await (
+    isChapter(shown.tool.id) ? hasThesisWatermark : hasWatermark
+  )(ctx.database, project.id)
 
   return {
     fileName: pdfFileName(title, ...rest),

@@ -3,7 +3,8 @@ import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { ChaptersBox, ThesisTotalsBox } from "@/components/thesis/thesis-boxes"
-import { projectPath, thesisPath } from "@/lib/project-paths"
+import { ThesisDownload } from "@/components/thesis/thesis-download"
+import { projectPath, thesisPath, thesisPdfPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 // The tools and the app definition, before the chapters are read.
 import "@/lib/tools"
@@ -32,6 +33,11 @@ export default async function Page({
           </BackLink>
         }
         title="Thesis"
+        actions={
+          totals.started > 0 && (
+            <ThesisDownload href={thesisPdfPath(projectId)} />
+          )
+        }
         below={
           <PhaseStateLine state={standing.state} version={standing.version} />
         }

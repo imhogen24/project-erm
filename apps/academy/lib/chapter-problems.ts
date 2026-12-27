@@ -70,6 +70,19 @@ export const coverOf = (payload: JsonObject | undefined) =>
 export const filesOf = (payload: JsonObject | undefined): string[] =>
   picksOf(text.parse(payload?.[FILES_FIELD]))
 
+// What the chapter marked R refers to: the keys of the standards and methods picked, and
+// the other sources as they were typed.
+export type References = { standards: string[]; sources: string[] }
+
+export const referencesOf = (payload: JsonObject | undefined): References => ({
+  standards: picksOf(text.parse(payload?.standards)),
+  sources: tableOf(payload, "sources").flatMap((row) => {
+    const source = text.parse(row.source).trim()
+
+    return source === "" ? [] : [source]
+  }),
+})
+
 // The estimate, once it is one: the total adds no half page.
 export function pagesOf(payload: JsonObject | undefined): number | undefined {
   const pages = number.parse(payload?.pages ?? undefined)

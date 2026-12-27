@@ -11,9 +11,10 @@ import { and, eq, inArray } from "drizzle-orm"
 
 import { files, toolRecords } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { judge, NOTHING, titleOf } from "@/lib/concept-choice"
 import { withFollowedRows } from "@/lib/followed-rows"
 import { withLimitedRows } from "@/lib/limited-rows"
-import type { Around } from "@/lib/live-values"
+import { winnerLineOf, type Around } from "@/lib/live-values"
 import { isSkipped } from "@/lib/phase-road"
 import type { LimitsNow } from "@/lib/project-limits"
 import { routes, type Phase, type ServiceTrack } from "@/lib/project-routes"
@@ -69,11 +70,14 @@ export async function workIn(
     answers,
     limits,
     words,
+    winner,
   }: {
     workbook: Workbook
     answers: PhaseAnswers
     limits: LimitsNow
     words: PhaseAnswers
+    // The concept the project goes on with (winnerIn), for a screen with a line of it.
+    winner: string
   }
 ): Promise<Pick<ApprovedPhase, "parts" | "files">> {
   const screens: {
@@ -89,7 +93,10 @@ export async function workIn(
       continue
     }
 
-    const around: Around = aroundThen(defined.id, limits, answers)
+    const around: Around = {
+      ...aroundThen(defined.id, limits, answers),
+      ...(winnerLineOf(defined.id) && { winner }),
+    }
 
     const tool = withLimitedRows(
       await withOtherScreens(database, projectId, defined, words),
@@ -142,8 +149,16 @@ export async function workIn(
   return {
     parts: screens.flatMap(({ tool, worked }) =>
       drawnPartsOf(tool, worked, names).map(
-        ({ key, title, fields, sections }): ApprovedPart => {
-          const heading = headingOf(title)
+        ({ key, title, fields, sections }, _index, all): ApprovedPart => {
+          const isShared = all.filter((each) => each.title === title).length > 1
+
+          const first = tool.fields.find((field) => field.key === key)
+
+          // Two boxes of totals on one screen have the same title.
+          const heading =
+            isShared && first
+              ? `${headingOf(title)} (${first.label})`
+              : headingOf(title)
 
           return {
             code: `${tool.id}:${key}`,
@@ -182,7 +197,7 @@ export async function workIn(
   }
 }
 
-type InForce = Pick<
+export type InForce = Pick<
   ApprovedPhase,
   "phase" | "isSkipped" | "version" | "isKept"
 > & {
@@ -270,6 +285,27 @@ export const wordsOf = (
   phases: readonly { answers: PhaseAnswers }[]
 ): PhaseAnswers => new Map(phases.flatMap(({ answers }) => [...answers]))
 
+const CONCEPTS: Workbook = "02B"
+
+// The line of the winning concept, from the answers of these phases, also while the
+// second one is open for a change. "-" without one.
+export async function winnerIn(
+  phases: readonly Pick<InForce, "phase" | "answers" | "limits">[]
+): Promise<string> {
+  const second = phases.find(({ phase }) => phase.workbook === CONCEPTS)
+
+  if (!second?.limits || second.answers.size === 0) {
+    return NOTHING
+  }
+
+  const { winner } = judge({
+    records: Object.fromEntries(second.answers),
+    limits: await second.limits(),
+  })
+
+  return winner ? titleOf(winner) : NOTHING
+}
+
 // The approved work of a project: each phase before the last, in order, with the parts
 // and the PDF files of its version in force. `only` reads the parts of these phases
 // alone and leaves the others out. It checks nobody's rights: the caller does.
@@ -280,6 +316,7 @@ export async function approvedWorkOf(
 ): Promise<ApprovedPhase[]> {
   const inForce = await answersInForce(database, project)
   const words = wordsOf(inForce)
+  const winner = await winnerIn(inForce)
   const work: ApprovedPhase[] = []
 
   for (const { answers, limits, ...phase } of inForce) {
@@ -297,6 +334,7 @@ export async function approvedWorkOf(
             answers,
             limits: await limits(),
             words,
+            winner,
           })
         : { parts: [], files: [] }),
     })

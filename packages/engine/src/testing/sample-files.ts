@@ -1,0 +1,88 @@
+import { crc32, deflateSync } from "node:zlib"
+import {
+  PDFDocument,
+  PDFName,
+  PDFString,
+  StandardFonts,
+  degrees,
+} from "pdf-lib"
+
+// Files for the tests of a PDF: pictures, and PDF files to attach.
+
+export const A4: [number, number] = [595.28, 841.89]
+
+export const A3_LANDSCAPE: [number, number] = [1190.55, 841.89]
+
+function chunk(type: string, content: Buffer) {
+  const named = Buffer.concat([Buffer.from(type, "latin1"), content])
+  const size = Buffer.alloc(4)
+  const check = Buffer.alloc(4)
+
+  size.writeUInt32BE(content.length)
+  check.writeUInt32BE(crc32(named))
+
+  return Buffer.concat([size, named, check])
+}
+
+// A grey picture of this size.
+export function samplePng(width: number, height: number) {
+  const header = Buffer.alloc(13)
+
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2], 8)
+
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.alloc(height * (1 + width * 3), 0xbb))),
+    chunk("IEND", Buffer.alloc(0)),
+  ])
+}
+
+type SamplePage = {
+  text: string
+  size?: [number, number]
+  // As a scanner turns a page, by a note to the reader.
+  turn?: number
+}
+
+// A PDF with these pages, a link on each and a script that runs when it is opened.
+export async function samplePdf(pages: readonly SamplePage[]): Promise<Buffer> {
+  const pdf = await PDFDocument.create()
+  const font = await pdf.embedFont(StandardFonts.Helvetica)
+
+  pdf.addJavaScript("hello", "app.alert('hello')")
+
+  for (const { text, size = A4, turn = 0 } of pages) {
+    const page = pdf.addPage(size)
+
+    page.drawText(text, { x: 40, y: size[1] - 60, size: 14, font })
+    page.setRotation(degrees(turn))
+
+    page.node.set(
+      PDFName.of("Annots"),
+      pdf.context.obj([
+        {
+          Type: "Annot",
+          Subtype: "Link",
+          Rect: [0, 0, 100, 100],
+          A: { S: "URI", URI: PDFString.of("https://elsewhere.example") },
+        },
+      ])
+    )
+  }
+
+  return Buffer.from(await pdf.save({ useObjectStreams: false }))
+}
+
+// The same with a note that it is locked with a password, as a reader finds it.
+export async function lockedPdf(): Promise<Buffer> {
+  const pdf = await PDFDocument.load(await samplePdf([{ text: "Secret" }]))
+
+  pdf.context.trailerInfo.Encrypt = pdf.context.register(
+    pdf.context.obj({ Filter: "Standard", V: 1, R: 2, P: -4 })
+  )
+
+  return Buffer.from(await pdf.save({ useObjectStreams: false }))
+}

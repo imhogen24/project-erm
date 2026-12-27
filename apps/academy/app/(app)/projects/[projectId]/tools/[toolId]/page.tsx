@@ -21,14 +21,15 @@ import {
   projectPath,
   recordDataPath,
   recordPdfPath,
+  thesisPdfPath,
   toolPath,
   versionPath,
 } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
-import { isMarked } from "@/lib/thesis"
-import { toolTitle } from "@/lib/tool-id"
+import { isChapter, isMarked } from "@/lib/thesis"
+import { shownToolId, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { marksOnScreen } from "@/server/phases/read-marks"
@@ -80,7 +81,12 @@ export default async function Page({
     iteration: control?.iteration,
     control: controlFacts(control),
     // Nothing to download until someone started it.
-    exportHref: recordId && recordPdfPath(recordId, shown.version?.number),
+    exportHref:
+      recordId &&
+      // A chapter as it stands in the thesis. An earlier version is a screen like any.
+      (isChapter(toolId) && !shown.version
+        ? thesisPdfPath(projectId, shownToolId(toolId))
+        : recordPdfPath(recordId, shown.version?.number)),
     dataHref: recordId && recordDataPath(recordId, shown.version?.number),
   }
 

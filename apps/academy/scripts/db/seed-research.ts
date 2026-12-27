@@ -172,6 +172,21 @@ async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
       now: workingDaysBefore(daysAgo, new Date()),
     })
   }
+
+  const { chapter } = seeded.thesisOnly
+  const last = routes["AC-RD"].phases.at(-1)!.workbook
+
+  const isWriting = (await phasesOf(database, projectId)).some(
+    (each) => each.workbook === last && each.state === "open"
+  )
+
+  // Only the first time: a team that goes on by hand keeps what it did.
+  if (
+    isWriting &&
+    !(await currentRecordId(database, projectId, chapter.toolId))
+  ) {
+    await saveScreen({ ctx: team, input: { projectId, ...chapter } })
+  }
 }
 
 // The two research projects whose feasibility phase ended badly: one that waits for

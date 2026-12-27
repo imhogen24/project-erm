@@ -1354,6 +1354,7 @@ export function ToolForm({
                 }
                 onChange={control.onChange}
                 inputClassName={inputClassName}
+                disabled={shut(field.key)}
                 recordId={recordId}
                 required={isBox || !isGroup(field) ? field.required : undefined}
                 invalid={Boolean(message)}

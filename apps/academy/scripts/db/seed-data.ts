@@ -1399,7 +1399,12 @@ type SeedResearch = {
   screen: { toolId: string; values: JsonObject }
   submitted: { roles: SigningRole[]; daysAgo: number }
   // Left out while the supervisor has not decided.
-  thesisOnly?: { reason: string; daysAgo: number }
+  thesisOnly?: {
+    reason: string
+    daysAgo: number
+    // The chapter the team started since.
+    chapter: { toolId: string; values: JsonObject }
+  }
 }
 
 export const seededResearch: SeedResearch[] = [
@@ -1436,6 +1441,17 @@ export const seededResearch: SeedResearch[] = [
     thesisOnly: {
       reason: "The numbers are clear. Write it up.",
       daysAgo: 2,
+      chapter: {
+        toolId: "04H-CH-01",
+        values: {
+          sections: [
+            {
+              heading: "What this research covers",
+              text: "Whether the biogas from one processor's own peels can dry the rest of them into animal feed. The research ends with the feasibility of the idea: nothing was built or tested.",
+            },
+          ],
+        },
+      },
     },
   },
 ]

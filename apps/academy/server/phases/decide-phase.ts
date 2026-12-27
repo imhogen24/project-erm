@@ -20,11 +20,13 @@ import {
 } from "@/lib/phase-fields"
 import { passMessages, phaseResultRules } from "@/lib/phase-results"
 import { phasesToSkip } from "@/lib/phase-road"
+import { routes } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
 import { tellResultsReady } from "@/server/linked/tell-results"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
+import { owesClosingFee, unlockCleanCopy } from "@/server/workspaces/clean-copy"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { movePhase } from "./change-phases"
@@ -353,6 +355,13 @@ async function approve(
     })
 
     await closeMarks(inside, { workbook, version: version ?? 1, now })
+
+    if (
+      routes[project.serviceTrack].phases.at(-1)!.workbook === workbook &&
+      !(await owesClosingFee(transaction, projectId))
+    ) {
+      await unlockCleanCopy(transaction, projectId, now)
+    }
 
     if (change && version) {
       await completeChange(inside, change, { version, now })

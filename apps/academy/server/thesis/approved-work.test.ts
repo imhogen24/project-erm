@@ -2,16 +2,20 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { registerTool } from "@imhogen/engine/tools/registry"
 import { and, eq } from "drizzle-orm"
+import { Client } from "pg"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { PhaseState } from "@/db/project-lists"
+import { sampleConstrReqs, sampleMathGroups } from "@/scripts/db/seed-layout"
 import { files, projectPhases, toolRecords } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import {
   BELIEVE_AND_PUGH,
   CONCEPT_SYNTHESIS,
+  CONSTR_REQS,
   DESIGN_BRIEF,
   MASTER_SPEC,
+  MATH_GROUPS,
 } from "@/lib/tool-id"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { refused, withCell, type Team } from "@/server/phases/testing"
@@ -47,6 +51,8 @@ registerTool(
 )
 
 const PUGH = `${BELIEVE_AND_PUGH}:pugh`
+
+const CONCEPTS = `${CONCEPT_SYNTHESIS}:concepts`
 
 const RESULT = `${BELIEVE_AND_PUGH}:result`
 
@@ -521,6 +527,105 @@ describe("files to attach", () => {
     ])
     expect(await wrongIn("CH-10")).toBe(1)
   })
+})
+
+describe("a part that prints words of an earlier phase", () => {
+  it("marks the thesis once those words change, though its own phase did not", async () => {
+    // Its rows name the specifications of P1 they miss.
+    await chapter("CH-04", CONCEPTS)
+
+    const before = JSON.stringify(await pickOf("CH-04"))
+
+    await world.changeFirst(async () => {
+      await world.edit(team, team.kwaku, MASTER_SPEC, (payload) =>
+        Array.from({ length: 21 }).reduce<JsonObject>(
+          (now, _row, row) =>
+            withCell(now, "specifications", row, {
+              parameter: `Renamed ${row}`,
+            }),
+          payload
+        )
+      )
+    }, 20)
+
+    expect(JSON.stringify(await pickOf("CH-04"))).not.toBe(before)
+
+    const [mark] = await thesisMarks()
+
+    expect(mark?.changes).toMatchObject([
+      { screen: { toolId: CONCEPT_SYNTHESIS }, usedIn: ["02G-CH-04"] },
+    ])
+  })
+})
+
+describe("the parts of the third phase", () => {
+  const layout = async () => {
+    await database.insert(toolRecords).values(
+      [
+        { toolId: CONSTR_REQS, payload: sampleConstrReqs },
+        { toolId: MATH_GROUPS, payload: sampleMathGroups },
+      ].map((record) => ({
+        ...record,
+        projectId: team.id,
+        state: "locked" as const,
+      }))
+    )
+
+    return (await phaseOf("02C")).parts
+  }
+
+  it("each have a name of their own, as those of every phase", async () => {
+    await layout()
+
+    const names = (await work()).flatMap(({ parts }) =>
+      parts.map(({ name }) => name)
+    )
+
+    expect(names.filter((name) => name.includes("Totals (")).length).toBe(6)
+    expect(names).toEqual([...new Set(names)])
+  })
+
+  it("have the line of the winning concept as the screen shows it, also while P2 is open", async () => {
+    const winner = (parts: Awaited<ReturnType<typeof layout>>) =>
+      JSON.stringify(
+        parts.find(({ fields }) => fields.includes("winningConcept"))?.sections
+      )
+
+    const line = String((await screen(CONSTR_REQS)).worked.winningConcept)
+    const parts = await layout()
+
+    expect(line).toMatch(/^C1 /)
+    expect(winner(parts)).toContain(line)
+
+    await reopenSecond()
+    expect(winner((await phaseOf("02C")).parts)).toContain(line)
+  })
+})
+
+it("reads the approved work once for all chapters", async () => {
+  // How often the approvals are read, which is once for each reading.
+  const count = async () => {
+    const query = vi.spyOn(Client.prototype, "query")
+
+    await world.pageOf("02G")
+
+    const reads = query.mock.calls.filter((call) =>
+      JSON.stringify(call[0]).includes("thesis_only_reason")
+    ).length
+
+    query.mockRestore()
+
+    return reads
+  }
+
+  await chapter("CH-04", PUGH)
+
+  const one = await count()
+
+  expect(one).toBeGreaterThan(0)
+  await chapter("CH-05", PUGH)
+  await chapter("CH-09", PUGH)
+  expect(await count()).toBe(one)
 })
 
 it("marks nothing for a change to the first phase that no chapter picked", async () => {

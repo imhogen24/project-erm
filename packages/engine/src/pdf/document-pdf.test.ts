@@ -1,0 +1,419 @@
+import path from "node:path"
+
+import { PDFDocument } from "pdf-lib"
+import { describe, expect, it, vi } from "vitest"
+
+import { readPdf, type PageOfPdf } from "../testing/read-pdf"
+import {
+  A3_LANDSCAPE,
+  A4,
+  lockedPdf,
+  samplePdf,
+  samplePng,
+} from "../testing/sample-files"
+
+import {
+  renderDocument,
+  type Block,
+  type DocumentContent,
+  type FileAfter,
+} from "./document-pdf"
+import type { Look } from "./paper"
+import type { Section } from "./record-document"
+
+// A document is laid out several times.
+vi.setConfig({ testTimeout: 60_000 })
+
+const font = (name: string) =>
+  path.join(import.meta.dirname, "../../../../apps/academy/fonts", name)
+
+const look: Look = {
+  fonts: {
+    regular: { family: "Test", src: font("DejaVuSansCondensed.ttf") },
+    bold: { family: "Test Bold", src: font("DejaVuSansCondensed-Bold.ttf") },
+  },
+  watermark: "SAMPLE",
+  unreadable: "This drawing could not be read.",
+}
+
+const FOOT = "Peeler · Downloaded 12 Jan 2027, 14:05"
+
+const one = (...blocks: Block[]): DocumentContent => ({
+  title: "Peeler",
+  subject: "Peeler",
+  parts: [{ heading: "1 Results", blocks }],
+  foot: FOOT,
+})
+
+const text = (words: string): Block => ({ kind: "text", text: words })
+
+const table = (
+  columns: number,
+  rows: number,
+  { cell = "cell" } = {}
+): Section => ({
+  kind: "table",
+  title: "",
+  columns: Array.from({ length: columns }, (_, index) => `Col${index}`),
+  rows: Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: columns }, (_none, column) =>
+      column === 0 ? `R${row}` : cell
+    )
+  ),
+})
+
+const drawing = (width: number, height: number): Section => ({
+  kind: "drawing",
+  title: "",
+  image: "one",
+  png: samplePng(width, height),
+})
+
+const filler = (words: number) =>
+  Array.from({ length: words }, (_, index) => `w${index}`).join(" ")
+
+const wide = { kind: "table", landscape: true } as const
+
+async function pagesOf(
+  content: DocumentContent,
+  files: FileAfter[] = [],
+  shown: Look = look
+) {
+  return readPdf(await renderDocument(content, shown, files))
+}
+
+const isMarked = ({ pieces }: PageOfPdf) =>
+  pieces.some(({ isTurned, text: words }) => isTurned && words === "SAMPLE")
+
+const withText = (pages: PageOfPdf[], words: string) =>
+  pages.findIndex((page) => page.text.includes(words)) + 1
+
+const isLandscape = ({ width, height }: PageOfPdf) => width > height
+
+// Nothing runs off a page.
+function expectInside(pages: PageOfPdf[]) {
+  for (const { width, pieces } of pages) {
+    for (const piece of pieces.filter(({ isTurned }) => !isTurned)) {
+      expect(piece.left, piece.text).toBeGreaterThanOrEqual(0)
+      expect(piece.left + piece.width, piece.text).toBeLessThanOrEqual(width)
+      expect(piece.foot, piece.text).toBeGreaterThanOrEqual(0)
+    }
+  }
+}
+
+describe("a document of several parts", () => {
+  const whole: DocumentContent = {
+    title: "Peeler",
+    subject: "Peeler",
+    titleSheet: {
+      title: "Peeler",
+      facts: [{ label: "Team", lines: ["Ama", "Kofi"] }],
+      state: "Draft, 12 Jan 2027",
+      picture: { kind: "drawing", title: "", image: "one" },
+    },
+    contents: "Contents",
+    parts: [
+      { heading: "Abstract", blocks: [text("Short.")] },
+      {
+        heading: "1 Purpose",
+        blocks: [
+          { kind: "heading", text: "1.1 Needs" },
+          text(filler(1200)),
+          { ...wide, caption: "Table 1.1 Wide", sections: [table(9, 60)] },
+          { kind: "heading", text: "1.2 Limits" },
+          text("After it."),
+        ],
+      },
+      { heading: "2 Ideas", blocks: [{ kind: "heading", text: "2.1 First" }] },
+    ],
+    foot: FOOT,
+  }
+
+  it("has the page of every heading in its contents, also after a wide table", async () => {
+    const pages = await pagesOf(whole)
+    const contents = pages[1]!.text
+    const chapters = pages.slice(2)
+
+    for (const heading of [
+      "Abstract",
+      "1 Purpose",
+      "1.1 Needs",
+      "1.2 Limits",
+      "2 Ideas",
+      "2.1 First",
+    ]) {
+      const page = 2 + withText(chapters, heading)
+
+      expect(contents).toContain(`${heading} ${page}`)
+    }
+  })
+
+  it("has the foot on every page but the title sheet, and the watermark on all", async () => {
+    const pages = await pagesOf(whole)
+
+    expect(pages.every(isMarked)).toBe(true)
+    expect(pages[0]!.text).not.toContain("Page")
+    expect(pages[0]!.text).toContain("Draft, 12 Jan 2027")
+    expect(pages[0]!.text).toContain("This drawing could not be read.")
+
+    for (const [index, page] of pages.entries()) {
+      if (index > 0) {
+        expect(page.text).toContain(FOOT)
+        expect(page.text).toContain(`Page ${index + 1} of ${pages.length}`)
+      }
+    }
+
+    expect(
+      (await pagesOf(whole, [], { ...look, watermark: undefined })).some(
+        isMarked
+      )
+    ).toBe(false)
+  })
+
+  it("turns only the pages of a wide table, and repeats its head on each", async () => {
+    const pages = await pagesOf(whole)
+    const turned = pages.filter(isLandscape)
+
+    expect(turned.length).toBeGreaterThan(1)
+    expect(turned.every((page) => page.text.includes("Col0 Col1"))).toBe(true)
+    expect(turned[0]!.text).toContain("Table 1.1 Wide")
+    expect(isLandscape(pages[withText(pages, "After it.") - 1]!)).toBe(false)
+    expect(turned.map((page) => page.text).join(" ")).toContain("R59")
+  })
+
+  it("fits a picture, a long title and eight people on one title sheet", async () => {
+    const pages = await pagesOf({
+      ...whole,
+      titleSheet: {
+        title: "Automated ".repeat(15).trim(),
+        facts: [
+          {
+            label: "Team",
+            lines: Array.from({ length: 7 }, (_, at) => `Person ${at}, Design`),
+          },
+        ],
+        state: "Draft, 12 Jan 2027",
+        picture: {
+          kind: "drawing",
+          title: "",
+          image: "a",
+          png: samplePng(9, 6),
+        },
+      },
+    })
+
+    expect(pages[0]!.pictures).toBe(1)
+    expect(pages[1]!.text).toContain("Contents")
+    expectInside(pages)
+  })
+})
+
+describe("what a part holds", () => {
+  it("keeps every word of a long text, with a blank line as a new paragraph", async () => {
+    const pages = await pagesOf(one(text(`${filler(3500)}\n\nlast one`)))
+    const all = pages.map((page) => page.text).join(" ")
+
+    expect(pages.length).toBeGreaterThan(3)
+    expect(new Set(all.match(/\bw\d+\b/g)).size).toBe(3500)
+    expect(all).toContain("last one")
+    expectInside(pages)
+  })
+
+  it("prints tags as they were typed, and every sign", async () => {
+    const signs = "≥ ≤ Δ Ω σ → ɛ ɔ ₵ × ° ± ² ³ µ"
+    const [page] = await pagesOf(one(text(`<b>bold</b> ${signs}`)))
+
+    expect(page!.text).toContain(`<b>bold</b> ${signs}`)
+  })
+
+  // Every place on the page that what follows can start at.
+  it("never leaves a heading or a caption alone at the foot of a page", async () => {
+    for (let lines = 40; lines < 52; lines += 1) {
+      const pages = await pagesOf(
+        one(
+          text(Array.from({ length: lines }, () => "line").join("\n")),
+          { kind: "heading", text: "1.1 Table" },
+          { kind: "table", caption: "Table 1.1 Rows", sections: [table(3, 3)] }
+        )
+      )
+
+      const at = withText(pages, "R0")
+
+      expect(withText(pages, "1.1 Table"), `${lines} lines`).toBe(at)
+      expect(withText(pages, "Table 1.1 Rows"), `${lines} lines`).toBe(at)
+    }
+  })
+
+  it("keeps a figure and the caption under it on one page", async () => {
+    for (const words of [0, 300, 500, 700]) {
+      const pages = await pagesOf(
+        one(
+          text(filler(words)),
+          { kind: "heading", text: "1.1 Figure" },
+          {
+            kind: "figure",
+            caption: "Figure 1.1 A tall one",
+            sections: [drawing(200, 900)],
+          }
+        )
+      )
+
+      const page = pages.find(({ pictures }) => pictures > 0)!
+
+      expect(page.text, `${words} words`).toContain("Figure 1.1 A tall one")
+      expect(page.text, `${words} words`).toContain("1.1 Figure")
+    }
+  })
+
+  it("lets a row that does not fit under its head go on over the next page", async () => {
+    // From well under a page to well over one, so also just as tall as one.
+    for (const words of [500, 620, 660, 700, 740, 780, 900]) {
+      const pages = await pagesOf(
+        one({ kind: "table", sections: [table(2, 1, { cell: filler(words) })] })
+      )
+
+      const all = pages.map((page) => page.text).join(" ")
+
+      expect(new Set(all.match(/\bw\d+\b/g)).size).toBe(words)
+      expect(pages.length).toBeLessThan(5)
+    }
+  })
+
+  it("says that a drawing cannot be read, and makes the rest", async () => {
+    const [page] = await pagesOf(
+      one(
+        {
+          kind: "figure",
+          caption: "Figure 1.1 Gone",
+          sections: [
+            {
+              kind: "drawing",
+              title: "",
+              image: "one",
+              png: Buffer.from("no"),
+            },
+          ],
+        },
+        text("The rest.")
+      )
+    )
+
+    expect(page!.text).toContain(
+      "This drawing could not be read. Figure 1.1 Gone The rest."
+    )
+  })
+
+  it("numbers a list of sources", async () => {
+    const [page] = await pagesOf(
+      one({ kind: "numbered", items: ["ISO 12100", "A book"] })
+    )
+
+    expect(page!.text).toContain("[1] ISO 12100 [2] A book")
+  })
+})
+
+describe("the files after a document", () => {
+  const missing = "This file could not be attached."
+
+  const attached = (name: string, bytes?: Buffer): FileAfter => ({
+    name,
+    line: "From P6 CAD",
+    bytes,
+    missing,
+  })
+
+  it("keeps the size and direction of their pages, with the watermark and the number", async () => {
+    const pages = await pagesOf(one(text("Hi")), [
+      attached("part.pdf", await samplePdf([{ text: "Stands" }])),
+      attached(
+        "assembly.pdf",
+        await samplePdf([
+          { text: "Lies", size: A3_LANDSCAPE },
+          { text: "Turned", size: A4, turn: 90 },
+          { text: "Half", size: A4, turn: 180 },
+          { text: "Back", size: A4, turn: 270 },
+        ])
+      ),
+    ])
+
+    expect(pages).toHaveLength(8)
+    expect(pages.every(isMarked)).toBe(true)
+
+    for (const [index, page] of pages.entries()) {
+      expect(page.pieces.map((piece) => piece.text).join(" ")).toContain(
+        `Page ${index + 1} of 8`
+      )
+    }
+
+    expect(pages[1]!.text).toContain("part.pdf From P6 CAD")
+    expect(pages[2]!.text).toContain("Stands")
+    expect(pages[2]!.width).toBeCloseTo(A4[0], 0)
+    expect(pages[4]!.text).toContain("Lies")
+    expect(pages[4]!.width).toBeCloseTo(A3_LANDSCAPE[0], 0)
+    expect(pages[4]!.height).toBeCloseTo(A3_LANDSCAPE[1], 0)
+
+    // As a reader shows it: on its side, its words running down.
+    const turned = pages[5]!
+    const words = turned.pieces.find((piece) => piece.text === "Turned")!
+
+    expect(turned.width).toBeCloseTo(A4[1], 0)
+    expect(words.isTurned).toBe(true)
+
+    for (const { width, height, pieces } of pages) {
+      for (const piece of pieces.filter((each) => each.text !== "SAMPLE")) {
+        expect(piece.left).toBeGreaterThan(0)
+        expect(piece.left).toBeLessThan(width)
+        expect(piece.foot).toBeGreaterThan(0)
+        expect(piece.foot).toBeLessThan(height)
+      }
+    }
+  })
+
+  it("leaves their links and scripts behind", async () => {
+    const bytes = await samplePdf([{ text: "Stands" }])
+
+    expect(bytes.toString("latin1")).toContain("elsewhere.example")
+
+    const made = await PDFDocument.load(
+      await renderDocument(one(text("Hi")), look, [attached("a.pdf", bytes)])
+    )
+
+    const all = Buffer.from(
+      await made.save({ useObjectStreams: false })
+    ).toString("latin1")
+
+    expect(all).not.toContain("elsewhere.example")
+    expect(all).not.toContain("JavaScript")
+    expect(all).not.toContain("/Link")
+  })
+
+  it("names one that is damaged, locked or missing on a page of its own", async () => {
+    vi.spyOn(console, "error").mockReturnValue()
+
+    const whole = await samplePdf([{ text: "Stands" }])
+
+    const pages = await pagesOf(one(text("Hi")), [
+      attached("damaged.pdf", Buffer.from("%PDF-1.7 and no more")),
+      attached("cut.pdf", whole.subarray(0, 400)),
+      attached("locked.pdf", await lockedPdf()),
+      attached("large.pdf"),
+      attached("good.pdf", whole),
+    ])
+
+    expect(pages).toHaveLength(7)
+
+    for (const [index, name] of [
+      "damaged",
+      "cut",
+      "locked",
+      "large",
+    ].entries()) {
+      expect(pages[index + 1]!.text).toContain(`${name}.pdf`)
+      expect(pages[index + 1]!.text).toContain(missing)
+      expect(pages[index + 1]!.text).toContain(`Page ${index + 2} of 7`)
+    }
+
+    expect(pages[5]!.text).not.toContain(missing)
+    expect(pages[6]!.text).toContain("Stands")
+  })
+})

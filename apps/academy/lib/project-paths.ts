@@ -32,6 +32,10 @@ export const startLinkedPath = (projectId: string, resultId: string) =>
 export const thesisPath = (projectId: string) =>
   `${projectPath(projectId)}/thesis`
 
+// Where the thesis downloads as one PDF, or one chapter of it, such as "CH-04".
+export const thesisPdfPath = (projectId: string, chapter?: string) =>
+  `/api/projects/${projectId}/thesis/pdf${chapter === undefined ? "" : `?chapter=${chapter}`}`
+
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`

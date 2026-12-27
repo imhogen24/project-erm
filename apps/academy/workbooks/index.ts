@@ -14,6 +14,8 @@ import { functionStructure } from "./02B/function-structure"
 import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
 import { transformation } from "./02B/transformation"
+import { constrReqsLoads } from "./02C/constr-reqs-loads"
+import { mathGroups } from "./02C/math-groups"
 import { partsAndCost } from "./02E/samples"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
@@ -52,6 +54,8 @@ const built: ToolDefinition[] = [
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
+  constrReqsLoads,
+  mathGroups,
   partsAndCost,
   prototypeTests,
   charts,

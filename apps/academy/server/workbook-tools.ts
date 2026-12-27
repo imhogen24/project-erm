@@ -4,6 +4,7 @@ import {
   CHARTS,
   BELIEVE_AND_PUGH,
   CONCEPT_SYNTHESIS,
+  CONSTR_REQS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -13,6 +14,7 @@ import {
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MATH_GROUPS,
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
@@ -63,6 +65,7 @@ const built: ToolIds = {
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
+  "02C": [CONSTR_REQS, MATH_GROUPS],
   "02E": ["S2"],
   "02F": ["S6"],
   "03B": [CHARTS],

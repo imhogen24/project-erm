@@ -139,3 +139,78 @@ describe("the message of a whole table", () => {
     expect(classOf(draw({ errors }))).not.toContain("border-t")
   })
 })
+
+describe("a table whose rows are cards", () => {
+  const drawn = (layout: "table" | "blocks" | "cards") =>
+    renderToStaticMarkup(
+      <RecordAppProvider app={app}>
+        <ToolForm
+          tool={
+            // SAFETY: every key left out may be left out of a definition.
+            {
+              ...tool,
+              fields: [
+                {
+                  key: "rows",
+                  label: "Rows",
+                  type: "table",
+                  layout,
+                  columns: [
+                    {
+                      key: "kind",
+                      label: "Kind",
+                      type: "select",
+                      options: ["Stress", "Speed"],
+                    },
+                    {
+                      key: "torque",
+                      label: "Torque",
+                      type: "number",
+                      usedWhen: { column: "kind", is: ["Stress"] },
+                    },
+                    {
+                      key: "limit",
+                      label: "Limit",
+                      type: "number",
+                      labelWhen: [
+                        { column: "kind", is: { Speed: "At most (m/s)" } },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            } as ToolDefinition
+          }
+          values={{ rows: [{ kind: "Speed" }] }}
+          onSave={nothing}
+          onSubmit={nothing}
+        />
+      </RecordAppProvider>
+    )
+
+  const rowOf = (html: string) => html.slice(html.lastIndexOf('role="row"'))
+
+  const cards = drawn("cards")
+
+  it("leaves out a cell the row does not use, and names one after its choice", () => {
+    expect(cards).not.toContain('for="rows-0-torque"')
+    expect(cards).toContain("At most (m/s)")
+    expect(cards.match(/Torque/g)).toHaveLength(1)
+  })
+
+  it("keeps the card of a phone at every width", () => {
+    const table = cards.slice(cards.indexOf('role="table"'))
+
+    expect(table.slice(0, table.indexOf("Add row"))).not.toContain("@md:grid")
+    expect(table.slice(0, table.indexOf("Add row"))).not.toContain(
+      "@md:sr-only"
+    )
+  })
+
+  // P5b.2 of the ERM has this layout, and looks like any table.
+  it("is no other table, also none with the layout blocks", () => {
+    expect(drawn("blocks")).toBe(drawn("table"))
+    expect(drawn("table")).toContain("@md:sr-only")
+    expect(rowOf(drawn("table"))).not.toBe(rowOf(cards))
+  })
+})

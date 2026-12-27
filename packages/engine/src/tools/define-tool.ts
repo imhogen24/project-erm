@@ -528,12 +528,26 @@ const columnRequired = {
   // Used only in a row whose select `column` holds one of `is`, such as the
   // second number of a target "Between" two on Academy's design specification.
   // Needed there at submit, as a `required` column is everywhere. In any other
-  // row the cell shows "-", takes nothing and is emptied (fields/used-cells.ts).
+  // row the cell shows "-", or is left out of a card (`layout`), takes nothing and is
+  // emptied (fields/used-cells.ts).
   usedWhen: z
     .strictObject({
       column: fieldKey,
       is: z.array(z.string().min(1)).min(1),
     })
+    .optional(),
+  // What the cell is called in a row whose select `column` holds one of these options,
+  // the first rule that fits, such as "Allowable (MPa)" for the limit of a stress on
+  // Academy's calculations. Only for a table whose rows are cards, as they have no
+  // header over them (cellLabel in fields/used-cells.ts).
+  labelWhen: z
+    .array(
+      z.strictObject({
+        column: fieldKey,
+        is: z.record(z.string().min(1), z.string().min(1)),
+      })
+    )
+    .min(1)
     .optional(),
   // Needed at submit in a row whose `requiredWith` column is answered, such
   // as P3b.1's Evoked Function Description once its Evoked Function is
@@ -1337,8 +1351,10 @@ const table = z
         fallback: z.string().min(1),
       })
       .optional(),
-    // Show each row as a labeled block instead of a grid row.
-    layout: z.enum(["table", "blocks"]).optional(),
+    // "cards": each row stays the card it is on a phone at every width, without the
+    // cells it does not use, such as Academy's calculations, whose inputs differ from
+    // row to row. "blocks" is drawn as a table.
+    layout: z.enum(["table", "blocks", "cards"]).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
@@ -2290,11 +2306,17 @@ const table = z
         }
       }
 
-      if (entry.wraps && (!entry.systemFilled || entry.type !== "text")) {
+      if (
+        entry.wraps &&
+        !(
+          entry.systemFilled &&
+          (entry.type === "text" || entry.type === "select")
+        )
+      ) {
         context.addIssue({
           code: "custom",
           path: ["columns", index, "wraps"],
-          message: "Only a text cell the system fills wraps as text",
+          message: "Only a text or a choice the system fills wraps as text",
         })
       }
 
@@ -2377,6 +2399,29 @@ const table = z
           path: ["columns", index, "usedWhen"],
           message:
             "A cell used for some options is written by the person, not required everywhere, and names options of a select column of the table",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      const isKnown = (entry.labelWhen ?? []).every((rule) => {
+        const choice = value.columns.find((each) => each.key === rule.column)
+
+        return (
+          choice?.type === "select" &&
+          !choice.multiple &&
+          Object.keys(rule.is).every((option) =>
+            choice.options.includes(option)
+          )
+        )
+      })
+
+      if (entry.labelWhen && !(value.layout === "cards" && isKnown)) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "labelWhen"],
+          message:
+            "A cell is called after a choice only in a table of cards, by options of a select column of the table",
         })
       }
     })

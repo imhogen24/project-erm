@@ -4,10 +4,12 @@ import { and, eq, inArray, ne } from "drizzle-orm"
 
 import type { LimitValues } from "@/db/project-lists"
 import { toolRecords } from "@/db/schema"
-import { screensRead, type Around } from "@/lib/live-values"
+import { NOTHING, titleOf } from "@/lib/concept-choice"
+import { screensRead, winnerLineOf, type Around } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
 
+import { approvedWinner } from "./approved-winner"
 import type { PhaseAnswers } from "./changed-fields"
 
 // What the sums of a screen read beside its answers, as it is now. `limits` are those
@@ -36,7 +38,11 @@ export async function aroundScreen(
             )
           )
 
+  const winner =
+    winnerLineOf(toolId) && (await approvedWinner(database, projectId))
+
   return {
+    ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
     limits: limits ?? (await limitsNow(database, projectId)),
     records: Object.fromEntries(
       records.map((each): [string, JsonObject] => [each.toolId, each.payload])

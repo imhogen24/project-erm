@@ -632,6 +632,39 @@ describe("cells of a table", () => {
     expect(cellsOf({ cost: "1,234.00" })?.[6]).toBe("1,234.00")
   })
 
+  it("prints a row that is a card as a block, without the cells it does not use", () => {
+    const cards = defineTool({
+      ...targets,
+      fields: targets.fields.map((field) =>
+        field.type === "table" ? { ...field, layout: "cards" } : field
+      ),
+    })
+
+    // The rest of the tool is a box of its own after them.
+    const [first, second] = sectionsOf(cards, {
+      targets: [
+        { id: "DS-001", comparison: "At least", upTo: 7, quantity: 2 },
+        { id: "DS-002", comparison: "Between", upTo: 7 },
+      ],
+    })
+
+    const sections = [first!, second!]
+
+    expect(sections.map(({ kind, title }) => [kind, title])).toEqual([
+      ["rows", "Targets: DS-001"],
+      ["rows", "Targets: DS-002"],
+    ])
+
+    const labels = sections.map((section) =>
+      section.kind === "rows" ? section.rows.map(({ label }) => label) : []
+    )
+
+    expect(labels[0]).not.toContain("Up to")
+    expect(labels[1]).toContain("Up to")
+    // It turns no page on its side.
+    expect(widestTable(sections)).toBe(0)
+  })
+
   it("counts the columns of the widest table that is printed", () => {
     expect(widestTable(sectionsOf(targets, {}))).toBe(7)
     expect(widestTable([])).toBe(0)

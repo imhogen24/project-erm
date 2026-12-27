@@ -26,7 +26,7 @@ import {
   shownScore,
 } from "../fields/score-grid"
 import { shownFields } from "../fields/skippable"
-import { isUsed } from "../fields/used-cells"
+import { cellLabel, isUsed } from "../fields/used-cells"
 import { itemGridSections } from "./item-grid-sections"
 import type {
   Column,
@@ -642,6 +642,30 @@ function drawingTableSections(
   })
 }
 
+// A table whose rows are cards on the screen, such as Academy's calculations: each row
+// as a block under its name, without the cells it does not use, as a table of all their
+// columns would not fit a page.
+function cardSections(
+  field: TableField,
+  rows: Row[],
+  names: ReadonlyMap<string, string>,
+  fills: Fills,
+  previews?: PreviewNames
+): Section[] {
+  const [first, ...others] = field.columns
+
+  return rows.map((row, index) => ({
+    kind: "rows",
+    title: `${field.label}: ${cellText(field, first!, row, index, names, fills, previews)}`,
+    rows: others
+      .filter((column) => isUsed(column, row))
+      .map((column) => ({
+        label: cellLabel(column, row),
+        value: cellText(field, column, row, index, names, fills, previews),
+      })),
+  }))
+}
+
 const storedRows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
 
 const signerName = z.object({ signedBy: z.string() }).catch({ signedBy: "" })
@@ -914,6 +938,12 @@ function ownSections(
     case "table": {
       if (field.columns.some((column) => column.type === "drawing")) {
         return drawingTableSections(field, answer, names, fills, previews)
+      }
+
+      const rows = field.layout === "cards" ? rowsOf(field, answer) : []
+
+      if (rows.length > 0) {
+        return cardSections(field, rows, names, fills, previews)
       }
 
       // A table signed on site row by row, such as D11.3's operators, prints

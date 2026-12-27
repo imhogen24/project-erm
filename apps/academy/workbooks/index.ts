@@ -24,6 +24,8 @@ import { stakeholderReview } from "./03A/stakeholder-review"
 import { charts } from "./03B/samples"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
+import { researchAims } from "./04A/research-aims"
+import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
@@ -50,6 +52,10 @@ const built: ToolDefinition[] = [
   gembaAndIssues,
   processSequence,
   stakeholderReview,
+  problemFilter,
+  stakeholderContext,
+  researchAims,
+  researchBrief,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -63,8 +69,6 @@ const unfinished: ToolDefinition[] = [
   charts,
   equipmentList,
   ...thesisOf("03H"),
-  problemFilter,
-  stakeholderContext,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

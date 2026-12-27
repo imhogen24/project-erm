@@ -106,7 +106,7 @@ describe("the route the answers pick", () => {
     ).toBe(workbooks.length - 1)
   })
 
-  it("are open to new projects for product design and improving a process", () => {
-    expect(openTracks).toEqual(["AC-PD", "AC-PR-A"])
+  it("are open to new projects for all but the new process line", () => {
+    expect(openTracks).toEqual(["AC-PD", "AC-PR-A", "AC-RD"])
   })
 })

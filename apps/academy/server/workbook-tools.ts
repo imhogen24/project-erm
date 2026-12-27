@@ -19,6 +19,8 @@ import {
   PLAN_AND_STRATEGY,
   PROCESS_SEQUENCE,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
@@ -57,6 +59,7 @@ const built: ToolIds = {
     PROCESS_SEQUENCE,
     STAKEHOLDER_REVIEW,
   ],
+  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -75,7 +78,6 @@ const unfinished: ToolIds = {
   "03B": [CHARTS],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),
-  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT],
   "04E": ["S4"],
   "04F": ["S5"],
   "04H": chapterIds("04H"),

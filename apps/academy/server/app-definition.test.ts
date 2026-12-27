@@ -88,6 +88,7 @@ describe("Academy's lists", () => {
       "feedback_asked_again",
       "feedback_closed",
       "limit_changed",
+      "review_minutes_changed",
       "supervisor_replaced",
       "supervisor_declined",
       "replacement_asked",

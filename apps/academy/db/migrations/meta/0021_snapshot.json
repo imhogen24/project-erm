@@ -1,5 +1,5 @@
 {
-  "id": "d3b45f54-2742-4311-991b-cfb9568a3e80",
+  "id": "1691b735-5f0a-4c5d-b9e4-97613d2b59f3",
   "prevId": "5594b3b0-1e8b-447f-b8f2-fe4d96eee7c1",
   "version": "7",
   "dialect": "postgresql",
@@ -2309,6 +2309,25 @@
           "notNull": true,
           "default": "'{}'::jsonb"
         },
+        "requires_review_minutes": {
+          "name": "requires_review_minutes",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "review_minutes_changed_by": {
+          "name": "review_minutes_changed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "review_minutes_changed_at": {
+          "name": "review_minutes_changed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
@@ -2325,6 +2344,19 @@
       },
       "indexes": {},
       "foreignKeys": {
+        "workspaces_review_minutes_changed_by_people_id_fk": {
+          "name": "workspaces_review_minutes_changed_by_people_id_fk",
+          "tableFrom": "workspaces",
+          "tableTo": "people",
+          "columnsFrom": [
+            "review_minutes_changed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "workspaces_created_by_people_id_fk": {
           "name": "workspaces_created_by_people_id_fk",
           "tableFrom": "workspaces",
@@ -2346,6 +2378,10 @@
         "workspaces_name_length": {
           "name": "workspaces_name_length",
           "value": "char_length(\"workspaces\".\"name\") BETWEEN 1 AND 80"
+        },
+        "workspaces_review_minutes_changed": {
+          "name": "workspaces_review_minutes_changed",
+          "value": "(\"workspaces\".\"review_minutes_changed_at\" IS NULL) = (\"workspaces\".\"review_minutes_changed_by\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -3995,12 +4031,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "clean_copy_unlocked_at": {
-          "name": "clean_copy_unlocked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -5608,6 +5638,19 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "review_minutes_required": {
+          "name": "review_minutes_required",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "review_minutes_id": {
+          "name": "review_minutes_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -5688,6 +5731,19 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
+        "phase_submissions_review_minutes_id_meeting_minutes_id_fk": {
+          "name": "phase_submissions_review_minutes_id_meeting_minutes_id_fk",
+          "tableFrom": "phase_submissions",
+          "tableTo": "meeting_minutes",
+          "columnsFrom": [
+            "review_minutes_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "phase_submissions_phase_fk": {
           "name": "phase_submissions_phase_fk",
           "tableFrom": "phase_submissions",
@@ -5735,6 +5791,10 @@
         "phase_submissions_failed_tests": {
           "name": "phase_submissions_failed_tests",
           "value": "CASE WHEN \"phase_submissions\".\"asks_thesis_only\"\n        THEN \"phase_submissions\".\"failed_tests\" IS NOT NULL AND jsonb_array_length(\"phase_submissions\".\"failed_tests\") > 0\n        ELSE \"phase_submissions\".\"failed_tests\" IS NULL END"
+        },
+        "phase_submissions_review_minutes": {
+          "name": "phase_submissions_review_minutes",
+          "value": "CASE WHEN \"phase_submissions\".\"review_minutes_required\"\n        THEN \"phase_submissions\".\"decision\" IS NOT DISTINCT FROM 'approved'\n          AND \"phase_submissions\".\"review_minutes_id\" IS NOT NULL\n        ELSE \"phase_submissions\".\"review_minutes_id\" IS NULL END"
         }
       },
       "isRLSEnabled": false
@@ -7432,6 +7492,7 @@
         "feedback_asked_again",
         "feedback_closed",
         "limit_changed",
+        "review_minutes_changed",
         "supervisor_replaced",
         "supervisor_declined",
         "replacement_asked",
@@ -7486,7 +7547,8 @@
         "member_added",
         "plan_changed",
         "own_limits_changed",
-        "member_removed"
+        "member_removed",
+        "review_minutes_changed"
       ]
     },
     "public.workspace_plan": {

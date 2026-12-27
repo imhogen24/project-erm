@@ -1250,6 +1250,7 @@ describe("seed", () => {
         "Cassava Slicer for Cooperatives is ready to start",
         "Dr. Akosua Tetteh is confirmed for Cassava Slicer for Cooperatives",
         "Maximum dry mass is now 65 kg",
+        "Review minutes are now required before a phase is approved",
       ].map((title) => ({ name: "Kojo Antwi", title, read_at: null })),
       {
         name: "Kwame Boateng",

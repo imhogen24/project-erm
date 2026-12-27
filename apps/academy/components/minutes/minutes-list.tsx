@@ -1,14 +1,11 @@
 "use client"
 
-import { PlusIcon } from "@phosphor-icons/react"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { TableBox } from "@imhogen/ui/components/sheet-table"
 import { Badge } from "@imhogen/ui/components/ui/badge"
-import { Button } from "@imhogen/ui/components/ui/button"
-import { FieldError } from "@imhogen/ui/components/ui/field"
 import {
   Select,
   SelectContent,
@@ -16,12 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@imhogen/ui/components/ui/select"
-import { createMinutesAction, listMinutesAction } from "@/lib/minutes-actions"
+import { listMinutesAction } from "@/lib/minutes-actions"
+import { NewMinutes } from "@/components/minutes/new-minutes"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { useLoaded } from "@/components/minutes/use-loaded"
-import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { minutesStateNames } from "@/lib/minutes/words"
-import type { MinutesLine, MinutesPlace } from "@/lib/minutes/shown"
+import type { Behind, MinutesLine, MinutesPlace } from "@/lib/minutes/shown"
 
 export type Place = MinutesPlace["workbook"]
 
@@ -69,7 +66,7 @@ export function MinutesList({
   onOpen,
 }: {
   projectId: string
-  behind: { workbook?: string; toolId?: string }
+  behind: Behind
   // The phase that was picked. Left out, it is the one of the page behind the panel.
   place: Place | undefined
   // The minutes the person comes back from. Left out, the phase has the focus.
@@ -81,8 +78,6 @@ export function MinutesList({
     listMinutesAction({ projectId, behind })
   )
 
-  const [isMaking, setIsMaking] = useState(false)
-  const [message, setMessage] = useState<string>()
   const box = useRef<HTMLDivElement>(null)
   const isThere = answer?.status === "found"
 
@@ -108,26 +103,6 @@ export function MinutesList({
   const shown = places.find(({ workbook }) => workbook === wanted) ?? places[0]!
   const lines = minutes.filter(({ workbook }) => workbook === shown.workbook)
 
-  async function make() {
-    setIsMaking(true)
-    setMessage(undefined)
-
-    // A lost connection throws.
-    const made = await createMinutesAction({
-      projectId,
-      workbook: shown.workbook,
-      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    }).catch(() => ({ status: "refused" as const, message: NOT_SAVED }))
-
-    setIsMaking(false)
-
-    if (made.status === "found") {
-      onOpen(made.found.id)
-    } else {
-      setMessage(made.message)
-    }
-  }
-
   return (
     <div ref={box} className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-col gap-3 border-b px-4 py-4 sm:flex-row sm:items-end">
@@ -138,7 +113,6 @@ export function MinutesList({
           <Select
             value={shown.workbook ?? SETUP}
             onValueChange={(value) => {
-              setMessage(undefined)
               onPlace(
                 places.find(({ workbook }) => workbook === value)?.workbook ??
                   null
@@ -158,23 +132,9 @@ export function MinutesList({
           </Select>
         </div>
         {shown.takesNew && (
-          <Button
-            type="button"
-            size="lg"
-            className="h-12 px-6 text-base"
-            disabled={isMaking}
-            onClick={() => void make()}
-          >
-            <PlusIcon aria-hidden />
-            New minutes
-          </Button>
+          <NewMinutes projectId={projectId} place={shown} onOpen={onOpen} />
         )}
       </div>
-      {message && (
-        <FieldError role="alert" className="px-4 pt-4 text-sm">
-          {message}
-        </FieldError>
-      )}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
         {lines.length === 0 ? (
           <EmptyState

@@ -11,6 +11,7 @@ import {
 } from "@imhogen/ui/components/ui/sheet"
 import { MinutesDraft } from "@/components/minutes/minutes-draft"
 import { MinutesList, type Place } from "@/components/minutes/minutes-list"
+import type { Behind } from "@/lib/minutes/shown"
 
 // Where the focus goes once the panel closes: its button in the menu, or the phone's
 // Menu. With the sidebar closed, the button that opens it again. Only one of them is on
@@ -39,7 +40,7 @@ export function MinutesPanel({
   onClose,
 }: {
   projectId: string
-  behind: { workbook?: string; toolId?: string }
+  behind: Behind
   // The page behind the panel. Another one starts the list on its own phase.
   address: string
   isOpen: boolean

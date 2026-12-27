@@ -8,14 +8,15 @@ import {
 } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
-import type { MinutesAttendee, MinutesItem } from "@/db/schema"
+import type { MinutesAttendee, MinutesItem, ServiceTrack } from "@/db/schema"
 import { attendances, itemPriorities, itemStatuses } from "@/db/minutes-lists"
 import { tableOf } from "@/lib/gate"
 import { linkColumns, type MinutesForm } from "@/lib/minutes/form"
 import { isZone } from "@/lib/minutes/meeting-time"
-import type { LinkTarget } from "@/lib/minutes/record-link"
+import { readLink, type LinkTarget } from "@/lib/minutes/record-link"
 import { textIn } from "@/lib/minutes/rows"
 
+import { checkedPicks } from "./checked-picks"
 import { rolesInFull, type MinutesPeople } from "./minutes-people"
 import {
   itemTables,
@@ -33,6 +34,7 @@ type Known = {
   stored: StoredMinutes
   people: MinutesPeople
   targets: readonly LinkTarget[]
+  track: ServiceTrack
   now: Date
 }
 
@@ -175,7 +177,10 @@ function checkedLinks(
   values: JsonObject,
   { stored, targets }: Known
 ) {
-  const were = new Map(Object.entries(linkNamesOf(stored)))
+  const were = new Map(
+    Object.entries(linkNamesOf(stored)).filter(([link]) => readLink(link))
+  )
+
   const now = new Map(targets.map(({ link, name }) => [link, name]))
   const problems: FieldError[] = []
 
@@ -218,6 +223,13 @@ export function checkedMinutes(
   const { attendees, problems: ofAttendance } = checkedAttendance(next, known)
   const { nameOf, problems: ofLinks } = checkedLinks(form, next, known)
 
+  const picks = checkedPicks(
+    form,
+    next,
+    { answers: stored.minutes.answers, names: stored.minutes.linkNames },
+    { students: known.people.students, track: known.track }
+  )
+
   const problems = [
     ...titleProblem(textIn(next, "title")),
     ...(zone === "" || isZone(zone)
@@ -226,6 +238,7 @@ export function checkedMinutes(
     ...checkedPeople(next, known),
     ...ofAttendance,
     ...ofLinks,
+    ...picks.problems,
   ]
 
   if (problems.length > 0) {
@@ -298,7 +311,10 @@ export function checkedMinutes(
       recordingLink: textIn(next, "recordingLink").trim(),
       isRecordingAgreed: next.recordingAgreed === true,
       answers,
-      linkNames: Object.fromEntries(links.map((link) => [link, nameOf(link)!])),
+      linkNames: {
+        ...Object.fromEntries(links.map((link) => [link, nameOf(link)!])),
+        ...picks.names,
+      },
       lastDecision: last("lastDecision"),
       lastParked: last("lastParked"),
       lastTask: last("lastTask"),

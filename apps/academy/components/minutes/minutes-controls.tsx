@@ -13,13 +13,15 @@ import {
 } from "@imhogen/ui/components/ui/select"
 import Link from "next/link"
 
+import { issueName, issuesFor, nameOfIssue } from "@/lib/minutes/issues"
 import { allZones } from "@/lib/minutes/meeting-time"
-import { isRow } from "@/lib/minutes/record-link"
+import { isRow, memberKey } from "@/lib/minutes/record-link"
+import { SIGN_OFF, signOffs } from "@/lib/minutes/sign-off"
 import { LONGEST_TITLE } from "@/lib/minutes/title"
 import type { PersonOption, ShownMinutes } from "@/lib/minutes/shown"
 
 // The inputs of the minutes that the shared form does not have: a person, a zone, a
-// name on the attendance and a linked record.
+// name on the attendance, a linked record, an issue and the supervisor's sign-off.
 
 const ariaOf = ({ id, required, invalid, describedBy }: OwnControl) => ({
   id,
@@ -188,9 +190,58 @@ function LinkedRecord({
   )
 }
 
+// The pieces of work of the project's route. One that was picked before the route
+// changed still shows.
+function IssueSelect({
+  at,
+  minutes: { route },
+}: {
+  at: OwnControl
+  minutes: ShownMinutes
+}) {
+  const options = issuesFor(route.track, route.workbook).map((issue) => ({
+    value: issue.id,
+    name: issueName(issue),
+    label: issueName(issue),
+  }))
+
+  return (
+    <SearchSelect
+      {...at}
+      options={options}
+      mayType={false}
+      says={at.value === "" ? undefined : nameOfIssue(at.value)}
+      searchLabel="Search issues"
+    />
+  )
+}
+
+// The supervisor's own cell. It always holds one of the three.
+function SignOffSelect({ at }: { at: OwnControl }) {
+  return (
+    <Select value={at.value} onValueChange={at.onChange}>
+      <SelectTrigger {...ariaOf(at)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {signOffs.map((each) => (
+          <SelectItem key={each} value={each}>
+            {each}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 // The minutes' own input for a field or cell, or nothing for the shared one.
-export function minutesControl(minutes: ShownMinutes, at: OwnControl) {
-  const { members, noteTakers, others } = minutes
+export function minutesControl(
+  minutes: ShownMinutes,
+  at: OwnControl,
+  // The sign-off of a row, for someone who cannot set it.
+  signOffOf: (row: OwnControl["row"]) => string
+) {
+  const { members, students, noteTakers, others, linkNames } = minutes
 
   // Someone from the app has the role they had when the row was made.
   const person = [...minutes.attending, ...minutes.everyone].find(
@@ -210,6 +261,27 @@ export function minutesControl(minutes: ShownMinutes, at: OwnControl) {
       return <PersonSelect at={at} options={noteTakers} others={others} />
     case "link":
       return <LinkedRecord at={at} minutes={minutes} />
+
+    case "member": {
+      const then = linkNames[memberKey(at.value)]
+
+      return (
+        <PersonSelect
+          at={at}
+          options={students}
+          others={then === undefined ? [] : [{ id: at.value, label: then }]}
+        />
+      )
+    }
+
+    case "issue":
+      return <IssueSelect at={at} minutes={minutes} />
+    case SIGN_OFF:
+      return minutes.canSign ? (
+        <SignOffSelect at={at} />
+      ) : (
+        <FixedText id={at.id}>{signOffOf(at.row)}</FixedText>
+      )
     case "name":
       return <AttendeeName at={at} minutes={minutes} />
 

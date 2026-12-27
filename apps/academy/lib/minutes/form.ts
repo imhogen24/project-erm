@@ -12,6 +12,8 @@ import {
 } from "@/db/minutes-lists"
 import { lastNumber, totalInWords } from "@/workbooks/totals"
 
+import { formNames } from "./form-names"
+
 // A form of meeting minutes, as data. Every form has the same parts, and between the
 // attendance and the decisions one part of its own. How to add one is in
 // docs/ACADEMY_STUDIOS/_.md.
@@ -23,6 +25,8 @@ export type Agenda = {
   minutes: string
   one: string
   many: string
+  // The column whose text needs a few letters at least.
+  shortest?: { column: string; letters: number }
 }
 
 export type MinutesForm = {
@@ -33,10 +37,13 @@ export type MinutesForm = {
   definition: ToolDefinition
   // The keys of its own part, which are kept together.
   own: string[]
-  agenda: Agenda
+  // Left out of a form whose rows take no time.
+  agenda?: Agenda
 }
 
 type Fields = ToolInput["fields"]
+
+type Columns = Extract<Fields[number], { type: "table" }>["columns"]
 
 type Total = [key: string, label: string]
 
@@ -50,6 +57,32 @@ export const givenId = (label: string, prefix: string, keptIn: string) => ({
   type: "text" as const,
   numbered: { prefix, digits: 2, keptIn },
 })
+
+// The table a form has in place of the working notes. It starts with an empty row, and
+// asks before one is removed.
+export const ownTable = ({
+  key,
+  label,
+  id: [idLabel, prefix],
+  columns,
+}: {
+  key: string
+  label: string
+  id: [label: string, prefix: string]
+  columns: Columns
+}): Fields => [
+  {
+    key,
+    label,
+    type: "table",
+    required: true,
+    startsWithRow: true,
+    blankRowsIgnored: true,
+    confirmRemove: true,
+    columns: [givenId(idLabel, prefix, "lastRow"), ...columns],
+  },
+  lastNumber("lastRow"),
+]
 
 const status = {
   key: "status",
@@ -182,29 +215,44 @@ const shared: Fields = [
   ]),
 ]
 
-// The columns that hold a link to a record, by table.
-export const linkColumns = (form: Pick<MinutesForm, "definition">) =>
+// The tables that have a column with this key, such as `link`.
+export const tablesWith = (
+  form: Pick<MinutesForm, "definition">,
+  column: string
+) =>
   form.definition.fields.flatMap((field) =>
-    field.type === "table" && field.columns.some(({ key }) => key === "link")
+    field.type === "table" && field.columns.some(({ key }) => key === column)
       ? [field.key]
       : []
   )
 
-const labelOf = (fields: Fields, table: string) =>
-  fields.find(({ key }) => key === table)?.label
+// The tables whose rows link to a record.
+export const linkColumns = (form: Pick<MinutesForm, "definition">) =>
+  tablesWith(form, "link")
 
-// A whole form, from the part that only it has.
+const agendaTotals: Total[] = [
+  ["topics", "Topics"],
+  ["agendaTime", "Total time"],
+  ["agendaState", "Status"],
+]
+
+// A whole form, from the part that only it has: a table first, then what it adds up to
+// (form-sums.ts), then the fields after it.
 export function minutesForm({
   code,
-  name,
   fields,
+  after = [],
   agenda,
+  totals: shown = agendaTotals,
 }: {
   code: MinutesFormCode
-  name: string
   fields: Fields
-  agenda: Agenda
+  after?: Fields
+  agenda?: Agenda
+  totals?: Total[]
 }): MinutesForm {
+  const name = formNames[code]
+
   const definition = defineTool({
     id: code,
     name,
@@ -215,11 +263,8 @@ export function minutesForm({
       ...meeting,
       ...attendance,
       ...fields,
-      ...totals(`${labelOf(fields, agenda.table)} totals`, [
-        ["topics", "Topics"],
-        ["agendaTime", "Total time"],
-        ["agendaState", "Status"],
-      ]),
+      ...totals(`${fields[0]!.label} totals`, shown),
+      ...after,
       ...shared,
     ],
   })
@@ -228,7 +273,7 @@ export function minutesForm({
     code,
     name,
     definition,
-    own: fields.map(({ key }) => key),
+    own: [...fields, ...after].map(({ key }) => key),
     agenda,
   }
 }

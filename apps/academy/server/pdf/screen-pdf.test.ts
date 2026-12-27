@@ -25,6 +25,7 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
@@ -299,6 +300,23 @@ describe("what a screen's PDF says", () => {
       "—",
       "Open",
     ])
+  })
+
+  it("has every worked-out cell of a row, whoever works it out", async () => {
+    await approved()
+    await world.fillConcepts(team)
+
+    const { sections } = (await contentOf(FUNCTION_STRUCTURE)).content
+    const evoked = rowsIn(sections, "Evoked functions")
+
+    expect(evoked).toHaveLength(6)
+
+    // Verb + Noun, then Status.
+    for (const row of evoked) {
+      expect(row.slice(-2)).toEqual(["OK", "Mapped"])
+    }
+
+    expect(rowsIn(sections, "Main & assisting functions")[0]).toContain("OK")
   })
 
   it("takes a value from another screen, and names an uploaded file", async () => {

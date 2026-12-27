@@ -11,6 +11,7 @@ import { createAuth } from "@/server/auth/auth"
 import { listReviews } from "@/server/phases/read-reviews"
 import { sendBackPhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
+import { readVersion } from "@/server/phases/read-version"
 import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { followUpRequests } from "@/server/supervisors/follow-up-requests"
 import { followUpWaits } from "@/server/supervisors/follow-up-waits"
@@ -23,6 +24,7 @@ import {
   testDatabaseUrl,
 } from "@/db/testing"
 
+import { previews } from "./preview"
 import { SEED_PASSWORD, seededPeople } from "./seed-data"
 import { workingDaysBefore } from "./seed-supervisors"
 import { seed } from "./seed-users"
@@ -1221,6 +1223,23 @@ describe("seed", () => {
         tool_id: id,
         same: true,
       }))
+    )
+
+    // The test accounts document says what the page of version 1 holds.
+    const kept = await readVersion({
+      ctx,
+      input: { projectId, workbook: "02A", version: "1" },
+    })
+
+    const words = ["no", "one", "two", "three", "four", "five", "six", "seven"]
+    const inWords = (list: unknown[]) => [...words, "eight"][list.length]
+
+    expect(
+      previews.find(({ screen }) =>
+        screen.startsWith("An earlier version of a phase")
+      )?.expect
+    ).toContain(
+      `${inWords(kept.screens)} screens, ${inWords(kept.checks)} checks and ${inWords(kept.signOffs)} signatures`
     )
     // The concept note was approved before that, and keeps the objective of then.
     expect(

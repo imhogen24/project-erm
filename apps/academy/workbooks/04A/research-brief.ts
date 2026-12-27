@@ -2,9 +2,9 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { RESEARCH_BRIEF } from "@/lib/tool-id"
 
+import { registerFields } from "../settled-tables"
 import { briefRows, FAILED, PASSED } from "./brief-rows"
 import { clarifications } from "./clarification-table"
-import { registerFields } from "./fields"
 
 // P1.4: what the people of P1.2 asked and what came of it, then the phase in four
 // lines that nobody types.

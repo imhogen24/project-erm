@@ -628,6 +628,7 @@ export function createReviewWorld() {
     complete,
     view,
     sign,
+    tickAll,
     signAll,
     submit,
     submitted,

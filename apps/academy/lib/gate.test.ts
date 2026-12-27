@@ -41,6 +41,7 @@ const limits: LimitsNow = {
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
+  min_calibrated_instruments: 4,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -647,6 +648,7 @@ describe("in production", () => {
       "02F",
       "03C",
       "03B",
+      "04B",
       "04E",
       "04F",
     ] as const) {

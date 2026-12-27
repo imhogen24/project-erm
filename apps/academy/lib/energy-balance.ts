@@ -254,10 +254,35 @@ export type PlantEnergy = {
 export type EnergyBalanceSummary = {
   units: UnitEnergy[]
   plant: PlantEnergy
-  // Sum of finished Evaporated water streams across P3.2 (null when P3.2 has no finished streams).
+  // Sum of finished Evaporated water streams across P3.2 (null when P3.2 has no
+  // finished streams or any Evaporated water stream is unfinished).
   evapWaterTotal: number | null
+  hasUnfinishedEvap: boolean
   leastEvaporationHeat: number | null
   heatLossFactor: number | undefined
+}
+
+const columnSum = (
+  units: readonly UnitEnergy[],
+  pick: (unit: UnitEnergy) => number | null
+): number | null => {
+  if (units.length === 0) {
+    return null
+  }
+
+  const values: number[] = []
+
+  for (const unit of units) {
+    const value = pick(unit)
+
+    if (value === null) {
+      return null
+    }
+
+    values.push(value)
+  }
+
+  return sum(values)
 }
 
 export function energyBalanceOf(
@@ -280,6 +305,12 @@ export function energyBalanceOf(
 
   const streams = precomputedStreams ?? streamsOf(p32Payload, p31Payload)
   const finished = streams.filter((stream) => stream.isFinished)
+
+  const allEvapStreams = streams.filter(
+    (stream) => stream.role === EVAPORATED_WATER
+  )
+
+  const hasUnfinishedEvap = allEvapStreams.some((stream) => !stream.isFinished)
 
   const evapStreams = finished.filter(
     (stream) => stream.role === EVAPORATED_WATER
@@ -361,54 +392,42 @@ export function energyBalanceOf(
     ]
   })
 
-  const complete = units.filter((unit) => unit.isComplete)
   const closedUnits = units.filter((unit) => unit.isClosed).length
+  const electricalIn = columnSum(units, (unit) => unit.electricalIn)
+  const thermalIn = columnSum(units, (unit) => unit.thermalIn)
+  const usefulDuty = columnSum(units, (unit) => unit.usefulDuty)
+  const loss = columnSum(units, (unit) => unit.loss)
 
-  let plant: PlantEnergy
+  const totalIn =
+    electricalIn !== null && thermalIn !== null
+      ? cleanZero(electricalIn + thermalIn)
+      : null
 
-  if (complete.length === 0) {
-    plant = {
-      hasComplete: false,
-      electricalIn: null,
-      thermalIn: null,
-      totalIn: null,
-      usefulDuty: null,
-      loss: null,
-      error: null,
-      isClosed: false,
-      closedUnits,
-      totalUnits: units.length,
-    }
-  } else {
-    const electricalIn = sum(complete.map((unit) => unit.electricalIn!))
-    const thermalIn = sum(complete.map((unit) => unit.thermalIn!))
-    const usefulDuty = sum(complete.map((unit) => unit.usefulDuty!))
-    const loss = sum(complete.map((unit) => unit.loss!))
+  const hasAllSums =
+    electricalIn !== null &&
+    thermalIn !== null &&
+    usefulDuty !== null &&
+    loss !== null
 
-    const closure = energyClosure(
-      electricalIn,
-      thermalIn,
-      usefulDuty,
-      loss,
-      closureLimit
-    )
+  const plantClosure = hasAllSums
+    ? energyClosure(electricalIn, thermalIn, usefulDuty, loss, closureLimit)
+    : undefined
 
-    plant = {
-      hasComplete: true,
-      electricalIn,
-      thermalIn,
-      totalIn: closure.totalIn,
-      usefulDuty,
-      loss,
-      error: closure.error,
-      isClosed: closure.isClosed,
-      closedUnits,
-      totalUnits: units.length,
-    }
+  const plant: PlantEnergy = {
+    hasComplete: hasAllSums,
+    electricalIn,
+    thermalIn,
+    totalIn,
+    usefulDuty,
+    loss,
+    error: plantClosure ? plantClosure.error : null,
+    isClosed: plantClosure?.isClosed ?? false,
+    closedUnits,
+    totalUnits: units.length,
   }
 
   const evapWaterTotal =
-    finished.length === 0
+    finished.length === 0 || hasUnfinishedEvap
       ? null
       : sum(evapStreams.map((stream) => stream.water))
 
@@ -419,6 +438,7 @@ export function energyBalanceOf(
     units,
     plant,
     evapWaterTotal,
+    hasUnfinishedEvap,
     leastEvaporationHeat,
     heatLossFactor: basisValue(p31Payload, "PDB-06"),
   }
@@ -514,14 +534,24 @@ export function seasonalCasesOf(
     )
 
   const finished = streams.filter((stream) => stream.isFinished)
+
+  const allRaw = streams.filter((stream) => stream.role === RAW_MATERIAL)
   const rawStreams = finished.filter((stream) => stream.role === RAW_MATERIAL)
+  const hasUnfinishedRaw = allRaw.some((stream) => !stream.isFinished)
+
+  const allProduct = streams.filter((stream) => stream.role === PRODUCT)
   const productStreams = finished.filter((stream) => stream.role === PRODUCT)
+  const hasUnfinishedProduct = allProduct.some((stream) => !stream.isFinished)
 
   const nominalFeed =
-    rawStreams.length > 0 ? sum(rawStreams.map((s) => s.total)) : null
+    rawStreams.length > 0 && !hasUnfinishedRaw
+      ? sum(rawStreams.map((s) => s.total))
+      : null
 
   const rawWater =
-    rawStreams.length > 0 ? sum(rawStreams.map((s) => s.water)) : null
+    rawStreams.length > 0 && !hasUnfinishedRaw
+      ? sum(rawStreams.map((s) => s.water))
+      : null
 
   const nominalMoisture =
     nominalFeed !== null && nominalFeed > 0 && rawWater !== null
@@ -529,7 +559,9 @@ export function seasonalCasesOf(
       : null
 
   const nominalProduct =
-    productStreams.length > 0 ? sum(productStreams.map((s) => s.total)) : null
+    productStreams.length > 0 && !hasUnfinishedProduct
+      ? sum(productStreams.map((s) => s.total))
+      : null
 
   const nominalEvap = energy.evapWaterTotal
   const nominalThermal = energy.plant.thermalIn

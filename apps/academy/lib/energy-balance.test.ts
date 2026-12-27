@@ -248,6 +248,95 @@ describe("energyBalanceValues and totals", () => {
     expect(empty.plantEnergyError).toBe("-")
     expect(rowsOf.parse(empty.seasonalCases)[1]?.rawFeed).toBe("-")
   })
+
+  it("sums each plant column over all units and shows '-' when a unit misses a cell", () => {
+    // Dryer loss empty: Heat in stays 152 kW, Losses and Plant energy error show "-".
+    const missingLoss = withEnergyRow(p33Sample, "UOP-05", { loss: "" })
+
+    const liveLoss = energyBalanceValues(missingLoss, {
+      limits: sampleLimits,
+      records: { [DESIGN_BASIS]: p31Sample, [MASS_BALANCE]: p32Sample },
+    })
+
+    expect(liveLoss).toMatchObject({
+      electricityIn: "36.5 kW",
+      heatIn: "152 kW",
+      totalEnergyIn: "188.5 kW",
+      usefulDutyTotal: "164.2 kW",
+      lossesTotal: "-",
+      plantEnergyError: "-",
+      unitsClosed: "4 of 5",
+    })
+
+    const summaryMissingLoss = rowsOf.parse(
+      mebSummaryValues(sampleMebSummary, {
+        limits: sampleLimits,
+        records: {
+          [DESIGN_BASIS]: p31Sample,
+          [MASS_BALANCE]: p32Sample,
+          [ENERGY_BALANCE]: missingLoss,
+        },
+      }).mebSummary
+    )
+
+    expect(summaryMissingLoss[3]).toMatchObject({
+      value: "-",
+      status: "Failed",
+    })
+
+    // Dryer heat empty: Heat in, Total energy in, Plant energy error and all Thermal Duty show "-".
+    const missingHeat = withEnergyRow(p33Sample, "UOP-05", { thermalIn: "" })
+
+    const liveHeat = energyBalanceValues(missingHeat, {
+      limits: sampleLimits,
+      records: { [DESIGN_BASIS]: p31Sample, [MASS_BALANCE]: p32Sample },
+    })
+
+    expect(liveHeat).toMatchObject({
+      electricityIn: "36.5 kW",
+      heatIn: "-",
+      totalEnergyIn: "-",
+      plantEnergyError: "-",
+      unitsClosed: "4 of 5",
+    })
+    expect(
+      rowsOf.parse(liveHeat.seasonalCases).map((row) => row.thermalDuty)
+    ).toEqual(["-", "-", "-"])
+    expect(
+      rowsOf.parse(liveHeat.seasonalCases).map((row) => row.elecLoad)
+    ).toEqual(["36.5", "41.975", "27.375"])
+
+    const summaryMissingHeat = rowsOf.parse(
+      mebSummaryValues(sampleMebSummary, {
+        limits: sampleLimits,
+        records: {
+          [DESIGN_BASIS]: p31Sample,
+          [MASS_BALANCE]: p32Sample,
+          [ENERGY_BALANCE]: missingHeat,
+        },
+      }).mebSummary
+    )
+
+    expect(summaryMissingHeat[3]).toMatchObject({
+      value: "-",
+      status: "Failed",
+    })
+  })
+
+  it("shows '-' for Evap Load and Least heat when an Evaporated water stream is unfinished", () => {
+    // S-06 (index 5) is Dryer Exhaust Vapor (Evaporated water); leave its temperature empty.
+    const unfinishedEvap = withStreamRow(p32Sample, 5, { temperature: "" })
+
+    const live = energyBalanceValues(p33Sample, {
+      limits: sampleLimits,
+      records: { [DESIGN_BASIS]: p31Sample, [MASS_BALANCE]: unfinishedEvap },
+    })
+
+    expect(live.leastEvapHeat).toBe("-")
+    expect(rowsOf.parse(live.seasonalCases).map((row) => row.evapLoad)).toEqual(
+      ["-", "-", "-"]
+    )
+  })
 })
 
 describe("CHK-05, CHK-06 and CHK-07", () => {
@@ -405,11 +494,50 @@ describe("CHK-05, CHK-06 and CHK-07", () => {
       "The seasonal values are not complete."
     )
 
+    // Peak evaporation factor 1.1 below 1.15.
+    expect(
+      runChecks(withFactorRow(p33Sample, "SEN-02", { evapFactor: 1.1 })).chk07
+        .problem
+    ).toBe("The evaporation factor of the peak case is 1.1, below 1.15.")
+
+    // Peak thermal factor 1.1 below 1.15.
+    expect(
+      runChecks(withFactorRow(p33Sample, "SEN-02", { thermalFactor: 1.1 }))
+        .chk07.problem
+    ).toBe("The thermal factor of the peak case is 1.1, below 1.15.")
+
     // Peak electrical factor 1.1 below 1.15.
     expect(
       runChecks(withFactorRow(p33Sample, "SEN-02", { electricalFactor: 1.1 }))
         .chk07.problem
     ).toBe("The electrical factor of the peak case is 1.1, below 1.15.")
+
+    // Unfinished dryer heat does NOT treat nominal thermal as 0 (still compares thermalFactor).
+    const missingHeatLowThermal = withFactorRow(
+      withEnergyRow(p33Sample, "UOP-05", { thermalIn: "" }),
+      "SEN-02",
+      { thermalFactor: 1.1 }
+    )
+
+    expect(runChecks(missingHeatLowThermal).chk07.problem).toBe(
+      "The thermal factor of the peak case is 1.1, below 1.15."
+    )
+
+    // Unfinished evaporated water stream does NOT treat nominal evap as 0 and fails CHK-06.
+    const unfinishedEvap = withStreamRow(p32Sample, 5, { temperature: "" })
+
+    const withUnfinishedEvap = runChecks(
+      withFactorRow(p33Sample, "SEN-02", { evapFactor: 1.1 }),
+      { p32: unfinishedEvap }
+    )
+
+    expect(withUnfinishedEvap.chk06).toEqual({
+      found: "-",
+      problem: "The evaporated water streams are not complete.",
+    })
+    expect(withUnfinishedEvap.chk07.problem).toBe(
+      "The evaporation factor of the peak case is 1.1, below 1.15."
+    )
 
     // Margin raised to 20% -> electrical factor 1.15 fails against 1.2.
     expect(

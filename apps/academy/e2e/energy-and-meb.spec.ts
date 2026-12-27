@@ -145,6 +145,29 @@ test("P3.3 and P3.4 show the sample, update live, validate and persist across re
   await expect(tableRow(page, SEASONAL_TABLE, "SEN-02")).toContainText("41.975")
   await expect(tableRow(page, SEASONAL_TABLE, "SEN-03")).toContainText("650")
 
+  // Emptying Thermal Heat In of UOP-05 shows '-' for Heat in, Total energy in,
+  // Plant energy error and all Thermal Duty cells, while Electricity in stays 36.5 kW.
+  const uop5Heat = tableRow(page, ENERGY_TABLE, "UOP-05").getByLabel(
+    /Thermal Heat In/
+  )
+
+  await uop5Heat.fill("")
+  await expect(page.getByLabel("Heat in", { exact: true })).toHaveText("-")
+  await expect(page.getByLabel("Total energy in", { exact: true })).toHaveText(
+    "-"
+  )
+  await expect(
+    page.getByLabel("Plant energy error", { exact: true })
+  ).toHaveText("-")
+  await expect(page.getByLabel("Electricity in", { exact: true })).toHaveText(
+    "36.5 kW"
+  )
+  await expect(tableRow(page, SEASONAL_TABLE, "SEN-02")).not.toContainText(
+    "185.44"
+  )
+  await uop5Heat.fill("152")
+  await expect(page.getByLabel("Heat in", { exact: true })).toHaveText("152 kW")
+
   // Validation error shows immediately and disappears when corrected.
   const uop5Loss = tableRow(page, ENERGY_TABLE, "UOP-05").getByLabel(
     /Thermal \/ Mech Loss/

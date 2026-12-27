@@ -282,7 +282,7 @@ export const heatCoversEvaporationAndLosses: GateCheck = {
     const p32 = records[MASS_BALANCE]
     const p33 = records[ENERGY_BALANCE]
 
-    const { units, heatLossFactor } = energyBalanceOf(
+    const { units, heatLossFactor, hasUnfinishedEvap } = energyBalanceOf(
       p33,
       p31,
       p32,
@@ -328,7 +328,7 @@ export const heatCoversEvaporationAndLosses: GateCheck = {
     let found: string
 
     if (evapUnits.length === 0) {
-      found = "No evaporated water"
+      found = hasUnfinishedEvap ? "-" : "No evaporated water"
     } else {
       const totalEvapHeat = rounded(
         evapUnits.reduce((acc, unit) => acc + unit.minEvapHeat, 0)
@@ -352,6 +352,9 @@ export const heatCoversEvaporationAndLosses: GateCheck = {
     return {
       found,
       ...allProblems(
+        hasUnfinishedEvap
+          ? { problem: "The evaporated water streams are not complete." }
+          : {},
         namedProblem("Not complete", incomplete),
         cappedProblems(evapProblems),
         cappedProblems(lossProblems),

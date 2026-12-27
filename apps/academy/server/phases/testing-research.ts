@@ -1,0 +1,202 @@
+import { and, eq } from "drizzle-orm"
+
+import { phaseSubmissions, projectPhases } from "@/db/schema"
+import type { PhaseState } from "@/db/project-lists"
+import type { Workbook } from "@/db/workbook-list"
+import type { ThesisOnlyFields } from "@/lib/phase-fields"
+import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
+
+import { openThesisOnly } from "./decide-phase"
+import { createReviewWorld, type Team } from "./testing"
+import { at } from "./testing-marks"
+
+export const FEASIBLE = "Feasible"
+
+export const NOT_FEASIBLE = "Not Currently Feasible"
+
+export const NO_EVIDENCE = "Insufficient Evidence to Conclude"
+
+export const REASON = "The heater alone costs more than the whole budget."
+
+export const BASIS = "Only three drying runs."
+
+// The projects of the tests about bad results: research whose first four phases, which
+// have no screens yet, are approved with no submission, and whose fifth is open. Kwaku
+// leads, Esi is DE, and Abena AN and TE.
+export function createResearchWorld() {
+  const world = createReviewWorld()
+  const { database, ctx } = world
+
+  let team: Team
+
+  // Puts a phase in a state without what leads there. Each opened after the one before.
+  async function putPhase(workbook: Workbook, state: PhaseState, minutes = 0) {
+    const values = { state, openedAt: at(minutes), approvedAt: at(minutes) }
+
+    await database
+      .insert(projectPhases)
+      .values({ projectId: team.id, workbook, ...values })
+      .onConflictDoUpdate({
+        target: [projectPhases.projectId, projectPhases.workbook],
+        set: values,
+      })
+  }
+
+  // A new project, which every function here is about.
+  async function begin(): Promise<Team> {
+    const who = await world.setUp()
+
+    await world.setWorkspace(who.workspace, { plan: "capstone_pro" })
+
+    const id = await world.start(who.kwaku, who.workspace, {
+      title: "Dryer",
+      output: "research",
+      researchFirst: "",
+    })
+
+    team = { ...who, id }
+    await world.join(id, who.kwaku, who.esi, ["DE"])
+    await world.join(id, who.kwaku, who.abena, ["AN", "TE"])
+    await world.makeReady(id, who.kwaku, who.lecturer)
+
+    for (const [index, workbook] of (
+      ["04A", "04B", "04C", "04D"] as const
+    ).entries()) {
+      await putPhase(workbook, "approved", index - 10)
+    }
+
+    await database
+      .insert(projectPhases)
+      .values({ projectId: id, workbook: "04E", openedAt: at(-5) })
+    await world.quiet()
+
+    return team
+  }
+
+  const say = (verdict: string, basis = BASIS) =>
+    world.save(team, team.kwaku, "S4", { verdict, basis })
+
+  const test = (verdict: string) =>
+    world.save(team, team.kwaku, "S5", { verdict })
+
+  // Signs by whoever holds each role, and submits.
+  async function hand(workbook: PhaseWorkbook, minutes: number) {
+    for (const [role] of phaseSigners[workbook]) {
+      const signer =
+        role === "PL" ? team.kwaku : role === "DE" ? team.esi : team.abena
+
+      await world.sign(team, signer, role, { workbook })
+    }
+
+    await world.submit(team, team.kwaku, at(minutes), workbook)
+  }
+
+  async function submitP5(verdict: string, minutes = 1) {
+    await say(verdict)
+    await hand("04E", minutes)
+  }
+
+  async function submitP6(verdict: string, minutes: number) {
+    await test(verdict)
+    await hand("04F", minutes)
+  }
+
+  const waitingOf = async (workbook: Workbook) =>
+    (await world.submissions(team)).findLast(
+      (each) => each.workbook === workbook
+    )?.id ?? "00000000-0000-4000-8000-000000000009"
+
+  const thesisOnly = async (
+    minutes = 2,
+    {
+      actor = team.lecturer,
+      workbook = "04E",
+      submissionId,
+      ...fields
+    }: Partial<ThesisOnlyFields> & {
+      actor?: string
+      workbook?: Workbook
+      submissionId?: string
+    } = {}
+  ) =>
+    openThesisOnly({
+      ctx: ctx(actor),
+      input: {
+        projectId: team.id,
+        workbook,
+        submissionId: submissionId ?? (await waitingOf(workbook)),
+        usedUp: ["budget"],
+        reason: REASON,
+        ...fields,
+      },
+      now: at(minutes),
+    })
+
+  const approve = (minutes: number, workbook: Workbook = "04E") =>
+    world.approve(team, team.lecturer, { workbook, now: at(minutes) })
+
+  // Opens an approved phase for a change, which takes two minutes.
+  async function reopen(minutes: number, workbook: "04E" | "04F" = "04E") {
+    await world.ask(team, team.kwaku, {
+      workbook,
+      screens: [workbook === "04E" ? "S4" : "S5"],
+      now: at(minutes),
+    })
+    await world.reopen(team, team.lecturer, at(minutes + 1))
+  }
+
+  // Changes the fifth phase and has it approved again, in ten minutes.
+  async function changeP5(verdict: string, minutes: number, basis?: string) {
+    await reopen(minutes)
+    await say(verdict, basis)
+    await hand("04E", minutes + 2)
+    await approve(minutes + 3)
+  }
+
+  // As if a phase without screens was submitted.
+  async function putInReview(workbook: Workbook, minutes: number) {
+    await putPhase(workbook, "in_review", minutes)
+    await database.insert(phaseSubmissions).values({
+      projectId: team.id,
+      workbook,
+      submittedBy: team.kwaku,
+      submittedAt: at(minutes),
+      checkResults: [],
+      limitValues: {},
+    })
+  }
+
+  // Every opened phase from the fifth on with its stored state.
+  async function states() {
+    const rows = await database
+      .select()
+      .from(projectPhases)
+      .where(and(eq(projectPhases.projectId, team.id)))
+      .orderBy(projectPhases.workbook)
+
+    return Object.fromEntries(
+      rows.slice(4).map(({ workbook, state }) => [workbook, state])
+    )
+  }
+
+  const page = (workbook: Workbook = "04E", actor = team.kwaku) =>
+    world.view(team, actor, workbook)
+
+  return {
+    ...world,
+    begin,
+    putPhase,
+    putInReview,
+    say,
+    test,
+    hand,
+    submitP5,
+    submitP6,
+    thesisOnly,
+    approveAt: approve,
+    reopenAt: reopen,
+    changeP5,
+    states,
+    page,
+  }
+}

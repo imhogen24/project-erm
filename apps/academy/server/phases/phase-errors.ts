@@ -1,12 +1,12 @@
 import { EngineError } from "@imhogen/engine/errors"
 
 import { signerTitle, type SigningRole } from "@/lib/phase-signers"
-import { refusals } from "@/lib/screen-refusals"
 
 // What people see when a phase cannot be signed, submitted or decided.
 
-export const phaseNotOpen = () =>
-  new EngineError("INVALID_STATE", refusals.phaseNotOpen)
+// In the words of whyShut (why-shut.ts).
+export const phaseIsShut = (why: string) =>
+  new EngineError("INVALID_STATE", why)
 
 export const SCREENS_NOT_READY = "The screens of this phase are not ready yet."
 
@@ -64,6 +64,10 @@ export const cannotApprove = (problems: readonly string[]) =>
 
 export const onlySupervisorPutsBack = () =>
   new EngineError("FORBIDDEN", "Only the supervisor can put a version back.")
+
+// In the words of lib/phase-results.ts and lib/phase-changes.ts.
+export const passRefused = (message: string) =>
+  new EngineError("INVALID_STATE", message)
 
 // In the words of lib/phase-changes.ts.
 export const changeRefused = (message: string) =>

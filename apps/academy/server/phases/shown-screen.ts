@@ -54,7 +54,7 @@ export type ScreenNow = Shown & {
 }
 
 export type ScreenThen = Shown & {
-  version: { number: number; approvedAt: Date }
+  version: { number: number; approvedAt: Date; isThesisOnly: boolean }
   recordId: string
   control: DocumentControl
 }
@@ -166,7 +166,11 @@ export async function readShownScreen({
             kept.tool,
             kept.shown
           )),
-          version: { number: kept.number, approvedAt: kept.approvedAt },
+          version: {
+            number: kept.number,
+            approvedAt: kept.approvedAt,
+            isThesisOnly: kept.isThesisOnly,
+          },
           recordId: kept.recordId,
           control: kept.control,
         }

@@ -1,4 +1,5 @@
 import {
+  isApproved,
   phaseStateNames,
   versionName,
   type ShownPhaseState,
@@ -23,7 +24,7 @@ export function PhaseChip({
   return (
     <span
       data-open={NEEDS_SOMEONE.includes(state)}
-      className="status-chip w-fit"
+      className="status-chip w-fit whitespace-nowrap"
     >
       {number === undefined ? "" : `P${number} `}
       {phaseStateNames[state]}
@@ -42,7 +43,7 @@ export function PhaseStateLine({
   version: number
   isMarked?: boolean
 }) {
-  const changed = state === "approved" ? versionName(version) : undefined
+  const changed = isApproved(state) ? versionName(version) : undefined
 
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

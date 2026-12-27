@@ -80,7 +80,7 @@ export default async function Page({
   }
 
   if (shown.version) {
-    const { number, approvedAt } = shown.version
+    const { number, approvedAt, isThesisOnly } = shown.version
 
     return (
       <AppFrame project={opened} current={toolPath(projectId, toolId)}>
@@ -88,6 +88,7 @@ export default async function Page({
           <VersionNote
             number={number}
             approvedAt={approvedAt}
+            isThesisOnly={isThesisOnly}
             backTo={versionPath(projectId, phase.workbook, number)}
           />
           <AcademyRecordApp>

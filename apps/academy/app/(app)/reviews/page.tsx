@@ -13,6 +13,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { Line, LineLink } from "@/components/table-line"
+import { THESIS_ONLY } from "@/lib/phase-results"
 import { reviewDecisionNames } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phasePath, REVIEWS_PATH } from "@/lib/project-paths"
@@ -76,6 +77,7 @@ function WaitingBox({ reviews }: { reviews: WaitingReview[] }) {
                 <DataCell label="Phase">
                   <Line>{phaseTitle(phase)}</Line>
                   <Line quiet>{phase.gate}</Line>
+                  {review.result && <Line quiet>{review.result}</Line>}
                 </DataCell>
                 <DataCell label="Submitted">
                   <Line className="whitespace-nowrap">{review.waited}</Line>
@@ -254,6 +256,7 @@ function MarksBox({ marks }: { marks: WaitingMark[] }) {
 
 const decisionNames = {
   ...reviewDecisionNames,
+  thesis_only: THESIS_ONLY,
   change_approved: "Change approved",
   change_rejected: "Change rejected",
 } as const satisfies Record<DecidedReview["decision"], string>

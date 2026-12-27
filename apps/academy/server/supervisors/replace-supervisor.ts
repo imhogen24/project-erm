@@ -50,6 +50,7 @@ import {
 import { confirmedRequestOf, lockRequest, logAsked } from "./request-rows"
 import {
   choosesThemselves,
+  invitedAlready,
   isAStudent,
   requestEnded,
   supervisesAlready,
@@ -128,7 +129,8 @@ async function assertSilent(
 async function assertMayBeChosen(
   { transaction, actor, project }: InDecision,
   { email, phone }: Chosen,
-  present: SupervisorRequest | undefined
+  present: SupervisorRequest | undefined,
+  open: SupervisorReplacement | undefined
 ): Promise<void> {
   const projectId = project.id
   const invitedStudents = await invitedStudentsOf(transaction, projectId)
@@ -144,7 +146,10 @@ async function assertMayBeChosen(
   }
 
   if (present && inboxOf(present.supervisorEmail) === inbox) {
-    throw supervisesAlready()
+    // Chosen before, and has not answered.
+    throw open?.newRequestId === present.id
+      ? invitedAlready()
+      : supervisesAlready()
   }
 
   await assertNotOnProject(transaction, projectId, email)
@@ -304,7 +309,7 @@ export async function replaceSupervisor({
       await assertSilent(inside, now)
     }
 
-    await assertMayBeChosen(inside, chosen, present)
+    await assertMayBeChosen(inside, chosen, present, open)
 
     const { email, name, phone, title } = chosen
     const joins = await groupToJoin(transaction, { as, group, email })

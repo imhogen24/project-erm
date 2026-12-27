@@ -614,17 +614,20 @@ describe("the version numbers", () => {
 
     // The approved work is the changed one, and the first version is as it was.
     const lastWeeks = await database.pool.query(
-      `SELECT payload->'cycles'->4->>'endWeek' AS week FROM phase_version_records
-       WHERE tool_id = $1
+      `SELECT v.number AS version, r.payload->'cycles'->4->>'endWeek' AS week
+       FROM phase_version_records r JOIN phase_versions v ON v.id = r.version_id
+       WHERE r.tool_id = $1
        UNION ALL
-       SELECT payload->'cycles'->4->>'endWeek' FROM tool_records WHERE tool_id = $1`,
+       SELECT NULL, payload->'cycles'->4->>'endWeek' FROM tool_records WHERE tool_id = $1
+       ORDER BY version NULLS LAST`,
       [CYCLE_PLAN]
     )
 
+    // The one with no number is the record as it is now.
     expect(lastWeeks.rows).toEqual([
-      { week: "16" },
-      { week: "15" },
-      { week: "15" },
+      { version: 1, week: "16" },
+      { version: 2, week: "15" },
+      { version: null, week: "15" },
     ])
 
     const [states] = await phaseStatesOf(database, [team.id])
@@ -755,13 +758,14 @@ describe("working on the change", () => {
 
   it("after the second approval nothing opens, and nobody hears that something did", async () => {
     await putPhase("02B", "approved")
-    // Phase 3 has no row, as one a project may skip.
+    await putPhase("02C", "open")
     await reopened()
     await world.quiet()
     await changedAgain(4)
 
     expect(await world.phaseState(team, "02B")).toBe("approved")
-    expect(await world.phaseState(team, "02C")).toBeUndefined()
+    expect(await world.phaseState(team, "02C")).toBe("open")
+    expect(await world.phaseState(team, "02D")).toBeUndefined()
 
     const told = {
       kind: "phase_approved_again",

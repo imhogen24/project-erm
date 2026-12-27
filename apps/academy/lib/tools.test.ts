@@ -51,6 +51,8 @@ describe("the registered screens", () => {
         ...FIRST_PHASE,
         ["02B", "S3"],
         ["02E", "S2"],
+        ["04E", "S4"],
+        ["04F", "S5"],
       ])
     }
   })

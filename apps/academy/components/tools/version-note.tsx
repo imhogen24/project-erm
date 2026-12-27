@@ -5,10 +5,12 @@ import { earlierVersionName } from "@/lib/phase-state"
 export function VersionNote({
   number,
   approvedAt,
+  isThesisOnly,
   backTo,
 }: {
   number: number
   approvedAt: Date
+  isThesisOnly: boolean
   // The page of the version.
   backTo: string
 }) {
@@ -18,7 +20,7 @@ export function VersionNote({
       className="note-panel flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm"
     >
       <p className="font-medium">
-        {earlierVersionName({ number, approvedAt })}
+        {earlierVersionName({ number, approvedAt, isThesisOnly })}
       </p>
       <LineLink href={backTo}>Back to version {number}</LineLink>
     </div>

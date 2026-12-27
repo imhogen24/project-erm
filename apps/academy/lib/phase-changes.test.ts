@@ -18,6 +18,8 @@ const FINAL = "This project has its final approval, so it cannot change."
 
 const P1_OPEN = "P1 is open for a change. It must be approved again first."
 
+const P1_NOT_APPROVED = "P1 is not approved yet."
+
 const phase = (
   workbook: Workbook,
   state: OpenedPhase["state"]
@@ -73,9 +75,12 @@ describe("whether a change may be asked for", () => {
       undefined,
     ],
   ])("02A is %s", (_state, phases, openChanges, expected) => {
-    expect(changeRefusal({ track: "AC-PD", phases, openChanges }, "02A")).toBe(
-      expected
-    )
+    expect(
+      changeRefusal(
+        { track: "AC-PD", phases, openChanges, approvals: [] },
+        "02A"
+      )
+    ).toBe(expected)
   })
 })
 
@@ -100,8 +105,14 @@ describe("what holds a phase back", () => {
       [],
     ],
     ["02A is approved again", [phase("02A", "approved")], [], []],
-    // One a later stage lets a project skip.
-    ["02A never opened", [], [], []],
+    ["02A never opened", [], [], [P1_NOT_APPROVED]],
+    [
+      "02A is open for the first time",
+      [phase("02A", "open")],
+      [],
+      [P1_NOT_APPROVED],
+    ],
+    ["02A is in review", [phase("02A", "in_review")], [], [P1_NOT_APPROVED]],
   ])("02B while %s", (_state, first, openChanges, expected) => {
     for (const step of ["submit", "approve"] as const) {
       expect(
@@ -111,6 +122,7 @@ describe("what holds a phase back", () => {
             phases: [...first, phase("02B", "open")],
             openChanges,
             openMarks: [],
+            approvals: [],
           },
           "02B",
           step
@@ -128,6 +140,7 @@ describe("what holds a phase back", () => {
           openChanges: [],
           // Nor a mark on another phase, for any phase but the last.
           openMarks: [mark("02B", false)],
+          approvals: [],
         },
         "02A",
         "submit"
@@ -141,6 +154,7 @@ describe("what holds a phase back", () => {
       phases: all("in_review"),
       openChanges: [change("02B", "requested")],
       openMarks: [],
+      approvals: [],
     } as const
 
     expect(heldBy(facts, "02G", "approve")).toEqual([
@@ -201,6 +215,7 @@ describe("what a mark stops", () => {
             phases: all("in_review"),
             openChanges: [],
             openMarks,
+            approvals: [],
           },
           workbook,
           step

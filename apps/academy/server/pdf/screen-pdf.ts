@@ -45,14 +45,7 @@ function stateOf(shown: ShownScreen): string {
     return earlierVersionName(shown.version)
   }
 
-  const { state, version } = shown.standing
-
-  // An opened phase has another state, or it would not be shown.
-  if (state === "not_open") {
-    throw projectNotFound()
-  }
-
-  return printedState(state, version)
+  return printedState(shown.standing.state, shown.standing.version)
 }
 
 // The screen of a record, through the same gates as its page: a role on the project

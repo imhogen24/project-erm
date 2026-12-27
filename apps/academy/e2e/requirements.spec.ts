@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import {
   makeCompletePhase,
   makeReadyProject,
@@ -42,6 +44,18 @@ const keeps = (projectId: string, toolId: string, text: string | RegExp) =>
       { timeout: 15_000 }
     )
     .toMatch(text)
+
+const savedSpec = z.object({
+  specifications: z.array(
+    z.object({ id: z.string(), sources: z.string().nullish() })
+  ),
+})
+
+// What the saved record holds as the sources of one specification.
+const sourcesOf = async (projectId: string, id: string) =>
+  savedSpec
+    .parse((await recordOf(projectId, SPEC))?.payload)
+    .specifications.find((row) => row.id === id)?.sources
 
 async function pick(page: Page, name: string, row: number, option: string) {
   await cell(page, name, row).click()
@@ -107,11 +121,10 @@ test("a removed requirement leaves the other IDs, and shows where it was picked,
   await page.keyboard.press("Escape")
   await expect(wrong).toHaveCount(0)
   await expect(cell(page, "Source Req", 3)).toBeFocused()
-  await keeps(
-    project.id,
-    SPEC,
-    /"sources":"LP-002".*"DS-003"|"DS-003".*"sources":"LP-002"/
-  )
+  // Another row holds LP-002 already, so only this one says that the pick was saved.
+  await expect
+    .poll(() => sourcesOf(project.id, "DS-003"), { timeout: 15_000 })
+    .toBe("LP-002")
 })
 
 test("rows added and removed while a save is on its way keep their own IDs", async ({

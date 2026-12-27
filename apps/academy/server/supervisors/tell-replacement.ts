@@ -1,7 +1,7 @@
 import type { SupervisorRequest } from "@/db/schema"
 import { inboxOf } from "@/lib/email-address"
 import { TEAMS_PATH } from "@/lib/groups"
-import { teamPath } from "@/lib/project-paths"
+import { PROJECTS_PATH, teamPath } from "@/lib/project-paths"
 import { linkTo, type QueuedEmail } from "@/server/email/queued-email"
 import { supervisionEnded } from "@/server/email/templates/supervision-ended"
 import { supervisorReplaced } from "@/server/email/templates/supervisor-replaced"
@@ -27,7 +27,8 @@ const about = ({ transaction, actor, project }: InChange) => ({
 })
 
 // The supervisor who lost the project hears by email too, without the reason.
-// Ending their request told them in the bell (endSupervisorsPlace).
+// Ending their request told them in the bell (endSupervisorsPlace). The link is not
+// /, which shows the public website to someone signed out.
 export const emailEnded = (
   { project }: InChange,
   supervisor: ProjectPerson,
@@ -37,7 +38,7 @@ export const emailEnded = (
     supervisionEnded({
       name: supervisor.name,
       project: project.name,
-      link: linkTo("/"),
+      link: linkTo(PROJECTS_PATH),
     })
   )
 

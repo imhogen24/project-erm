@@ -419,44 +419,6 @@ describe("holding phase approval until review minutes are finished", () => {
     })
   })
 
-  // Left over from an earlier issue: the approval read the old value and went through.
-  it("waits for a switch-on made through another project of the workspace", async () => {
-    await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
-
-    const other = await world.start(team.kwaku, team.workspace, {
-      title: "Grater",
-    })
-
-    await world.makeReady(other, team.kwaku, team.lecturer)
-    await world.submitted(team)
-    const submissionId = await world.waitingOf(team, "02A")
-
-    let approval: Promise<string | undefined> | undefined
-
-    await database.transaction(async (transaction) => {
-      // Made by the owner: a supervisor's switch holds their department too, which an
-      // approval waits for before it reads the workspace.
-      await changeReviewMinutesSetting({
-        ctx: { ...ctx(team.kwaku), database: transaction },
-        input: { projectId: other, required: true, reason: "Agreed." },
-        now: NOW,
-      })
-      approval = refused(
-        approvePhase({
-          ctx: ctx(team.lecturer),
-          input: { projectId: team.id, workbook: "02A", submissionId },
-        })
-      )
-      // Long enough for it to reach the workspace that the switch holds.
-      await new Promise((done) => setTimeout(done, 500))
-    })
-
-    expect(await approval).toBe(
-      "This phase cannot be approved: Finish the minutes of this review first."
-    )
-    expect((await phase(team.lecturer)).state).toBe("in_review")
-  })
-
   it("finishes beside the supervisor's own switch-on from another project", async () => {
     await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
@@ -740,6 +702,90 @@ describe("holding phase approval until review minutes are finished", () => {
     expect((await phase(team.lecturer, "02G")).reviewMinutes?.isReady).toBe(
       true
     )
+  })
+})
+
+describe("which approvals the setting reaches", () => {
+  const NEEDS_MINUTES =
+    "This phase cannot be approved: Finish the minutes of this review first."
+
+  // One more project of the same people, whose first phase waits for its approval.
+  async function another(workspace: string): Promise<Team> {
+    const id = await world.start(team.kwaku, workspace, { title: "Grater" })
+
+    await world.join(id, team.kwaku, team.esi, ["DE"])
+    await world.join(id, team.kwaku, team.abena, ["AN"])
+    await world.makeReady(id, team.kwaku, team.lecturer)
+
+    const other = { ...team, workspace, id }
+
+    await world.submitted(other)
+
+    return other
+  }
+
+  it("refuses a second project of the workspace without minutes", async () => {
+    await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
+
+    const second = await another(team.workspace)
+
+    await toggle(team.lecturer, true)
+
+    expect(await refused(world.approve(second, team.lecturer))).toBe(
+      NEEDS_MINUTES
+    )
+    expect((await phase(team.lecturer, "02A", second.id)).state).toBe(
+      "in_review"
+    )
+  })
+
+  it("lets a project of another workspace through without minutes", async () => {
+    const elsewhere = await another(
+      await world.addWorkspace(team.kwaku, "Other class")
+    )
+
+    await toggle(team.lecturer, true)
+    await world.approve(elsewhere, team.lecturer)
+
+    expect((await phase(team.lecturer, "02A", elsewhere.id)).state).toBe(
+      "approved"
+    )
+  })
+
+  it("waits for a change of the setting in progress in another project, and follows it", async () => {
+    await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
+    await world.submitted(team)
+
+    const secondId = await world.start(team.kwaku, team.workspace, {
+      title: "Grater",
+    })
+
+    let approving: Promise<string> | undefined
+
+    await database.transaction(async (transaction) => {
+      await changeReviewMinutesSetting({
+        ctx: { ...ctx(team.kwaku), database: transaction },
+        input: { projectId: secondId, required: true, reason: "From now on." },
+        now: NOW,
+      })
+
+      approving = refused(world.approve(team, team.lecturer))
+
+      // Until the approval waits for the workspace's row.
+      await vi.waitFor(
+        async () => {
+          const { rows } = await database.pool.query(
+            "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+          )
+
+          expect(rows).toHaveLength(1)
+        },
+        { timeout: 10_000 }
+      )
+    })
+
+    expect(await approving).toBe(NEEDS_MINUTES)
+    expect((await phase(team.lecturer, "02A")).state).toBe("in_review")
   })
 })
 

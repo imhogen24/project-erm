@@ -1,10 +1,10 @@
 import { fillSignIn, makePerson, signIn } from "./support/data"
 import { expect, test } from "./support/test"
 
-test("a signed-out person is sent to Sign in from any address", async ({
+test("a signed-out person is sent to Sign in from any address but the website", async ({
   page,
 }) => {
-  for (const path of ["/", "/nothing"]) {
+  for (const path of ["/projects", "/nothing"]) {
     await page.goto(path)
 
     await expect(page).toHaveURL(/\/sign-in$/)
@@ -65,6 +65,11 @@ test("signing out leads back to Sign in and ends the session", async ({
   await page.getByRole("button", { name: "Sign out" }).click()
   await expect(page).toHaveURL(/\/sign-in$/, { timeout: 30_000 })
 
-  await page.goto("/")
+  await page.goto("/projects")
   await expect(page).toHaveURL(/\/sign-in$/)
+
+  await page.goto("/")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your final-year project, from first brief to thesis"
+  )
 })

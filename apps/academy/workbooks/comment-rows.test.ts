@@ -49,6 +49,9 @@ describe("comments on the rows of every screen", () => {
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],
       "04A-P1.4": ["clarifications"],
+      "04B-P2.1": ["objectives", "protocols"],
+      "04B-P2.2": ["sources", "limitations"],
+      "04B-P2.3": ["instruments"],
       S4: [],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.

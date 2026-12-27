@@ -2,28 +2,20 @@ import { PROBLEM_FILTER } from "@/lib/tool-id"
 
 import {
   keptId,
-  laterPhase,
   list,
   longText,
   NO,
   register,
   text,
+  workedOut,
   YES,
-} from "./tables"
+} from "../settled-tables"
+import { laterPhase } from "./tables"
 import { problemsOfQuestions, tracedObjectives } from "./traces"
 
-// The two tables of P1.3 as data. Later phases pick their rows by ID.
+// The two tables of P1.3 as data, whose cells of the app inquiry.ts fills in. Later phases pick their rows by ID.
 
 const DRAFT = "Draft"
-
-// Filled in by inquiry.ts.
-const workedOut = (key: string, label: string) => ({
-  key,
-  label,
-  type: "text" as const,
-  systemFilled: true,
-  wraps: true as const,
-})
 
 export const objectives = register({
   key: "objectives",

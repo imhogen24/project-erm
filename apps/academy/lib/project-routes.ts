@@ -194,6 +194,12 @@ export const phaseAfter = (
   workbook: Workbook
 ): Phase | undefined => phasesAfter(track, workbook)[0]
 
+// Whether a workbook's phase is the last of a route, which holds the thesis.
+export const isLastWorkbook = (workbook: string): boolean =>
+  Object.values(routes).some(
+    ({ phases }) => phases.at(-1)?.workbook === workbook
+  )
+
 // Whether a workbook's phase comes before another's on some route. Two workbooks may
 // share one route and not the next.
 export const comesBefore = (workbook: string, later: string): boolean =>

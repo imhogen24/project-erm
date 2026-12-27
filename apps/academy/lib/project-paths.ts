@@ -36,6 +36,12 @@ export const startLinkedPath = (projectId: string, resultId: string) =>
 export const thesisPath = (projectId: string) =>
   `${projectPath(projectId)}/thesis`
 
+// The row of one point of defence feedback on that page.
+export const feedbackRowId = (feedbackId: string) => `feedback-${feedbackId}`
+
+export const feedbackPath = (projectId: string, feedbackId: string) =>
+  `${thesisPath(projectId)}#${feedbackRowId(feedbackId)}`
+
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`

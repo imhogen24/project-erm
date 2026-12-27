@@ -28,6 +28,8 @@ import { withOtherScreens } from "@/server/phases/other-screens"
 import { phasesOf } from "@/server/phases/read-phases"
 import { withOwnOptions, workedValues } from "@/server/phases/worked-values"
 
+import { holdsOf } from "./part-holds"
+
 export type ProjectOnRoute = { id: string; serviceTrack: ServiceTrack }
 
 type OfScreen = {
@@ -40,7 +42,11 @@ type OfScreen = {
   fields: string[]
 }
 
-export type ApprovedPart = OfScreen & Pick<DrawnPart, "title" | "sections">
+export type ApprovedPart = OfScreen &
+  Pick<DrawnPart, "title" | "sections"> & {
+    // What it says, as data alone (part-holds.ts).
+    holds: JsonObject
+  }
 
 export type ApprovedFile = OfScreen & { fileId: string; fileName: string }
 
@@ -152,6 +158,7 @@ export async function workIn(
             title: heading,
             fields,
             sections,
+            holds: holdsOf(tool, worked, fields),
           }
         }
       )

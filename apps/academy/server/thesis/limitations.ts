@@ -24,7 +24,7 @@ export async function limitationsOf(
     results: passes.flatMap(({ phase, result, reason }) =>
       result === "tests_failed"
         ? []
-        : [{ phase, result: resultName(result), reason }]
+        : [{ phase, key: result, result: resultName(result), reason }]
     ),
     skipped,
   }

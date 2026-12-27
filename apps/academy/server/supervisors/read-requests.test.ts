@@ -17,6 +17,7 @@ import {
   createTestDatabase,
   resetTestData,
   restoreSystemPerson,
+  startOf,
   testDatabaseUrl,
 } from "@/db/testing"
 import { seed } from "@/scripts/db/seed-users"
@@ -179,10 +180,14 @@ const confirm = async (
     },
   })
 
-beforeEach(async () => {
+const seeded = startOf(database, async () => {
   await resetTestData(database)
   await restoreSystemPerson(database)
   await seed(testDatabaseUrl())
+})
+
+beforeEach(async () => {
+  await seeded()
 })
 
 afterAll(async () => {

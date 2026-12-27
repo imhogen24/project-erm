@@ -328,7 +328,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Simulation says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Design Brief (RDP-378)",

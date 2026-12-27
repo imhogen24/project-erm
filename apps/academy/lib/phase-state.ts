@@ -1,4 +1,7 @@
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+
 import type { PhaseState, ReviewDecision } from "@/db/project-lists"
+import { dayOf } from "@/lib/project-calendar"
 import { THESIS_ONLY } from "@/lib/phase-results"
 
 export type { ReviewDecision }
@@ -91,3 +94,39 @@ export const shownState = (
 // version needs no name.
 export const versionName = (version: number) =>
   version > 1 ? `Version ${version}` : undefined
+
+// Where the work of a screen stands, as its PDF says it. A new state fails the type
+// check here until it has its words.
+const printedStates: Record<ShownPhaseState, (version: number) => string> = {
+  // A phase that never opened gives no PDF. One that was skipped, and is on the road
+  // again but waits for the one before it, does: what it held is still read.
+  not_open: () => phaseStateNames.not_open,
+  open: () => "Draft",
+  open_for_change: () => "Draft",
+  sent_back: () => "Draft",
+  in_review: () => "In review",
+  approved: (version) => `${phaseStateNames.approved}, version ${version}`,
+  approved_thesis_only: (version) =>
+    `${phaseStateNames.approved_thesis_only}, version ${version}`,
+  skipped: () => phaseStateNames.skipped,
+}
+
+export const printedState = (state: ShownPhaseState, version: number) =>
+  printedStates[state](version)
+
+// "Version 1, approved 11 Jan 2027", for work as it was in an earlier version, and
+// "thesis only" after it when its approval was a thesis-only pass.
+export const earlierVersionName = ({
+  number,
+  approvedAt,
+  isThesisOnly,
+}: {
+  number: number
+  approvedAt: Date
+  isThesisOnly: boolean
+}) =>
+  [
+    `Version ${number}`,
+    `approved ${shownDay(dayOf(approvedAt))}`,
+    ...(isThesisOnly ? [THESIS_ONLY.toLowerCase()] : []),
+  ].join(", ")

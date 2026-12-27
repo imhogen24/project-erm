@@ -35,6 +35,10 @@ const ADWOA = "association.lead@university.example"
 
 const MENTOR = "mentor@millworks.example"
 
+const EFUA = "process.lead@university.example"
+
+const MAWULI = "process.analyst@university.example"
+
 const SELORM = "selorm.agbeko@university.example"
 
 const KWESI = "research.lead@university.example"
@@ -175,7 +179,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-013 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -300,7 +304,7 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
     expect:
-      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve, Export PDF or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
+      'P1.1 Design Brief, Draft, with the document control: Prepared by Not assigned, Checked by Dr. K. Mensah-Bonsu, SUP. The seven texts of the sheet are filled in and Verified, then six stakeholders on Yes, four boundaries on Locked and the context diagram, which opens again with Edit. Typing saves by itself ("✓ Saved"), and is there after a reload. Saving a changed drawing needs an UPLOADTHING_TOKEN. Gap Identified on Draft, or one boundary on Open, fails G-1.1 on the phase page by its name. No table has Add row. There is no Submit, Approve or Request a change. Check light, dark, the keyboard alone and 375px, where each table row is a card.',
   },
   {
     screen: "Life Phase Analysis (RDP-378)",
@@ -384,7 +388,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has one row of IGA-2026-013, P5 Thesis only, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has P4 of IGA-2026-014 Approved, one row of IGA-2026-013, P5 Thesis only, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -426,7 +430,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008, IGA-2026-006 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-013, IGA-2026-008, IGA-2026-006, IGA-2026-015 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
@@ -600,14 +604,14 @@ export const previews: Preview[] = [
   {
     screen: "Failed tests, explained by the team (RDP-386)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-014, from its tile>/phases/02F",
+    path: "/projects/<the id of IGA-2026-015, from its tile>/phases/02F",
     expect:
       'P6 Prototype and tests, Open, target date 14 Dec 2026. C-1 passed with 5 of 5, and C-2 failed with "Not passed: TST-06." Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, <= 0.20 mm / 0 leak, Minor drip @ lip, both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Safety checks and tests, the sample screen (RDP-386)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-014>/tools/S6",
+    path: "/projects/<the id of IGA-2026-015>/tools/S6",
     expect:
       'Two tables with fixed rows: five safety checks with Pass, Fail or Pending, and six tests with Measured Result and Pass, Fail or Not run. First sign the phase. FIT-02 on Fail: C-1 fails, both submit buttons are off and the signatures say "Changed since signed". TST-04 on Fail: its row under Failed tests says "Must pass" in red twice and has no Explain. TST-01 on Not run: its row says "Not run" and "Missing" twice, and Explain with nothing typed says "Say why it failed, or why it was not run." and "Say what should be done next." Reset the database afterwards.',
   },
@@ -616,7 +620,70 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'First sign and submit P6 of IGA-2026-014 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set TST-06 to Pass, both release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
+      'First sign and submit P6 of IGA-2026-015 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set TST-06 to Pass, both release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
+  },
+  {
+    screen: "Export PDF of an approved screen (RDP-387)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
+    expect:
+      'Export PDF at the right of the top bar downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.pdf", also with the keyboard alone. Its pages lie on their side and say "Approved, version 2", with DS-001 to DS-021, the totals, CNF-01 to CNF-03 and the words behind each picked ID. A pale IMHOGEN ACADEMY FREE runs across every page. P1.1 Design Brief stands, shows the context diagram and says >=180 kg/hr. With ?version=1 the button gives a file ending in " - version 1.pdf", which says "Version 1, approved" with its date and >=150 kg/hr. Check light, dark and 375px.',
+  },
+  {
+    screen: "Export PDF on Capstone Pro (RDP-387)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
+    expect:
+      'The PDF of each screen says Draft and has no watermark. As ops@imhogen.example the address of the button says "Page not found", and signed out it leads to Sign in.',
+  },
+  {
+    screen: "Export PDF as the supervisor (RDP-387)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-007>/tools/02A-P1.1",
+    expect:
+      "The PDF says In review and has no watermark. That of IGA-2026-008 has the watermark: the plan of the team's workspace decides, not who downloads.",
+  },
+  {
+    screen: "Export PDF after a thesis-only pass (RDP-387)",
+    loginAs: KWESI,
+    path: "/projects/<the id of IGA-2026-013>/tools/S4",
+    expect:
+      'S4 Feasibility result. The PDF says "Approved, thesis only, version 1".',
+  },
+  {
+    screen: "Linked projects (RDP-391)",
+    loginAs: EFUA,
+    path: "/projects/<the id of IGA-2026-014, from its tile>/linked",
+    expect:
+      'Linked projects in the menu, after Limits. "0 of 3 started", and the table Results: EQ-02 Abrasive Drum Peeler (Food-Grade), EQ-05 Automated Hydraulic Dewatering Press and EQ-07 Pneumatic Flash Dryer Column (18 m), each with its duty, Product design, P4 Equipment and utilities, Waiting and Start. The bell has "3 results can start a linked project", which opens it. After one is started: "1 of 3 started", EQ-02 says Started with its title, its ID and Setting up, the other two are off, and above the table stands "Academy Free allows 1 active project, and 1 linked machine project beside each process project." After closing the new project early all three are Waiting again. A product design project has no such link, and its address /linked says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+  },
+  {
+    screen: "Start a linked project (RDP-391)",
+    loginAs: EFUA,
+    path: "/projects/<the id of IGA-2026-014>/linked/EQ-02",
+    expect:
+      'The project form with the title, the problem statement, Final-Year Capstone and University course at Mechanical, KNUST filled in, both dates empty, and the route as text. People has Efua Ansah, ticked and fixed, Mawuli Tetteh, ticked, and Dr. K. Mensah-Bonsu. Create project says "Pick a date after today." and "Enter 8 to 32 weeks." With both it opens the new project: Project form and Team are Done, and Supervisor says "Has not accepted yet". Its Project form shows the route as text. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "Added to a linked project (RDP-391)",
+    loginAs: MAWULI,
+    path: "/",
+    expect:
+      'After Efua started EQ-02: the bell says "You were added to Abrasive Drum Peeler (Food-Grade)" and opens it, and Your projects has its tile. Linked projects of HQCF Cassava Flour Line has "-" under Start in every row.',
+  },
+  {
+    screen: "The supervisor of a linked project (RDP-391)",
+    loginAs: SUPERVISOR,
+    path: "/invitations",
+    expect:
+      "After Efua started EQ-02: Abrasive Drum Peeler (Food-Grade) is here and can be accepted. As department.contact@university.example the waiting list has no new request, and Decided has the new project with the day of the earlier confirmation.",
+  },
+  {
+    screen: "The equipment list, a sample (RDP-391)",
+    loginAs: EFUA,
+    path: "/projects/<the id of IGA-2026-014>/tools/S7",
+    expect:
+      "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
   },
   {
     screen: "Standards and methods (RDP-390)",

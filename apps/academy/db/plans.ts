@@ -16,6 +16,9 @@ const included = z.boolean()
 const limitsSchema = z.strictObject({
   activeProjects: amount.default(1),
   studentsInTeam: amount.default(4),
+  // The linked machine projects of one open process project that take no place
+  // among the active projects (server/projects/count-projects.ts).
+  machinesBesideProcess: amount.default(1),
   severalSupervisors: included.default(false),
   dataImport: included.default(false),
   pdfWithoutWatermark: included.default(false),

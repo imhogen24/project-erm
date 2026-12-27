@@ -236,6 +236,12 @@ export const supervisorRequests = pgTable(
     decidedBy: personColumn("decided_by"),
     decidedAt: timeColumn("decided_at"),
     reason: text(),
+    // The earlier request, of the project a linked one comes from, whose
+    // confirmation it keeps. Nobody confirms the same supervisor again.
+    keepsRequestId: uuid("keeps_request_id").references(
+      (): AnyPgColumn => supervisorRequests.id,
+      { onDelete: "restrict" }
+    ),
   },
   (table) => [
     check("supervisor_requests_name_length", nameLength(table.supervisorName)),
@@ -275,6 +281,10 @@ export const supervisorRequests = pgTable(
     check(
       "supervisor_requests_reminders_sent",
       sql`${table.remindersSent} >= 0`
+    ),
+    check(
+      "supervisor_requests_keeps",
+      sql`${table.keepsRequestId} IS NULL OR (${table.status} <> 'waiting' AND ${table.keepsRequestId} <> ${table.id})`
     ),
     // A project has at most one supervisor asked for or confirmed.
     uniqueIndex("supervisor_requests_open_unique")

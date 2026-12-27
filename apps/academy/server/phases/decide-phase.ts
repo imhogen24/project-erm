@@ -22,6 +22,7 @@ import { passMessages, phaseResultRules } from "@/lib/phase-results"
 import { phasesToSkip } from "@/lib/phase-road"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
+import { tellResultsReady } from "@/server/linked/tell-results"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -351,6 +352,8 @@ async function approve(
     if (change && version) {
       await completeChange(inside, change, { version, now })
     }
+
+    await tellResultsReady(inside, phase, change)
 
     const usedChanged = change ? await markLaterPhases(inside, change, now) : []
 

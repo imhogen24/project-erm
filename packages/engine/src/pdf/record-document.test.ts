@@ -1,15 +1,25 @@
 import { describe, expect, it } from "vitest"
 
-import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { defineApp } from "../app/app-definition"
+import { fileReference } from "../fields/file-reference"
+import { testApp } from "../testing/test-app"
+import { defineTool, fieldTypes, type Field } from "../tools/define-tool"
 
 import {
   EMPTY,
   sectionsOf,
   textOf,
   uploadIdsOf,
+  widestTable,
   withLive,
 } from "./record-document"
+
+defineApp({
+  ...testApp,
+  roles: ["PM", "HE"],
+  workbooks: ["wb02"],
+  currency: "GHS",
+})
 
 const upload = "0b9c0d3e-5b6a-4d4e-9f43-1d2b3c4d5e6f"
 
@@ -353,5 +363,263 @@ describe("laying out a record", () => {
         { a: "2", sum: "3" },
       ],
     })
+  })
+})
+
+const picture = "3f0c8a1e-7a57-4d0e-8f43-9a2b3c4d5e6f"
+
+const drawn = {
+  scene: fileReference(upload),
+  image: fileReference(picture),
+}
+
+// One field of every type, with an answer and what of it must be in the PDF.
+const samples: Record<
+  Field["type"],
+  { field: object; answer?: object | string | number | boolean; says: string }
+> = {
+  text: { field: {}, answer: "Peeler", says: "Peeler" },
+  longText: { field: {}, answer: "A long answer", says: "A long answer" },
+  number: { field: {}, answer: 12.5, says: "12.5" },
+  date: { field: {}, answer: "2026-11-05", says: "5 Nov 2026" },
+  boolean: { field: {}, answer: true, says: "Yes" },
+  currency: { field: {}, answer: 1200, says: "GHS 1,200.00" },
+  percentage: { field: {}, answer: 15, says: "15%" },
+  email: { field: {}, answer: "a@b.example", says: "a@b.example" },
+  time: { field: {}, answer: "14:05", says: "14:05" },
+  fileLink: {
+    field: {},
+    answer: "https://a.example/b",
+    says: "https://a.example/b",
+  },
+  select: { field: { options: ["High", "Low"] }, answer: "Low", says: "Low" },
+  pdfPreview: {
+    field: { source: { file: "sla.pdf", title: "Company SLA" } },
+    says: "Company SLA",
+  },
+  table: {
+    field: { columns: [{ key: "a", label: "A", type: "text" }] },
+    answer: [{ a: "In a cell" }],
+    says: "In a cell",
+  },
+  checklist: {
+    field: { items: ["Scope read"] },
+    answer: { "Scope read": true },
+    says: "Scope read",
+  },
+  signature: {
+    field: { signedBy: ["PM"] },
+    answer: { signedBy: "Pat", signedAt: "2026-11-06T10:00:00.000Z" },
+    says: "Signed by Pat",
+  },
+  instruction: { field: { content: "Read this" }, says: "Read this" },
+  staticList: { field: { items: ["First", "Second"] }, says: "Second" },
+  diagram: {
+    field: { kind: "operationsFlow", from: { stages: "stages" } },
+    says: "Clean",
+  },
+  drawing: { field: {}, answer: drawn, says: picture },
+  conceptGrid: {
+    field: {
+      rowLabel: "FID",
+      nameLabel: "Function",
+      keptRows: { locked: ["name"], only: true },
+      conceptName: "concept",
+      optionsFrom: {
+        tool: "X",
+        field: "matrix",
+        optionsKey: "options",
+        nameKey: "name",
+        pictureKey: "picture",
+      },
+      remarks: { key: "remarks", label: "Remarks" },
+    },
+    answer: {
+      rows: [{ name: "Cut" }],
+      concepts: [{ cells: [{ pick: "1A Blade" }] }],
+      remarks: ["Sharp"],
+    },
+    says: "1A Blade",
+  },
+  scoreGrid: {
+    field: {
+      rowLabel: "Criterion",
+      rows: ["Safety"],
+      groupName: "synthesis",
+      groupsName: "syntheses",
+      groupsFrom: { tool: "X", field: "grid", conceptName: "concept" },
+      scores: [
+        { key: "k", label: "K", min: 0, max: 1, decimals: 2 },
+        { key: "c", label: "C", min: 0, max: 1, decimals: 2 },
+      ],
+      believe: { label: "Believe", knowledge: "k", confidence: "c" },
+      totalLabel: "Total",
+      summary: {
+        label: "Summary",
+        idLabel: "ID",
+        scoreLabel: "Score",
+        bands: { label: "Means", ranges: [{ meaning: "Good" }] },
+        decision: { label: "Decision", options: ["Yes"], exactlyOne: "Yes" },
+        remarks: { label: "Remarks" },
+      },
+    },
+    answer: { groups: [{ scores: [{ k: 0.75, c: 0.5 }], remarks: "Fine" }] },
+    says: "0.75",
+  },
+}
+
+// The stages a diagram is drawn from.
+const stages = {
+  key: "stages",
+  label: "Stages",
+  type: "table",
+  columns: [
+    { key: "sid", label: "SID", type: "text", numbered: true },
+    { key: "stage", label: "Stage", type: "text" },
+    { key: "operators", label: "Operators", type: "select", options: ["HuS"] },
+    {
+      key: "upstream",
+      label: "Upstream",
+      type: "select",
+      options: ["-"],
+      optionsFromRows: { prefix: "" },
+    },
+    {
+      key: "downstream",
+      label: "Downstream",
+      type: "select",
+      options: ["-"],
+      optionsFromRows: { prefix: "" },
+    },
+  ],
+} as const
+
+describe("every type of field", () => {
+  it.each([...fieldTypes])("has its place in the PDF: %s", (type) => {
+    // SAFETY: a type with no sample yet fails on the next line.
+    const sample = samples[type as Field["type"]]
+
+    expect(sample, `${type} needs a sample here`).toBeDefined()
+
+    const sampled = defineTool({
+      id: "TEST.EVERY",
+      name: "Every",
+      workbook: "wb02",
+      // SAFETY: defineTool checks each field.
+      fields: [
+        ...(type === "diagram" ? [stages] : []),
+        { ...sample.field, key: "sample", label: "Sample", type },
+      ] as Field[],
+    })
+
+    const [last] = sectionsOf(sampled, {
+      stages: [{ stage: "Clean" }],
+      // SAFETY: each answer above is JSON.
+      sample: (sample.answer ?? null) as string | null,
+    }).slice(type === "scoreGrid" ? 0 : -1)
+
+    expect(JSON.stringify(last)).toContain(sample.says)
+  })
+
+  it("is refused when it has none, and never left out unseen", () => {
+    const unknown = {
+      ...tool,
+      // SAFETY: a type of a later screen, which the type check would refuse here.
+      fields: [{ key: "x", label: "X", type: "hologram" } as never],
+    }
+
+    expect(() => sectionsOf(unknown, { x: "Something" })).toThrow(
+      "A hologram field has no place in the PDF"
+    )
+  })
+})
+
+describe("cells of a table", () => {
+  const targets = defineTool({
+    id: "TEST.TARGETS",
+    name: "Targets",
+    workbook: "wb02",
+    fields: [
+      {
+        key: "targets",
+        label: "Targets",
+        type: "table",
+        columns: [
+          {
+            key: "id",
+            label: "ID",
+            type: "text",
+            numbered: { prefix: "DS-", digits: 3, keptIn: "last" },
+          },
+          {
+            key: "comparison",
+            label: "Comparison",
+            type: "select",
+            options: ["At least", "Between"],
+          },
+          {
+            key: "upTo",
+            label: "Up to",
+            type: "number",
+            usedWhen: { column: "comparison", is: ["Between"] },
+          },
+          {
+            key: "source",
+            label: "Source",
+            type: "select",
+            multiple: true,
+            options: ["LP-001: Peel 150 kg/hr", "LP-002: Lose less"],
+          },
+          { key: "quantity", label: "Qty", type: "number" },
+          { key: "price", label: "Price", type: "number" },
+          {
+            key: "cost",
+            label: "Cost",
+            type: "currency",
+            systemFilled: true,
+            computed: { times: "quantity", by: "price" },
+          },
+        ],
+      },
+      {
+        key: "last",
+        label: "Last number given",
+        type: "number",
+        systemFilled: true,
+        hidden: true,
+      },
+    ],
+  })
+
+  const cellsOf = (row: Record<string, string | number>) => {
+    const [section] = sectionsOf(targets, { targets: [row] })
+
+    return section?.kind === "table" ? section.rows[0] : undefined
+  }
+
+  it("reads an ID that stays with its row, never its place", () => {
+    expect(cellsOf({ id: "DS-014" })?.[0]).toBe("DS-014")
+  })
+
+  it("shows - in a cell the choice does not use, also with a number left in it", () => {
+    expect(cellsOf({ comparison: "At least", upTo: 7 })?.[2]).toBe("-")
+    expect(cellsOf({ comparison: "Between", upTo: 7 })?.[2]).toBe("7")
+    expect(cellsOf({ comparison: "Between" })?.[2]).toBe(EMPTY)
+  })
+
+  it("gives a picked ID its row's words, and one that is gone its ID", () => {
+    expect(cellsOf({ source: "LP-001, LP-009" })?.[3]).toBe(
+      "LP-001: Peel 150 kg/hr, LP-009"
+    )
+  })
+
+  it("shows a worked-out amount as the screen words it", () => {
+    expect(cellsOf({ cost: "234.00" })?.[6]).toBe("234.00")
+    expect(cellsOf({ cost: "1,234.00" })?.[6]).toBe("1,234.00")
+  })
+
+  it("counts the columns of the widest table that is printed", () => {
+    expect(widestTable(sectionsOf(targets, {}))).toBe(7)
+    expect(widestTable([])).toBe(0)
   })
 })

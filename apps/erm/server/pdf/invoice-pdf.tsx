@@ -10,7 +10,7 @@ import {
 import { ghs } from "@/lib/cost-estimation"
 import type { Invoice } from "@/server/payments/approved-invoice"
 
-import type { RecordPdf } from "./record-pdf"
+import type { RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 
 // The look of every document IMHOGEN sends a client, such as the invoice
 // and the payment receipt (server/pdf/receipt-pdf).

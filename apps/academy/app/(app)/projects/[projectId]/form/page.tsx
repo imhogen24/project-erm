@@ -6,6 +6,7 @@ import { ProjectForm } from "@/components/projects/project-form"
 import { dayOf } from "@/lib/project-calendar"
 import { formPath, projectPath } from "@/lib/project-paths"
 import { enterProject, myContext } from "@/lib/projects"
+import { linkOf } from "@/server/linked/links"
 import { calendarsOf, latestStart } from "@/server/projects/calendar-rows"
 import { groupShown, listTeamGroups } from "@/server/projects/team-group"
 import { mayChangeForm } from "@/server/projects/with-project"
@@ -22,10 +23,11 @@ export default async function Page({
   const { project, details } = opened
   const { database } = await myContext()
 
-  const [group, groups, { open, agreed }] = await Promise.all([
+  const [group, groups, { open, agreed }, link] = await Promise.all([
     groupShown(database, details),
     listTeamGroups(database),
     calendarsOf(database, projectId),
+    linkOf(database, projectId),
   ])
 
   return (
@@ -65,6 +67,7 @@ export default async function Page({
               },
             }}
             {...groups}
+            keepsRoute={link !== undefined}
             target={{
               projectId,
               code: project.requestId,

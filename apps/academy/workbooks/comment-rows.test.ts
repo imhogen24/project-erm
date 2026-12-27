@@ -21,6 +21,7 @@ describe("comments on the rows of every screen", () => {
       "02A-P1.6": ["specifications", "conflicts"],
       "02A-P2.1": ["steps"],
       "02A-P2.2": ["cycles"],
+      S7: ["equipment"],
       S3: [],
       // Its rows are known only by their place.
       S2: [],

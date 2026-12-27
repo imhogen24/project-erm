@@ -20,6 +20,14 @@ export const calendarPath = (projectId: string) =>
 export const limitsPath = (projectId: string) =>
   `${projectPath(projectId)}/limits`
 
+// The results of its approved work that can start another project, and the form that
+// starts one.
+export const linkedPath = (projectId: string) =>
+  `${projectPath(projectId)}/linked`
+
+export const startLinkedPath = (projectId: string, resultId: string) =>
+  `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
+
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`
@@ -52,6 +60,11 @@ export const keptToolPath = (
   toolId: string,
   version: number
 ) => `${toolPath(projectId, toolId)}?version=${version}`
+
+// Where a record downloads as a PDF, as it is now or in an earlier version of its
+// phase.
+export const recordPdfPath = (recordId: string, version?: number) =>
+  `/api/records/${recordId}/pdf${version === undefined ? "" : `?version=${version}`}`
 
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

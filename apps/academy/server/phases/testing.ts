@@ -577,6 +577,8 @@ export function createReviewWorld() {
 
   return {
     ...world,
+    // Only the people and their groups, without this folder's project.
+    setUpPeople: world.setUp,
     setUp,
     save,
     edit,

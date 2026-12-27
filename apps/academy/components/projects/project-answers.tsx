@@ -1,29 +1,16 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
-import type { ReactNode } from "react"
 
 import {
   FormSection,
   questions,
   sectionTitles,
 } from "@/components/projects/form-section"
-import { RouteSummary } from "@/components/projects/route-summary"
+import { Answer, RouteAnswer } from "@/components/projects/route-answer"
 import {
   academicLevelNames,
-  outputNames,
   type ProjectAnswers as Answers,
 } from "@/lib/project-fields"
 import { teamKindNames } from "@/lib/supervisor-requests"
-
-function Answer({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">{label}</span>
-      <span className="[overflow-wrap:anywhere] whitespace-pre-line text-[var(--text-body)]">
-        {children}
-      </span>
-    </div>
-  )
-}
 
 // The project form as text, for whoever may not change it.
 export function ProjectAnswers({
@@ -50,13 +37,7 @@ export function ProjectAnswers({
         <Answer label={questions.durationWeeks}>{answers.durationWeeks}</Answer>
       </FormSection>
       <FormSection title={sectionTitles.route}>
-        <Answer label={questions.output}>{outputNames[answers.output]}</Answer>
-        {answers.researchFirst !== null && (
-          <Answer label={questions.researchFirst}>
-            {answers.researchFirst ? "Yes" : "No"}
-          </Answer>
-        )}
-        <RouteSummary answers={answers} />
+        <RouteAnswer answers={answers} />
       </FormSection>
       <FormSection title={sectionTitles.team}>
         <Answer label={questions.teamKind}>

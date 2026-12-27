@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { clientEmailOf } from "@/server/records/client-email"
 import { saveDraft } from "@imhogen/engine/records/save-draft"

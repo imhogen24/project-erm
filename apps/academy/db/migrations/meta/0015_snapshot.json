@@ -1,5 +1,5 @@
 {
-  "id": "2c548e6c-fa3f-4415-9715-513e62d870f9",
+  "id": "2db484e8-7ac9-4569-9d30-3343a647b921",
   "prevId": "1e24cf39-6874-4426-a3bc-53c87e208472",
   "version": "7",
   "dialect": "postgresql",
@@ -3448,6 +3448,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "keeps_request_id": {
+          "name": "keeps_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3556,6 +3562,19 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "supervisor_requests_keeps_request_id_supervisor_requests_id_fk": {
+          "name": "supervisor_requests_keeps_request_id_supervisor_requests_id_fk",
+          "tableFrom": "supervisor_requests",
+          "tableTo": "supervisor_requests",
+          "columnsFrom": [
+            "keeps_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3605,6 +3624,10 @@
         "supervisor_requests_reminders_sent": {
           "name": "supervisor_requests_reminders_sent",
           "value": "\"supervisor_requests\".\"reminders_sent\" >= 0"
+        },
+        "supervisor_requests_keeps": {
+          "name": "supervisor_requests_keeps",
+          "value": "\"supervisor_requests\".\"keeps_request_id\" IS NULL OR (\"supervisor_requests\".\"status\" <> 'waiting' AND \"supervisor_requests\".\"keeps_request_id\" <> \"supervisor_requests\".\"id\")"
         }
       },
       "isRLSEnabled": false
@@ -4862,19 +4885,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "asks_thesis_only": {
-          "name": "asks_thesis_only",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "failed_tests": {
-          "name": "failed_tests",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -4998,10 +5008,6 @@
         "phase_submissions_thesis_only": {
           "name": "phase_submissions_thesis_only",
           "value": "CASE WHEN \"phase_submissions\".\"is_thesis_only\"\n        THEN \"phase_submissions\".\"decision\" IS NOT DISTINCT FROM 'approved'\n          AND \"phase_submissions\".\"result\" IS NOT NULL\n          AND \"phase_submissions\".\"thesis_only_reason\" IS NOT NULL\n          AND char_length(\"phase_submissions\".\"thesis_only_reason\") BETWEEN 1 AND 500\n          AND (\"phase_submissions\".\"used_up\" IS NULL OR cardinality(\"phase_submissions\".\"used_up\") >= 1)\n        ELSE \"phase_submissions\".\"thesis_only_reason\" IS NULL AND \"phase_submissions\".\"used_up\" IS NULL END"
-        },
-        "phase_submissions_failed_tests": {
-          "name": "phase_submissions_failed_tests",
-          "value": "CASE WHEN \"phase_submissions\".\"asks_thesis_only\"\n        THEN \"phase_submissions\".\"failed_tests\" IS NOT NULL AND jsonb_array_length(\"phase_submissions\".\"failed_tests\") > 0\n        ELSE \"phase_submissions\".\"failed_tests\" IS NULL END"
         }
       },
       "isRLSEnabled": false
@@ -5085,116 +5091,6 @@
         "project_limits_above_zero": {
           "name": "project_limits_above_zero",
           "value": "\"project_limits\".\"value\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.phase_test_explanations": {
-      "name": "phase_test_explanations",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "workbook": {
-          "name": "workbook",
-          "type": "workbook",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "test_id": {
-          "name": "test_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "why": {
-          "name": "why",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "next": {
-          "name": "next",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "revision": {
-          "name": "revision",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "changed_by": {
-          "name": "changed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "changed_at": {
-          "name": "changed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "phase_test_explanations_changed_by_people_id_fk": {
-          "name": "phase_test_explanations_changed_by_people_id_fk",
-          "tableFrom": "phase_test_explanations",
-          "tableTo": "people",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "phase_test_explanations_phase_fk": {
-          "name": "phase_test_explanations_phase_fk",
-          "tableFrom": "phase_test_explanations",
-          "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "phase_test_explanations_project_id_workbook_test_id_pk": {
-          "name": "phase_test_explanations_project_id_workbook_test_id_pk",
-          "columns": [
-            "project_id",
-            "workbook",
-            "test_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "phase_test_explanations_not_system": {
-          "name": "phase_test_explanations_not_system",
-          "value": "\"phase_test_explanations\".\"changed_by\" <> '00000000-0000-4000-8000-000000000001'"
-        },
-        "phase_test_explanations_texts": {
-          "name": "phase_test_explanations_texts",
-          "value": "char_length(\"phase_test_explanations\".\"why\") BETWEEN 1 AND 1000\n        AND char_length(\"phase_test_explanations\".\"next\") BETWEEN 1 AND 1000"
         }
       },
       "isRLSEnabled": false
@@ -5957,6 +5853,164 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "public.project_links": {
+      "name": "project_links",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "source_project_id": {
+          "name": "source_project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "workbook": {
+          "name": "workbook",
+          "type": "workbook",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result_id": {
+          "name": "result_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "carried": {
+          "name": "carried",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_by": {
+          "name": "started_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "project_links_source_idx": {
+          "name": "project_links_source_idx",
+          "columns": [
+            {
+              "expression": "source_project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "workbook",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "result_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "project_links_project_id_projects_id_fk": {
+          "name": "project_links_project_id_projects_id_fk",
+          "tableFrom": "project_links",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "project_links_source_project_id_projects_id_fk": {
+          "name": "project_links_source_project_id_projects_id_fk",
+          "tableFrom": "project_links",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "source_project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "project_links_started_by_people_id_fk": {
+          "name": "project_links_started_by_people_id_fk",
+          "tableFrom": "project_links",
+          "tableTo": "people",
+          "columnsFrom": [
+            "started_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "project_links_source_phase_fk": {
+          "name": "project_links_source_phase_fk",
+          "tableFrom": "project_links",
+          "tableTo": "project_phases",
+          "columnsFrom": [
+            "source_project_id",
+            "workbook"
+          ],
+          "columnsTo": [
+            "project_id",
+            "workbook"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "project_links_not_itself": {
+          "name": "project_links_not_itself",
+          "value": "\"project_links\".\"project_id\" <> \"project_links\".\"source_project_id\""
+        },
+        "project_links_version": {
+          "name": "project_links_version",
+          "value": "\"project_links\".\"version\" >= 1"
+        },
+        "project_links_not_system": {
+          "name": "project_links_not_system",
+          "value": "\"project_links\".\"started_by\" <> '00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -6060,6 +6114,7 @@
         "supervisor_decided",
         "added_as_contact",
         "project_invited",
+        "added_to_project",
         "invitation_answered",
         "calendar_proposed",
         "calendar_sent_back",
@@ -6078,6 +6133,7 @@
         "phase_change_rejected",
         "phase_approved_again",
         "phase_put_back",
+        "results_ready",
         "phase_marked",
         "phase_mark_answered",
         "phase_mark_asked_again",
@@ -6392,8 +6448,7 @@
       "values": [
         "not_feasible",
         "not_enough_evidence",
-        "disproved",
-        "tests_failed"
+        "disproved"
       ]
     },
     "public.review_decision": {

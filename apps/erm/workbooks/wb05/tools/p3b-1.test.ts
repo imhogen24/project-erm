@@ -6,10 +6,10 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { firstWordOf } from "@imhogen/ui/lib/emphasis"
+import { firstWordOf } from "@imhogen/engine/fields/emphasis"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import {
   liveColumnOptionsOf,

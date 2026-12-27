@@ -12,7 +12,7 @@ import {
   ledgerStart,
 } from "@/lib/inventory-ledger"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import {
   inventoryLedgerStart,

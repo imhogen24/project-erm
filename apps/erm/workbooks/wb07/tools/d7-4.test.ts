@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { quotesShort } from "@/lib/vendor-selection"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { vendorSelectionValues } from "@/server/procurement/vendor-selection"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"

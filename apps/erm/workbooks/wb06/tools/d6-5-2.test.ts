@@ -10,7 +10,7 @@ import {
   decompositionRows,
   masterModelStart,
 } from "@/server/drafting/model-decomposition"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 import { submitRecord } from "@imhogen/engine/records/submit-record"

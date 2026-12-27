@@ -15,7 +15,7 @@ import {
   qualityGates,
   releaseToken,
 } from "@/lib/stage-verification"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import {
   decideChange,
   requestChange,

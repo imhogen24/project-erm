@@ -6,6 +6,8 @@ import {
   listComments,
   whyNoComment,
 } from "@imhogen/engine/comments/comments"
+import { commentRowsOf } from "@imhogen/engine/comments/comment-rows"
+import { getRecord } from "@imhogen/engine/records/get-record"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import { rolesOn } from "@imhogen/engine/permissions"
 
@@ -18,7 +20,7 @@ import { isStudentRole } from "@/server/projects/project-people"
 import { seededScreens } from "./seed-data"
 import { sampleProject, type IdOf } from "./seed-supervisors"
 
-// The screens the sample teams filled in, and the comment on one of them. Runs
+// The screens the sample teams filled in, and a comment on a row of two of them. Runs
 // after seedProjects, which opens the phase they are in. A screen that has a
 // record is left alone, and so is a project someone closed, moved to another route
 // or took the writer off by hand.
@@ -124,6 +126,7 @@ async function addThread(
   projectId: string,
   {
     toolId,
+    row,
     by,
     body,
     reply,
@@ -148,18 +151,29 @@ async function addThread(
     return
   }
 
-  const [thread] = threads
+  if (threads.some((thread) => thread.body === body)) {
+    return
+  }
 
-  const { id: parentId } =
-    thread ?? (await addComment({ ctx: author, input: { recordId, body } }))
+  const rows = await commentRowsOf(
+    database,
+    await getRecord({ ctx: author, input: { recordId } })
+  )
 
-  if (
-    !thread &&
-    !(await whyNoComment(database, answers.actor, { projectId, toolId }))
-  ) {
+  // Someone removed the row by hand.
+  if (!rows.some(({ field, key }) => field === row.field && key === row.key)) {
+    return
+  }
+
+  const added = await addComment({
+    ctx: author,
+    input: { recordId, body, row },
+  })
+
+  if (!(await whyNoComment(database, answers.actor, { projectId, toolId }))) {
     await addComment({
       ctx: answers,
-      input: { recordId, parentId, body: reply.body },
+      input: { recordId, parentId: added.id, body: reply.body },
     })
   }
 }

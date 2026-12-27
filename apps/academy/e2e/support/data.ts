@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto"
 
 import { expect, type Page } from "@playwright/test"
+import { addComment } from "@imhogen/engine/comments/comments"
 import { createFakeTransport } from "@imhogen/engine/email"
 import { unreadCount } from "@imhogen/engine/notifications/notifications"
 import { systemActor } from "@imhogen/engine/system"
@@ -26,6 +27,7 @@ import {
   supervisorRequests,
   toolRecords,
   workspaces,
+  type Role,
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import { proposedDates } from "@/lib/project-calendar"
@@ -878,6 +880,33 @@ export async function makeSubmittedParts() {
   })
 
   return made
+}
+
+// Puts someone on the project in a role that no invitation of an independent team
+// gives, such as a mentor.
+export async function joinAs(projectId: string, personId: string, role: Role) {
+  await withDatabase((database) =>
+    database.insert(personProjectRoles).values({ projectId, personId, role })
+  )
+}
+
+// A comment on one row of a screen, as the row's panel sends it.
+export async function writeOnRow(
+  project: { id: string },
+  person: Person,
+  toolId: string,
+  field: string,
+  key: string,
+  body: string
+) {
+  const record = await recordOf(project.id, toolId)
+
+  await withDatabase((database) =>
+    addComment({
+      ctx: asPerson(database, person),
+      input: { recordId: record!.id, body, row: { field, key } },
+    })
+  )
 }
 
 // Puts the phase in a state without what leads there.

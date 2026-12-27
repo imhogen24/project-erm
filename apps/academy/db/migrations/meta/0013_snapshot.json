@@ -1,5 +1,5 @@
 {
-  "id": "f1d74033-86cf-443d-ae3b-63c743bebe43",
+  "id": "1546e965-4766-48c8-90fa-d8ef693a3608",
   "prevId": "513ee5d7-3276-49f7-b2cf-2c01ff0cf62a",
   "version": "7",
   "dialect": "postgresql",
@@ -70,9 +70,7 @@
         "people_email_unique": {
           "name": "people_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -102,12 +100,8 @@
           "name": "person_company_roles_person_id_people_id_fk",
           "tableFrom": "person_company_roles",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -115,10 +109,7 @@
       "compositePrimaryKeys": {
         "person_company_roles_person_id_role_pk": {
           "name": "person_company_roles_person_id_role_pk",
-          "columns": [
-            "person_id",
-            "role"
-          ]
+          "columns": ["person_id", "role"]
         }
       },
       "uniqueConstraints": {},
@@ -180,12 +171,8 @@
           "name": "person_project_roles_person_id_people_id_fk",
           "tableFrom": "person_project_roles",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -193,12 +180,8 @@
           "name": "person_project_roles_project_id_projects_id_fk",
           "tableFrom": "person_project_roles",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -206,11 +189,7 @@
       "compositePrimaryKeys": {
         "person_project_roles_person_id_project_id_role_pk": {
           "name": "person_project_roles_person_id_project_id_role_pk",
-          "columns": [
-            "person_id",
-            "project_id",
-            "role"
-          ]
+          "columns": ["person_id", "project_id", "role"]
         }
       },
       "uniqueConstraints": {},
@@ -299,9 +278,7 @@
         "projects_request_id_unique": {
           "name": "projects_request_id_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "request_id"
-          ]
+          "columns": ["request_id"]
         }
       },
       "policies": {},
@@ -413,12 +390,8 @@
           "name": "audit_log_record_id_tool_records_id_fk",
           "tableFrom": "audit_log",
           "tableTo": "tool_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -426,12 +399,8 @@
           "name": "audit_log_project_id_projects_id_fk",
           "tableFrom": "audit_log",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -439,12 +408,8 @@
           "name": "audit_log_actor_id_people_id_fk",
           "tableFrom": "audit_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -563,12 +528,8 @@
           "name": "accounts_person_id_people_id_fk",
           "tableFrom": "accounts",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -662,12 +623,8 @@
           "name": "sessions_person_id_people_id_fk",
           "tableFrom": "sessions",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -677,9 +634,7 @@
         "sessions_token_unique": {
           "name": "sessions_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -872,12 +827,8 @@
           "name": "change_requests_project_id_projects_id_fk",
           "tableFrom": "change_requests",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -885,12 +836,8 @@
           "name": "change_requests_record_id_tool_records_id_fk",
           "tableFrom": "change_requests",
           "tableTo": "tool_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -898,12 +845,8 @@
           "name": "change_requests_requested_by_people_id_fk",
           "tableFrom": "change_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["requested_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -911,12 +854,8 @@
           "name": "change_requests_decided_by_people_id_fk",
           "tableFrom": "change_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["decided_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -973,6 +912,30 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "field_key": {
+          "name": "field_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "row_key": {
+          "name": "row_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "row_name": {
+          "name": "row_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mentions": {
+          "name": "mentions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "resolved_at": {
           "name": "resolved_at",
@@ -1031,12 +994,8 @@
           "name": "record_comments_record_id_tool_records_id_fk",
           "tableFrom": "record_comments",
           "tableTo": "tool_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1044,12 +1003,8 @@
           "name": "record_comments_project_id_projects_id_fk",
           "tableFrom": "record_comments",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1057,12 +1012,8 @@
           "name": "record_comments_parent_id_record_comments_id_fk",
           "tableFrom": "record_comments",
           "tableTo": "record_comments",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1070,12 +1021,8 @@
           "name": "record_comments_author_id_people_id_fk",
           "tableFrom": "record_comments",
           "tableTo": "people",
-          "columnsFrom": [
-            "author_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["author_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1083,12 +1030,8 @@
           "name": "record_comments_resolved_by_people_id_fk",
           "tableFrom": "record_comments",
           "tableTo": "people",
-          "columnsFrom": [
-            "resolved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["resolved_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1193,12 +1136,8 @@
           "name": "email_log_project_id_projects_id_fk",
           "tableFrom": "email_log",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1206,12 +1145,8 @@
           "name": "email_log_record_id_tool_records_id_fk",
           "tableFrom": "email_log",
           "tableTo": "tool_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1221,9 +1156,7 @@
         "email_log_key_unique": {
           "name": "email_log_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -1303,12 +1236,8 @@
           "name": "invitations_project_id_projects_id_fk",
           "tableFrom": "invitations",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1316,12 +1245,8 @@
           "name": "invitations_invited_by_people_id_fk",
           "tableFrom": "invitations",
           "tableTo": "people",
-          "columnsFrom": [
-            "invited_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invited_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1331,9 +1256,7 @@
         "invitations_token_hash_unique": {
           "name": "invitations_token_hash_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token_hash"
-          ]
+          "columns": ["token_hash"]
         }
       },
       "policies": {},
@@ -1440,12 +1363,8 @@
           "name": "notifications_person_id_people_id_fk",
           "tableFrom": "notifications",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1453,12 +1372,8 @@
           "name": "notifications_project_id_projects_id_fk",
           "tableFrom": "notifications",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1466,12 +1381,8 @@
           "name": "notifications_record_id_tool_records_id_fk",
           "tableFrom": "notifications",
           "tableTo": "tool_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1637,12 +1548,8 @@
           "name": "tool_records_project_id_projects_id_fk",
           "tableFrom": "tool_records",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1650,12 +1557,8 @@
           "name": "tool_records_submitted_by_people_id_fk",
           "tableFrom": "tool_records",
           "tableTo": "people",
-          "columnsFrom": [
-            "submitted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submitted_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1663,12 +1566,8 @@
           "name": "tool_records_approved_by_people_id_fk",
           "tableFrom": "tool_records",
           "tableTo": "people",
-          "columnsFrom": [
-            "approved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1755,12 +1654,8 @@
           "name": "workbook_rollbacks_project_id_projects_id_fk",
           "tableFrom": "workbook_rollbacks",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1768,12 +1663,8 @@
           "name": "workbook_rollbacks_approved_by_people_id_fk",
           "tableFrom": "workbook_rollbacks",
           "tableTo": "people",
-          "columnsFrom": [
-            "approved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1846,12 +1737,8 @@
           "name": "access_log_actor_id_people_id_fk",
           "tableFrom": "access_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1859,12 +1746,8 @@
           "name": "access_log_person_id_people_id_fk",
           "tableFrom": "access_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1872,12 +1755,8 @@
           "name": "access_log_project_id_projects_id_fk",
           "tableFrom": "access_log",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1956,12 +1835,8 @@
           "name": "files_uploaded_by_people_id_fk",
           "tableFrom": "files",
           "tableTo": "people",
-          "columnsFrom": [
-            "uploaded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["uploaded_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -1969,12 +1844,8 @@
           "name": "files_project_id_projects_id_fk",
           "tableFrom": "files",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -1984,9 +1855,7 @@
         "files_key_unique": {
           "name": "files_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -2021,10 +1890,7 @@
       "compositePrimaryKeys": {
         "counters_name_period_pk": {
           "name": "counters_name_period_pk",
-          "columns": [
-            "name",
-            "period"
-          ]
+          "columns": ["name", "period"]
         }
       },
       "uniqueConstraints": {},
@@ -2110,12 +1976,8 @@
           "name": "workspace_log_workspace_id_workspaces_id_fk",
           "tableFrom": "workspace_log",
           "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2123,12 +1985,8 @@
           "name": "workspace_log_actor_id_people_id_fk",
           "tableFrom": "workspace_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2136,12 +1994,8 @@
           "name": "workspace_log_person_id_people_id_fk",
           "tableFrom": "workspace_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2205,12 +2059,8 @@
           "name": "workspace_members_workspace_id_workspaces_id_fk",
           "tableFrom": "workspace_members",
           "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2218,12 +2068,8 @@
           "name": "workspace_members_person_id_people_id_fk",
           "tableFrom": "workspace_members",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2231,10 +2077,7 @@
       "compositePrimaryKeys": {
         "workspace_members_workspace_id_person_id_pk": {
           "name": "workspace_members_workspace_id_person_id_pk",
-          "columns": [
-            "workspace_id",
-            "person_id"
-          ]
+          "columns": ["workspace_id", "person_id"]
         }
       },
       "uniqueConstraints": {},
@@ -2305,12 +2148,8 @@
           "name": "workspaces_created_by_people_id_fk",
           "tableFrom": "workspaces",
           "tableTo": "people",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2376,12 +2215,8 @@
           "name": "person_profiles_person_id_people_id_fk",
           "tableFrom": "person_profiles",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2517,12 +2352,8 @@
           "name": "supervisor_contacts_group_id_supervisor_groups_id_fk",
           "tableFrom": "supervisor_contacts",
           "tableTo": "supervisor_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2530,12 +2361,8 @@
           "name": "supervisor_contacts_added_by_people_id_fk",
           "tableFrom": "supervisor_contacts",
           "tableTo": "people",
-          "columnsFrom": [
-            "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["added_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2543,12 +2370,8 @@
           "name": "supervisor_contacts_removed_by_people_id_fk",
           "tableFrom": "supervisor_contacts",
           "tableTo": "people",
-          "columnsFrom": [
-            "removed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["removed_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2679,12 +2502,8 @@
           "name": "supervisor_groups_created_by_people_id_fk",
           "tableFrom": "supervisor_groups",
           "tableTo": "people",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2800,12 +2619,8 @@
           "name": "supervisor_list_people_group_id_supervisor_groups_id_fk",
           "tableFrom": "supervisor_list_people",
           "tableTo": "supervisor_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2813,12 +2628,8 @@
           "name": "supervisor_list_people_added_by_people_id_fk",
           "tableFrom": "supervisor_list_people",
           "tableTo": "people",
-          "columnsFrom": [
-            "added_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["added_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2826,12 +2637,8 @@
           "name": "supervisor_list_people_removed_by_people_id_fk",
           "tableFrom": "supervisor_list_people",
           "tableTo": "people",
-          "columnsFrom": [
-            "removed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["removed_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2968,12 +2775,8 @@
           "name": "supervisor_log_group_id_supervisor_groups_id_fk",
           "tableFrom": "supervisor_log",
           "tableTo": "supervisor_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2981,12 +2784,8 @@
           "name": "supervisor_log_request_id_supervisor_requests_id_fk",
           "tableFrom": "supervisor_log",
           "tableTo": "supervisor_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -2994,12 +2793,8 @@
           "name": "supervisor_log_actor_id_people_id_fk",
           "tableFrom": "supervisor_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "actor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["actor_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3007,12 +2802,8 @@
           "name": "supervisor_log_person_id_people_id_fk",
           "tableFrom": "supervisor_log",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3202,12 +2993,8 @@
           "name": "supervisor_replacements_project_id_projects_id_fk",
           "tableFrom": "supervisor_replacements",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3215,12 +3002,8 @@
           "name": "supervisor_replacements_opened_by_people_id_fk",
           "tableFrom": "supervisor_replacements",
           "tableTo": "people",
-          "columnsFrom": [
-            "opened_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["opened_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3228,12 +3011,8 @@
           "name": "supervisor_replacements_old_request_id_supervisor_requests_id_fk",
           "tableFrom": "supervisor_replacements",
           "tableTo": "supervisor_requests",
-          "columnsFrom": [
-            "old_request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["old_request_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3241,12 +3020,8 @@
           "name": "supervisor_replacements_new_request_id_supervisor_requests_id_fk",
           "tableFrom": "supervisor_replacements",
           "tableTo": "supervisor_requests",
-          "columnsFrom": [
-            "new_request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["new_request_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3254,12 +3029,8 @@
           "name": "supervisor_replacements_ended_by_people_id_fk",
           "tableFrom": "supervisor_replacements",
           "tableTo": "people",
-          "columnsFrom": [
-            "ended_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["ended_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3424,12 +3195,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "keeps_request_id": {
-          "name": "keeps_request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -3491,12 +3256,8 @@
           "name": "supervisor_requests_project_id_projects_id_fk",
           "tableFrom": "supervisor_requests",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3504,12 +3265,8 @@
           "name": "supervisor_requests_group_id_supervisor_groups_id_fk",
           "tableFrom": "supervisor_requests",
           "tableTo": "supervisor_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3517,12 +3274,8 @@
           "name": "supervisor_requests_asked_by_people_id_fk",
           "tableFrom": "supervisor_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "asked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asked_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3530,25 +3283,8 @@
           "name": "supervisor_requests_decided_by_people_id_fk",
           "tableFrom": "supervisor_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "supervisor_requests_keeps_request_id_supervisor_requests_id_fk": {
-          "name": "supervisor_requests_keeps_request_id_supervisor_requests_id_fk",
-          "tableFrom": "supervisor_requests",
-          "tableTo": "supervisor_requests",
-          "columnsFrom": [
-            "keeps_request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["decided_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3600,10 +3336,6 @@
         "supervisor_requests_reminders_sent": {
           "name": "supervisor_requests_reminders_sent",
           "value": "\"supervisor_requests\".\"reminders_sent\" >= 0"
-        },
-        "supervisor_requests_keeps": {
-          "name": "supervisor_requests_keeps",
-          "value": "\"supervisor_requests\".\"keeps_request_id\" IS NULL OR (\"supervisor_requests\".\"status\" <> 'waiting' AND \"supervisor_requests\".\"keeps_request_id\" <> \"supervisor_requests\".\"id\")"
         }
       },
       "isRLSEnabled": false
@@ -3637,12 +3369,8 @@
           "name": "project_calendar_dates_calendar_id_project_calendars_id_fk",
           "tableFrom": "project_calendar_dates",
           "tableTo": "project_calendars",
-          "columnsFrom": [
-            "calendar_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["calendar_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3650,10 +3378,7 @@
       "compositePrimaryKeys": {
         "project_calendar_dates_calendar_id_phase_pk": {
           "name": "project_calendar_dates_calendar_id_phase_pk",
-          "columns": [
-            "calendar_id",
-            "phase"
-          ]
+          "columns": ["calendar_id", "phase"]
         }
       },
       "uniqueConstraints": {},
@@ -3802,12 +3527,8 @@
           "name": "project_calendars_project_id_projects_id_fk",
           "tableFrom": "project_calendars",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3815,12 +3536,8 @@
           "name": "project_calendars_created_by_people_id_fk",
           "tableFrom": "project_calendars",
           "tableTo": "people",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["created_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3828,12 +3545,8 @@
           "name": "project_calendars_proposed_by_people_id_fk",
           "tableFrom": "project_calendars",
           "tableTo": "people",
-          "columnsFrom": [
-            "proposed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["proposed_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -3841,12 +3554,8 @@
           "name": "project_calendars_answered_by_people_id_fk",
           "tableFrom": "project_calendars",
           "tableTo": "people",
-          "columnsFrom": [
-            "answered_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["answered_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3995,12 +3704,8 @@
           "name": "project_details_project_id_projects_id_fk",
           "tableFrom": "project_details",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4008,12 +3713,8 @@
           "name": "project_details_workspace_id_workspaces_id_fk",
           "tableFrom": "project_details",
           "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["workspace_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4021,12 +3722,8 @@
           "name": "project_details_group_id_supervisor_groups_id_fk",
           "tableFrom": "project_details",
           "tableTo": "supervisor_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4245,12 +3942,8 @@
           "name": "project_invitations_project_id_projects_id_fk",
           "tableFrom": "project_invitations",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4258,12 +3951,8 @@
           "name": "project_invitations_invited_by_people_id_fk",
           "tableFrom": "project_invitations",
           "tableTo": "people",
-          "columnsFrom": [
-            "invited_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["invited_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4271,12 +3960,8 @@
           "name": "project_invitations_last_sent_by_people_id_fk",
           "tableFrom": "project_invitations",
           "tableTo": "people",
-          "columnsFrom": [
-            "last_sent_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["last_sent_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4284,12 +3969,8 @@
           "name": "project_invitations_answered_by_people_id_fk",
           "tableFrom": "project_invitations",
           "tableTo": "people",
-          "columnsFrom": [
-            "answered_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["answered_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4372,12 +4053,8 @@
           "name": "project_phases_project_id_projects_id_fk",
           "tableFrom": "project_phases",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4385,10 +4062,7 @@
       "compositePrimaryKeys": {
         "project_phases_project_id_workbook_pk": {
           "name": "project_phases_project_id_workbook_pk",
-          "columns": [
-            "project_id",
-            "workbook"
-          ]
+          "columns": ["project_id", "workbook"]
         }
       },
       "uniqueConstraints": {},
@@ -4460,12 +4134,8 @@
           "name": "phase_releases_changed_by_people_id_fk",
           "tableFrom": "phase_releases",
           "tableTo": "people",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["changed_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4473,14 +4143,8 @@
           "name": "phase_releases_phase_fk",
           "tableFrom": "phase_releases",
           "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
+          "columnsFrom": ["project_id", "workbook"],
+          "columnsTo": ["project_id", "workbook"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4488,11 +4152,7 @@
       "compositePrimaryKeys": {
         "phase_releases_project_id_workbook_item_pk": {
           "name": "phase_releases_project_id_workbook_item_pk",
-          "columns": [
-            "project_id",
-            "workbook",
-            "item"
-          ]
+          "columns": ["project_id", "workbook", "item"]
         }
       },
       "uniqueConstraints": {},
@@ -4535,12 +4195,8 @@
           "name": "phase_reminders_submission_id_phase_submissions_id_fk",
           "tableFrom": "phase_reminders",
           "tableTo": "phase_submissions",
-          "columnsFrom": [
-            "submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submission_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4548,12 +4204,8 @@
           "name": "phase_reminders_request_id_supervisor_requests_id_fk",
           "tableFrom": "phase_reminders",
           "tableTo": "supervisor_requests",
-          "columnsFrom": [
-            "request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["request_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4561,11 +4213,7 @@
       "compositePrimaryKeys": {
         "phase_reminders_submission_id_request_id_after_days_pk": {
           "name": "phase_reminders_submission_id_request_id_after_days_pk",
-          "columns": [
-            "submission_id",
-            "request_id",
-            "after_days"
-          ]
+          "columns": ["submission_id", "request_id", "after_days"]
         }
       },
       "uniqueConstraints": {},
@@ -4697,12 +4345,8 @@
           "name": "phase_signatures_person_id_people_id_fk",
           "tableFrom": "phase_signatures",
           "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["person_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4710,12 +4354,8 @@
           "name": "phase_signatures_submission_id_phase_submissions_id_fk",
           "tableFrom": "phase_signatures",
           "tableTo": "phase_submissions",
-          "columnsFrom": [
-            "submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submission_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4723,14 +4363,8 @@
           "name": "phase_signatures_phase_fk",
           "tableFrom": "phase_signatures",
           "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
+          "columnsFrom": ["project_id", "workbook"],
+          "columnsTo": ["project_id", "workbook"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4886,12 +4520,8 @@
           "name": "phase_submissions_submitted_by_people_id_fk",
           "tableFrom": "phase_submissions",
           "tableTo": "people",
-          "columnsFrom": [
-            "submitted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submitted_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4899,12 +4529,8 @@
           "name": "phase_submissions_decided_by_people_id_fk",
           "tableFrom": "phase_submissions",
           "tableTo": "people",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["decided_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -4912,14 +4538,8 @@
           "name": "phase_submissions_phase_fk",
           "tableFrom": "phase_submissions",
           "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
+          "columnsFrom": ["project_id", "workbook"],
+          "columnsTo": ["project_id", "workbook"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -4988,12 +4608,8 @@
           "name": "project_limits_project_id_projects_id_fk",
           "tableFrom": "project_limits",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5001,12 +4617,8 @@
           "name": "project_limits_changed_by_people_id_fk",
           "tableFrom": "project_limits",
           "tableTo": "people",
-          "columnsFrom": [
-            "changed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["changed_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5014,10 +4626,7 @@
       "compositePrimaryKeys": {
         "project_limits_project_id_limit_pk": {
           "name": "project_limits_project_id_limit_pk",
-          "columns": [
-            "project_id",
-            "limit"
-          ]
+          "columns": ["project_id", "limit"]
         }
       },
       "uniqueConstraints": {},
@@ -5210,12 +4819,8 @@
           "name": "phase_change_requests_requested_by_people_id_fk",
           "tableFrom": "phase_change_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "requested_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["requested_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5223,12 +4828,8 @@
           "name": "phase_change_requests_decided_by_people_id_fk",
           "tableFrom": "phase_change_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["decided_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5236,12 +4837,8 @@
           "name": "phase_change_requests_replaces_version_id_phase_versions_id_fk",
           "tableFrom": "phase_change_requests",
           "tableTo": "phase_versions",
-          "columnsFrom": [
-            "replaces_version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["replaces_version_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5249,12 +4846,8 @@
           "name": "phase_change_requests_put_back_by_people_id_fk",
           "tableFrom": "phase_change_requests",
           "tableTo": "people",
-          "columnsFrom": [
-            "put_back_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["put_back_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5262,14 +4855,8 @@
           "name": "phase_change_requests_phase_fk",
           "tableFrom": "phase_change_requests",
           "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
+          "columnsFrom": ["project_id", "workbook"],
+          "columnsTo": ["project_id", "workbook"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5467,12 +5054,8 @@
           "name": "phase_marks_change_request_id_phase_change_requests_id_fk",
           "tableFrom": "phase_marks",
           "tableTo": "phase_change_requests",
-          "columnsFrom": [
-            "change_request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["change_request_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5480,12 +5063,8 @@
           "name": "phase_marks_answered_by_people_id_fk",
           "tableFrom": "phase_marks",
           "tableTo": "people",
-          "columnsFrom": [
-            "answered_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["answered_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5493,12 +5072,8 @@
           "name": "phase_marks_asked_again_by_people_id_fk",
           "tableFrom": "phase_marks",
           "tableTo": "people",
-          "columnsFrom": [
-            "asked_again_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["asked_again_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5506,12 +5081,8 @@
           "name": "phase_marks_closed_by_people_id_fk",
           "tableFrom": "phase_marks",
           "tableTo": "people",
-          "columnsFrom": [
-            "closed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["closed_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5519,14 +5090,8 @@
           "name": "phase_marks_phase_fk",
           "tableFrom": "phase_marks",
           "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
+          "columnsFrom": ["project_id", "workbook"],
+          "columnsTo": ["project_id", "workbook"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5613,12 +5178,8 @@
           "name": "phase_version_records_version_id_phase_versions_id_fk",
           "tableFrom": "phase_version_records",
           "tableTo": "phase_versions",
-          "columnsFrom": [
-            "version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["version_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5626,12 +5187,8 @@
           "name": "phase_version_records_record_id_tool_records_id_fk",
           "tableFrom": "phase_version_records",
           "tableTo": "tool_records",
-          "columnsFrom": [
-            "record_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["record_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5639,12 +5196,8 @@
           "name": "phase_version_records_submitted_by_people_id_fk",
           "tableFrom": "phase_version_records",
           "tableTo": "people",
-          "columnsFrom": [
-            "submitted_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submitted_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5652,12 +5205,8 @@
           "name": "phase_version_records_approved_by_people_id_fk",
           "tableFrom": "phase_version_records",
           "tableTo": "people",
-          "columnsFrom": [
-            "approved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["approved_by"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5665,10 +5214,7 @@
       "compositePrimaryKeys": {
         "phase_version_records_version_id_tool_id_pk": {
           "name": "phase_version_records_version_id_tool_id_pk",
-          "columns": [
-            "version_id",
-            "tool_id"
-          ]
+          "columns": ["version_id", "tool_id"]
         }
       },
       "uniqueConstraints": {},
@@ -5753,12 +5299,8 @@
           "name": "phase_versions_submission_id_phase_submissions_id_fk",
           "tableFrom": "phase_versions",
           "tableTo": "phase_submissions",
-          "columnsFrom": [
-            "submission_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["submission_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -5766,14 +5308,8 @@
           "name": "phase_versions_phase_fk",
           "tableFrom": "phase_versions",
           "tableTo": "project_phases",
-          "columnsFrom": [
-            "project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
+          "columnsFrom": ["project_id", "workbook"],
+          "columnsTo": ["project_id", "workbook"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -5788,185 +5324,18 @@
         }
       },
       "isRLSEnabled": false
-    },
-    "public.project_links": {
-      "name": "project_links",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "source_project_id": {
-          "name": "source_project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "workbook": {
-          "name": "workbook",
-          "type": "workbook",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "result_id": {
-          "name": "result_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "carried": {
-          "name": "carried",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_by": {
-          "name": "started_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "project_links_source_idx": {
-          "name": "project_links_source_idx",
-          "columns": [
-            {
-              "expression": "source_project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "result_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_links_project_id_projects_id_fk": {
-          "name": "project_links_project_id_projects_id_fk",
-          "tableFrom": "project_links",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_links_source_project_id_projects_id_fk": {
-          "name": "project_links_source_project_id_projects_id_fk",
-          "tableFrom": "project_links",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "source_project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_links_started_by_people_id_fk": {
-          "name": "project_links_started_by_people_id_fk",
-          "tableFrom": "project_links",
-          "tableTo": "people",
-          "columnsFrom": [
-            "started_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_links_source_phase_fk": {
-          "name": "project_links_source_phase_fk",
-          "tableFrom": "project_links",
-          "tableTo": "project_phases",
-          "columnsFrom": [
-            "source_project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "project_links_not_itself": {
-          "name": "project_links_not_itself",
-          "value": "\"project_links\".\"project_id\" <> \"project_links\".\"source_project_id\""
-        },
-        "project_links_version": {
-          "name": "project_links_version",
-          "value": "\"project_links\".\"version\" >= 1"
-        },
-        "project_links_not_system": {
-          "name": "project_links_not_system",
-          "value": "\"project_links\".\"started_by\" <> '00000000-0000-4000-8000-000000000001'"
-        }
-      },
-      "isRLSEnabled": false
     }
   },
   "enums": {
     "public.account_type": {
       "name": "account_type",
       "schema": "public",
-      "values": [
-        "client",
-        "staff"
-      ]
+      "values": ["client", "staff"]
     },
     "public.project_status": {
       "name": "project_status",
       "schema": "public",
-      "values": [
-        "active",
-        "on_hold",
-        "rejected",
-        "closed",
-        "completed"
-      ]
+      "values": ["active", "on_hold", "rejected", "closed", "completed"]
     },
     "public.audit_action": {
       "name": "audit_action",
@@ -5987,12 +5356,7 @@
     "public.change_request_status": {
       "name": "change_request_status",
       "schema": "public",
-      "values": [
-        "requested",
-        "approved",
-        "rejected",
-        "applied"
-      ]
+      "values": ["requested", "approved", "rejected", "applied"]
     },
     "public.email_status": {
       "name": "email_status",
@@ -6009,13 +5373,7 @@
     "public.record_state": {
       "name": "record_state",
       "schema": "public",
-      "values": [
-        "draft",
-        "submitted",
-        "approved",
-        "locked",
-        "void"
-      ]
+      "values": ["draft", "submitted", "approved", "locked", "void"]
     },
     "public.access_action": {
       "name": "access_action",
@@ -6034,10 +5392,7 @@
     "public.file_storage": {
       "name": "file_storage",
       "schema": "public",
-      "values": [
-        "uploadthing",
-        "seed"
-      ]
+      "values": ["uploadthing", "seed"]
     },
     "public.notification_kind": {
       "name": "notification_kind",
@@ -6049,7 +5404,6 @@
         "supervisor_decided",
         "added_as_contact",
         "project_invited",
-        "added_to_project",
         "invitation_answered",
         "calendar_proposed",
         "calendar_sent_back",
@@ -6068,7 +5422,6 @@
         "phase_change_rejected",
         "phase_approved_again",
         "phase_put_back",
-        "results_ready",
         "phase_marked",
         "phase_mark_answered",
         "phase_mark_asked_again",
@@ -6086,7 +5439,8 @@
         "invitation_reminder",
         "replacement_unanswered",
         "commented",
-        "comment_replied"
+        "comment_replied",
+        "mentioned"
       ]
     },
     "public.role": {
@@ -6107,12 +5461,7 @@
     "public.service_track": {
       "name": "service_track",
       "schema": "public",
-      "values": [
-        "AC-PD",
-        "AC-PR-A",
-        "AC-PR-B",
-        "AC-RD"
-      ]
+      "values": ["AC-PD", "AC-PR-A", "AC-PR-B", "AC-RD"]
     },
     "public.workspace_action": {
       "name": "workspace_action",
@@ -6128,19 +5477,12 @@
     "public.workspace_plan": {
       "name": "workspace_plan",
       "schema": "public",
-      "values": [
-        "academy_free",
-        "capstone_pro",
-        "studio_ai"
-      ]
+      "values": ["academy_free", "capstone_pro", "studio_ai"]
     },
     "public.workspace_role": {
       "name": "workspace_role",
       "schema": "public",
-      "values": [
-        "owner",
-        "member"
-      ]
+      "values": ["owner", "member"]
     },
     "public.department": {
       "name": "department",
@@ -6157,19 +5499,12 @@
     "public.persona": {
       "name": "persona",
       "schema": "public",
-      "values": [
-        "student",
-        "lecturer"
-      ]
+      "values": ["student", "lecturer"]
     },
     "public.contact_position": {
       "name": "contact_position",
       "schema": "public",
-      "values": [
-        "department_contact",
-        "association_admin",
-        "faculty_patron"
-      ]
+      "values": ["department_contact", "association_admin", "faculty_patron"]
     },
     "public.imhogen_reason": {
       "name": "imhogen_reason",
@@ -6184,10 +5519,7 @@
     "public.replacement_asker": {
       "name": "replacement_asker",
       "schema": "public",
-      "values": [
-        "team",
-        "supervisor"
-      ]
+      "values": ["team", "supervisor"]
     },
     "public.replacement_ending": {
       "name": "replacement_ending",
@@ -6203,30 +5535,17 @@
     "public.replacement_reason": {
       "name": "replacement_reason",
       "schema": "public",
-      "values": [
-        "has_left",
-        "asked_to_stop",
-        "no_answer",
-        "cannot_supervise"
-      ]
+      "values": ["has_left", "asked_to_stop", "no_answer", "cannot_supervise"]
     },
     "public.replacement_status": {
       "name": "replacement_status",
       "schema": "public",
-      "values": [
-        "choosing",
-        "invited",
-        "done",
-        "ended"
-      ]
+      "values": ["choosing", "invited", "done", "ended"]
     },
     "public.request_decider": {
       "name": "request_decider",
       "schema": "public",
-      "values": [
-        "contact",
-        "imhogen"
-      ]
+      "values": ["contact", "imhogen"]
     },
     "public.supervisor_action": {
       "name": "supervisor_action",
@@ -6262,29 +5581,17 @@
     "public.supervisor_group_kind": {
       "name": "supervisor_group_kind",
       "schema": "public",
-      "values": [
-        "department",
-        "association"
-      ]
+      "values": ["department", "association"]
     },
     "public.supervisor_request_status": {
       "name": "supervisor_request_status",
       "schema": "public",
-      "values": [
-        "waiting",
-        "confirmed",
-        "refused",
-        "withdrawn"
-      ]
+      "values": ["waiting", "confirmed", "refused", "withdrawn"]
     },
     "public.team_kind": {
       "name": "team_kind",
       "schema": "public",
-      "values": [
-        "university_course",
-        "student_association",
-        "independent"
-      ]
+      "values": ["university_course", "student_association", "independent"]
     },
     "public.academic_level": {
       "name": "academic_level",
@@ -6298,52 +5605,27 @@
     "public.calendar_status": {
       "name": "calendar_status",
       "schema": "public",
-      "values": [
-        "draft",
-        "proposed",
-        "sent_back",
-        "agreed",
-        "replaced"
-      ]
+      "values": ["draft", "proposed", "sent_back", "agreed", "replaced"]
     },
     "public.project_invitation_kind": {
       "name": "project_invitation_kind",
       "schema": "public",
-      "values": [
-        "student",
-        "supervisor",
-        "observer",
-        "mentor"
-      ]
+      "values": ["student", "supervisor", "observer", "mentor"]
     },
     "public.project_invitation_status": {
       "name": "project_invitation_status",
       "schema": "public",
-      "values": [
-        "pending",
-        "accepted",
-        "declined",
-        "withdrawn"
-      ]
+      "values": ["pending", "accepted", "declined", "withdrawn"]
     },
     "public.project_output": {
       "name": "project_output",
       "schema": "public",
-      "values": [
-        "machine",
-        "existing_process",
-        "new_line",
-        "research"
-      ]
+      "values": ["machine", "existing_process", "new_line", "research"]
     },
     "public.phase_state": {
       "name": "phase_state",
       "schema": "public",
-      "values": [
-        "open",
-        "in_review",
-        "approved"
-      ]
+      "values": ["open", "in_review", "approved"]
     },
     "public.workbook": {
       "name": "workbook",
@@ -6378,11 +5660,7 @@
     "public.review_decision": {
       "name": "review_decision",
       "schema": "public",
-      "values": [
-        "approved",
-        "sent_back",
-        "put_back"
-      ]
+      "values": ["approved", "sent_back", "put_back"]
     },
     "public.phase_change_status": {
       "name": "phase_change_status",

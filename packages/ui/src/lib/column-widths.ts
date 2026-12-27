@@ -134,6 +134,9 @@ const least: Record<ColumnKind, number> = {
   canvas: 16,
 }
 
+// A row's comment button with a two-digit number, and the gap before it.
+const commentButton = 4.5
+
 const share: Record<ColumnKind, number> = {
   serial: 0,
   short: 0.75,
@@ -213,12 +216,19 @@ export function tableLayout(
   columns: readonly Column[],
   fixedRows: readonly Record<string, string>[] = [],
   removable = false,
-  values: Readonly<Record<string, readonly string[]>> = {}
+  values: Readonly<Record<string, readonly string[]>> = {},
+  // The column that also holds each row's comment button.
+  withButton?: string
 ) {
   const sized = columns.map((column) => {
     const kind = kindIn(column, fixedRows)
 
-    return { kind, least: leastOf(column, kind, values[column.key]) }
+    return {
+      kind,
+      least:
+        leastOf(column, kind, values[column.key]) +
+        (column.key === withButton ? commentButton : 0),
+    }
   })
 
   const tracks = sized.map(({ kind, least: width }) =>

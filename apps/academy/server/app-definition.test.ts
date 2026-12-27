@@ -94,6 +94,7 @@ describe("Academy's lists", () => {
       "replacement_unanswered",
       "commented",
       "comment_replied",
+      "mentioned",
     ])
   })
 

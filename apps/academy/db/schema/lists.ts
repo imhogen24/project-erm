@@ -5,7 +5,7 @@ import { pgEnum } from "drizzle-orm/pg-core"
 // database types made from them, belong to Academy.
 
 // The student team, the supervisor who approves each step, an observer who
-// only reads, an association's mentor, who reads a project of that association,
+// only reads, an association's mentor, who reads and comments on a project of that association,
 // and IMHOGEN's own staff.
 export const roles = [
   "PL",
@@ -98,6 +98,7 @@ export const notificationKinds = [
   // (packages/engine/src/notifications/raise.ts).
   "commented",
   "comment_replied",
+  "mentioned",
 ] as const
 
 export type NotificationKind = (typeof notificationKinds)[number]

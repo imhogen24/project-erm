@@ -566,7 +566,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-006>/limits",
     expect:
-      'Budget cap 4,200 GHS, Maximum dry mass 65 kg, Minimum safety factor 2.0 and Minimum Believe score 0.80, each with Change; the budget cap is used in P2 Concepts and P5 Parts list and drawings, the mass in P5, the Believe score in P2. A Believe score of 0.5 says "Enter a number from 0.60 to 1." Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." After a budget cap of 4,000 Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
+      'Budget cap 4,200 GHS, Maximum dry mass 65 kg, Minimum safety factor 2.0 and Minimum Believe score 0.80, each with Change; the budget cap is used in P2 Concepts, P3 Layout and calculations and P5 Parts list and drawings, the mass in P3 and P5, the safety factor in P3, and the Believe score in P2. A Believe score of 0.5 says "Enter a number from 0.60 to 1." Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." After a budget cap of 4,000 Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
   },
   {
     screen: "A changed phase, and a request that waits (RDP-375)",

@@ -62,6 +62,11 @@ describe("the checks", () => {
       ["G-3.2", "At least 6, all verified"],
       ["G-3.3", "At least 8, all verified"],
       ["G-3.4", "At least 8, all pass. Safety factor at least 2.0"],
+      ["G-3.5", "At least 6 zones, all locked, within allowed size"],
+      ["G-3.6", "Not set"],
+      ["G-3.7", "At least 10, all complete. Not set"],
+      ["G-3.8", "At least 6, all clean"],
+      ["G-3.9", "5 of 5"],
     ])
   })
 
@@ -370,7 +375,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("there is neither screen, and no check", async () => {
+  it("has all five screens and nine checks of 02C", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -379,9 +384,39 @@ describe("in production", () => {
     const { gateOf: inProduction } = await import("@/lib/gates")
 
     expect(
-      registeredTools.filter(({ workbook }) => workbook === "02C")
-    ).toEqual([])
-    expect(workbookTools["02C"]).toBeUndefined()
-    expect(inProduction("02C").checks).toEqual([])
+      registeredTools
+        .filter(({ workbook }) => workbook === "02C")
+        .map(({ id }) => id)
+    ).toEqual([
+      "02C-P5a.1-2",
+      "02C-P5a.3-4",
+      "02C-P5a.5",
+      "02C-P5b.1-2",
+      "02C-S02.3.3",
+    ])
+    expect(workbookTools["02C"]).toEqual([
+      "02C-P5a.1-2",
+      "02C-P5a.3-4",
+      "02C-P5a.5",
+      "02C-P5b.1-2",
+      "02C-S02.3.3",
+    ])
+    expect(inProduction("02C").checks.map(({ id }) => id)).toEqual([
+      "G-3.1",
+      "G-3.2",
+      "G-3.3",
+      "G-3.4",
+      "G-3.5",
+      "G-3.6",
+      "G-3.7",
+      "G-3.8",
+      "G-3.9",
+    ])
+    expect(inProduction("02C").releases.map(({ id }) => id)).toEqual([
+      "REL-01",
+      "REL-02",
+      "REL-03",
+      "REL-04",
+    ])
   })
 })

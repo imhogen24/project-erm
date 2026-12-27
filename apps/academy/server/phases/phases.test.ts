@@ -726,6 +726,9 @@ describe("the menu", () => {
         [
           ["Constr Reqs & Loads", false],
           ["Math & Constr Groups", false],
+          ["Prelim Layout", false],
+          ["Definitive Spec", false],
+          ["CAD Clash & DFMA", false],
         ],
       ],
       ["Simulation", []],

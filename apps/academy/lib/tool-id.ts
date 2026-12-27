@@ -57,6 +57,12 @@ export const CONSTR_REQS = toolIdOf("02C", "P5a.1-2")
 
 export const MATH_GROUPS = toolIdOf("02C", "P5a.3-4")
 
+export const PRELIM_LAYOUT = toolIdOf("02C", "P5a.5")
+
+export const DEFINITIVE_SPEC = toolIdOf("02C", "P5b.1-2")
+
+export const CAD_CLASH_DFMA = toolIdOf("02C", "S02.3.3")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 

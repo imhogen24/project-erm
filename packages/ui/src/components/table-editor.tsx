@@ -87,7 +87,12 @@ import {
   shownIds,
   waitingId,
 } from "@imhogen/engine/fields/kept-ids"
-import { cellLabel, isUsed } from "@imhogen/engine/fields/used-cells"
+import {
+  cellLabel,
+  isSystemCell,
+  isUsed,
+  isWarningText,
+} from "@imhogen/engine/fields/used-cells"
 import {
   previewCellKey,
   previewKeyAt,
@@ -232,7 +237,8 @@ export function TableEditor({
           ...row,
           ...Object.fromEntries(
             columns.flatMap((column) =>
-              column.systemFilled && computed[index]?.[column.key] !== undefined
+              isSystemCell(column, row) &&
+              computed[index]?.[column.key] !== undefined
                 ? [[column.key, computed[index][column.key]]]
                 : []
             )
@@ -1379,7 +1385,8 @@ export function TableEditor({
                             >
                               {textOf(row[column.key]) || "-"}
                             </span>
-                          ) : column.wraps ? (
+                          ) : column.wraps ||
+                            (column.systemWhen && isSystemCell(column, row)) ? (
                             // What the app works out, on as many lines as it
                             // needs, read out as it changes.
                             <output
@@ -1391,7 +1398,7 @@ export function TableEditor({
                                     ]
                                   : undefined
                               }
-                              className="fixed-cell flex min-h-12 items-center px-1 text-base [overflow-wrap:anywhere]"
+                              className={`flex min-h-12 items-center px-1 text-base [overflow-wrap:anywhere] ${isWarningText(column, textOf(row[column.key]) ?? "") ? "text-destructive" : "fixed-cell"}`}
                             >
                               {textOf(row[column.key]) || "-"}
                             </output>

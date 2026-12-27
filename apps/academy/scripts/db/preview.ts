@@ -31,6 +31,10 @@ const AKOSUA = "visiting.lecturer@university.example"
 
 const NANA_YAA = "test.lead@university.example"
 
+const EFUA = "process.lead@university.example"
+
+const MAWULI = "process.analyst@university.example"
+
 const SELORM = "selorm.agbeko@university.example"
 
 export const previews: Preview[] = [
@@ -169,7 +173,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-013 and IGA-2026-008, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -350,7 +354,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 2 after it, in the group Work. "2 waiting": one phase and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided has four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 2 after it, in the group Work. "2 waiting": one phase and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review. Decided has P4 of IGA-2026-013 Approved, and four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -392,14 +396,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, and IGA-2026-008 and IGA-2026-006 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, and IGA-2026-008, IGA-2026-006 and IGA-2026-013 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same four projects. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same five projects. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",
@@ -527,6 +531,41 @@ export const previews: Preview[] = [
     path: "/reviews",
     expect:
       'First answer No change needed as test.lead@university.example. Then Checked after a change, under Change requests, has IGA-2026-008, P2 with AG-2, P1.1 Design Brief: Primary Objective, the answer, Today, and Review; the number under the title and the one in the menu are both 3. Review opens the phase, with Agree and Ask again. Ask again with no text says "Say what the team should look at." With one it leads back here, the row is gone, and for Nana Yaa the status is To check again with the comment under Asked again. After a new answer, Agree asks "P2 Concepts still holds?"; then the chip on the project page and the note on S3 are gone, and P2 has the box Checked after a change with Agreed. Reset the database afterwards.',
+  },
+  {
+    screen: "Linked projects (RDP-391)",
+    loginAs: EFUA,
+    path: "/projects/<the id of IGA-2026-013, from its tile>/linked",
+    expect:
+      'Linked projects in the menu, after Limits. "0 of 3 started", and the table Results: EQ-02 Abrasive Drum Peeler (Food-Grade), EQ-05 Automated Hydraulic Dewatering Press and EQ-07 Pneumatic Flash Dryer Column (18 m), each with its duty, Product design, P4 Equipment and utilities, Waiting and Start. The bell has "3 results can start a linked project", which opens it. After one is started: "1 of 3 started", EQ-02 says Started with its title, its ID and Setting up, the other two are off, and above the table stands "Academy Free allows 1 active project, and 1 linked machine project beside each process project." After closing the new project early all three are Waiting again. A product design project has no such link, and its address /linked says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card.',
+  },
+  {
+    screen: "Start a linked project (RDP-391)",
+    loginAs: EFUA,
+    path: "/projects/<the id of IGA-2026-013>/linked/EQ-02",
+    expect:
+      'The project form with the title, the problem statement, Final-Year Capstone and University course at Mechanical, KNUST filled in, both dates empty, and the route as text. People has Efua Ansah, ticked and fixed, Mawuli Tetteh, ticked, and Dr. K. Mensah-Bonsu. Create project says "Pick a date after today." and "Enter 8 to 32 weeks." With both it opens the new project: Project form and Team are Done, and Supervisor says "Has not accepted yet". Its Project form shows the route as text. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "Added to a linked project (RDP-391)",
+    loginAs: MAWULI,
+    path: "/",
+    expect:
+      'After Efua started EQ-02: the bell says "You were added to Abrasive Drum Peeler (Food-Grade)" and opens it, and Your projects has its tile. Linked projects of HQCF Cassava Flour Line has "-" under Start in every row.',
+  },
+  {
+    screen: "The supervisor of a linked project (RDP-391)",
+    loginAs: SUPERVISOR,
+    path: "/invitations",
+    expect:
+      "After Efua started EQ-02: Abrasive Drum Peeler (Food-Grade) is here and can be accepted. As department.contact@university.example the waiting list has no new request, and Decided has the new project with the day of the earlier confirmation.",
+  },
+  {
+    screen: "The equipment list, a sample (RDP-391)",
+    loginAs: EFUA,
+    path: "/projects/<the id of IGA-2026-013>/tools/S7",
+    expect:
+      "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
   },
   {
     screen: "Standards and methods (RDP-390)",

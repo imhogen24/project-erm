@@ -8,6 +8,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { projects, supervisorRequests } from "@/db/schema"
 import { isReminderTime, workingDaysWaited } from "@/lib/working-days"
 import { createAuth } from "@/server/auth/auth"
+import { readLinked } from "@/server/linked/read-linked"
 import { listReviews } from "@/server/phases/read-reviews"
 import { sendBackPhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
@@ -123,6 +124,8 @@ describe("seed", () => {
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
       { name: "Ama Owusu", email: "ops@imhogen.example" },
+      { name: "Mawuli Tetteh", email: "process.analyst@university.example" },
+      { name: "Efua Ansah", email: "process.lead@university.example" },
       { name: "Dr. Selorm Agbeko", email: "selorm.agbeko@university.example" },
       { name: "Kwaku Boateng", email: "student.lead@university.example" },
       {
@@ -201,6 +204,12 @@ describe("seed", () => {
         plan: "academy_free",
       },
       {
+        person: "Efua Ansah",
+        role: "owner",
+        name: "Flour Line Machines 2026",
+        plan: "academy_free",
+      },
+      {
         person: "Esi Mansah",
         role: "owner",
         name: "Cassava Processing Group 2026",
@@ -237,6 +246,12 @@ describe("seed", () => {
         plan: "academy_free",
       },
       {
+        person: "Mawuli Tetteh",
+        role: "member",
+        name: "Flour Line Machines 2026",
+        plan: "academy_free",
+      },
+      {
         person: "Nana Yaa Serwaa",
         role: "owner",
         name: "Grater Team 2026",
@@ -264,16 +279,18 @@ describe("seed", () => {
       { name: "Dr. Akosua Tetteh", persona: "lecturer", ...knust },
       { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
       { name: "Dr. Selorm Agbeko", persona: "student", ...knust },
+      { name: "Efua Ansah", persona: "student", ...knust },
       { name: "Esi Mansah", persona: "student", ...knust },
       { name: "Kofi Asante", persona: "student", ...knust },
       { name: "Kojo Antwi", persona: "student", ...knust },
       { name: "Kwaku Boateng", persona: "student", ...knust },
+      { name: "Mawuli Tetteh", persona: "student", ...knust },
       { name: "Nana Yaa Serwaa", persona: "student", ...knust },
       { name: "Prof. Akua Sarpong", persona: "lecturer", ...knust },
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the nine requests as the issues list them", async () => {
+  it("leaves Ama IMHOGEN staff, and the ten requests as the issues list them", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -385,6 +402,15 @@ describe("seed", () => {
         reason: null,
         decidedBy: staff.id,
         waited: 20,
+      },
+      {
+        project: "IGA-2026-013",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 8,
       },
     ])
   })
@@ -498,6 +524,17 @@ describe("seed", () => {
           "2027-04-26",
           16,
           "machine",
+          false,
+          "university_course",
+        ],
+        [
+          "013",
+          "AC-PR-B",
+          "Flour Line Machines 2026",
+          "final_year_capstone",
+          "2027-05-28",
+          20,
+          "new_line",
           false,
           "university_course",
         ],
@@ -647,9 +684,21 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-25",
+          "2027-02-12",
+          "2027-03-05",
+          "2027-03-26",
+          "2027-04-27",
+          "2027-05-28",
+        ],
+      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 9 },
+      { name: "project", period: "26", value: 13 },
     ])
   })
 
@@ -662,16 +711,17 @@ describe("seed", () => {
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
     )
-    await database.pool.query("UPDATE counters SET value = 12")
+    await database.pool.query("UPDATE counters SET value = 20")
     await seed(testDatabaseUrl())
 
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      9
+      10
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -688,8 +738,9 @@ describe("seed", () => {
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
+      { role: "SUP" },
     ])
-    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 12 }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 20 }])
   })
 
   it.each([
@@ -745,6 +796,7 @@ describe("seed", () => {
       ].map((title) => ({ name: "Dr. Akosua Tetteh", title, read_at: null })),
       ...[
         "Abena Darkoa proposed the calendar of Cassava Grater with Interlocked Hopper",
+        "Efua Ansah proposed the calendar of HQCF Cassava Flour Line",
         "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
         "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
         "Nana Yaa Serwaa asks to change P1 of Cassava Grater with Dust Cover",
@@ -753,6 +805,11 @@ describe("seed", () => {
         "P1 of Cassava Grater with Interlocked Hopper waits for your review",
         "P2 used data that changed in P1",
       ].map((title) => ({ name: "Dr. K. Mensah-Bonsu", title, read_at: null })),
+      ...[
+        "3 results can start a linked project",
+        "HQCF Cassava Flour Line is ready to start",
+        "P4 is approved. P5 is open",
+      ].map((title) => ({ name: "Efua Ansah", title, read_at: null })),
       ...[
         "Budget cap is now GHS 4,200",
         "Cassava Peeler for Small Processors is ready to start",
@@ -772,6 +829,11 @@ describe("seed", () => {
         "Dr. Akosua Tetteh is confirmed for Cassava Slicer for Cooperatives",
         "Maximum dry mass is now 65 kg",
       ].map((title) => ({ name: "Kojo Antwi", title, read_at: null })),
+      ...[
+        "HQCF Cassava Flour Line is ready to start",
+        "P4 is approved. P5 is open",
+        "You were added to Flour Line Machines 2026",
+      ].map((title) => ({ name: "Mawuli Tetteh", title, read_at: null })),
       ...[
         "Budget cap is now GHS 4,200",
         "Cassava Grater with Dust Cover is ready to start",
@@ -819,6 +881,9 @@ describe("seed", () => {
       { request_id: "IGA-2026-008", workbook: "02B", state: "approved" },
       { request_id: "IGA-2026-008", workbook: "02C", state: "open" },
       { request_id: "IGA-2026-009", workbook: "02A", state: "in_review" },
+      { request_id: "IGA-2026-013", workbook: "03C", state: "approved" },
+      { request_id: "IGA-2026-013", workbook: "03D", state: "approved" },
+      { request_id: "IGA-2026-013", workbook: "03E", state: "open" },
     ])
     expect(
       await rowsOf(
@@ -1013,12 +1078,13 @@ describe("seed", () => {
       ],
       ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
+      ["IGA-2026-013", undefined, "in_place"],
     ])
     expect(seen[0]).toMatchObject({
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(4)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(5)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {
@@ -1142,6 +1208,34 @@ describe("seed", () => {
     expect(await rowsOf("SELECT workbook FROM phase_marks")).toEqual([
       { workbook: "02B" },
     ])
+  })
+
+  it("has three machines of IGA-2026-013 waiting to be started by its leader", async () => {
+    await seed(testDatabaseUrl())
+
+    const [line] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-013'"
+    )
+
+    const [leader] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'process.lead@university.example'"
+    )
+
+    const view = await readLinked({
+      ctx: { database, actor: leader.id },
+      input: { projectId: line.id },
+    })
+
+    expect(view).toMatchObject({ started: 0, whyNone: undefined })
+    expect(
+      view.rows.map(({ result, status, start }) => [result.id, status, start])
+    ).toEqual(
+      ["EQ-02", "EQ-05", "EQ-07"].map((id) => [
+        id,
+        "waiting",
+        { refused: undefined },
+      ])
+    )
   })
 
   it("goes on with IGA-2026-008 when a seed stopped halfway, and leaves a decided request alone", async () => {

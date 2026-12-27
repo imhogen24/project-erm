@@ -38,11 +38,13 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
-import { MASTER_SPEC } from "@/lib/tool-id"
+import { EQUIPMENT_LIST, MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens } from "@/scripts/db/seed-data"
+import { sampleEquipment } from "@/scripts/db/seed-equipment"
 import { sampleParts } from "@/scripts/db/sample-parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
+import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { approveChange } from "@/server/phases/decide-change"
 import { answerMark } from "@/server/phases/decide-mark"
 import { approvePhase } from "@/server/phases/decide-phase"
@@ -275,6 +277,16 @@ export async function putOnPlan(
       ctx: { database, actor: systemActor },
       input: { workspaceId, plan, endsOn },
     })
+  )
+}
+
+// Gives a workspace its own limit of students in a team.
+export async function limitStudents(workspaceId: string, most: number) {
+  await withDatabase((database) =>
+    database
+      .update(workspaces)
+      .set({ ownLimits: { studentsInTeam: most } })
+      .where(eq(workspaces.id, workspaceId))
   )
 }
 
@@ -527,6 +539,77 @@ export async function proposeFor(projectId: string, leader: Leader) {
       },
     })
   })
+}
+
+// A new process line whose list of equipment, the sheet's, is approved. It has three
+// custom machines. P3, which has no screens, is approved without a submission.
+export async function makeApprovedLine() {
+  const [leader, analyst, supervisor, staff] = await Promise.all([
+    makePerson("Efua Ansah"),
+    makePerson("Mawuli Tetteh"),
+    makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
+    makePerson("Ama Owusu", { setUp: false }),
+  ])
+
+  await makeStaff(staff.email)
+
+  const project = await makeProject(leader, { output: "new_line" })
+  const at = { projectId: project.id, workbook: "03D" as const }
+
+  await joinProject(project.id, leader, analyst, "student")
+  await joinProject(project.id, leader, supervisor, "supervisor")
+  await confirmSupervisorOf(project.id, staff.id)
+  await withDatabase(async (database) => {
+    const leads = asPerson(database, leader)
+
+    await changeRoles({
+      ctx: leads,
+      input: {
+        projectId: project.id,
+        personId: analyst.id,
+        roles: ["AN", "DE"],
+      },
+    })
+    await database.transaction(async (transaction) => {
+      await lockProject(transaction, project.id)
+
+      const inside = { transaction, actor: supervisor.id, ...at }
+      const now = new Date()
+
+      await openPhase(inside, { workbook: "03C", now })
+      await movePhase(inside, {
+        workbook: "03C",
+        from: "open",
+        to: "approved",
+        now,
+      })
+      await openPhase(inside, { workbook: "03D", now })
+    })
+    await saveScreen({
+      ctx: leads,
+      input: { ...at, toolId: EQUIPMENT_LIST, values: sampleEquipment },
+    })
+
+    for (const [person, role] of [
+      [leader, "PL"],
+      [analyst, "DE"],
+      [analyst, "AN"],
+    ] as const) {
+      const ctx = asPerson(database, person)
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx: leads, input: at })
+
+    const ctx = asPerson(database, supervisor)
+    const { waitingId } = await readPhase({ ctx, input: at })
+
+    await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
+  })
+
+  return { project, leader, analyst, supervisor }
 }
 
 // A project whose first phase has just opened, with its leader, who is a

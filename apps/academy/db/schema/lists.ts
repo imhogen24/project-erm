@@ -48,6 +48,8 @@ export const notificationKinds = [
   "supervisor_decided",
   "added_as_contact",
   "project_invited",
+  // A student put on a linked project, who answers no invitation.
+  "added_to_project",
   "invitation_answered",
   "calendar_proposed",
   "calendar_sent_back",
@@ -66,6 +68,8 @@ export const notificationKinds = [
   "phase_change_rejected",
   "phase_approved_again",
   "phase_put_back",
+  // An approved phase has results that can start a linked project.
+  "results_ready",
   // An earlier phase changed, and this one used the data: made, answered by the
   // team, asked again and agreed by the supervisor.
   "phase_marked",

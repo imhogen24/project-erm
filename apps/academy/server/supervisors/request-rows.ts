@@ -123,6 +123,9 @@ export async function logAsked(
       supervisorName: request.supervisorName,
       supervisorEmail: request.supervisorEmail,
       supervisorPhone: request.supervisorPhone,
+      ...(request.keepsRequestId && {
+        keepsRequestId: request.keepsRequestId,
+      }),
     },
     createdAt: request.askedAt,
   })

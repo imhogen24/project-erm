@@ -13,6 +13,7 @@ import {
 import { phaseAfter } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
+import { tellResultsReady } from "@/server/linked/tell-results"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -217,6 +218,8 @@ export async function approvePhase({
     if (change && version) {
       await completeChange(inside, change, { version, now })
     }
+
+    await tellResultsReady(inside, phase, change)
 
     const marked = change ? await markLaterPhases(inside, change, now) : []
 

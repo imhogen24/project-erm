@@ -61,7 +61,7 @@ export async function ownDepartment(
   return own && groupShortName(own)
 }
 
-type TeamGroup = Pick<ProjectDetails, "groupId" | "groupName">
+export type TeamGroup = Pick<ProjectDetails, "groupId" | "groupName">
 
 // The department's or association's name as the form shows it.
 export async function groupShown(

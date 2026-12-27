@@ -175,6 +175,7 @@ describe("a workspace's limits", () => {
 const table = {
   activeProjects: [1, 3, null],
   studentsInTeam: [4, null, null],
+  machinesBesideProcess: [1, 1, 1],
   severalSupervisors: [false, true, true],
   dataImport: [false, true, true],
   pdfWithoutWatermark: [false, true, true],

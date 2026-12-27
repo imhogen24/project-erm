@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 
 import type { Transaction } from "@imhogen/engine/audit"
+import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
@@ -60,7 +61,7 @@ export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
 // they are until the transaction ends, locked in the order of their ids as the
 // engine does.
 export async function recordsOf(
-  transaction: Transaction,
+  transaction: Reader,
   { projectId, track, workbook }: PhaseOf,
   { hold = false }: { hold?: boolean } = {}
 ): Promise<ToolRecord[]> {

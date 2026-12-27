@@ -4,6 +4,8 @@ export type PhasePutBackData = {
   name: string
   // As the bell says it, with the project's name.
   title: string
+  // "P7 is open", for the rare one that opened with it.
+  opens?: string
   reason: string
   link: string
 }
@@ -13,6 +15,7 @@ export function phasePutBack(data: PhasePutBackData): RenderedEmail {
   const lines = [
     `Hello ${data.name},`,
     `${data.title}.`,
+    ...(data.opens === undefined ? [] : [`${data.opens}.`]),
     `Reason: ${data.reason}`,
   ]
 

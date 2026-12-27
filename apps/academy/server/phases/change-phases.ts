@@ -51,12 +51,41 @@ export async function movePhase(
   )
 }
 
-// Opens a phase of a project, inside the caller's transaction. One that is there
-// already is left as it is. The caller has the project locked.
+// Opens a phase of a project, inside the caller's transaction. One that was skipped
+// opens again with its drafts as they were; any other that is there already is left
+// as it is. The caller has the project locked.
 export async function openPhase(
   { transaction, actor, projectId }: InProject,
   { workbook, now }: { workbook: Workbook; now: Date }
 ): Promise<void> {
+  const [skipped] = await transaction
+    .update(projectPhases)
+    .set({ state: "open", openedAt: now })
+    .where(
+      and(
+        eq(projectPhases.projectId, projectId),
+        eq(projectPhases.workbook, workbook),
+        eq(projectPhases.state, "skipped")
+      )
+    )
+    .returning({ state: projectPhases.state })
+
+  if (skipped) {
+    await writeAudit(
+      transaction,
+      { recordId: null, projectId, actor, action: "transitioned" },
+      [
+        {
+          field: `phase.${workbook}`,
+          oldValue: "skipped",
+          newValue: skipped.state,
+        },
+      ]
+    )
+
+    return
+  }
+
   const opened = await transaction
     .insert(projectPhases)
     .values({ projectId, workbook, openedAt: now })

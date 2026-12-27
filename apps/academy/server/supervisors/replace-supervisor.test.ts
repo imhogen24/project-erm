@@ -424,7 +424,9 @@ describe("what is refused, with nothing changed", () => {
 
     await world.replace(team, team.akua)
 
-    expect(await refusal(team.akua, typed(EFUA))).toBe(already)
+    expect(await refusal(team.akua, typed(EFUA))).toBe(
+      "This person was already invited and can still accept."
+    )
   })
 
   it("someone who observes the project or is invited to", async () => {

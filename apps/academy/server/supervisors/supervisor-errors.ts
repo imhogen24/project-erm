@@ -73,6 +73,12 @@ export const supervisesAlready = () =>
     "This person is already this project's supervisor."
   )
 
+export const invitedAlready = () =>
+  new EngineError(
+    "INVALID_INPUT",
+    "This person was already invited and can still accept."
+  )
+
 export const supervisorChanged = () =>
   new EngineError(
     "INVALID_STATE",

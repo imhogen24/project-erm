@@ -5,6 +5,7 @@ import { projects } from "@/db/schema"
 import { refusals } from "@/lib/screen-refusals"
 
 import { phaseOfTool } from "./read-phases"
+import { whyScreenShut } from "./why-shut"
 
 type Screen = { projectId: string; toolId: string }
 
@@ -38,5 +39,7 @@ export async function writeRefusal(
 
   const phase = await phaseOfTool(database, projectId, toolId, { hold })
 
-  return phase?.state === "open" ? undefined : refusals.phaseNotOpen
+  return phase?.state === "open"
+    ? undefined
+    : whyScreenShut(database, { projectId, toolId }, phase)
 }

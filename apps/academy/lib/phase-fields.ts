@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { usedUpThings } from "@/db/project-lists"
 import { requiredText } from "@/lib/account-details"
 
 const COMMENT_LENGTH = 500
@@ -13,6 +14,10 @@ const REJECTION_LENGTH = 500
 const PUT_BACK_LENGTH = 500
 
 const CHECKED_LENGTH = 1000
+
+const THESIS_ONLY_LENGTH = 500
+
+const SAY_WHAT_RAN_OUT = "Say what has run out."
 
 const PICK_A_SCREEN = "Pick at least one screen."
 
@@ -57,6 +62,17 @@ export const putBackFields = z.object({
 })
 
 export type PutBackFields = z.input<typeof putBackFields>
+
+// Opening only the thesis. `asksUsedUp` comes from the phase's result.
+export const thesisOnlyFields = ({ asksUsedUp }: { asksUsedUp: boolean }) =>
+  z.object({
+    usedUp: z
+      .array(z.enum(usedUpThings, SAY_WHAT_RAN_OUT), SAY_WHAT_RAN_OUT)
+      .min(asksUsedUp ? 1 : 0, SAY_WHAT_RAN_OUT),
+    reason: requiredText("Say why, so the team knows.", THESIS_ONLY_LENGTH),
+  })
+
+export type ThesisOnlyFields = z.input<ReturnType<typeof thesisOnlyFields>>
 
 // What the team checked in a phase that used changed data. The dialogs share one form,
 // so what is typed is the reason here too.

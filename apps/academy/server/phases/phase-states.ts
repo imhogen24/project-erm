@@ -1,10 +1,12 @@
 import type { Reader } from "@imhogen/engine/permissions"
 import { asc, desc, inArray } from "drizzle-orm"
 
-import { phaseSubmissions, projectPhases } from "@/db/schema"
+import { phaseSubmissions, projectPhases, projects } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { isSkipped } from "@/lib/phase-road"
 import { shownState, type ShownPhaseState } from "@/lib/phase-state"
 
+import { approvalsInForce } from "./approvals"
 import { openChangesOf } from "./read-changes"
 
 export type PhaseStateRow = {
@@ -18,7 +20,8 @@ export type PhaseStateRow = {
 }
 
 // Where every opened phase of these projects stands, the oldest first. One that
-// is not in the answer has not opened.
+// is not in the answer has not opened; skippedPhases (lib/phase-road.ts) says whether
+// it was skipped.
 export async function phaseStatesOf(
   database: Reader,
   projectIds: string[]
@@ -32,6 +35,13 @@ export async function phaseStatesOf(
     .from(projectPhases)
     .where(inArray(projectPhases.projectId, projectIds))
     .orderBy(asc(projectPhases.openedAt), asc(projectPhases.workbook))
+
+  const tracks = await database
+    .select({ id: projects.id, track: projects.serviceTrack })
+    .from(projects)
+    .where(inArray(projects.id, projectIds))
+
+  const approvals = await approvalsInForce(database, projectIds)
 
   const submissions = await database
     .select({
@@ -54,11 +64,22 @@ export async function phaseStatesOf(
 
     const change = changes.find(ofPhase)
 
-    const state = shownState(
-      stored,
-      submissions.find(ofPhase),
-      change?.decidedAt
-    )
+    const ofProject = (each: { projectId: string }) =>
+      each.projectId === projectId
+
+    const state = shownState(stored, {
+      last: submissions.find(ofPhase),
+      reopenedAt: change?.decidedAt,
+      isLeftOut: isSkipped(
+        {
+          track: tracks.find(({ id }) => id === projectId)!.track,
+          phases: opened.filter(ofProject),
+          approvals: approvals.filter(ofProject),
+        },
+        workbook
+      ),
+      isThesisOnly: approvals.find(ofPhase)?.isThesisOnly ?? false,
+    })
 
     return {
       projectId,

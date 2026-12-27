@@ -13,6 +13,8 @@ import {
 import { tellPeople } from "@/server/projects/tell-people"
 import type { InProject } from "@/server/projects/with-project"
 
+import type { Marked } from "./open-next"
+
 type By = Pick<InProject, "transaction" | "actor" | "project">
 
 const about = ({ transaction, actor, project }: By) => ({
@@ -22,10 +24,11 @@ const about = ({ transaction, actor, project }: By) => ({
 })
 
 // The team and the supervisor hear of each phase that was marked, the supervisor
-// although their approval did it: they did not see that it would.
+// although their approval did it: they did not see that it would. A phase that opens
+// again with marks from while it was skipped is told of then.
 export async function tellMarked(
   by: By,
-  { changed, marked }: { changed: Phase; marked: readonly Phase[] }
+  marked: readonly Marked[]
 ): Promise<void> {
   const { transaction, project } = by
   const supervisor = await supervisorOn(transaction, project.id)
@@ -35,7 +38,7 @@ export async function tellMarked(
     ...(supervisor ? [supervisor] : []),
   ]
 
-  for (const phase of marked) {
+  for (const { phase, changed } of marked) {
     await tellPeople(about(by), {
       to,
       kind: "phase_marked",

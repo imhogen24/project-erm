@@ -188,6 +188,27 @@ export function sameObjectsPdf(times: number) {
   )
 }
 
+// With a stream of objects that names one place as so many objects, before so many
+// blanks: each object is read from that place, through all the blanks.
+export function samePlacePdf(times: number, blanks: number) {
+  const places = "900 0 ".repeat(times)
+
+  return withObjects(`${places}${" ".repeat(blanks)}null`, times, places.length)
+}
+
+// A PDF with one page, and after its first object this text, which is no object.
+export async function textAfterPdf(text: string): Promise<Buffer> {
+  const pdf = await samplePdf([{ text: "Stands" }])
+  const end = "endobj\n"
+  const after = pdf.indexOf(end) + end.length
+
+  return Buffer.concat([
+    pdf.subarray(0, after),
+    Buffer.from(text),
+    pdf.subarray(after),
+  ])
+}
+
 // With one object that is a list of so many numbers, not packed.
 export const manyNumbersPdf = (numbers: number) =>
   withObject(

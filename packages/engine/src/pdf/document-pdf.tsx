@@ -17,6 +17,7 @@ import {
   type OpenedFile,
   type PageSize,
 } from "./attached-files"
+import { newTotals } from "./limited-pdf"
 import { muted, paperOf, spaced, type Look, type Paper } from "./paper"
 import type { Section } from "./record-document"
 import {
@@ -960,8 +961,14 @@ export async function renderDocument(
 
   const opened: { file: FileAfter; opened?: OpenedFile }[] = []
 
+  // One for all files, so they stay under the limits together too.
+  const totals = newTotals()
+
   for (const file of files) {
-    opened.push({ file, opened: file.bytes && (await openFile(file.bytes)) })
+    opened.push({
+      file,
+      opened: file.bytes && (await openFile(file.bytes, totals)),
+    })
   }
 
   const after = opened.reduce(

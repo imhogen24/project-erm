@@ -56,32 +56,64 @@ function unpackedSize({ dict, contents }: PDFRawStream, most: number) {
   return bytes.length
 }
 
-// Counts what streams hold unpacked, each as often as it is asked for, and throws once
-// they pass `most` together. Each different stream is unpacked once.
-export function unpackLimit(most: number) {
-  const sizes = new Map<PDFObject, number>()
-  let left = most
+// What all the files of one download may still use together. A file alone stays under its
+// own limits, and twenty such files would still fill the server's memory.
+export type Totals = {
+  objects: number
+  entries: number
+  steps: number
+  packedObjects: number
+  written: number
+  pieces: number
+  drawn: number
+}
 
-  return (stream: PDFObject | undefined) => {
-    if (!(stream instanceof PDFRawStream)) {
-      throw new TypeError("What a page says is no stream")
-    }
+const MEGABYTE = 1024 * 1024
 
-    const size = sizes.get(stream) ?? unpackedSize(stream, Math.max(left, 0))
+// Made once for a download, and given to each of its files in turn.
+export const newTotals = (): Totals => ({
+  // Twice what one file may hold: see MOST_OBJECTS.
+  objects: 2_000_000,
+  entries: 1_000_000,
+  steps: MOST_STEPS_TOGETHER,
+  packedObjects: 200 * MEGABYTE,
+  written: 500 * MEGABYTE,
+  pieces: 100_000,
+  drawn: 150 * MEGABYTE,
+})
 
-    sizes.set(stream, size)
-    left -= size
+// One limit of one file: what it has used, under its own limit and under what is left
+// for the download.
+export type Meter = {
+  left: () => number
+  take: (amount: number) => void
+  giveBack: () => void
+}
 
-    if (left < 0) {
-      throw new Error("Its streams hold too much")
-    }
+function meter(most: number, totals: Totals, of: keyof Totals): Meter {
+  let used = 0
 
-    return size
+  return {
+    left: () => Math.max(Math.min(most - used, totals[of]), 0),
+    // Throws before anything is counted, so a total is never passed. What is no number
+    // is too much.
+    take(amount) {
+      if (!(amount >= 0 && amount <= most - used && amount <= totals[of])) {
+        throw new Error(`It uses too much: ${of}`)
+      }
+
+      used += amount
+      totals[of] -= amount
+    },
+    giveBack() {
+      totals[of] += used
+      used = 0
+    },
   }
 }
 
 // The most that the streams holding a file's objects may unpack to, in bytes.
-const MOST_PACKED_OBJECTS = 50 * 1024 * 1024
+const MOST_PACKED_OBJECTS = 50 * MEGABYTE
 
 // The most objects a file may hold, each number, name, list and dictionary counted. The
 // library keeps every one in memory and reads a large one without a pause: at the worst
@@ -93,6 +125,92 @@ const MOST_OBJECTS = 1_000_000
 // entry for each, whether the table holds it or not.
 const MOST_ENTRIES = 500_000
 
+// The reading steps a file may take: one for each time the library takes a byte. It
+// reads a damaged file again from every byte, so a small one can take minutes. A file
+// in order takes up to four steps for a byte of itself and of its unpacked streams of
+// objects, and six where it does not say how long its streams are.
+const STEPS_A_BYTE = 20
+
+const STEPS_FOR_ANY_FILE = 1_000_000
+
+// The most steps that unpacked streams of objects add. They unpack from a few kilobytes
+// to fifty megabytes, so without this a small file could take a thousand million steps.
+// A file under MOST_OBJECTS takes fewer for them. The slowest steps go at some ten
+// million a second, so this is five seconds at the worst.
+const MOST_STEPS_UNPACKED = 50_000_000
+
+// And all files of a download, with a pause after each.
+const MOST_STEPS_TOGETHER = 1_000_000_000
+
+// The limits of one file. Where a limit is passed the file is refused.
+export type Budget = {
+  objects: Meter
+  entries: Meter
+  packedObjects: Meter
+  written: Meter
+  pieces: Meter
+  drawn: Meter
+  // How many reading steps a file of so many bytes may take, with so many more that
+  // its streams of objects unpack to, and those it took.
+  steps: (bytes: number, unpacked: number) => number
+  spend: (steps: number) => void
+  // Gives back what a refused file held in memory, as it holds it no longer. The work
+  // it asked for is done, and stays counted.
+  refused: () => void
+}
+
+export function newBudget(totals: Totals, limits: FileLimits): Budget {
+  const objects = meter(MOST_OBJECTS, totals, "objects")
+  const entries = meter(MOST_ENTRIES, totals, "entries")
+  const drawn = meter(limits.drawn, totals, "drawn")
+
+  return {
+    objects,
+    entries,
+    drawn,
+    packedObjects: meter(MOST_PACKED_OBJECTS, totals, "packedObjects"),
+    written: meter(limits.written, totals, "written"),
+    pieces: meter(limits.pieces, totals, "pieces"),
+    steps: (bytes, unpacked) =>
+      Math.min(
+        STEPS_A_BYTE * bytes +
+          STEPS_FOR_ANY_FILE +
+          Math.min(STEPS_A_BYTE * unpacked, MOST_STEPS_UNPACKED),
+        totals.steps
+      ),
+    spend(steps) {
+      totals.steps -= steps
+    },
+    refused() {
+      objects.giveBack()
+      entries.giveBack()
+      drawn.giveBack()
+    },
+  }
+}
+
+// The limits that the one who redraws the pages sets.
+export type FileLimits = { written: number; pieces: number; drawn: number }
+
+// Counts what streams hold unpacked, each as often as it is asked for, and throws once
+// they pass the limit together. Each different stream is unpacked once.
+export function unpackLimit(limit: Meter) {
+  const sizes = new Map<PDFObject, number>()
+
+  return (stream: PDFObject | undefined) => {
+    if (!(stream instanceof PDFRawStream)) {
+      throw new TypeError("What a page says is no stream")
+    }
+
+    const size = sizes.get(stream) ?? unpackedSize(stream, limit.left())
+
+    sizes.set(stream, size)
+    limit.take(size)
+
+    return size
+  }
+}
+
 // The widest a number in such a table is, in bytes.
 const WIDEST_ENTRY = 8
 
@@ -100,14 +218,31 @@ const OBJECTS = PDFName.of("ObjStm")
 
 const TABLE = PDFName.of("XRef")
 
+// What the library takes its bytes from.
+type Bytes = { next: () => number }
+
+// And what that keeps: its bytes, the place of the next one, and where that is on the
+// page, for the errors it writes.
+type Reading = Bytes & {
+  bytes: Uint8Array
+  idx: number
+  line: number
+  column: number
+}
+
+const NEW_LINE = 10
+
 // The objects of a stream of objects, each counted as it is read. The library's own
 // reads them without a limit, and one object as often as the stream names its place.
 class CountedObjects extends PDFObjectStreamParser {
   constructor(
     stream: PDFRawStream,
-    private readonly count: (objects: number) => void
+    private readonly count: (objects: number) => void,
+    watch: (bytes: Bytes) => void
   ) {
     super(stream)
+
+    watch(this.bytes)
   }
 
   override parseObject(): PDFObject {
@@ -120,37 +255,95 @@ class CountedObjects extends PDFObjectStreamParser {
 // Reads as the library's own, and counts all that a small file can make large before
 // the library makes it.
 class LimitedParser extends PDFParser {
-  private readonly unpack = unpackLimit(MOST_PACKED_OBJECTS)
+  private readonly unpack: ReturnType<typeof unpackLimit>
 
-  private objects = 0
+  // In one place for all that read, and plain, as it is counted at every byte.
+  private readonly reading = { steps: 0, allowed: 0 }
 
-  private entries = 0
+  // What its streams of objects have unpacked to.
+  private unpacked = 0
 
   isOver = false
 
-  // The library goes on after an object it cannot read, so it is told again below.
+  private readonly size: number
+
+  constructor(
+    bytes: Uint8Array,
+    private readonly budget: Budget
+  ) {
+    super(bytes, ParseSpeeds.Slow)
+
+    this.unpack = unpackLimit(budget.packedObjects)
+    this.size = bytes.length
+    this.reading.allowed = budget.steps(this.size, 0)
+
+    // Before the first byte is read.
+    this.watch(this.bytes)
+  }
+
+  get stepsTaken() {
+    return this.reading.steps
+  }
+
+  // The library goes on after an object it cannot read, so it is told again at the
+  // next byte it takes.
   private refuse(why: string): never {
     this.isOver = true
+    this.reading.allowed = 0
 
     throw new Error(why)
   }
 
-  private readonly count = (objects: number) => {
-    this.objects += objects
+  // Counts each byte the library takes from here on, as often as it takes it, and
+  // gives none once the file is refused: so all reading ends there.
+  private readonly watch = (bytes: Bytes) => {
+    const { reading } = this
 
-    if (!(this.objects <= MOST_OBJECTS)) {
-      this.refuse("It holds too many objects")
+    // SAFETY: these are the library's own fields, private only to the type checker, and
+    // looked at below. Its own `next` does the same with them, and calling it from here
+    // costs four times as much at every byte.
+    const raw = bytes as Reading
+
+    // Should the library change them, no file is attached and the tests say so.
+    if (!(raw.bytes instanceof Uint8Array) || !Number.isInteger(raw.idx)) {
+      throw new TypeError("The library reads in another way")
+    }
+
+    bytes.next = () => {
+      // Before the step is counted, so no more are counted than are allowed.
+      if (reading.steps >= reading.allowed) {
+        this.refuse("It takes too long to read")
+      }
+
+      reading.steps += 1
+
+      // Past the end there is none. The library gives nothing there, which is equal to
+      // no byte and found in no list, as this is.
+      const byte = raw.bytes[raw.idx] ?? Number.NaN
+
+      raw.idx += 1
+
+      if (byte === NEW_LINE) {
+        raw.line += 1
+        raw.column = 0
+      } else {
+        raw.column += 1
+      }
+
+      return byte
     }
   }
 
-  // Read at the start of every object, also of one the library tries again as damaged:
-  // so reading ends here once the file is refused.
-  protected override parseRawInt(): number {
-    if (this.isOver) {
-      throw new Error("It holds more than the limits allow")
+  private take(limit: Meter, amount: number) {
+    try {
+      limit.take(amount)
+    } catch (error) {
+      this.refuse(String(error))
     }
+  }
 
-    return super.parseRawInt()
+  private readonly count = (objects: number) => {
+    this.take(this.budget.objects, objects)
   }
 
   private countEntries({ dict }: PDFRawStream) {
@@ -172,43 +365,47 @@ class LimitedParser extends PDFParser {
           ? [size.asNumber()]
           : []
 
-    this.entries += promised.reduce(
-      (total, each) => total + Math.max(each, 0),
-      0
+    this.take(
+      this.budget.entries,
+      promised.reduce((total, each) => total + Math.max(each, 0), 0)
     )
 
     const isWide =
       widths instanceof PDFArray &&
       numbers(widths, 0, 1).some((width) => !(width <= WIDEST_ENTRY))
 
-    if (!(this.entries <= MOST_ENTRIES) || isWide) {
+    if (isWide) {
       this.refuse("Its table promises too much")
     }
   }
 
   private measure(stream: PDFRawStream) {
     try {
-      this.unpack(stream)
+      return this.unpack(stream)
     } catch (error) {
-      this.refuse(String(error))
+      return this.refuse(String(error))
     }
   }
 
   // The objects of a stream of objects, read here in place of the library.
-  private readObjects(stream: PDFRawStream) {
+  private readObjects(stream: PDFRawStream, size: number) {
     const promised = stream.dict.lookup(PDFName.of("N"))
 
     // It makes a place for each one promised before it reads any.
     this.count(promised instanceof PDFNumber ? promised.asNumber() : 0)
 
+    // What is unpacked is read as the file itself is.
+    this.unpacked += size
+    this.reading.allowed = this.budget.steps(this.size, this.unpacked)
+
     // With nothing to wait for it reads all of them before it returns. One that is
     // damaged is left out, as the library leaves it.
-    void new CountedObjects(stream, this.count)
+    void new CountedObjects(stream, this.count, this.watch)
       .parseIntoContext()
       .catch(() => undefined)
 
     if (this.isOver) {
-      this.refuse("It holds too many objects")
+      this.refuse("It holds more than the limits allow")
     }
   }
 
@@ -231,8 +428,7 @@ class LimitedParser extends PDFParser {
     }
 
     if (type === OBJECTS) {
-      this.measure(object)
-      this.readObjects(object)
+      this.readObjects(object, this.measure(object))
 
       // Without its stream, so the library does not read its objects again.
       return object.dict
@@ -280,9 +476,16 @@ function countPages(source: PDFDocument) {
 
 // The file as the library reads it, or an error for one that is damaged, locked, or
 // holds more than the limits allow. Its pages can then be listed.
-export async function loadLimited(bytes: Uint8Array): Promise<PDFDocument> {
-  const parser = new LimitedParser(bytes, ParseSpeeds.Slow)
-  const context = await parser.parseDocument()
+export async function loadLimited(
+  bytes: Uint8Array,
+  budget: Budget
+): Promise<PDFDocument> {
+  const parser = new LimitedParser(bytes, budget)
+
+  // Also of a file that is refused.
+  const context = await parser.parseDocument().finally(() => {
+    budget.spend(parser.stepsTaken)
+  })
 
   if (parser.isOver) {
     throw new Error("Its objects hold too much")

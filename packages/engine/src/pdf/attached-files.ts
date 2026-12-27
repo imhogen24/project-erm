@@ -9,7 +9,13 @@ import {
   type PDFRef,
 } from "pdf-lib"
 
-import { loadLimited, unpackLimit } from "./limited-pdf"
+import {
+  loadLimited,
+  newBudget,
+  newTotals,
+  unpackLimit,
+  type Totals,
+} from "./limited-pdf"
 
 // A PDF file to join after a document: its pages alone, redrawn without the links,
 // scripts and forms it came with.
@@ -93,10 +99,21 @@ const placed = (turn: number, { width, height }: PageSize) => {
   }
 }
 
-// Reads a PDF file, or gives nothing for one that is damaged, locked or no PDF at all.
-export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
+// Reads a PDF file, or gives nothing for one that is damaged, locked, no PDF at all, or
+// more than its own limits or what is left for the download allow. All files of one
+// download are given the same `totals`.
+export async function openFile(
+  bytes: Buffer,
+  totals: Totals = newTotals()
+): Promise<OpenedFile | undefined> {
+  const budget = newBudget(totals, {
+    written: MOST_WRITTEN,
+    pieces: MOST_PIECES,
+    drawn: MOST_DRAWN,
+  })
+
   try {
-    const source = await loadLimited(bytes)
+    const source = await loadLimited(bytes, budget)
     const from = source.getPages()
 
     const drawn = await PDFDocument.create({ updateMetadata: false })
@@ -123,21 +140,18 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
       page.node.get(PDFName.of("Contents"))
     )
 
-    const count = unpackLimit(MOST_WRITTEN)
-
-    // Before anything is unpacked by the library, which has no limit.
-    let pieces = 0
+    const count = unpackLimit(budget.written)
 
     for (const { page } of written) {
       const contents = page.node.Contents()
       const named = contents instanceof PDFArray ? contents.size() : 1
 
-      pieces += named
-
-      // Before any of them is looked at.
-      if (named > MOST_PIECES_ON_A_PAGE || pieces > MOST_PIECES) {
-        throw new Error("Its pages are in too many pieces")
+      // Before any of them is looked at, or unpacked by the library, which has no limit.
+      if (named > MOST_PIECES_ON_A_PAGE) {
+        throw new Error("A page is in too many pieces")
       }
+
+      budget.pieces.take(named)
 
       const streams =
         contents instanceof PDFArray
@@ -156,8 +170,6 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
       written.map(({ page }) => page),
       written.map(({ box }) => box)
     )
-
-    let size = 0
 
     // What the pages draw with, such as their pictures and fonts, by its place in the
     // new file. The library writes it into every page, also when all share one.
@@ -178,11 +190,7 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
         form.dict.set(resources, place)
       }
 
-      size += form.getContentsSize()
-
-      if (size > MOST_DRAWN) {
-        throw new Error("Its pages take too much room")
-      }
+      budget.drawn.take(form.getContentsSize())
 
       // Lets the server answer somebody else between two pages.
       await new Promise((resolve) => {
@@ -213,6 +221,8 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
     return { pages, drawn }
   } catch (error) {
     console.error("A file could not be attached", error)
+
+    budget.refused()
 
     return undefined
   }

@@ -15,11 +15,13 @@ import {
   objectStreamPdf,
   repeatingPdf,
   sameObjectsPdf,
+  samePlacePdf,
   samplePdf,
   samplePng,
   sharedResourcesPdf,
   sharingPdf,
   tablePdf,
+  textAfterPdf,
 } from "../testing/sample-files"
 
 import {
@@ -589,6 +591,86 @@ describe("the files after a document", () => {
       )
       expect(pages, name).toHaveLength(2)
       expect(pages[1]!.text, name).toContain(missing)
+    }
+  })
+
+  // Each makes the library read the same bytes again and again: for minutes without a
+  // limit, and with nobody else answered meanwhile.
+  it("names one that is small and takes far too long to read, at once", async () => {
+    vi.spyOn(console, "error").mockReturnValue()
+
+    const files = {
+      // What is no object is read again from each of its bytes.
+      "digits.pdf": await textAfterPdf(`a${"1".repeat(100_000)}`),
+      "blanks.pdf": await textAfterPdf(`a1${" ".repeat(100_000)}z`),
+      // A stream without an end is looked for to the end of the file.
+      "streams.pdf": await textAfterPdf(
+        "7 0 obj<<>>stream\nendobj\n".repeat(8000)
+      ),
+      // A thousand objects, each read through forty megabytes of blanks.
+      "same-place.pdf": await samePlacePdf(1000, 40 * 1024 * 1024),
+    }
+
+    for (const [name, bytes] of Object.entries(files)) {
+      expect(bytes.length, name).toBeLessThan(250 * 1024)
+
+      const start = performance.now()
+      const pages = await pagesOf(one(text("Hi")), [attached(name, bytes)])
+
+      expect(performance.now() - start, name).toBeLessThan(5000)
+      expect(pages, name).toHaveLength(2)
+      expect(pages[1]!.text, name).toContain(missing)
+    }
+  })
+
+  // Each alone is under the limits of a file. Together they would hold eighteen million
+  // objects in memory.
+  it("stops attaching once the files of one download hold too much together", async () => {
+    vi.spyOn(console, "error").mockReturnValue()
+
+    const large = await manyNumbersPdf(900_000)
+    const good = await samplePdf([{ text: "Stands" }])
+
+    const files = [
+      ...Array.from({ length: 20 }, (_, at) =>
+        attached(`large-${at + 1}.pdf`, large)
+      ),
+      attached("good.pdf", good),
+    ]
+
+    const pages = await pagesOf(one(text("Hi")), files)
+
+    // Two fit, and each has the page before it and its own.
+    expect(pages).toHaveLength(1 + 2 * 2 + 18 + 2)
+    expect(pages[1]!.text).toContain("large-1.pdf")
+    expect(pages[1]!.text).not.toContain(missing)
+    expect(pages[3]!.text).toContain("large-2.pdf")
+    expect(pages[3]!.text).not.toContain(missing)
+
+    for (let at = 3; at <= 20; at += 1) {
+      expect(pages[at + 2]!.text).toContain(`large-${at}.pdf`)
+      expect(pages[at + 2]!.text).toContain(missing)
+    }
+
+    // What a refused file held is free again for one that fits.
+    expect(pages[23]!.text).toContain("good.pdf")
+    expect(pages[23]!.text).not.toContain(missing)
+    expect(pages[24]!.text).toContain("Stands")
+  }, 120_000)
+
+  it("attaches twenty files in order in one download", async () => {
+    const good = await samplePdf([{ text: "Stands" }])
+
+    const pages = await pagesOf(
+      one(text("Hi")),
+      Array.from({ length: 20 }, (_, at) => attached(`good-${at}.pdf`, good))
+    )
+
+    expect(pages).toHaveLength(41)
+
+    for (let at = 0; at < 20; at += 1) {
+      expect(pages[2 * at + 1]!.text).not.toContain(missing)
+      expect(pages[2 * at + 2]!.text).toContain("Stands")
     }
   })
 

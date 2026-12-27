@@ -1,31 +1,22 @@
-import { shownFields } from "@imhogen/engine/fields/skippable"
 import { z } from "zod"
 
-import type { JsonObject, JsonValue, ServiceTrack } from "@/db/schema"
-import {
-  amountOf,
-  countsDays,
-  daysText,
-} from "@imhogen/engine/fields/computed-columns"
-import { drawingOf, type Drawing } from "@imhogen/ui/lib/diagrams"
-import { drawingOfValue } from "@imhogen/engine/fields/drawing-value"
-import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
-import { fileIdOf } from "@imhogen/engine/fields/file-reference"
-import {
-  fixedValue,
-  rowNumber,
-  startingFixedRows,
-} from "@imhogen/engine/fields/fixed-rows"
+import { getApp } from "../app/app-definition"
+import type { JsonObject, JsonValue } from "../db/schema"
+import { amountOf, countsDays, daysText } from "../fields/computed-columns"
+import { conceptGridOf, conceptNameAt } from "../fields/concept-grid"
+import { drawingOf, type Drawing } from "../fields/diagrams"
+import { drawingOfValue } from "../fields/drawing-value"
+import { fileIdOf } from "../fields/file-reference"
+import { fixedValue, rowNumber, startingFixedRows } from "../fields/fixed-rows"
 import {
   itemLabel,
   listItems,
   textPartOf,
   type ListColumn,
-} from "@imhogen/engine/fields/list-cell"
-import {
-  conceptGridOf,
-  conceptNameAt,
-} from "@imhogen/engine/fields/concept-grid"
+} from "../fields/list-cell"
+import { idOfOption, picksOf } from "../fields/multi-pick"
+import { drawingOfSignature } from "../fields/on-site-signature"
+import { rowPreviewsOf } from "../fields/pdf-preview"
 import {
   bandOf,
   groupBelieves,
@@ -33,20 +24,48 @@ import {
   groupTotal,
   scoreGridOf,
   shownScore,
-} from "@imhogen/engine/fields/score-grid"
-import { fillText, type Fills } from "@imhogen/engine/tools/placeholders"
-import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
-import { shownSource, sourceName } from "@/server/pdf/preview-source"
-import { rowPreviewsOf } from "@imhogen/engine/fields/pdf-preview"
+} from "../fields/score-grid"
+import { shownFields } from "../fields/skippable"
+import { isUsed } from "../fields/used-cells"
 import type {
   Column,
   Field,
+  FieldType,
+  PreviewSource,
   TableField,
   ToolDefinition,
-} from "@imhogen/engine/tools/define-tool"
+} from "../tools/define-tool"
+import { fillText, type Fills } from "../tools/placeholders"
 
 // What an empty answer shows.
 export const EMPTY = "—"
+
+// What a cell the row's choice does not use shows, as on the screen, such as Up
+// to of a target that is not Between two.
+const UNUSED = "-"
+
+// What the app calls the documents its tools show as PDF previews. An app that
+// has none leaves it out, and each is then called what the definition says.
+export type PreviewNames = {
+  nameOf: (source: PreviewSource) => string
+  // Whether the project has the tool, asked for a cell's second preview and on.
+  has: (tool: string) => boolean
+}
+
+const asDefined: PreviewNames = {
+  nameOf: (source) => {
+    if ("file" in source) {
+      return source.title
+    }
+
+    if ("upload" in source) {
+      return `${source.upload.tool} ${source.upload.field}`
+    }
+
+    return "tool" in source ? source.tool : "Approved invoice"
+  },
+  has: () => true,
+}
 
 // A tool's record laid out as a document: the sections of the tool page, in
 // its order and with its titles, each holding text only. Building it apart
@@ -68,7 +87,7 @@ export type Section =
       // The pictures of a picture column, such as D6.5.2a's components:
       // each its cell, by row and column, and its upload ID, drawn as a
       // thumbnail in place of the file's name. `png` is its bytes once read
-      // and `jpg` says they are a JPG (recordContent in record-pdf.tsx).
+      // and `jpg` says they are a JPG (readPictures in pictures.ts).
       pictures?: {
         row: number
         column: number
@@ -83,7 +102,7 @@ export type Section =
   | { kind: "diagram"; title: string; drawing: Drawing }
   // A canvas drawn by hand, such as P3a.3's: its picture's upload ID, or
   // nothing while the canvas is empty. `png` is the picture's bytes, once
-  // read for drawing (recordContent in server/pdf/record-pdf.tsx).
+  // read for drawing (readPictures in pictures.ts).
   // A signature drawn on site, such as D11.1's driver's, is drawn small
   // (`signature`).
   | {
@@ -150,6 +169,8 @@ const amount = z.coerce.number().refine(Number.isFinite)
 // Text, a number or a yes or no, as one line of text.
 const scalar = z.union([z.string(), z.number(), z.boolean()]).transform(String)
 
+const words = z.string()
+
 const isoDay = /^\d{4}-\d{2}-\d{2}$/
 
 const money = new Intl.NumberFormat("en-US", {
@@ -185,8 +206,8 @@ function dayAndTime(text: string) {
     : `${dayFormat.format(when)}, ${timeFormat.format(when)}`
 }
 
-function ghs(total: number) {
-  return `GHS ${money.format(total)}`
+function inCurrency(total: number) {
+  return `${getApp().currency} ${money.format(total)}`
 }
 
 // A file shows as its name: an upload by the name it was sent with, a web
@@ -201,22 +222,46 @@ function fileName(reference: string, names: ReadonlyMap<string, string>) {
   return reference
 }
 
+type PlainType =
+  | "text"
+  | "longText"
+  | "number"
+  | "date"
+  | "boolean"
+  | "currency"
+  | "percentage"
+  | "email"
+  | "time"
+  | "fileLink"
+
+// A field or column whose answer is one line of text, a number or a yes or no.
+type PlainCell = Extract<
+  Field | Column,
+  { type: PlainType } | { type: "select" }
+>
+
 // An answer that holds text, a number or a yes or no, by the type of its
-// field or column.
+// field or column. `isWorded` is true for one stored or worked out as text.
 function plainText(
-  cell: Field | Column,
+  cell: PlainCell,
   text: string,
-  names: ReadonlyMap<string, string>
-) {
+  names: ReadonlyMap<string, string>,
+  isWorded: boolean
+): string {
   switch (cell.type) {
     case "boolean": {
       return text === "true" ? "Yes" : "No"
     }
 
     case "currency": {
+      // Worked out by the app, it reads as the screen words it.
+      if ("computed" in cell && cell.computed && isWorded) {
+        return text
+      }
+
       const parsed = amount.safeParse(text)
 
-      return parsed.success ? ghs(parsed.data) : text
+      return parsed.success ? inCurrency(parsed.data) : text
     }
 
     case "percentage": {
@@ -231,20 +276,25 @@ function plainText(
       return fileName(text, names)
     }
 
-    default: {
+    case "text":
+    case "longText":
+    case "number":
+    case "email":
+    case "time":
+    case "select": {
       return text
     }
   }
 }
 
 // One answer as text, by the type of the field or column that holds it.
-// `track` is the project's, so a PDF preview names the tool it shows there.
-// `inRow` is true for a table's cell.
+// `inRow` is true for a table's cell. A type that is new fails the type check
+// here until it says how it reads.
 export function textOf(
   cell: Field | Column,
   answer: Answer,
   names: ReadonlyMap<string, string> = new Map(),
-  track?: ServiceTrack,
+  previews: PreviewNames = asDefined,
   inRow = false
 ): string {
   switch (cell.type) {
@@ -307,14 +357,29 @@ export function textOf(
     // The PDF it shows is not drawn into this one, only named.
     // A table's preview column names its source row by row, in cellText.
     case "pdfPreview": {
-      return "source" in cell ? sourceName(cell.source, track) : EMPTY
+      return "source" in cell ? previews.nameOf(cell.source) : EMPTY
     }
 
-    case "table": {
+    // Drawn as sections of their own (sectionsOf), never as a line of text.
+    case "table":
+    case "diagram":
+    case "drawing":
+    case "conceptGrid":
+    case "scoreGrid": {
       return EMPTY
     }
 
-    default: {
+    case "select":
+    case "text":
+    case "longText":
+    case "number":
+    case "date":
+    case "boolean":
+    case "currency":
+    case "percentage":
+    case "email":
+    case "time":
+    case "fileLink": {
       const text = scalar.safeParse(answer)
 
       if (!text.success || text.data === "") {
@@ -339,7 +404,7 @@ export function textOf(
           .join(", ")
       }
 
-      return plainText(cell, text.data, names)
+      return plainText(cell, text.data, names, words.safeParse(answer).success)
     }
   }
 }
@@ -388,7 +453,7 @@ function totalOf(field: TableField, rows: Row[], key: string) {
 
   return field.columns.map((column, index) => {
     if (column.key === key) {
-      return ghs(sum)
+      return inCurrency(sum)
     }
 
     return index === 0 ? (field.subtotalLabel ?? "Subtotal") : ""
@@ -404,7 +469,7 @@ function cellText(
   index: number,
   names: ReadonlyMap<string, string>,
   fills: Fills,
-  track?: ServiceTrack
+  previews: PreviewNames = asDefined
 ) {
   const numbered = rowNumber(column, index, row)
 
@@ -414,6 +479,10 @@ function cellText(
 
   const fixed = fixedValue(field, index, column.key)
 
+  if (fixed === undefined && !isUsed(column, row)) {
+    return UNUSED
+  }
+
   // A row's PDF preview is named, as a preview field is, in a preview
   // column or in place of another column's input (rowPreviews). A row the
   // app fills names it itself, such as D9.7's "D9.3 · Run 2".
@@ -421,25 +490,24 @@ function cellText(
     const named = scalar.safeParse(row[column.key])
 
     return fixed !== undefined
-      ? sourceName({ tool: fixed }, track)
+      ? previews.nameOf({ tool: fixed })
       : named.success && named.data !== ""
         ? named.data
         : EMPTY
   }
 
   // Several previews are named one after another, a later one only where
-  // the project's track has it, such as D10.3's brief and Pr-Set.
+  // the project has it, such as D10.3's brief and Pr-Set.
   const previewed = rowPreviewsOf(column.rowPreviews?.[index]).filter(
-    (tool, place) =>
-      place === 0 || !track || shownSource({ tool }, track) !== undefined
+    (tool, place) => place === 0 || previews.has(tool)
   )
 
   if (previewed.length > 0) {
-    return previewed.map((tool) => sourceName({ tool }, track)).join(", ")
+    return previewed.map((tool) => previews.nameOf({ tool })).join(", ")
   }
 
   return fixed === undefined
-    ? textOf(column, row[column.key], names, undefined, true)
+    ? textOf(column, row[column.key], names, previews, true)
     : fillText(fixed, fills)
 }
 
@@ -487,7 +555,7 @@ function cardTableSection(
   answer: Answer,
   names: ReadonlyMap<string, string>,
   fills: Fills,
-  track?: ServiceTrack
+  previews?: PreviewNames
 ): Section {
   const at = field.columns.indexOf(list)
 
@@ -497,7 +565,7 @@ function cardTableSection(
     cardsTitle: list.label,
     rows: rowsOf(field, answer).map((each, index) => ({
       heading: field.columns.slice(0, at).map((column) => ({
-        text: cellText(field, column, each, index, names, fills, track),
+        text: cellText(field, column, each, index, names, fills, previews),
         bold: column.emphasis === "firstWord",
       })),
       cards: cardsOf(field, list, each, index),
@@ -506,7 +574,7 @@ function cardTableSection(
         .filter((column) => column.type !== "list")
         .map((column) => ({
           label: column.label,
-          value: cellText(field, column, each, index, names, fills, track),
+          value: cellText(field, column, each, index, names, fills, previews),
         })),
     })),
   }
@@ -520,11 +588,11 @@ function drawingTableSections(
   answer: Answer,
   names: ReadonlyMap<string, string>,
   fills: Fills,
-  track?: ServiceTrack
+  previews?: PreviewNames
 ): Section[] {
   return rowsOf(field, answer).flatMap((row, index) => {
     const heading =
-      cellText(field, field.columns[0]!, row, index, names, fills, track) ||
+      cellText(field, field.columns[0]!, row, index, names, fills, previews) ||
       `${field.label} ${index + 1}`
 
     const sections: Section[] = []
@@ -554,7 +622,7 @@ function drawingTableSections(
 
       // A cell left empty, such as Decision on a synthesis not selected,
       // is left out of the block.
-      const value = cellText(field, column, row, index, names, fills, track)
+      const value = cellText(field, column, row, index, names, fills, previews)
 
       if (value === EMPTY) {
         continue
@@ -611,14 +679,14 @@ function tableSection(
   answer: Answer,
   names: ReadonlyMap<string, string>,
   fills: Fills,
-  track?: ServiceTrack
+  previews?: PreviewNames
 ): Section {
   const list = field.columns.find(
     (column): column is ListColumn => column.type === "list"
   )
 
   if (list) {
-    return cardTableSection(field, list, answer, names, fills, track)
+    return cardTableSection(field, list, answer, names, fills, previews)
   }
 
   const rows = rowsOf(field, answer)
@@ -629,7 +697,7 @@ function tableSection(
     columns: field.columns.map((column) => column.label),
     rows: rows.map((each, index) =>
       field.columns.map((column) =>
-        cellText(field, column, each, index, names, fills, track)
+        cellText(field, column, each, index, names, fills, previews)
       )
     ),
   }
@@ -769,78 +837,159 @@ function scoreGridSections(
   return [...groups, summary]
 }
 
-// A run of plain fields shares one box, as on the tool page; a table, a
-// checklist, a signature and the blocks that are only shown get their own.
-const groupTypes = new Set([
-  "table",
-  "checklist",
-  "signature",
-  "instruction",
-  "staticList",
-  "diagram",
-  "drawing",
-  "conceptGrid",
-  "scoreGrid",
-])
+// Where each type of field goes: a run of plain fields shares one box, as on the
+// tool page, and the others get a section of their own. A type that is new fails
+// the type check until it is here, so a screen never loses a part unseen.
+const places = {
+  text: "row",
+  longText: "row",
+  number: "row",
+  date: "row",
+  boolean: "row",
+  currency: "row",
+  percentage: "row",
+  email: "row",
+  time: "row",
+  fileLink: "row",
+  select: "row",
+  pdfPreview: "row",
+  table: "own",
+  checklist: "own",
+  signature: "own",
+  instruction: "own",
+  staticList: "own",
+  diagram: "own",
+  drawing: "own",
+  conceptGrid: "own",
+  scoreGrid: "own",
+} as const satisfies Record<FieldType, "row" | "own">
+
+type OwnField = Extract<
+  Field,
+  {
+    type: {
+      [Type in FieldType]: (typeof places)[Type] extends "own" ? Type : never
+    }[FieldType]
+  }
+>
+
+function hasOwnSection(field: Field): field is OwnField {
+  if (!Object.hasOwn(places, field.type)) {
+    throw new Error(`A ${field.type} field has no place in the PDF`)
+  }
+
+  return places[field.type] === "own"
+}
 
 // A run of fields of one section. One that `continues` its section after a
 // signature or a table in it, such as D11.3's Date after the Client Rep
 // Signature, prints no second heading, once an earlier run printed it.
 type Run = { title?: string; fields: Field[]; continues?: boolean }
 
-function groupSection(
-  field: Field,
-  answer: Answer,
+// The section, or sections, of a field that has its own.
+function ownSections(
+  tool: ToolDefinition,
+  field: OwnField,
+  values: JsonObject,
   names: ReadonlyMap<string, string>,
   fills: Fills,
-  track?: ServiceTrack
-): Section {
+  previews?: PreviewNames
+): Section[] {
+  const answer = values[field.key]
+
   switch (field.type) {
     case "table": {
-      return tableSection(field, answer, names, fills, track)
+      if (field.columns.some((column) => column.type === "drawing")) {
+        return drawingTableSections(field, answer, names, fills, previews)
+      }
+
+      // A table signed on site row by row, such as D11.3's operators, prints
+      // each row's drawing small after the table, under whose it is.
+      return [
+        tableSection(field, answer, names, fills, previews),
+        ...drawnRowSignatures(field, answer),
+      ]
     }
 
     case "conceptGrid": {
-      return conceptGridSection(field, answer)
+      return [conceptGridSection(field, answer)]
+    }
+
+    case "scoreGrid": {
+      return scoreGridSections(field, answer)
     }
 
     case "checklist": {
       const answers = flags.parse(answer)
 
-      return {
-        kind: "table",
-        title: field.label,
-        columns: ["Item", "Done"],
-        rows: field.items.map((item) => [item, answers[item] ? "Yes" : "No"]),
-      }
+      return [
+        {
+          kind: "table",
+          title: field.label,
+          columns: ["Item", "Done"],
+          rows: field.items.map((item) => [item, answers[item] ? "Yes" : "No"]),
+        },
+      ]
     }
 
     case "staticList": {
-      return { kind: "list", title: field.label, items: field.items }
+      return [{ kind: "list", title: field.label, items: field.items }]
     }
 
-    default: {
-      return {
-        kind: "text",
-        title: field.label,
-        text: textOf(field, answer, names),
-      }
+    case "drawing": {
+      const image = drawingOfValue(answer)?.image
+
+      return [
+        {
+          kind: "drawing",
+          title: field.label,
+          image: image ? fileIdOf(image) : undefined,
+        },
+      ]
+    }
+
+    case "diagram": {
+      return [
+        {
+          kind: "diagram",
+          title: field.label,
+          drawing: drawingOf(tool.fields, field, values),
+        },
+      ]
+    }
+
+    case "instruction": {
+      return [{ kind: "text", title: field.label, text: textOf(field, answer) }]
+    }
+
+    case "signature": {
+      const drawing = drawingOfSignature(answer)
+      const image = drawing ? fileIdOf(drawing) : undefined
+
+      // A signature drawn on site, such as D11.1's driver's, prints its
+      // drawing small under who signed.
+      return [
+        { kind: "text", title: field.label, text: textOf(field, answer) },
+        ...(image
+          ? [{ kind: "drawing" as const, title: "", image, signature: true }]
+          : []),
+      ]
     }
   }
 }
 
 // The sections of a tool's record, in the tool page's order and with its
 // titles. `values` is what the page shows: the saved answers with the
-// system's over them. `track` is the project's service track. `fills` fills
-// in the [bracketed] names of fixed text.
+// system's over them. `previews` names the documents it shows as previews.
+// `fills` fills in the [bracketed] names of fixed text.
 export function sectionsOf(
   tool: ToolDefinition,
   values: JsonObject,
   names: ReadonlyMap<string, string> = new Map(),
-  track?: ServiceTrack,
+  previews?: PreviewNames,
   fills: Fills = {}
 ): Section[] {
-  const parts: (Run | Field)[] = []
+  const parts: (Run | OwnField)[] = []
 
   // A skipped step's fields, such as P4.4a's canvas marked Not required, are
   // left out, and so are the switch and the reason of one not skipped.
@@ -860,7 +1009,7 @@ export function sectionsOf(
   for (const [at, field] of printed.entries()) {
     const last = parts.at(-1)
 
-    if (groupTypes.has(field.type)) {
+    if (hasOwnSection(field)) {
       parts.push(field)
 
       // A table or an instruction titled with its section, such as D11.4's
@@ -887,69 +1036,8 @@ export function sectionsOf(
   const firstRun = parts.findIndex((part) => "fields" in part)
 
   return parts.flatMap((part, index): Section | Section[] => {
-    if (!("fields" in part) && part.type === "scoreGrid") {
-      return scoreGridSections(part, values[part.key])
-    }
-
-    if (!("fields" in part) && part.type === "drawing") {
-      const image = drawingOfValue(values[part.key])?.image
-
-      return {
-        kind: "drawing",
-        title: part.label,
-        image: image ? fileIdOf(image) : undefined,
-      }
-    }
-
-    if (
-      !("fields" in part) &&
-      part.type === "table" &&
-      part.columns.some((column) => column.type === "drawing")
-    ) {
-      return drawingTableSections(part, values[part.key], names, fills, track)
-    }
-
-    if (!("fields" in part) && part.type === "diagram") {
-      return {
-        kind: "diagram",
-        title: part.label,
-        drawing: drawingOf(tool.fields, part, values),
-      }
-    }
-
-    // A signature drawn on site, such as D11.1's driver's, prints its
-    // drawing small under who signed.
-    const drawing =
-      !("fields" in part) && part.type === "signature"
-        ? drawingOfSignature(values[part.key])
-        : undefined
-
-    const image = drawing ? fileIdOf(drawing) : undefined
-
-    if (!("fields" in part) && image) {
-      return [
-        groupSection(part, values[part.key], names, fills, track),
-        { kind: "drawing", title: "", image, signature: true },
-      ]
-    }
-
-    // A table signed on site row by row, such as D11.3's operators, prints
-    // each row's drawing small after the table, under whose it is.
-    if (
-      !("fields" in part) &&
-      part.type === "table" &&
-      part.columns.some(
-        (column) => column.type === "signature" && column.onSite
-      )
-    ) {
-      return [
-        groupSection(part, values[part.key], names, fills, track),
-        ...drawnRowSignatures(part, values[part.key]),
-      ]
-    }
-
     if (!("fields" in part)) {
-      return groupSection(part, values[part.key], names, fills, track)
+      return ownSections(tool, part, values, names, fills, previews)
     }
 
     return {
@@ -959,7 +1047,7 @@ export function sectionsOf(
         : (part.title ?? (index === firstRun ? "Details" : "More details")),
       rows: part.fields.map((field) => ({
         label: fillText(field.label, fills),
-        value: textOf(field, values[field.key], names, track),
+        value: textOf(field, values[field.key], names, previews),
       })),
     }
   })
@@ -990,6 +1078,37 @@ export function uploadIdsOf(tool: ToolDefinition, values: JsonObject) {
       )
   })
 }
+
+// How many columns the widest table prints, for an app that turns the page for a
+// wide one. A concept grid prints its concepts three at a time (record-pdf.tsx),
+// beside the row's number, its name and the remarks.
+export function widestTable(sections: readonly Section[]): number {
+  return Math.max(
+    0,
+    ...sections.map((section) => {
+      switch (section.kind) {
+        case "table": {
+          return section.columns.length
+        }
+
+        case "conceptGrid": {
+          return 3 + Math.min(CONCEPTS_ACROSS, section.concepts.length)
+        }
+
+        case "rows":
+        case "cardTable":
+        case "text":
+        case "list":
+        case "diagram":
+        case "drawing": {
+          return 0
+        }
+      }
+    })
+  )
+}
+
+export const CONCEPTS_ACROSS = 3
 
 const liveTable = z.array(row)
 

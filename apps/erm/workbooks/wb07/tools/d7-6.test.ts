@@ -12,7 +12,7 @@ import {
   owedLines,
 } from "@/lib/incoming-inspection"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { incomingInspectionValues } from "@/server/procurement/incoming-inspection"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"

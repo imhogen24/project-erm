@@ -7,7 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { unmetSubmitRules } from "@imhogen/engine/records/filled-on-lock"
 import { saveDraft } from "@imhogen/engine/records/save-draft"

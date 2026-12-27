@@ -8,6 +8,11 @@ const nextConfig = {
     typescript: { ignoreBuildErrors: true },
     experimental: { turbopackFileSystemCacheForBuild: true },
   }),
+  // The fonts of the PDFs are read from disk, so the route that makes them is deployed
+  // with them.
+  outputFileTracingIncludes: {
+    "/api/records/[recordId]/pdf": ["./fonts/*"],
+  },
 }
 
 export default nextConfig

@@ -9,7 +9,7 @@ import {
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { eddmsHubStart, eddmsHubValues } from "@/server/drafting/eddms-hub"
 import { stalePicks } from "@imhogen/engine/fields/people-columns"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { withPeopleOptions } from "@imhogen/engine/records/people-options"
 import { saveDraft } from "@imhogen/engine/records/save-draft"

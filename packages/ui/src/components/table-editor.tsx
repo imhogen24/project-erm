@@ -43,7 +43,7 @@ import {
 import { useRef, useState } from "react"
 import { tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
-import { firstWordOf } from "@imhogen/ui/lib/emphasis"
+import { firstWordOf } from "@imhogen/engine/fields/emphasis"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import {
@@ -1483,7 +1483,7 @@ function Subtotal({
 }
 
 // A cell's first word in bold, such as the action word of P3b.1's function
-// names on a row P4.1a started from it (packages/ui/src/lib/emphasis.ts).
+// names on a row P4.1a started from it (packages/engine/src/fields/emphasis.ts).
 function BoldFirstWord({ text }: { text: string }) {
   const { first, rest } = firstWordOf(text)
 

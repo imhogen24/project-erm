@@ -1,4 +1,7 @@
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+
 import type { PhaseState, ReviewDecision } from "@/db/project-lists"
+import { dayOf } from "@/lib/project-calendar"
 
 export type { ReviewDecision }
 
@@ -57,3 +60,30 @@ export const shownState = (
 // version needs no name.
 export const versionName = (version: number) =>
   version > 1 ? `Version ${version}` : undefined
+
+// Where the work of a screen stands, as its PDF says it. A phase that has not opened
+// gives no PDF. A new state fails the type check here until it has its words.
+const printedStates: Record<
+  Exclude<ShownPhaseState, "not_open">,
+  (version: number) => string
+> = {
+  open: () => "Draft",
+  open_for_change: () => "Draft",
+  sent_back: () => "Draft",
+  in_review: () => "In review",
+  approved: (version) => `Approved, version ${version}`,
+}
+
+export const printedState = (
+  state: Exclude<ShownPhaseState, "not_open">,
+  version: number
+) => printedStates[state](version)
+
+// "Version 1, approved 11 Jan 2027", for work as it was in an earlier version.
+export const earlierVersionName = ({
+  number,
+  approvedAt,
+}: {
+  number: number
+  approvedAt: Date
+}) => `Version ${number}, approved ${shownDay(dayOf(approvedAt))}`

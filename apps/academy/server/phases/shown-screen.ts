@@ -39,6 +39,9 @@ type Shown = {
   // The same with the starting rows, the worked-out cells and the totals, for whoever
   // does not work them out as they are typed.
   worked: JsonObject
+  // Only what the app works out: each total by its key, and for a table its rows with
+  // their worked-out cells among the others.
+  live: JsonObject
   // The names of the uploaded files, by their IDs.
   files: ReadonlyMap<string, string>
 }
@@ -102,11 +105,13 @@ async function shownOf(
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
-  const worked = withLive(opened, {
+  const live = {
     ...liveValues(tool.id, opened),
     ...computedCells(tool.fields, opened),
     ...shownFromValues(tool, opened),
-  })
+  }
+
+  const worked = withLive(opened, live)
 
   return {
     project,
@@ -114,6 +119,7 @@ async function shownOf(
     tool,
     values,
     worked,
+    live,
     files: await uploadNames(database, project.id, uploadIdsOf(tool, worked)),
   }
 }

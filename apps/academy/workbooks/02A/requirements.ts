@@ -1,14 +1,9 @@
 import { defineTool, type ToolInput } from "@imhogen/engine/tools/define-tool"
 
 import { ENV_REG_REQS, LIFE_PHASE_REQS, SYSTEM_REQS } from "@/lib/tool-id"
+import { PRIORITIES } from "@/lib/spec-lists"
 
-import {
-  DRAFT,
-  lifePhases,
-  PRIORITIES,
-  systemElements,
-  VERIFIED,
-} from "./fixed-rows"
+import { DRAFT, lifePhases, systemElements, VERIFIED } from "./fixed-rows"
 import { lastNumber, total } from "./totals"
 
 type Table = Extract<ToolInput["fields"][number], { type: "table" }>

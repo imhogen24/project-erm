@@ -630,6 +630,26 @@ export const previews: Preview[] = [
       'S4 Feasibility result. The PDF says "Approved, thesis only, version 1".',
   },
   {
+    screen: "Export data of an approved screen (RDP-388)",
+    loginAs: NANA_YAA,
+    path: "/projects/<the id of IGA-2026-008>/tools/02A-P1.6",
+    expect:
+      'Export data, right after Export PDF, downloads "P1.6 Master Design Spec - Cassava Grater with Dust Cover.json", also with the keyboard alone. Its phase is approved, version 2. The payload has 21 specifications, DS-001 as "At least" with the number 150, and worked_out has Complete for each. Downloaded twice, only exported_at differs. P1.1 Design Brief says >=180 kg/hr and names the two files of its context diagram; with ?version=1 the file ends in " - version 1.json", says version 1 and >=150 kg/hr, and has another sha256_hash. Check light, dark and 375px.',
+  },
+  {
+    screen: "Export data on Capstone Pro (RDP-388)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
+    expect:
+      'The same kind of file, with state "open" and version null. A screen nobody started has no button. As ops@imhogen.example the address of the button says "Page not found", and signed out it leads to Sign in.',
+  },
+  {
+    screen: "Export data as the supervisor (RDP-388)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-007>/tools/02A-P1.1",
+    expect: 'The file has state "in_review" and version null.',
+  },
+  {
     screen: "Linked projects (RDP-391)",
     loginAs: EFUA,
     path: "/projects/<the id of IGA-2026-014, from its tile>/linked",

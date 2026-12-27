@@ -10,7 +10,7 @@ import { tableOf } from "@/lib/gate"
 import { phaseTitle } from "@/lib/project-routes"
 import type { ResultsOf } from "@/lib/results"
 import { EQUIPMENT_LIST } from "@/lib/tool-id"
-import { AT_MOST, IS } from "@/workbooks/02A/fixed-rows"
+import { AT_MOST, IS } from "@/lib/spec-lists"
 
 import {
   CUSTOM,

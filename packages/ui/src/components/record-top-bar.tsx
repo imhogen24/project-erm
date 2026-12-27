@@ -48,6 +48,24 @@ function BackCell({ href }: { href: string }) {
   )
 }
 
+// A plain link: the browser downloads the file, so the page needs no script for it.
+function DownloadLink({
+  href,
+  children,
+}: {
+  href: string
+  children: ReactNode
+}) {
+  return (
+    <Button asChild variant="outline" className="h-10 gap-2 px-4">
+      <a href={href} download>
+        <DownloadSimpleIcon aria-hidden className="size-4" />
+        {children}
+      </a>
+    </Button>
+  )
+}
+
 // The bar over a tool's sheet: the tool's name and state, then
 // the record's document control in one row, kept in view. The sheet below
 // holds only the tool's tables. Narrow, the facts fold away behind a row to
@@ -63,6 +81,7 @@ export function RecordTopBar({
   requestId,
   action,
   exportHref,
+  dataHref,
   badges,
   control,
 }: {
@@ -80,6 +99,8 @@ export function RecordTopBar({
   // Where the record downloads as a PDF. Unset while there is no record, or
   // nothing in it the person may read yet.
   exportHref?: string
+  // Where its answers download as data, for an app that gives them.
+  dataHref?: string
   // Chips beside the state, such as D1.4's delivery status.
   badges?: ReactNode
   control: Fact[]
@@ -114,18 +135,14 @@ export function RecordTopBar({
               )}
             </div>
           </div>
-          {(action || exportHref) && (
+          {(action || exportHref || dataHref) && (
             <div className="flex shrink-0 flex-wrap gap-2">
               {action}
               {exportHref && (
-                <Button asChild variant="outline" className="h-10 gap-2 px-4">
-                  {/* A plain link: the browser downloads the file, so the
-                      page needs no script for it. */}
-                  <a href={exportHref} download>
-                    <DownloadSimpleIcon aria-hidden className="size-4" />
-                    Export PDF
-                  </a>
-                </Button>
+                <DownloadLink href={exportHref}>Export PDF</DownloadLink>
+              )}
+              {dataHref && (
+                <DownloadLink href={dataHref}>Export data</DownloadLink>
               )}
             </div>
           )}

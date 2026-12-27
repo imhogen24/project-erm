@@ -23,6 +23,7 @@ import { listMyProjects } from "@/server/projects/list-projects"
 
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
+import { submitThesis } from "./testing-thesis"
 import { DESIGN_BRIEF, ORGANS, TRANSFORMATION } from "@/lib/tool-id"
 
 // Each test fills in a whole phase, which is slow while other files run too.
@@ -588,6 +589,13 @@ describe("the order of the phases", () => {
           continue
         }
 
+        await submitThesis(database, {
+          projectId: id,
+          track,
+          workbook,
+          by: team.kwaku,
+          at: NOW,
+        })
         await world.approve({ id }, team.lecturer, {
           workbook,
           now: new Date(NOW.getTime() + (index + 1) * 1000),

@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
+import { chaptersOf } from "@/lib/thesis"
 import { hasUnfinished } from "@/server/workbook-tools"
 
 import { cyclePlan } from "./02A/cycle-plan"
@@ -29,6 +30,7 @@ import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
+import { chapterTool } from "./thesis-chapter"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -57,15 +59,21 @@ const built: ToolDefinition[] = [
   researchBrief,
 ]
 
+const thesisOf = (workbook: "02G" | "03H" | "04H") =>
+  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
+
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
+  ...thesisOf("02G"),
   charts,
   designBasis,
   equipmentList,
+  ...thesisOf("03H"),
   feasibilityResult,
   hypothesisResult,
+  ...thesisOf("04H"),
 ]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished

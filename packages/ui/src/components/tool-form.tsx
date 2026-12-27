@@ -30,6 +30,7 @@ import {
   TableBox,
 } from "@imhogen/ui/components/sheet-table"
 import { PdfPreviewField } from "@imhogen/ui/components/pdf-preview-field"
+import { RowBlocks } from "@imhogen/ui/components/row-blocks"
 import { TableEditor } from "@imhogen/ui/components/table-editor"
 import {
   Field,
@@ -1623,6 +1624,13 @@ export function ToolForm({
               column.fields.some((part) => part.type === "drawing"))
         )
 
+      const cellErrors = errors.filter(
+        (error) =>
+          error.field === field.key &&
+          error.row !== undefined &&
+          error.column !== undefined
+      )
+
       return (
         <TableBox key={field.key} title={title}>
           <fieldset
@@ -1633,41 +1641,48 @@ export function ToolForm({
             <Controller
               name={field.key}
               control={form.control}
-              render={({ field: control }) => (
-                <TableEditor
-                  field={withOwnRows(withColumnPeople(field, typed), typed)}
-                  idPrefix={idPrefix}
-                  lastNumber={lastNumber(field.key)}
-                  rows={Array.isArray(control.value) ? control.value : []}
-                  // SAFETY: the live sums are numbers and text, which a raw
-                  // cell holds.
-                  computed={liveRow.parse(live[field.key] ?? []) as RawRow[]}
-                  onChange={control.onChange}
-                  fills={fills}
-                  recordId={recordId}
-                  disabled={shut(field.key)}
-                  saved={savedBehind(
-                    field,
-                    Array.isArray(control.value) ? control.value : [],
-                    values[field.key]
-                  )}
-                  signable={signableRows.filter(
-                    (cell) => cell.field === field.key
-                  )}
-                  onSign={
-                    onSignRow &&
-                    ((row, column) =>
-                      onSignRow({ field: field.key, row, column }))
-                  }
-                  pending={pending}
-                  errors={errors.filter(
-                    (error) =>
-                      error.field === field.key &&
-                      error.row !== undefined &&
-                      error.column !== undefined
-                  )}
-                />
-              )}
+              render={({ field: control }) =>
+                field.layout === "stacked" ? (
+                  <RowBlocks
+                    field={field}
+                    idPrefix={idPrefix}
+                    rows={Array.isArray(control.value) ? control.value : []}
+                    onChange={control.onChange}
+                    recordId={recordId}
+                    disabled={shut(field.key)}
+                    errors={cellErrors}
+                  />
+                ) : (
+                  <TableEditor
+                    field={withOwnRows(withColumnPeople(field, typed), typed)}
+                    idPrefix={idPrefix}
+                    lastNumber={lastNumber(field.key)}
+                    rows={Array.isArray(control.value) ? control.value : []}
+                    // SAFETY: the live sums are numbers and text, which a raw
+                    // cell holds.
+                    computed={liveRow.parse(live[field.key] ?? []) as RawRow[]}
+                    onChange={control.onChange}
+                    fills={fills}
+                    recordId={recordId}
+                    disabled={shut(field.key)}
+                    saved={savedBehind(
+                      field,
+                      Array.isArray(control.value) ? control.value : [],
+                      values[field.key]
+                    )}
+                    signable={signableRows.filter(
+                      (cell) => cell.field === field.key
+                    )}
+                    onSign={
+                      onSignRow &&
+                      ((row, column) =>
+                        onSignRow({ field: field.key, row, column }))
+                    }
+                    pending={pending}
+                    errors={cellErrors}
+                  />
+                )
+              }
             />
           </fieldset>
           {message && (

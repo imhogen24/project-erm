@@ -16,6 +16,7 @@ import {
   organValues,
   transformationProblems,
 } from "@/lib/concept-work"
+import { chapterProblems } from "@/lib/chapter-problems"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import type { GateWork } from "@/lib/gate"
@@ -30,6 +31,7 @@ import {
 } from "@/lib/spec-totals"
 import { briefProblems, briefValues } from "@/workbooks/04A/brief"
 import { inquiryValues } from "@/workbooks/04A/inquiry"
+import { allChapters } from "@/lib/thesis"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   BELIEVE_AND_PUGH,
@@ -131,6 +133,10 @@ const works = new Map<string, Work>([
   ],
   [DESIGN_BASIS, { totals: designBasisTotals, problems: designBasisProblems }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
+  ...allChapters.map(({ toolId }): [string, Work] => [
+    toolId,
+    { problems: chapterProblems },
+  ]),
   [PROBLEM_FILTER, { totals: problemTotals }],
   [STAKEHOLDER_CONTEXT, { totals: contextTotals }],
   [RESEARCH_AIMS, { totals: inquiryValues, reads: [PROBLEM_FILTER] }],

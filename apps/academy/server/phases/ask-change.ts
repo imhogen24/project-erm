@@ -25,7 +25,7 @@ import { invalidInput } from "@/server/workspaces/workspace-errors"
 import { auditChange } from "./change-audit"
 import { holdWaitingChange } from "./hold-change"
 import { changeRefused, notOnTheTeam } from "./phase-errors"
-import { screensOf } from "./phase-work"
+import { neededScreensOf } from "./phase-work"
 import { changeFacts } from "./read-changes"
 import { tellChangeAsked } from "./tell-change"
 import { clearWaiting } from "./tell-review"
@@ -92,10 +92,12 @@ export async function askForChangeIn({
 
   const { reason, screens, affectedIds } = parsed.data
 
-  const ofPhase = screensOf({
+  const needed = await neededScreensOf(transaction, {
+    ...at,
     track: project.serviceTrack,
-    workbook: phase.workbook,
-  }).map(({ toolId }) => toolId)
+  })
+
+  const ofPhase = needed.map(({ toolId }) => toolId)
 
   if (screens.some((screen) => !ofPhase.includes(screen))) {
     throw projectNotFound()

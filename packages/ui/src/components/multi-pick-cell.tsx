@@ -85,7 +85,10 @@ export function MultiPickCell({
     <div className="flex flex-col gap-2">
       {picks.length > 0 && (
         <ul
-          className="flex flex-wrap gap-2"
+          // Whole names are read one under the other.
+          className={
+            column.showsNames ? "flex flex-col gap-1" : "flex flex-wrap gap-2"
+          }
           aria-label={`${column.label} picked`}
         >
           {picks.map((pick) => {
@@ -94,11 +97,12 @@ export function MultiPickCell({
               : undefined
 
             const label = option ?? column.optionNames?.[pick] ?? pick
+            const text = column.showsNames ? label : pick
 
             // The cell shows the ID alone, such as ER-001, so it stays in
             // its column; the whole option shows on hover.
             return (
-              <li key={pick} title={label === pick ? undefined : label}>
+              <li key={pick} title={label === text ? undefined : label}>
                 {described && !withoutPdf ? (
                   <PdfPreviewField
                     id={`${id}-${pick}`}
@@ -109,7 +113,7 @@ export function MultiPickCell({
                     }}
                   />
                 ) : (
-                  <span className="text-base text-foreground">{pick}</span>
+                  <span className="text-base text-foreground">{text}</span>
                 )}
               </li>
             )

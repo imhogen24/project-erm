@@ -45,6 +45,7 @@ import {
   withCell,
   type Team,
 } from "./testing"
+import { submitThesis } from "./testing-thesis"
 
 // Each test fills in a whole phase, which is slow while other files run too.
 vi.setConfig({ testTimeout: 20_000 })
@@ -189,6 +190,13 @@ async function lastPhaseInReview() {
     submittedAt: NOW,
     checkResults: [],
     limitValues: {},
+  })
+  await submitThesis(database, {
+    projectId: team.id,
+    track: "AC-PD",
+    workbook: "02G",
+    by: team.kwaku,
+    at: NOW,
   })
 }
 

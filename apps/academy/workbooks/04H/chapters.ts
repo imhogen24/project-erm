@@ -1,0 +1,90 @@
+import type { Chapter } from "@/workbooks/thesis-chapter"
+
+// The thesis of research, from the tab P8.2 of 04H, without the numbers of its
+// sample project. The ten are fixed: nobody adds or renames one.
+export const chapters: readonly Chapter[] = [
+  {
+    id: "CH-01",
+    name: "Abstract, Executive Brief & Scope Boundaries",
+    mustHold:
+      "A cover picture, the context and what the research does not cover",
+    from: [],
+    owners: ["PL"],
+    kind: "front",
+    hasCover: true,
+  },
+  {
+    id: "CH-02",
+    name: "Problem Framing, RQs & Hypotheses",
+    mustHold: "Problems, research questions and context diagram",
+    from: ["04A"],
+    owners: ["DE"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-03",
+    name: "Field Investigation & ISO 10012 Baseline",
+    mustHold: "Calibrated instruments and field readings",
+    from: ["04B"],
+    owners: ["TE"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-04",
+    name: "PRISMA 2020 Literature & Prior-Art Review",
+    mustHold: "Screening of sources and earlier inventions",
+    from: ["04C"],
+    owners: ["DE"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-05",
+    name: "Technology Benchmarking & MCDA Sensitivity",
+    mustHold: "Scores of the options and how stable they are",
+    from: ["04D"],
+    owners: ["AN"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-06",
+    name: "Technical Feasibility, Economics & FMEA",
+    mustHold: "Readiness gaps, payback and risks",
+    from: ["04E"],
+    owners: ["AN"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-07",
+    name: "Experimental Design (DOE) & Uncertainty",
+    mustHold: "Test plan, uncertainty and results",
+    from: ["04F"],
+    owners: ["TE"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-08",
+    name: "Proof-of-Concept Rig & Trial Results",
+    mustHold: "Rig, safety and trials",
+    from: ["04G"],
+    owners: ["DE"],
+    kind: "numbered",
+  },
+  {
+    id: "CH-09",
+    name: "Conclusions, Limitations & Roadmap",
+    mustHold: "What was shown, limitations and next steps",
+    from: [],
+    owners: ["PL"],
+    kind: "numbered",
+    marks: ["L"],
+  },
+  {
+    id: "CH-10",
+    name: "References, Appendices & Raw Lab Logs",
+    mustHold: "Sources, calibration certificates and raw logs",
+    from: [],
+    owners: ["PL"],
+    kind: "appendix",
+    marks: ["R", "F"],
+  },
+]

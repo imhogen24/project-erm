@@ -64,6 +64,6 @@ export const limitedRowProblems = (
     const least = limits[key]
 
     return least !== null && tableOf(payload, field).length < least
-      ? [{ field, message: tooFewRows(least) }]
+      ? [{ field, message: tooFewRows({ leastRows: least }) }]
       : []
   })

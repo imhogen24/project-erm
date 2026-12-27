@@ -69,7 +69,7 @@ export const thesisSample: Sample = {
       loginAs: thesisLead.email,
       path: "/projects/<the id of IGA-2026-399, from its tile>/thesis",
       expect:
-        'Under Checks and sign-off in the last phase, Thesis, then the folder Chapters. The page lists CH-01 to CH-10: "2 Concept Synthesis & Selection" is Drafting with 10 pages, others are Not started. Totals say 10, 3 / 10 and 20. As supervisor.cl3@university.example it reads the same. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-008, whose last phase has not opened and whose menu shows Thesis greyed. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+        'Under Checks and sign-off in the last phase, Thesis, then the folder Chapters. The page lists CH-01 to CH-10: CH-03 is Ready and Approved, "2 Concept Synthesis & Selection" is Ready and Waiting for the supervisor with 10 pages, CH-02 is Drafting, others are Not started. Totals say 10, Ready 2 / 10, Approved 1 / 10 and 20 pages. As supervisor.cl3@university.example it reads the same. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-008, whose last phase has not opened and whose menu shows Thesis greyed. Check light, dark, the keyboard alone and 375px, where each row is a card.',
     },
     {
       screen: "A chapter of the thesis (RDP-399)",
@@ -77,6 +77,27 @@ export const thesisSample: Sample = {
       path: "/projects/<the id of IGA-2026-399>/tools/02G-CH-03",
       expect:
         'CH-03 Purpose & Master Design Spec with two sections, each a block as wide as the box. Move down and Move up change their order, and a canvas goes with its section. Remove asks first. A new section with only a heading says "Write a text, pick approved work or add a picture.", and a picture with no caption "Say what the picture shows." What is typed is there after a reload. CH-10 has References, where Standards and methods offers ISO 12100; CH-09 has none. CH-01 has a Cover picture. As supervisor.cl3@university.example it is text with nothing to type in. Reset the database afterwards.',
+    },
+    {
+      screen: "The review of a chapter (RDP-401)",
+      loginAs: mensahBonsu.email,
+      path: "/projects/<the id of IGA-2026-399>/tools/02G-CH-04",
+      expect:
+        'Above the sheet the box Review: Ready, Waiting for the supervisor, Yaa Ofori and the day, with Approve and Ask for revisions. Ask for revisions with no text says "Say what needs changing."; with one the box says Revisions needed over What to change. As thesis.lead@university.example the same text is above the sheet, typing keeps it, and Ready for review hands CH-04 over again. On CH-02 Ready for review asks "Hand over CH-02 for review?"; typing afterwards makes it Drafting. Another word in CH-03 says Changed since approved, and the old word back says Approved. Reset the database afterwards.',
+    },
+    {
+      screen: "Defence feedback on a thesis (RDP-401)",
+      loginAs: mensahBonsu.email,
+      path: "/projects/<the id of IGA-2026-399>/thesis",
+      expect:
+        'Defence feedback has FB-03 Answered with Close and Ask again, FB-04 Open with Close, then FB-01 and FB-02 Closed. Feedback totals say 2 and 2 / 4. Log feedback on the empty form says "Write what was said.", "Pick at least one chapter." and "Pick at least one owner."; a new point is FB-05. As thesis.lead@university.example FB-04 has Answer. On the page of P7, T-1 says "1 / 10 approved" and T-2 "2 open", both Failed, and Submit for review is off. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+    },
+    {
+      screen: "A thesis that waits, in Phases to review (RDP-401)",
+      loginAs: mensahBonsu.email,
+      path: "/reviews",
+      expect:
+        "The box Thesis has one row: Cassava Peeler with Drip Tray, IGA-2026-399, CH-04, FB-03, 2 working days on the day the database was seeded, and Review, which opens the page Thesis. The number under the title and in the menu counts it once.",
     },
     {
       screen: "Parts of approved work in a chapter (RDP-400)",

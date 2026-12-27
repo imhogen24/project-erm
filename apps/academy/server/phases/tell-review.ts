@@ -38,6 +38,8 @@ export async function clearWaiting(
     | "phase_reminder"
     | "phase_change_requested"
     | "phase_mark_answered"
+    | "chapter_handed_over"
+    | "feedback_answered"
   )[],
   { projectId, workbook }: Waited
 ): Promise<void> {

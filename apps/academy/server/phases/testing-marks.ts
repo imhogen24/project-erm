@@ -32,11 +32,18 @@ export function createMarkWorld() {
 
   let team: Team
 
+  const approved = world.once(async () => {
+    const made = await world.setUp()
+
+    await world.submitted(made)
+    await world.approve(made, made.lecturer, { now: at(1) })
+
+    return made
+  })
+
   // A new project, which every function here is about.
   async function begin(): Promise<Team> {
-    team = await world.setUp()
-    await world.submitted(team)
-    await world.approve(team, team.lecturer, { now: at(1) })
+    team = await approved()
 
     return team
   }

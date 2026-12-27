@@ -23,6 +23,7 @@ import {
   createTestDatabase,
   resetTestData,
   restoreSystemPerson,
+  startOf,
 } from "@/db/testing"
 import { proposedDates } from "@/lib/project-calendar"
 import type { ProjectForm } from "@/lib/project-fields"
@@ -81,6 +82,26 @@ export function createWorld() {
   let phones = 0
 
   const ctx = (actor: string) => ({ database, actor, transport })
+
+  // What tests start from, made once for each file (db/testing.ts), with the
+  // emails that were sent on the way.
+  function once<T>(build: () => Promise<T>) {
+    const start = startOf(database, async () => {
+      const value = await build()
+
+      return { value, sent: transport.sent, phones }
+    })
+
+    return async () => {
+      const { value, sent, phones: count } = await start()
+
+      transport = createFakeTransport()
+      transport.sent.push(...sent)
+      phones = count
+
+      return value
+    }
+  }
 
   async function addPerson(
     name: string,
@@ -329,7 +350,7 @@ export function createWorld() {
       .where(eq(auditLog.projectId, projectId))
       .orderBy(asc(auditLog.createdAt))
 
-  async function setUp() {
+  const setUp = once(async () => {
     await resetTestData(database)
     await restoreSystemPerson(database)
     transport = createFakeTransport()
@@ -403,7 +424,7 @@ export function createWorld() {
       // Academy Free, with one project and four students.
       workspace: await addWorkspace(kwaku),
     }
-  }
+  })
 
   const setWorkspace = (
     workspaceId: string,
@@ -417,6 +438,7 @@ export function createWorld() {
   return {
     database,
     ctx,
+    once,
     transport: () => transport,
     setUp,
     addPerson,

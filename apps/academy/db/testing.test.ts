@@ -1,6 +1,12 @@
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 
-import { createTestDatabase, testDatabaseUrl } from "./testing"
+import {
+  createTestDatabase,
+  resetTestData,
+  restoreSystemPerson,
+  startOf,
+  testDatabaseUrl,
+} from "./testing"
 
 const database = createTestDatabase()
 
@@ -30,5 +36,51 @@ describe("test database", () => {
     expect(() => testDatabaseUrl()).toThrow(
       "ACADEMY_TEST_DATABASE_URL is not set"
     )
+  })
+})
+
+describe("what tests start from", () => {
+  const rowsOf = async (table: string) =>
+    (await database.pool.query(`SELECT * FROM ${table} ORDER BY id`)).rows
+
+  it("is built once, and put back as it was after what a test did", async () => {
+    let built = 0
+
+    const start = startOf(database, async () => {
+      built += 1
+      await resetTestData(database)
+      await restoreSystemPerson(database)
+      // A workspace, and its line in a log that nothing may be taken out of.
+      await database.pool.query(`
+        INSERT INTO people (name, email) VALUES ('Ama', 'ama@example.com');
+        INSERT INTO workspaces (name, created_by)
+          SELECT 'Capstone', id FROM people WHERE name = 'Ama';
+        INSERT INTO workspace_log (workspace_id, actor_id, action)
+          SELECT id, created_by, (enum_range(NULL::workspace_action))[1] FROM workspaces;
+      `)
+
+      return { people: (await rowsOf("people")).length }
+    })
+
+    const first = await start()
+
+    const kept = async () => [
+      await rowsOf("people"),
+      await rowsOf("workspaces"),
+      await rowsOf("workspace_log"),
+    ]
+
+    const before = await kept()
+
+    first.people = 0
+    await database.pool.query("UPDATE people SET name = 'Esi'")
+    await database.pool.query(
+      "INSERT INTO people (name, email) VALUES ('Yaw', 'yaw@example.com')"
+    )
+
+    expect(await start()).toEqual({ people: 2 })
+    expect(await kept()).toEqual(before)
+    expect(before[2]).toHaveLength(1)
+    expect(built).toBe(1)
   })
 })

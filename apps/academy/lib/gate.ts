@@ -6,25 +6,38 @@ import type { FailedTest, PhaseResult } from "@/db/project-lists"
 import { testPhases } from "@/lib/failed-tests"
 import type { SigningRole } from "@/lib/phase-signers"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
-import { comesBefore } from "@/lib/project-routes"
+import { comesBefore, isLastWorkbook } from "@/lib/project-routes"
+
+// What the supervisor said of the thesis: each needed chapter and each point of feedback,
+// by its ID as people see it.
+export type ThesisSummary = {
+  chapters: readonly { id: string; isApproved: boolean }[]
+  feedback: readonly { id: string; isClosed: boolean }[]
+}
+
+// Named in place of a screen by a check about the whole thesis, in a last phase only. It
+// links to the page Thesis.
+export const THESIS_PAGE = "thesis"
 
 // What a check reads: the phase's records by their screen's ID, with nothing for
 // one that is not started, and the project's limits.
 export type GateWork = {
   records: Readonly<Record<string, JsonObject | undefined>>
   limits: LimitsNow
+  // Only in a last phase.
+  thesis?: ThesisSummary
 }
 
 export type GateCheck = {
   id: string
   check: string
-  // The screen it is about, by its ID.
+  // The screen it is about, by its ID, or THESIS_PAGE.
   screen: string
   // The others, for a check that reads more than one.
   alsoScreens?: readonly string[]
   // The limits it reads. The Limits page says where each is used.
   limits: readonly LimitKey[]
-  needed: (limits: LimitsNow) => string
+  needed: (limits: LimitsNow, work?: Pick<GateWork, "thesis">) => string
   // Whether a thesis-only pass may be given while it fails, such as the one over all
   // tests. Never one about safety, the build or the parts. Without it, it must pass.
   mayStillFail?: true
@@ -148,7 +161,7 @@ function testProblems(
 }
 
 // What is wrong with the gates themselves: a check that names a screen its
-// workbook does not have or a limit that does not exist, an ID used twice, a use of
+// workbook does not have, or the page Thesis outside a last phase, or a limit that does not exist, an ID used twice, a use of
 // a field that does not exist or is not in an earlier phase, or a check that may still
 // fail where none may.
 export function gateProblems(
@@ -169,7 +182,8 @@ export function gateProblems(
     return [
       ...gate.checks.flatMap(({ id, screen, alsoScreens = [], limits }) => [
         ...[...new Set([screen, ...alsoScreens])].flatMap((each) =>
-          screensOf(workbook).includes(each)
+          screensOf(workbook).includes(each) ||
+          (each === THESIS_PAGE && isLastWorkbook(workbook))
             ? []
             : [`${workbook} ${id} names no screen: ${each}`]
         ),

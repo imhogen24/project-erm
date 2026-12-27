@@ -11,7 +11,7 @@ import {
   sampleCycles,
   sampleLifePhases,
   samplePlan,
-} from "@/scripts/db/seed-brief"
+} from "@/samples/brief"
 
 import { activityColumns, lifePhases, operatorColumns } from "./fixed-rows"
 import {

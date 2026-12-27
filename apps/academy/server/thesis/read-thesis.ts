@@ -1,5 +1,7 @@
 import type { ActionContext } from "@imhogen/engine/context"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { DrawingValue } from "@imhogen/engine/fields/drawing-value"
+import type { Reader } from "@imhogen/engine/permissions"
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import {
@@ -25,13 +27,18 @@ import {
 import { recordsOf } from "@/server/phases/phase-work"
 import { phaseStatesOf, type PhaseStateRow } from "@/server/phases/phase-states"
 import { projectNotFound } from "@/server/projects/project-errors"
-import { openProject, type Project } from "@/server/projects/with-project"
+import {
+  openProject,
+  type OpenedProject,
+  type Project,
+} from "@/server/projects/with-project"
 
 import {
   approvedWorkOf,
   type ApprovedFile,
   type ApprovedPart,
   type ApprovedPhase,
+  type ProjectOnRoute,
 } from "./approved-work"
 import { chaptersNow } from "./left-out"
 import { limitationsOf } from "./limitations"
@@ -40,7 +47,10 @@ import { limitationsOf } from "./limitations"
 // was removed.
 export type ResolvedPart =
   | { code: string; isRemoved: true }
-  | (Pick<ApprovedPart, "code" | "name" | "toolId" | "title" | "sections"> & {
+  | (Pick<
+      ApprovedPart,
+      "code" | "name" | "toolId" | "title" | "sections" | "holds"
+    > & {
       isRemoved: false
       phase: Phase
       version: number
@@ -60,6 +70,8 @@ export type ResolvedFile =
 export type ThesisChapter = ListedChapter & {
   // Nobody started it, or it is left out, while there is none.
   recordId?: string
+  // Everything the team answered in it.
+  answers?: JsonObject
   cover?: DrawingValue
   sections: (Section & { approved: ResolvedPart[] })[]
   // The files the appendix attaches.
@@ -102,95 +114,125 @@ function resolved<Item extends { code: string }>(
   })
 }
 
+// The chapters of a project's thesis and the limitations. It checks nobody's rights: the
+// caller does. `only` reads the chapters of these screens alone, and no approved work
+// but that of the phases they are about.
+export async function thesisChaptersOf(
+  database: Reader,
+  project: ProjectOnRoute,
+  only?: readonly string[]
+): Promise<Pick<Thesis, "chapters" | "limitations">> {
+  const { id: projectId, serviceTrack: track } = project
+  const { workbook } = routes[track].phases.at(-1)!
+
+  const placed = (await chaptersNow(database, { projectId, track })).filter(
+    ({ toolId }) => getTool(toolId) && (!only || only.includes(toolId))
+  )
+
+  if (placed.length === 0) {
+    return { chapters: [] }
+  }
+
+  const records = await recordsOf(database, { projectId, track, workbook })
+
+  const approved = await approvedWorkOf(
+    database,
+    project,
+    placed.some(({ from }) => from.length === 0)
+      ? undefined
+      : placed.flatMap(({ from }) => from)
+  )
+
+  const chapters = placed.map((chapter): ThesisChapter => {
+    const record = records.find(({ toolId }) => toolId === chapter.toolId)
+
+    const work = approved.filter(
+      ({ phase }) =>
+        chapter.from.length === 0 || chapter.from.includes(phase.workbook)
+    )
+
+    return {
+      ...chapter,
+      recordId: record?.id,
+      answers: record?.payload,
+      isStarted: record !== undefined,
+      cover: coverOf(record?.payload),
+      sections: sectionsOf(record?.payload).map((section) => ({
+        ...section,
+        approved: resolved(section.picks, work, ({ parts }) => parts),
+      })),
+      files: resolved(filesOf(record?.payload), work, ({ files }) => files),
+      references: referencesOf(record?.payload),
+      work:
+        chapter.from.length === 0
+          ? []
+          : work.map(({ phase: about, isSkipped, version }) => ({
+              phase: about,
+              isSkipped,
+              version,
+            })),
+      pages: pagesOf(record?.payload),
+    }
+  })
+
+  return { chapters, limitations: await limitationsOf(database, project) }
+}
+
 // The thesis of a project: every chapter with its number, whether it is left out and
 // why, and what was written in it. The page Thesis, its review and its PDF all read it
 // here, so they never differ. Anyone with a role on the project may. It is refused as
 // if it did not exist for anyone else, until the last phase has opened, and while its
 // chapters are not registered (server/workbook-tools.ts). A chapter that is left out
-// shows nothing of what was written in it.
-export async function readThesis({
-  ctx: { database, actor },
+// shows nothing of what was written in it. For a caller that has a transaction.
+export async function thesisIn({
+  ctx,
   input: { projectId },
 }: {
   ctx: ActionContext
   input: { projectId: string }
-}): Promise<Thesis> {
-  // All of it at one moment, so a phase approved meanwhile is never half of each.
-  return database.transaction(
-    async (transaction) => {
-      const { project } = await openProject({
-        ctx: { database: transaction, actor },
-        input: { projectId },
-      })
+}): Promise<Thesis & { opened: OpenedProject }> {
+  const { database } = ctx
+  const opened = await openProject({ ctx, input: { projectId } })
+  const { project } = opened
+  const phase = routes[project.serviceTrack].phases.at(-1)!
 
-      const track = project.serviceTrack
-      const phase = routes[track].phases.at(-1)!
+  const standing = (await phaseStatesOf(database, [projectId])).find(
+    ({ workbook }) => workbook === phase.workbook
+  )
 
-      const standing = (await phaseStatesOf(transaction, [projectId])).find(
-        ({ workbook }) => workbook === phase.workbook
-      )
+  const { chapters, limitations } = await thesisChaptersOf(database, project)
 
-      const placed = (
-        await chaptersNow(transaction, { projectId, track })
-      ).filter(({ toolId }) => getTool(toolId))
+  if (!standing || chapters.length === 0) {
+    throw projectNotFound()
+  }
 
-      if (!standing || placed.length === 0) {
-        throw projectNotFound()
-      }
-
-      const records = await recordsOf(transaction, {
-        projectId,
-        track,
-        workbook: phase.workbook,
-      })
-
-      const approved = await approvedWorkOf(transaction, project)
-
-      const chapters = placed.map((chapter): ThesisChapter => {
-        const record = records.find(({ toolId }) => toolId === chapter.toolId)
-
-        const work = approved.filter(
-          ({ phase: { workbook } }) =>
-            chapter.from.length === 0 || chapter.from.includes(workbook)
+  return {
+    opened,
+    project,
+    phase,
+    standing,
+    chapters,
+    totals: thesisTotals(chapters),
+    limitations,
+    approval: isApproved(standing.state)
+      ? (await approvalsInForce(database, [projectId])).find(
+          ({ workbook }) => workbook === phase.workbook
         )
+      : undefined,
+  }
+}
 
-        return {
-          ...chapter,
-          recordId: record?.id,
-          isStarted: record !== undefined,
-          cover: coverOf(record?.payload),
-          sections: sectionsOf(record?.payload).map((section) => ({
-            ...section,
-            approved: resolved(section.picks, work, ({ parts }) => parts),
-          })),
-          files: resolved(filesOf(record?.payload), work, ({ files }) => files),
-          references: referencesOf(record?.payload),
-          work:
-            chapter.from.length === 0
-              ? []
-              : work.map(({ phase: about, isSkipped, version }) => ({
-                  phase: about,
-                  isSkipped,
-                  version,
-                })),
-          pages: pagesOf(record?.payload),
-        }
-      })
-
-      return {
-        project,
-        phase,
-        standing,
-        chapters,
-        totals: thesisTotals(chapters),
-        limitations: await limitationsOf(transaction, project),
-        approval: isApproved(standing.state)
-          ? (await approvalsInForce(transaction, [projectId])).find(
-              ({ workbook }) => workbook === phase.workbook
-            )
-          : undefined,
-      }
-    },
+// The same, all of it at one moment, so a phase approved meanwhile is never half of
+// each.
+export async function readThesis({
+  ctx: { database, actor },
+  input,
+}: {
+  ctx: ActionContext
+  input: { projectId: string }
+}): Promise<Thesis> {
+  return database.transaction(
+    (transaction) => thesisIn({ ctx: { database: transaction, actor }, input }),
     { isolationLevel: "repeatable read", accessMode: "read only" }
   )
 }

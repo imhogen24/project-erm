@@ -10,7 +10,7 @@ import {
   sampleLifePhaseReqs,
   sampleSpec,
   sampleSystemReqs,
-} from "@/scripts/db/seed-spec"
+} from "@/samples/spec"
 import {
   ENV_REG_REQS,
   LIFE_PHASE_REQS,

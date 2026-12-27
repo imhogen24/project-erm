@@ -1,3 +1,5 @@
+import { shownDay } from "@imhogen/engine/fields/shown-day"
+
 import {
   DataCell,
   DataRow,
@@ -8,17 +10,16 @@ import {
 } from "@imhogen/ui/components/sheet-table"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { Line, LineLink } from "@/components/table-line"
+import { ReviewChip } from "@/components/thesis/review-chip"
+import { dayOf } from "@/lib/project-calendar"
 import { toolPath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
-import {
-  numberedName,
-  type ListedChapter,
-  type thesisTotals,
-} from "@/lib/thesis"
+import { numberedName, type ListedChapter } from "@/lib/thesis"
+import { chapterStatusNames, ofAll } from "@/lib/thesis-review"
+import type { ShownReview } from "@/lib/thesis-shown"
 
-const statusOf = ({ leftOut, isStarted }: ListedChapter) =>
-  leftOut !== undefined ? "Left out" : isStarted ? "Drafting" : "Not started"
+type ReviewedRow = ListedChapter & { reviewed: ShownReview }
 
 // "P2 Concepts, version 1", or why nothing of the phase is approved.
 const workText = ({
@@ -37,7 +38,7 @@ export function ChaptersBox({
   chapters,
 }: {
   projectId: string
-  chapters: readonly ListedChapter[]
+  chapters: readonly ReviewedRow[]
 }) {
   return (
     <TableBox title="Chapters">
@@ -50,6 +51,7 @@ export function ChaptersBox({
           "Approved work",
           "Owner",
           "Status",
+          "Supervisor review",
           "Pages",
         ]}
         widths={widthsOf([
@@ -59,6 +61,7 @@ export function ChaptersBox({
           "text",
           "short",
           "standard",
+          "text",
           "short",
         ])}
       >
@@ -96,10 +99,18 @@ export function ChaptersBox({
             </DataCell>
             <DataCell label="Status">
               <span className="status-chip w-fit whitespace-nowrap">
-                {statusOf(chapter)}
+                {chapterStatusNames[chapter.reviewed.status]}
               </span>
               {chapter.leftOut !== undefined && (
                 <Line quiet>{chapter.leftOut}</Line>
+              )}
+            </DataCell>
+            <DataCell label="Supervisor review">
+              <ReviewChip reviewed={chapter.reviewed} />
+              {chapter.reviewed.at && (
+                <Line quiet className="whitespace-nowrap">
+                  {shownDay(dayOf(chapter.reviewed.at))}
+                </Line>
               )}
             </DataCell>
             <DataCell label="Pages">{chapter.pages ?? "-"}</DataCell>
@@ -112,13 +123,14 @@ export function ChaptersBox({
 
 // What the chapters that are needed add up to.
 export function ThesisTotalsBox({
-  totals: { chapters, started, pages },
+  totals: { chapters, ready, approved, pages },
 }: {
-  totals: ReturnType<typeof thesisTotals>
+  totals: { chapters: number; ready: number; approved: number; pages: number }
 }) {
   const items = [
     ["Chapters", `${chapters}`],
-    ["Started", `${started} / ${chapters}`],
+    ["Ready", ofAll(ready, chapters)],
+    ["Approved", ofAll(approved, chapters)],
     ["Estimated pages", `${pages}`],
   ] as const
 

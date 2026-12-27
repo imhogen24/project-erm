@@ -34,12 +34,16 @@ import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn, type Around } from "@/lib/live-values"
+import { checksOf, namedIn, type NamedScreen } from "@/lib/phase-checks"
 import type { LimitsNow } from "@/lib/project-limits"
+import { isLastWorkbook } from "@/lib/project-routes"
+import { isChapter } from "@/lib/thesis"
+import { shownToolId } from "@/lib/tool-id"
 import { limitsNow } from "@/server/limits/read-limits"
 import { leftOutChapters } from "@/server/thesis/left-out"
-import { isChapter } from "@/lib/thesis"
 import { approvedWorkOf } from "@/server/thesis/approved-work"
 import { offeredFrom } from "@/server/thesis/offered-work"
+import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
 import { explanationsOf } from "./test-explanations"
 
@@ -168,7 +172,7 @@ const cellOf = ({ field, row, column }: FieldError) =>
 // wrong beyond the fields' own rules, such as a week or a picked requirement that
 // was removed, counts too while others are still empty. So does a table with fewer
 // rows than the project's limit.
-async function wrongAnswers(
+export async function wrongAnswers(
   transaction: Transaction,
   saved: ToolRecord,
   around: Around
@@ -214,11 +218,13 @@ async function wrongAnswers(
 type Answer = { item: string; isChecked: boolean; revision: number }
 
 // Made of the saved version of each record and of each answer to the release
-// list, and of the team's texts about failed tests. Saving the same values changes none.
+// list, of the team's texts about failed tests, and in the last phase of what each chapter
+// holds, approved work of other phases included. Saving the same values changes none.
 function versionOf(
   records: readonly ToolRecord[],
   answers: readonly Answer[],
-  explanations: readonly { testId: string; revision: number }[]
+  explanations: readonly { testId: string; revision: number }[],
+  chapters: readonly string[]
 ) {
   const parts = [
     ...records.map(({ id, updatedAt }) => `${id} ${updatedAt.toISOString()}`),
@@ -226,6 +232,7 @@ function versionOf(
       ({ item, isChecked, revision }) => `${item} ${isChecked} ${revision}`
     ),
     ...explanations.map(({ testId, revision }) => `test ${testId} ${revision}`),
+    ...chapters,
   ]
 
   return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex")
@@ -234,42 +241,15 @@ function versionOf(
 const byScreen = (records: readonly ToolRecord[]) =>
   Object.fromEntries(records.map(({ toolId, payload }) => [toolId, payload]))
 
-type Screen = { toolId: string; name: string }
-
-const namedIn = (screens: readonly Screen[], toolId: string): Screen => ({
-  toolId,
-  name: screens.find((screen) => screen.toolId === toolId)?.name ?? toolId,
-})
-
 // The bad result of a phase as its records are.
 export function resultOf(
   workbook: Workbook,
   records: readonly ToolRecord[],
-  screens: readonly Screen[]
+  screens: readonly NamedScreen[]
 ): WorkResult | undefined {
   const named = gateOf(workbook).result?.(byScreen(records))
 
   return named && { ...named, screen: namedIn(screens, named.screen) }
-}
-
-// The checks of a phase as its records and the project's limits are.
-function checksOf(
-  workbook: Workbook,
-  records: readonly ToolRecord[],
-  limits: LimitsNow,
-  screens: readonly Screen[]
-): CheckResult[] {
-  const work = { records: byScreen(records), limits }
-  const named = (toolId: string) => namedIn(screens, toolId)
-
-  return gateOf(workbook).checks.map((each) => ({
-    id: each.id,
-    check: each.check,
-    needed: each.needed(limits),
-    screen: named(each.screen),
-    ...(each.alsoScreens && { alsoScreens: each.alsoScreens.map(named) }),
-    ...each.run(work),
-  }))
 }
 
 // Everything a phase is judged by, worked out afresh from what is saved. The
@@ -335,7 +315,30 @@ export async function workOf(
     })
   }
 
-  const checks = checksOf(workbook, records, limits, screens)
+  // Of one that has not opened only which chapters it needs is known.
+  const thesis = !isLastWorkbook(workbook)
+    ? undefined
+    : isOpened
+      ? await thesisWorkOf(transaction, { id: projectId, serviceTrack: track })
+      : {
+          summary: {
+            chapters: screens.flatMap(({ toolId }) =>
+              isChapter(toolId)
+                ? [{ id: shownToolId(toolId), isApproved: false }]
+                : []
+            ),
+            feedback: [],
+          },
+          contents: [],
+        }
+
+  const checks = checksOf(
+    workbook,
+    byScreen(records),
+    limits,
+    screens,
+    thesis?.summary
+  )
 
   const gate = gateOf(workbook)
 
@@ -377,7 +380,7 @@ export async function workOf(
     releases,
     limits,
     result: resultOf(workbook, records, screens),
-    version: versionOf(records, stored, explanations),
+    version: versionOf(records, stored, explanations, thesis?.contents ?? []),
     isComplete: isFilledIn && allPass(checks),
     tests,
     passRefusal: passRefusal({

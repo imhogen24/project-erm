@@ -1,13 +1,51 @@
 import type { Database } from "@/db"
-import { toolRecords, type ServiceTrack } from "@/db/schema"
+import { chapterReviews, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { isChapter } from "@/lib/thesis"
 import { offeredTo } from "@/server/thesis/offered-work"
+import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
 
 import { neededScreensOf } from "./phase-work"
 
-// Every chapter a project's thesis needs, complete and submitted, for a last phase that
-// a test puts in review by hand. Nothing for any other phase.
+// Approves every chapter as it is now, without the steps that lead there.
+export async function approveChapters(
+  database: Database,
+  {
+    projectId,
+    track: serviceTrack,
+    by,
+    at,
+  }: { projectId: string; track: ServiceTrack; by: string; at: Date }
+): Promise<void> {
+  const now = await reviewedChaptersOf(database, {
+    id: projectId,
+    serviceTrack,
+  })
+
+  await database.insert(chapterReviews).values(
+    now.flatMap(({ chapter: { toolId }, content, handOvers }) =>
+      content
+        ? [
+            {
+              projectId,
+              toolId,
+              number: (handOvers.at(-1)?.number ?? 0) + 1,
+              contentHash: content.hash,
+              sources: content.sources,
+              handedOverBy: by,
+              handedOverAt: at,
+              decision: "approved" as const,
+              decidedBy: by,
+              decidedAt: at,
+            },
+          ]
+        : []
+    )
+  )
+}
+
+// Every chapter a project's thesis needs, complete, approved and submitted, for a last
+// phase that a test puts in review by hand. Nothing for any other phase.
 export async function submitThesis(
   database: Database,
   {
@@ -46,5 +84,9 @@ export async function submitThesis(
       submittedBy: by,
       submittedAt: at,
     })
+  }
+
+  if (chapters.length > 0) {
+    await approveChapters(database, { ...of, by, at })
   }
 }

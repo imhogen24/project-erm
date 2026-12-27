@@ -15,6 +15,7 @@ import { shownThreads } from "@imhogen/ui/lib/shown-threads"
 import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
+import { ChapterReview } from "@/components/thesis/chapter-review-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
 import { VersionNote } from "@/components/tools/version-note"
 import {
@@ -36,6 +37,7 @@ import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
 import { limitationsOf } from "@/server/thesis/limitations"
+import { readChapterReview } from "@/server/thesis/read-review"
 
 import { saveDraftAction } from "./actions"
 import { addCommentAction, resolveCommentAction } from "./comment-actions"
@@ -144,6 +146,10 @@ export default async function Page({
       isMarked(toolId, "L") ? limitationsOf(ctx.database, project) : undefined,
     ])
 
+  const review = isChapter(toolId)
+    ? await readChapterReview({ ctx, input: { projectId, toolId } })
+    : undefined
+
   const comments =
     record && threads
       ? {
@@ -165,6 +171,9 @@ export default async function Page({
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
       <ToolSheet topBar={{ ...topBar, state }}>
+        {review && (
+          <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
+        )}
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
           {record || can.write ? (
             <AcademyRecordApp around={shown.around}>

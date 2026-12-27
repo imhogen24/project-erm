@@ -1,5 +1,5 @@
 {
-  "id": "29ec3500-15e5-4427-9c0d-ed44c0b03d87",
+  "id": "5594b3b0-1e8b-447f-b8f2-fe4d96eee7c1",
   "prevId": "5c1b51f5-23de-4480-bd1b-175391b5d77e",
   "version": "7",
   "dialect": "postgresql",
@@ -3995,12 +3995,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "clean_copy_unlocked_at": {
-          "name": "clean_copy_unlocked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -6691,6 +6685,455 @@
       },
       "isRLSEnabled": false
     },
+    "public.chapter_reviews": {
+      "name": "chapter_reviews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tool_id": {
+          "name": "tool_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content_hash": {
+          "name": "content_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sources": {
+          "name": "sources",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "handed_over_by": {
+          "name": "handed_over_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "handed_over_at": {
+          "name": "handed_over_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decision": {
+          "name": "decision",
+          "type": "chapter_decision",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by": {
+          "name": "decided_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_at": {
+          "name": "decided_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "replaced_at": {
+          "name": "replaced_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "chapter_reviews_number_unique": {
+          "name": "chapter_reviews_number_unique",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "chapter_reviews_waiting_unique": {
+          "name": "chapter_reviews_waiting_unique",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"chapter_reviews\".\"decision\" IS NULL AND \"chapter_reviews\".\"replaced_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "chapter_reviews_project_id_projects_id_fk": {
+          "name": "chapter_reviews_project_id_projects_id_fk",
+          "tableFrom": "chapter_reviews",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "chapter_reviews_handed_over_by_people_id_fk": {
+          "name": "chapter_reviews_handed_over_by_people_id_fk",
+          "tableFrom": "chapter_reviews",
+          "tableTo": "people",
+          "columnsFrom": [
+            "handed_over_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "chapter_reviews_decided_by_people_id_fk": {
+          "name": "chapter_reviews_decided_by_people_id_fk",
+          "tableFrom": "chapter_reviews",
+          "tableTo": "people",
+          "columnsFrom": [
+            "decided_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "chapter_reviews_decided": {
+          "name": "chapter_reviews_decided",
+          "value": "(\"chapter_reviews\".\"decision\" IS NULL) = (\"chapter_reviews\".\"decided_at\" IS NULL)\n        AND (\"chapter_reviews\".\"decided_by\" IS NULL) = (\"chapter_reviews\".\"decided_at\" IS NULL)"
+        },
+        "chapter_reviews_comment": {
+          "name": "chapter_reviews_comment",
+          "value": "CASE WHEN \"chapter_reviews\".\"decision\" = 'revisions'\n        THEN \"chapter_reviews\".\"comment\" IS NOT NULL AND char_length(\"chapter_reviews\".\"comment\") BETWEEN 1 AND 2000\n        ELSE \"chapter_reviews\".\"comment\" IS NULL END"
+        },
+        "chapter_reviews_replaced": {
+          "name": "chapter_reviews_replaced",
+          "value": "\"chapter_reviews\".\"replaced_at\" IS NULL OR \"chapter_reviews\".\"decision\" IS NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.defence_feedback": {
+      "name": "defence_feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "number": {
+          "name": "number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "logged_by": {
+          "name": "logged_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "logged_at": {
+          "name": "logged_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "said_by": {
+          "name": "said_by",
+          "type": "feedback_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chapters": {
+          "name": "chapters",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "owners": {
+          "name": "owners",
+          "type": "role[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "target_date": {
+          "name": "target_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answer": {
+          "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_by": {
+          "name": "answered_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_again": {
+          "name": "asked_again",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_again_by": {
+          "name": "asked_again_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "asked_again_at": {
+          "name": "asked_again_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_by": {
+          "name": "closed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "defence_feedback_number_unique": {
+          "name": "defence_feedback_number_unique",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "number",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "defence_feedback_open_idx": {
+          "name": "defence_feedback_open_idx",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"defence_feedback\".\"closed_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "defence_feedback_project_id_projects_id_fk": {
+          "name": "defence_feedback_project_id_projects_id_fk",
+          "tableFrom": "defence_feedback",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "defence_feedback_logged_by_people_id_fk": {
+          "name": "defence_feedback_logged_by_people_id_fk",
+          "tableFrom": "defence_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "logged_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "defence_feedback_answered_by_people_id_fk": {
+          "name": "defence_feedback_answered_by_people_id_fk",
+          "tableFrom": "defence_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "answered_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "defence_feedback_asked_again_by_people_id_fk": {
+          "name": "defence_feedback_asked_again_by_people_id_fk",
+          "tableFrom": "defence_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "asked_again_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "defence_feedback_closed_by_people_id_fk": {
+          "name": "defence_feedback_closed_by_people_id_fk",
+          "tableFrom": "defence_feedback",
+          "tableTo": "people",
+          "columnsFrom": [
+            "closed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "defence_feedback_number": {
+          "name": "defence_feedback_number",
+          "value": "\"defence_feedback\".\"number\" >= 1"
+        },
+        "defence_feedback_comment": {
+          "name": "defence_feedback_comment",
+          "value": "char_length(\"defence_feedback\".\"comment\") BETWEEN 1 AND 2000"
+        },
+        "defence_feedback_about": {
+          "name": "defence_feedback_about",
+          "value": "cardinality(\"defence_feedback\".\"chapters\") >= 1 AND cardinality(\"defence_feedback\".\"owners\") >= 1\n        AND \"defence_feedback\".\"owners\" <@ ARRAY['PL', 'DE', 'AN', 'CA', 'TE']::role[]"
+        },
+        "defence_feedback_answer": {
+          "name": "defence_feedback_answer",
+          "value": "(\"defence_feedback\".\"answer\" IS NULL) = (\"defence_feedback\".\"answered_at\" IS NULL)\n        AND (\"defence_feedback\".\"answered_by\" IS NULL) = (\"defence_feedback\".\"answered_at\" IS NULL)\n        AND (\"defence_feedback\".\"answer\" IS NULL OR char_length(\"defence_feedback\".\"answer\") BETWEEN 1 AND 2000)"
+        },
+        "defence_feedback_asked_again": {
+          "name": "defence_feedback_asked_again",
+          "value": "(\"defence_feedback\".\"asked_again\" IS NULL) = (\"defence_feedback\".\"asked_again_at\" IS NULL)\n        AND (\"defence_feedback\".\"asked_again_by\" IS NULL) = (\"defence_feedback\".\"asked_again_at\" IS NULL)\n        AND (\"defence_feedback\".\"asked_again\" IS NULL OR (\"defence_feedback\".\"answer\" IS NOT NULL AND char_length(\"defence_feedback\".\"asked_again\") BETWEEN 1 AND 1000))"
+        },
+        "defence_feedback_closed": {
+          "name": "defence_feedback_closed",
+          "value": "(\"defence_feedback\".\"closed_by\" IS NULL) = (\"defence_feedback\".\"closed_at\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.project_links": {
       "name": "project_links",
       "schema": "",
@@ -6975,6 +7418,13 @@
         "phase_mark_answered",
         "phase_mark_asked_again",
         "phase_mark_agreed",
+        "chapter_handed_over",
+        "chapter_approved",
+        "chapter_revisions",
+        "feedback_logged",
+        "feedback_answered",
+        "feedback_asked_again",
+        "feedback_closed",
         "limit_changed",
         "supervisor_replaced",
         "supervisor_declined",
@@ -7378,6 +7828,22 @@
         "applied",
         "withdrawn",
         "put_back"
+      ]
+    },
+    "public.chapter_decision": {
+      "name": "chapter_decision",
+      "schema": "public",
+      "values": [
+        "approved",
+        "revisions"
+      ]
+    },
+    "public.feedback_source": {
+      "name": "feedback_source",
+      "schema": "public",
+      "values": [
+        "supervisor",
+        "panel"
       ]
     }
   },

@@ -26,6 +26,7 @@ import { sendQueued } from "@/server/email/queued-email"
 import { tellResultsReady } from "@/server/linked/tell-results"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
+import { clearTakenBack } from "@/server/thesis/tell-thesis"
 import { owesClosingFee, unlockCleanCopy } from "@/server/workspaces/clean-copy"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
@@ -403,6 +404,7 @@ async function approve(
     ]
 
     await clearSubmitted(transaction, { projectId, workbook })
+    await clearTakenBack(transaction, project)
 
     const emails = await tellApproved(inside, {
       phase,

@@ -60,16 +60,22 @@ export type SupervisorAsked = SupervisorFields & {
 // `groupId` is empty for an independent team, or when Academy has no such
 // department or association yet.
 //
-// It does not check that the actor may ask for this project: whoever calls it
-// does. Never pass it a request as it came.
+// `keeps` is the confirmed request of the project a linked one comes from, for the
+// same person and the same group: the new one is confirmed as that one was, by whom
+// and when, and nobody is asked again. They must still accept.
+//
+// It does not check that the actor may ask for this project, nor that `keeps` is
+// still good: whoever calls it does. Never pass it a request as it came.
 export async function askForSupervisorIn({
   ctx: { transaction, actor },
   input,
   now = new Date(),
+  keeps,
 }: {
   ctx: TransactionContext
   input: SupervisorAsked
   now?: Date
+  keeps?: SupervisorRequest
 }): Promise<{ request: SupervisorRequest; emails: QueuedEmail[] }> {
   const parsed = inputSchema.safeParse(input)
 
@@ -124,9 +130,18 @@ export async function askForSupervisorIn({
 
   const team = await teamOf(transaction, projectId)
   const asked = { groupId, supervisorEmail: email, team }
-  const listed = await isConfirmedByList(transaction, asked)
 
-  const imhogenReason = listed
+  const confirmed = keeps
+    ? {
+        decidedBy: keeps.decidedBy,
+        decidedAt: keeps.decidedAt,
+        keepsRequestId: keeps.id,
+      }
+    : (await isConfirmedByList(transaction, asked))
+      ? { decidedBy: systemActor, decidedAt: now }
+      : undefined
+
+  const imhogenReason = confirmed
     ? undefined
     : await whyImhogen(transaction, { ...asked, teamKind })
 
@@ -141,8 +156,8 @@ export async function askForSupervisorIn({
       supervisorPhone: phone,
       askedBy: actor,
       askedAt: now,
-      ...(listed
-        ? { status: "confirmed", decidedBy: systemActor, decidedAt: now }
+      ...(confirmed
+        ? { status: "confirmed", ...confirmed }
         : {
             waitsFor: imhogenReason ? "imhogen" : "contact",
             imhogenReason,
@@ -155,7 +170,7 @@ export async function askForSupervisorIn({
 
   return {
     request: saved!,
-    emails: listed ? [] : await tellDeciders(transaction, saved!),
+    emails: confirmed ? [] : await tellDeciders(transaction, saved!),
   }
 }
 

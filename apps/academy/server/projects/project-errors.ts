@@ -25,6 +25,9 @@ export const notAStudent = () =>
 export const formChanged = () =>
   new EngineError("INVALID_STATE", "The form changed. Reload the page.")
 
+export const keepsItsRoute = () =>
+  new EngineError("INVALID_STATE", "A linked project keeps its route.")
+
 export const formIsFixed = () =>
   new EngineError(
     "INVALID_STATE",

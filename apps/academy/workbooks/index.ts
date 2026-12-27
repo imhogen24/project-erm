@@ -10,6 +10,7 @@ import { planAndStrategy } from "./02A/plan-and-strategy"
 import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
 import { conceptNote } from "./02B/samples"
 import { partsAndCost } from "./02E/samples"
+import { equipmentList } from "./03D/samples"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 
@@ -30,6 +31,7 @@ const built: ToolDefinition[] = [
 const unfinished: ToolDefinition[] = [
   conceptNote,
   partsAndCost,
+  equipmentList,
   feasibilityResult,
   hypothesisResult,
 ]

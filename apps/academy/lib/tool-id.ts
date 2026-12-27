@@ -15,6 +15,9 @@ export const shownToolId = (toolId: string) =>
 export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
   `${shownToolId(toolId)} ${name}`
 
+// A sample of 03D, for development and tests (workbooks/03D/samples.ts).
+export const EQUIPMENT_LIST = "S7"
+
 // The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
 

@@ -16,6 +16,7 @@ import {
   listAllMyProjects,
   type EnteredProject,
 } from "@/lib/projects"
+import { hasLinkedPage } from "@/lib/results"
 import { requireSession } from "@/lib/session"
 import { loadPhaseTree } from "@/lib/phase-tree"
 import { backPathOf } from "@/lib/start-path"
@@ -63,6 +64,7 @@ export async function AppFrame({
         back={backPathOf(workspaces, project.details.workspaceId)}
         current={current}
         phases={phases}
+        hasLinked={hasLinkedPage(project.project.serviceTrack)}
       />
     ) : (
       <AppNav

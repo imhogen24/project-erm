@@ -3,6 +3,7 @@ import {
   CalendarBlankIcon,
   ClipboardTextIcon,
   GaugeIcon,
+  LinkSimpleIcon,
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -15,6 +16,7 @@ import {
   calendarPath,
   formPath,
   limitsPath,
+  linkedPath,
   projectPath,
   teamPath,
 } from "@/lib/project-paths"
@@ -29,6 +31,7 @@ export function ProjectNav({
   back,
   current,
   phases,
+  hasLinked,
 }: {
   projectId: string
   title: string
@@ -39,6 +42,8 @@ export function ProjectNav({
   // The open page's address.
   current?: string
   phases: PhaseTree
+  // Whether its route gives results that can start another project.
+  hasLinked: boolean
 }) {
   const overview = projectPath(projectId)
 
@@ -56,6 +61,15 @@ export function ProjectNav({
       Icon: CalendarBlankIcon,
     },
     { href: limitsPath(projectId), label: "Limits", Icon: GaugeIcon },
+    ...(hasLinked
+      ? [
+          {
+            href: linkedPath(projectId),
+            label: "Linked projects",
+            Icon: LinkSimpleIcon,
+          },
+        ]
+      : []),
   ]
 
   return (

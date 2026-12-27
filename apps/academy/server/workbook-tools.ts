@@ -18,6 +18,8 @@ import {
   PLAN_AND_STRATEGY,
   PROCESS_SEQUENCE,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
@@ -56,6 +58,7 @@ const built: ToolIds = {
     PROCESS_SEQUENCE,
     STAKEHOLDER_REVIEW,
   ],
+  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
 }
 
 // In development and tests only: the screens of a workbook that still misses
@@ -67,7 +70,6 @@ const unfinished: ToolIds = {
   "02F": ["S6"],
   "03B": [CHARTS],
   "03D": [EQUIPMENT_LIST],
-  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT],
   "04E": ["S4"],
   "04F": ["S5"],
 }

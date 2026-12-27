@@ -107,14 +107,25 @@ describe("the project form", () => {
   it("refuses a route that is not open, unless it is the project's own", () => {
     const closed = "This route is not available yet."
 
-    for (const output of ["new_line", "research"]) {
-      expect(wrong({ output })).toEqual({ output: [closed] })
+    expect(wrong({ output: "new_line" })).toEqual({ output: [closed] })
+    expect(wrong({ researchFirst: "yes" }, { open: ["AC-PD"] })).toEqual({
+      researchFirst: [closed],
+    })
+
+    // Research is open, whatever it is for.
+    for (const form of [
+      { output: "research", researchFirst: "" },
+      { researchFirst: "yes" },
+      { output: "new_line", researchFirst: "yes" },
+    ]) {
+      expect(wrong(form), JSON.stringify(form)).toMatchObject({
+        output: form.output ?? "machine",
+      })
     }
 
     expect(wrong({ output: "existing_process" })).toMatchObject({
       output: "existing_process",
     })
-    expect(wrong({ researchFirst: "yes" })).toEqual({ researchFirst: [closed] })
     expect(
       wrong(
         { output: "new_line" },
@@ -153,15 +164,28 @@ describe("the answers that can be picked", () => {
     "research",
   ] as const
 
-  it("are the two open routes and No", () => {
-    expect(outputs.map((each) => isOutputOpen(each, {}))).toEqual([
+  it("are only the open routes and No while research is closed", () => {
+    const open = { open: ["AC-PD", "AC-PR-A"] as const }
+
+    expect(outputs.map((each) => isOutputOpen(each, open))).toEqual([
       true,
       true,
       false,
       false,
     ])
-    expect(isResearchFirstOpen("yes", "machine", {})).toBe(false)
+    expect(isResearchFirstOpen("yes", "machine", open)).toBe(false)
+    expect(isResearchFirstOpen("no", "machine", open)).toBe(true)
+  })
+
+  it("are all of them now that research is open, a new line only with Yes", () => {
+    expect(outputs.every((each) => isOutputOpen(each, {}))).toBe(true)
+
+    for (const output of outputs) {
+      expect(isResearchFirstOpen("yes", output, {})).toBe(true)
+    }
+
     expect(isResearchFirstOpen("no", "machine", {})).toBe(true)
+    expect(isResearchFirstOpen("no", "new_line", {})).toBe(false)
   })
 
   it("are all once every route is open", () => {
@@ -173,6 +197,7 @@ describe("the answers that can be picked", () => {
 
   it("include the project's own closed route", () => {
     const picks = {
+      open: ["AC-PD", "AC-PR-A"],
       saved: { track: "AC-PR-B", defenceDate: "2027-06-30" },
     } as const
 

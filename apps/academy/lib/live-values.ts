@@ -27,6 +27,8 @@ import {
   specificationProblems,
   specificationTotals,
 } from "@/lib/spec-totals"
+import { briefProblems, briefValues } from "@/workbooks/04A/brief"
+import { inquiryValues } from "@/workbooks/04A/inquiry"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   BELIEVE_AND_PUGH,
@@ -43,6 +45,8 @@ import {
   PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
@@ -126,6 +130,15 @@ const works = new Map<string, Work>([
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   [PROBLEM_FILTER, { totals: problemTotals }],
   [STAKEHOLDER_CONTEXT, { totals: contextTotals }],
+  [RESEARCH_AIMS, { totals: inquiryValues, reads: [PROBLEM_FILTER] }],
+  [
+    RESEARCH_BRIEF,
+    {
+      totals: briefValues,
+      problems: briefProblems,
+      reads: [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

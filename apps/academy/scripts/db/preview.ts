@@ -474,6 +474,20 @@ export const previews: Preview[] = [
       'In review, with Send back and Approve in the title row and three signatures Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above each screen and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the eight screens, says Issued four times and opens Concepts. As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
   },
   {
+    screen: "Meeting minutes (RDP-403)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'Minutes, after Limits in the menu of every page of the project, opens a panel from the right on P1 Brief and specifications, with "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check", Draft and 1 open task. Opened, it shows 2 of 3 present, 66.7%, Quorum met, 2 topics, 30 min, Complete, PRK-01 and ACT-01, and "?minutes=" is in the address. Another 20 minutes for a topic of 15 says "The agenda takes 35 minutes, but the meeting lasts 30." New minutes makes a blank page: with three rows of working notes, removing PAD-02 leaves PAD-01 and PAD-03, and the next is PAD-04. Linked Ref finds "DS-014" by its ID or its words, and the name opens Master Design Spec. What was typed in the sheet behind the panel is still there after Escape, and Minutes opens the same minutes again. The same draft in two browsers: the second save says "Someone else saved these minutes. Reload to see their changes." Delete draft asks first. On IGA-2026-007, whose P1 is in review, New minutes is there too. As ops@imhogen.example the same address says "Page not found". Check light, dark, the keyboard alone and 375px, where the panel fills the screen and each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "The mentor writes minutes (RDP-403)",
+    loginAs: MENTOR,
+    path: "/projects/<the id of IGA-2026-011, from its tile>",
+    expect:
+      "Minutes in the menu, then New minutes, makes a blank page that saves as it is typed, with the mentor as the note taker. The mentor can still type in no sheet.",
+  },
+  {
     screen: "The limits of a project (RDP-374)",
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-006>/limits",

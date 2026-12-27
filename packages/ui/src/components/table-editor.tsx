@@ -44,6 +44,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@imhogen/ui/components/ui/alert-dialog"
+import { useOwnParts } from "@imhogen/ui/components/record-app"
 import { useRef, useState } from "react"
 import { readOnlyLayout, tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
@@ -121,6 +122,8 @@ type Props = {
   lastNumber?: number
   // Set while something is being sent, so Sign is not pressed twice.
   pending?: boolean
+  // Put before every HTML id (ToolForm).
+  idPrefix?: string
 }
 
 const readOnlyTypes = ["instruction", "staticList", "signature"]
@@ -185,7 +188,9 @@ export function TableEditor({
   onSign,
   lastNumber = 0,
   pending = false,
+  idPrefix = "",
 }: Props) {
+  const own = useOwnParts()
   const columns = field.columns
   const box = useRef<HTMLDivElement>(null)
 
@@ -266,7 +271,8 @@ export function TableEditor({
     !isSourcedRow(rowIndex) &&
     !shownOnly &&
     !disabled &&
-    rowIndex >= lockedCount
+    rowIndex >= lockedCount &&
+    (own.mayRemoveRow?.(field.key, typed[rowIndex] ?? {}) ?? true)
 
   // Some row can be removed: wide, the Remove buttons get a narrow column of
   // their own at the right, so every row's fields line up. A table whose rows
@@ -610,7 +616,7 @@ export function TableEditor({
               className={`grid p-4 not-last:border-b not-last:border-foreground/20 @md:p-0 ${rowGrid} ${warns(row) ? "warn-row" : ""}`}
             >
               {columns.map((column, columnIndex) => {
-                const id = `${field.key}-${rowIndex}-${column.key}`
+                const id = `${idPrefix}${field.key}-${rowIndex}-${column.key}`
                 const message = cellError(rowIndex, column.key)
 
                 const locked =
@@ -620,6 +626,20 @@ export function TableEditor({
                   (field.prefilledRows ?? field.lockedRows)?.[rowIndex] ?? ""
 
                 const readOnly = readOnlyTypes.includes(column.type)
+
+                const ownControl = own.control?.({
+                  field: field.key,
+                  column: column.key,
+                  row,
+                  rows,
+                  id,
+                  label: column.label,
+                  value: textOf(row[column.key]) ?? "",
+                  onChange: (value) => setCell(rowIndex, column.key, value),
+                  required: column.required,
+                  invalid: message !== undefined,
+                  describedBy: message ? `${id}-error` : undefined,
+                })
 
                 if (locked) {
                   return (
@@ -1145,7 +1165,9 @@ export function TableEditor({
                         className="flex min-w-0 flex-1 items-start gap-2 border-0 p-0"
                       >
                         <div className="min-w-0 flex-1">
-                          {column.key === field.pickOne?.column ? (
+                          {ownControl ? (
+                            ownControl
+                          ) : column.key === field.pickOne?.column ? (
                             <RadioGroup
                               value={row[column.key] === true ? "picked" : ""}
                               onValueChange={(value) =>

@@ -51,3 +51,25 @@ describe("searching a pick list", () => {
     expect(tidy("  Silver   birch ")).toBe("Silver birch")
   })
 })
+
+describe("options whose value is no name", () => {
+  const options = [
+    { value: "4f1c", name: "P1.6 · DS-014", label: "P1.6 · DS-014" },
+    {
+      value: "9a2b",
+      name: "P1.6 · DS-015",
+      label: "P1.6 · DS-015",
+      detail: "Drum speed",
+    },
+  ]
+
+  const found = (search: string) =>
+    matching(options, search).found.map(({ value }) => value)
+
+  it("are found by their name and their detail, never by the value", () => {
+    expect(found("ds-014")).toEqual(["4f1c"])
+    expect(found("speed drum")).toEqual(["9a2b"])
+    expect(found("4f1c")).toEqual([])
+    expect(matching(options, "p1.6 · ds-014").exact).toBe(true)
+  })
+})

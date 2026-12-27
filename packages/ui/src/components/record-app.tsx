@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react"
 
+import type { RawRow } from "@imhogen/ui/components/field-control"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
@@ -24,6 +25,26 @@ export type UploadTarget = { projectId: string; toolId: string }
 // Why the app refused an upload, in words for the person, such as "This phase is
 // not open."
 export class UploadRefusedError extends Error {}
+
+// A row of a table as the form holds it while it is typed.
+type FormRow = Readonly<RawRow>
+
+// One input the app draws itself, in a field or in a cell of a table.
+export type OwnControl = {
+  field: string
+  // The cell's column, and what its row and every row hold as they are typed.
+  column?: string
+  row?: FormRow
+  rows?: readonly FormRow[]
+  id: string
+  // What it is, for a control that needs a name of its own.
+  label: string
+  value: string
+  onChange: (value: string) => void
+  required?: boolean
+  invalid?: boolean
+  describedBy?: string
+}
 
 export type RecordApp = {
   // Whether the tool's system cells follow what is typed, such as D1.14's
@@ -50,6 +71,11 @@ export type RecordApp = {
   // as in Academy, where the screens of a phase are drafts together. A picked
   // row that is gone can then be taken off, and picking another replaces it.
   picksMayGo?: boolean
+  // The input of a field or cell the shared controls do not have, such as the record
+  // pick of Academy's meeting minutes. Undefined for every other one.
+  control?: (at: OwnControl) => ReactNode | undefined
+  // Whether a row may be taken out of a table people add rows to. Left out, any may.
+  mayRemoveRow?: (field: string, row: FormRow) => boolean
   // Uploads the files onto the record, telling the percent sent as it goes.
   // It throws when the upload fails: an UploadRefusedError when the app has its
   // own words for why, which the screen then shows.
@@ -86,6 +112,11 @@ export function usePickStyle() {
     withoutPdf: app?.picksWithoutPdf === true,
     mayGo: app?.picksMayGo === true,
   }
+}
+
+// What the app draws and decides itself in a form. Nothing with no app above it.
+export function useOwnParts(): Pick<RecordApp, "control" | "mayRemoveRow"> {
+  return useContext(RecordAppContext) ?? {}
 }
 
 export function useRecordApp(): RecordApp {

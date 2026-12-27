@@ -20,6 +20,7 @@ import {
 } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedLinked } from "./seed-linked"
+import { seedMinutes } from "./seed-minutes"
 import { seedOrigin } from "./seed-origin"
 import { seedProjects } from "./seed-projects"
 import { seedPrototype } from "./seed-prototype"
@@ -176,6 +177,7 @@ export async function seed(url: string): Promise<void> {
       ),
     })
     await seedScreens(database, (email) => idOf(database, email))
+    await seedMinutes(database, (email) => idOf(database, email))
     await seedReviews(database, (email) => idOf(database, email))
     await seedApprovals(database, (email) => idOf(database, email))
     await seedScreens(

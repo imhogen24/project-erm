@@ -28,7 +28,7 @@ import {
   sampleMatrix,
   sampleOrgans,
   sampleTransformation,
-} from "@/scripts/db/seed-concepts"
+} from "@/samples/concepts"
 
 const FILE = "file:00000000-0000-4000-8000-000000000001"
 

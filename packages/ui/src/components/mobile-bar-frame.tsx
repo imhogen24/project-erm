@@ -7,16 +7,19 @@ import { SignOutButton } from "@imhogen/ui/components/sign-out-button"
 import { cn } from "@imhogen/ui/lib/utils"
 
 // The frame of an app's slim top bar, for screens too narrow for the sidebar:
-// the logo, the app's links, the bell and Sign out.
+// the logo, the app's links, the bell and Sign out (or a custom trailing control).
 export function MobileBarFrame({
   logoAlt,
   bell,
+  end,
   className,
   children,
 }: {
   logoAlt: string
   // The app's notification bell, before Sign out.
   bell?: ReactNode
+  // Replaces Sign out at the end of the bar, such as on a public demo page.
+  end?: ReactNode
   className?: string
   // The app's links.
   children?: ReactNode
@@ -28,7 +31,11 @@ export function MobileBarFrame({
         className
       )}
     >
-      <Link href="/" className="outline-none focus-visible:bg-primary/10">
+      <Link
+        href="/"
+        prefetch={end === undefined ? undefined : false}
+        className="outline-none focus-visible:bg-primary/10"
+      >
         <Image
           src="/logo.png"
           alt={logoAlt}
@@ -45,7 +52,11 @@ export function MobileBarFrame({
             takes the wait instead; the server drops one without. */}
         <Fragment key="links">{children}</Fragment>
         <Fragment key="bell">{bell}</Fragment>
-        <SignOutButton icon={<SignOutIcon aria-hidden className="size-5" />} />
+        {end !== undefined ? (
+          <Fragment key="end">{end}</Fragment>
+        ) : (
+          <SignOutButton icon={<SignOutIcon aria-hidden className="size-5" />} />
+        )}
       </div>
     </header>
   )

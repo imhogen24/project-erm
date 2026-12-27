@@ -5,10 +5,14 @@ import { workspacePath } from "@/lib/workspace-path"
 // supervisor and an observer are not in the team's.
 export const PROJECTS_PATH = "/projects"
 
+export const DEMO_PROJECT_ID = "demo"
+
+export const DEMO_PATH = "/demo"
+
 export const INVITATIONS_PATH = "/invitations"
 
 export const projectPath = (projectId: string) =>
-  `${PROJECTS_PATH}/${projectId}`
+  projectId === DEMO_PROJECT_ID ? DEMO_PATH : `${PROJECTS_PATH}/${projectId}`
 
 export const formPath = (projectId: string) => `${projectPath(projectId)}/form`
 
@@ -31,6 +35,12 @@ export const startLinkedPath = (projectId: string, resultId: string) =>
 // The list of the chapters of its thesis.
 export const thesisPath = (projectId: string) =>
   `${projectPath(projectId)}/thesis`
+
+// The row of one point of defence feedback on that page.
+export const feedbackRowId = (feedbackId: string) => `feedback-${feedbackId}`
+
+export const feedbackPath = (projectId: string, feedbackId: string) =>
+  `${thesisPath(projectId)}#${feedbackRowId(feedbackId)}`
 
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>

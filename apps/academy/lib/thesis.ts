@@ -1,4 +1,4 @@
-import type { FailedTest } from "@/db/project-lists"
+import type { FailedTest, PhaseResult } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 import { isSkipped } from "@/lib/phase-road"
 import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
@@ -126,8 +126,13 @@ export type ListedChapter = PlacedChapter & {
 export type Limitations = {
   // The tests that still failed, with the team's texts, by phase.
   tests: { phase: Phase; tests: FailedTest[] }[]
-  // The bad results of research, in words, with the supervisor's reason.
-  results: { phase: Phase; result: string; reason: string }[]
+  // The bad results of research, as stored and in words, with the supervisor's reason.
+  results: {
+    phase: Phase
+    key: PhaseResult
+    result: string
+    reason: string
+  }[]
   skipped: Phase[]
 }
 

@@ -77,6 +77,24 @@ const screens: Preview[] = [
       'The address the link went to, and Send the link again, which says "Sent. Check your inbox." Signing in before confirming opens this page too. To follow a real link, sign up with an email you can open on a server that has a Resend key: the link signs you in and shows Set up your account. In another browser it opens "Choose a password" first, with the address, the name to keep or correct, and a password. An old link, such as /verify-email?token=old, shows "This link no longer works".',
   },
   {
+    screen: "Public demo overview (RDP-407)",
+    path: "/demo",
+    expect:
+      'Automated Cassava Peeler & Grater Prototype with badges "Product design" and "Sample project", About the project (Final-Year Capstone, GHS 4,800, 65 kg), five team members without emails or phones, and seven phases (P1 Approved, P2 Open, P3–P7 Not open yet). The sidebar has no bell, person, Sign out, Your projects or Standards and methods; at its foot are Start a design project (to /sign-up?as=student) and Sign in. At 375px the top bar has the logo, Menu (with both links at its foot) and Start. Check light, dark and 375px.',
+  },
+  {
+    screen: "Public demo phases (RDP-407)",
+    path: "/demo/phases/02B",
+    expect:
+      'P2 Concepts, Open: six Draft screens, G-2.1 to G-2.6 Passed, G-2.7 Failed ("Still open: RSK-C4."), Release list all Yes and Pending, and Sign-off all Pending with no buttons. Visit /demo/phases/02A for Approved P1 (eight Locked screens, all checks Passed, Issued, four approvals). /demo/phases/02C says "Page not found".',
+  },
+  {
+    screen: "Public demo screens, drawings and comments (RDP-407)",
+    path: "/demo/tools/02B-P4.3",
+    expect:
+      'P4.3 Believe & Pugh, Draft, read only with no Save, Submit, Edit, Export PDF, Export data or Reply: Believe averages 0.831, 0.628, 0.665; Pugh totals 4.79, 3.82, 3.59; C1 Winner; RSK-C4 Open with Dr. K. Mensah-Bonsu and Abena Darkoa\'s thread. Visit /demo/tools/02A-P1.6 (Locked, DS-014 thread), /demo/tools/02B-P4.2 (C1 Pass, C2 Conditional, C3 Fail) and /demo/tools/02A-P1.1 (drawing opens large while signed out). /demo/tools/02A-P9 says "Page not found".',
+  },
+  {
     screen: "A workspace (RDP-365)",
     loginAs: KWAKU,
     path: "/",
@@ -492,7 +510,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 4 after it, in the group Work. "4 waiting": two phases, one change request and one thesis. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -548,7 +566,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-006>/limits",
     expect:
-      'Budget cap 4,200 GHS, Maximum dry mass 65 kg, Minimum safety factor 2.0 and Minimum Believe score 0.80, each with Change; the budget cap is used in P2 Concepts and P5 Parts list and drawings, the mass in P5, the Believe score in P2. A Believe score of 0.5 says "Enter a number from 0.60 to 1." Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." After a budget cap of 4,000 Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
+      'Budget cap 4,200 GHS, Maximum dry mass 65 kg, Minimum safety factor 2.0 and Minimum Believe score 0.80, each with Change; the budget cap is used in P2 Concepts, P3 Layout and calculations and P5 Parts list and drawings, the mass in P3 and P5, the safety factor in P3, and the Believe score in P2. A Believe score of 0.5 says "Enter a number from 0.60 to 1." Change asks for Value and Why: "none" says "Enter a number above 0." and an empty Why "Say why, so the team knows." After a budget cap of 4,000 Esi finds "Budget cap is now GHS 4,000" in the bell. As design.lead@university.example there is no Change. Reset the database afterwards.',
   },
   {
     screen: "A changed phase, and a request that waits (RDP-375)",

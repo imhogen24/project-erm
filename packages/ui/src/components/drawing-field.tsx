@@ -32,6 +32,7 @@ import { cn } from "@imhogen/ui/lib/utils"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import {
   UploadRefusedError,
+  useFileAddress,
   useRecordApp,
 } from "@imhogen/ui/components/record-app"
 
@@ -63,14 +64,6 @@ type Props = {
   // it is a small empty frame with Open canvas, as a compact one is.
   inCell?: boolean
   onChange: (value: DrawingValue | null) => void
-}
-
-// The address a file of the record opens at. `content` reads it through the
-// app, such as the scene to open again.
-function fileAddress(recordId: string, reference: string, content = false) {
-  return `/api/files/${recordId}?ref=${encodeURIComponent(reference)}${
-    content ? "&content=1" : ""
-  }`
 }
 
 const blankScene = { elements: [], appState: {}, files: {} }
@@ -147,6 +140,7 @@ export function DrawingField({
   const loading = useRef(0)
 
   const { upload } = useRecordApp()
+  const fileAddress = useFileAddress()
 
   const editable = !readOnly && uploads !== null
 

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import type { JsonValue } from "../db/schema"
 import type {
   Column,
   DescribedSource,
@@ -7,6 +8,7 @@ import type {
   TableField,
 } from "../tools/define-tool"
 
+import { rowNumber } from "./fixed-rows"
 import { isWaiting } from "./kept-ids"
 import { listItems, unmetListCell } from "./list-cell"
 import { describedOption, idOfOption, picksOf } from "./multi-pick"
@@ -93,6 +95,66 @@ export const tooFewRows = ({
   leastRowsMessage ?? `Add at least ${leastRows} rows.`
 
 type Problem = { field: string; message: string; row?: number; column?: string }
+
+// What a table's `rowName` calls a row, or nothing for a table with none.
+// A numbered column is named as it shows, such as D6.5.2a's "Item ID 2.0",
+// since its number is never stored.
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- parsed inside
+export function rowNameOf(table: TableField, row: unknown, index: number) {
+  const rule = table.rowName
+
+  if (!rule) return undefined
+
+  const numbered = table.columns.find((each) => each.key === rule.column)
+  const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
+  const shown = numbered ? rowNumber(numbered, index, rec) : undefined
+
+  if (shown !== undefined) {
+    return isWaiting(shown) || shown === ""
+      ? `${rule.fallback} ${index + 1}`
+      : `${rule.fallback} ${shown}`
+  }
+
+  const value = z.string().catch("").parse(rec[rule.column]).trim()
+
+  return value === "" ? `${rule.fallback} ${index + 1}` : value
+}
+
+// A column whose values must differ, such as D6.5.2's Part Number or
+// Academy's CAD File Name: each row holding a value another row holds too,
+// read trimmed and in any case, names the other rows.
+export function repeatedValues<Value>(
+  table: TableField,
+  value: JsonValue | readonly Values<Value>[] | undefined
+): Problem[] {
+  const held = rows.parse(value)
+
+  const nameOf = (index: number) =>
+    rowNameOf(table, held[index], index) ?? `Row ${index + 1}`
+
+  return table.columns
+    .filter((column) => column.unique)
+    .flatMap((column) => {
+      const cells = held.map((row) => text.parse(row[column.key]).trim().toLowerCase())
+
+      return cells.flatMap((cell, index) => {
+        const others = cells.flatMap((other, at) =>
+          cell !== "" && other === cell && at !== index ? [nameOf(at)] : []
+        )
+
+        return others.length === 0
+          ? []
+          : [
+              {
+                field: table.key,
+                row: index,
+                column: column.key,
+                message: `${nameOf(index)}: the same ${column.label} as ${others.join(", ")}`,
+              },
+            ]
+      })
+    })
+}
 
 // What the server would refuse in the tables as they are typed: fewer rows than a
 // table must have, a list with too few items or an empty one (`leastItems`), and a picked row, of this
@@ -181,6 +243,7 @@ export function tableProblems<Value>(
       ...gone,
       ...ownGone,
       ...short,
+      ...repeatedValues(field, held),
     ]
   })
 }

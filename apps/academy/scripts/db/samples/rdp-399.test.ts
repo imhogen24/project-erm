@@ -9,6 +9,8 @@ import {
 } from "@/db/testing"
 import {
   people,
+  chapterReviews,
+  defenceFeedback,
   phaseSubmissions,
   projectLimits,
   projects,
@@ -16,6 +18,8 @@ import {
   toolRecords,
 } from "@/db/schema"
 import { readPhase } from "@/server/phases/read-phase"
+import { listReviews } from "@/server/phases/read-reviews"
+import { readThesisReview } from "@/server/thesis/read-review"
 import { readThesis } from "@/server/thesis/read-thesis"
 
 import { seed } from "../seed-users"
@@ -74,6 +78,16 @@ it("writes the thesis of IGA-2026-399 after its phases went through the app's st
       .select()
       .from(phaseTestExplanations)
       .where(eq(phaseTestExplanations.projectId, projectId)),
+    reviews: await database
+      .select()
+      .from(chapterReviews)
+      .where(eq(chapterReviews.projectId, projectId))
+      .orderBy(asc(chapterReviews.toolId)),
+    feedback: await database
+      .select()
+      .from(defenceFeedback)
+      .where(eq(defenceFeedback.projectId, projectId))
+      .orderBy(asc(defenceFeedback.number)),
   })
 
   const first = await read()
@@ -128,6 +142,46 @@ it("writes the thesis of IGA-2026-399 after its phases went through the app's st
     ],
     ["CH-03", expect.stringMatching(/^P1.1 Design Brief: .*, version 1$/)],
     ["CH-04", "P4.3 Believe & Pugh: Weighted Pugh matrix, version 1"],
+  ])
+
+  // What the supervisor said of it, through the app's steps too.
+  const review = await readThesisReview({ ctx, input: { projectId } })
+
+  expect(
+    review.chapters
+      .filter(({ isStarted }) => isStarted)
+      .map(({ id, reviewed }) => [id, reviewed.status, reviewed.review])
+  ).toEqual([
+    ["CH-02", "drafting", undefined],
+    ["CH-03", "ready", "approved"],
+    ["CH-04", "ready", "waiting"],
+  ])
+  expect(
+    review.feedback.map(({ code, status, targetDate }) => [
+      code,
+      status,
+      targetDate,
+    ])
+  ).toEqual([
+    ["FB-03", "answered", undefined],
+    ["FB-04", "open", undefined],
+    ["FB-01", "closed", undefined],
+    ["FB-02", "closed", undefined],
+  ])
+
+  const [kwame] = await database
+    .select({ id: people.id })
+    .from(people)
+    .where(eq(people.email, "supervisor.cl3@university.example"))
+
+  const { theses } = await listReviews({
+    ctx: { database, actor: kwame!.id },
+  })
+
+  expect(
+    theses.filter(({ project: { id } }) => id === projectId)
+  ).toMatchObject([
+    { chapters: ["CH-04"], answers: ["FB-03"], waited: "2 working days" },
   ])
 
   // The last phase lists the test that still failed.

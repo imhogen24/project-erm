@@ -4,13 +4,23 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { personProjectRoles } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import {
+  CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
+  DEFINITIVE_SPEC,
   FUNCTION_STRUCTURE,
   MATH_GROUPS,
+  PRELIM_LAYOUT,
 } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
+import { atKnust } from "@/scripts/db/seed-data"
 import { sampleConstrReqs, sampleMathGroups } from "@/scripts/db/seed-layout"
+import {
+  sampleCadDfmaSettled,
+  sampleDefinitiveSpecSettled,
+  samplePrelimLayout,
+} from "@/scripts/db/seed-layout-rest"
+import { fillScreens } from "@/scripts/db/seed-screens"
 import { screenContent } from "@/server/pdf/screen-pdf"
 
 import { readShownScreen } from "./shown-screen"
@@ -42,8 +52,42 @@ const inLayout = world.once(async () => {
   await world.signAll(made, "02B")
   await world.submit(made, made.kwaku, at(2), "02B")
   await world.approve(made, made.lecturer, { workbook: "02B", now: at(3) })
-  await world.save(made, made.kwaku, CONSTR_REQS, sampleConstrReqs)
-  await world.save(made, made.kwaku, MATH_GROUPS, sampleMathGroups)
+
+  const writer = {
+    name: "Kwaku",
+    email: "kwaku@university.example",
+    details: atKnust("student", "+233 20 000 0000"),
+  }
+
+  await fillScreens(
+    database,
+    {
+      projectId: made.id,
+      requestId: made.id,
+      records: [
+        { by: writer, toolId: CONSTR_REQS, values: sampleConstrReqs },
+        { by: writer, toolId: MATH_GROUPS, values: sampleMathGroups },
+        {
+          by: writer,
+          toolId: PRELIM_LAYOUT,
+          values: samplePrelimLayout,
+          drawings: [{ field: "layoutSketch", picture: "prelim-layout" }],
+        },
+        {
+          by: writer,
+          toolId: DEFINITIVE_SPEC,
+          values: sampleDefinitiveSpecSettled,
+          drawings: [{ field: "definitiveLayout", picture: "definitive-fits" }],
+        },
+        { by: writer, toolId: CAD_CLASH_DFMA, values: sampleCadDfmaSettled },
+      ],
+    },
+    async () => made.kwaku
+  )
+
+  for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
+    await world.tick(made, made.kwaku, item, true, PHASE)
+  }
 
   return made
 })
@@ -98,6 +142,9 @@ describe("the phase with the sheet's sample", () => {
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       [CONSTR_REQS, 0],
       [MATH_GROUPS, 0],
+      [PRELIM_LAYOUT, 0],
+      [DEFINITIVE_SPEC, 0],
+      [CAD_CLASH_DFMA, 0],
     ])
     expect(
       checks.map(({ id, found, problem }) => [id, found, problem])
@@ -106,6 +153,11 @@ describe("the phase with the sheet's sample", () => {
       ["G-3.2", "6 of 6", undefined],
       ["G-3.3", "14 of 14", undefined],
       ["G-3.4", "8 of 8", undefined],
+      ["G-3.5", "6 of 6 zones, 820 x 660 x 910 mm", undefined],
+      ["G-3.6", "64.4 kg", undefined],
+      ["G-3.7", "12 parts, GHS 4,200", undefined],
+      ["G-3.8", "6 of 6 clean, 0 clashes", undefined],
+      ["G-3.9", "5 of 5", undefined],
     ])
     expect(isComplete).toBe(true)
   })

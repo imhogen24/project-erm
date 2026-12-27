@@ -76,6 +76,15 @@ export const notificationKinds = [
   "phase_mark_answered",
   "phase_mark_asked_again",
   "phase_mark_agreed",
+  // The thesis (server/thesis/tell-thesis.ts): a chapter handed over and decided, and a
+  // point of defence feedback logged, answered, asked again and closed.
+  "chapter_handed_over",
+  "chapter_approved",
+  "chapter_revisions",
+  "feedback_logged",
+  "feedback_answered",
+  "feedback_asked_again",
+  "feedback_closed",
   "limit_changed",
   "supervisor_replaced",
   "supervisor_declined",

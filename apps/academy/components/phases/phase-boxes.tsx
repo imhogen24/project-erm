@@ -14,6 +14,7 @@ import { cn } from "@imhogen/ui/lib/utils"
 import { ReleaseChoice } from "@/components/phases/release-choice"
 import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
+import { THESIS_PAGE } from "@/lib/gate"
 import { SIGN_OFF_ID, signButtonId } from "@/lib/phase-page"
 import {
   decisionName,
@@ -21,7 +22,7 @@ import {
   type ReviewDecision,
 } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
-import { keptToolPath, toolPath } from "@/lib/project-paths"
+import { keptToolPath, thesisPath, toolPath } from "@/lib/project-paths"
 import { roleNames, type Role } from "@/lib/role-names"
 import { toolTitle } from "@/lib/tool-id"
 
@@ -32,7 +33,7 @@ const shown = (time: Date) => shownDay(dayOf(time))
 
 type OfPhase = { projectId: string; workbook: string }
 
-// A screen, as a link once its phase has opened.
+// A screen, or the page Thesis, as a link once its phase has opened.
 function ScreenName({
   projectId,
   screen: { toolId, name },
@@ -45,14 +46,17 @@ function ScreenName({
   // The earlier version it is of, on that version's page.
   version?: number
 }) {
-  const title = toolTitle({ toolId, name })
+  const isThesis = toolId === THESIS_PAGE
+  const title = isThesis ? name : toolTitle({ toolId, name })
 
   return isOpened ? (
     <LineLink
       href={
-        version === undefined
-          ? toolPath(projectId, toolId)
-          : keptToolPath(projectId, toolId, version)
+        isThesis
+          ? thesisPath(projectId)
+          : version === undefined
+            ? toolPath(projectId, toolId)
+            : keptToolPath(projectId, toolId, version)
       }
     >
       {title}

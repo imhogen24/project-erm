@@ -4,6 +4,12 @@ import {
 } from "@imhogen/engine/tools/define-tool"
 
 import type { Workbook } from "@/db/workbook-list"
+import {
+  FILES_FIELD,
+  MOST_FILES,
+  MOST_PARTS,
+  PARTS_COLUMN,
+} from "@/lib/offered-work"
 import type { SigningRole } from "@/lib/phase-signers"
 import { standards } from "@/lib/standards"
 import { toolIdOf } from "@/lib/tool-id"
@@ -23,7 +29,8 @@ export type Chapter = {
   kind: "front" | "numbered" | "appendix"
   hasCover?: true
   // The parts it has beyond its text, as the list of chapters marks them. R is the
-  // references. L and F are for the parts of approved work, and show nothing yet.
+  // references, F the files to attach, and L the limitations, which its page shows
+  // under it (components/thesis/limitations.tsx).
   marks?: readonly ("R" | "L" | "F")[]
 }
 
@@ -62,6 +69,17 @@ export const chapterTool = (
         columns: [
           { key: "heading", label: "Heading", type: "text", required: true },
           { key: "text", label: "Text", type: "longText" },
+          {
+            key: PARTS_COLUMN,
+            label: "From approved work",
+            type: "select",
+            options: [],
+            optionsFromWork: "parts",
+            multiple: true,
+            showsNames: true,
+            searchable: true,
+            mostPicks: MOST_PARTS,
+          },
           { key: "picture", label: "Picture", type: "drawing" },
           { key: "caption", label: "Caption", type: "text" },
         ],
@@ -96,6 +114,22 @@ export const chapterTool = (
                   required: true,
                 },
               ],
+            },
+          ]
+        : []),
+      ...(marks?.includes("F")
+        ? [
+            {
+              key: FILES_FIELD,
+              label: "Files to attach",
+              type: "select" as const,
+              section: "Attachments",
+              options: [],
+              optionsFromWork: "files" as const,
+              multiple: true,
+              showsNames: true as const,
+              searchable: true as const,
+              mostPicks: MOST_FILES,
             },
           ]
         : []),

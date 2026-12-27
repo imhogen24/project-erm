@@ -38,6 +38,7 @@ import { checksOf } from "@/lib/phase-checks"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
 import { leftOutChapters } from "@/server/thesis/left-out"
+import { offeredTo } from "@/server/thesis/offered-work"
 
 import { explanationsOf } from "./test-explanations"
 
@@ -292,7 +293,12 @@ export async function workOf(
       ...screen,
       state: state ?? "notStarted",
       recordId: record?.id,
-      wrong: record ? await wrongAnswers(transaction, record, around) : 0,
+      wrong: record
+        ? await wrongAnswers(transaction, record, {
+            ...around,
+            offered: await offeredTo(transaction, projectId, screen.toolId),
+          })
+        : 0,
     })
   }
 

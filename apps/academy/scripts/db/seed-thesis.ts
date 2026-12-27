@@ -53,10 +53,12 @@ const chapters = [
       {
         heading: "What the machine must do",
         text: "The design brief asks for a peeler that one operator can run, clean and lift the tray off without tools. The master specification turns this into targets that can be measured.",
+        approved: "02A-P1.6:specifications",
       },
       {
         heading: "Where the system ends",
         text: "The machine starts at the hopper and ends at the discharge chute. Washing the roots before, and grating them after, are outside it.",
+        approved: "02A-P1.1:contextDiagram",
       },
     ],
     pages: 8,
@@ -66,6 +68,7 @@ const chapters = [
       {
         heading: "Comparing the concepts",
         text: "The Believe score and the weighted Pugh total point to the same concept.",
+        approved: "02B-P4.3:pugh",
       },
     ],
     pages: 10,

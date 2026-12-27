@@ -2,11 +2,6 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { DocumentControl } from "@imhogen/engine/document-control"
-import { computedCells } from "@imhogen/engine/fields/computed-columns"
-import { startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
-import { withOwnRows } from "@imhogen/engine/fields/own-rows"
-import { shownFromValues } from "@imhogen/engine/fields/shown-from"
-import { withLive } from "@imhogen/engine/fields/with-live"
 import { uploadNames } from "@imhogen/engine/files/files"
 import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
 import {
@@ -15,21 +10,22 @@ import {
 } from "@imhogen/engine/records/screen"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
-import { z } from "zod"
 
 import { withFollowedRows } from "@/lib/followed-rows"
 import { withLimitedRows } from "@/lib/limited-rows"
-import { liveValues, type Around } from "@/lib/live-values"
+import type { Around } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 import { isLeftOutChapter } from "@/server/thesis/left-out"
+import { offeredIn } from "@/server/thesis/offered-work"
 
 import { aroundScreen } from "./around-screen"
 import { phaseStatesOf, type PhaseStateRow } from "./phase-states"
 import { screenWithLists } from "./pick-lists"
 import { readKeptScreen } from "./read-version"
+import { workedValues } from "./worked-values"
 
 // One screen as a person on the project sees it, now or in an earlier version of its
 // phase. The page, the PDF and every other way out read it here, so they say the
@@ -73,38 +69,6 @@ export type ScreenThen = Shown & {
 
 export type ShownScreen = ScreenNow | ScreenThen
 
-const rows = z.array(z.record(z.string(), z.json())).catch([])
-
-const isEmpty = (value: JsonObject[string] | undefined) =>
-  value === undefined || value === null || value === ""
-
-// The rows of each table that always has them, as the screen opens them: every fixed
-// row, with the option a cell nobody answered starts on.
-function withFixedRows(tool: ToolDefinition, values: JsonObject): JsonObject {
-  const tables = tool.fields.flatMap((field): [string, JsonObject[]][] => {
-    if (field.type !== "table" || !field.fixedRows) {
-      return []
-    }
-
-    const saved = rows.parse(values[field.key])
-    const starts = startingFixedRows(field)
-
-    const opened = starts.map((start, index): JsonObject => ({
-      ...start,
-      ...Object.fromEntries(
-        Object.entries(saved[index] ?? {}).filter(
-          ([, value]) => !isEmpty(value)
-        )
-      ),
-      ...field.fixedRows![index],
-    }))
-
-    return [[field.key, [...opened, ...saved.slice(starts.length)]]]
-  })
-
-  return { ...values, ...Object.fromEntries(tables) }
-}
-
 async function shownOf(
   database: Transaction,
   project: Project,
@@ -112,24 +76,7 @@ async function shownOf(
   { tool, values: saved, around }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
   const values = withFollowedRows(tool, saved, around.records)
-  const opened = withFixedRows(tool, values)
-
-  const parts = [
-    liveValues(tool.id, opened, around),
-    computedCells(tool.fields, opened),
-    shownFromValues(tool, opened),
-  ]
-
-  // One after the other, as they may fill in cells of the same table, such as Verb +
-  // Noun and Status of the evoked functions.
-  const worked = parts.reduce<JsonObject>(withLive, opened)
-
-  // Read from the merged rows, so a table that two of them fill in keeps both.
-  const workedKeys = new Set(parts.flatMap((part) => Object.keys(part ?? {})))
-
-  const live = Object.fromEntries(
-    Object.entries(worked).filter(([key]) => workedKeys.has(key))
-  )
+  const { worked, live } = workedValues(tool, values, around)
 
   return {
     project,
@@ -142,16 +89,6 @@ async function shownOf(
     files: await uploadNames(database, project.id, uploadIdsOf(tool, worked)),
   }
 }
-
-// The screen with the rows of its own tables among the options of those that list
-// them, as the form adds them while they are typed.
-export const withOwnOptions = ({
-  tool,
-  worked,
-}: Pick<Shown, "tool" | "worked">): ToolDefinition => ({
-  ...tool,
-  fields: tool.fields.map((field) => withOwnRows(field, worked)),
-})
 
 // Anyone with a role on the project may read it, also once the project is closed. It
 // is refused as if it did not exist for anyone else, for a screen the route does not
@@ -187,7 +124,7 @@ export async function readShownScreen({
           ...(await shownOf(transaction, project, phase, {
             tool: kept.tool,
             values: kept.shown,
-            around: kept.around,
+            around: { ...kept.around, offered: offeredIn(kept.tool) },
           })),
           version: {
             number: kept.number,
@@ -233,7 +170,7 @@ export async function readShownScreen({
         ...(await shownOf(transaction, project, phase, {
           tool,
           values,
-          around,
+          around: { ...around, offered: offeredIn(tool) },
         })),
         recordId: screen.record?.id,
         control: screen.control,

@@ -12,6 +12,7 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/minutes/[minutesId]/pdf": ["./fonts/*"],
     "/api/records/[recordId]/pdf": ["./fonts/*"],
+    "/api/projects/[projectId]/thesis/pdf": ["./fonts/*"],
   },
 }
 

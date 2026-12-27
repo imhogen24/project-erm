@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { crc32, deflateSync } from "node:zlib"
 import {
   PDFDocument,
@@ -76,7 +77,48 @@ export async function samplePdf(pages: readonly SamplePage[]): Promise<Buffer> {
   return Buffer.from(await pdf.save({ useObjectStreams: false }))
 }
 
-// The same with a note that it is locked with a password, as a reader finds it.
+// A PDF of so many pages that all draw one picture, or all have one text of so many
+// bytes, neither of which can be made smaller.
+export async function sharingPdf(
+  pages: number,
+  shared: "picture" | "contents",
+  size: number
+): Promise<Buffer> {
+  const pdf = await PDFDocument.create()
+  const { context } = pdf
+  const noise = randomBytes(size)
+
+  const picture = context.register(
+    context.stream(noise, {
+      Type: "XObject",
+      Subtype: "Image",
+      Width: size,
+      Height: 1,
+      ColorSpace: "DeviceGray",
+      BitsPerComponent: 8,
+    })
+  )
+
+  const contents = context.register(
+    context.stream(
+      shared === "picture" ? "q 200 0 0 200 40 40 cm /Logo Do Q" : noise
+    )
+  )
+
+  for (let count = 0; count < pages; count += 1) {
+    const { node } = pdf.addPage(A4)
+
+    node.set(PDFName.of("Contents"), contents)
+
+    if (shared === "picture") {
+      node.setXObject(PDFName.of("Logo"), picture)
+    }
+  }
+
+  return Buffer.from(await pdf.save())
+}
+
+// A PDF with a note that it is locked with a password, as a reader finds it.
 export async function lockedPdf(): Promise<Buffer> {
   const pdf = await PDFDocument.load(await samplePdf([{ text: "Secret" }]))
 

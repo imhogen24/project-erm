@@ -1044,6 +1044,11 @@ function saysMore(node: LaidOut): boolean {
     return false
   }
 
+  // A text that goes on to the next page whole leaves itself behind without a line.
+  if (node.lines?.length === 0) {
+    return false
+  }
+
   const children = node.children ?? []
 
   return children.length === 0 || children.some(saysMore)

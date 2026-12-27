@@ -286,7 +286,8 @@ function Body({
       return (
         <View style={paper.styles.item}>
           <Text style={styles.mark}>{body.mark}</Text>
-          <Text style={paper.styles.itemText}>
+          {/* May part after any line, so its first is always beside its number. */}
+          <Text style={paper.styles.itemText} orphans={1} widows={1}>
             {paper.fit(body.text, paper.width - styles.mark.width, 9.5)}
           </Text>
         </View>
@@ -358,20 +359,29 @@ function GroupBlock({ paper, group }: { paper: Paper; group: Group }) {
   )
 }
 
+// The size of the foot's text, the room of its page number, and what is between the two.
+const FOOT = 7.5
+
+const FOOT_NUMBER = 90
+
+const FOOT_GAP = 12
+
 function Foot({
   paper,
   text,
   number,
 }: {
-  paper: Pick<Paper, "styles">
+  paper: Shared
   text: string
   number: (page: number, pages: number) => string
 }) {
   return (
     <View style={paper.styles.footer} fixed>
-      <Text style={{ flex: 1, paddingRight: 12 }}>{text}</Text>
+      <Text style={{ flex: 1, paddingRight: FOOT_GAP }}>
+        {paper.fit(text, paper.width - FOOT_NUMBER - FOOT_GAP, FOOT)}
+      </Text>
       <Text
-        style={{ width: 90, textAlign: "right" }}
+        style={{ width: FOOT_NUMBER, textAlign: "right" }}
         render={({ pageNumber, totalPages }) => number(pageNumber, totalPages)}
       />
     </View>
@@ -646,8 +656,13 @@ async function settle(papers: Papers, groups: Group[]): Promise<Settled> {
 
   const moved = new Set<string>()
 
-  // One with headings and nothing under them has nothing to stay with.
-  const ids = groups.flatMap(({ id, body }) => (body ? [id] : []))
+  // One with headings and nothing under them has nothing to stay with, and a paragraph
+  // without a heading leaves nothing behind when it moves.
+  const ids = groups.flatMap((group) =>
+    group.body && !(isRunning(group) && group.headings.length === 0)
+      ? [group.id]
+      : []
+  )
 
   for (;;) {
     const alone = firstAlone(await pagesWith({ tall, moved }, true), ids)
@@ -792,6 +807,13 @@ function Cover({
   foot: string
   number: string
 }) {
+  const room =
+    size.width -
+    2 * EDGE -
+    FOOT_GAP -
+    4 * COVER_PADDING -
+    paper.textWidth(number, false) * FOOT
+
   return (
     <Page
       size={[size.width, size.height]}
@@ -808,8 +830,11 @@ function Cover({
           alignItems: "flex-end",
         }}
       >
-        <View style={{ flexShrink: 1, marginRight: 12 }}>
-          <Text style={coverText}>{foot}</Text>
+        <View style={{ flexShrink: 1, marginRight: FOOT_GAP }}>
+          <Text style={coverText}>
+            {/* On a tiny page it runs over, not down in single letters. */}
+            {paper.fit(foot, Math.max(room, 60), FOOT)}
+          </Text>
         </View>
         <Text style={{ ...coverText, flexShrink: 0 }}>{number}</Text>
       </View>
@@ -823,11 +848,13 @@ function Cover({
   )
 }
 
+const COVER_PADDING = 2
+
 const coverText = {
-  fontSize: 7.5,
+  fontSize: FOOT,
   color: muted,
   backgroundColor: "#ffffff",
-  paddingHorizontal: 2,
+  paddingHorizontal: COVER_PADDING,
 }
 
 // The page before each file, and what goes over each page of it.

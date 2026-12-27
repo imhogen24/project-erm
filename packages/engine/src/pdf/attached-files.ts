@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, degrees, type PDFPage } from "pdf-lib"
+import { PDFDocument, PDFName, PDFStream, degrees, type PDFPage } from "pdf-lib"
 
 // A PDF file to join after a document: its pages alone, redrawn without the links,
 // scripts and forms it came with.
@@ -12,6 +12,11 @@ export type PageSize = { width: number; height: number }
 // More pages than any drawing pack has. A small file can name one page so many times
 // that the server is busy with it for hours.
 const MOST_PAGES = 1000
+
+// The most that what is written on the pages may take once they are redrawn, in bytes:
+// twice the largest file an app attaches. Each page is then written out for itself, so a
+// small file whose pages all share what is on them would grow with each.
+const MOST_DRAWN = 50 * 1024 * 1024
 
 // All a page needs to be drawn. What else it names, such as its links and what runs when
 // it is opened, stays behind.
@@ -77,18 +82,14 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
     }
 
     const drawn = await PDFDocument.create({ updateMetadata: false })
-    const pages: PageSize[] = []
 
-    for (const page of from) {
+    const plans = from.map((page) => {
       const box = shownBox(page)
 
-      const { size, ...at } = placed(
-        ((page.getRotation().angle % 360) + 360) % 360,
-        {
-          width: box.right - box.left,
-          height: box.top - box.bottom,
-        }
-      )
+      const place = placed(((page.getRotation().angle % 360) + 360) % 360, {
+        width: box.right - box.left,
+        height: box.top - box.bottom,
+      })
 
       for (const key of page.node.keys()) {
         if (!DRAWS.has(key.decodeText())) {
@@ -96,19 +97,51 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
         }
       }
 
-      const [width = 0, height = 0] = size
-      const added = drawn.addPage([width, height])
+      return { page, box, place }
+    })
 
-      pages.push({ width, height })
+    // An empty page has nothing to draw.
+    const written = plans.filter(({ page }) =>
+      page.node.get(PDFName.of("Contents"))
+    )
 
-      // An empty page has nothing to draw.
-      if (page.node.get(PDFName.of("Contents"))) {
-        added.drawPage(await drawn.embedPage(page, box), at)
+    // In one go, so the pictures and fonts that pages share are there once.
+    const embedded = await drawn.embedPages(
+      written.map(({ page }) => page),
+      written.map(({ box }) => box)
+    )
+
+    let size = 0
+
+    // Reads each page now, so a damaged one is found here, and stops at one too many.
+    for (const each of embedded) {
+      await each.embed()
+      size += drawn.context.lookup(each.ref, PDFStream).getContentsSize()
+
+      if (size > MOST_DRAWN) {
+        throw new Error("Its pages take too much room")
       }
     }
 
-    // Reads the pages now, so a damaged one is found here.
-    await drawn.flush()
+    const drawnOf = new Map(
+      written.map((plan, index) => [plan, embedded[index]!])
+    )
+
+    const pages = plans.map((plan): PageSize => {
+      const {
+        size: [width = 0, height = 0],
+        ...at
+      } = plan.place
+
+      const added = drawn.addPage([width, height])
+      const drawing = drawnOf.get(plan)
+
+      if (drawing) {
+        added.drawPage(drawing, at)
+      }
+
+      return { width, height }
+    })
 
     return { pages, drawn }
   } catch (error) {

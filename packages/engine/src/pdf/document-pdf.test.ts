@@ -10,6 +10,7 @@ import {
   lockedPdf,
   samplePdf,
   samplePng,
+  sharingPdf,
 } from "../testing/sample-files"
 
 import {
@@ -244,6 +245,26 @@ describe("what a part holds", () => {
     }
   })
 
+  // A text goes on with two lines or more on each page, so with less room it moves whole.
+  it("never leaves a heading alone above a text that moves to the next page", async () => {
+    for (let lines = 40; lines < 52; lines += 1) {
+      for (const words of [6, 60, 120]) {
+        const pages = await pagesOf(
+          one(
+            text(Array.from({ length: lines }, () => "line").join("\n")),
+            { kind: "heading", text: "1.1 Purpose" },
+            text(filler(words))
+          )
+        )
+
+        expect(
+          withText(pages, "1.1 Purpose"),
+          `${lines} lines, ${words} words`
+        ).toBe(withText(pages, "w0"))
+      }
+    }
+  })
+
   it("keeps a figure and the caption under it on one page", async () => {
     for (const words of [0, 300, 500, 700]) {
       const pages = await pagesOf(
@@ -303,12 +324,58 @@ describe("what a part holds", () => {
     )
   })
 
+  it("never leaves the number of a source alone at the foot of a page", async () => {
+    for (let lines = 40; lines < 52; lines += 1) {
+      const pages = await pagesOf(
+        one(text(Array.from({ length: lines }, () => "line").join("\n")), {
+          kind: "numbered",
+          items: [filler(60)],
+        })
+      )
+
+      expect(withText(pages, "[1]"), `${lines} lines`).toBe(
+        withText(pages, "w0")
+      )
+    }
+  })
+
   it("numbers a list of sources", async () => {
     const [page] = await pagesOf(
       one({ kind: "numbered", items: ["ISO 12100", "A book"] })
     )
 
     expect(page!.text).toContain("[1] ISO 12100 [2] A book")
+  })
+})
+
+describe("the foot", () => {
+  it("breaks a title without a space, so it stays beside the page number", async () => {
+    const title = "Peeler".repeat(25)
+
+    const pages = await pagesOf(
+      { ...one(text("Hi")), foot: `${title} · Downloaded` },
+      [
+        {
+          name: "a.pdf",
+          bytes: await samplePdf([{ text: "Stands" }]),
+          missing: "",
+        },
+      ]
+    )
+
+    expect(pages).toHaveLength(3)
+    expectInside(pages)
+
+    for (const { pieces, text: all } of pages) {
+      const number = pieces.find((piece) => piece.text.startsWith("Page "))!
+      const words = pieces.filter((piece) => piece.text.includes("Peeler"))
+
+      expect(all.replaceAll(" ", "")).toContain(title)
+
+      for (const piece of words) {
+        expect(piece.left + piece.width).toBeLessThan(number.left)
+      }
+    }
   })
 })
 
@@ -385,6 +452,28 @@ describe("the files after a document", () => {
     expect(all).not.toContain("elsewhere.example")
     expect(all).not.toContain("JavaScript")
     expect(all).not.toContain("/Link")
+  })
+
+  it("has a picture that all their pages share once", async () => {
+    const bytes = await sharingPdf(100, "picture", 500_000)
+
+    const made = await renderDocument(one(text("Hi")), look, [
+      attached("pack.pdf", bytes),
+    ])
+
+    expect(await readPdf(made)).toHaveLength(102)
+    expect(made.length).toBeLessThan(bytes.length + 300_000)
+  })
+
+  it("names one whose pages would take far more room than the file", async () => {
+    vi.spyOn(console, "error").mockReturnValue()
+
+    const pages = await pagesOf(one(text("Hi")), [
+      attached("small.pdf", await sharingPdf(60, "contents", 1024 * 1024)),
+    ])
+
+    expect(pages).toHaveLength(2)
+    expect(pages[1]!.text).toContain(missing)
   })
 
   it("names one that is damaged, locked or missing on a page of its own", async () => {

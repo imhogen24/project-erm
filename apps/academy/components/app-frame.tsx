@@ -5,6 +5,7 @@ import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { AppNav } from "@/components/app-nav"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
+import { StandardsButton } from "@/components/standards/standards-button"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
 import { listSupervisorLinks } from "@/lib/my-groups"
@@ -53,7 +54,7 @@ export async function AppFrame({
     project && loadPhaseTree(project),
   ])
 
-  const nav =
+  const links =
     project && phases ? (
       <ProjectNav
         projectId={project.project.id}
@@ -74,6 +75,16 @@ export async function AppFrame({
         reviews={reviews}
       />
     )
+
+  // The button stays in view while a long menu scrolls above it.
+  const nav = (
+    <>
+      {links}
+      <div className="nav-section shrink-0 border-t py-2">
+        <StandardsButton />
+      </div>
+    </>
+  )
 
   return (
     <>

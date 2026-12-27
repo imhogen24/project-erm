@@ -80,7 +80,7 @@ import {
   shownIds,
   waitingId,
 } from "@imhogen/engine/fields/kept-ids"
-import { isUsed } from "@imhogen/engine/fields/used-cells"
+import { cellLabel, isUsed } from "@imhogen/engine/fields/used-cells"
 import {
   previewCellKey,
   previewKeyAt,
@@ -176,6 +176,11 @@ function sumOf(rows: RawRow[], key: string) {
 // and scrolls sideways in its own box, never squeezing a column.
 const rowGrid =
   "grid-cols-2 gap-3 @md:grid-cols-[var(--table-columns)] @md:gap-0"
+
+// A cell of a row that stays a card: its label, its answer and its message are on the
+// lines of the cells beside it, so the boxes line up when only one label wraps.
+const cardCell =
+  "row-span-3 mt-2 grid grid-rows-subgrid gap-y-1 *:first:self-end min-w-0"
 
 // A table is one set of inputs. Wide, it is a grid with shared borders. Narrow,
 // each row becomes a card, so nothing scrolls sideways.
@@ -595,6 +600,30 @@ export function TableEditor({
     )
   }
 
+  // Its rows stay cards at every width: the very card a row is on a phone, without
+  // what draws the grid once there is room (`@md:`), and with more of its cells side by
+  // side.
+  const asCards = field.layout === "cards"
+
+  const look = (classes: string) =>
+    asCards
+      ? classes
+          .replace("flex flex-col gap-1", cardCell)
+          .split(" ")
+          .filter((name) => !name.startsWith("@md:"))
+          .join(" ")
+      : classes
+
+  // On a card, a cell the app works out is short enough to share a line.
+  const isWide = (column: Column) =>
+    wideTypes.includes(column.type) &&
+    !(asCards && column.systemFilled && !column.numbered)
+
+  // What the app works out starts a line of its own under what is typed.
+  const firstWorkedOut = columns.find(
+    ({ systemFilled, numbered }) => systemFilled && !numbered
+  )?.key
+
   const layout = tableLayout(
     columns,
     field.fixedRows,
@@ -614,7 +643,7 @@ export function TableEditor({
 
   return (
     <div ref={box} className="@container w-full">
-      <div className="table-scroll @md:overflow-x-auto">
+      <div className={look("table-scroll @md:overflow-x-auto")}>
         <div
           role="table"
           aria-label={field.label}
@@ -622,11 +651,13 @@ export function TableEditor({
             "--table-columns": (asRead ?? layout).columns,
             "--table-least": (asRead ?? layout).least,
           })}
-          className="flex flex-col @md:min-w-[var(--table-least)]"
+          className={look("flex flex-col @md:min-w-[var(--table-least)]")}
         >
           <div
             role="row"
-            className={`column-header-row hidden border-b border-foreground/20 @md:grid ${rowGrid}`}
+            className={look(
+              `column-header-row hidden border-b border-foreground/20 @md:grid ${rowGrid}`
+            )}
           >
             {columns.map((column) => (
               <div
@@ -670,7 +701,9 @@ export function TableEditor({
               // A row whose select holds a warning answer, such as D8.3's
               // gear answered No, reads red.
               data-warns={warns(row) || undefined}
-              className={`grid p-4 not-last:border-b not-last:border-foreground/20 @md:p-0 ${rowGrid} ${warns(row) ? "warn-row" : ""}`}
+              className={look(
+                `grid p-4 not-last:border-b not-last:border-foreground/20 @md:p-0 ${rowGrid} ${asCards ? "gap-y-1 @3xl:grid-cols-4" : ""} ${warns(row) ? "warn-row" : ""}`
+              )}
             >
               {columns.map((column, columnIndex) => {
                 const id = `${idPrefix}${field.key}-${rowIndex}-${column.key}`
@@ -703,7 +736,9 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="fixed-cell col-span-2 flex items-center gap-2 text-base font-medium @md:col-span-1 @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0"
+                      className={look(
+                        "fixed-cell col-span-2 flex items-center gap-2 text-base font-medium @md:col-span-1 @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0"
+                      )}
                     >
                       <span className="flex min-w-0 flex-col">
                         <span className="[overflow-wrap:anywhere]">
@@ -762,10 +797,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-2 @md:last:border-r-0"
+                      className={look(
+                        "col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-2 @md:last:border-r-0"
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       {fixedText === undefined ? (
@@ -815,10 +856,16 @@ export function TableEditor({
                       key={column.key}
                       role="cell"
                       data-fixed={fixedText !== undefined}
-                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
+                      className={look(
+                        `flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${isWide(column) ? "col-span-2 @md:col-span-1" : ""}`
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       <span
@@ -861,14 +908,25 @@ export function TableEditor({
                 // A cell the row's choice does not use, such as Up to of a target
                 // that is not Between two.
                 if (!isUsed(column, row)) {
+                  // A card leaves it out.
+                  if (asCards) {
+                    return null
+                  }
+
                   return (
                     <div
                       key={column.key}
                       role="cell"
-                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
+                      className={look(
+                        `flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${isWide(column) ? "col-span-2 @md:col-span-1" : ""}`
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       <span className="fixed-cell text-base">-</span>
@@ -898,10 +956,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
+                      className={look(
+                        `flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${isWide(column) ? "col-span-2 @md:col-span-1" : ""}`
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       {/* A kept row's locked cell, such as P3b.2's Linked
@@ -937,10 +1001,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0"
+                      className={look(
+                        "flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0"
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       <span className="text-base text-muted-foreground">
@@ -957,10 +1027,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
+                      className={look(
+                        "col-span-2 flex flex-col gap-1 @md:col-span-1 @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       <DrawingField
@@ -1020,10 +1096,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-2 @md:last:border-r-0"
+                      className={look(
+                        "col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-2 @md:last:border-r-0"
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       {drawing && (
@@ -1084,10 +1166,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className={`flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
+                      className={look(
+                        `flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:px-4 @md:py-3 @md:last:border-r-0 ${isWide(column) ? "col-span-2 @md:col-span-1" : ""}`
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       <ShownCell
@@ -1117,10 +1205,16 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
+                      className={look(
+                        "col-span-2 flex flex-col gap-1 @md:col-span-1 @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
+                      )}
                     >
-                      <span className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0">
-                        {column.label}
+                      <span
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
+                      >
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
                       <ListCell
@@ -1162,13 +1256,17 @@ export function TableEditor({
                     <div
                       key={column.key}
                       role="cell"
-                      className="col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
+                      className={look(
+                        "col-span-2 flex flex-col gap-1 @md:col-span-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0"
+                      )}
                     >
                       <label
                         htmlFor={id}
-                        className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        className={look(
+                          "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                        )}
                       >
-                        {column.label}
+                        {cellLabel(column, row)}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </label>
                       <MultiPickCell
@@ -1199,13 +1297,17 @@ export function TableEditor({
                   <div
                     key={column.key}
                     role="cell"
-                    className={`relative flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0 ${wideTypes.includes(column.type) ? "col-span-2 @md:col-span-1" : ""}`}
+                    className={look(
+                      `relative flex flex-col gap-1 @md:justify-center @md:border-r @md:border-foreground/20 @md:p-3 @md:last:border-r-0 ${isWide(column) ? "col-span-2 @md:col-span-1" : ""} ${asCards && column.key === firstWorkedOut ? "col-start-1" : ""}`
+                    )}
                   >
                     <label
                       htmlFor={id}
-                      className="pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                      className={look(
+                        "pt-2 text-xs text-muted-foreground @md:sr-only @md:pt-0"
+                      )}
                     >
-                      {column.label}
+                      {cellLabel(column, row)}
                       <span className="sr-only">, row {rowIndex + 1}</span>
                     </label>
                     {/* A copyable cell's Copy button sits outside the
@@ -1338,11 +1440,15 @@ export function TableEditor({
                               // Every field in a row starts one line tall, so a
                               // row reads level; a long answer grows as it is
                               // typed.
+                              // A long choice on a card wraps, as there is no
+                              // wider column to read it in.
                               inputClassName={
                                 column.type === "longText" ||
                                 (disabled && opensInPopUp(column))
                                   ? "min-h-12 py-[0.6875rem]"
-                                  : ""
+                                  : asCards && column.type === "select"
+                                    ? "h-auto! min-h-12 py-2 text-start whitespace-normal!"
+                                    : ""
                               }
                             />
                           )}
@@ -1358,7 +1464,9 @@ export function TableEditor({
                     {message && (
                       <p
                         id={`${id}-error`}
-                        className="px-0 pb-1 text-sm text-destructive @md:px-4"
+                        className={look(
+                          "px-0 pb-1 text-sm text-destructive @md:px-4"
+                        )}
                       >
                         {message}
                       </p>
@@ -1369,13 +1477,19 @@ export function TableEditor({
               {growable && (
                 <div
                   role="cell"
-                  className="hidden items-center justify-center gap-1 @md:flex"
+                  className={look(
+                    "hidden items-center justify-center gap-1 @md:flex"
+                  )}
                 >
                   {canRemove(rowIndex) && rowButtons(rowIndex)}
                 </div>
               )}
               {canRemove(rowIndex) && (
-                <div className="col-span-2 flex justify-end gap-2 @md:hidden">
+                <div
+                  className={look(
+                    `col-span-2 flex justify-end gap-2 @md:hidden ${asCards ? "row-span-3 self-end @3xl:col-span-1 @3xl:col-start-4" : ""}`
+                  )}
+                >
                   {rowButtons(rowIndex)}
                 </div>
               )}
@@ -1398,7 +1512,7 @@ export function TableEditor({
             !field.onlyFixedRows &&
             !field.keptRows?.only && (
               <div role="row">
-                <div role="cell" className="p-4 @md:p-3">
+                <div role="cell" className={look("p-4 @md:p-3")}>
                   <Button
                     type="button"
                     variant="secondary"

@@ -52,6 +52,11 @@ export const BELIEVE_AND_PUGH = toolIdOf("02B", "P4.3")
 
 export const ORGANS = toolIdOf("02B", "P4.4-4.5")
 
+// The screens of 02C.
+export const CONSTR_REQS = toolIdOf("02C", "P5a.1-2")
+
+export const MATH_GROUPS = toolIdOf("02C", "P5a.3-4")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
@@ -63,6 +68,11 @@ export const STAKEHOLDER_REVIEW = toolIdOf("03A", "P1.4")
 
 // The screens of 03C.
 export const DESIGN_BASIS = toolIdOf("03C", "P3.1")
+
+// The first screens of 03B.
+export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
+
+export const TIME_STUDY = toolIdOf("03B", "P2.2")
 
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")

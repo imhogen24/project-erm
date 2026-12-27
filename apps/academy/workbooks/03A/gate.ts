@@ -28,7 +28,7 @@ import {
 const MOST_NAMED = 5
 
 // "Not settled yet: BND-02, STK-03." It names five at most, then how many more.
-function naming(says: string, ids: readonly string[]): string[] {
+export function naming(says: string, ids: readonly string[]): string[] {
   const more = ids.length - MOST_NAMED
   const named = ids.slice(0, MOST_NAMED).join(", ")
 
@@ -37,10 +37,10 @@ function naming(says: string, ids: readonly string[]): string[] {
     : [`${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.`]
 }
 
-const problemOf = (problems: readonly string[]) =>
+export const problemOf = (problems: readonly string[]) =>
   problems.length > 0 ? { problem: problems.join(" ") } : {}
 
-const tooFew = (count: number, least: number, says: string) =>
+export const tooFew = (count: number, least: number, says: string) =>
   count < least ? [says] : []
 
 export const boundaryLocked: GateCheck = {

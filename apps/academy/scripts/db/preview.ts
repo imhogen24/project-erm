@@ -310,7 +310,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Layout and calculations says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Simulation says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Design Brief (RDP-378)",
@@ -913,6 +913,27 @@ const screens: Preview[] = [
     path: "/projects/<the id of IGA-2026-014>/tools/S7",
     expect:
       "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+  },
+  {
+    screen: "Capacity Basis (RDP-417)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/03B-P2.1",
+    expect:
+      "P2.1 Capacity Basis, in the menu under Capacity and bottleneck: 480, 30, 1200 and 500, then Net Available Time 450, System Takt Time 25 and Takt Rate 2.4. WS-01 to WS-05, with WS-03 and WS-05 in red, Over takt, and Totals with Longest effective cycle 48 min, WS-05 and Downtime included 5 of 5. A throughput of 900 shows a takt of 33.33 at once. Setup and downtime of WS-04 on 0 show Downtime missing. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. It is there in development and tests only. Reset the database afterwards.",
+  },
+  {
+    screen: "Time Study & OEE (RDP-417)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020>/tools/03B-P2.2",
+    expect:
+      "P2.2 Time Study & OEE: five trials for each station, with WS-03 in red, High variance; the OEE of each; Lowest station OEE 27.4%, WS-04, Average OEE 36.3% and Below target; LIM-01 to LIM-03. Trial 3 of WS-05 on 41 shows a mean of 35 at once, and P2.1 then a run of 35 and a cycle of 49. An ideal cycle of 42 for WS-05 says Performance is 103.4%, above 100%. A station added on P2.1 has an empty row in both tables; after WS-02 is removed there, LIM-03 says WS-02 is not one of the options. Reset the database afterwards.",
+  },
+  {
+    screen: "The checks and limits of Capacity and bottleneck (RDP-417)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-020>/phases/03B",
+    expect:
+      "CHK-01 to CHK-03 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-03 on Yes, and nobody signed. Limits has Target OEE 65 and Minimum workstations 5, both used in P2 Capacity and bottleneck. With a target of 25, P2.2 says On target; 0 and 101 are refused. Set it back.",
   },
   {
     screen: "Charts drawn from a table, a sample (RDP-409)",

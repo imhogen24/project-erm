@@ -36,6 +36,8 @@ const limits: LimitsNow = {
   min_believe_score: 0.8,
   target_pce: 35,
   min_process_steps: 8,
+  target_oee: 65,
+  min_workstations: 5,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -404,7 +406,7 @@ describe("the sample checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("02C")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("02D")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -640,7 +642,14 @@ describe("in production", () => {
     }
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "03C", "04E", "04F"] as const) {
+    for (const workbook of [
+      "02E",
+      "02F",
+      "03C",
+      "03B",
+      "04E",
+      "04F",
+    ] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

@@ -7,7 +7,9 @@ import { eq } from "drizzle-orm"
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 
 import { toolRecords } from "@/db/schema"
-import { CHARTS } from "@/lib/tool-id"
+import { gateOf } from "@/lib/gates"
+import { CAPACITY_BASIS, CHARTS, TIME_STUDY } from "@/lib/tool-id"
+import { sampleBasis, sampleStudy } from "@/scripts/db/sample-capacity"
 import { sampleCharts } from "@/scripts/db/sample-charts"
 import { screenDataOf } from "@/server/data/screen-data"
 import { screenContent, screenPdf } from "@/server/pdf/screen-pdf"
@@ -71,6 +73,10 @@ async function openCharts() {
 
   const team = { ...who, id }
   const record = await world.save(team, who.kwaku, CHARTS, sampleCharts)
+
+  // The other screens of the phase, so that it can be approved.
+  await world.save(team, who.kwaku, CAPACITY_BASIS, sampleBasis)
+  await world.save(team, who.kwaku, TIME_STUDY, sampleStudy)
 
   return { team, record }
 }
@@ -205,6 +211,10 @@ describe("the PDF", () => {
     }
 
     const approve = async (from: number) => {
+      for (const { id } of gateOf("03B").releases) {
+        await world.tick(team, team.kwaku, id, true, "03B")
+      }
+
       for (const role of ["PL", "DE", "AN"] as const) {
         await world.sign(team, team.kwaku, role, phase)
       }

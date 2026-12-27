@@ -28,6 +28,8 @@ describe("comments on the rows of every screen", () => {
       "02B-P4.2": ["concepts", "path"],
       "02B-P4.3": ["believe", "pugh", "risks"],
       "02B-P4.4-4.5": ["organs"],
+      "02C-P5a.1-2": ["requirements", "loads"],
+      "02C-P5a.3-4": ["groups", "calculations"],
       S7: ["equipment"],
       S8: ["takt", "scenarios", "trials"],
       // Its rows are known only by their place.
@@ -38,6 +40,8 @@ describe("comments on the rows of every screen", () => {
       "03A-P1.3": ["steps"],
       "03A-P1.4": ["corrections"],
       "03C-P3.1": ["designBasis", "otherParameters", "unitOperations"],
+      "03B-P2.1": ["stations"],
+      "03B-P2.2": ["trials", "oee", "limitations"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

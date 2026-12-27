@@ -4,7 +4,9 @@ import { chaptersOf } from "@/lib/thesis"
 import {
   CHARTS,
   BELIEVE_AND_PUGH,
+  CAPACITY_BASIS,
   CONCEPT_SYNTHESIS,
+  CONSTR_REQS,
   CYCLE_PLAN,
   DESIGN_BASIS,
   DESIGN_BRIEF,
@@ -15,6 +17,7 @@ import {
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MATH_GROUPS,
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
@@ -26,6 +29,7 @@ import {
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
+  TIME_STUDY,
   TRANSFORMATION,
 } from "@/lib/tool-id"
 
@@ -73,10 +77,11 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
+  "02C": [CONSTR_REQS, MATH_GROUPS],
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03B": [CHARTS],
+  "03B": [CAPACITY_BASIS, TIME_STUDY, CHARTS],
   "03C": [DESIGN_BASIS],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),

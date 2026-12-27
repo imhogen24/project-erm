@@ -15,14 +15,18 @@ import { functionStructure } from "./02B/function-structure"
 import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
 import { transformation } from "./02B/transformation"
+import { constrReqsLoads } from "./02C/constr-reqs-loads"
+import { mathGroups } from "./02C/math-groups"
 import { partsAndCost } from "./02E/samples"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
+import { capacityBasis } from "./03B/capacity-basis"
 import { charts } from "./03B/samples"
 import { designBasis } from "./03C/design-basis"
+import { timeStudy } from "./03B/time-study"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
@@ -64,9 +68,13 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
+  constrReqsLoads,
+  mathGroups,
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
+  capacityBasis,
+  timeStudy,
   charts,
   designBasis,
   equipmentList,

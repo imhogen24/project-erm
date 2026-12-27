@@ -80,6 +80,8 @@ export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
 
 export const TIME_STUDY = toolIdOf("03B", "P2.2")
 
+export const MASS_BALANCE = toolIdOf("03C", "P3.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

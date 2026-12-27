@@ -13,6 +13,7 @@ import { isWaiting } from "./kept-ids"
 import { listItems, unmetListCell } from "./list-cell"
 import { describedOption, idOfOption, picksOf } from "./multi-pick"
 import { goneRowPicks } from "./row-options"
+import { isUsed } from "./used-cells"
 
 type Values<Value> = Readonly<Record<string, Value>>
 
@@ -179,7 +180,7 @@ export function tableProblems<Value>(
     const gone = columns.flatMap((column) => {
       if (
         column.type !== "select" ||
-        !column.multiple ||
+        (!column.multiple && !column.storesId) ||
         sourcesOf(column).length === 0
       ) {
         return []
@@ -188,9 +189,13 @@ export function tableProblems<Value>(
       const known = new Set(column.options.map(idOfOption))
 
       return held.flatMap((row, index) => {
-        const missing = picksOf(text.parse(row[column.key])).filter(
-          (pick) => !known.has(pick)
-        )
+        if (!isUsed(column, row)) {
+          return []
+        }
+
+        const raw = text.parse(row[column.key]).trim()
+        const picks = column.multiple ? picksOf(raw) : raw ? [raw] : []
+        const missing = picks.filter((pick) => !known.has(pick))
 
         // One message under the cell, for the first that is gone.
         return missing.slice(0, 1).map((pick) => ({

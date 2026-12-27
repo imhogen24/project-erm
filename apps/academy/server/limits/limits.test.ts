@@ -84,7 +84,7 @@ describe("the limits of a project", () => {
     expect(reads).toHaveLength(1)
   })
 
-  it("are none on a route that has none yet", async () => {
+  it("of a new process line hold the balance closure limit", async () => {
     await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
     const id = await world.start(team.kwaku, team.workspace, {
@@ -92,7 +92,20 @@ describe("the limits of a project", () => {
       output: "new_line",
     })
 
-    expect((await read(team.kwaku, id)).limits).toEqual([])
+    expect((await read(team.kwaku, id)).limits).toEqual([
+      {
+        key: "balance_closure_limit",
+        name: "Balance closure limit",
+        unit: "%",
+        rule: "at_most",
+        startsOn: 0.5,
+        range: { from: 0.1, to: 5 },
+        tracks: ["AC-PR-B"],
+        value: 0.5,
+        lastChanged: undefined,
+        usedIn: ["P3 Flow, mass and energy"],
+      },
+    ])
   })
 
   it("are not there for anyone who is not on the project", async () => {

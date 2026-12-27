@@ -10,7 +10,7 @@ import {
   approvedInvoice,
 } from "@/server/payments/approved-invoice"
 import { invoicePdf } from "@/server/pdf/invoice-pdf"
-import { pdfResponse } from "@/server/pdf/pdf-response"
+import { pdfResponse } from "@imhogen/engine/pdf/pdf-response"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 // The approved invoice of one payment milestone cycle, as the client receives

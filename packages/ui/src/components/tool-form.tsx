@@ -41,7 +41,7 @@ import {
 } from "@imhogen/ui/components/ui/field"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
-import { drawingOf } from "@imhogen/ui/lib/diagrams"
+import { drawingOf } from "@imhogen/engine/fields/diagrams"
 import {
   drawingOfText,
   drawingOfValue,

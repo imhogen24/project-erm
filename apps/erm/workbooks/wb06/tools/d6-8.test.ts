@@ -10,7 +10,7 @@ import {
 import { fileReference } from "@imhogen/engine/fields/file-reference"
 import { NATIVE_CAD_ASSEMBLY, revisedFiles } from "@/lib/revised-tdp"
 import { recordContent } from "@/server/pdf/record-pdf"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { systemFillsOf } from "@/server/records/fills"
 import { getRecord } from "@imhogen/engine/records/get-record"

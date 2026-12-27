@@ -9,7 +9,7 @@ import {
   ReceiptNotFoundError,
   paymentReceipt,
 } from "@/server/payments/payment-receipt"
-import { pdfResponse } from "@/server/pdf/pdf-response"
+import { pdfResponse } from "@imhogen/engine/pdf/pdf-response"
 import { receiptPdf } from "@/server/pdf/receipt-pdf"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 

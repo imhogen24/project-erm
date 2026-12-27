@@ -8,7 +8,7 @@ import {
 } from "@/db/testing"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { fileReference } from "@imhogen/engine/fields/file-reference"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { withKeptRowCounts } from "@/server/records/kept-rows"
 import { approveRecord } from "@imhogen/engine/records/approve-record"

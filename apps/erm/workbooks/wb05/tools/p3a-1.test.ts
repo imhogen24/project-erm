@@ -6,11 +6,11 @@ import {
   resetTestData,
   restoreSystemPerson,
 } from "@/db/testing"
-import { drawingOf } from "@imhogen/ui/lib/diagrams"
+import { drawingOf } from "@imhogen/engine/fields/diagrams"
 import { serialOf } from "@imhogen/engine/fields/fixed-rows"
 import { createFakeTransport, type FakeTransport } from "@/server/email/email"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can } from "@imhogen/engine/permissions"
 import { approveRecord } from "@imhogen/engine/records/approve-record"
 import { getRecord } from "@imhogen/engine/records/get-record"

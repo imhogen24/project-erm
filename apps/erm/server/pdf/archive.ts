@@ -13,7 +13,7 @@ import { cellPreviewSource } from "@imhogen/engine/tools/define-tool"
 import { tools } from "@imhogen/engine/tools/registry"
 
 import { previewStates, toolPdf, uploadPdf } from "./previews"
-import type { RecordPdf } from "./record-pdf"
+import type { RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 
 // One document of the project's archive: what it is, the standard name it is
 // downloaded under, and what its preview shows this person.

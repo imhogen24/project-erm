@@ -9,7 +9,7 @@ import {
 } from "@/db/testing"
 import { jobProcessValues } from "@/server/fabrication/job-process"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
-import { sectionsOf } from "@/server/pdf/record-document"
+import { sectionsOf } from "@/server/pdf/sections"
 import { can, PermissionDeniedError } from "@imhogen/engine/permissions"
 import { raiseRecord, recordListOf } from "@imhogen/engine/records/many"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"

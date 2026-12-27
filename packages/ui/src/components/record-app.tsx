@@ -43,7 +43,7 @@ export type RecordApp = {
     values: JsonObject,
     tool: ToolDefinition
   ) => FieldError[]
-  // The app makes no PDF of a tool, so an ID picked from another tool's rows is
+  // A picked ID opens nothing in this app, so one picked from another tool's rows is
   // plain text with its row's words on hover, not a button that opens it.
   picksWithoutPdf?: boolean
   // The rows a pick list offers may be removed while it is open to change, such

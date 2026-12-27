@@ -1471,7 +1471,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(40)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(42)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1600,7 +1600,7 @@ describe("seed", () => {
     ).toEqual(Array.from({ length: 3 }, () => [["Kwesi Appiah"], undefined]))
   })
 
-  it("has IGA-2026-020 with its stations, its time study and the sample screen of charts filled in, and nobody signed", async () => {
+  it("has IGA-2026-020 with all four screens of 03B filled in, all five release rows checked, and nobody signed", async () => {
     await firstSeed()
 
     const [{ id: projectId }] = await rowsOf(
@@ -1609,23 +1609,7 @@ describe("seed", () => {
 
     expect(
       await rowsOf(
-        `SELECT tool_id, payload->'takt'->2 AS slow, payload->'highest' AS highest FROM tool_records WHERE project_id = '${projectId}' AND tool_id = 'S8'`
-      )
-    ).toEqual([
-      {
-        tool_id: "S8",
-        slow: {
-          id: "WS-03",
-          station: "Abrasive Peeling & Manual Trimming",
-          cycle: 35,
-          takt: 25,
-        },
-        highest: 12.5,
-      },
-    ])
-    expect(
-      await rowsOf(
-        `SELECT tool_id, state, payload->'stations'->4->>'id' AS station, payload->'trials'->4->>'id' AS timed, payload->'limitations'->2->>'id' AS limitation FROM tool_records WHERE project_id = '${projectId}' AND tool_id <> 'S8' ORDER BY tool_id`
+        `SELECT tool_id, state, payload->'stations'->4->>'id' AS station, payload->'trials'->4->>'id' AS timed, payload->'limitations'->2->>'id' AS limitation, payload->'findings'->3->>'id' AS finding, payload->'actions'->3->>'id' AS action, (payload->'evidenceCanvas'->>'image' IS NOT NULL) AS has_canvas FROM tool_records WHERE project_id = '${projectId}' AND state != 'void' ORDER BY tool_id`
       )
     ).toEqual([
       {
@@ -1634,6 +1618,9 @@ describe("seed", () => {
         station: "WS-05",
         timed: null,
         limitation: null,
+        finding: null,
+        action: null,
+        has_canvas: false,
       },
       {
         tool_id: "03B-P2.2",
@@ -1641,6 +1628,29 @@ describe("seed", () => {
         station: null,
         timed: "WS-05",
         limitation: "LIM-03",
+        finding: null,
+        action: null,
+        has_canvas: false,
+      },
+      {
+        tool_id: "03B-P2.3",
+        state: "draft",
+        station: null,
+        timed: null,
+        limitation: null,
+        finding: "TOC-04",
+        action: null,
+        has_canvas: true,
+      },
+      {
+        tool_id: "03B-P2.4",
+        state: "draft",
+        station: null,
+        timed: null,
+        limitation: null,
+        finding: null,
+        action: "ACT-04",
+        has_canvas: false,
       },
     ])
     expect(
@@ -1648,7 +1658,10 @@ describe("seed", () => {
         `SELECT item, is_checked FROM phase_releases WHERE project_id = '${projectId}' ORDER BY item`
       )
     ).toEqual(
-      ["REL-01", "REL-02", "REL-03"].map((item) => ({ item, is_checked: true }))
+      ["REL-01", "REL-02", "REL-03", "REL-04", "REL-05"].map((item) => ({
+        item,
+        is_checked: true,
+      }))
     )
     expect(
       await rowsOf(

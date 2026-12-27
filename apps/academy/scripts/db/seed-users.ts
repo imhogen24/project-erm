@@ -16,7 +16,6 @@ import { withSamples } from "./all-samples"
 import { SEED_PASSWORD } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedCapacity } from "./seed-capacity"
-import { seedCharts } from "./seed-charts"
 import { seedLinked } from "./seed-linked"
 import { seedFinalMinutes } from "./seed-final-minutes"
 import { seedReviewMinutesSetting } from "./seed-review-minutes-setting"
@@ -191,7 +190,6 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     await seedPrototype(database, id)
     await seedLinked(database, id)
     await seedOrigin(database, id)
-    await seedCharts(database, id)
     await seedCapacity(database, id)
 
     for (const more of all.more) {

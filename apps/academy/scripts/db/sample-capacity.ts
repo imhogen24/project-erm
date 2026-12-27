@@ -1,7 +1,8 @@
 import type { JsonObject } from "@/db/schema"
 
-// The sheet's sample of the first two screens of 03B: a line of five stations. The app
-// gives the stations and the limitations their IDs, WS-01 and LIM-01 on.
+// The sheet's sample of the four screens of 03B: a line of five stations. The app
+// gives the stations, limitations, findings and actions their IDs, WS-01, LIM-01,
+// TOC-01 and ACT-01 on.
 
 const stationOf = (
   name: string,
@@ -81,6 +82,98 @@ export const sampleStudy: JsonObject = {
       mitigation: "Flagged for P4/P6 inline booster & Y-strainer check.",
       owner: "DE",
       isLogged: "Yes",
+    },
+  ],
+}
+
+export const sampleTaktAndToc: JsonObject = {
+  takt: [
+    { id: "WS-01", queue: "Minimal queue at weighbridge" },
+    { id: "WS-02", queue: "4-hr nozzle clog backlog" },
+    { id: "WS-03", queue: "Heavy tuber pileup before trim tables" },
+    { id: "WS-04", queue: "Starved intermittently waiting on WS-03" },
+    { id: "WS-05", queue: "Largest WIP sack backlog before press" },
+  ],
+  findings: [
+    {
+      phenomenon:
+        "Dewatered cake stalls before flash dryer; press sacks pile up",
+      station: "WS-05",
+      classification: "Primary Bottleneck",
+      rootCause:
+        "Manual hydraulic jack cycle (48.0 min eff.) caps line at ~533 kg/hr.",
+      gain: 420,
+      targetPhase: "P6 Layout / Equip",
+      verified: "Yes",
+    },
+    {
+      phenomenon:
+        "Manual knife trimming creates 18 min WIP queue after drum peeler",
+      station: "WS-03",
+      classification: "Secondary Constraint",
+      rootCause:
+        "Fixed-drum abrasive gap leaves 35% residual peel requiring 6 trimmers.",
+      gain: 240,
+      targetPhase: "AC-PD Custom / P6",
+      verified: "Yes",
+    },
+    {
+      phenomenon:
+        "Hammer-mill grater runs idle 30% of shift despite 15 kW motor",
+      station: "WS-04",
+      classification: "Downstream Symptom",
+      rootCause:
+        "Grater is starved by upstream WS-03 trimming bottleneck, not undersized.",
+      gain: 0,
+      targetPhase: "No Equip Change",
+      verified: "Yes",
+    },
+    {
+      phenomenon: "Drum washer spray nozzles clog every 4 hrs",
+      station: "WS-02",
+      classification: "Quick-Win Loss",
+      rootCause:
+        "Silty borehole water lacks inline Y-strainer; easy low-cost fix.",
+      gain: 60,
+      targetPhase: "Immediate Quick-Win",
+      verified: "Yes",
+    },
+  ],
+}
+
+export const sampleConstraintReport: JsonObject = {
+  actions: [
+    {
+      finding: "TOC-01",
+      intervention:
+        "Replace manual jack with motorized twin-cage screw/hydraulic press + dual-rack staging",
+      routing: "AC-PR.P6 (Layout/Sim)",
+      owner: "DE, AN",
+      status: "Planned",
+    },
+    {
+      finding: "TOC-02",
+      intervention:
+        "Redesign abrasive drum clearance & roller geometry to cut manual re-trimming by 70%",
+      routing: "AC-PD (Custom Equip)",
+      machine: "Abrasive Drum Peeler",
+      owner: "DE",
+      status: "Route AC-PD",
+    },
+    {
+      finding: "TOC-03",
+      intervention:
+        "Re-layout tub transfer path & add continuous chute feed once WS-03/05 debottlenecked",
+      routing: "AC-PR.P6 (Layout/Sim)",
+      owner: "CA, AN",
+      status: "Planned",
+    },
+    {
+      finding: "TOC-04",
+      intervention: "Install 100-mesh inline Y-strainer on borehole wash line",
+      routing: "Immediate Quick-Win",
+      owner: "TE",
+      status: "Approved",
     },
   ],
 }

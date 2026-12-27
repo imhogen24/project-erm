@@ -12,10 +12,36 @@ import {
   timedLine,
   type TimedStation,
 } from "@/lib/timed-line"
-import { CAPACITY_BASIS, TIME_STUDY } from "@/lib/tool-id"
+import {
+  CAPACITY_BASIS,
+  CONSTRAINT_REPORT,
+  TAKT_AND_TOC,
+  TIME_STUDY,
+} from "@/lib/tool-id"
+import {
+  constraintActionsOf,
+  tocFindingsOf,
+} from "@/lib/toc-analysis"
 import { naming, problemOf, tooFew } from "@/workbooks/03A/gate"
 
 import { LEAST_LIMITATIONS } from "./columns"
+import {
+  LEAST_ACTIONS,
+  LEAST_FINDINGS,
+  PRIMARY_BOTTLENECK,
+} from "./toc-columns"
+
+const MOST_NAMED = 5
+
+// "No action for TOC-03." Names five at most, then how many more.
+function listing(prefix: string, ids: readonly string[]): string[] {
+  const more = ids.length - MOST_NAMED
+  const named = ids.slice(0, MOST_NAMED).join(", ")
+
+  return ids.length === 0
+    ? []
+    : [`${prefix} ${named}${more > 0 ? ` and ${more} more` : ""}.`]
+}
 
 const idsOf = (
   stations: readonly TimedStation[],
@@ -130,10 +156,112 @@ export const limitationsLogged: GateCheck = {
   },
 }
 
-// The gate of 03B as far as it is built, for development and tests only. The stage that
-// builds its last two screens adds their checks and release rows and makes it the gate.
-export const unfinishedGate: Gate = {
-  checks: [downtimeIncluded, oeeWorkedOut, limitationsLogged],
+export const bottleneckIsolated: GateCheck = {
+  id: "CHK-04",
+  check: "Main bottleneck isolated from its symptoms",
+  screen: TAKT_AND_TOC,
+  alsoScreens: [CAPACITY_BASIS, TIME_STUDY],
+  limits: [],
+  needed: () =>
+    `Every station timed, at least ${LEAST_FINDINGS} verified findings, with the primary bottleneck identified`,
+  run: ({ records }) => {
+    const { stations, figures } = timedLine(records)
+    const findings = tocFindingsOf(records)
+    const notTimed = idsOf(stations, ({ cycle }) => cycle === undefined)
+    const primaryIds = figures.longestCycle?.ids ?? []
+
+    const primarySummary =
+      primaryIds.length === 1
+        ? `${primaryIds[0]} is the primary bottleneck`
+        : primaryIds.length > 1
+          ? `${primaryIds.join(", ")} are the primary bottlenecks`
+          : "Primary bottleneck not timed yet"
+
+    const primaryNames =
+      primaryIds.length <= 1
+        ? (primaryIds[0] ?? "")
+        : `${primaryIds.slice(0, -1).join(", ")} or ${primaryIds.at(-1)}`
+
+    const hasPrimaryOnRank1 =
+      primaryIds.length > 0 &&
+      findings.complete.some(
+        ({ classification, station }) =>
+          classification === PRIMARY_BOTTLENECK && primaryIds.includes(station)
+      )
+
+    const wrongPrimary =
+      primaryIds.length === 0
+        ? []
+        : findings.rows
+            .filter(
+              ({ classification, station }) =>
+                classification === PRIMARY_BOTTLENECK &&
+                station !== "" &&
+                !primaryIds.includes(station)
+            )
+            .map(({ id }) => id)
+            .filter(Boolean)
+
+    return {
+      found: `${primarySummary}, ${outOfRows(findings.verified, findings.all)} verified`,
+      ...problemOf([
+        ...(stations.length === 0 ? ["There are no workstations yet."] : []),
+        ...naming("Not timed", notTimed),
+        ...tooFew(
+          findings.complete.length,
+          LEAST_FINDINGS,
+          `Only ${findings.complete.length} of ${LEAST_FINDINGS} findings are complete.`
+        ),
+        ...naming("Not verified", findings.notVerified.filter(Boolean)),
+        ...(primaryIds.length > 0 && !hasPrimaryOnRank1
+          ? [`No finding names ${primaryNames} as the primary bottleneck.`]
+          : []),
+        ...naming("Not the primary station", wrongPrimary),
+      ]),
+    }
+  },
+}
+
+export const actionsRouted: GateCheck = {
+  id: "CHK-05",
+  check: "Every finding has an action",
+  screen: CONSTRAINT_REPORT,
+  alsoScreens: [TAKT_AND_TOC],
+  limits: [],
+  needed: () =>
+    `At least ${LEAST_ACTIONS} complete actions, covering every finding of P2.3`,
+  run: ({ records }) => {
+    const actions = constraintActionsOf(records)
+
+    const covered = actions.findingIds.filter((id) =>
+      actions.coveredIds.has(id)
+    ).length
+
+    const customCount = actions.custom.length
+
+    return {
+      found: `${outOfRows(covered, actions.findingIds.length)} findings, ${customCount} ${customCount === 1 ? "custom machine" : "custom machines"}`,
+      ...problemOf([
+        ...tooFew(
+          actions.complete.length,
+          LEAST_ACTIONS,
+          `Only ${actions.complete.length} of ${LEAST_ACTIONS} actions are complete.`
+        ),
+        ...listing("No action for", actions.uncovered),
+      ]),
+    }
+  },
+}
+
+// The gate PG-2 at the end of P2, from the tab PG-2 Gate Sign-Off of 03B.
+export const gate: Gate = {
+  checks: [
+    downtimeIncluded,
+    oeeWorkedOut,
+    limitationsLogged,
+    bottleneckIsolated,
+    actionsRouted,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -150,6 +278,20 @@ export const unfinishedGate: Gate = {
       deliverable: "P2.2 Data Limitations & Variance Log",
       owner: "AN",
     },
+    {
+      id: "REL-04",
+      deliverable: "P2.3 Takt vs. Cycle Chart & TOC Filter",
+      owner: "AN",
+    },
+    {
+      id: "REL-05",
+      deliverable: "P2.4 Constraint Report",
+      owner: "PL",
+    },
   ],
-  signsFor: { AN: "Time study, OEE and bottleneck numbers" },
+  signsFor: {
+    PL: "Constraint report and readiness for P6",
+    DE: "Custom machine routing and equipment limits",
+    AN: "Time study, OEE and bottleneck numbers",
+  },
 }

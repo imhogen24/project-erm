@@ -109,7 +109,8 @@ export function CommentForm({
 
   // As typing @ does, for a keyboard that hides the key.
   function startMention() {
-    const at = caret ?? value.length
+    // The box is emptied once its text is sent, and the caret was after it.
+    const at = Math.min(caret ?? value.length, value.length)
 
     box.current?.focus()
 

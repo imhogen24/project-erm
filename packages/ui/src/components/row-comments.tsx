@@ -86,14 +86,25 @@ export function RowComments({
 }) {
   const { threads = [], canWrite = true } = comments ?? {}
   const [drafts, setDraft] = useDrafts()
-  const [chosen, setChosen] = useState<ShownRow>()
+  // The row whose panel is open.
+  const [row, setRow] = useState<ShownRow>()
 
-  // A notification's link opens the panel of the row its comment is on. It closes by
-  // taking the comment out of the address, so it stays closed.
+  // A notification's link opens the panel of the row its comment is on, also in place
+  // of one opened by hand. Closing the panel takes the comment out of the address, so
+  // the same link opens it again.
   const target = useCommentLink()
   const linked = threads.find((thread) => isAbout(thread, target))?.row
   const linkedRow = linked?.isThere ? linked : undefined
-  const row = chosen ?? linkedRow
+  const link = linkedRow ? target : ""
+  const [followed, setFollowed] = useState("")
+
+  if (link !== followed) {
+    setFollowed(link)
+
+    if (linkedRow) {
+      setRow(linkedRow)
+    }
+  }
 
   // Kept while the panel closes.
   const [last, setLast] = useState<ShownRow>()
@@ -126,10 +137,10 @@ export function RowComments({
           threadsOn,
           commented: threads.flatMap((thread) => thread.row ?? []),
           canWrite,
-          open: setChosen,
+          open: setRow,
           show: (at) => {
             bringIntoView(at)
-            setChosen(at)
+            setRow(at)
           },
         }
       }
@@ -139,7 +150,7 @@ export function RowComments({
         open={row !== undefined}
         onOpenChange={(isOpen) => {
           if (!isOpen) {
-            setChosen(undefined)
+            setRow(undefined)
             leaveCommentLink()
           }
         }}

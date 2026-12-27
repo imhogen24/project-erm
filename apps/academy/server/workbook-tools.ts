@@ -4,10 +4,12 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -37,6 +39,7 @@ const built: ToolIds = {
 const unfinished: ToolIds = {
   "02B": ["S3"],
   "02E": ["S2"],
+  "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
 }
 
 export const hasUnfinished = env.NODE_ENV !== "production"

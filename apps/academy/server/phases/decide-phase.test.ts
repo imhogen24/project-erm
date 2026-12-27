@@ -474,7 +474,7 @@ describe("the order of the phases", () => {
             )
           )
 
-        const hasScreens = ["02A", "02B", "02E"].includes(workbook)
+        const hasScreens = ["02A", "02B", "02E", "03A"].includes(workbook)
 
         if (hasScreens) {
           // Its screens would have to be filled in first.

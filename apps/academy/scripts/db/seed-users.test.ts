@@ -123,6 +123,7 @@ describe("seed", () => {
         email: "department.contact@university.example",
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
+      { name: "Kwame Boateng", email: "line.lead@university.example" },
       { name: "Ing. Kojo Antwi", email: "mentor@millworks.example" },
       { name: "Ama Owusu", email: "ops@imhogen.example" },
       { name: "Dr. Selorm Agbeko", email: "selorm.agbeko@university.example" },
@@ -246,6 +247,12 @@ describe("seed", () => {
         plan: "academy_free",
       },
       {
+        person: "Kwame Boateng",
+        role: "owner",
+        name: "Cassava Line Team 2026",
+        plan: "academy_free",
+      },
+      {
         person: "Nana Yaa Serwaa",
         role: "owner",
         name: "Grater Team 2026",
@@ -280,12 +287,13 @@ describe("seed", () => {
       { name: "Kofi Asante", persona: "student", ...knust },
       { name: "Kojo Antwi", persona: "student", ...knust },
       { name: "Kwaku Boateng", persona: "student", ...knust },
+      { name: "Kwame Boateng", persona: "student", ...knust },
       { name: "Nana Yaa Serwaa", persona: "student", ...knust },
       { name: "Prof. Akua Sarpong", persona: "lecturer", ...knust },
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the ten requests as the issues list them", async () => {
+  it("leaves Ama IMHOGEN staff, and the eleven requests as the issues list them", async () => {
     await seed(testDatabaseUrl())
 
     expect(
@@ -406,6 +414,15 @@ describe("seed", () => {
         reason: null,
         decidedBy: systemActor,
         waited: 0,
+      },
+      {
+        project: "IGA-2026-013",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 5,
       },
     ])
   })
@@ -532,6 +549,17 @@ describe("seed", () => {
           "machine",
           false,
           "student_association",
+        ],
+        [
+          "013",
+          "AC-PR-A",
+          "Cassava Line Team 2026",
+          "final_year_capstone",
+          "2027-04-26",
+          16,
+          "existing_process",
+          false,
+          "university_course",
         ],
       ].map(
         ([
@@ -692,9 +720,20 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-22",
+          "2027-02-10",
+          "2027-03-01",
+          "2027-03-29",
+          "2027-04-26",
+        ],
+      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 11 },
+      { name: "project", period: "26", value: 13 },
     ])
   })
 
@@ -707,16 +746,17 @@ describe("seed", () => {
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
     )
-    await database.pool.query("UPDATE counters SET value = 12")
+    await database.pool.query("UPDATE counters SET value = 14")
     await seed(testDatabaseUrl())
 
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      10
+      11
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -735,8 +775,9 @@ describe("seed", () => {
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
+      { role: "SUP" },
     ])
-    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 12 }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 14 }])
   })
 
   it.each([
@@ -798,6 +839,7 @@ describe("seed", () => {
         "Abena Darkoa proposed the calendar of Cassava Grater with Interlocked Hopper",
         "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
         "Kwaku Boateng proposed the calendar of Automated Cassava Peeler & Grater Prototype",
+        "Kwame Boateng proposed the calendar of Cassava Processing Line Optimization",
         "Nana Yaa Serwaa asks to change P1 of Cassava Grater with Dust Cover",
         "Nana Yaa Serwaa proposed the calendar of Cassava Grater with Dust Cover",
         "New reply on P1.6, DS-014",
@@ -832,6 +874,11 @@ describe("seed", () => {
         "Dr. Akosua Tetteh is confirmed for Cassava Slicer for Cooperatives",
         "Maximum dry mass is now 65 kg",
       ].map((title) => ({ name: "Kojo Antwi", title, read_at: null })),
+      {
+        name: "Kwame Boateng",
+        title: "Cassava Processing Line Optimization is ready to start",
+        read_at: null,
+      },
       ...[
         "Budget cap is now GHS 4,200",
         "Cassava Grater with Dust Cover is ready to start",
@@ -880,6 +927,7 @@ describe("seed", () => {
       { request_id: "IGA-2026-008", workbook: "02C", state: "open" },
       { request_id: "IGA-2026-009", workbook: "02A", state: "in_review" },
       { request_id: "IGA-2026-011", workbook: "02A", state: "open" },
+      { request_id: "IGA-2026-013", workbook: "03A", state: "open" },
     ])
     expect(
       await rowsOf(
@@ -975,7 +1023,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(10)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(14)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1003,6 +1051,57 @@ describe("seed", () => {
         row: "9. Storage / Idle",
         mentions: "Ing. Kojo Antwi",
       },
+    ])
+  })
+
+  it("has the first phase of IGA-2026-013 filled in and ready to be signed, by Kwame alone", async () => {
+    await seed(testDatabaseUrl())
+    await seed(testDatabaseUrl())
+
+    const [{ id: projectId }] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-013'"
+    )
+
+    const [{ id: actor }] = await rowsOf(
+      "SELECT id FROM people WHERE email = 'line.lead@university.example'"
+    )
+
+    const phase = await readPhase({
+      ctx: { database, actor },
+      input: { projectId, workbook: "03A" },
+    })
+
+    expect(phase).toMatchObject({ state: "open", isComplete: true })
+    expect(phase.checks).toMatchObject([
+      {
+        id: "CHK-01",
+        found: "4 of 4 boundaries, 5 of 5 interviewed, 5 of 5 SIPOC stages",
+      },
+      { id: "CHK-02", found: "5 observations, 5 issues" },
+    ])
+    expect(phase.signOffs.filter(({ date }) => date)).toEqual([])
+    expect(
+      await rowsOf(
+        `SELECT array_agg(role::text ORDER BY role) AS roles FROM person_project_roles WHERE project_id = '${projectId}' AND person_id = '${actor}'`
+      )
+    ).toEqual([{ roles: ["PL", "DE", "AN"] }])
+    expect(
+      await rowsOf(
+        `SELECT item, is_checked FROM phase_releases WHERE project_id = '${projectId}' ORDER BY item`
+      )
+    ).toEqual([
+      { item: "REL-01", is_checked: true },
+      { item: "REL-02", is_checked: true },
+    ])
+    expect(
+      await rowsOf(
+        `SELECT e->>'id' AS id, e->>'routeTo' AS route FROM tool_records r, jsonb_array_elements(r.payload->'issues') e
+         WHERE r.project_id = '${projectId}' AND e->>'routeTo' LIKE 'P6%' ORDER BY 1`
+      )
+    ).toEqual([
+      { id: "ISS-02", route: "P6 Layout & Sim" },
+      { id: "ISS-03", route: "P6 Layout & Sim" },
+      { id: "ISS-05", route: "P6 Layout & Sim" },
     ])
   })
 
@@ -1141,12 +1240,13 @@ describe("seed", () => {
       ],
       ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
+      ["IGA-2026-013", undefined, "in_place"],
     ])
     expect(seen[0]).toMatchObject({
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(5)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(6)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {

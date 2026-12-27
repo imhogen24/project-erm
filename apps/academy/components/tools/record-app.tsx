@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useMemo, type ReactNode } from "react"
 
 import {
   RecordAppProvider,
@@ -8,6 +8,7 @@ import {
   type RecordApp,
 } from "@imhogen/ui/components/record-app"
 import { uploadThrough } from "@imhogen/ui/lib/upload"
+import type { Around } from "@/lib/around"
 import { hasLiveValues, liveValues } from "@/lib/live-values"
 import { isUploadRefusal } from "@/lib/screen-refusals"
 import { typedProblems } from "@/lib/typed-problems"
@@ -15,10 +16,8 @@ import { uploadFiles } from "@/lib/uploadthing"
 
 const send = uploadThrough(uploadFiles)
 
-const academyRecordApp: RecordApp = {
+const academyRecordApp: Omit<RecordApp, "liveValues" | "problems"> = {
   hasLiveValues,
-  liveValues,
-  problems: typedProblems,
   // A picked ID does not open the screen it came from, and the screens of a phase are
   // drafts together.
   picksWithoutPdf: true,
@@ -38,21 +37,28 @@ const academyRecordApp: RecordApp = {
   },
 }
 
-// An earlier version was approved as it is, so nothing on it is wrong.
-const keptRecordApp: RecordApp = { ...academyRecordApp, problems: undefined }
-
 // Academy's sums and uploads, for the screen under it, or for one of an earlier
-// version of its phase (`isKept`).
+// version of its phase (`isKept`). An earlier version was approved as it is, so nothing
+// on it is wrong. `around` is what the screen reads beside its own answers.
 export function AcademyRecordApp({
   isKept = false,
+  around,
   children,
 }: {
   isKept?: boolean
+  around: Around
   children: ReactNode
 }) {
-  return (
-    <RecordAppProvider app={isKept ? keptRecordApp : academyRecordApp}>
-      {children}
-    </RecordAppProvider>
+  const app = useMemo(
+    (): RecordApp => ({
+      ...academyRecordApp,
+      liveValues: (toolId, values) => liveValues(toolId, values, around),
+      problems: isKept
+        ? undefined
+        : (toolId, values, tool) => typedProblems(toolId, values, tool, around),
+    }),
+    [isKept, around]
   )
+
+  return <RecordAppProvider app={app}>{children}</RecordAppProvider>
 }

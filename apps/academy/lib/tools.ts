@@ -11,12 +11,22 @@ import {
   registerTool,
 } from "@imhogen/engine/tools/registry"
 
+import { workbooks } from "@/db/workbook-list"
 import { problemsIn } from "@/lib/live-values"
+import { readAround } from "@/server/phases/read-around"
 import { allTools } from "@/workbooks"
 
 defineRecordHooks({
-  submitProblems: async (_database, { toolId, payload }) =>
-    problemsIn(toolId, payload),
+  submitProblems: async (database, { projectId, toolId, payload }) => {
+    const phase = workbooks.find((each) => each === getTool(toolId)?.workbook)
+
+    return problemsIn(
+      toolId,
+      payload,
+      phase &&
+        (await readAround(database, { projectId, workbook: phase, toolId }))
+    )
+  },
 })
 
 // Safe to load again: a tool already there is left alone, so a reload or a

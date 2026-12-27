@@ -4,7 +4,7 @@ import { EngineError } from "@imhogen/engine/errors"
 
 import { projectLimits } from "@/db/schema"
 import {
-  limitFields,
+  limitFieldsOf,
   limitsOfRoute,
   withUnit,
   type LimitFields,
@@ -43,7 +43,7 @@ export async function changeLimit({
       throw new EngineError("INVALID_INPUT", "This project has no such limit.")
     }
 
-    const parsed = limitFields.safeParse(input)
+    const parsed = limitFieldsOf(limit).safeParse(input)
 
     if (!parsed.success) {
       throw invalidInput(parsed.error)

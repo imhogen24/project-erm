@@ -16,12 +16,15 @@ import {
   toolRecords,
   type Role,
 } from "@/db/schema"
+import { gateOf } from "@/lib/gates"
 import { phasePath } from "@/lib/project-paths"
 import { leaveProject } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
 import { sampleLifePhases } from "@/scripts/db/seed-brief"
 import { NOW } from "@/server/projects/testing"
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -198,10 +201,18 @@ describe("the phase page", () => {
 
     expect(view).toMatchObject({
       state: "not_open",
-      screens: [TRANSFORMATION, FUNCTION_STRUCTURE, MORPH_MATRIX, ORGANS].map(
-        (toolId) => ({ toolId, state: "notStarted" })
-      ),
-      releases: [],
+      screens: [
+        TRANSFORMATION,
+        FUNCTION_STRUCTURE,
+        MORPH_MATRIX,
+        CONCEPT_SYNTHESIS,
+        BELIEVE_AND_PUGH,
+        ORGANS,
+      ].map((toolId) => ({ toolId, state: "notStarted" })),
+      releases: gateOf("02B").releases.map(({ id }) => ({
+        id,
+        isChecked: false,
+      })),
     })
     expect(view.signOffs.map(({ decision }) => decision)).toEqual([
       "Pending",
@@ -547,7 +558,12 @@ describe("submitting", () => {
       submittedAt: NOW,
       decision: null,
       checkResults: checks,
-      limitValues: { budget_cap: 4200, max_dry_mass: 65, min_safety_factor: 2 },
+      limitValues: {
+        budget_cap: 4200,
+        max_dry_mass: 65,
+        min_safety_factor: 2,
+        min_believe_score: 0.8,
+      },
     })
     expect(
       (await world.signatures(team)).map(({ role, submissionId }) => [

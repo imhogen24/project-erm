@@ -8,6 +8,8 @@ import { lifePhaseAnalysis } from "./02A/life-phase-analysis"
 import { masterDesignSpec } from "./02A/master-design-spec"
 import { planAndStrategy } from "./02A/plan-and-strategy"
 import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
+import { believeAndPugh } from "./02B/believe-and-pugh"
+import { conceptSynthesis } from "./02B/concept-synthesis"
 import { functionStructure } from "./02B/function-structure"
 import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
@@ -31,14 +33,16 @@ const built: ToolDefinition[] = [
   masterDesignSpec,
   planAndStrategy,
   cyclePlan,
+  transformation,
+  functionStructure,
+  morphMatrix,
+  conceptSynthesis,
+  believeAndPugh,
+  organs,
 ]
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  transformation,
-  functionStructure,
-  morphMatrix,
-  organs,
   partsAndCost,
   prototypeTests,
   scopeAndSipoc,

@@ -33,6 +33,7 @@ const limits: LimitsNow = {
   budget_cap: 4200,
   max_dry_mass: 65,
   min_safety_factor: 2,
+  min_believe_score: 0.8,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -626,17 +627,15 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    expect(inProduction("02A").checks).toHaveLength(gateOf("02A").checks.length)
+    for (const workbook of ["02A", "02B"] as const) {
+      const { checks, releases } = inProduction(workbook)
+
+      expect(checks).toHaveLength(gateOf(workbook).checks.length)
+      expect(releases).toEqual(gateOf(workbook).releases)
+    }
 
     // Nor the result of a sample screen.
-    for (const workbook of [
-      "02B",
-      "02E",
-      "02F",
-      "03A",
-      "04E",
-      "04F",
-    ] as const) {
+    for (const workbook of ["02E", "02F", "03A", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],
@@ -651,7 +650,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these three, and no other route has any", () => {
+  it("of product design are these four, and no other route has any", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -663,6 +662,7 @@ describe("the limits", () => {
       ["Budget cap", "GHS", "at_most", null],
       ["Maximum dry mass", "kg", "at_most", null],
       ["Minimum safety factor", undefined, "at_least", 2],
+      ["Minimum Believe score", undefined, "at_least", 0.8],
     ])
 
     for (const track of ["AC-PR-A", "AC-PR-B", "AC-RD"] as const) {

@@ -1,11 +1,22 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { tableProblems } from "@imhogen/engine/fields/own-rows"
+import {
+  gridSourcesOf,
+  hasAnswers,
+  isGridWritten,
+  isRowWritten,
+  itemGridOf,
+  itemGridProblems,
+  itemGridsOf,
+} from "@imhogen/engine/fields/item-grid"
+import { tableProblems, tooFewRows } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type {
+  ItemGridField,
   TableField,
   ToolDefinition,
 } from "@imhogen/engine/tools/define-tool"
 
+import type { Around } from "@/lib/around"
 import { tableOf } from "@/lib/gate"
 import { problemsIn } from "@/lib/live-values"
 
@@ -26,6 +37,42 @@ const isWritten = (table: TableField, row: JsonObject, index: number) =>
     )
   })
 
+// The same for a grid: what is wrong with a concept says so once something was answered
+// for it, with a row once something was written there, and with the whole grid once
+// anything was. The app's own words for a cell come first.
+function gridProblems(
+  field: ItemGridField,
+  values: JsonObject,
+  ofApp: readonly FieldError[]
+): FieldError[] {
+  const value = itemGridOf(values[field.key])
+  const { items, rows } = gridSourcesOf(field, values)
+  const { rows: from } = field
+
+  const isShort = "added" in from && rows.length < from.added.least
+
+  return [...ofApp, ...itemGridProblems(field, values)].filter(
+    ({ row, column = "", message }) => {
+      const item = items.find(
+        ({ id }) => column === id || column.startsWith(`${id} `)
+      )
+
+      if (item) {
+        return hasAnswers(value, item.id)
+      }
+
+      if (row !== undefined) {
+        return isRowWritten(value, rows[row]?.id ?? "")
+      }
+
+      return (
+        isGridWritten(value) ||
+        (isShort && message === tooFewRows(from.added.least))
+      )
+    }
+  )
+}
+
 // What a screen says is wrong as it is typed: what the server would refuse in its
 // tables, then the rules of its own. A row nobody has written in says nothing yet,
 // and neither does a table of only such rows, but the phase counts them all. All
@@ -33,7 +80,8 @@ const isWritten = (table: TableField, row: JsonObject, index: number) =>
 export function typedProblems(
   toolId: string,
   values: JsonObject,
-  { fields }: Pick<ToolDefinition, "fields">
+  { fields }: Pick<ToolDefinition, "fields">,
+  around?: Around
 ): FieldError[] {
   const tables = new Map(
     fields.flatMap((field) =>
@@ -50,9 +98,17 @@ export function typedProblems(
     )
   )
 
+  const grids = itemGridsOf(fields)
+
+  const inGrid = ({ field }: FieldError) =>
+    grids.some(({ key }) => key === field)
+
+  const ofApp = problemsIn(toolId, values, around)
+  const own = ofApp.filter((problem) => !inGrid(problem))
+
   const found = [
     ...tableProblems(fields, values),
-    ...problemsIn(toolId, values).filter(
+    ...own.filter(
       ({ field, row }) =>
         row !== undefined || (tables.get(field)?.includes(true) ?? true)
     ),
@@ -70,6 +126,13 @@ export function typedProblems(
   }
 
   return [
+    ...grids.flatMap((grid) =>
+      gridProblems(
+        grid,
+        values,
+        ofApp.filter(({ field }) => field === grid.key)
+      )
+    ),
     ...found.filter(({ row }) => row !== undefined),
     ...[...ofTables].map(([field, messages]) => ({
       field,

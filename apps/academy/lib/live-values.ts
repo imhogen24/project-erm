@@ -1,6 +1,14 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
+import { nothingAround, type Around } from "@/lib/around"
+import {
+  choiceProblems,
+  choiceValues,
+  synthesisProblems,
+  synthesisValues,
+  winnerValues,
+} from "@/lib/concept-choice"
 import {
   functionProblems,
   functionValues,
@@ -17,6 +25,8 @@ import {
   specificationTotals,
 } from "@/lib/spec-totals"
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
@@ -37,8 +47,8 @@ import { equipmentProblems } from "@/workbooks/03D/equipment"
 
 type Work = {
   // The totals under a table, and a table's rows with the cells the app fills in.
-  totals?: (values: JsonObject) => JsonObject
-  problems?: (values: JsonObject) => FieldError[]
+  totals?: (values: JsonObject, around: Around) => JsonObject
+  problems?: (values: JsonObject, around: Around) => FieldError[]
 }
 
 const works = new Map<string, Work>([
@@ -53,7 +63,17 @@ const works = new Map<string, Work>([
   [TRANSFORMATION, { problems: transformationProblems }],
   [FUNCTION_STRUCTURE, { totals: functionValues, problems: functionProblems }],
   [MORPH_MATRIX, { totals: matrixValues, problems: matrixProblems }],
-  [ORGANS, { totals: organValues }],
+  [CONCEPT_SYNTHESIS, { totals: synthesisValues, problems: synthesisProblems }],
+  [BELIEVE_AND_PUGH, { totals: choiceValues, problems: choiceProblems }],
+  [
+    ORGANS,
+    {
+      totals: (values, around) => ({
+        ...winnerValues(values, around),
+        ...organValues(values),
+      }),
+    },
+  ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
@@ -61,12 +81,17 @@ const works = new Map<string, Work>([
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)
 
+// `around` holds what a screen reads beside its own answers (lib/around.ts).
 export const liveValues = (
   toolId: string,
-  values: JsonObject
-): JsonObject | undefined => works.get(toolId)?.totals?.(values)
+  values: JsonObject,
+  around = nothingAround
+): JsonObject | undefined => works.get(toolId)?.totals?.(values, around)
 
 // What is wrong beyond the fields' own rules. The page shows it under the cell,
 // and the server refuses to submit it (lib/tools.ts).
-export const problemsIn = (toolId: string, values: JsonObject): FieldError[] =>
-  works.get(toolId)?.problems?.(values) ?? []
+export const problemsIn = (
+  toolId: string,
+  values: JsonObject,
+  around = nothingAround
+): FieldError[] => works.get(toolId)?.problems?.(values, around) ?? []

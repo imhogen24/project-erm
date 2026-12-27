@@ -24,7 +24,7 @@ import { gateOf } from "@/lib/gates"
 import { changeLimit } from "@/server/limits/change-limit"
 import { changeForm } from "@/server/projects/change-form"
 import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
-import { seededNextScreens, seededScreens } from "@/scripts/db/seed-data"
+import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   CYCLE_PLAN,
@@ -143,17 +143,19 @@ export function createReviewWorld() {
   }
 
   // The sheet's sample on every screen of the second phase that has no record yet, with
-  // its drawings.
-  const fillConcepts = ({ id, kwaku }: Pick<Team, "id" | "kwaku">) =>
-    fillScreens(
+  // its drawings and every risk settled, and Yes to its release list.
+  async function fillConcepts({ id, kwaku }: Pick<Team, "id" | "kwaku">) {
+    await fillScreens(
       database,
       {
         projectId: id,
         requestId: id,
-        records: seededNextScreens[0]!.records,
+        records: settledNextScreens,
       },
       async () => kwaku
     )
+    await tickAll({ id }, kwaku, "02B")
+  }
 
   // Saves what a screen holds, as a student's page would send it, changed.
   async function edit(
@@ -233,13 +235,24 @@ export function createReviewWorld() {
     { id }: Pick<Team, "id">,
     actor: string,
     item: string,
-    isChecked = true
+    isChecked = true,
+    workbook: Workbook = "02A"
   ) =>
     tickRelease({
       ctx: ctx(actor),
-      input: { projectId: id, workbook: "02A", item, isChecked },
+      input: { projectId: id, workbook, item, isChecked },
       now: NOW,
     })
+
+  async function tickAll(
+    team: Pick<Team, "id">,
+    actor: string,
+    workbook: Workbook
+  ) {
+    for (const { id } of gateOf(workbook).releases) {
+      await tick(team, actor, id, true, workbook)
+    }
+  }
 
   // Everything but the signatures.
   async function complete(team: Team) {
@@ -279,7 +292,12 @@ export function createReviewWorld() {
     })
   }
 
+  // Yes to the release list of the second phase too, which a change empties.
   async function signAll(team: Team, workbook: Workbook = "02A") {
+    if (workbook === "02B") {
+      await tickAll(team, team.kwaku, workbook)
+    }
+
     await sign(team, team.kwaku, "PL", { workbook })
     await sign(team, team.esi, "DE", { workbook })
     await sign(team, team.abena, "AN", { workbook })

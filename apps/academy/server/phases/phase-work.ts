@@ -22,6 +22,7 @@ import type {
 } from "@/db/project-lists"
 import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import type { Around } from "@/lib/around"
 import {
   allPass,
   countOf,
@@ -147,7 +148,11 @@ const cellOf = ({ field, row, column }: FieldError) =>
 // The same rules one record is submitted by, as a number of answers. What is
 // wrong beyond the fields' own rules, such as a week or a picked requirement that
 // was removed, counts too while others are still empty.
-async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
+async function wrongAnswers(
+  transaction: Transaction,
+  record: ToolRecord,
+  around: Around
+) {
   try {
     await assertSubmittable(transaction, record)
 
@@ -157,7 +162,7 @@ async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
       return new Set(
         [
           ...error.errors,
-          ...problemsIn(record.toolId, record.payload),
+          ...problemsIn(record.toolId, record.payload, around),
           ...(await unmetOptionsFrom(transaction, record)),
         ].map(cellOf)
       ).size
@@ -254,6 +259,7 @@ export async function workOf(
     )
 
   const limits = await limitsNow(transaction, projectId)
+  const around: Around = { records: byScreen(records), limits }
   const judged: ScreenWork[] = []
 
   for (const screen of screens) {
@@ -266,7 +272,7 @@ export async function workOf(
       ...screen,
       state: state ?? "notStarted",
       recordId: record?.id,
-      wrong: record ? await wrongAnswers(transaction, record) : 0,
+      wrong: record ? await wrongAnswers(transaction, record, around) : 0,
     })
   }
 

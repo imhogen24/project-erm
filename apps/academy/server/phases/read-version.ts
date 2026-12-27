@@ -13,6 +13,8 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { CheckResult, FailedTest } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
+import type { Around } from "@/lib/around"
+import { limitsFrom } from "@/lib/project-limits"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -27,6 +29,7 @@ import {
 import { rowsOf, signaturesOf } from "./phase-signatures"
 import { screensOf } from "./phase-work"
 import { screenWithLists } from "./pick-lists"
+import { aroundFrom } from "./read-around"
 import { changeInWork } from "./read-changes"
 import { phasesOf } from "./read-phases"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
@@ -58,6 +61,8 @@ export type KeptScreen = {
   // With the lists of the other screens as they were in that version.
   tool: ToolDefinition
   shown: JsonObject
+  // The other screens of that version, and the limits its approval kept.
+  around: Around
   control: DocumentControl
 }
 
@@ -208,18 +213,25 @@ export async function readKeptScreen({
   const record = await getRecord({ ctx, input: { recordId } })
   const payload = await copyShownTo(database, actor, record, copy.payload)
 
+  const kept = new Map(copies.map((each) => [each.toolId, each.payload]))
+
   return {
     phase,
     number: version.number,
     approvedAt: version.approvedAt,
     isThesisOnly: version.submission.isThesisOnly,
+    around: await aroundFrom(
+      toolId,
+      limitsFrom(version.submission.limitValues),
+      async (tool) => kept.get(tool)
+    ),
     recordId,
     tool: await screenWithLists(
       database,
       projectId,
       // A copy is only ever of a registered screen of the phase.
       getTool(toolId)!,
-      new Map(copies.map((each) => [each.toolId, each.payload]))
+      kept
     ),
     shown: await withSignerNames(database, toolId, payload),
     control: await getDocumentControl(database, actor, recordId, copy),

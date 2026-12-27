@@ -1,7 +1,13 @@
 import { z } from "zod"
 
+import {
+  idAtPlace,
+  itemGridOf,
+  withItemIds,
+} from "@imhogen/engine/fields/item-grid"
 import { isWaiting, type KeptColumn } from "@imhogen/engine/fields/kept-ids"
 import type { FormValues } from "@imhogen/engine/fields/values"
+import type { ItemGridField } from "@imhogen/engine/tools/define-tool"
 
 // The rows of a table whose IDs the server gives as it saves
 // (@imhogen/engine/fields/kept-ids). A row added on the screen holds a stand-in
@@ -23,7 +29,8 @@ const rowsOf = (values: FormValues, table: string) =>
 export function withKnownIds(
   kept: readonly KeptColumn[],
   values: FormValues,
-  given: GivenIds
+  given: GivenIds,
+  grids: readonly ItemGridField[] = []
 ): FormValues {
   const next = { ...values }
 
@@ -44,6 +51,18 @@ export function withKnownIds(
           )
         : row
     }) as FormValues[string]
+
+    // The answers of a grid that follows these rows: a new row has no ID to send, so
+    // they go under its place.
+    for (const { key, itemsFrom } of grids) {
+      if (!itemsFrom.tool && itemsFrom.field === table && values[key]) {
+        const ids = rowsOf(values, table).map((row) => text.parse(row[column]))
+
+        next[key] = withItemIds(itemGridOf(values[key]), (id) =>
+          isWaiting(id) ? (given.get(id) ?? idAtPlace(ids.indexOf(id))) : id
+        )
+      }
+    }
   }
 
   return next

@@ -16,6 +16,8 @@ export type Limit = {
   startsOn: number | null
   // Digits always shown after the point, such as 1 for "2.0".
   decimals?: number
+  // The least and the most it can be set to, for one that is only a number in a range.
+  range?: { from: number; to: number }
   tracks: readonly ServiceTrack[]
 }
 
@@ -41,6 +43,14 @@ const limits = {
     decimals: 1,
     tracks: ["AC-PD"],
   },
+  min_believe_score: {
+    name: "Minimum Believe score",
+    rule: "at_least",
+    startsOn: 0.8,
+    decimals: 2,
+    range: { from: 0.6, to: 1 },
+    tracks: ["AC-PD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits
@@ -60,6 +70,22 @@ export const limitKeys: readonly LimitKey[] =
   Object.keys(limits).filter(isLimitKey)
 
 export const limitOf = (key: LimitKey): Limit => ({ key, ...limits[key] })
+
+// Each limit as `values` has it, and one that is not there as it starts: an approval
+// from before a limit was added kept none.
+export const limitsFrom = (
+  values: Readonly<Record<string, number | null | undefined>>
+): LimitsNow =>
+  // SAFETY: limitKeys holds every key of LimitsNow, once.
+  Object.fromEntries(
+    limitKeys.map((key) => {
+      const value = values[key]
+
+      return [key, value === undefined ? limitOf(key).startsOn : value]
+    })
+  ) as LimitsNow
+
+export const startingLimits: LimitsNow = limitsFrom({})
 
 // The limits of a route, in the order the page lists them.
 export const limitsOfRoute = (track: ServiceTrack): Limit[] =>
@@ -106,15 +132,33 @@ const REASON_LENGTH = 500
 // 4200, 4,200 or 2.5.
 const TYPED_NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/
 
-// The dialog's form, checked in the browser and again on the server.
-export const limitFields = z.object({
-  value: z
-    .string(WRONG_LIMIT)
-    .trim()
-    .regex(TYPED_NUMBER, WRONG_LIMIT)
-    .transform((typed) => rounded(Number(typed.replaceAll(",", ""))))
-    .pipe(z.number(WRONG_LIMIT).positive(WRONG_LIMIT)),
-  reason: requiredText(NO_REASON, REASON_LENGTH),
-})
+// "Enter a number from 0.60 to 1.", or above 0 for a limit with no range.
+const wrongLimit = ({ range, decimals }: Pick<Limit, "range" | "decimals">) =>
+  range
+    ? `Enter a number from ${numberText(range.from, decimals)} to ${numberText(range.to)}.`
+    : WRONG_LIMIT
+
+// The dialog's form for a limit, checked in the browser and again on the server.
+export function limitFieldsOf(limit: Pick<Limit, "range" | "decimals">) {
+  const wrong = wrongLimit(limit)
+  const { from = 0, to = Infinity } = limit.range ?? {}
+
+  return z.object({
+    value: z
+      .string(wrong)
+      .trim()
+      .regex(TYPED_NUMBER, wrong)
+      .transform((typed) => rounded(Number(typed.replaceAll(",", ""))))
+      .pipe(
+        z
+          .number(wrong)
+          .positive(wrong)
+          .refine((value) => value >= from && value <= to, wrong)
+      ),
+    reason: requiredText(NO_REASON, REASON_LENGTH),
+  })
+}
+
+export const limitFields = limitFieldsOf({})
 
 export type LimitFields = z.input<typeof limitFields>

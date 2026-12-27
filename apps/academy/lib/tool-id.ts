@@ -43,6 +43,10 @@ export const FUNCTION_STRUCTURE = toolIdOf("02B", "P3b")
 
 export const MORPH_MATRIX = toolIdOf("02B", "P4.1")
 
+export const CONCEPT_SYNTHESIS = toolIdOf("02B", "P4.2")
+
+export const BELIEVE_AND_PUGH = toolIdOf("02B", "P4.3")
+
 export const ORGANS = toolIdOf("02B", "P4.4-4.5")
 
 // The screens of 03A.

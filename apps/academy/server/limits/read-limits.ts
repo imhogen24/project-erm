@@ -5,8 +5,7 @@ import { eq } from "drizzle-orm"
 import { people, projectLimits } from "@/db/schema"
 import { gateOf } from "@/lib/gates"
 import {
-  limitKeys,
-  limitOf,
+  limitsFrom,
   limitsOfRoute,
   type Limit,
   type LimitsNow,
@@ -30,15 +29,10 @@ const storedLimits = (database: Reader, projectId: string) =>
 type StoredLimits = Awaited<ReturnType<typeof storedLimits>>
 
 // Each limit's value: as the supervisor changed it, or what it starts on.
-function valuesOf(stored: StoredLimits): LimitsNow {
-  const valueOf = (key: Limit["key"]) =>
-    stored.find(({ limit }) => limit === key)?.value ?? limitOf(key).startsOn
-
-  // SAFETY: limitKeys holds every key of LimitsNow, once.
-  return Object.fromEntries(
-    limitKeys.map((key) => [key, valueOf(key)])
-  ) as LimitsNow
-}
+const valuesOf = (stored: StoredLimits): LimitsNow =>
+  limitsFrom(
+    Object.fromEntries(stored.map(({ limit, value }) => [limit, value]))
+  )
 
 // Every limit of the project as it is now.
 export const limitsNow = async (

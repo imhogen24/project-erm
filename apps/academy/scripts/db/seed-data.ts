@@ -7,6 +7,8 @@ import type { LimitKey } from "@/lib/project-limits"
 import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -30,6 +32,11 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import {
+  sampleChoice,
+  sampleChoiceSettled,
+  sampleSynthesis,
+} from "./seed-concept-choice"
 import { sampleGemba, sampleScope } from "./seed-process"
 import {
   sampleFunctions,
@@ -882,8 +889,12 @@ const firstPhase = (
   { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
 ]
 
-// The same on the four screens of the second phase, from the sheet.
-const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
+// The same on the six screens of the second phase, from the sheet, whose last risk is
+// still open.
+const secondPhase = (
+  by: SeedPerson,
+  choice = sampleChoice
+): SeedScreens["records"] => [
   {
     by,
     toolId: TRANSFORMATION,
@@ -897,6 +908,13 @@ const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
     drawings: [{ field: "blockDiagram", picture: "function-structure" }],
   },
   { by, toolId: MORPH_MATRIX, values: sampleMatrix },
+  {
+    by,
+    toolId: CONCEPT_SYNTHESIS,
+    values: sampleSynthesis,
+    drawings: [{ field: "conceptSketches", picture: "concept-sketches" }],
+  },
+  { by, toolId: BELIEVE_AND_PUGH, values: choice },
   {
     by,
     toolId: ORGANS,
@@ -977,6 +995,14 @@ export const seededScreens: SeedScreens[] = [
 // What a team filled in once its first phase was approved, which nobody signed yet.
 export const seededNextScreens: SeedScreens[] = [
   { requestId: "IGA-2026-010", records: secondPhase(efuaDarko) },
+]
+
+// The same with every risk settled, so the phase can be submitted.
+export const settledNextScreens = secondPhase(efuaDarko, sampleChoiceSettled)
+
+// Who answered Yes to the release list of the second phase, which nobody signed.
+export const seededNextReleases = [
+  { requestId: "IGA-2026-010", releasedBy: efuaDarko },
 ]
 
 type SeedReview = {
@@ -1115,7 +1141,7 @@ export const seededChange: SeedChange = {
   student: nanaYaa,
   roles: ["PL", "DE", "AN"],
   supervisor: mensahBonsu,
-  next: secondPhase(nanaYaa),
+  next: secondPhase(nanaYaa, sampleChoiceSettled),
   changed: {
     reason: "The mill in Techiman needs 180 kg/hr, not 150 kg/hr.",
     screens: [DESIGN_BRIEF],

@@ -16,12 +16,14 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { z } from "zod"
 
+import type { Around } from "@/lib/around"
 import { liveValues } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 
 import { phaseStatesOf, type PhaseStateRow } from "./phase-states"
+import { readAround } from "./read-around"
 import { screenWithLists } from "./pick-lists"
 import { readKeptScreen } from "./read-version"
 
@@ -39,6 +41,8 @@ type Shown = {
   // The same with the starting rows, the worked-out cells and the totals, for whoever
   // does not work them out as they are typed.
   worked: JsonObject
+  // What its sums and rules read beside its own answers.
+  around: Around
   // The names of the uploaded files, by their IDs.
   files: ReadonlyMap<string, string>
 }
@@ -98,14 +102,15 @@ async function shownOf(
   project: Project,
   phase: Phase,
   tool: ToolDefinition,
-  values: JsonObject
+  values: JsonObject,
+  around: Around
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
   // One after the other, as they may fill in cells of the same table, such as Verb +
   // Noun and Status of the evoked functions.
   const worked = [
-    liveValues(tool.id, opened),
+    liveValues(tool.id, opened, around),
     computedCells(tool.fields, opened),
     shownFromValues(tool, opened),
   ].reduce<JsonObject>(withLive, opened)
@@ -116,6 +121,7 @@ async function shownOf(
     tool,
     values,
     worked,
+    around,
     files: await uploadNames(database, project.id, uploadIdsOf(tool, worked)),
   }
 }
@@ -166,7 +172,8 @@ export async function readShownScreen({
             project,
             phase,
             kept.tool,
-            kept.shown
+            kept.shown,
+            kept.around
           )),
           version: {
             number: kept.number,
@@ -197,7 +204,18 @@ export async function readShownScreen({
       const values = screen.record?.shown ?? {}
 
       return {
-        ...(await shownOf(transaction, project, phase, tool, values)),
+        ...(await shownOf(
+          transaction,
+          project,
+          phase,
+          tool,
+          values,
+          await readAround(transaction, {
+            projectId,
+            workbook: phase.workbook,
+            toolId,
+          })
+        )),
         recordId: screen.record?.id,
         control: screen.control,
         standing,

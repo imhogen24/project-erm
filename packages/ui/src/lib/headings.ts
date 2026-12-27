@@ -1,3 +1,6 @@
+// Names of people, which keep their capital, such as the Pugh matrix's inventor.
+const names = ["Pugh"]
+
 // A box's title as the screen shows it: in sentence case, without the
 // sheet's step code. The sheet's titles mix ALL CAPS ("EVALUATION
 // CRITERIA"), codes ("P4 — Establish the TS(s)-Organ Structure") and title
@@ -21,7 +24,9 @@ export function headingOf(text: string): string {
     }
 
     // Title case ("Comments") goes down; an acronym ("TS", "TS(s)") stays.
-    return /^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word
+    return /^[A-Z][a-z]/.test(word) && !names.includes(word)
+      ? word.toLowerCase()
+      : word
   })
 
   // The first word starts with a capital, after any number ("2.0 Context").

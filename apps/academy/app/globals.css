@@ -1,1 +1,58 @@
 @import "@imhogen/ui/globals.css";
+
+/* The public website (components/website/): one sheet, as many half squares wide as
+   fit, up to twelve squares, centred so its edges fall on the paper's lines. */
+.website-width {
+  width: 100%;
+  margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .website-width {
+    width: min(
+      calc(var(--cell) * 12),
+      round(down, calc(100% - var(--cell) / 2), calc(var(--cell) / 2))
+    );
+  }
+}
+
+.website-section,
+.website-opening {
+  --pad: 1.25rem;
+  padding: 3.5rem var(--pad);
+}
+
+.website-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 640px) {
+  .website-section,
+  .website-opening {
+    --pad: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .website-section,
+  .website-opening {
+    --pad: 3rem;
+    padding-block: 5rem;
+  }
+}
+
+/* A page of the sample report: white paper with dark ink in either theme. The colours
+   made from the theme's are worked out again here, from the paper's own. */
+.report-page {
+  --background: white;
+  --foreground: oklch(0.147 0.004 49.25);
+  --muted-foreground: oklch(0.45 0.013 58.071);
+  --text-body: color-mix(in oklab, var(--foreground) 80%, var(--background));
+  --hatch-line: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --border: color-mix(in oklab, var(--foreground) 22%, transparent);
+  background: var(--background);
+  color: var(--text-body);
+}

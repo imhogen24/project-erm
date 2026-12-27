@@ -80,7 +80,8 @@ export const makeMinutes = (
   {
     isFinal = false,
     form = "MIN_TECH_REVIEW",
-  }: { isFinal?: boolean; form?: keyof typeof answers } = {}
+    title = TITLE,
+  }: { isFinal?: boolean; form?: keyof typeof answers; title?: string } = {}
 ) =>
   withDatabase(async (database) => {
     const ctx = asPerson(database, writer)
@@ -91,7 +92,7 @@ export const makeMinutes = (
         projectId,
         workbook: "02A",
         form,
-        title: TITLE,
+        title,
         date: "2026-11-20",
         start: "10:00",
         end: "11:00",

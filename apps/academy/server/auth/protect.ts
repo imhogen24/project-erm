@@ -12,12 +12,14 @@ import { isSetUp } from "@/server/accounts/is-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
 // person makes their account, then waits to confirm their email, with no
-// session yet. The public demo at /demo and under /demo/ is open to everyone.
+// session yet. The public website at /, and the demo at /demo and under /demo/, are
+// open to everyone; the website's page sends on whoever has a session.
 // Inngest calls its route with no session to list and run the scheduled jobs,
 // and UploadThing calls back to its own once a file is stored; each route
 // checks its caller's signature. Everything not named here needs a session.
 const open: OpenAddresses = {
   paths: [
+    "/",
     "/sign-up",
     "/verify-email",
     "/api/inngest",

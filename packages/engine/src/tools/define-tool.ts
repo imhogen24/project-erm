@@ -244,6 +244,10 @@ const select = z.object({
   // The field or cell holds several picks, stored as one text, such as
   // P1.6's "SR-005, ER-006" or D10.5's team members (fields/multi-pick.ts).
   multiple: z.boolean().optional(),
+  // The picks of `multiple` read by their `optionNames` wherever they are shown,
+  // also in the PDF, such as "ISO 12100: Safety of machinery" for the key
+  // "iso-12100". Only the record keeps the key.
+  showsNames: z.literal(true).optional(),
 })
 
 const noOptions = "A select has options, or takes them from people"
@@ -1171,6 +1175,9 @@ const table = z
     // The fewest rows the table may have, checked at submit, such as the 12 of
     // Academy's life phase requirements.
     leastRows: z.number().int().min(1).optional(),
+    // What is said of fewer rows than `leastRows`, in place of "Add at least 12
+    // rows.", such as "Add at least one section."
+    leastRowsMessage: z.string().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
     // Name each row from a column's value, falling back to "Prefix N" when
@@ -1181,8 +1188,14 @@ const table = z
         fallback: z.string().min(1),
       })
       .optional(),
-    // Show each row as a labeled block instead of a grid row.
-    layout: z.enum(["table", "blocks"]).optional(),
+    // Show each row as a labeled block instead of a grid row. With "stacked",
+    // each row is a block as wide as the box at every width, its cells under
+    // each other, such as the sections of an Academy thesis chapter
+    // (packages/ui/src/components/row-blocks.tsx).
+    layout: z.enum(["table", "blocks", "stacked"]).optional(),
+    // The rows of a stacked table can be moved up and down. The whole row moves,
+    // with its canvas.
+    movableRows: z.literal(true).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
@@ -2282,6 +2295,41 @@ const table = z
         code: "custom",
         path: ["leastRows"],
         message: "Only a table the person adds rows to has a least number",
+      })
+    }
+
+    if (value.leastRowsMessage && value.leastRows === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["leastRowsMessage"],
+        message: "Only a table with a least number of rows says so",
+      })
+    }
+
+    if (value.movableRows && value.layout !== "stacked") {
+      context.addIssue({
+        code: "custom",
+        path: ["movableRows"],
+        message: "Only the rows of a stacked table can be moved",
+      })
+    }
+
+    // The block draws what a person writes, and names its rows only by place.
+    const isPlainCell = (cell: (typeof value.columns)[number]) =>
+      ["text", "longText", "number", "date", "drawing"].includes(cell.type) &&
+      !cell.systemFilled &&
+      !cell.inherited &&
+      !cell.numbered
+
+    if (
+      value.layout === "stacked" &&
+      (!isGrowing || !value.columns.every(isPlainCell))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["layout"],
+        message:
+          "A stacked table holds rows the person adds, of texts, numbers, dates and canvases",
       })
     }
 

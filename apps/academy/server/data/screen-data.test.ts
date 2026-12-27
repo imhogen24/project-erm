@@ -535,7 +535,8 @@ describe("every registered screen", () => {
 
       const { track } = Object.entries(routes)
         .map(([key, route]) => ({ key, track: route.track }))
-        .find(({ track: of }) => phaseOfRoute(of, tool.workbook))!
+        // A new line, not an existing one, which leaves chapters of its thesis out.
+        .findLast(({ track: of }) => phaseOfRoute(of, tool.workbook))!
 
       await database
         .update(projects)

@@ -47,6 +47,8 @@ const EFUA_DARKO = "concept.lead@university.example"
 
 const KWESI = "research.lead@university.example"
 
+const YAA = "thesis.lead@university.example"
+
 export const previews: Preview[] = [
   {
     screen: "Sign in (RDP-364)",
@@ -681,6 +683,27 @@ export const previews: Preview[] = [
     path: "/reviews",
     expect:
       'First sign and submit P6 of IGA-2026-016 for a thesis-only pass as research.lead@university.example. The row has "For a thesis-only pass" under P6 Prototype and tests. Its page has Send back and Open thesis only, and no Approve. After Open thesis with a reason, P6 says "Approved, thesis only" and keeps the box Failed tests, Linked projects says Blocked, and /phases/02G, now Open, starts with the box Limitations and future work with TST-06. Then request a change as Kwesi and approve it here, set TST-06 to Pass, both release rows to Yes, sign, Submit for review and approve: P6 says Approved, Version 2, the limitations, the chip Thesis only and Blocked are gone, and the bell says "This project can feed a linked project again". Version 1 under Earlier versions still has its failed test. Reset the database afterwards.',
+  },
+  {
+    screen: "Thesis, the list of chapters (RDP-399)",
+    loginAs: YAA,
+    path: "/projects/<the id of IGA-2026-017, from its tile>/thesis",
+    expect:
+      'Under Checks and sign-off in the last phase, Thesis, then the folder Chapters. The page lists CH-01 to CH-10: "2 Concept Synthesis & Selection" is Drafting with 10 pages, others are Not started. Totals say 10, 3 / 10 and 20. As supervisor.cl3@university.example it reads the same. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-008, whose last phase has not opened and whose menu shows Thesis greyed. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+  },
+  {
+    screen: "A chapter of the thesis (RDP-399)",
+    loginAs: YAA,
+    path: "/projects/<the id of IGA-2026-017>/tools/02G-CH-03",
+    expect:
+      'CH-03 Purpose & Master Design Spec with two sections, each a block as wide as the box. Move down and Move up change their order, and a canvas goes with its section. Remove asks first. A new section with only a heading says "Write a text or add a picture.", and a picture with no caption "Say what the picture shows." What is typed is there after a reload. CH-10 has References, where Standards and methods offers ISO 12100; CH-09 has none. CH-01 has a Cover picture. As supervisor.cl3@university.example it is text with nothing to type in. Reset the database afterwards.',
+  },
+  {
+    screen: "Chapters that are left out (RDP-399)",
+    loginAs: KWESI,
+    path: "/projects/<the id of IGA-2026-013>/thesis",
+    expect:
+      'CH-07 is Left out with "P6 was skipped." and CH-08 with "P7 was skipped.". Neither is a link nor in the menu, and /tools/04H-CH-07 says "Page not found". CH-09 has number 6, and Totals say 8 chapters.',
   },
   {
     screen: "Export PDF of an approved screen (RDP-387)",

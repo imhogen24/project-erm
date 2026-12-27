@@ -25,6 +25,7 @@ import { seedPrototype } from "./seed-prototype"
 import { seedResearch } from "./seed-research"
 import { seedApprovals, seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
+import { seedThesis } from "./seed-thesis"
 import { seedSupervisors } from "./seed-supervisors"
 
 // Adds only what is missing, so a person already there keeps their name and
@@ -106,7 +107,7 @@ async function findOrCreateWorkspace(
 
 // Puts the test accounts, their workspaces, their projects, their supervisor
 // requests, what eight teams filled in, the phases they submitted, the change one of
-// them made, two research projects that ended badly and a line whose machines can
+// them made, two research projects that ended badly, one that writes its thesis and a line whose machines can
 // start projects into a local database. Every step must be safe to run again, because
 // `bun run dev:academy` runs this on each start.
 export async function seed(url: string): Promise<void> {
@@ -184,6 +185,7 @@ export async function seed(url: string): Promise<void> {
     await seedChange(database, (email) => idOf(database, email))
     await seedResearch(database, (email) => idOf(database, email))
     await seedPrototype(database, (email) => idOf(database, email))
+    await seedThesis(database, (email) => idOf(database, email))
     await seedLinked(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()

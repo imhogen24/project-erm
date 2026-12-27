@@ -2,6 +2,9 @@ import { getApp } from "@imhogen/engine/app-definition"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { studentRoles } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
+
+import { chaptersOf } from "./thesis"
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -40,12 +43,16 @@ const CONCEPTS = ["02B-P3a", "02B-P3b", "02B-P4.1", "02B-P4.4-4.5"].map(
   (id) => ["02B", id]
 )
 
+const thesisOf = (workbook: Workbook) =>
+  chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
+
 describe("the registered screens", () => {
-  it("are the eight of 02A in production, with their rights, and no sample or screen of 02B", async () => {
+  it("are the eight of 02A in production, with their rights, and no sample, screen of 02B or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(FIRST_PHASE)
     expect(listed).toEqual(registered)
+    expect(registered.some(([, id]) => id!.includes("CH-"))).toBe(false)
     expect(Object.keys(matrix)).toEqual(FIRST_PHASE.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
@@ -60,11 +67,14 @@ describe("the registered screens", () => {
         ...CONCEPTS,
         ["02E", "S2"],
         ["02F", "S6"],
+        ...thesisOf("02G"),
         ["03A", "03A-P1.1"],
         ["03A", "03A-P1.2"],
         ["03D", "S7"],
+        ...thesisOf("03H"),
         ["04E", "S4"],
         ["04F", "S5"],
+        ...thesisOf("04H"),
       ])
     }
   })

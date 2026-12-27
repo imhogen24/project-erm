@@ -34,6 +34,7 @@ import { gateOf } from "@/lib/gates"
 import { problemsIn } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
+import { leftOutChapters } from "@/server/thesis/left-out"
 
 import { explanationsOf } from "./test-explanations"
 
@@ -115,14 +116,28 @@ export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
     .filter((tool) => tool.workbook === workbook && servesTrack(tool, track))
     .map(({ id, name }) => ({ toolId: id, name }))
 
-// The records of a phase's screens, a void one left out. With `hold` they stay as
-// they are until the transaction ends, locked in the order of their ids as the
-// engine does.
+// The same without the chapters of the thesis that this project leaves out: nobody
+// writes them, and the phase is complete without them.
+export async function neededScreensOf(database: Reader, of: PhaseOf) {
+  const leftOut = await leftOutChapters(database, of)
+
+  return screensOf(of).filter(({ toolId }) => !leftOut.has(toolId))
+}
+
+// The records of a phase's screens, without a void one and those of the chapters that
+// are left out. With `hold` they stay as they are until the transaction ends, locked in
+// the order of their ids as the engine does.
 export async function recordsOf(
   database: Reader,
   { projectId, track, workbook }: PhaseOf,
   { hold = false }: { hold?: boolean } = {}
 ): Promise<ToolRecord[]> {
+  const screens = await neededScreensOf(database, {
+    projectId,
+    track,
+    workbook,
+  })
+
   const found = database
     .select(columns)
     .from(toolRecords)
@@ -131,7 +146,7 @@ export async function recordsOf(
         eq(toolRecords.projectId, projectId),
         inArray(
           toolRecords.toolId,
-          screensOf({ track, workbook }).map(({ toolId }) => toolId)
+          screens.map(({ toolId }) => toolId)
         ),
         ne(toolRecords.state, "void")
       )
@@ -237,7 +252,11 @@ export async function workOf(
   { projectId, track, workbook }: PhaseOf,
   { hold = false, isOpened = true }: { hold?: boolean; isOpened?: boolean } = {}
 ): Promise<PhaseWork> {
-  const screens = screensOf({ track, workbook })
+  const screens = await neededScreensOf(transaction, {
+    projectId,
+    track,
+    workbook,
+  })
 
   const records = isOpened
     ? await recordsOf(transaction, { projectId, track, workbook }, { hold })

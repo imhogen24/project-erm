@@ -9,6 +9,7 @@ import {
   organValues,
   transformationProblems,
 } from "@/lib/concept-work"
+import { chapterProblems } from "@/lib/chapter-problems"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import {
@@ -16,6 +17,7 @@ import {
   specificationProblems,
   specificationTotals,
 } from "@/lib/spec-totals"
+import { allChapters } from "@/lib/thesis"
 import {
   CYCLE_PLAN,
   ENV_REG_REQS,
@@ -57,6 +59,10 @@ const works = new Map<string, Work>([
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
+  ...allChapters.map(({ toolId }): [string, Work] => [
+    toolId,
+    { problems: chapterProblems },
+  ]),
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

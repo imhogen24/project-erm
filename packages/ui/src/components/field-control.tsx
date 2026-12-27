@@ -106,7 +106,7 @@ export function signatureText(
 // listens. A mouse chooses on release, touch and pen on click, the keyboard on
 // Enter or Space. A release the list holds back, such as the one that opened
 // it, is left alone.
-function unpickWhen(chosen: boolean, unpick: () => void) {
+export function unpickWhen(chosen: boolean, unpick: () => void) {
   if (!chosen) {
     return {}
   }

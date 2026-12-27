@@ -8,9 +8,11 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
 import Link from "next/link"
+import { Fragment } from "react"
 
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import { ProjectTree } from "@imhogen/ui/components/project-tree"
+import { MinutesButton } from "@/components/minutes/minutes-button"
 import type { PhaseTree } from "@/lib/phase-tree"
 import {
   calendarPath,
@@ -92,14 +94,16 @@ export function ProjectNav({
       </div>
       <div className="nav-section border-b pb-3">
         {pages.map(({ href, label, Icon }) => (
-          <NavLink
-            key={href}
-            href={href}
-            icon={<Icon aria-hidden className="nav-icon" />}
-            active={href === current}
-          >
-            {label}
-          </NavLink>
+          <Fragment key={href}>
+            <NavLink
+              href={href}
+              icon={<Icon aria-hidden className="nav-icon" />}
+              active={href === current}
+            >
+              {label}
+            </NavLink>
+            {href === limitsPath(projectId) && <MinutesButton />}
+          </Fragment>
         ))}
       </div>
       <div className="nav-section pb-0">

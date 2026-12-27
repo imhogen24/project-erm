@@ -8,15 +8,23 @@ import { shownIds, keptColumnsOf } from "../fields/kept-ids"
 import { tableProblems, withOwnRows } from "../fields/own-rows"
 import { keptRowPicks, withoutRow } from "../fields/row-options"
 import { defineTool, type ToolInput } from "../tools/define-tool"
-import { registerTool } from "../tools/registry"
+import { listTools, registerTool } from "../tools/registry"
 
 import {
   givenIdsOf,
+  idsGivenBy,
   withGivenIds,
+  withIdsGivenBy,
   withoutLastNumbers,
   withoutUnusedCells,
 } from "./kept-ids"
-import { rowNameOf, validateRecord } from "./validate"
+import {
+  rowNameOf,
+  UnknownToolError,
+  validateAgainst,
+  validateRecord,
+  WRONG_ID,
+} from "./validate"
 
 type Table = Extract<ToolInput["fields"][number], { type: "table" }>
 
@@ -513,5 +521,51 @@ describe("a definition that cannot work", () => {
     ],
   ])("is refused: %s", (_, fields, message) => {
     expect(define(fields)).toThrow(message)
+  })
+})
+
+describe("a definition that is not registered", () => {
+  const form = defineTool({
+    id: "A form of its own",
+    name: "A form",
+    workbook: "none",
+    fields: [rows, last],
+  })
+
+  it("is checked, and found by nobody who looks for a tool", () => {
+    expect(
+      validateAgainst(
+        form,
+        { rows: [{ text: 1, how: "Three" }], other: "x" },
+        { forSubmit: false }
+      )
+    ).toMatchObject({ ok: false })
+    expect(
+      validateAgainst(form, { rows: [{ how: "One" }] }, { forSubmit: false })
+    ).toMatchObject({ ok: true })
+    expect(
+      validateAgainst(form, { rows: [{ how: "One" }] }, { forSubmit: true })
+    ).toMatchObject({ ok: false })
+    expect(() => validateRecord(form.id, {}, { forSubmit: false })).toThrow(
+      UnknownToolError
+    )
+    expect(listTools().map(({ id }) => id)).not.toContain(form.id)
+  })
+
+  it("gives its rows IDs, which never change", () => {
+    const first = withIdsGivenBy(form, undefined, {
+      rows: [{ text: "a" }, { text: "b" }],
+    })
+
+    expect(idsGivenBy(form, first)).toEqual({ rows: ["R-001", "R-002"] })
+
+    const next = withIdsGivenBy(form, first, {
+      rows: [{ id: "R-002", text: "b" }, { text: "c" }],
+    })
+
+    expect(idsGivenBy(form, next)).toEqual({ rows: ["R-002", "R-003"] })
+    expect(() =>
+      withIdsGivenBy(form, next, { rows: [{ id: "R-001", text: "a" }] })
+    ).toThrow(WRONG_ID)
   })
 })

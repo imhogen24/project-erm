@@ -2,11 +2,11 @@ import { rowFilledText } from "@imhogen/engine/fields/computed-columns"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
 import { unplannedCycles } from "@/lib/cycle-plan"
+import { namedProblem } from "@/lib/named-problem"
 import { isComplete } from "@/lib/spec-totals"
 import {
   allProblems,
   idsWithout,
-  problemOf,
   tableOf,
   type Gate,
   type GateCheck,
@@ -87,7 +87,7 @@ const briefVerified: GateCheck = {
 
     return {
       found: outOf(missing, BRIEF_ITEMS),
-      ...problemOf("Not verified yet", missing),
+      ...namedProblem("Not verified yet", missing),
     }
   },
 }
@@ -119,7 +119,7 @@ const lifePhasesMapped: GateCheck = {
 
     return {
       found: outOf(missing, LIFE_PHASE_ROWS),
-      ...problemOf("Not mapped yet", missing),
+      ...namedProblem("Not mapped yet", missing),
     }
   },
 }
@@ -138,7 +138,7 @@ const specificationComplete: GateCheck = {
       found: String(gaps.length),
       ...(specifications.length === 0
         ? { problem: "No specifications are filled in yet." }
-        : problemOf("Incomplete", gaps)),
+        : namedProblem("Incomplete", gaps)),
     }
   },
 }
@@ -161,7 +161,7 @@ const conflictsSettled: GateCheck = {
       found: String(open.length),
       ...(conflicts.length === 0
         ? { problem: "No conflicts are filled in yet." }
-        : problemOf("Not settled", open)),
+        : namedProblem("Not settled", open)),
     }
   },
 }
@@ -195,8 +195,8 @@ const requirementsVerified: GateCheck = {
     return {
       found: outOf(open, all.length),
       ...allProblems(
-        problemOf("Not verified", open),
-        problemOf("No requirement for", uncovered)
+        namedProblem("Not verified", open),
+        namedProblem("No requirement for", uncovered)
       ),
     }
   },
@@ -224,7 +224,7 @@ const workPlanReady: GateCheck = {
 
     return {
       found: workPlanFound(steps, weeks),
-      ...problemOf("Not done yet", [...steps, ...weeks]),
+      ...namedProblem("Not done yet", [...steps, ...weeks]),
     }
   },
 }

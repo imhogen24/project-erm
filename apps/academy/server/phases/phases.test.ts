@@ -717,7 +717,7 @@ describe("the menu", () => {
       ["Layout and calculations", []],
       ["Simulation", []],
       ["Parts list and drawings", [["Parts and cost", false]]],
-      ["Prototype and tests", []],
+      ["Prototype and tests", [["Safety checks and tests", false]]],
       ["Thesis and closing", []],
     ])
   })

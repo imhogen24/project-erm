@@ -614,6 +614,7 @@ export function createReviewWorld() {
     submit,
     submitted,
     submissions,
+    waitingOf: waitingId,
     sendBack,
     approve,
     requests,

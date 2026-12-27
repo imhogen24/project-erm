@@ -19,11 +19,11 @@ import {
 import {
   allProblems,
   idsWithout,
-  problemOf,
   tableOf,
   type Gate,
   type GateCheck,
 } from "@/lib/gate"
+import { namedProblem } from "@/lib/named-problem"
 import {
   FUNCTION_STRUCTURE,
   MORPH_MATRIX,
@@ -83,7 +83,7 @@ const processMapped: GateCheck = {
         `${stages} stages`,
       ].join(", "),
       ...allProblems(
-        problemOf("Not mapped yet", [...openOperands, ...unnamed]),
+        namedProblem("Not mapped yet", [...openOperands, ...unnamed]),
         tooFew(stages, LEAST.stages, "stages")
       ),
     }
@@ -143,7 +143,7 @@ const functionsLinked: GateCheck = {
     return {
       found: `${functions} functions, ${evoked} evoked`,
       ...allProblems(
-        problemOf("Not ready", notReady),
+        namedProblem("Not ready", notReady),
         tooFew(functions, LEAST.functions, "functions"),
         tooFew(evoked, LEAST.evoked, "evoked functions")
       ),
@@ -170,7 +170,7 @@ const matrixComplete: GateCheck = {
         weight === FULL_WEIGHT
           ? {}
           : { problem: `The weights total ${weightText(weight)}.` },
-        problemOf("Add options", short)
+        namedProblem("Add options", short)
       ),
     }
   },
@@ -189,7 +189,7 @@ const organsFrozen: GateCheck = {
       found: frozenText(records[ORGANS]),
       ...(rows.length === 0
         ? { problem: "No organs are filled in yet." }
-        : problemOf("Not frozen", idsWithout(rows, isFrozen))),
+        : namedProblem("Not frozen", idsWithout(rows, isFrozen))),
     }
   },
 }

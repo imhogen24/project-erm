@@ -13,6 +13,7 @@ import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
 import { transformation } from "./02B/transformation"
 import { partsAndCost } from "./02E/samples"
+import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { equipmentList } from "./03D/samples"
@@ -39,6 +40,7 @@ const unfinished: ToolDefinition[] = [
   morphMatrix,
   organs,
   partsAndCost,
+  prototypeTests,
   scopeAndSipoc,
   gembaAndIssues,
   equipmentList,

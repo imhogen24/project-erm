@@ -418,6 +418,66 @@ describe("the results of the sample screens", () => {
   })
 })
 
+describe("the checks and the failed tests of the sample prototype", () => {
+  const work = (safety: string[], tests: JsonObject[]) => ({
+    records: {
+      S6: { safety: safety.map((result) => ({ result })), tests },
+    },
+    limits,
+  })
+
+  const all = (result: string) =>
+    Array.from({ length: 6 }, (): JsonObject => ({ result }))
+
+  const found = (given: ReturnType<typeof work>) =>
+    gateOf("02F").checks.map(({ run }) => run(given))
+
+  it("count what passed, naming the rest", () => {
+    expect(found(work(Array<string>(5).fill("Pass"), all("Pass")))).toEqual([
+      { found: "5 of 5" },
+      { found: "6 of 6" },
+    ])
+    expect(
+      found(work(["Pass", "Fail", "Pending", "Pass", "Pass"], all("Not run")))
+    ).toEqual([
+      { found: "3 of 5", problem: "Not passed: FIT-02, FIT-03." },
+      {
+        found: "0 of 6",
+        problem:
+          "Not passed: TST-01, TST-02, TST-03, TST-04, TST-05 and 1 more.",
+      },
+    ])
+    expect(gateOf("02F").checks.map((check) => check.mayStillFail)).toEqual([
+      undefined,
+      true,
+    ])
+  })
+
+  it("list those that failed or were not run, and none that is not answered", () => {
+    const tests: JsonObject[] = [
+      { measured: "88%", result: "Fail" },
+      { result: "Not run", measured: "" },
+      { result: "Fail" },
+      { result: "Not run" },
+      {},
+      { result: "Pass" },
+    ]
+
+    expect(
+      gateOf("02F").failedTests!(work([], tests)).map(({ id, kind, found }) => [
+        id,
+        kind,
+        found,
+      ])
+    ).toEqual([
+      ["TST-01", "Performance", "88%"],
+      ["TST-02", "Performance", undefined],
+      ["TST-03", "Performance", "Failed"],
+      ["TST-04", "Safety", undefined],
+    ])
+  })
+})
+
 describe("every gate", () => {
   it("names only screens, limits and fields that exist", () => {
     expect(gateProblems(allGates, listTools())).toEqual([])
@@ -501,6 +561,33 @@ describe("every gate", () => {
     )
   })
 
+  it("is refused when a check may still fail, or failed tests are listed, where neither may", () => {
+    const check: GateCheck = {
+      id: "X-1",
+      check: "Every test passed",
+      screen: "S6",
+      limits: [],
+      mayStillFail: true,
+      needed: () => "",
+      run: () => ({ found: "" }),
+    }
+
+    const gate: Gate = { checks: [check], releases: [], signsFor: {} }
+    const listing: Gate = { ...gate, failedTests: () => [] }
+
+    expect(gateProblems({ "02F": listing }, listTools())).toEqual([])
+    expect(gateProblems({ "02F": gate }, listTools())).toEqual([
+      "02F X-1 may still fail, but no failed tests are listed",
+    ])
+
+    const in02E = { ...listing, checks: [{ ...check, screen: "S2" }] }
+
+    expect(gateProblems({ "02E": in02E }, listTools())).toEqual([
+      "02E X-1 may never still fail",
+      "02E may not list failed tests",
+    ])
+  })
+
   it("leaves out the supervisor's own sign-off, REL-05", () => {
     expect(gateOf("02A").releases).toEqual([
       {
@@ -542,7 +629,14 @@ describe("in production", () => {
     expect(inProduction("02A").checks).toHaveLength(gateOf("02A").checks.length)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02B", "02E", "03A", "04E", "04F"] as const) {
+    for (const workbook of [
+      "02B",
+      "02E",
+      "02F",
+      "03A",
+      "04E",
+      "04F",
+    ] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],
@@ -550,6 +644,7 @@ describe("in production", () => {
       })
     }
 
+    expect(gateOf("02F").failedTests).toBeDefined()
     expect(gateOf("04E").result).toBeDefined()
     expect(gateOf("04F").result).toBeDefined()
   })

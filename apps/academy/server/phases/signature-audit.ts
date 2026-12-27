@@ -7,6 +7,10 @@ import type { Workbook } from "@/db/workbook-list"
 export const releaseField = (workbook: Workbook, item: string) =>
   `release.${workbook}.${item}`
 
+// How the team's texts about a failed test read in the audit log.
+export const explanationField = (workbook: Workbook, testId: string) =>
+  `test.${workbook}.${testId}`
+
 // How a signature reads in the audit log.
 export const signatureField = ({
   workbook,

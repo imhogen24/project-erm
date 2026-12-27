@@ -22,6 +22,7 @@ import {
   reviewDecisions,
   usedUpThings,
   type CheckResult,
+  type FailedTest,
   type LimitValues,
   type ResultFound,
 } from "../project-lists"
@@ -69,6 +70,11 @@ export const phaseSubmissions = pgTable(
     isThesisOnly: boolean("is_thesis_only").notNull().default(false),
     usedUp: usedUpEnum("used_up").array(),
     thesisOnlyReason: text("thesis_only_reason"),
+    // Whether the team asked for a thesis-only pass because tests still fail, and
+    // those tests with their texts: as they were when it was submitted, and once the
+    // pass is given, what it was based on.
+    asksThesisOnly: boolean("asks_thesis_only").notNull().default(false),
+    failedTests: jsonb("failed_tests").$type<FailedTest[]>(),
   },
   (table) => [
     foreignKey({
@@ -109,6 +115,12 @@ export const phaseSubmissions = pgTable(
           AND char_length(${table.thesisOnlyReason}) BETWEEN 1 AND 500
           AND (${table.usedUp} IS NULL OR cardinality(${table.usedUp}) >= 1)
         ELSE ${table.thesisOnlyReason} IS NULL AND ${table.usedUp} IS NULL END`
+    ),
+    check(
+      "phase_submissions_failed_tests",
+      sql`CASE WHEN ${table.asksThesisOnly}
+        THEN ${table.failedTests} IS NOT NULL AND jsonb_array_length(${table.failedTests}) > 0
+        ELSE ${table.failedTests} IS NULL END`
     ),
     uniqueIndex("phase_submissions_open_unique")
       .on(table.projectId, table.workbook)

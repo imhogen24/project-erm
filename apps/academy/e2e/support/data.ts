@@ -414,7 +414,7 @@ export function sidewaysScroll(page: Page) {
 
 type Leader = { id: string }
 
-const asPerson = (database: Database, person: { id: string }) => ({
+export const asPerson = (database: Database, person: { id: string }) => ({
   database,
   actor: person.id,
   transport: createFakeTransport(),

@@ -70,6 +70,8 @@ export const phaseResults = [
   "not_feasible",
   "not_enough_evidence",
   "disproved",
+  // The team asked for a thesis-only pass with tests that still fail. Never of a gate.
+  "tests_failed",
 ] as const
 
 export type PhaseResult = (typeof phaseResults)[number]
@@ -115,6 +117,25 @@ export type CheckResult = {
   problem?: string
   // Said under Passed, such as "75 below the cap".
   note?: string
+}
+
+export const testKinds = ["Performance", "Safety"] as const
+
+export type TestKind = (typeof testKinds)[number]
+
+// A test that failed, or was not run, as it is kept with a submission that asks for a
+// thesis-only pass.
+export type FailedTest = {
+  id: string
+  name: string
+  kind: TestKind
+  needed: string
+  // Left out for one that was not run.
+  found?: string
+  screen: { toolId: string; name: string }
+  // The team's texts, while they wrote none left out.
+  why?: string
+  next?: string
 }
 
 // The project's limits by their key, null for one that was not set.

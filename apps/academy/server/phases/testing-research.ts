@@ -42,8 +42,7 @@ export function createResearchWorld() {
       })
   }
 
-  // A new project, which every function here is about.
-  async function begin(): Promise<Team> {
+  const opened = world.once(async () => {
     const who = await world.setUp()
 
     await world.setWorkspace(who.workspace, { plan: "capstone_pro" })
@@ -69,6 +68,13 @@ export function createResearchWorld() {
       .insert(projectPhases)
       .values({ projectId: id, workbook: "04E", openedAt: at(-5) })
     await world.quiet()
+
+    return team
+  })
+
+  // A new project, which every function here is about.
+  async function begin(): Promise<Team> {
+    team = await opened()
 
     return team
   }

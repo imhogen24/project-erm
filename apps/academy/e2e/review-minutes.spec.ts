@@ -223,3 +223,65 @@ test("Review minutes box blocks Approve while Missing, opens the panel from Foun
   await expect(box(page, "Review minutes")).toContainText(TITLE)
   await expect(box(page, "Review minutes")).toContainText("Ready")
 })
+
+test("closing minutes opened from the Review minutes box gives the focus back to its link, and a long title stays in the table", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader, supervisor } = await makeSubmittedPhase()
+  const title = `https://example.com/${"gate-review".repeat(8)}`
+
+  await withDatabase((database) =>
+    changeReviewMinutesSetting({
+      ctx: asPerson(database, supervisor),
+      input: {
+        projectId: project.id,
+        required: true,
+        reason: "Every review needs written minutes.",
+      },
+    })
+  )
+  await makeMinutes(project.id, leader, { isFinal: true, title })
+
+  await signIn(page, supervisor.email)
+  await page.goto(`${project.path}/phases/02A`)
+
+  const reviewBox = box(page, "Review minutes")
+  const link = reviewBox.getByRole("link", { name: title })
+
+  await expect(reviewBox).toContainText(`ACT-01 of ${title} has high priority`)
+  expect(
+    await reviewBox
+      .getByRole("table")
+      .evaluate(({ parentElement: scroller }) =>
+        scroller ? scroller.scrollWidth - scroller.clientWidth : undefined
+      )
+  ).toBe(0)
+
+  // By the keyboard, twice: the second time its minutes are loaded already.
+  for (const close of ["Escape", "Close"]) {
+    await link.focus()
+    await page.keyboard.press("Enter")
+    await expect(panel(page)).toContainText("ACT-01")
+
+    if (close === "Escape") {
+      await page.keyboard.press("Escape")
+    } else {
+      await panel(page).getByRole("button", { name: "Close" }).click()
+    }
+
+    await expect(panel(page)).toHaveCount(0)
+    await expect(link).toBeFocused()
+    await expect(link).toBeInViewport()
+  }
+
+  // Opened from the menu, it goes back there.
+  const opener = page.locator("[data-minutes-button]:visible")
+
+  await opener.click()
+  await expect(panel(page)).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(panel(page)).toHaveCount(0)
+  await expect(opener).toBeFocused()
+})

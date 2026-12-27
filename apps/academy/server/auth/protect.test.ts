@@ -2,7 +2,7 @@ import { NextRequest } from "next/server"
 import { hashPassword } from "better-auth/crypto"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
-import { accounts, people } from "@/db/schema"
+import { accounts, people, sessions } from "@/db/schema"
 import {
   createTestDatabase,
   resetTestData,
@@ -48,8 +48,9 @@ afterAll(async () => {
 })
 
 describe("what a signed-out person can open in Academy", () => {
-  it("is signing in, signing up, confirming the email and the public demo", async () => {
+  it("is the website, signing in, signing up, confirming the email and the public demo", async () => {
     for (const path of [
+      "/",
       "/sign-in",
       "/sign-up",
       "/verify-email",
@@ -60,6 +61,17 @@ describe("what a signed-out person can open in Academy", () => {
     ]) {
       expect(await sentTo(path)).toBeNull()
     }
+  })
+
+  it("shows the website to a session that ended, and nothing more", async () => {
+    const { cookie } = await signedIn()
+
+    expect(await sentTo("/", cookie)).toBe("/welcome")
+
+    await database.delete(sessions)
+
+    expect(await sentTo("/", cookie)).toBeNull()
+    expect(await sentTo("/projects", cookie)).toBe("/sign-in")
   })
 
   it("is also the address Inngest calls, which carries a signature and no session", async () => {
@@ -75,7 +87,6 @@ describe("what a signed-out person can open in Academy", () => {
 
   it("is nothing else", async () => {
     for (const path of [
-      "/",
       "/welcome",
       "/nothing",
       "/sign-up/more",

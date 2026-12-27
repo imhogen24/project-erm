@@ -325,13 +325,13 @@ describe("approving", () => {
     const submit = () => refused(world.submit(team, team.kwaku, NOW, "02B"))
 
     expect(await screens()).toEqual(
-      Array.from({ length: 4 }, () => ["notStarted", 0])
+      Array.from({ length: 6 }, () => ["notStarted", 0])
     )
     expect(await submit()).toBe("This phase cannot be submitted yet.")
 
     await world.fillConcepts(team)
     expect(await screens()).toEqual(
-      Array.from({ length: 4 }, () => ["draft", 0])
+      Array.from({ length: 6 }, () => ["draft", 0])
     )
 
     let schematic: JsonValue = null

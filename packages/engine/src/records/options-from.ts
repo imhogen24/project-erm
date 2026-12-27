@@ -16,7 +16,8 @@ import {
   picksOf,
   pickPreviewKey,
 } from "../fields/multi-pick"
-import { NOT_AN_OPTION, ownRowOptions } from "../fields/own-rows"
+import { isListed, NOT_AN_OPTION, ownRowOptions } from "../fields/own-rows"
+import { unmetItemGrids } from "./item-grids"
 import { isPickable, pickedFrom } from "./project-reads"
 import type {
   DescribedSource,
@@ -319,7 +320,12 @@ export async function describedRows(
 
       const described = text.parse(row[source.describedBy]).trim()
 
-      if (id !== "" && described !== "" && described.toUpperCase() !== "N/A") {
+      if (
+        id !== "" &&
+        described !== "" &&
+        described.toUpperCase() !== "N/A" &&
+        isListed(source, row)
+      ) {
         const option =
           id === described ? described : describedOption(id, described)
 
@@ -623,7 +629,11 @@ export async function unmetOptionsFrom(
       : []
   })
 
-  return [...fields, ...(await unmetInTables(database, record))]
+  return [
+    ...fields,
+    ...(await unmetInTables(database, record)),
+    ...(await unmetItemGrids(database, record)),
+  ]
 }
 
 // The PDF preview of each option a table column reads from several tools'

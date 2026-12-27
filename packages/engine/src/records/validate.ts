@@ -25,6 +25,7 @@ import {
   numericTypes,
   type Column,
   type Field,
+  type ItemGridField,
   type ScoreGridField,
   type TableField,
   type ToolDefinition,
@@ -172,7 +173,83 @@ function cellSchema(cell: Field | Column): z.ZodType {
       return conceptGridSchema()
     case "scoreGrid":
       return scoreGridSchema(cell)
+    case "itemGrid":
+      return itemGridSchema(cell)
   }
+}
+
+// An item grid's answers: a number in its range, a pick as it was offered, and the
+// cells of the rows. Which items and rows there are is asked at submit
+// (records/item-grids.ts), as they may be another tool's.
+function itemGridSchema(field: ItemGridField): z.ZodType {
+  const cells = z.strictObject(
+    Object.fromEntries(
+      field.cells.flatMap((cell): [string, z.ZodType][] => {
+        if (cell.type === "worked") {
+          return []
+        }
+
+        if (cell.type === "pick") {
+          return [
+            [
+              cell.key,
+              z
+                .strictObject({ letter: z.string().min(1), text: z.string() })
+                .optional(),
+            ],
+          ]
+        }
+
+        const { label, min, max, decimals } = cell
+        const error = `${label} must be a number from ${min} to ${max}`
+
+        return [
+          [
+            cell.key,
+            z
+              .number({ error })
+              .min(min, { error })
+              .max(max, { error })
+              .refine((held) => Number(held.toFixed(decimals)) === held, {
+                error: `${label} takes at most ${decimals} decimal${decimals === 1 ? "" : "s"}`,
+              })
+              .optional(),
+          ],
+        ]
+      })
+    )
+  )
+
+  const own = z.strictObject(
+    Object.fromEntries(
+      [...field.before, ...field.after].map(({ key, type }) => [
+        key,
+        (type === "percentage"
+          ? z
+              .number({ error: percentage })
+              .min(0, { error: percentage })
+              .max(100, { error: percentage })
+          : z.string({ error: "Must be text" })
+        ).optional(),
+      ])
+    )
+  )
+
+  return z.strictObject(
+    {
+      ...("added" in field.rows && {
+        rows: z
+          .array(z.string().min(1).max(64))
+          .refine((ids) => new Set(ids).size === ids.length, {
+            error: "Two rows cannot have the same ID",
+          })
+          .optional(),
+      }),
+      own: z.record(z.string(), own).optional(),
+      cells: z.record(z.string(), z.record(z.string(), cells)).optional(),
+    },
+    { error: "Must be a grid" }
+  )
 }
 
 // A score grid's groups: each score a number in its bounds, or null while
@@ -659,6 +736,10 @@ function toFieldErrors(tool: ToolDefinition, issue: z.core.$ZodIssue) {
 
   if (issue.code !== "unrecognized_keys") {
     return [{ ...at, message: issue.message }]
+  }
+
+  if (field?.type === "itemGrid") {
+    return [{ ...at, message: "Not an answer of this grid" }]
   }
 
   return issue.keys.map((unknown): FieldError => {
@@ -1288,6 +1369,12 @@ export function validateAgainst(
     if (field.type === "scoreGrid") {
       errors.push(...unmetScoreGrid(field, payload[field.key]))
 
+      continue
+    }
+
+    // What is missing depends on the items and rows it follows
+    // (unmetItemGrids in records/item-grids.ts).
+    if (field.type === "itemGrid") {
       continue
     }
 

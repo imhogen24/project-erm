@@ -319,3 +319,68 @@ describe("a type with inner parts", () => {
     })
   })
 })
+
+describe("an item grid", () => {
+  const tool = toolWith({
+    key: "pugh",
+    label: "Pugh",
+    type: "itemGrid",
+    required: false,
+    itemsFrom: {
+      tool: "T2",
+      field: "concepts",
+      column: "id",
+      describedBy: "n",
+    },
+    itemName: "concept",
+    rowName: { one: "criterion", many: "criteria" },
+    rows: { added: { least: 1 } },
+    before: [
+      { key: "weight", label: "Weight", type: "percentage", required: true },
+    ],
+    after: [],
+    cells: [
+      {
+        key: "score",
+        label: "Score",
+        type: "number",
+        min: 1,
+        max: 5,
+        decimals: 1,
+      },
+      { key: "option", label: "Option", type: "pick" },
+      { key: "weighted", label: "Weighted", type: "worked" },
+    ],
+    foot: [
+      { key: "total", label: "Total" },
+      { key: "meaning", label: "Meaning", across: true },
+    ],
+  })
+
+  it("keeps every answer under its IDs, and gives what is worked out", () => {
+    const pugh = {
+      rows: ["a"],
+      own: { a: { weight: 100 } },
+      cells: { C1: { a: { score: 4, option: { letter: "A", text: "Drum" } } } },
+    }
+
+    const worked = {
+      cells: { C1: { a: { weighted: "4.00" } } },
+      foot: {
+        total: { own: { weight: "100" }, items: { C1: { weighted: "4.00" } } },
+        meaning: { items: { C1: { across: "Good" } } },
+      },
+    }
+
+    const payload = answersIn({ pugh }, fieldsOf(tool))
+
+    expect(payload).toEqual({ pugh })
+    expect(workedOutOf(tool, payload, { pughWorked: worked })).toEqual({
+      pugh: worked,
+    })
+    // Every key is named, so nothing is lost when only those are kept.
+    expect(answersIn({ pugh: worked }, fieldsOf(tool))).toEqual({
+      pugh: worked,
+    })
+  })
+})

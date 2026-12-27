@@ -27,6 +27,7 @@ const limits: LimitsNow = {
   budget_cap: null,
   max_dry_mass: null,
   min_safety_factor: 2,
+  min_believe_score: 0.8,
   min_problems: 3,
   min_stakeholders: 4,
 }

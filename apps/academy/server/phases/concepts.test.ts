@@ -93,7 +93,10 @@ describe("the second phase", () => {
       ["G-2.1", "4 of 4 operands, 5 of 5 operators, 7 stages", undefined],
       ["G-2.2", "14 functions, 6 evoked", undefined],
       ["G-2.3", "100.0%, 8 of 8 rows", undefined],
+      ["G-2.4", "3 concepts, 1 viable", undefined],
+      ["G-2.5", "C1, Believe 0.831, Pugh 4.79", undefined],
       ["G-2.6", "8 of 8", undefined],
+      ["G-2.7", "0", undefined],
     ])
   })
 

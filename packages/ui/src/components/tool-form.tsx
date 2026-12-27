@@ -73,6 +73,7 @@ import {
   isKept,
   keptColumnsOf,
   numberOfId,
+  shownIds,
   waitingId,
 } from "@imhogen/engine/fields/kept-ids"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
@@ -116,6 +117,17 @@ import type {
   ToolDefinition,
 } from "@imhogen/engine/tools/define-tool"
 import type { ConceptGridValue } from "@imhogen/engine/fields/concept-grid"
+import {
+  gridSourcesOf,
+  itemGridOf,
+  itemGridsOf,
+  itemGridToSave,
+  itemGridWorkedOf,
+  withItemIds,
+  workedKeyOf,
+  type ItemGridValue,
+} from "@imhogen/engine/fields/item-grid"
+import { ItemGrid } from "@imhogen/ui/components/item-grid"
 import type { FieldError as ToolFieldError } from "@imhogen/engine/records/validate"
 import type { ConceptGridRowOptions } from "@imhogen/engine/fields/concept-grid"
 import {
@@ -198,6 +210,7 @@ function isGroup(field: ToolField) {
     field.type === "drawing" ||
     field.type === "conceptGrid" ||
     field.type === "scoreGrid" ||
+    field.type === "itemGrid" ||
     (readOnlyTypes.includes(field.type) && field.type !== "pdfPreview")
   )
 }
@@ -215,6 +228,10 @@ function gridKind(fields: ToolField[], column: string): ColumnKind {
 
   return types.includes("date") ? "date" : "standard"
 }
+
+// How wide a column of a table the app works out is: a number is short.
+const workedKind = ({ type }: Column): ColumnKind =>
+  type === "number" ? "short" : type === "select" ? "standard" : "text"
 
 // Fields that act on a locked record: a PDF opens and a signature is given.
 const actsWhenLocked = ["pdfPreview", "signature"]
@@ -431,6 +448,10 @@ function startingValue(field: ToolField, value: FieldValue | undefined) {
     return scoreGridOf(value)
   }
 
+  if (field.type === "itemGrid") {
+    return itemGridOf(value)
+  }
+
   return rawCell(field, value)
 }
 
@@ -538,10 +559,14 @@ function drawingOfRaw(raw: RawValue | undefined) {
 
 // What the person has emptied in the form, as null, which `toValues` leaves
 // out, so a value worked out from it, such as D11.5's balance from its
-// contract value, empties at once rather than when the save returns.
+// contract value, empties at once rather than when the save returns. A grid with no
+// answer left is emptied too.
 function emptiedOf(
   tool: ToolDefinition,
-  held: Record<string, RawValue | ConceptGridValue | ScoreGridValue>,
+  held: Record<
+    string,
+    RawValue | ConceptGridValue | ScoreGridValue | ItemGridValue
+  >,
   typed: FormValues
 ): FormValues {
   return Object.fromEntries(
@@ -552,7 +577,7 @@ function emptiedOf(
           !readOnlyTypes.includes(field.type) &&
           !field.inherited &&
           !field.systemFilled &&
-          held[field.key] === ""
+          (held[field.key] === "" || field.type === "itemGrid")
       )
       .map((field) => [field.key, null])
   )
@@ -562,7 +587,10 @@ function emptiedOf(
 // number is null, not zero. The newer types leave out what is empty.
 function toValues(
   tool: ToolDefinition,
-  held: Record<string, RawValue | ConceptGridValue | ScoreGridValue>
+  held: Record<
+    string,
+    RawValue | ConceptGridValue | ScoreGridValue | ItemGridValue
+  >
 ): FormValues {
   const values: FormValues = {}
 
@@ -574,6 +602,13 @@ function toValues(
     } else if (field.type === "scoreGrid") {
       // Held as the parsed object (managed by ScoreGrid).
       values[field.key] = scoreGridOf(raw)
+    } else if (field.type === "itemGrid") {
+      // Held as the parsed object (managed by ItemGrid).
+      const grid = itemGridToSave(field, itemGridOf(raw))
+
+      if (grid) {
+        values[field.key] = grid
+      }
     } else if (field.type === "conceptGrid") {
       // Held as the parsed object (managed by ConceptGrid).
       const grid = conceptGridOf(raw)
@@ -654,6 +689,38 @@ function withFound(
   return [...refused, ...found.filter((error) => !isSaid(error))]
 }
 
+type IdsShown = ReadonlyMap<
+  string,
+  { column: string; ids: ReadonlyMap<string, string> }
+>
+
+// The tables a grid of the same record follows, and those grids, with the IDs that are
+// shown in place of the stand-ins of new rows.
+function withShownIds(
+  tool: ToolDefinition,
+  typed: FormValues,
+  shown: IdsShown
+): JsonObject {
+  const tables = [...shown].map(([table, { column, ids }]) => [
+    table,
+    jsonRows.parse(typed[table]).map((row) => {
+      const id = z.string().catch("").parse(row[column])
+
+      return { ...row, [column]: ids.get(id) ?? id }
+    }),
+  ])
+
+  const grids = itemGridsOf(tool.fields).flatMap(({ key, itemsFrom }) => {
+    const rows = itemsFrom.tool ? undefined : shown.get(itemsFrom.field)
+
+    return rows && typed[key]
+      ? [[key, withItemIds(itemGridOf(typed[key]), (id) => rows.ids.get(id))]]
+      : []
+  })
+
+  return Object.fromEntries([...tables, ...grids])
+}
+
 const noneGiven: GivenIds = new Map()
 
 export function ToolForm({
@@ -694,7 +761,7 @@ export function ToolForm({
 
   const defaultValues: Record<
     string,
-    RawValue | ConceptGridValue | ScoreGridValue
+    RawValue | ConceptGridValue | ScoreGridValue | ItemGridValue
   > = {}
 
   for (const field of tool.fields) {
@@ -706,7 +773,7 @@ export function ToolForm({
   }
 
   const form = useForm<
-    Record<string, RawValue | ConceptGridValue | ScoreGridValue>
+    Record<string, RawValue | ConceptGridValue | ScoreGridValue | ItemGridValue>
   >({
     defaultValues,
   })
@@ -776,26 +843,6 @@ export function ToolForm({
 
   const typed = { ...shown, ...emptiedOf(tool, inForm, shown) }
 
-  const ofApp = liveValues(tool.id, { ...values, ...typed }) ?? {}
-
-  const live = {
-    ...ofApp,
-    ...withCellsOf(
-      ofApp,
-      computedCells(tool.fields, {
-        ...values,
-        ...typed,
-        ...systemOf(tool, values),
-      })
-    ),
-    ...shownFromValues(tool, typed),
-  }
-
-  const errors = withFound(
-    refused,
-    problems?.(tool.id, { ...values, ...typed }, tool) ?? []
-  )
-
   // The highest number each kept column has given, as the page opened and by this
   // screen's saves since, so a new row shows the ID its save will give it.
   const kept = keptColumnsOf(tool.fields)
@@ -812,6 +859,66 @@ export function ToolForm({
       : 0
   }
 
+  // The IDs shown for the rows a grid of the same record follows, by the ID or the
+  // stand-in each row holds. The app's sums and messages name a new row by them.
+  const idsShown = new Map(
+    kept
+      .filter(({ table }) =>
+        itemGridsOf(tool.fields).some(
+          ({ itemsFrom }) => !itemsFrom.tool && itemsFrom.field === table
+        )
+      )
+      .map((column) => {
+        const rows = jsonRows.parse(typed[column.table])
+
+        // A save that has just returned gave some their ID, which the form takes a
+        // moment later. Shown as another until then, an open list would close.
+        const known = rows.map((row) => {
+          const id = z.string().catch("").parse(row[column.column])
+
+          return { ...row, [column.column]: given.get(id) ?? id }
+        })
+
+        const ids = shownIds(column, known, lastNumber(column.table))
+
+        return [
+          column.table,
+          {
+            column: column.column,
+            ids: new Map(
+              rows.map((row, index) => [
+                z.string().catch("").parse(row[column.column]),
+                ids[index]!,
+              ])
+            ),
+          },
+        ] as const
+      })
+  )
+
+  const named = {
+    ...values,
+    ...typed,
+    ...withShownIds(tool, typed, idsShown),
+  }
+
+  const ofApp = liveValues(tool.id, named) ?? {}
+
+  const live = {
+    ...ofApp,
+    ...withCellsOf(
+      ofApp,
+      computedCells(tool.fields, {
+        ...values,
+        ...typed,
+        ...systemOf(tool, values),
+      })
+    ),
+    ...shownFromValues(tool, typed),
+  }
+
+  const errors = withFound(refused, problems?.(tool.id, named, tool) ?? [])
+
   // A row added here takes its ID once it is saved, whatever was typed, added or
   // removed meanwhile.
   useEffect(() => {
@@ -827,6 +934,18 @@ export function ToolForm({
           table,
           now.map((row) => ({ ...row, [column]: idOf(row) ?? row[column]! }))
         )
+
+        // What was answered for the row meanwhile is found by its ID from now on.
+        for (const { key, itemsFrom } of itemGridsOf(tool.fields)) {
+          if (!itemsFrom.tool && itemsFrom.field === table) {
+            form.setValue(
+              key,
+              withItemIds(itemGridOf(form.getValues(key)), (id) =>
+                given.get(id)
+              )
+            )
+          }
+        }
       }
     }
   }, [given, form, tool.fields])
@@ -1337,6 +1456,45 @@ export function ToolForm({
       )
     }
 
+    // An item grid follows the rows of this record as they are typed, and those of
+    // other tools as the page read them.
+    if (field.type === "itemGrid") {
+      const ids = field.itemsFrom.tool
+        ? undefined
+        : idsShown.get(field.itemsFrom.field)?.ids
+
+      const held = new Map([...(ids ?? [])].map(([id, shown]) => [shown, id]))
+
+      return (
+        <Controller
+          key={field.key}
+          name={field.key}
+          control={form.control}
+          render={({ field: control }) => (
+            <ItemGrid
+              field={field}
+              idPrefix={idPrefix}
+              title={title}
+              value={withItemIds(itemGridOf(control.value), (id) =>
+                ids?.get(id)
+              )}
+              sources={gridSourcesOf(field, {
+                ...named,
+                [field.key]: control.value,
+              })}
+              worked={itemGridWorkedOf(ofApp[workedKeyOf(field)])}
+              savedRows={gridSourcesOf(field, values).rows.map(({ id }) => id)}
+              readOnly={shut(field.key)}
+              errors={errors.filter((error) => error.field === field.key)}
+              onChange={(next) =>
+                control.onChange(withItemIds(next, (id) => held.get(id)))
+              }
+            />
+          )}
+        />
+      )
+    }
+
     if (field.type === "conceptGrid") {
       const options = conceptOptions?.get(field.key)
       const errorId = `${idOf(field.key)}-error`
@@ -1408,6 +1566,38 @@ export function ToolForm({
               {message}
             </p>
           )}
+        </TableBox>
+      )
+    }
+
+    // Rows the app works out as the others are typed, with its note under them.
+    if (field.type === "table" && field.workedOut) {
+      const note = liveText.parse(live[field.workedOut.noteFrom ?? ""])
+
+      return (
+        <TableBox key={field.key} title={title}>
+          {/* The last column, what it comes to, stays in view. */}
+          <DataTable
+            label={field.label}
+            columns={field.columns.map((column) => column.label)}
+            widths={widthsOf(field.columns.map(workedKind))}
+            keepsLast
+          >
+            {liveRow.parse(live[field.key]).map((row, index) => (
+              <DataRow key={index}>
+                {field.columns.map((column) => (
+                  <DataCell key={column.key} label={column.label}>
+                    <span className="text-base [overflow-wrap:anywhere]">
+                      {liveText.parse(row[column.key]) || "-"}
+                    </span>
+                  </DataCell>
+                ))}
+              </DataRow>
+            ))}
+          </DataTable>
+          <output className="block px-4 text-sm">
+            {note && <span className="block py-3">{note}</span>}
+          </output>
         </TableBox>
       )
     }

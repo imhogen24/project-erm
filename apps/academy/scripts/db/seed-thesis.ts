@@ -25,6 +25,7 @@ import {
   secondPhase,
   seededPrototype,
 } from "./seed-data"
+import { sampleChoiceSettled } from "./seed-concept-choice"
 import { passEarlier } from "./seed-research"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
@@ -95,7 +96,8 @@ const first: Handed = {
 const second: Handed = {
   workbook: "02B",
   roles: ["PL", "DE", "AN"],
-  records: secondPhase(thesisLead),
+  // With every risk settled, so the phase can be submitted.
+  records: secondPhase(thesisLead, sampleChoiceSettled),
   submitted: "2026-10-15",
   decided: "2026-10-16",
 }

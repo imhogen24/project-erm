@@ -10,6 +10,7 @@ import { systemActor } from "../system/system"
 import { tools } from "../tools/registry"
 import { ToolNotAvailableError, assertAvailable } from "../workflow/workflow"
 import { tellPicked } from "./picked"
+import { withoutGoneAnswers } from "./item-grids"
 import {
   withGivenIds,
   withoutLastNumbers,
@@ -135,7 +136,12 @@ export async function createRecordIn({
   const payload = withGivenIds(
     input.toolId,
     undefined,
-    withoutUnusedCells(input.toolId, checked)
+    await withoutGoneAnswers(
+      transaction,
+      input.projectId,
+      input.toolId,
+      withoutUnusedCells(input.toolId, checked)
+    )
   )
 
   await assertProjectActive(transaction, input.projectId)

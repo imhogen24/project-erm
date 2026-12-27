@@ -6,6 +6,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   phaseMarks,
   phaseSubmissions,
+  phaseReleases,
   projectPhases,
   toolRecords,
 } from "@/db/schema"
@@ -180,6 +181,9 @@ describe("when a mark is made", () => {
 
   it("none on a phase that is not open, whatever an earlier route left there", async () => {
     await secondPhase("open")
+    await database
+      .delete(phaseReleases)
+      .where(eq(phaseReleases.workbook, "02B"))
     await database
       .delete(projectPhases)
       .where(eq(projectPhases.workbook, "02B"))

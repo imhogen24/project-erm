@@ -46,6 +46,8 @@ import { createWorld, FORM, NOW, type People } from "@/server/projects/testing"
 import { openProject } from "@/server/projects/with-project"
 
 import {
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -330,6 +332,8 @@ describe("the state of a phase", () => {
       expect.objectContaining({ toolId: TRANSFORMATION, open: false }),
       expect.objectContaining({ toolId: FUNCTION_STRUCTURE, open: false }),
       expect.objectContaining({ toolId: MORPH_MATRIX, open: false }),
+      expect.objectContaining({ toolId: CONCEPT_SYNTHESIS, open: false }),
+      expect.objectContaining({ toolId: BELIEVE_AND_PUGH, open: false }),
       expect.objectContaining({ toolId: ORGANS, open: false }),
     ])
     await expect(
@@ -712,6 +716,8 @@ describe("the menu", () => {
           ["TrfP & Operators", false],
           ["Function Structure", false],
           ["Morph Matrix", false],
+          ["Concept Synthesis", false],
+          ["Believe & Pugh", false],
           ["Organ & Topology", false],
         ],
       ],

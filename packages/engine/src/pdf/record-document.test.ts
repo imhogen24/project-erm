@@ -466,6 +466,20 @@ const samples: Record<
     answer: { groups: [{ scores: [{ k: 0.75, c: 0.5 }], remarks: "Fine" }] },
     says: "0.75",
   },
+  itemGrid: {
+    field: {
+      itemsFrom: { tool: "X", field: "x", column: "id", describedBy: "name" },
+      itemName: "concept",
+      rowName: { one: "criterion", many: "criteria" },
+      rows: { fixed: ["Safety"] },
+      cells: [
+        { key: "s", label: "S", type: "number", min: 1, max: 5, decimals: 1 },
+      ],
+      sources: { items: [{ id: "C1", name: "Drum" }], rows: [] },
+    },
+    answer: { own: {}, cells: { C1: { "1": { s: 4.5 } } } },
+    says: "4.5",
+  },
 }
 
 // The stages a diagram is drawn from.

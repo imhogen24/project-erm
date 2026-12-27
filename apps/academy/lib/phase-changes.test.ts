@@ -77,10 +77,31 @@ describe("whether a change may be asked for", () => {
   ])("02A is %s", (_state, phases, openChanges, expected) => {
     expect(
       changeRefusal(
-        { track: "AC-PD", phases, openChanges, approvals: [] },
+        {
+          track: "AC-PD",
+          phases,
+          openChanges,
+          approvals: [{ workbook: "02A", result: null, isThesisOnly: false }],
+        },
         "02A"
       )
     ).toBe(expected)
+  })
+
+  it("not when the phase was approved without being submitted, as no version of it can be kept", () => {
+    expect(
+      changeRefusal(
+        {
+          track: "AC-PD",
+          phases: [phase("02A", "approved")],
+          openChanges: [],
+          approvals: [{ workbook: "02B", result: null, isThesisOnly: false }],
+        },
+        "02A"
+      )
+    ).toBe(
+      "This phase was approved without being submitted, so it cannot be changed."
+    )
   })
 })
 

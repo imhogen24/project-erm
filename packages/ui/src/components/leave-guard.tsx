@@ -52,6 +52,13 @@ function leavingTo(event: MouseEvent): string | undefined {
   return `${to.pathname}${to.search}${to.hash}`
 }
 
+// Every form with something unsaved now. Two can be open at once, such as a sheet and
+// the minutes in the panel over it, and a link leaves both.
+const waiting = new Set<() => Promise<boolean>>()
+
+const saveAll = async () =>
+  (await Promise.all([...waiting].map((save) => save()))).every(Boolean)
+
 // While anything typed is not saved yet, leaving the page is held. A link in
 // the app saves first and then goes; only when that save fails is the person
 // asked, Leave or Stay. Closing or reloading the tab cannot wait for a save,
@@ -77,6 +84,10 @@ export function LeaveGuard({
       return
     }
 
+    const saveThis = () => saveFirst.current()
+
+    waiting.add(saveThis)
+
     function beforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault()
     }
@@ -89,9 +100,9 @@ export function LeaveGuard({
       if (to) {
         event.preventDefault()
         event.stopPropagation()
-        void saveFirst
-          .current()
-          .then((saved) => (saved ? router.push(to) : setAsking(to)))
+        void saveAll().then((saved) =>
+          saved ? router.push(to) : setAsking(to)
+        )
       }
     }
 
@@ -106,6 +117,7 @@ export function LeaveGuard({
     document.addEventListener("click", click, true)
 
     return () => {
+      waiting.delete(saveThis)
       window.removeEventListener("beforeunload", beforeUnload)
       window.removeEventListener("popstate", historyMove)
       document.removeEventListener("click", click, true)
@@ -113,11 +125,34 @@ export function LeaveGuard({
   }, [active, router])
 
   return (
-    <AlertDialog
+    <LeaveQuestion
       open={asking !== undefined}
-      onOpenChange={(open) => {
-        if (!open) {
-          setAsking(undefined)
+      onStay={() => setAsking(undefined)}
+      onLeave={() => {
+        if (asking) {
+          router.push(asking)
+        }
+      }}
+    />
+  )
+}
+
+// The question once saving failed. A form in a panel asks it before the panel closes.
+export function LeaveQuestion({
+  open,
+  onStay,
+  onLeave,
+}: {
+  open: boolean
+  onStay: () => void
+  onLeave: () => void
+}) {
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          onStay()
         }
       }}
     >
@@ -129,15 +164,7 @@ export function LeaveGuard({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Stay</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => {
-              if (asking) {
-                router.push(asking)
-              }
-            }}
-          >
-            Leave
-          </AlertDialogAction>
+          <AlertDialogAction onClick={onLeave}>Leave</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

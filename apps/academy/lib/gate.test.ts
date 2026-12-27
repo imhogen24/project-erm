@@ -490,7 +490,7 @@ describe("every gate", () => {
       id: "X-1",
       check: "A check",
       screen: "S9",
-      alsoScreens: ["S8"],
+      alsoScreens: ["S99"],
       // SAFETY: a limit that does not exist, as a typing mistake that a cast hid.
       limits: ["no_such_limit" as LimitKey],
       needed: () => "",
@@ -507,10 +507,10 @@ describe("every gate", () => {
 
     expect(gateProblems({ "02A": gate }, listTools())).toEqual([
       "02A X-1 names no screen: S9",
-      "02A X-1 names no screen: S8",
+      "02A X-1 names no screen: S99",
       "02A X-1 names no limit: no_such_limit",
       "02A X-1 names no screen: S9",
-      "02A X-1 names no screen: S8",
+      "02A X-1 names no screen: S99",
       "02A X-1 names no limit: no_such_limit",
       "02A has two checks X-1",
       "02A has two release rows REL-01",

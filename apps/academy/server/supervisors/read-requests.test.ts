@@ -53,13 +53,14 @@ const LECTURER = "supervisor.cl3@university.example"
 const LISTED = [
   "IGA-2026-006",
   "IGA-2026-001",
+  "IGA-2026-020",
   "IGA-2026-007",
   "IGA-2026-015",
   "IGA-2026-014",
   "IGA-2026-010",
   "IGA-2026-013",
   "IGA-2026-012",
-  "IGA-2026-020",
+  "IGA-2026-019",
   "IGA-2026-017",
   "IGA-2026-008",
   "IGA-2026-016",
@@ -75,7 +76,7 @@ const WORKSHOP = "IGA-2026-011"
 const COOPERATIVES = "IGA-2026-009"
 
 // Confirmed at once in September, so it is the last.
-const THESIS = "IGA-2026-019"
+const THESIS = "IGA-2026-021"
 
 const FLOUR = "IGA-2026-002"
 

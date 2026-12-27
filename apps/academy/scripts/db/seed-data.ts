@@ -8,6 +8,7 @@ import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
 import { workingDaysWaited } from "@/lib/working-days"
 import {
+  CHARTS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -47,6 +48,7 @@ import {
   sampleSpec,
   sampleSystemReqs,
 } from "./seed-spec"
+import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 
 type SeedPerson = {
@@ -89,6 +91,13 @@ const kwame: SeedPerson = {
   name: "Kwame Boateng",
   email: "line.lead@university.example",
   details: atKnust("student", "+233 26 765 4321"),
+}
+
+// Times the stations of a cassava line, for the sample screen of charts.
+const akuaMensimah: SeedPerson = {
+  name: "Akua Mensimah",
+  email: "line.analyst@university.example",
+  details: atKnust("student", "+233 27 765 4321"),
 }
 
 const esi: SeedPerson = {
@@ -226,6 +235,7 @@ export const thesisSupervisor = mensahBonsu
 export const seededPeople: SeedPerson[] = [
   kwaku,
   kwame,
+  akuaMensimah,
   esi,
   yaw,
   mensahBonsu,
@@ -280,6 +290,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Cassava Line Team 2026",
     plan: "academy_free",
     owner: kwame,
+    members: [],
+  },
+  {
+    name: "Station Timing Team 2026",
+    plan: "academy_free",
+    owner: akuaMensimah,
     members: [],
   },
   {
@@ -432,6 +448,9 @@ type SeedProject = {
   calendarDaysAgo?: number
   // How many working days ago they asked.
   askedDaysAgo: number
+  // Its ID is after that of the project started from a machine (seededOrigin), which
+  // takes the next number of the app's counter.
+  isAfterLinked?: true
 }
 
 // How many working days ago a day of a sample project's calendar was, for the steps
@@ -847,6 +866,37 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 5,
     askedDaysAgo: 5,
   },
+  // Its second phase has a table under each kind of chart (seededCharts).
+  {
+    requestId: "IGA-2026-020",
+    name: "Cassava Line with Timed Stations",
+    serviceTrack: "AC-PR-A",
+    workspace: "Station Timing Team 2026",
+    team: [{ person: akuaMensimah, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Stations on the cassava line do not keep the same pace, and sacks pile up before the press. Time each station and find the one that holds the line back.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "existing_process",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 4,
+    askedDaysAgo: 4,
+    isAfterLinked: true,
+  },
   // Its prototype fails one test when the semester ends (seededPrototype).
   {
     requestId: "IGA-2026-016",
@@ -936,7 +986,7 @@ export const seededProjects: SeedProject[] = [
   },
   // Only its thesis is still to be written (seed-thesis.ts).
   {
-    requestId: "IGA-2026-019",
+    requestId: "IGA-2026-021",
     name: "Cassava Peeler with Drip Tray",
     serviceTrack: "AC-PD",
     workspace: "Peeler Thesis Team 2026",
@@ -963,6 +1013,7 @@ export const seededProjects: SeedProject[] = [
     isAgreed: true,
     calendarDaysAgo: daysSince("2026-09-11"),
     askedDaysAgo: daysSince("2026-09-09"),
+    isAfterLinked: true,
   },
 ]
 
@@ -1321,6 +1372,17 @@ export const seededPrototype = {
     next: "Add a food-grade gasket and repeat the 20-hour wash.",
   },
 } as const satisfies SeedPrototype
+
+// A line whose stations were timed: its first phase is approved with no screens, and
+// the second, open, holds the sample screen of charts (seed-charts.ts).
+export const seededCharts = {
+  requestId: "IGA-2026-020",
+  student: akuaMensimah,
+  supervisor: mensahBonsu,
+  phase: "03B",
+  approvedDaysAgo: 3,
+  screen: { toolId: CHARTS, values: sampleCharts },
+} as const
 
 type SeedPrototype = {
   requestId: string

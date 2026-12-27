@@ -31,6 +31,8 @@ const AKOSUA = "visiting.lecturer@university.example"
 
 const KWAME = "line.lead@university.example"
 
+const AKUA_MENSIMAH = "line.analyst@university.example"
+
 const NANA_YAA = "test.lead@university.example"
 
 const AMA_OSEI = "dryer.lead@university.example"
@@ -187,7 +189,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-018, IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-020, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu, and IGA-2026-019, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-018, IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-020, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-019, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu, and IGA-2026-021, On the list. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -452,7 +454,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has P4 of IGA-2026-014 Approved, three rows of IGA-2026-017, P4 Approved, P4 Change approved and P4 Approved, one row of IGA-2026-013, P5 Thesis only, one of IGA-2026-010, P1 Approved, three of IGA-2026-019, P6 Thesis only, P2 Approved and P1 Approved, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has P4 of IGA-2026-014 Approved, three rows of IGA-2026-017, P4 Approved, P4 Change approved and P4 Approved, one row of IGA-2026-013, P5 Thesis only, one of IGA-2026-010, P1 Approved, three of IGA-2026-021, P6 Thesis only, P2 Approved and P1 Approved, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -460,6 +462,20 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-007>/phases/02A",
     expect:
       'In review, with Send back and Approve in the title row and three signatures Approved. Its screens open with nothing to type in. Send back with no comment says "Say what needs changing." With one it leads to Phases to review, where it is under Decided; for Abena the phase says Sent back, the comment is above each screen and in the bell, and nobody has signed. Approve asks "Approve P1 Brief and specifications?", locks the eight screens, says Issued four times and opens Concepts. As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
+  },
+  {
+    screen: "Meeting minutes (RDP-403)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.6",
+    expect:
+      'Minutes, after Limits in the menu of every page of the project, opens a panel from the right on P1 Brief and specifications, with "Ad-Hoc Workshop Session — Bearing Housing Tolerance Check", Draft and 1 open task. Opened, it shows 2 of 3 present, 66.7%, Quorum met, 2 topics, 30 min, Complete, PRK-01 and ACT-01, and "?minutes=" is in the address. Another 20 minutes for a topic of 15 says "The agenda takes 35 minutes, but the meeting lasts 30." New minutes makes a blank page: with three rows of working notes, removing PAD-02 leaves PAD-01 and PAD-03, and the next is PAD-04. Linked Ref finds "DS-014" by its ID or its words, and the name opens Master Design Spec. What was typed in the sheet behind the panel is still there after Escape, and Minutes opens the same minutes again. The same draft in two browsers: the second save says "Someone else saved these minutes. Reload to see their changes." Delete draft asks first. On IGA-2026-007, whose P1 is in review, New minutes is there too. As ops@imhogen.example the same address says "Page not found". Check light, dark, the keyboard alone and 375px, where the panel fills the screen and each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "The mentor writes minutes (RDP-403)",
+    loginAs: MENTOR,
+    path: "/projects/<the id of IGA-2026-011, from its tile>",
+    expect:
+      "Minutes in the menu, then New minutes, makes a blank page that saves as it is typed, with the mentor as the note taker. The mentor can still type in no sheet.",
   },
   {
     screen: "The limits of a project (RDP-374)",
@@ -494,7 +510,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-020, IGA-2026-013, IGA-2026-018, IGA-2026-008, IGA-2026-006, IGA-2026-019, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-019, IGA-2026-013, IGA-2026-018, IGA-2026-008, IGA-2026-020, IGA-2026-006, IGA-2026-021, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
@@ -724,14 +740,14 @@ export const previews: Preview[] = [
   {
     screen: "Thesis, the list of chapters (RDP-399)",
     loginAs: YAA,
-    path: "/projects/<the id of IGA-2026-019, from its tile>/thesis",
+    path: "/projects/<the id of IGA-2026-021, from its tile>/thesis",
     expect:
       'Under Checks and sign-off in the last phase, Thesis, then the folder Chapters. The page lists CH-01 to CH-10: "2 Concept Synthesis & Selection" is Drafting with 10 pages, others are Not started. Totals say 10, 3 / 10 and 20. As supervisor.cl3@university.example it reads the same. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-008, whose last phase has not opened and whose menu shows Thesis greyed. Check light, dark, the keyboard alone and 375px, where each row is a card.',
   },
   {
     screen: "A chapter of the thesis (RDP-399)",
     loginAs: YAA,
-    path: "/projects/<the id of IGA-2026-019>/tools/02G-CH-03",
+    path: "/projects/<the id of IGA-2026-021>/tools/02G-CH-03",
     expect:
       'CH-03 Purpose & Master Design Spec with two sections, each a block as wide as the box. Move down and Move up change their order, and a canvas goes with its section. Remove asks first. A new section with only a heading says "Write a text or add a picture.", and a picture with no caption "Say what the picture shows." What is typed is there after a reload. CH-10 has References, where Standards and methods offers ISO 12100; CH-09 has none. CH-01 has a Cover picture. As supervisor.cl3@university.example it is text with nothing to type in. Reset the database afterwards.',
   },
@@ -823,7 +839,7 @@ export const previews: Preview[] = [
     loginAs: MAWULI,
     path: "/projects/<the id of Abrasive Drum Peeler (Food-Grade), from its tile>/linked",
     expect:
-      'The Overview says "Linked to IGA-2026-017" beside IGA-2026-020, which opens this page; Linked projects is in the menu too. Started from has Gari Processing Line as a link, with its ID, EQ-02 Abrasive Drum Peeler (Food-Grade), "P4 Equipment and utilities, Version 1" and the day, by Mawuli Tetteh. Then "P4 changed after this project started. It is now version 2." and What it brought, 14 facts: Length has 1800 mm and, under Now, 1600 mm, every other row "-". There is no table Results. As supervisor.cl3@university.example it reads the same, with nothing to type in. IGA-2026-006 has no such link in its menu. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'The Overview says "Linked to IGA-2026-017" beside IGA-2026-019, which opens this page; Linked projects is in the menu too. Started from has Gari Processing Line as a link, with its ID, EQ-02 Abrasive Drum Peeler (Food-Grade), "P4 Equipment and utilities, Version 1" and the day, by Mawuli Tetteh. Then "P4 changed after this project started. It is now version 2." and What it brought, 14 facts: Length has 1800 mm and, under Now, 1600 mm, every other row "-". There is no table Results. As supervisor.cl3@university.example it reads the same, with nothing to type in. IGA-2026-006 has no such link in its menu. Check light, dark, the keyboard alone and 375px, where each row is a card.',
   },
   {
     screen: "A first phase that starts from a result (RDP-392)",
@@ -838,6 +854,20 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-014>/tools/S7",
     expect:
       "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+  },
+  {
+    screen: "Charts drawn from a table, a sample (RDP-409)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/S8",
+    expect:
+      'S8 Charts of Cassava Line with Timed Stations: four tables, each with its chart under it. In the first, WS-03 and WS-05 are red with bold numbers, the dashed line says Takt Time 25, the legend has "Over Takt Time" and the axis runs from 0 to 50. Typing 24 as the Eff. Cycle of WS-03 turns its bar grey before anything is saved, 25 too, and 25.1 turns it red. Emptying WS-02 leaves a gap, and emptying all five says "No numbers to draw yet". The second has two greys for each unit, the third SCN-01 in red and "Below Needed", the fourth a line from 11.4 to 12.6: with 12.0 as Highest moisture, TRL-02 and TRL-04 are red. Export PDF has the same four charts. With 30 rows only the chart scrolls at 375px. Check light, dark and 375px. It is there in development and tests only.',
+  },
+  {
+    screen: "Charts, as the supervisor (RDP-409)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-020>/tools/S8",
+    expect:
+      "The same four charts under tables that are text, with nothing to change.",
   },
   {
     screen: "Standards and methods (RDP-390)",

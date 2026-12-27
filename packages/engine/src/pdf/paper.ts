@@ -1,5 +1,7 @@
 import { Font, StyleSheet } from "@react-pdf/renderer"
 
+import { roughWidth } from "../fields/chart-layout"
+
 import { columnShares, fittedWidths, type Measure } from "./table-widths"
 
 // Words wrap whole: a broken word in a narrow table cell is hard to read.
@@ -32,9 +34,12 @@ const colours = {
   band: "#f5f5f4",
 }
 
-const { ink, line, band } = colours
+const { band } = colours
 
-export const { muted } = colours
+export const { ink, line, muted } = colours
+
+// The series of a chart, as --chart-1 to --chart-3 are on a screen.
+export const chartInks = ["#8a8580", "#312e2b", "#5c5753"]
 
 // The text colour of an option a column tones, such as D6.5.4's Pass in
 // green and Fail in red.
@@ -225,6 +230,10 @@ const CELL_EDGES = 10.5
 export type Paper = {
   look: Look
   styles: ReturnType<typeof stylesOf>
+  // The names of its fonts, for text inside a drawing.
+  families: Families
+  // How wide a text is, in parts of its size. With Helvetica, about.
+  textWidth: Measure
   page: { width: number; height: number }
   // Between the margins.
   width: number
@@ -362,15 +371,19 @@ export async function paperOf(
   const measure: Measure | undefined =
     measures && ((text, bold) => measures[bold ? "bold" : "regular"](text))
 
+  const families = {
+    regular: look.fonts?.regular.family ?? "Helvetica",
+    bold: look.fonts?.bold.family ?? "Helvetica-Bold",
+  }
+
   return {
     look,
     page,
     width,
+    families,
+    textWidth: measure ?? roughWidth,
     styles: stylesOf(
-      {
-        regular: look.fonts?.regular.family ?? "Helvetica",
-        bold: look.fonts?.bold.family ?? "Helvetica-Bold",
-      },
+      families,
       // Leaves room for the heading above it.
       look.landscape ? 440 : 600
     ),

@@ -44,6 +44,8 @@ type Props = {
   recordId?: string
   // The person may only read it: every answer is text.
   disabled?: boolean
+  // Put before every HTML id (ToolForm).
+  idPrefix?: string
 }
 
 type Direction = "up" | "down"
@@ -59,6 +61,7 @@ export function RowBlocks({
   errors,
   recordId,
   disabled = false,
+  idPrefix = "",
 }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [removing, setRemoving] = useState<number | null>(null)
@@ -193,7 +196,7 @@ export function RowBlocks({
           {field.columns.map((column) => (
             <BlockCell
               key={column.key}
-              id={`${field.key}-${index}-${column.key}`}
+              id={`${idPrefix}${field.key}-${index}-${column.key}`}
               column={column}
               where={`${noun} ${index + 1}`}
               value={row[column.key]}

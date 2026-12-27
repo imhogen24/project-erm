@@ -1114,31 +1114,3 @@ export function widestTable(sections: readonly Section[]): number {
 }
 
 export const CONCEPTS_ACROSS = 3
-
-const liveTable = z.array(row)
-
-// What a tool's live sums add over the saved answers: a field's value by its
-// key, and a table's system cells row by row.
-export function withLive(values: JsonObject, live: JsonObject | undefined) {
-  if (!live) {
-    return values
-  }
-
-  const merged: JsonObject = { ...values }
-
-  for (const [key, value] of Object.entries(live)) {
-    const sums = liveTable.safeParse(value)
-    const saved = liveTable.safeParse(values[key])
-
-    if (sums.success && saved.success) {
-      merged[key] = saved.data.map((each, index) => ({
-        ...each,
-        ...sums.data[index],
-      }))
-    } else if (value !== "" && value !== null) {
-      merged[key] = value
-    }
-  }
-
-  return merged
-}

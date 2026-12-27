@@ -33,13 +33,13 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-it("writes the thesis of IGA-2026-019 after its phases went through the app's steps, once", async () => {
+it("writes the thesis of IGA-2026-021 after its phases went through the app's steps, once", async () => {
   await seed(testDatabaseUrl())
 
   const [project] = await database
     .select({ id: projects.id })
     .from(projects)
-    .where(eq(projects.requestId, "IGA-2026-019"))
+    .where(eq(projects.requestId, "IGA-2026-021"))
 
   const [yaa] = await database
     .select({ id: people.id })
@@ -138,7 +138,7 @@ it("writes the thesis of IGA-2026-019 after its phases went through the app's st
 
   for (const toolId of ["02A-P1.2", "02A-P1.6", "02B-P3b"]) {
     // Each project has its own files of a drawing.
-    const { blockDiagram, ...own } = (await answersOf("IGA-2026-019", toolId))!
+    const { blockDiagram, ...own } = (await answersOf("IGA-2026-021", toolId))!
 
     expect(blockDiagram === undefined).toBe(toolId !== "02B-P3b")
     expect(await answersOf("IGA-2026-008", toolId)).toMatchObject(own)

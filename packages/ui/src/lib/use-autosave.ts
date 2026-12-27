@@ -35,19 +35,31 @@ export type SaveInput = {
   expectedUpdatedAt?: string
 }
 
-type Options = {
-  projectId: string
-  toolId: string
-  cycle: number
+// What is typed and which copy it was typed over.
+type Typed = Pick<SaveInput, "values" | "expectedUpdatedAt">
+
+type Shared = {
   recordId?: string
   updatedAt?: string
-  save: (input: SaveInput) => Promise<SaveResult>
   // The columns whose IDs the server gives as it saves. A row added since holds a
   // stand-in, which `given` says the ID of once it is saved.
   kept?: readonly KeptColumn[]
   // Called once everything typed is saved, such as to fetch the record
   // again for what only the server writes, such as a row's sign-off.
   onSaved?: () => void
+}
+
+type Options = Shared & {
+  projectId: string
+  toolId: string
+  cycle: number
+  save: (input: SaveInput) => Promise<SaveResult>
+}
+
+type OptionsOf = Shared & {
+  save: (typed: Typed) => Promise<SaveResult>
+  // What is said once someone else saved a newer copy.
+  staleLine: string
 }
 
 // How long after the last edit a save goes, and how long after a dropped
@@ -64,16 +76,29 @@ const RETRY_DELAY = 3000
 // way, then saves what is on screen, and says whether it worked, so a step
 // such as sending reads what was typed. `unsaved` is true while anything
 // typed is not yet on the server, so leaving can be checked.
-export function useAutosave({
+export const useAutosave = ({
   projectId,
   toolId,
   cycle,
+  save,
+  ...shared
+}: Options) =>
+  useAutosaveOf({
+    ...shared,
+    save: (typed) => save({ projectId, toolId, cycle, ...typed }),
+    staleLine: "Not saved. Someone else saved this record.",
+  })
+
+// The same for a form that is no tool's sheet, such as Academy's meeting minutes: the
+// caller says what is saved. `recordId` is then the ID of that.
+export function useAutosaveOf({
   recordId: savedRecordId,
   updatedAt: savedUpdatedAt,
   save,
+  staleLine,
   kept = [],
   onSaved,
-}: Options) {
+}: OptionsOf) {
   const [recordId, setRecordId] = useState(savedRecordId)
   const [updatedAt, setUpdatedAt] = useState(savedUpdatedAt)
   const [seen, setSeen] = useState({ id: savedRecordId, at: savedUpdatedAt })
@@ -169,9 +194,6 @@ export function useAutosave({
         const sent: FormValues = next
 
         const result = await save({
-          projectId,
-          toolId,
-          cycle,
           values: withKnownIds(kept, sent, known.current),
           expectedUpdatedAt: latest.current.updatedAt,
         })
@@ -204,7 +226,7 @@ export function useAutosave({
           }
         } else if (result.status === "stale") {
           setStale(true)
-          failed("Not saved. Someone else saved this record.")
+          failed(staleLine)
 
           return false
         } else if (result.status === "invalid") {

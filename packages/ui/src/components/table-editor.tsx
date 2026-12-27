@@ -49,7 +49,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@imhogen/ui/components/ui/alert-dialog"
-import { useOwnParts } from "@imhogen/ui/components/record-app"
+import {
+  useFileAddress,
+  useOwnParts,
+} from "@imhogen/ui/components/record-app"
 import { useRef, useState } from "react"
 import { tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
@@ -196,6 +199,7 @@ export function TableEditor({
   idPrefix = "",
 }: Props) {
   const own = useOwnParts()
+  const fileAddress = useFileAddress()
   const columns = field.columns
   const box = useRef<HTMLDivElement>(null)
 
@@ -1015,11 +1019,11 @@ export function TableEditor({
                         {column.label}
                         <span className="sr-only">, row {rowIndex + 1}</span>
                       </span>
-                      {drawing && (
+                      {drawing && recordId && (
                         <span className="drawing-preview" data-size="signature">
                           {/* eslint-disable-next-line @next/next/no-img-element -- a private file through the app, never optimised */}
                           <img
-                            src={`/api/files/${recordId}?ref=${encodeURIComponent(drawing)}`}
+                            src={fileAddress(recordId, drawing)}
                             alt={`${column.label}, row ${rowIndex + 1}, as drawn`}
                           />
                         </span>
@@ -1557,6 +1561,7 @@ function ShownCell({
   recordId?: string
   rowNumber: number
 }) {
+  const fileAddress = useFileAddress()
   const text = shownText(column, value)
 
   // A page in the ERM, such as a record to read.
@@ -1581,7 +1586,7 @@ function ShownCell({
   return (
     <Button asChild variant="outline" size="sm" className="self-start">
       <a
-        href={`/api/files/${recordId}?ref=${encodeURIComponent(text)}`}
+        href={fileAddress(recordId, text)}
         target="_blank"
         rel="noopener noreferrer"
       >

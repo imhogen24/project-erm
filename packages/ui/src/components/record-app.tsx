@@ -46,6 +46,24 @@ export type OwnControl = {
   describedBy?: string
 }
 
+// The address a file of a record opens at. `content` reads it through the
+// app, such as a drawing's scene to open again.
+export type FileAddress = (
+  recordId: string,
+  reference: string,
+  content?: boolean
+) => string
+
+export function defaultFileAddress(
+  recordId: string,
+  reference: string,
+  content = false
+) {
+  return `/api/files/${recordId}?ref=${encodeURIComponent(reference)}${
+    content ? "&content=1" : ""
+  }`
+}
+
 export type RecordApp = {
   // Whether the tool's system cells follow what is typed, such as D1.14's
   // totals.
@@ -76,6 +94,8 @@ export type RecordApp = {
   control?: (at: OwnControl) => ReactNode | undefined
   // Whether a row may be taken out of a table people add rows to. Left out, any may.
   mayRemoveRow?: (field: string, row: FormRow) => boolean
+  // Where a file of the record opens at. Defaults to `/api/files/<record>?ref=…`.
+  fileAddress?: FileAddress
   // Uploads the files onto the record, telling the percent sent as it goes.
   // It throws when the upload fails: an UploadRefusedError when the app has its
   // own words for why, which the screen then shows.
@@ -117,6 +137,10 @@ export function usePickStyle() {
 // What the app draws and decides itself in a form. Nothing with no app above it.
 export function useOwnParts(): Pick<RecordApp, "control" | "mayRemoveRow"> {
   return useContext(RecordAppContext) ?? {}
+}
+
+export function useFileAddress(): FileAddress {
+  return useContext(RecordAppContext)?.fileAddress ?? defaultFileAddress
 }
 
 export function useRecordApp(): RecordApp {

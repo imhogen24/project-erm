@@ -248,7 +248,8 @@ export async function namedRows(
   database: Reader,
   projectId: string,
   from: RowSource,
-  payload: JsonObject = {}
+  payload: JsonObject = {},
+  read?: SourceReader
 ): Promise<string[]> {
   const key = from.matchedOn
   const value = key === undefined ? "" : text.parse(payload[key]).trim()
@@ -259,7 +260,9 @@ export async function namedRows(
 
   const source =
     key === undefined
-      ? await pickedFrom(database, projectId, from.tool)
+      ? await (read
+          ? read(from.tool)
+          : pickedFrom(database, projectId, from.tool))
       : await lockedPayloadMatching(database, projectId, from.tool, key, value)
 
   const named = rows
@@ -459,7 +462,7 @@ function tablesOf(toolId: string): TableField[] {
 // The options of each table column of the tool that takes them from another
 // tool's table, read live, by table and then column key. `payload` is the
 // record's, for a column read from the record that matches it (`matchedOn`). `read`
-// is for lists of rows named by their ID and description.
+// reads another tool's answers in place of the database.
 export async function liveColumnOptionsOf(
   database: Reader,
   projectId: string,
@@ -476,7 +479,13 @@ export async function liveColumnOptionsOf(
           ? (
               await describedRows(database, projectId, column.optionsFrom, read)
             ).map((row) => row.option)
-          : await namedRows(database, projectId, column.optionsFrom, payload)
+          : await namedRows(
+              database,
+              projectId,
+              column.optionsFrom,
+              payload,
+              read
+            )
 
         const columns = result.get(table.key) ?? new Map<string, string[]>()
 
@@ -495,7 +504,8 @@ export async function liveColumnOptionsOf(
           database,
           projectId,
           column.optionsFrom,
-          payload
+          payload,
+          read
         )
 
         const columns = result.get(table.key) ?? new Map<string, string[]>()
@@ -507,6 +517,19 @@ export async function liveColumnOptionsOf(
   }
 
   return result
+}
+
+// The same without a database: every list reads from `read` alone.
+export async function columnOptionsFrom(
+  toolId: string,
+  read: SourceReader,
+  payload: JsonObject = {}
+): Promise<Map<string, Map<string, string[]>>> {
+  // SAFETY: every branch passes `read`, so `database` is never touched unless a
+  // column asks for `matchedOn` (which is never used on given answers).
+  const noDatabase = {} as Reader
+
+  return liveColumnOptionsOf(noDatabase, "", toolId, payload, read)
 }
 
 // What stops a submit in the tool's tables: a cell picked from another

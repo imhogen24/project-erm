@@ -36,12 +36,12 @@ import {
   sampleLifePhases,
   samplePlan,
   sampleTexts,
-} from "./seed-brief"
+} from "@/samples/brief"
 import {
   sampleChoice,
   sampleChoiceSettled,
   sampleSynthesis,
-} from "./seed-concept-choice"
+} from "@/samples/concept-choice"
 import { sampleContext, sampleProblems } from "./seed-problem"
 import {
   sampleGemba,
@@ -54,13 +54,13 @@ import {
   sampleMatrix,
   sampleOrgans,
   sampleTransformation,
-} from "./seed-concepts"
+} from "@/samples/concepts"
 import {
   sampleEnvRegReqs,
   sampleLifePhaseReqs,
   sampleSpec,
   sampleSystemReqs,
-} from "./seed-spec"
+} from "@/samples/spec"
 import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 

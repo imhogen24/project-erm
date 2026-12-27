@@ -21,7 +21,7 @@ import { startingLimits } from "@/lib/project-limits"
 import { phasePath } from "@/lib/project-paths"
 import { leaveProject } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
-import { sampleLifePhases } from "@/scripts/db/seed-brief"
+import { sampleLifePhases } from "@/samples/brief"
 import { NOW } from "@/server/projects/testing"
 import {
   BELIEVE_AND_PUGH,

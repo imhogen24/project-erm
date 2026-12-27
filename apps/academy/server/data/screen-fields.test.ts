@@ -1,6 +1,17 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { withGivenIds } from "@imhogen/engine/records/kept-ids"
 import type { Field, ToolDefinition } from "@imhogen/engine/tools/define-tool"
+import { getTool } from "@imhogen/engine/tools/registry"
 import { describe, expect, it } from "vitest"
+
+import { cadDfmaValues } from "@/lib/cad-dfma"
+import { startingLimits } from "@/lib/project-limits"
+import { CAD_CLASH_DFMA, PRELIM_LAYOUT } from "@/lib/tool-id"
+import "@/lib/tools"
+import {
+  sampleCadDfma,
+  samplePrelimLayout,
+} from "@/scripts/db/seed-layout-rest"
 
 import { answersIn, fieldsOf, workedOutOf } from "./screen-fields"
 
@@ -382,5 +393,29 @@ describe("an item grid", () => {
     expect(answersIn({ pugh: worked }, fieldsOf(tool))).toEqual({
       pugh: worked,
     })
+  })
+})
+
+describe("cells worked out in some fixed rows (systemWhen)", () => {
+  it("exports DFM-01 actual and DFM-04 target and actual in worked_out, and leaves DFM-02 and DFM-03 typed cells out", () => {
+    const tool = getTool(CAD_CLASH_DFMA)!
+    const prelim = withGivenIds(PRELIM_LAYOUT, undefined, samplePrelimLayout)
+    const cadDfma = withGivenIds(CAD_CLASH_DFMA, undefined, sampleCadDfma)
+
+    const live = cadDfmaValues(cadDfma, {
+      limits: { ...startingLimits, max_dry_mass: 65 },
+      records: { [PRELIM_LAYOUT]: prelim },
+    })
+
+    const payload = answersIn(cadDfma, fieldsOf(tool))
+    const worked = workedOutOf(tool, payload, live)
+
+    expect(worked.dfma).toEqual([
+      { actual: "22", result: "Pass" },
+      { result: "Pass" },
+      { result: "Pass" },
+      { target: "65", actual: "64.4", result: "Pass" },
+      { result: "Not met" },
+    ])
   })
 })

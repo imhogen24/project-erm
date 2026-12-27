@@ -22,6 +22,12 @@ import {
   studyProblems,
   studyTotals,
 } from "@/lib/capacity-screens"
+import { constraintTotals } from "@/lib/constraint-summary"
+import {
+  constraintProblems,
+  taktProblems,
+  taktTotals,
+} from "@/lib/toc-analysis"
 import { cadDfmaProblems, cadDfmaValues } from "@/lib/cad-dfma"
 import { chapterProblems } from "@/lib/chapter-problems"
 import { mathProblems, mathValues } from "@/lib/calculations"
@@ -61,6 +67,7 @@ import {
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
+  CONSTRAINT_REPORT,
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
@@ -86,6 +93,7 @@ import {
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
+  TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -208,6 +216,22 @@ const works = new Map<string, Work>([
   [
     TIME_STUDY,
     { totals: studyTotals, problems: studyProblems, reads: [CAPACITY_BASIS] },
+  ],
+  [
+    TAKT_AND_TOC,
+    {
+      totals: taktTotals,
+      problems: taktProblems,
+      reads: [CAPACITY_BASIS, TIME_STUDY],
+    },
+  ],
+  [
+    CONSTRAINT_REPORT,
+    {
+      totals: constraintTotals,
+      problems: constraintProblems,
+      reads: [CAPACITY_BASIS, TIME_STUDY, TAKT_AND_TOC],
+    },
   ],
   [
     MASS_BALANCE,

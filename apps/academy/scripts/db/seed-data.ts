@@ -7,7 +7,6 @@ import type { LimitKey } from "@/lib/project-limits"
 import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
 import {
-  CHARTS,
   BELIEVE_AND_PUGH,
   CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
@@ -64,7 +63,6 @@ import {
   sampleSpec,
   sampleSystemReqs,
 } from "./seed-spec"
-import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 
 export type SeedPerson = {
@@ -861,7 +859,7 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 5,
     askedDaysAgo: 5,
   },
-  // Its second phase has a table under each kind of chart (seededCharts).
+  // Its second phase holds all four screens of 03B (seededCapacity).
   {
     requestId: "IGA-2026-020",
     name: "Cassava Line with Timed Stations",
@@ -1366,14 +1364,13 @@ export const seededPrototype = {
 } as const satisfies SeedPrototype
 
 // A line whose stations were timed: its first phase is approved with no screens, and
-// the second, open, holds the sample screen of charts (seed-charts.ts).
-export const seededCharts = {
+// the second, open, holds all four screens of 03B (seed-capacity.ts).
+export const seededCapacity = {
   requestId: "IGA-2026-020",
   student: akuaMensimah,
   supervisor: mensahBonsu,
   phase: "03B",
   approvedDaysAgo: 3,
-  screen: { toolId: CHARTS, values: sampleCharts },
 } as const
 
 type SeedPrototype = {

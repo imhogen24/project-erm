@@ -60,6 +60,11 @@ const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
   (id) => ["03A", id]
 )
 
+const CAPACITY = ["03B-P2.1", "03B-P2.2", "03B-P2.3", "03B-P2.4"].map((id) => [
+  "03B",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -70,6 +75,7 @@ const BUILT = [
   ...CONCEPTS,
   ...LAYOUT,
   ...MAP_PROCESS,
+  ...CAPACITY,
   ...RESEARCH,
 ]
 
@@ -87,7 +93,14 @@ describe("the registered screens", () => {
 
     const { allGates } = await import("@/workbooks/gates")
 
-    expect(Object.keys(allGates)).toEqual(["02A", "02B", "02C", "03A", "04A"])
+    expect(Object.keys(allGates)).toEqual([
+      "02A",
+      "02B",
+      "02C",
+      "03A",
+      "03B",
+      "04A",
+    ])
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
@@ -97,9 +110,6 @@ describe("the registered screens", () => {
         ["02E", "S2"],
         ["02F", "S6"],
         ...thesisOf("02G"),
-        ["03B", "03B-P2.1"],
-        ["03B", "03B-P2.2"],
-        ["03B", "S8"],
         ["03C", "03C-P3.1"],
         ["03C", "03C-P3.2"],
         ["03D", "S7"],

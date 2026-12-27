@@ -10,6 +10,7 @@ import {
   transformationProblems,
 } from "@/lib/concept-work"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import {
   requirementTotals,
   specificationProblems,
@@ -20,10 +21,12 @@ import {
   ENV_REG_REQS,
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   MORPH_MATRIX,
   ORGANS,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -51,6 +54,8 @@ const works = new Map<string, Work>([
   [FUNCTION_STRUCTURE, { totals: functionValues, problems: functionProblems }],
   [MORPH_MATRIX, { totals: matrixValues, problems: matrixProblems }],
   [ORGANS, { totals: organValues }],
+  [SCOPE_AND_SIPOC, { totals: scopeTotals }],
+  [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
 ])
 

@@ -542,7 +542,7 @@ describe("in production", () => {
     expect(inProduction("02A").checks).toHaveLength(gateOf("02A").checks.length)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02B", "02E", "04E", "04F"] as const) {
+    for (const workbook of ["02B", "02E", "03A", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

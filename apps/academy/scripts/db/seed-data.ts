@@ -11,12 +11,14 @@ import {
   DESIGN_BRIEF,
   ENV_REG_REQS,
   FUNCTION_STRUCTURE,
+  GEMBA_AND_ISSUES,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  SCOPE_AND_SIPOC,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -28,6 +30,7 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import { sampleGemba, sampleScope } from "./seed-process"
 import {
   sampleFunctions,
   sampleMatrix,
@@ -74,6 +77,13 @@ const kwaku: SeedPerson = {
   name: "Kwaku Boateng",
   email: "student.lead@university.example",
   details: atKnust("student", "+233 24 123 4567"),
+}
+
+// Leads the team that improves a cassava line, the sample of workbook 03A.
+const kwame: SeedPerson = {
+  name: "Kwame Boateng",
+  email: "line.lead@university.example",
+  details: atKnust("student", "+233 26 765 4321"),
 }
 
 const esi: SeedPerson = {
@@ -194,6 +204,7 @@ const mawuli: SeedPerson = {
 
 export const seededPeople: SeedPerson[] = [
   kwaku,
+  kwame,
   esi,
   yaw,
   mensahBonsu,
@@ -241,6 +252,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     plan: "capstone_pro",
     owner: abena,
     members: [kofi],
+  },
+  {
+    name: "Cassava Line Team 2026",
+    plan: "academy_free",
+    owner: kwame,
+    members: [],
   },
   {
     name: "Flash Dryer Research 2026",
@@ -755,6 +772,35 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 8,
     askedDaysAgo: 8,
   },
+  {
+    requestId: "IGA-2026-015",
+    name: "Cassava Processing Line Optimization",
+    serviceTrack: "AC-PR-A",
+    workspace: "Cassava Line Team 2026",
+    team: [{ person: kwame, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "The pilot lab's cassava line is meant to process 1,200 kg of roots an hour. Roots and mash wait between washing, peeling, grating and pressing, and nobody has measured where the time goes. Map the line as it works today.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "existing_process",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 5,
+    askedDaysAgo: 5,
+  },
 ]
 
 // The line whose list of equipment is approved (seed-linked.ts).
@@ -831,7 +877,7 @@ const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
   },
 ]
 
-// What six teams have filled in on the screens of their first phase, and what
+// What seven teams have filled in on the screens of their first phase, and what
 // was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -878,6 +924,23 @@ export const seededScreens: SeedScreens[] = [
       },
     },
   },
+  {
+    requestId: "IGA-2026-015",
+    records: [
+      {
+        by: kwame,
+        toolId: SCOPE_AND_SIPOC,
+        values: sampleScope,
+        drawings: [{ field: "boundaryDiagram", picture: "process-boundary" }],
+      },
+      {
+        by: kwame,
+        toolId: GEMBA_AND_ISSUES,
+        values: sampleGemba,
+        drawings: [{ field: "evidencePhotos", picture: "gemba-floor" }],
+      },
+    ],
+  },
 ]
 
 // What a team filled in once its first phase was approved, which nobody signed yet.
@@ -918,9 +981,9 @@ const limitsSetBy = (
   },
 ]
 
-// How far the first phase of five projects is: one ready to be signed, two that
-// wait for their supervisor, one of them for too long, one that goes on in
-// seededChange, and one that is approved.
+// How far the first phase of six projects is: two ready to be signed, two that wait
+// for their supervisor, one of them for too long, one that goes on in seededChange,
+// and one that is approved.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
@@ -984,6 +1047,8 @@ export const seededReviews: SeedReview[] = [
     },
     approved: { by: mensahBonsu, daysAgo: 4 },
   },
+  // Its route has no limits.
+  { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 
 type SeedChange = {

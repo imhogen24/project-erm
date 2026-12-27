@@ -44,3 +44,8 @@ export const FUNCTION_STRUCTURE = toolIdOf("02B", "P3b")
 export const MORPH_MATRIX = toolIdOf("02B", "P4.1")
 
 export const ORGANS = toolIdOf("02B", "P4.4-4.5")
+
+// The screens of 03A.
+export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
+
+export const GEMBA_AND_ISSUES = toolIdOf("03A", "P1.2")

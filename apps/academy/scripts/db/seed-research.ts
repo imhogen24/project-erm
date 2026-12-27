@@ -1,7 +1,7 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
 import { currentRecordId } from "@imhogen/engine/records/screen"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import { phaseSubmissions } from "@/db/schema"
@@ -107,12 +107,18 @@ async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
       (each) => each.workbook === workbook
     )?.state
 
-  const submissions = await database
-    .select({ id: phaseSubmissions.id })
-    .from(phaseSubmissions)
-    .where(eq(phaseSubmissions.projectId, projectId))
+  const submissionsNow = () =>
+    database
+      .select({ id: phaseSubmissions.id })
+      .from(phaseSubmissions)
+      .where(
+        and(
+          eq(phaseSubmissions.projectId, projectId),
+          eq(phaseSubmissions.workbook, workbook)
+        )
+      )
 
-  if ((await stateNow()) === "open" && submissions.length === 0) {
+  if ((await stateNow()) === "open" && (await submissionsNow()).length === 0) {
     const now = workingDaysBefore(submitted.daysAgo, new Date())
 
     if (!(await currentRecordId(database, projectId, screen.toolId))) {
@@ -148,7 +154,8 @@ async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
 
   const { waitingId } = await readPhase({ ctx: lecturer, input: at })
 
-  if (waitingId) {
+  // Only the submission the seed made. A later one is someone's own, to decide by hand.
+  if (waitingId && (await submissionsNow()).length === 1) {
     const { daysAgo, reason } = seeded.thesisOnly
 
     await openThesisOnly({

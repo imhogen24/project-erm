@@ -9,6 +9,7 @@ import {
 import { StateBadge } from "@imhogen/ui/components/state-badge"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { Line, LineLink } from "@/components/table-line"
+import { THESIS_ONLY } from "@/lib/phase-results"
 import { dayOf } from "@/lib/project-calendar"
 import { keptToolPath, versionPath } from "@/lib/project-paths"
 import { toolTitle } from "@/lib/tool-id"
@@ -27,6 +28,7 @@ export function EarlierVersionsBox({
     number: number
     approvedAt: Date
     approvedBy: string
+    isThesisOnly: boolean
     replacedAt?: Date
   }[]
 }) {
@@ -37,7 +39,7 @@ export function EarlierVersionsBox({
         columns={["Version", "Approved", "Replaced", "Open"]}
         widths={widthsOf(["short", "long", "standard", "standard"])}
       >
-        {versions.map(({ number, approvedAt, approvedBy, replacedAt }) => (
+        {versions.map(({ number, approvedAt, approvedBy, ...version }) => (
           <DataRow key={number}>
             <DataCell label="Version">
               <Line className="tabular-nums">{number}</Line>
@@ -46,10 +48,11 @@ export function EarlierVersionsBox({
               <Line>
                 {shown(approvedAt)}, by {approvedBy}
               </Line>
+              {version.isThesisOnly && <Line quiet>{THESIS_ONLY}</Line>}
             </DataCell>
             <DataCell label="Replaced">
               <Line className="whitespace-nowrap">
-                {replacedAt ? shown(replacedAt) : "-"}
+                {version.replacedAt ? shown(version.replacedAt) : "-"}
               </Line>
             </DataCell>
             <DataCell label="Open">

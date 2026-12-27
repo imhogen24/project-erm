@@ -19,7 +19,7 @@ export const phaseStateEnum = pgEnum("phase_state", phaseStates)
 
 // The phases of a project that have opened, each known by its workbook. One
 // with no row is not open yet. Two may be open at once: an approved phase can be
-// opened again while a newer one is open.
+// opened again while a newer one is open. One that is skipped keeps its drafts.
 export const projectPhases = pgTable(
   "project_phases",
   {

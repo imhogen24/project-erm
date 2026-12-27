@@ -9,6 +9,7 @@ import {
   projects,
 } from "@/db/schema"
 import { unproposeCalendar } from "@/server/projects/calendar-rows"
+import { clearInvitationLines } from "@/server/projects/clear-invitation-lines"
 import { emailsOf, logAccess } from "@/server/projects/project-people"
 
 // Marks what these people have not read about a project as read: its pages are
@@ -95,6 +96,7 @@ export async function endSupervisorsPlace(
       projectId,
       roles: ["SUP"],
     })
+    await clearInvitationLines(transaction, { projectId, email })
   }
 
   await unproposeCalendar(transaction, { projectId, actor })

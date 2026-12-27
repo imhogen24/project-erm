@@ -11,11 +11,19 @@ import {
 } from "@/components/groups/form-dialog"
 import { useReadAgain } from "@/components/phases/use-read-again"
 import { ReasonField } from "@/components/projects/reason-field"
-import { approvePhaseAction, sendBackPhaseAction } from "@/lib/phase-actions"
+import { TickTiles } from "@/components/projects/tick-tiles"
+import {
+  approvePhaseAction,
+  openThesisOnlyAction,
+  sendBackPhaseAction,
+} from "@/lib/phase-actions"
 import {
   sendBackPhaseFields,
+  thesisOnlyFields,
   type SendBackPhaseFields,
+  type ThesisOnlyFields,
 } from "@/lib/phase-fields"
+import { usedUpNames, usedUpThings } from "@/lib/phase-results"
 
 type Props = {
   projectId: string
@@ -88,9 +96,92 @@ function ApproveForm({
   )
 }
 
-// The confirmed supervisor's two answers to a phase in review. Both lead on to
-// the phases that wait.
-export function DecidePhase({ title, ...props }: Props & { title: string }) {
+const usedUpTiles = usedUpThings.map((value) => ({
+  value,
+  name: usedUpNames[value],
+}))
+
+function ThesisOnlyForm({
+  projectId,
+  workbook,
+  submissionId,
+  asksUsedUp,
+  save,
+}: Props & { asksUsedUp: boolean; save: SaveForm }) {
+  const { control, formState, handleSubmit, setError } =
+    useForm<ThesisOnlyFields>({
+      resolver: zodResolver(thesisOnlyFields({ asksUsedUp }), undefined, {
+        raw: true,
+      }),
+      defaultValues: { usedUp: [], reason: "" },
+    })
+
+  const submit = handleSubmit((values) =>
+    save(
+      () => openThesisOnlyAction({ projectId, workbook }, submissionId, values),
+      (errors) => {
+        for (const field of ["usedUp", "reason"] as const) {
+          const message = errors[field]?.[0]
+
+          if (message) {
+            setError(field, { message })
+          }
+        }
+      }
+    )
+  )
+
+  return (
+    <DialogForm
+      busy={formState.isSubmitting}
+      button="Open thesis"
+      busyButton="Opening…"
+      onSubmit={submit}
+    >
+      {asksUsedUp && (
+        <Controller
+          name="usedUp"
+          control={control}
+          render={({ field: { ref, ...field }, fieldState }) => (
+            <TickTiles
+              {...field}
+              label="What has run out?"
+              required
+              tiles={usedUpTiles}
+              firstRef={ref}
+              error={fieldState.error}
+            />
+          )}
+        />
+      )}
+      <Controller
+        name="reason"
+        control={control}
+        render={({ field, fieldState }) => (
+          <ReasonField
+            label="Why, sent to the team"
+            field={field}
+            error={fieldState.error}
+          />
+        )}
+      />
+    </DialogForm>
+  )
+}
+
+// The confirmed supervisor's answers to a phase in review: Send back, and the ways to
+// approve it that its result allows. All lead on to the phases that wait.
+export function DecidePhase({
+  title,
+  mayApprove,
+  thesisOnly,
+  ...props
+}: Props & {
+  title: string
+  mayApprove: boolean
+  // Left out without a bad result.
+  thesisOnly?: { asksUsedUp: boolean }
+}) {
   // What the server refused may be out of date on the page too.
   const { saving, onClose } = useReadAgain()
 
@@ -103,13 +194,34 @@ export function DecidePhase({ title, ...props }: Props & { title: string }) {
       >
         {(save) => <SendBackForm {...props} save={saving(save)} />}
       </FormDialog>
-      <FormDialog
-        title={`Approve ${title}?`}
-        onClose={onClose}
-        trigger={<Button>Approve</Button>}
-      >
-        {(save) => <ApproveForm {...props} save={saving(save)} />}
-      </FormDialog>
+      {thesisOnly && (
+        <FormDialog
+          title={`Open only the thesis after ${title}?`}
+          onClose={onClose}
+          trigger={
+            <Button variant={mayApprove ? "secondary" : "default"}>
+              Open thesis only
+            </Button>
+          }
+        >
+          {(save) => (
+            <ThesisOnlyForm
+              {...props}
+              asksUsedUp={thesisOnly.asksUsedUp}
+              save={saving(save)}
+            />
+          )}
+        </FormDialog>
+      )}
+      {mayApprove && (
+        <FormDialog
+          title={`Approve ${title}?`}
+          onClose={onClose}
+          trigger={<Button>Approve</Button>}
+        >
+          {(save) => <ApproveForm {...props} save={saving(save)} />}
+        </FormDialog>
+      )}
     </>
   )
 }

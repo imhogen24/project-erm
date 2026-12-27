@@ -16,8 +16,8 @@ import { SignButton } from "@/components/phases/sign-button"
 import { Line, LineLink } from "@/components/table-line"
 import { SIGN_OFF_ID, signButtonId } from "@/lib/phase-page"
 import {
+  decisionName,
   putBackName,
-  reviewDecisionNames,
   type ReviewDecision,
 } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
@@ -465,6 +465,7 @@ export function ReviewsBox({
     submittedBy: string
     decision: ReviewDecision
     putBackVersion?: number
+    isThesisOnly: boolean
     decidedAt: Date
     decidedBy: string
     comment?: string
@@ -494,7 +495,7 @@ export function ReviewsBox({
               >
                 {review.decision === "put_back"
                   ? putBackName(review.putBackVersion ?? 1)
-                  : reviewDecisionNames[review.decision]}
+                  : decisionName(review.decision, review.isThesisOnly)}
               </Line>
             </DataCell>
             <DataCell label="Decided">

@@ -2,6 +2,7 @@
 // server refuses with these, and the screen shows them.
 export const refusals = {
   phaseNotOpen: "This phase is not open.",
+  phaseSkipped: "This phase was skipped.",
   projectClosed: "This project is closed.",
   noStorage: "Files cannot be uploaded right now.",
   // The shared upload routes' own (packages/engine/src/files/record-routes.ts).

@@ -23,9 +23,11 @@ import {
 } from "@/components/phases/change-phase"
 import { MarksBox, SettledMarksBox } from "@/components/phases/mark-boxes"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
+import { ResultBox, SkippedBox } from "@/components/phases/result-boxes"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
+import { isApproved } from "@/lib/phase-state"
 import { phasePath, projectPath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
@@ -38,7 +40,8 @@ import { readPhase } from "@/server/phases/read-phase"
 // supervisor decides, and everyone else on the project reads it. Once it is approved,
 // a student may ask to change it, and the supervisor decides that here too, or puts
 // the approved version back. When an earlier phase changed something it used, the
-// students say what they checked, and the supervisor agrees or asks again. Whoever reads it opens the earlier versions from here.
+// students say what they checked, and the supervisor agrees or asks again. A bad
+// result is first on the page, and the supervisor may then open only the thesis. Whoever reads it opens the earlier versions from here.
 export default async function Page({
   params,
 }: {
@@ -52,7 +55,8 @@ export default async function Page({
   )
 
   const { phase, state, may, mayChange, waitingId, changes } = view
-  const isOpened = state !== "not_open"
+  const { isOpened } = view
+  const isSkipped = state === "skipped"
   const of = { projectId, workbook: phase.workbook }
   const [newest] = changes
   const requested = newest?.decided ? undefined : newest
@@ -95,6 +99,8 @@ export default async function Page({
                 {...of}
                 submissionId={waitingId}
                 title={phaseTitle(phase)}
+                mayApprove={may.approve}
+                thesisOnly={may.openThesisOnly}
               />
             ) : (
               <>
@@ -116,6 +122,12 @@ export default async function Page({
         }
       >
         <div className="@container relative flex flex-col gap-6">
+          {view.result && (
+            <ResultBox projectId={projectId} result={view.result} />
+          )}
+          {view.skippedBy && (
+            <SkippedBox projectId={projectId} by={view.skippedBy} />
+          )}
           {view.held.length > 0 && (
             <div
               role="status"
@@ -153,32 +165,39 @@ export default async function Page({
               may={view.mayMark}
             />
           )}
-          <ScreensBox
-            projectId={projectId}
-            screens={view.screens}
-            noScreens={view.noScreens}
-            isOpened={isOpened}
-            replaced={view.replaced}
-          />
-          <ChecksBox
-            projectId={projectId}
-            checks={view.checks}
-            isOpened={isOpened}
-          />
-          <ReleaseBox
-            {...of}
-            releases={view.releases}
-            mayTick={may.fillIn}
-            isIssued={state === "approved"}
-          />
-          <SignOffBox
-            rows={view.signOffs}
-            signing={{
-              ...of,
-              version: view.version,
-              isComplete: view.isComplete,
-            }}
-          />
+          {/* One that was skipped before it opened has none to read. */}
+          {(isOpened || !isSkipped) && (
+            <ScreensBox
+              projectId={projectId}
+              screens={view.screens}
+              noScreens={view.noScreens}
+              isOpened={isOpened}
+              replaced={view.replaced}
+            />
+          )}
+          {!isSkipped && (
+            <>
+              <ChecksBox
+                projectId={projectId}
+                checks={view.checks}
+                isOpened={isOpened}
+              />
+              <ReleaseBox
+                {...of}
+                releases={view.releases}
+                mayTick={may.fillIn}
+                isIssued={isApproved(state)}
+              />
+              <SignOffBox
+                rows={view.signOffs}
+                signing={{
+                  ...of,
+                  version: view.version,
+                  isComplete: view.isComplete,
+                }}
+              />
+            </>
+          )}
           {view.reviews.length > 0 && <ReviewsBox reviews={view.reviews} />}
           {view.marks.closed.length > 0 && (
             <SettledMarksBox projectId={projectId} marks={view.marks.closed} />

@@ -138,33 +138,48 @@ export function tellApproved(
     submission,
     next,
     isAgain,
+    thesisOnlyReason,
+    mayFeedAgain,
     marked,
   }: Told & {
     // The phase that opened with it.
     next?: Phase
     // After an approved change.
     isAgain: boolean
+    // The supervisor's, for a thesis-only pass.
+    thesisOnlyReason?: string
+    // Whether it ended what kept the project from feeding a linked one.
+    mayFeedAgain: boolean
     // The later phases that used what the change altered.
     marked: readonly Phase[]
   }
 ): Promise<QueuedEmail[]> {
   const { project } = inside
   const path = phasePath(project.id, phase.workbook)
-  const approved = isAgain ? "is approved again" : "is approved"
-  const opens = next && `${phaseCode(next)} is open`
+  const isThesisOnly = thesisOnlyReason !== undefined
+
+  const approved = isThesisOnly
+    ? "is approved for the thesis only"
+    : isAgain
+      ? "is approved again"
+      : "is approved"
+
+  const follows = [
+    ...(next ? [`${phaseCode(next)} is open`] : []),
+    ...(mayFeedAgain ? ["This project can feed a linked project again"] : []),
+  ]
 
   return tellTeam(inside, submission, {
-    kind: isAgain ? "phase_approved_again" : "phase_approved",
-    title: [`${phaseCode(phase)} ${approved}`, opens]
-      .filter((part) => part !== undefined)
-      .join(". "),
-    text: project.name,
+    kind: isAgain && !isThesisOnly ? "phase_approved_again" : "phase_approved",
+    title: [`${phaseCode(phase)} ${approved}`, ...follows].join(". "),
+    text: thesisOnlyReason ?? project.name,
     path,
     write: ({ name }) =>
       phaseApproved({
         name,
         title: `${phaseCode(phase)} of ${project.name} ${approved}`,
-        opens,
+        reason: thesisOnlyReason,
+        follows,
         marked: marked.map(phaseCode),
         link: linkTo(path),
       }),

@@ -11,6 +11,10 @@ import {
 } from "@/db/schema"
 import { SUPERVISORS_PATH } from "@/lib/groups"
 import { refused } from "@/server/phases/testing"
+import {
+  acceptInvitation,
+  declineInvitation,
+} from "@/server/projects/answer-invitation"
 import { closeProject } from "@/server/projects/close-project"
 import { inviteObserver, inviteSupervisor } from "@/server/projects/invite"
 import { EFUA, LECTURER, NOW } from "@/server/projects/testing"
@@ -579,6 +583,51 @@ describe("a chosen person who does not answer, invited on Mon 4 Jan", () => {
     await world.replace(team, team.akua, typed(EFUA), { now: jan(4) })
     await world.quiet()
   })
+
+  it("cannot be chosen again, as their invitation is still open", async () => {
+    await run(11)
+    expect(
+      await refused(
+        world.replace(team, team.akua, typed(EFUA), { now: jan(12) })
+      )
+    ).toBe("This person was already invited and can still accept.")
+  })
+
+  it.each(["accepts", "declines", "is replaced"])(
+    "has nothing about it unread once they answer, or somebody else is chosen: %s",
+    async (what) => {
+      await run(6)
+      await run(8)
+
+      const { id } = await world.invitationOf(team.id, EFUA.email)
+      const answer = { ctx: ctx(team.efua), input: { invitationId: id } }
+
+      const unread = async () =>
+        (
+          await database
+            .select({ kind: notifications.kind, readAt: notifications.readAt })
+            .from(notifications)
+            .where(eq(notifications.personId, team.efua))
+        ).filter(
+          ({ kind, readAt }) =>
+            ["invitation_reminder", "project_invited"].includes(kind) && !readAt
+        ).length
+
+      expect(await unread()).toBe(2)
+
+      if (what === "accepts") {
+        await acceptInvitation(answer)
+      } else if (what === "declines") {
+        await declineInvitation(answer)
+      } else {
+        await world.replace(team, team.akua, typed(YAA, { isOnStaff: true }), {
+          now: jan(9),
+        })
+      }
+
+      expect(await unread()).toBe(0)
+    }
+  )
 
   const seenEverywhere = async (now: Date) => {
     const { toReplace, count } = await world.waitingList(team.akua, now)

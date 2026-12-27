@@ -249,6 +249,20 @@ test("on a phone each row is a card and nothing scrolls sideways, in light and d
       await page.goto(path)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       expect(await sidewaysScroll(page)).toBe(0)
+
+      // The whole inherited text can be read, on as many lines as it needs.
+      if (path.endsWith("/tools/S3")) {
+        expect(
+          await page
+            .getByLabel("Primary Objective")
+            .evaluate(
+              (field) =>
+                field.scrollWidth <= field.clientWidth &&
+                field.scrollHeight <= field.clientHeight + 1 &&
+                field.clientHeight > 60
+            )
+        ).toBe(true)
+      }
     }
   }
 

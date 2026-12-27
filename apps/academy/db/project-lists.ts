@@ -51,8 +51,10 @@ export const invitationStatuses = [
 
 export type InvitationStatus = (typeof invitationStatuses)[number]
 
-// Where an opened phase stands. A phase with no stored row is not open yet.
-export const phaseStates = ["open", "in_review", "approved"] as const
+// Where an opened phase stands. A phase with no stored row is not open yet, or is
+// skipped. `skipped` is one that was open when a thesis-only pass of an earlier phase
+// left it out; its drafts stay (lib/phase-road.ts).
+export const phaseStates = ["open", "in_review", "approved", "skipped"] as const
 
 export type PhaseState = (typeof phaseStates)[number]
 
@@ -62,6 +64,26 @@ export type PhaseState = (typeof phaseStates)[number]
 export const reviewDecisions = ["approved", "sent_back", "put_back"] as const
 
 export type ReviewDecision = (typeof reviewDecisions)[number]
+
+// The bad results a phase can end with. What each means is in lib/phase-results.ts.
+export const phaseResults = [
+  "not_feasible",
+  "not_enough_evidence",
+  "disproved",
+] as const
+
+export type PhaseResult = (typeof phaseResults)[number]
+
+// What a team without enough evidence has used up.
+export const usedUpThings = ["time", "budget"] as const
+
+export type UsedUp = (typeof usedUpThings)[number]
+
+// What a screen said that made the result, kept with the approval.
+export type ResultFound = {
+  found: string
+  screen: { toolId: string; name: string }
+}
 
 // Where a request to change an approved phase stands. It is open while it is
 // requested, and while approved until the phase is approved again, when it is

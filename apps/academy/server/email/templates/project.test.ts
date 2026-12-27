@@ -255,7 +255,7 @@ describe("the emails about a phase", () => {
   it("name the phase that opens, and none after the last", () => {
     const data = { name, title: "P7 of Peeler is approved", link }
 
-    expect(phaseApproved({ ...data, opens: "P2 is open" }).text).toContain(
+    expect(phaseApproved({ ...data, follows: ["P2 is open"] }).text).toContain(
       "P2 is open."
     )
     expect(phaseApproved(data).text).not.toContain("is open")

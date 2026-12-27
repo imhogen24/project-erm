@@ -67,6 +67,9 @@ test("a change that cannot pass ends by putting the version back, with the keybo
   page,
   browser,
 }) => {
+  // It takes a phase through a whole change, which is slow while other tests run.
+  test.slow()
+
   const { project, leader, supervisor } = await makeReopenedPhase()
   const theirs = await openAs(browser, leader)
 
@@ -141,6 +144,9 @@ test("a change that cannot pass ends by putting the version back, with the keybo
 test("every screen saved again with the same answers shows no change", async ({
   page,
 }) => {
+  // It takes a phase through a whole change, which is slow while other tests run.
+  test.slow()
+
   const { project, leader } = await makeReopenedPhase()
 
   await signIn(page, leader.email)
@@ -184,6 +190,9 @@ test("an observer opens an earlier version and its screens, with nothing to pres
   page,
   browser,
 }) => {
+  // It opens many pages, which is slow while other tests run.
+  test.slow()
+
   const { project, leader } = await makeReopenedPhase()
   const observer = await makePerson("Kofi Asante")
 

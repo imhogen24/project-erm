@@ -105,7 +105,7 @@ export function createReviewWorld() {
   const world = createWorld()
   const { database, ctx } = world
 
-  async function setUp(): Promise<Team> {
+  const setUp = world.once(async (): Promise<Team> => {
     const who = await world.setUp()
     const id = await world.start(who.kwaku, who.workspace)
 
@@ -114,7 +114,7 @@ export function createReviewWorld() {
     await world.makeReady(id, who.kwaku, who.lecturer)
 
     return { ...who, id }
-  }
+  })
 
   async function save(
     { id }: Pick<Team, "id">,

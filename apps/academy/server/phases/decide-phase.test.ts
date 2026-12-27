@@ -34,10 +34,17 @@ const { database, ctx } = world
 
 let team: Team
 
-beforeEach(async () => {
-  team = await world.setUp()
-  await world.submitted(team)
+const submitted = world.once(async () => {
+  const made = await world.setUp()
+
+  await world.submitted(made)
   await world.quiet()
+
+  return made
+})
+
+beforeEach(async () => {
+  team = await submitted()
 })
 
 afterAll(async () => {

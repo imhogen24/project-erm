@@ -26,11 +26,18 @@ const { database, ctx } = world
 
 let team: Team
 
+const secondPhase = world.once(async () => {
+  const made = await world.setUp()
+
+  await world.submitted(made)
+  await world.approve(made, made.lecturer, { now: at(1) })
+  await world.fillConcepts(made)
+
+  return made
+})
+
 beforeEach(async () => {
-  team = await world.setUp()
-  await world.submitted(team)
-  await world.approve(team, team.lecturer, { now: at(1) })
-  await world.fillConcepts(team)
+  team = await secondPhase()
 })
 
 afterAll(async () => {

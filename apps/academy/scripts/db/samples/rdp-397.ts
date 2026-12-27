@@ -3,16 +3,22 @@ import { rolesOn } from "@imhogen/engine/permissions"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseSubmissions, projectPhases } from "@/db/schema"
+import { phaseReleases, phaseSubmissions, projectPhases } from "@/db/schema"
 import type { SigningRole } from "@/lib/phase-signers"
-import { CONSTR_REQS, MATH_GROUPS } from "@/lib/tool-id"
+import {
+  CAD_CLASH_DFMA,
+  CONSTR_REQS,
+  DEFINITIVE_SPEC,
+  MATH_GROUPS,
+  PRELIM_LAYOUT,
+} from "@/lib/tool-id"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import { sampleChoiceSettled } from "../seed-concept-choice"
+import { sampleChoiceSettled } from "@/samples/concept-choice"
 import {
   atKnust,
   firstPhase,
@@ -22,6 +28,11 @@ import {
   type SeedPerson,
 } from "../seed-data"
 import { sampleConstrReqs, sampleMathGroups } from "../seed-layout"
+import {
+  sampleCadDfma,
+  sampleDefinitiveSpec,
+  samplePrelimLayout,
+} from "../seed-layout-rest"
 import { startScreens } from "../seed-reviews"
 import { fillScreens } from "../seed-screens"
 import {
@@ -54,10 +65,28 @@ const kwabena: SeedPerson = {
   details: atKnust("student", "+233 20 876 5432"),
 }
 
+const LAYOUT = "02C"
+
 const layoutScreens = [
   { by: kwabena, toolId: CONSTR_REQS, values: sampleConstrReqs },
   { by: kwabena, toolId: MATH_GROUPS, values: sampleMathGroups },
+  {
+    by: kwabena,
+    toolId: PRELIM_LAYOUT,
+    values: samplePrelimLayout,
+    drawings: [{ field: "layoutSketch", picture: "prelim-layout" }],
+  },
+  {
+    by: kwabena,
+    toolId: DEFINITIVE_SPEC,
+    values: sampleDefinitiveSpec,
+    drawings: [{ field: "definitiveLayout", picture: "definitive-fits" }],
+  },
+  { by: kwabena, toolId: CAD_CLASH_DFMA, values: sampleCadDfma },
 ]
+
+// REL-01, REL-02 and REL-04 are Yes; REL-03 is No, as in the sheet.
+const layoutReleases = ["REL-01", "REL-02", "REL-04"] as const
 
 // Hands in the second phase and has it approved, as the app does it, then fills in the
 // third. Each step runs only on what the one before it left, so what somebody changed by
@@ -166,6 +195,43 @@ async function reachLayout(database: Database, idOf: IdOf): Promise<void> {
     { projectId, requestId, records: layoutScreens },
     idOf
   )
+
+  // Tick REL-01, REL-02 and REL-04 once, before anyone has ticked the release list.
+  const existingReleases = await database
+    .select({ item: phaseReleases.item })
+    .from(phaseReleases)
+    .where(
+      and(
+        eq(phaseReleases.projectId, projectId),
+        eq(phaseReleases.workbook, LAYOUT)
+      )
+    )
+
+  const [layoutPhase] = await database
+    .select({ state: projectPhases.state })
+    .from(projectPhases)
+    .where(
+      and(
+        eq(projectPhases.projectId, projectId),
+        eq(projectPhases.workbook, LAYOUT)
+      )
+    )
+
+  if (
+    isTeamAsSeeded &&
+    layoutPhase?.state === "open" &&
+    existingReleases.length === 0
+  ) {
+    const now = workingDaysBefore(DAYS_AGO.approved, today)
+
+    for (const item of layoutReleases) {
+      await tickRelease({
+        ctx: team,
+        input: { projectId, workbook: LAYOUT, item, isChecked: true },
+        now,
+      })
+    }
+  }
 }
 
 export const layoutSample: Sample = {
@@ -241,11 +307,32 @@ export const layoutSample: Sample = {
         '14 groups with their results, such as "MM-6: 0.212 mm; MM-7: 3.8" on CG-01, and Groups verified "14 of 14". Under them 8 calculations, each a card at every width with only the inputs of its equation: 7.069 m/s, 31.831 N·m, 6.004 MPa, 32.067 MPa, 0.5 mm, 0.212 mm, 3.8 and 24.5 k-hrs, all Pass, Calculations passed "8 of 8" and Lowest safety factor 2.042. A bending moment of 272 on MM-4 shows 102.614 MPa, 1.997 and Fail at once, and its card turns red. Another equation shows its own inputs and keeps Diameter when both use it. Add row gives MM-9, and Own calculation asks for an equation, a result, a unit and a check. Without MM-5 the other IDs stay, and CG-07 says "MM-5 is not one of the options". Reset the database afterwards.',
     },
     {
-      screen: "The checks of the third phase (RDP-397)",
-      loginAs: mensahBonsu.email,
+      screen: "Prelim Layout (RDP-398)",
+      loginAs: kwabena.email,
+      path: `/projects/<the id of ${requestId}>/tools/02C-P5a.5`,
+      expect:
+        'Overall machine size has Length 850/820 (Room Left 30), Width 700/660 (40) and Height 950/910 (40), set by RQN-02. 6 locked zones with CG-14 under "Groups not in any zone", Zones locked "6 of 6", Estimated dry mass "64.4 kg", Maximum dry mass "65 kg", Mass left "0.6 kg left", and the preliminary layout drawing. Changing ZON-05 mass to 15 shows "0.4 kg over" in red at once; a machine length of 860 shows "10 mm over" in red, and a zone length over the machine says "This is more than the machine\'s length." Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "Definitive Spec (RDP-398)",
+      loginAs: kwabena.email,
+      path: `/projects/<the id of ${requestId}>/tools/02C-P5b.1-2`,
+      expect:
+        '12 parts with Parts specified 12, Pieces 13, BOM total "GHS 4,280", Budget cap "GHS 4,200", Left in the budget "GHS 80 over" in red, and the definitive layout drawing. Changing the motor\'s unit cost from 950 to 870 shows "0 left" at once and passes G-3.7. Two parts with the same CAD File Name show the duplicate message on both rows. Emptying Other Strength Basis on PRT-08 says "Pick a calculation or say what it is based on." Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "CAD Clash & DFMA (RDP-398)",
+      loginAs: kwabena.email,
+      path: `/projects/<the id of ${requestId}>/tools/02C-S02.3.3`,
+      expect:
+        '6 CAD sub-assemblies with CAD-06 on WIP (Fits Locked? No), Clean "5 of 6", Hard clashes 0, Fits locked "5 of 6" and BOM lines 22. Setting CAD-06 Fits Locked? to Yes turns it Clean at once; typing 1 under Hard Clashes turns it back to WIP. Changing BOM Lines changes DFM-01 Actual at once. DFM-04 reads 65 and 64.4 from the limit and Prelim Layout; DFM-05 at 85 is "Not met" on a red row, and at 100 turns Pass. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "The checks and approval of the third phase (RDP-398)",
+      loginAs: kwabena.email,
       path: `/projects/<the id of ${requestId}>/phases/02C`,
       expect:
-        'G-3.1 "15 of 15", G-3.2 "6 of 6", G-3.3 "14 of 14" and G-3.4 "8 of 8", all Passed, and DE, AN and CA sign. With Minimum safety factor on 2.5 on the Limits page, G-3.4 says "Not passed: MM-2 has a safety factor of 2.042, below 2.5." and MM-2 shows Fail. Set it back to 2. The other three screens of the phase are not built yet, so the phase is not there in production.',
+        'All five screens of 02C (0 wrong) and nine checks: G-3.1 to G-3.6 pass; G-3.7 fails (GHS 80 over), G-3.8 fails (Not clean: CAD-06.) and G-3.9 fails (Not met: DFM-05.). Release list has REL-01, REL-02 and REL-04 on Yes, REL-03 on No, and DE, AN and CA unsigned. Fixing the motor cost (870), CAD-06 (Fits Locked? Yes), DFM-05 (100) and REL-03 (Yes), signing as DE, AN and CA, and submitting lets supervisor.cl3@university.example approve the phase and open P4. Reset the database afterwards.',
     },
   ],
 }

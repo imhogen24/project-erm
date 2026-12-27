@@ -1,6 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
-import { sampleMatrix } from "./seed-concepts"
+import { sampleMatrix } from "./concepts"
 
 // Concept Synthesis (P4.2) and Believe & Pugh (P4.3) of the cassava peeler, as the sheet
 // has them. The sheet has no evidence, so that is written here.

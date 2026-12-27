@@ -46,6 +46,24 @@ export type OwnControl = {
   describedBy?: string
 }
 
+// The address a file of a record opens at. `content` reads it through the
+// app, such as a drawing's scene to open again.
+export type FileAddress = (
+  recordId: string,
+  reference: string,
+  content?: boolean
+) => string
+
+export function defaultFileAddress(
+  recordId: string,
+  reference: string,
+  content = false
+) {
+  return `/api/files/${recordId}?ref=${encodeURIComponent(reference)}${
+    content ? "&content=1" : ""
+  }`
+}
+
 export type RecordApp = {
   // Whether the tool's system cells follow what is typed, such as D1.14's
   // totals.
@@ -79,6 +97,8 @@ export type RecordApp = {
   // Whether a cell the app draws itself can still be used in a table that is only read,
   // such as the status of a task in final minutes. Left out, none can.
   staysOpen?: (field: string, column: string, row: FormRow) => boolean
+  // Where a file of the record opens at. Defaults to `/api/files/<record>?ref=…`.
+  fileAddress?: FileAddress
   // Uploads the files onto the record, telling the percent sent as it goes.
   // It throws when the upload fails: an UploadRefusedError when the app has its
   // own words for why, which the screen then shows.
@@ -123,6 +143,10 @@ export function useOwnParts(): Pick<
   "control" | "mayRemoveRow" | "staysOpen"
 > {
   return useContext(RecordAppContext) ?? {}
+}
+
+export function useFileAddress(): FileAddress {
+  return useContext(RecordAppContext)?.fileAddress ?? defaultFileAddress
 }
 
 export function useRecordApp(): RecordApp {

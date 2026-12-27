@@ -312,12 +312,16 @@ describe("P1.3 and P1.4 after an approval", () => {
     ).toMatchObject({ tracesTo: "PRB-01" })
   })
 
-  it("open the next phase, which has no screens yet", async () => {
+  it("open the next phase, with its first three screens empty", async () => {
     await approveAt(0)
 
     expect(await world.view(team, team.kwaku, "04B")).toMatchObject({
       state: "open",
-      screens: [],
+      screens: [
+        { toolId: "04B-P2.1", state: "notStarted" },
+        { toolId: "04B-P2.2", state: "notStarted" },
+        { toolId: "04B-P2.3", state: "notStarted" },
+      ],
     })
   })
 })

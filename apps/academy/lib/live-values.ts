@@ -27,6 +27,7 @@ import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
+import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -41,7 +42,13 @@ import { briefProblems, briefValues } from "@/workbooks/04A/brief"
 import { inquiryValues } from "@/workbooks/04A/inquiry"
 import type { Offered } from "@/lib/offered-work"
 import { allChapters } from "@/lib/thesis"
-import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
+import {
+  instrumentProblems,
+  instrumentValues,
+} from "@/workbooks/04B/instrument-table"
+import { planValues } from "@/workbooks/04B/plan-tables"
+import { sourceValues } from "@/workbooks/04B/source-tables"
+import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
@@ -53,7 +60,10 @@ import {
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  INSTRUMENT_LOG,
+  INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
+  MASS_BALANCE,
   MASTER_SPEC,
   MATH_GROUPS,
   MORPH_MATRIX,
@@ -63,6 +73,7 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  SOURCE_LOG,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
@@ -173,6 +184,14 @@ const works = new Map<string, Work>([
     TIME_STUDY,
     { totals: studyTotals, problems: studyProblems, reads: [CAPACITY_BASIS] },
   ],
+  [
+    MASS_BALANCE,
+    {
+      totals: massBalanceValues,
+      problems: (values) => massBalanceProblems(values),
+      reads: [DESIGN_BASIS],
+    },
+  ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
@@ -191,6 +210,9 @@ const works = new Map<string, Work>([
       reads: [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS],
     },
   ],
+  [INVESTIGATION_PLAN, { totals: planValues, reads: [INSTRUMENT_LOG] }],
+  [SOURCE_LOG, { totals: sourceValues }],
+  [INSTRUMENT_LOG, { totals: instrumentValues, problems: instrumentProblems }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

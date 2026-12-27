@@ -1,6 +1,4 @@
 import type { Gate, GateCheck } from "@/lib/gate"
-import { namedProblem } from "@/lib/named-problem"
-import type { LimitsNow } from "@/lib/project-limits"
 import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
@@ -8,70 +6,10 @@ import {
   STAKEHOLDER_CONTEXT,
 } from "@/lib/tool-id"
 
+import { settledCheck } from "../settled-tables"
 import { clarifications } from "./clarification-table"
 import { objectives, questions } from "./inquiry-tables"
-import { leastOf, rowStates, settledCount } from "./settled-rows"
-import {
-  boundaries,
-  gaps,
-  problems,
-  stakeholders,
-  type RegisterTable,
-} from "./tables"
-
-// Passes when every table has its least number of finished rows and every row is
-// settled. A row with an ID and nothing else is neither. The sheet counts any row
-// with a first cell typed.
-function settledCheck({
-  tables,
-  ...check
-}: Pick<GateCheck, "id" | "check" | "screen" | "alsoScreens"> & {
-  tables: readonly RegisterTable[]
-}): GateCheck {
-  const { screen } = check
-
-  const needed = (limits: LimitsNow) =>
-    tables
-      .map((table) => `${leastOf(table, limits)} ${table.plural}`)
-      .join(", ")
-
-  return {
-    ...check,
-    limits: tables.flatMap(({ limit }) => (limit ? [limit] : [])),
-    needed: (limits) => `At least ${needed(limits)}`,
-    run: ({ records, limits }) => {
-      const payload = records[screen]
-
-      const [short] = tables.flatMap((table) => {
-        const least = leastOf(table, limits)
-
-        const finished = rowStates(table, payload, records).filter(
-          ({ isFinished }) => isFinished
-        ).length
-
-        return finished < least
-          ? [`Only ${finished} of ${least} ${table.plural} are complete.`]
-          : []
-      })
-
-      const open = tables.flatMap((table) =>
-        rowStates(table, payload, records).flatMap(({ id, isSettled }) =>
-          isSettled ? [] : [id]
-        )
-      )
-
-      return {
-        found: tables
-          .map(
-            (table) =>
-              `${settledCount(table, payload, records)} ${table.foundAs ?? table.plural}`
-          )
-          .join(", "),
-        ...(short ? { problem: short } : namedProblem("Not settled yet", open)),
-      }
-    },
-  }
-}
+import { boundaries, gaps, problems, stakeholders } from "./tables"
 
 // One check for each screen of the phase. The brief on P1.4 says how each stands.
 export const problemsFramed = settledCheck({

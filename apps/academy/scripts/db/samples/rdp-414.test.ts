@@ -6,7 +6,7 @@ import {
   restoreSystemPerson,
   testDatabaseUrl,
 } from "@/db/testing"
-import { DESIGN_BASIS } from "@/lib/tool-id"
+import { DESIGN_BASIS, MASS_BALANCE } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
 import { seed } from "../seed-users"
@@ -56,7 +56,7 @@ describe("IGA-2026-414, the cassava flour line", () => {
     })
   })
 
-  it("has P3 open with both checks passed, nothing missing and REL-01 on Yes, and nobody signed", async () => {
+  it("has P3 open with all four checks passed, nothing missing and REL-01 and REL-02 on Yes, and nobody signed", async () => {
     const { id: projectId } = await one<{ id: string }>(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-414'"
     )
@@ -70,12 +70,20 @@ describe("IGA-2026-414, the cassava flour line", () => {
       input: { projectId, workbook: "03C" },
     })
 
-    expect(phase.screens).toMatchObject([{ toolId: DESIGN_BASIS, wrong: 0 }])
+    expect(phase.screens).toMatchObject([
+      { toolId: DESIGN_BASIS, wrong: 0 },
+      { toolId: MASS_BALANCE, wrong: 0 },
+    ])
     expect(phase.checks.map(({ id, problem }) => [id, problem])).toEqual([
       ["CHK-01", undefined],
       ["CHK-02", undefined],
+      ["CHK-03", undefined],
+      ["CHK-04", undefined],
     ])
-    expect(phase.releases).toMatchObject([{ id: "REL-01", isChecked: true }])
+    expect(phase.releases).toMatchObject([
+      { id: "REL-01", isChecked: true },
+      { id: "REL-02", isChecked: true },
+    ])
     expect(phase.isComplete).toBe(true)
 
     const { rows } = await database.pool.query(
@@ -84,5 +92,29 @@ describe("IGA-2026-414, the cassava flour line", () => {
     )
 
     expect(rows).toEqual([])
+  })
+
+  it("changes nothing when seeded twice", async () => {
+    const { id: projectId } = await one<{ id: string }>(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-414'"
+    )
+
+    const before = await database.pool.query(
+      `SELECT tool_id, payload FROM tool_records
+       WHERE project_id = $1 AND state != 'void'
+       ORDER BY tool_id`,
+      [projectId]
+    )
+
+    await seed(testDatabaseUrl())
+
+    const after = await database.pool.query(
+      `SELECT tool_id, payload FROM tool_records
+       WHERE project_id = $1 AND state != 'void'
+       ORDER BY tool_id`,
+      [projectId]
+    )
+
+    expect(after.rows).toEqual(before.rows)
   })
 })

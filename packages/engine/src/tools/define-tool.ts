@@ -1250,6 +1250,11 @@ const column = z.discriminatedUnion("type", [
         z.array(describedSource).min(1),
       ])
       .optional(),
+    // For a single pick of rows from another screen (`optionsFrom` as a list
+    // of described sources), store only the row's kept ID, such as "UOP-04",
+    // instead of "UOP-04: name", so renaming the row changes no pick. Only
+    // allowed when every source table keeps its IDs.
+    storesId: z.literal(true).optional(),
     // A heading shown under the table listing the options of this column that
     // no row has picked, for information only (not a submit rule). Use it on a
     // multiple select, such as P4.5a's "Functions not in any organ".
@@ -1389,6 +1394,10 @@ const table = z
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
     readOnly: z.boolean().optional(),
+    // Opt into the narrower wrapping layout (`readOnlyLayout`) for a
+    // `systemFilled` and `readOnly` table of texts and choices without fixed
+    // rows, such as Academy P3.2's plant and unit closure tables.
+    compactReadOnly: z.literal(true).optional(),
     // Sits beside the table just before it on a wide screen, and under it on
     // a narrow one, such as P1.3's two requirement guides.
     beside: z.boolean().optional(),
@@ -1581,6 +1590,14 @@ const table = z
         code: "custom",
         path: ["onlyFixedRows"],
         message: "A table of only its fixed rows has fixed rows",
+      })
+    }
+
+    if (value.compactReadOnly && (!value.systemFilled || !value.readOnly)) {
+      context.addIssue({
+        code: "custom",
+        path: ["compactReadOnly"],
+        message: "compactReadOnly is only for a systemFilled, readOnly table",
       })
     }
 
@@ -2512,6 +2529,28 @@ const table = z
           path: ["columns", index, "optionsFromKeptRows"],
           message:
             "One pick of another row by its ID needs a column of the table that keeps its numbers and a text column that names the row",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      if (entry.type !== "select" || !entry.storesId) {
+        return
+      }
+
+      if (
+        entry.multiple ||
+        !Array.isArray(entry.optionsFrom) ||
+        entry.optionsFrom.some((source) => source.tool === undefined) ||
+        entry.optionsFromRows ||
+        entry.optionsFromKeptRows ||
+        entry.optionsFromPeople
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "storesId"],
+          message:
+            "storesId is only for a single pick of rows from another screen",
         })
       }
     })

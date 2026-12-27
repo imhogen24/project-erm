@@ -2,6 +2,9 @@ import { getApp } from "@imhogen/engine/app-definition"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { studentRoles } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
+
+import { chaptersOf } from "./thesis"
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -49,19 +52,28 @@ const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
   (id) => ["03A", id]
 )
 
-const BUILT = [...FIRST_PHASE, ...CONCEPTS, ...MAP_PROCESS]
+const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
+  "04A",
+  id,
+])
+
+const BUILT = [...FIRST_PHASE, ...CONCEPTS, ...MAP_PROCESS, ...RESEARCH]
+
+const thesisOf = (workbook: Workbook) =>
+  chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the eight of 02A, the six of 02B and the four of 03A in production, with their rights, and no sample", async () => {
+  it("are the eight of 02A, the six of 02B, the four of 03A and the four of 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
+    expect(registered.some(([, id]) => id!.includes("CH-"))).toBe(false)
     expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
 
-    expect(Object.keys(allGates)).toEqual(["02A", "02B", "03A"])
+    expect(Object.keys(allGates)).toEqual(["02A", "02B", "03A", "04A"])
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
@@ -70,12 +82,14 @@ describe("the registered screens", () => {
         ...BUILT,
         ["02E", "S2"],
         ["02F", "S6"],
+        ...thesisOf("02G"),
         ["03B", "S8"],
+        ["03C", "03C-P3.1"],
         ["03D", "S7"],
-        ["04A", "04A-P1.1"],
-        ["04A", "04A-P1.2"],
+        ...thesisOf("03H"),
         ["04E", "S4"],
         ["04F", "S5"],
+        ...thesisOf("04H"),
       ])
     }
   })

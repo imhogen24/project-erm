@@ -395,15 +395,20 @@ export function textOf(
           return EMPTY
         }
 
-        return picks
-          .map((pick) => {
-            const option = cell.options.find(
-              (each) => idOfOption(each) === pick
-            )
+        return (
+          picks
+            .map((pick) => {
+              const option = cell.options.find(
+                (each) => idOfOption(each) === pick
+              )
 
-            return option ?? pick
-          })
-          .join(", ")
+              return cell.showsNames
+                ? (cell.optionNames?.[pick] ?? pick)
+                : (option ?? pick)
+            })
+            // A name may hold a comma.
+            .join(cell.showsNames ? "; " : ", ")
+        )
       }
 
       return plainText(cell, text.data, names, words.safeParse(answer).success)

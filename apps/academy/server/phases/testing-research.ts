@@ -9,6 +9,7 @@ import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
 import { openThesisOnly } from "./decide-phase"
 import { createReviewWorld, type Team } from "./testing"
 import { at } from "./testing-marks"
+import { submitThesis } from "./testing-thesis"
 
 export const FEASIBLE = "Feasible"
 
@@ -159,7 +160,7 @@ export function createResearchWorld() {
     await approve(minutes + 3)
   }
 
-  // As if a phase without screens was submitted.
+  // As if a phase was submitted: one without screens, or the last with its chapters.
   async function putInReview(workbook: Workbook, minutes: number) {
     await putPhase(workbook, "in_review", minutes)
     await database.insert(phaseSubmissions).values({
@@ -169,6 +170,13 @@ export function createResearchWorld() {
       submittedAt: at(minutes),
       checkResults: [],
       limitValues: {},
+    })
+    await submitThesis(database, {
+      projectId: team.id,
+      track: "AC-RD",
+      workbook,
+      by: team.kwaku,
+      at: at(minutes),
     })
   }
 

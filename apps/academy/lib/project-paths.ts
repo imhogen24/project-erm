@@ -32,6 +32,10 @@ export const linkedPath = (projectId: string) =>
 export const startLinkedPath = (projectId: string, resultId: string) =>
   `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
 
+// The list of the chapters of its thesis.
+export const thesisPath = (projectId: string) =>
+  `${projectPath(projectId)}/thesis`
+
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`

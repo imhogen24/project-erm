@@ -23,6 +23,7 @@ import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
+import { isLeftOutChapter } from "@/server/thesis/left-out"
 
 import { aroundScreen } from "./around-screen"
 import { phaseStatesOf, type PhaseStateRow } from "./phase-states"
@@ -151,7 +152,7 @@ export const withOwnOptions = ({
 
 // Anyone with a role on the project may read it, also once the project is closed. It
 // is refused as if it did not exist for anyone else, for a screen the route does not
-// have, and for a version that is not under Earlier versions. Undefined while its
+// have, for a chapter the thesis leaves out, and for a version that is not under Earlier versions. Undefined while its
 // phase has not opened, also when an earlier route left a draft there.
 export async function readShownScreen({
   ctx: { database, actor },
@@ -193,6 +194,10 @@ export async function readShownScreen({
           recordId: kept.recordId,
           control: kept.control,
         }
+      }
+
+      if (await isLeftOutChapter(transaction, { projectId, toolId })) {
+        throw projectNotFound()
       }
 
       const standing = (await phaseStatesOf(transaction, [projectId])).find(

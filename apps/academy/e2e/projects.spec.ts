@@ -123,12 +123,23 @@ test("a student starts a project: the form names what is missing, and closed rou
 
   await level.hover()
 
+  // Once the colour has stopped fading in.
   const borderOf = (field: Locator) =>
-    field.evaluate((each) => getComputedStyle(each).borderColor)
+    field.evaluate(async (each) => {
+      await Promise.allSettled(
+        each.getAnimations().map(({ finished }) => finished)
+      )
+
+      return getComputedStyle(each).borderColor
+    })
 
   await expect
-    .poll(() => borderOf(level))
-    .toBe(await borderOf(page.getByLabel("Project Title")))
+    .poll(
+      async () =>
+        (await borderOf(level)) ===
+        (await borderOf(page.getByLabel("Project Title")))
+    )
+    .toBe(true)
 
   for (const field of [
     page.getByLabel("Project Title"),
@@ -154,10 +165,19 @@ test("a student starts a project: the form names what is missing, and closed rou
     "Open scientific question or feasibility study first",
     "Yes",
   ]) {
-    await expect(page.getByRole("radio", { name })).toBeDisabled()
+    await expect(page.getByRole("radio", { name })).toBeEnabled()
   }
 
-  await expect(page.getByText("Not available yet")).toHaveCount(3)
+  await expect(page.getByText("Not available yet")).toHaveCount(0)
+
+  // A new line can only start with research.
+  await page.getByRole("radio", { name: /^New processing line/ }).click()
+  await expect(
+    page.getByRole("radio", { name: "No", exact: true })
+  ).toBeDisabled()
+  await expect(page.getByText("Not available yet")).toHaveCount(1)
+  await page.getByRole("radio", { name: "Yes", exact: true }).click()
+  await expect(page.getByText("P1 Problem and questions")).toBeVisible()
 
   await page.getByLabel("Project Title").fill("Bench-Top Slicer")
   await page

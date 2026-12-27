@@ -13,6 +13,9 @@ export type ProjectNav = {
     // A page of the workbook itself, the first link in its folder, such as
     // Academy's checks and sign-off of a phase.
     page?: { href: string; label: string }
+    // More pages of its own, under the first, such as Academy's Thesis in the last
+    // phase. One that is not open yet is greyed, and no link.
+    morePages?: { href: string; label: string; open: boolean }[]
     // Said to a screen reader before each of its tools that cannot open, in place of
     // the app's own word, such as "Skipped".
     shut?: string

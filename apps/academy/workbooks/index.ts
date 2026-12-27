@@ -1,5 +1,6 @@
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
+import { chaptersOf } from "@/lib/thesis"
 import { hasUnfinished } from "@/server/workbook-tools"
 
 import { cyclePlan } from "./02A/cycle-plan"
@@ -21,11 +22,15 @@ import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
 import { charts } from "./03B/samples"
+import { designBasis } from "./03C/design-basis"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
+import { researchAims } from "./04A/research-aims"
+import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
+import { chapterTool } from "./thesis-chapter"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -48,18 +53,27 @@ const built: ToolDefinition[] = [
   gembaAndIssues,
   processSequence,
   stakeholderReview,
+  problemFilter,
+  stakeholderContext,
+  researchAims,
+  researchBrief,
 ]
+
+const thesisOf = (workbook: "02G" | "03H" | "04H") =>
+  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
+  ...thesisOf("02G"),
   charts,
+  designBasis,
   equipmentList,
-  problemFilter,
-  stakeholderContext,
+  ...thesisOf("03H"),
   feasibilityResult,
   hypothesisResult,
+  ...thesisOf("04H"),
 ]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished

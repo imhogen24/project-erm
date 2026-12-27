@@ -1,6 +1,6 @@
 "use client"
 
-import { SealCheckIcon } from "@phosphor-icons/react"
+import { FileTextIcon, SealCheckIcon } from "@phosphor-icons/react"
 import Link from "next/link"
 import { Fragment } from "react"
 import { usePathname } from "next/navigation"
@@ -53,6 +53,7 @@ export function ProjectTree({
         workbook.page?.href === pathname ||
         // A page under it, such as an earlier version of the phase.
         (workbook.page && pathname.startsWith(`${workbook.page.href}/`)) ||
+        workbook.morePages?.some(({ href }) => href === pathname) ||
         workbook.tools.some((tool) => tool.toolId === current)
     ) ??
     project.workbooks.find((workbook) => workbook.id === startsOpen) ??
@@ -94,6 +95,14 @@ export function ProjectTree({
               </span>
             </Link>
           )}
+          {workbook.morePages?.map((page) => (
+            <PageRow
+              key={page.href}
+              page={page}
+              shut={workbook.shut ?? words.shut}
+              isCurrent={page.href === pathname}
+            />
+          ))}
           {workbook.tools.length === 0 && (
             <EmptyState
               size="inline"
@@ -152,6 +161,37 @@ export function ProjectTree({
         </Folder>
       ))}
     </Tree>
+  )
+}
+
+// A page of the workbook under its first one, or a greyed row until it opens.
+function PageRow({
+  page: { href, label, open },
+  shut,
+  isCurrent,
+}: {
+  page: { href: string; label: string; open: boolean }
+  shut: string
+  isCurrent: boolean
+}) {
+  const icon = <FileTextIcon aria-hidden className="size-3 shrink-0" />
+  const name = <span className="min-w-0 flex-1 truncate">{label}</span>
+
+  return open ? (
+    <Link
+      href={href}
+      aria-current={isCurrent ? "page" : undefined}
+      className="nav-tool"
+    >
+      {icon}
+      {name}
+    </Link>
+  ) : (
+    <span aria-disabled="true" data-shut="true" className="nav-tool">
+      {icon}
+      <span className="sr-only">{shut}: </span>
+      {name}
+    </span>
   )
 }
 

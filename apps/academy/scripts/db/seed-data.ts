@@ -23,6 +23,8 @@ import {
   PLAN_AND_STRATEGY,
   PROCESS_SEQUENCE,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
@@ -42,6 +44,7 @@ import {
   sampleChoiceSettled,
   sampleSynthesis,
 } from "@/samples/concept-choice"
+import { sampleClarifications, sampleInquiry } from "./seed-inquiry"
 import { sampleContext, sampleProblems } from "./seed-problem"
 import {
   sampleGemba,
@@ -1164,6 +1167,8 @@ export const seededScreens: SeedScreens[] = [
         values: sampleContext,
         drawings: [{ field: "contextDiagram", picture: "research-context" }],
       },
+      { by: amaOsei, toolId: RESEARCH_AIMS, values: sampleInquiry },
+      { by: amaOsei, toolId: RESEARCH_BRIEF, values: sampleClarifications },
     ],
   },
 ]

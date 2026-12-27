@@ -1394,7 +1394,7 @@ export function validateAgainst(
       rows.length < field.leastRows
 
     if (isShort) {
-      errors.push({ field: field.key, message: tooFewRows(field.leastRows!) })
+      errors.push({ field: field.key, message: tooFewRows(field) })
     }
 
     if (

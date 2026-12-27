@@ -111,20 +111,30 @@ export function tellPutBack(
     request,
     version,
     reason,
-  }: Told & { version: number; reason: string }
+    next,
+  }: Told & {
+    version: number
+    reason: string
+    // The phase that opened with it, which is rare.
+    next?: Phase
+  }
 ): Promise<QueuedEmail[]> {
   const { project } = inside
   const path = phasePath(project.id, phase.workbook)
+  const opens = next && `${phaseCode(next)} is open`
 
   return tellTeam(inside, request, {
     kind: "phase_put_back",
-    title: `${phaseCode(phase)} is back to version ${version}`,
+    title: [`${phaseCode(phase)} is back to version ${version}`, opens]
+      .filter((part) => part !== undefined)
+      .join(". "),
     text: reason,
     path,
     write: ({ name }) =>
       phasePutBack({
         name,
         title: `${phaseCode(phase)} of ${project.name} is back to version ${version}`,
+        opens,
         reason,
         link: linkTo(path),
       }),

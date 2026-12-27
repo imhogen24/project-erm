@@ -1,6 +1,6 @@
 import { getTool } from "@imhogen/engine/tools/registry"
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNull, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 
 import type { MarkedChange, PhaseState } from "@/db/project-lists"
@@ -9,12 +9,15 @@ import {
   phaseChangeRequests,
   phaseMarks,
   phaseVersions,
+  projectPhases,
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { OpenMark } from "@/lib/phase-changes"
 import { markStatus, type MarkStatus } from "@/lib/phase-marks"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+
+import { phaseOfTool } from "./read-phases"
 
 type Screen = { toolId: string; name: string }
 
@@ -64,7 +67,7 @@ const said = (
   at: Date | null
 ): Said | undefined => (text && by && at ? { text, by, at } : undefined)
 
-// The marks on a phase, the oldest first, closed ones too.
+// The marks on a phase, the oldest first, closed ones too. A skipped phase shows none.
 export async function marksOf(
   database: Reader,
   {
@@ -80,6 +83,10 @@ export async function marksOf(
     state: PhaseState
   }
 ): Promise<MarkView[]> {
+  if (state === "skipped") {
+    return []
+  }
+
   const answerer = alias(people, "answerer")
   const asker = alias(people, "asker")
   const closer = alias(people, "closer")
@@ -145,6 +152,7 @@ export async function marksOf(
 }
 
 // The marks of a project that are not closed, for what they stop, and for its page.
+// Those on a skipped phase wait until it opens again.
 export async function openMarksOf(
   database: Reader,
   projectId: string
@@ -160,8 +168,19 @@ export async function openMarksOf(
       phaseChangeRequests,
       eq(phaseChangeRequests.id, phaseMarks.changeRequestId)
     )
+    .innerJoin(
+      projectPhases,
+      and(
+        eq(projectPhases.projectId, phaseMarks.projectId),
+        eq(projectPhases.workbook, phaseMarks.workbook)
+      )
+    )
     .where(
-      and(eq(phaseMarks.projectId, projectId), isNull(phaseMarks.closedAt))
+      and(
+        eq(phaseMarks.projectId, projectId),
+        isNull(phaseMarks.closedAt),
+        ne(projectPhases.state, "skipped")
+      )
     )
 
   return rows.map(({ answeredAt, ...mark }) => ({
@@ -179,7 +198,6 @@ export type ScreenMark = {
 }
 
 // The open marks about one screen, the oldest first, for the notes above its sheet.
-// They say nothing of a mark's status, so it does not matter where the phase stands.
 export async function marksOnScreen(
   database: Reader,
   {
@@ -187,7 +205,13 @@ export async function marksOnScreen(
     ...of
   }: Omit<Parameters<typeof marksOf>[1], "state"> & { toolId: string }
 ): Promise<ScreenMark[]> {
-  return (await marksOf(database, { ...of, state: "open" })).flatMap(
+  const phase = await phaseOfTool(database, of.projectId, toolId)
+
+  if (!phase) {
+    return []
+  }
+
+  return (await marksOf(database, { ...of, state: phase.state })).flatMap(
     ({ id, changedIn, before, changes, closed }) => {
       const used = changes.filter(({ usedIn }) => usedIn.includes(toolId))
 

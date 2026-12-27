@@ -10,6 +10,7 @@ import type {
   RequestChangeFields,
   SendBackPhaseFields,
   SignFields,
+  ThesisOnlyFields,
 } from "@/lib/phase-fields"
 import type { LimitFields } from "@/lib/project-limits"
 import { REVIEWS_PATH } from "@/lib/project-paths"
@@ -22,7 +23,11 @@ import {
   answerMark,
   askMarkAgain,
 } from "@/server/phases/decide-mark"
-import { approvePhase, sendBackPhase } from "@/server/phases/decide-phase"
+import {
+  approvePhase,
+  openThesisOnly,
+  sendBackPhase,
+} from "@/server/phases/decide-phase"
 import { putVersionBack } from "@/server/phases/put-back"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
@@ -88,6 +93,21 @@ export async function approvePhaseAction(
 ): Promise<SaveResult> {
   return runChange(async (ctx) => {
     await approvePhase({ ctx, input: { projectId, workbook, submissionId } })
+
+    return { path: REVIEWS_PATH }
+  })
+}
+
+export async function openThesisOnlyAction(
+  { projectId, workbook }: OfPhase,
+  submissionId: string,
+  { usedUp, reason }: ThesisOnlyFields
+): Promise<SaveResult> {
+  return runChange(async (ctx) => {
+    await openThesisOnly({
+      ctx,
+      input: { projectId, workbook, submissionId, usedUp, reason },
+    })
 
     return { path: REVIEWS_PATH }
   })

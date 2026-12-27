@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { projectPhases } from "@/db/schema"
+import { phaseSubmissions, projectPhases } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { CarriedResult } from "@/lib/carried-result"
 import { NOW, type People } from "@/server/projects/testing"
@@ -77,6 +77,31 @@ const putFinalPhase = (state: PhaseState) =>
       )
     )
 
+// The fifth phase, approved with what the supervisor decided on it.
+async function approveFeasibility(
+  decided: Partial<typeof phaseSubmissions.$inferInsert>,
+  minutes = 0
+) {
+  const at = new Date(NOW.getTime() + minutes * 60_000)
+  const phase = { projectId: team.id, workbook: "04E" as const }
+
+  await database
+    .insert(projectPhases)
+    .values({ ...phase, openedAt: NOW, state: "approved", approvedAt: at })
+    .onConflictDoNothing()
+  await database.insert(phaseSubmissions).values({
+    ...phase,
+    submittedBy: team.kwaku,
+    submittedAt: at,
+    decision: "approved",
+    decidedBy: team.lecturer,
+    decidedAt: at,
+    checkResults: [],
+    limitValues: {},
+    ...decided,
+  })
+}
+
 const startLine = (by = rules) =>
   world.startOne(team, "HND-02", {
     form: LINE,
@@ -129,18 +154,25 @@ describe("a result of research, which becomes a new line", () => {
 
     await putFinalPhase("approved")
     await world.setStatus(team.id, "completed")
+    await approveFeasibility({
+      result: "not_feasible",
+      resultFound: {
+        found: "Not Currently Feasible",
+        screen: { toolId: "S4", name: "Feasibility result" },
+      },
+      isThesisOnly: true,
+      thesisOnlyReason: "The numbers are clear. Write it up.",
+    })
 
-    const blocked = { ...rules, whyNotLinked: async () => sentence }
-
-    expect((await world.listOf(team, team.kwaku, blocked)).whyNone).toBe(
-      sentence
-    )
-    expect(await world.formOf(team, "HND-02", team.kwaku, blocked)).toEqual({
+    expect((await world.listOf(team, team.kwaku, rules)).whyNone).toBe(sentence)
+    expect(await world.formOf(team, "HND-02", team.kwaku, rules)).toEqual({
       refused: sentence,
     })
-    await expect(startLine(blocked)).rejects.toThrow(sentence)
+    await expect(startLine()).rejects.toThrow(sentence)
     expect(await world.links()).toEqual([])
 
+    // The phase was changed and approved again, with a good result.
+    await approveFeasibility({}, 1)
     await startLine()
   })
 })

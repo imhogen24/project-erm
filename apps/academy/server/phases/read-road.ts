@@ -1,15 +1,59 @@
 import type { Reader } from "@imhogen/engine/permissions"
 
+import type { PhaseResult, UsedUp } from "@/db/project-lists"
+import { linkedRefusal } from "@/lib/linked-projects"
+import { skippedPhases } from "@/lib/phase-road"
+import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import type { Project } from "@/server/projects/with-project"
 
-// STAND-IN. RDP-385 (open only the thesis after a bad result) brings this file with the
-// real function, by this very name, path and shape. When the two meet, take that
-// issue's file whole and drop this one. Until then no project can end a phase with a
-// thesis-only pass, so nothing blocks one.
-//
+import { approvalsInForce } from "./approvals"
+import { phasesOf } from "./read-phases"
+
+type OnRoute = Pick<Project, "id" | "serviceTrack">
+
 // Why this project may not feed a linked project, as the sentence to show, or
-// undefined. Whoever starts one asks this inside that change, with the project locked.
-export const whyNotLinked: (
+// undefined. Whoever starts a linked project, or sends machine details back to a
+// process project, asks this inside that change, with the project locked. It checks
+// nobody's rights: the caller does.
+export const whyNotLinked = async (
   database: Reader,
-  project: Pick<Project, "id" | "serviceTrack">
-) => Promise<string | undefined> = async () => undefined
+  { id, serviceTrack: track }: OnRoute
+): Promise<string | undefined> =>
+  linkedRefusal({ track, approvals: await approvalsInForce(database, [id]) })
+
+export type ThesisOnlyPass = {
+  phase: Phase
+  result: PhaseResult
+  usedUp: UsedUp[]
+  reason: string
+  by: string
+  at: Date
+}
+
+// A project's thesis-only passes in force, in the order of its route, and the phases
+// that are left out: for the thesis, which says what was not done and why. It checks
+// nobody's rights: the caller does.
+export async function thesisOnlyPassesOf(
+  database: Reader,
+  { id, serviceTrack: track }: OnRoute
+): Promise<{ passes: ThesisOnlyPass[]; skipped: Phase[] }> {
+  const approvals = await approvalsInForce(database, [id])
+  const phases = await phasesOf(database, id)
+
+  const passes = approvals.flatMap(
+    ({ workbook, isThesisOnly, result, usedUp, reason, by, at }) => {
+      const phase = phaseOfRoute(track, workbook)
+
+      return phase && isThesisOnly && result && reason
+        ? [{ phase, result, usedUp: usedUp ?? [], reason, by, at }]
+        : []
+    }
+  )
+
+  return {
+    passes: passes.toSorted(
+      (one, other) => one.phase.number - other.phase.number
+    ),
+    skipped: skippedPhases({ track, phases, approvals }),
+  }
+}

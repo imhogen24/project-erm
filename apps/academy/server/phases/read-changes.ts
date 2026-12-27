@@ -7,6 +7,7 @@ import type { Workbook } from "@/db/workbook-list"
 import { heldBy } from "@/lib/phase-changes"
 import type { Project } from "@/server/projects/with-project"
 
+import { approvalsInForce } from "./approvals"
 import { heldByOthers } from "./phase-errors"
 import { openMarksOf } from "./read-marks"
 import { phasesOf } from "./read-phases"
@@ -61,6 +62,7 @@ export async function changeFacts(
     phases: await phasesOf(database, id),
     openChanges: await openChangesOf(database, [id]),
     openMarks: await openMarksOf(database, id),
+    approvals: await approvalsInForce(database, [id]),
   }
 }
 

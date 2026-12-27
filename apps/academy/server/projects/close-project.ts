@@ -15,6 +15,7 @@ import { lockRequest } from "@/server/supervisors/request-rows"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
+import { clearInvitationLines } from "./clear-invitation-lines"
 import { rolesOfInvitation } from "./invitation-roles"
 import { everyoneOn, logAccess } from "./project-people"
 import { tellPeople } from "./tell-people"
@@ -81,6 +82,7 @@ export async function closeProject({
           projectId,
           roles: rolesOfInvitation(invitation),
         })
+        await clearInvitationLines(transaction, invitation)
       }
 
       const replacement = await openReplacementOf(transaction, projectId)

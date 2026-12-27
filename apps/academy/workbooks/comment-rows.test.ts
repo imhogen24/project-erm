@@ -25,6 +25,8 @@ describe("comments on the rows of every screen", () => {
       S3: [],
       // Its rows are known only by their place.
       S2: [],
+      S4: [],
+      S5: [],
     })
   })
 

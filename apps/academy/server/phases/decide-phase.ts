@@ -1,3 +1,4 @@
+import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import {
   unsafeApproveGroupIn,
@@ -6,11 +7,18 @@ import {
 import { eq } from "drizzle-orm"
 
 import { phaseSubmissions, type PhaseSubmission } from "@/db/schema"
+import { usedUpThings } from "@/db/project-lists"
+import type { Workbook } from "@/db/workbook-list"
+import { linkedRefusal } from "@/lib/linked-projects"
+import { skipRefusal } from "@/lib/phase-changes"
 import {
   sendBackPhaseFields,
+  thesisOnlyFields,
   type SendBackPhaseFields,
+  type ThesisOnlyFields,
 } from "@/lib/phase-fields"
-import { phaseAfter } from "@/lib/project-routes"
+import { passMessages, phaseResultRules } from "@/lib/phase-results"
+import { phasesToSkip } from "@/lib/phase-road"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
 import { tellResultsReady } from "@/server/linked/tell-results"
@@ -18,14 +26,20 @@ import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
-import { movePhase, openPhase } from "./change-phases"
+import { movePhase } from "./change-phases"
 import { completeChange } from "./decide-change"
 import { holdPhase, waitingSubmission } from "./hold-phase"
 import { nextVersion } from "./keep-version"
 import { closeMarks, markLaterPhases } from "./make-marks"
-import { alreadyDecided, cannotApprove } from "./phase-errors"
-import { workOf, type PhaseWork } from "./phase-work"
-import { assertNotHeld, changeInWork } from "./read-changes"
+import { openNext } from "./open-next"
+import {
+  alreadyDecided,
+  cannotApprove,
+  changeRefused,
+  passRefused,
+} from "./phase-errors"
+import { workOf, type PhaseWork, type WorkResult } from "./phase-work"
+import { assertNotHeld, changeFacts, changeInWork } from "./read-changes"
 import { assertSupervises } from "./supervises"
 import { tellMarked } from "./tell-marks"
 import { clearSubmitted, tellApproved, tellSentBack } from "./tell-review"
@@ -69,7 +83,19 @@ async function toDecide(
 }
 
 type Decision = Pick<PhaseSubmission, "decision"> &
-  Partial<Pick<PhaseSubmission, "comment" | "checkResults" | "limitValues">>
+  Partial<
+    Pick<
+      PhaseSubmission,
+      | "comment"
+      | "checkResults"
+      | "limitValues"
+      | "result"
+      | "resultFound"
+      | "isThesisOnly"
+      | "usedUp"
+      | "thesisOnlyReason"
+    >
+  >
 
 // Deciding a phase is an answer, so the team no longer asks for somebody who does.
 async function saveDecision(
@@ -156,25 +182,92 @@ const problemsOf = ({ screens, checks, releases }: PhaseWork): string[] => [
     .map(({ id, deliverable }) => `${id} ${deliverable} is not checked.`),
 ]
 
-// Approves a phase: its screens are locked, what the approval was based on is
-// kept, and the next phase of the route opens. After a change it completes the
-// request instead, as the next version, and marks the later phases that used what
-// changed. Only the confirmed supervisor.
-export async function approvePhase({
-  ctx,
-  input,
-  now = new Date(),
-}: {
-  ctx: ActionContext
-  input: Input
-  now?: Date
-}): Promise<void> {
+// What a thesis-only pass says, checked against the phase's result.
+function readPass(work: PhaseWork, input: ThesisOnlyFields): ThesisOnlyFields {
+  if (!work.result) {
+    throw passRefused(passMessages.notAllowed)
+  }
+
+  const { asksUsedUp } = phaseResultRules[work.result.result]
+  const parsed = thesisOnlyFields({ asksUsedUp }).safeParse(input)
+
+  if (!parsed.success) {
+    throw invalidInput(parsed.error)
+  }
+
+  const { usedUp, reason } = parsed.data
+
+  // Each once, and none where the result does not ask.
+  return {
+    usedUp: asksUsedUp
+      ? usedUpThings.filter((each) => usedUp.includes(each))
+      : [],
+    reason,
+  }
+}
+
+// Keeps what the bad result was and whether only the thesis opened, in the audit log.
+const auditResult = (
+  { transaction, actor, project }: InProject,
+  workbook: Workbook,
+  { result, found }: WorkResult,
+  pass: ThesisOnlyFields | undefined
+) =>
+  writeAudit(
+    transaction,
+    {
+      recordId: null,
+      projectId: project.id,
+      actor,
+      action: "updated",
+      reason: pass?.reason,
+    },
+    [
+      {
+        field: `phase_result.${workbook}`,
+        oldValue: null,
+        newValue: {
+          result,
+          found,
+          isThesisOnly: pass !== undefined,
+          usedUp: pass?.usedUp ?? [],
+        },
+      },
+    ]
+  )
+
+// Approves a phase, with `asked` for the thesis only. Both kinds go through here, so
+// neither forgets what follows from an approval. Its screens are locked, what the
+// approval was based on is kept, and the next phase on the project's road opens. A
+// thesis-only pass first puts away the phases in between. After a change it completes
+// the request too, as the next version, and marks the later phases that used what
+// changed. All of it, or nothing. Only the confirmed supervisor.
+async function approve(
+  { ctx, input, now = new Date() }: Approving,
+  asked?: ThesisOnlyFields
+): Promise<void> {
   const { projectId } = input
 
   const emails = await changeProject({ ctx, projectId }, async (inside) => {
     const { transaction, actor, project } = inside
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase
+    const before = await changeFacts(transaction, project)
+    const pass = asked && readPass(work, asked)
+
+    if (
+      !pass &&
+      work.result &&
+      !phaseResultRules[work.result.result].allowsApproval
+    ) {
+      throw passRefused(passMessages.onlyThesis)
+    }
+
+    const cannotSkip = pass && skipRefusal(before, workbook)
+
+    if (cannotSkip) {
+      throw changeRefused(cannotSkip)
+    }
 
     await assertNotHeld(transaction, project, workbook, "approve")
 
@@ -196,9 +289,25 @@ export async function approvePhase({
         decision: "approved",
         checkResults: work.checks,
         limitValues: work.limits,
+        ...(work.result && {
+          result: work.result.result,
+          resultFound: {
+            found: work.result.found,
+            screen: work.result.screen,
+          },
+        }),
+        ...(pass && {
+          isThesisOnly: true,
+          usedUp: pass.usedUp.length > 0 ? pass.usedUp : null,
+          thesisOnlyReason: pass.reason,
+        }),
       },
       now
     )
+
+    if (work.result) {
+      await auditResult(inside, workbook, work.result, pass)
+    }
 
     const change = await changeInWork(transaction, { projectId, workbook })
 
@@ -221,31 +330,71 @@ export async function approvePhase({
 
     await tellResultsReady(inside, phase, change)
 
-    const marked = change ? await markLaterPhases(inside, change, now) : []
+    const usedChanged = change ? await markLaterPhases(inside, change, now) : []
 
-    // A changed phase opened the next one when it was first approved.
-    const next = change ? undefined : phaseAfter(project.serviceTrack, workbook)
-
-    // Last, once every screen is locked: the engine tells the team of each screen
-    // it finds newly open as one locks.
-    if (next) {
-      await openPhase(about(inside), { workbook: next.workbook, now })
+    for (const { workbook: skipped } of pass
+      ? phasesToSkip(before, workbook)
+      : []) {
+      await movePhase(about(inside), {
+        workbook: skipped,
+        from: "open",
+        to: "skipped",
+        now,
+        reason: pass?.reason,
+      })
     }
+
+    const opened = await openNext(inside, { workbook, now })
+    const after = await changeFacts(transaction, project)
+
+    // Nobody hears of a mark on a phase that stays skipped. One on the phase that just
+    // opened is in `opened` already.
+    const marked = [
+      ...usedChanged
+        .filter(
+          (later) =>
+            later !== opened.next &&
+            after.phases.some(
+              ({ workbook, state }) =>
+                workbook === later.workbook && state !== "skipped"
+            )
+        )
+        .map((later) => ({ phase: later, changed: phase })),
+      ...opened.marked,
+    ]
 
     await clearSubmitted(transaction, { projectId, workbook })
 
     const emails = await tellApproved(inside, {
       phase,
       submission,
-      next,
+      next: opened.next,
       isAgain: change !== undefined,
-      marked,
+      thesisOnlyReason: pass?.reason,
+      mayFeedAgain:
+        linkedRefusal(before) !== undefined &&
+        linkedRefusal(after) === undefined,
+      marked: [...new Set(marked.map((each) => each.phase))],
     })
 
-    await tellMarked(inside, { changed: phase, marked })
+    await tellMarked(inside, marked)
 
     return emails
   })
 
   await sendQueued(ctx, emails)
 }
+
+type Approving = { ctx: ActionContext; input: Input; now?: Date }
+
+export const approvePhase = (approving: Approving): Promise<void> =>
+  approve(approving)
+
+// Approves a phase that ended with a bad result, and opens only the thesis.
+export const openThesisOnly = ({
+  ctx,
+  input: { usedUp, reason, ...input },
+  now,
+}: Omit<Approving, "input"> & {
+  input: Input & ThesisOnlyFields
+}): Promise<void> => approve({ ctx, input, now }, { usedUp, reason })

@@ -1,5 +1,5 @@
 {
-  "id": "3ba175d8-6618-43b9-87db-cb9879284f5f",
+  "id": "1e24cf39-6874-4426-a3bc-53c87e208472",
   "prevId": "1546e965-4766-48c8-90fa-d8ef693a3608",
   "version": "7",
   "dialect": "postgresql",
@@ -3448,12 +3448,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "keeps_request_id": {
-          "name": "keeps_request_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -3562,19 +3556,6 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
-        },
-        "supervisor_requests_keeps_request_id_supervisor_requests_id_fk": {
-          "name": "supervisor_requests_keeps_request_id_supervisor_requests_id_fk",
-          "tableFrom": "supervisor_requests",
-          "tableTo": "supervisor_requests",
-          "columnsFrom": [
-            "keeps_request_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3624,10 +3605,6 @@
         "supervisor_requests_reminders_sent": {
           "name": "supervisor_requests_reminders_sent",
           "value": "\"supervisor_requests\".\"reminders_sent\" >= 0"
-        },
-        "supervisor_requests_keeps": {
-          "name": "supervisor_requests_keeps",
-          "value": "\"supervisor_requests\".\"keeps_request_id\" IS NULL OR (\"supervisor_requests\".\"status\" <> 'waiting' AND \"supervisor_requests\".\"keeps_request_id\" <> \"supervisor_requests\".\"id\")"
         }
       },
       "isRLSEnabled": false
@@ -4852,6 +4829,39 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "phase_result",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result_found": {
+          "name": "result_found",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_thesis_only": {
+          "name": "is_thesis_only",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "used_up": {
+          "name": "used_up",
+          "type": "used_up[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "thesis_only_reason": {
+          "name": "thesis_only_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4967,6 +4977,14 @@
         "phase_submissions_put_back": {
           "name": "phase_submissions_put_back",
           "value": "(\"phase_submissions\".\"decision\" IS NOT NULL AND \"phase_submissions\".\"decision\" NOT IN ('approved', 'sent_back'))\n        = (\"phase_submissions\".\"put_back_version\" IS NOT NULL)"
+        },
+        "phase_submissions_result": {
+          "name": "phase_submissions_result",
+          "value": "(\"phase_submissions\".\"result\" IS NULL) = (\"phase_submissions\".\"result_found\" IS NULL)\n        AND (\"phase_submissions\".\"result\" IS NULL OR \"phase_submissions\".\"decision\" IS NOT DISTINCT FROM 'approved')"
+        },
+        "phase_submissions_thesis_only": {
+          "name": "phase_submissions_thesis_only",
+          "value": "CASE WHEN \"phase_submissions\".\"is_thesis_only\"\n        THEN \"phase_submissions\".\"decision\" IS NOT DISTINCT FROM 'approved'\n          AND \"phase_submissions\".\"result\" IS NOT NULL\n          AND \"phase_submissions\".\"thesis_only_reason\" IS NOT NULL\n          AND char_length(\"phase_submissions\".\"thesis_only_reason\") BETWEEN 1 AND 500\n          AND (\"phase_submissions\".\"used_up\" IS NULL OR cardinality(\"phase_submissions\".\"used_up\") >= 1)\n        ELSE \"phase_submissions\".\"thesis_only_reason\" IS NULL AND \"phase_submissions\".\"used_up\" IS NULL END"
         }
       },
       "isRLSEnabled": false
@@ -5812,164 +5830,6 @@
         }
       },
       "isRLSEnabled": false
-    },
-    "public.project_links": {
-      "name": "project_links",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "source_project_id": {
-          "name": "source_project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "workbook": {
-          "name": "workbook",
-          "type": "workbook",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "result_id": {
-          "name": "result_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "carried": {
-          "name": "carried",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_by": {
-          "name": "started_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "project_links_source_idx": {
-          "name": "project_links_source_idx",
-          "columns": [
-            {
-              "expression": "source_project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "result_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "project_links_project_id_projects_id_fk": {
-          "name": "project_links_project_id_projects_id_fk",
-          "tableFrom": "project_links",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_links_source_project_id_projects_id_fk": {
-          "name": "project_links_source_project_id_projects_id_fk",
-          "tableFrom": "project_links",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "source_project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_links_started_by_people_id_fk": {
-          "name": "project_links_started_by_people_id_fk",
-          "tableFrom": "project_links",
-          "tableTo": "people",
-          "columnsFrom": [
-            "started_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "project_links_source_phase_fk": {
-          "name": "project_links_source_phase_fk",
-          "tableFrom": "project_links",
-          "tableTo": "project_phases",
-          "columnsFrom": [
-            "source_project_id",
-            "workbook"
-          ],
-          "columnsTo": [
-            "project_id",
-            "workbook"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "project_links_not_itself": {
-          "name": "project_links_not_itself",
-          "value": "\"project_links\".\"project_id\" <> \"project_links\".\"source_project_id\""
-        },
-        "project_links_version": {
-          "name": "project_links_version",
-          "value": "\"project_links\".\"version\" >= 1"
-        },
-        "project_links_not_system": {
-          "name": "project_links_not_system",
-          "value": "\"project_links\".\"started_by\" <> '00000000-0000-4000-8000-000000000001'"
-        }
-      },
-      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -6073,7 +5933,6 @@
         "supervisor_decided",
         "added_as_contact",
         "project_invited",
-        "added_to_project",
         "invitation_answered",
         "calendar_proposed",
         "calendar_sent_back",
@@ -6092,7 +5951,6 @@
         "phase_change_rejected",
         "phase_approved_again",
         "phase_put_back",
-        "results_ready",
         "phase_marked",
         "phase_mark_answered",
         "phase_mark_asked_again",
@@ -6367,7 +6225,8 @@
       "values": [
         "open",
         "in_review",
-        "approved"
+        "approved",
+        "skipped"
       ]
     },
     "public.workbook": {
@@ -6400,6 +6259,15 @@
         "04H"
       ]
     },
+    "public.phase_result": {
+      "name": "phase_result",
+      "schema": "public",
+      "values": [
+        "not_feasible",
+        "not_enough_evidence",
+        "disproved"
+      ]
+    },
     "public.review_decision": {
       "name": "review_decision",
       "schema": "public",
@@ -6407,6 +6275,14 @@
         "approved",
         "sent_back",
         "put_back"
+      ]
+    },
+    "public.used_up": {
+      "name": "used_up",
+      "schema": "public",
+      "values": [
+        "time",
+        "budget"
       ]
     },
     "public.phase_change_status": {

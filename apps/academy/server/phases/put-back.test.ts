@@ -222,6 +222,7 @@ describe("reading an earlier version", () => {
         number: 1,
         approvedAt: at(1),
         approvedBy: "Dr. K. Mensah-Bonsu",
+        isThesisOnly: false,
         replacedAt: at(3),
       },
     ])

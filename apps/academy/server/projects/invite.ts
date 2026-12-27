@@ -21,6 +21,7 @@ import { isAStudent } from "@/server/supervisors/supervisor-errors"
 import { withdrawRequestIn } from "@/server/supervisors/withdraw-request"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
+import { clearInvitationLines } from "./clear-invitation-lines"
 import {
   addInvitation,
   assertMaySend,
@@ -317,5 +318,6 @@ export async function withdrawInvitation({
       projectId,
       roles: rolesOfInvitation(invitation),
     })
+    await clearInvitationLines(transaction, invitation)
   })
 }

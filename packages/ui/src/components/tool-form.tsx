@@ -38,6 +38,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@imhogen/ui/components/ui/field"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { drawingOf } from "@imhogen/ui/lib/diagrams"
@@ -268,6 +269,8 @@ function partsOf(
 }
 
 const liveText = z.string().optional().catch(undefined)
+
+const jsonRows = z.array(z.record(z.string(), z.json())).catch([])
 
 const liveRow = z.array(z.record(z.string(), z.unknown())).catch([])
 
@@ -615,6 +618,21 @@ function systemOf(tool: ToolDefinition, values: FormValues): FormValues {
   )
 }
 
+// The tables with computed cells, each row with the cells the app itself fills in
+// beside them, such as Verb + Noun next to Status on Academy's evoked functions.
+function withCellsOf(ofApp: JsonObject, computed: JsonObject): JsonObject {
+  return Object.fromEntries(
+    Object.entries(computed).map(([table, rows]) => {
+      const cells = jsonRows.parse(ofApp[table])
+
+      return [
+        table,
+        jsonRows.parse(rows).map((row, index) => ({ ...cells[index], ...row })),
+      ]
+    })
+  )
+}
+
 // What the server refused, then what the app finds wrong as it is typed, unless
 // the same cell already says something.
 function withFound(
@@ -742,13 +760,18 @@ export function ToolForm({
 
   const typed = { ...shown, ...emptiedOf(tool, inForm, shown) }
 
+  const ofApp = liveValues(tool.id, { ...values, ...typed }) ?? {}
+
   const live = {
-    ...liveValues(tool.id, { ...values, ...typed }),
-    ...computedCells(tool.fields, {
-      ...values,
-      ...typed,
-      ...systemOf(tool, values),
-    }),
+    ...ofApp,
+    ...withCellsOf(
+      ofApp,
+      computedCells(tool.fields, {
+        ...values,
+        ...typed,
+        ...systemOf(tool, values),
+      })
+    ),
     ...shownFromValues(tool, typed),
   }
 

@@ -90,7 +90,7 @@ export default async function Page({
             approvedAt={kept.approvedAt}
             backTo={versionPath(projectId, kept.phase.workbook, kept.number)}
           />
-          <AcademyRecordApp>
+          <AcademyRecordApp isKept>
             <RecordForm
               // Another version is another sheet, though on the same page.
               key={kept.number}

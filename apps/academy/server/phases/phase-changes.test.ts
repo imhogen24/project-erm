@@ -27,6 +27,7 @@ import {
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 import { listMyProjects } from "@/server/projects/list-projects"
@@ -116,7 +117,7 @@ async function changedAgain(minutes: number) {
 }
 
 async function secondPhaseReady() {
-  await world.save(team, team.kwaku, "S3", { concept: "A drum" })
+  await world.fillConcepts(team)
   await world.signAll(team, "02B")
 }
 
@@ -243,7 +244,9 @@ describe("asking for a change", () => {
       "Use at most 2000 characters."
     )
     expect(await ask({ screens: [] })).toContain("Pick at least one screen.")
-    expect(await ask({ screens: [DESIGN_BRIEF, "S3"] })).toBe("Page not found")
+    expect(await ask({ screens: [DESIGN_BRIEF, TRANSFORMATION] })).toBe(
+      "Page not found"
+    )
     expect(await ask({ affectedIds: "x".repeat(201) })).toContain(
       "Use at most 200 characters."
     )

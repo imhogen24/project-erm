@@ -12,10 +12,15 @@ import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
 import { addStaff } from "@/server/staff/staff"
 
-import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
+import {
+  SEED_PASSWORD,
+  seededNextScreens,
+  seededPeople,
+  seededWorkspaces,
+} from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedProjects } from "./seed-projects"
-import { seedReviews } from "./seed-reviews"
+import { seedApprovals, seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
 import { seedSupervisors } from "./seed-supervisors"
 
@@ -97,7 +102,7 @@ async function findOrCreateWorkspace(
 }
 
 // Puts the test accounts, their workspaces, their projects, their supervisor
-// requests, what four teams filled in, the phases they submitted and the change one
+// requests, what five teams filled in, the phases they submitted and the change one
 // of them made into a local database. Every step must be safe to run again, because
 // `bun run dev:academy` runs this on each start.
 export async function seed(url: string): Promise<void> {
@@ -166,6 +171,12 @@ export async function seed(url: string): Promise<void> {
     })
     await seedScreens(database, (email) => idOf(database, email))
     await seedReviews(database, (email) => idOf(database, email))
+    await seedApprovals(database, (email) => idOf(database, email))
+    await seedScreens(
+      database,
+      (email) => idOf(database, email),
+      seededNextScreens
+    )
     await seedChange(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()

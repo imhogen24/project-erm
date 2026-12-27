@@ -1,5 +1,5 @@
 import { systemActor } from "@imhogen/engine/system"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { listReviews } from "@/server/phases/read-reviews"
 import { refused } from "@/server/phases/testing"
@@ -11,6 +11,9 @@ import { EFUA, FORM, LECTURER, NOW } from "@/server/projects/testing"
 
 import { recheckSupervisor } from "./confirmed-supervisor"
 import { createReplacementWorld, typed, type ReplacingTeam } from "./testing"
+
+// Some take a project through two phases, which is slow while other files run too.
+vi.setConfig({ testTimeout: 30_000 })
 
 const world = createReplacementWorld()
 
@@ -170,7 +173,7 @@ describe("accepting", () => {
       date: NOW,
     })
 
-    await world.save(team, team.kwaku, "S3", { concept: "A drum" })
+    await world.fillConcepts(team)
     await world.signAll(team, "02B")
     await world.submit(team, team.kwaku, NOW, "02B")
     await world.approve(team, team.efua, { workbook: "02B" })

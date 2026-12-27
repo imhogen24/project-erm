@@ -256,12 +256,14 @@ function hasOptions(cell: {
   optionsFromPeople?: unknown
   optionsFrom?: unknown
   optionsFromRows?: unknown
+  optionsFromKeptRows?: unknown
 }) {
   return (
     cell.type !== "select" ||
     cell.optionsFromPeople !== undefined ||
     cell.optionsFrom !== undefined ||
     cell.optionsFromRows !== undefined ||
+    cell.optionsFromKeptRows !== undefined ||
     (cell.options?.length ?? 0) > 0
   )
 }
@@ -639,6 +641,9 @@ const columnRequired = {
       z.strictObject({ countedFrom: fieldKey, to: fieldKey }),
     ])
     .optional(),
+  // A system text cell reads as text that wraps, so a long answer of the app is
+  // never cut off, such as Evoked Ref on Academy's Function Structure.
+  wraps: z.literal(true).optional(),
   // A Copy button beside a system cell, such as D6.5.1's file name, to
   // paste it elsewhere.
   copyable: z.literal(true).optional(),
@@ -784,6 +789,9 @@ const listColumn = z.object({
   itemName: z.string().min(1),
   // Ask before removing an item (dimensions/groups-like lists).
   confirmRemove: z.boolean().optional(),
+  // The fewest items with their required parts filled in, checked at submit,
+  // such as the 3 solutions of each row of Academy's Morph Matrix.
+  leastItems: z.number().int().min(2).optional(),
 })
 
 const required = { required: z.boolean().default(false) }
@@ -1068,6 +1076,13 @@ const column = z.discriminatedUnion("type", [
     // The prefix may be empty, so a row is named by its place alone, such as
     // P3a.2's Upstream and Downstream: "-", "1", "2".
     optionsFromRows: z.strictObject({ prefix: z.string() }).optional(),
+    // The options are the select's own, then every other row of the same table
+    // by the ID it keeps (`keptIn`), such as Prev SID on Academy's
+    // transformation stages: "-", "SID-01", "SID-03". The list names each as
+    // "SID-01: Load Tubers", from its `describedBy` text, and leaves out a row
+    // with none. Removing a row changes no other pick; a pick of the removed row
+    // stays, and is refused at submit (fields/row-options.ts).
+    optionsFromKeptRows: z.strictObject({ describedBy: fieldKey }).optional(),
     // This select can only be picked after another column in the same row has
     // a value; clearing that column clears this one.
     dependsOn: fieldKey.optional(),
@@ -2119,6 +2134,14 @@ const table = z
         }
       }
 
+      if (entry.wraps && (!entry.systemFilled || entry.type !== "text")) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "wraps"],
+          message: "Only a text cell the system fills wraps as text",
+        })
+      }
+
       if (entry.copyable && !entry.systemFilled) {
         context.addIssue({
           code: "custom",
@@ -2227,6 +2250,32 @@ const table = z
           "One column keeps its numbers, in a table whose rows are all added by the person",
       })
     }
+
+    value.columns.forEach((entry, index) => {
+      if (entry.type !== "select" || !entry.optionsFromKeptRows) {
+        return
+      }
+
+      const { describedBy } = entry.optionsFromKeptRows
+
+      if (
+        kept.length !== 1 ||
+        entry.multiple ||
+        entry.optionsFrom ||
+        entry.optionsFromRows ||
+        !value.columns.some(
+          ({ key, type }) =>
+            key === describedBy && (type === "text" || type === "longText")
+        )
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "optionsFromKeptRows"],
+          message:
+            "One pick of another row by its ID needs a column of the table that keeps its numbers and a text column that names the row",
+        })
+      }
+    })
 
     if (value.leastRows !== undefined && !isGrowing) {
       context.addIssue({

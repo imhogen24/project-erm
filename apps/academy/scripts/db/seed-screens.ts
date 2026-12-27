@@ -10,7 +10,7 @@ import { currentRecordId } from "@imhogen/engine/records/screen"
 import { rolesOn } from "@imhogen/engine/permissions"
 
 import type { Database } from "@/db"
-import { files } from "@/db/schema"
+import { files, type JsonObject } from "@/db/schema"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -18,22 +18,26 @@ import { isStudentRole } from "@/server/projects/project-people"
 import { seededScreens } from "./seed-data"
 import { sampleProject, type IdOf } from "./seed-supervisors"
 
+type Team = (typeof seededScreens)[number]
+
 // The screens the sample teams filled in, and the comment on one of them. Runs
-// after seedProjects, which opens the phase they are in. A screen that has a
+// after seedProjects, which opens the phase they are in, and once more for the
+// screens of a second phase, after seedApprovals. A screen that has a
 // record is left alone, and so is a project someone closed, moved to another route
 // or took the writer off by hand.
 export async function seedScreens(
   database: Database,
-  idOf: IdOf
+  idOf: IdOf,
+  teams = seededScreens
 ): Promise<void> {
-  for (const team of seededScreens) {
+  for (const team of teams) {
     await seedTeam(database, team, idOf)
   }
 }
 
 async function seedTeam(
   database: Database,
-  { requestId, records, comment }: (typeof seededScreens)[number],
+  { requestId, records, comment }: Team,
   idOf: IdOf
 ) {
   const project = await sampleProject(database, requestId)
@@ -44,7 +48,24 @@ async function seedTeam(
 
   const projectId = project.id
 
-  for (const { by, toolId, values, drawing } of records) {
+  await fillScreens(database, { projectId, requestId, records }, idOf)
+
+  if (comment) {
+    await addThread(database, projectId, comment, idOf)
+  }
+}
+
+// Fills in each screen that has no record yet and that its student may write now.
+export async function fillScreens(
+  database: Database,
+  {
+    projectId,
+    requestId,
+    records,
+  }: { projectId: string } & Pick<Team, "requestId" | "records">,
+  idOf: IdOf
+): Promise<void> {
+  for (const { by, toolId, values, drawings = [] } of records) {
     const actor = await idOf(by.email)
     const screen = { projectId, toolId }
 
@@ -53,29 +74,26 @@ async function seedTeam(
       (await rolesOn(database, actor, projectId)).some(isStudentRole) &&
       !(await writeRefusal(database, actor, screen))
     ) {
+      const drawn: JsonObject = {}
+
+      for (const { field, picture } of drawings) {
+        drawn[field] = await addDrawing(database, {
+          actor,
+          projectId,
+          // Each project has files of its own that open the same picture.
+          name: picture,
+          copy: requestId.toLowerCase().replaceAll("-", ""),
+        })
+      }
+
       await saveScreen({
         ctx: { database, actor },
         input: {
           ...screen,
-          values: {
-            ...values,
-            ...(drawing && {
-              [drawing.field]: await addDrawing(database, {
-                actor,
-                projectId,
-                // Each project has files of its own that open the same picture.
-                name: drawing.picture,
-                copy: requestId.toLowerCase().replaceAll("-", ""),
-              }),
-            }),
-          },
+          values: { ...values, ...drawn },
         },
       })
     }
-  }
-
-  if (comment) {
-    await addThread(database, projectId, comment, idOf)
   }
 }
 

@@ -6,6 +6,7 @@ import type { JsonObject } from "../db/schema"
 import { rowNumber } from "../fields/fixed-rows"
 import { shownIds, keptColumnsOf } from "../fields/kept-ids"
 import { tableProblems, withOwnRows } from "../fields/own-rows"
+import { keptRowPicks, withoutRow } from "../fields/row-options"
 import { defineTool, type ToolInput } from "../tools/define-tool"
 import { registerTool } from "../tools/registry"
 
@@ -67,11 +68,34 @@ const picks: Table = {
   ],
 }
 
+// Rows that name each other, such as the stages of a process.
+const steps: Table = {
+  key: "steps",
+  label: "Steps",
+  type: "table",
+  columns: [
+    {
+      key: "id",
+      label: "ID",
+      type: "text",
+      numbered: { prefix: "S-", digits: 2, keptIn: "lastStep" },
+    },
+    { key: "text", label: "Text", type: "text" },
+    {
+      key: "after",
+      label: "After",
+      type: "select",
+      options: ["-"],
+      optionsFromKeptRows: { describedBy: "text" },
+    },
+  ],
+}
+
 const input: ToolInput = {
   id: "KEPT",
   name: "Kept",
   workbook: "book1",
-  fields: [rows, last, picks],
+  fields: [rows, last, picks, steps, { ...last, key: "lastStep" }],
 }
 
 const tool = defineTool(input)
@@ -298,6 +322,80 @@ describe("a list of another table of the same record", () => {
   })
 })
 
+describe("a pick of another row by the ID it keeps", () => {
+  const table = tool.fields[3]!
+
+  const held = [
+    { id: "S-01", text: "Load", after: "-" },
+    { id: "S-02", text: "Peel", after: "S-01" },
+    { id: "S-03", text: "Grate", after: "S-02" },
+    { id: "S-04", text: " ", after: "" },
+    { id: "new:1", text: "Not saved", after: "" },
+  ]
+
+  const picksIn = (rowIndex: number) =>
+    table.type === "table"
+      ? keptRowPicks(table.columns, table.columns[2]!, held, rowIndex)
+      : undefined
+
+  it("offers every other row that has an ID and a name", () => {
+    expect(picksIn(1)).toEqual([
+      { id: "S-01", option: "S-01: Load" },
+      { id: "S-03", option: "S-03: Grate" },
+    ])
+    expect(
+      table.type === "table" &&
+        keptRowPicks(table.columns, table.columns[1]!, held, 1)
+    ).toBeUndefined()
+  })
+
+  it("stays as it is when a row is removed, and only a pick of that one is wrong", () => {
+    const fewer =
+      table.type === "table" ? withoutRow(table.columns, held, 1) : []
+
+    expect(fewer.map(({ id, after }) => [id, after])).toEqual([
+      ["S-01", "-"],
+      ["S-03", "S-02"],
+      ["S-04", ""],
+      ["new:1", ""],
+    ])
+
+    const wrong = {
+      field: "steps",
+      row: 1,
+      column: "after",
+      message: "S-02 is not one of the options",
+    }
+
+    expect(tableProblems([table], { steps: fewer })).toEqual([wrong])
+
+    const payload = {
+      rows: texts("a", "b"),
+      steps: fewer.slice(0, 2),
+    }
+
+    expect(validateRecord("KEPT", payload, { forSubmit: true })).toEqual({
+      ok: false,
+      errors: [wrong],
+    })
+    // A draft keeps it.
+    expect(validateRecord("KEPT", payload, { forSubmit: false }).ok).toBe(true)
+  })
+
+  it("is never the row itself, at submit", () => {
+    expect(
+      validateRecord(
+        "KEPT",
+        {
+          rows: texts("a", "b"),
+          steps: [{ id: "S-01", text: "Load", after: "S-01" }],
+        },
+        { forSubmit: true }
+      )
+    ).toMatchObject({ ok: false, errors: [{ row: 0, column: "after" }] })
+  })
+})
+
 describe("a definition that cannot work", () => {
   const define = (fields: ToolInput["fields"]) => () =>
     defineTool({ ...input, id: "BAD", fields })
@@ -335,6 +433,11 @@ describe("a definition that cannot work", () => {
       "a cell used for an option that is not there",
       [changed({ usedWhen: { column: "how", is: ["Three"] } }, 3), last],
       "A cell used for some options",
+    ],
+    [
+      "a pick of the rows by an ID they do not keep",
+      [changed({ numbered: true }, 0, steps)],
+      "One pick of another row by its ID",
     ],
     [
       "a list of a table that is not there",

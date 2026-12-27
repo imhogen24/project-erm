@@ -34,6 +34,7 @@ import {
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
@@ -330,7 +331,7 @@ describe("reading an earlier version", () => {
     }
 
     // A screen of another phase, and none.
-    expect(await refused(keptScreen(1, "S3"))).toBe(NOT_FOUND)
+    expect(await refused(keptScreen(1, TRANSFORMATION))).toBe(NOT_FOUND)
     expect(await refused(keptScreen(1, "S9"))).toBe(NOT_FOUND)
     expect(
       await refused(
@@ -391,7 +392,7 @@ describe("a change that cannot pass", () => {
   })
 
   it("no longer holds a later phase once the version is put back, and nothing new opens", async () => {
-    await world.save(team, team.kwaku, "S3", { concept: "A drum" })
+    await world.fillConcepts(team)
     await world.signAll(team, "02B")
     await reopen(2)
     await world.editUnit(team, team.kwaku, "")

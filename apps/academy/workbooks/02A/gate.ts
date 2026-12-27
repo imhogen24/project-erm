@@ -1,10 +1,16 @@
 import { rowFilledText } from "@imhogen/engine/fields/computed-columns"
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { z } from "zod"
 
 import { unplannedCycles } from "@/lib/cycle-plan"
 import { isComplete } from "@/lib/spec-totals"
-import { tableOf, type Gate, type GateCheck } from "@/lib/gate"
+import {
+  allProblems,
+  idsWithout,
+  problemOf,
+  tableOf,
+  type Gate,
+  type GateCheck,
+} from "@/lib/gate"
 
 import {
   activityColumns,
@@ -31,25 +37,6 @@ import {
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
-
-const MOST_NAMED = 5
-
-const text = z.string().catch("")
-
-// "Not verified yet: Gap Identified, 2. Buyer / Sponsor." It names five at most,
-// then how many more there are, and each once.
-function problemOf(
-  says: string,
-  missing: readonly string[]
-): { problem?: string } {
-  const names = [...new Set(missing)]
-  const more = names.length - MOST_NAMED
-  const named = names.slice(0, MOST_NAMED).join(", ")
-
-  return names.length === 0
-    ? {}
-    : { problem: `${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.` }
-}
 
 const outOf = (missing: readonly string[], all: number) =>
   `${all - missing.length} of ${all}`
@@ -137,12 +124,6 @@ const lifePhasesMapped: GateCheck = {
   },
 }
 
-// The IDs of the rows that do not pass.
-const idsWithout = (
-  rows: readonly JsonObject[],
-  passes: (row: JsonObject) => boolean
-) => rows.flatMap((row) => (passes(row) ? [] : [text.parse(row.id)]))
-
 const specificationComplete: GateCheck = {
   id: "G-1.3",
   check: "Zero TBD / missing values in the specification",
@@ -211,14 +192,12 @@ const requirementsVerified: GateCheck = {
       (phase) => !ofPhases.some(({ lifePhase }) => lifePhase === phase)
     )
 
-    const problems = [
-      problemOf("Not verified", open),
-      problemOf("No requirement for", uncovered),
-    ].flatMap(({ problem }) => problem ?? [])
-
     return {
       found: outOf(open, all.length),
-      ...(problems.length > 0 && { problem: problems.join(" ") }),
+      ...allProblems(
+        problemOf("Not verified", open),
+        problemOf("No requirement for", uncovered)
+      ),
     }
   },
 }

@@ -191,6 +191,21 @@ export function FieldControl({
     return null
   }
 
+  // A long text from another tool, such as the Primary Objective on Academy's TrfP
+  // & Operators, wraps onto as many lines as it needs.
+  if (cell.inherited && cell.type === "longText") {
+    return (
+      <Textarea
+        {...shared}
+        readOnly
+        tabIndex={-1}
+        value={text}
+        placeholder={placeholder ?? "-"}
+        className="system-input min-h-0 resize-none text-base md:text-base"
+      />
+    )
+  }
+
   if (cell.inherited || cell.systemFilled) {
     return (
       <Input

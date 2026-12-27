@@ -39,7 +39,8 @@ import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { MASTER_SPEC } from "@/lib/tool-id"
-import { seededScreens } from "@/scripts/db/seed-data"
+import { seededNextScreens, seededScreens } from "@/scripts/db/seed-data"
+import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleParts } from "@/scripts/db/sample-parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
@@ -930,21 +931,31 @@ export async function changeObjective(made: ReviewedPhase, objective: string) {
   await takeThrough(made, "02A")
 }
 
-// A project whose approved second phase used the objective, which changed since.
-export async function makeMarkedPhase() {
+// A project whose second phase is open, with its four screens filled in from the sheet.
+export async function makeConceptPhase() {
   const made = await makeApprovedPhase()
   const { project, leader } = made
 
   await withDatabase((database) =>
-    saveScreen({
-      ctx: asPerson(database, leader),
-      input: {
+    fillScreens(
+      database,
+      {
         projectId: project.id,
-        toolId: "S3",
-        values: { concept: "A drum" },
+        // Its drawings are files of its own.
+        requestId: project.id,
+        records: seededNextScreens[0]!.records,
       },
-    })
+      async () => leader.id
+    )
   )
+
+  return made
+}
+
+// A project whose approved second phase used the objective, which changed since.
+export async function makeMarkedPhase() {
+  const made = await makeConceptPhase()
+
   await takeThrough(made, "02B")
   await changeObjective(made, "Deliver >=180 kg/hr.")
 

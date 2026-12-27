@@ -7,10 +7,10 @@ import {
   UploadRefusedError,
   type RecordApp,
 } from "@imhogen/ui/components/record-app"
-import { tableProblems } from "@imhogen/engine/fields/own-rows"
 import { uploadThrough } from "@imhogen/ui/lib/upload"
-import { hasLiveValues, liveValues, problemsIn } from "@/lib/live-values"
+import { hasLiveValues, liveValues } from "@/lib/live-values"
 import { isUploadRefusal } from "@/lib/screen-refusals"
+import { typedProblems } from "@/lib/typed-problems"
 import { uploadFiles } from "@/lib/uploadthing"
 
 const send = uploadThrough(uploadFiles)
@@ -18,12 +18,7 @@ const send = uploadThrough(uploadFiles)
 const academyRecordApp: RecordApp = {
   hasLiveValues,
   liveValues,
-  // With what the server would refuse in the tables: too few rows, and a picked
-  // requirement that was removed.
-  problems: (toolId, values, tool) => [
-    ...tableProblems(tool.fields, values),
-    ...problemsIn(toolId, values),
-  ],
+  problems: typedProblems,
   // Academy has no PDF of a screen yet, and the screens of a phase are drafts
   // together.
   picksWithoutPdf: true,
@@ -43,9 +38,21 @@ const academyRecordApp: RecordApp = {
   },
 }
 
-// Academy's sums and uploads, for the screen under it.
-export function AcademyRecordApp({ children }: { children: ReactNode }) {
+// An earlier version was approved as it is, so nothing on it is wrong.
+const keptRecordApp: RecordApp = { ...academyRecordApp, problems: undefined }
+
+// Academy's sums and uploads, for the screen under it, or for one of an earlier
+// version of its phase (`isKept`).
+export function AcademyRecordApp({
+  isKept = false,
+  children,
+}: {
+  isKept?: boolean
+  children: ReactNode
+}) {
   return (
-    <RecordAppProvider app={academyRecordApp}>{children}</RecordAppProvider>
+    <RecordAppProvider app={isKept ? keptRecordApp : academyRecordApp}>
+      {children}
+    </RecordAppProvider>
   )
 }

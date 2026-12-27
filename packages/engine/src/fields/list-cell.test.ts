@@ -40,4 +40,17 @@ describe("a list cell", () => {
     ])
     expect(unmetListCell(column, [{ name: "A" }], "2")).toEqual([])
   })
+  it("needs its least number of filled items, and says so once", () => {
+    const three = { ...column, leastItems: 3 }
+    const items = (...names: string[]) => names.map((name) => ({ name }))
+
+    for (const few of [items(), items("A", "B"), items("A", "B", " ")]) {
+      expect(unmetListCell(three, few, "")).toEqual(["Add at least 3 options."])
+    }
+
+    expect(unmetListCell(three, items("A", "B", "C"), "")).toEqual([])
+    expect(unmetListCell(three, items("A", "B", "C", ""), "")).toEqual([
+      "Option D needs a name",
+    ])
+  })
 })

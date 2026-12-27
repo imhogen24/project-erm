@@ -36,6 +36,40 @@ export const tableOf = (
   key: string
 ): JsonObject[] => rows.parse(payload?.[key])
 
+const MOST_NAMED = 5
+
+// "Not verified yet: Gap Identified, 2. Buyer / Sponsor." It names five at most,
+// then how many more there are, and each once.
+export function problemOf(
+  says: string,
+  missing: readonly string[]
+): { problem?: string } {
+  const names = [...new Set(missing)]
+  const more = names.length - MOST_NAMED
+  const named = names.slice(0, MOST_NAMED).join(", ")
+
+  return names.length === 0
+    ? {}
+    : { problem: `${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.` }
+}
+
+// Everything that is wrong, one sentence after the other.
+export function allProblems(...found: readonly { problem?: string }[]): {
+  problem?: string
+} {
+  const problems = found.flatMap(({ problem }) => problem ?? [])
+
+  return problems.length === 0 ? {} : { problem: problems.join(" ") }
+}
+
+const text = z.string().catch("")
+
+// The IDs of the rows that do not pass.
+export const idsWithout = (
+  rows: readonly JsonObject[],
+  passes: (row: JsonObject) => boolean
+) => rows.flatMap((row) => (passes(row) ? [] : [text.parse(row.id)]))
+
 // A document the phase hands over. Never the supervisor's own sign-off, such as
 // REL-05 of 02A: the approval in the app is that one.
 export type ReleaseRow = { id: string; deliverable: string; owner: string }

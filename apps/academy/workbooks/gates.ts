@@ -3,6 +3,7 @@ import type { Gate } from "@/lib/gate"
 import { hasUnfinished } from "@/server/workbook-tools"
 
 import { gate as gate02A } from "./02A/gate"
+import { unfinishedGate as unfinishedGate02B } from "./02B/gate"
 import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
 
 type GatesByWorkbook = Partial<Record<Workbook, Gate>>
@@ -13,7 +14,10 @@ const built: GatesByWorkbook = { "02A": gate02A }
 // With the checks and the release list of a workbook that still misses screens,
 // for development and tests only. The stage that finishes it moves them to its
 // gate.
-const unfinished: GatesByWorkbook = { "02E": unfinishedGate02E }
+const unfinished: GatesByWorkbook = {
+  "02B": unfinishedGate02B,
+  "02E": unfinishedGate02E,
+}
 
 export const allGates: GatesByWorkbook = hasUnfinished
   ? { ...built, ...unfinished }

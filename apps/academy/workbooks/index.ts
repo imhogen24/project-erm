@@ -8,7 +8,10 @@ import { lifePhaseAnalysis } from "./02A/life-phase-analysis"
 import { masterDesignSpec } from "./02A/master-design-spec"
 import { planAndStrategy } from "./02A/plan-and-strategy"
 import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
-import { conceptNote } from "./02B/samples"
+import { functionStructure } from "./02B/function-structure"
+import { morphMatrix } from "./02B/morph-matrix"
+import { organs } from "./02B/organs"
+import { transformation } from "./02B/transformation"
 import { partsAndCost } from "./02E/samples"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
@@ -25,7 +28,13 @@ const built: ToolDefinition[] = [
 ]
 
 // The screens of a workbook that still misses some, and the samples.
-const unfinished: ToolDefinition[] = [conceptNote, partsAndCost]
+const unfinished: ToolDefinition[] = [
+  transformation,
+  functionStructure,
+  morphMatrix,
+  organs,
+  partsAndCost,
+]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished
   ? [...built, ...unfinished]

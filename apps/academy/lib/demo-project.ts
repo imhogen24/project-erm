@@ -29,7 +29,7 @@ import {
   withUnit,
   type LimitsNow,
 } from "@/lib/project-limits"
-import { DEMO_PROJECT_ID, phasePath } from "@/lib/project-paths"
+import { DEMO_PROJECT_ID, phasePath, toolPath } from "@/lib/project-paths"
 import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
 import { roleNames, roleTitle } from "@/lib/role-names"
 import { screenWithGivenLists } from "@/lib/screen-lists"
@@ -564,6 +564,19 @@ export type DemoScreenView = {
   control: DocumentControl
   threads: ShownThread[]
   tables: string[]
+}
+
+// The link to the comment on one row, as a notification's leads to it.
+export function demoCommentPath(toolId: string, rowKey: string): string {
+  const thread = DEMO_COMMENTS.get(toolId)?.find(
+    ({ row }) => row?.key === rowKey
+  )
+
+  if (!thread) {
+    throw new Error(`No demo comment on ${rowKey} of ${toolId}`)
+  }
+
+  return `${toolPath(DEMO_PROJECT_ID, toolId)}#comment-${thread.id}`
 }
 
 export async function demoScreenView(

@@ -7,6 +7,7 @@ import {
   supervisorContacts,
   supervisorListPeople,
 } from "@/db/schema"
+import { env } from "@/env"
 import type { ReplacementForm } from "@/lib/replacement-fields"
 import { listReviews } from "@/server/phases/read-reviews"
 import { refused } from "@/server/phases/testing"
@@ -508,6 +509,20 @@ describe("what is refused, with nothing changed", () => {
 })
 
 describe("who is told of a replacement", () => {
+  it("the old supervisor's email leads to their projects, not to the website", async () => {
+    await world.replace(team, team.akua)
+
+    const email = ctx(team.akua).transport.sent.find(
+      ({ subject }) => subject === "You no longer supervise Peeler"
+    )
+
+    const address = new URL("/projects", env.BETTER_AUTH_URL).href
+
+    expect(email?.to).toBe(LECTURER.email)
+    expect(email?.text.endsWith(`Open Academy: ${address}`)).toBe(true)
+    expect(email?.html).toContain(`href="${address}"`)
+  })
+
   const title = `${EFUA.name} was asked to supervise Peeler in place of ${LECTURER.name}`
 
   it("the old supervisor, the students and the new supervisor, and never why", async () => {

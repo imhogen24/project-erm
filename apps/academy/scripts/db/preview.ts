@@ -58,10 +58,16 @@ const KWESI = "research.lead@university.example"
 
 const screens: Preview[] = [
   {
+    screen: "Public website (RDP-408)",
+    path: "/",
+    expect:
+      '"Your final-year project, from first brief to thesis" beside the drawing with the status of the sample project (P1 Approved, P2 "Open, 6 of 7 checks passed", P3 Not open yet), then See a real set of screens (Comments opens the panel of DS-014), the routes with 7, 5, 6 and 8 phases, Supervisors never pay, the plans with The closing fee (GHS 200, 320 and 150), and Leave with a thesis and a portfolio, whose Preview a sample report has four pages. "Coming soon" is on New process line, Capstone Pro, Studio AI, Every phase, both lines under the closing fee, Thesis and Portfolio. Signed in, the same address leads to your workspace. Check light, dark, the keyboard alone and 375px, where routes and plans show one at a time.',
+  },
+  {
     screen: "Sign in (RDP-364)",
     path: "/sign-in",
     expect:
-      'The drawing with "Every project, from first brief to thesis, in one place." on the left (hidden on a phone), and Email and Password on the right, with "New to Academy? Create an account" under them and "IMHOGEN Academy" at the bottom. Any other address, such as /, leads here while signed out. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
+      'The drawing with "Every project, from first brief to thesis, in one place." on the left (hidden on a phone), and Email and Password on the right, with "New to Academy? Create an account" under them and "IMHOGEN Academy" at the bottom. Any other address, such as /projects, leads here while signed out; / is the public website. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
   },
   {
     screen: "Create your account (RDP-364)",

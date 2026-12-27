@@ -80,7 +80,7 @@ test("signing up makes an account that gives no access, and asks to confirm the 
     emailVerified: false,
   })
 
-  await page.goto("/")
+  await page.goto("/projects")
   await expect(page).toHaveURL(/\/sign-in$/)
 })
 

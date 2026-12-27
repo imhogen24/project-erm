@@ -25,9 +25,17 @@ import {
 } from "@/lib/minutes-actions"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { useLoaded } from "@/components/minutes/use-loaded"
+import { minutesSums } from "@/lib/minutes/form-sums"
 import { minutesProblems } from "@/lib/minutes/problems"
 import { textIn } from "@/lib/minutes/rows"
-import { minutesSums } from "@/lib/minutes/sums"
+import {
+  heldSignOff,
+  savedRows,
+  SIGNED_TABLE,
+  withHeldSignOffs,
+  withoutSignOffs,
+} from "@/lib/minutes/sign-off"
+import { tableOf } from "@/lib/gate"
 import { minutesStateNames } from "@/lib/minutes/words"
 import type { ShownMinutes } from "@/lib/minutes/shown"
 
@@ -91,23 +99,30 @@ export function MinutesDraft({
 }
 
 // What the form holds, as the server takes it: without what the app fills in and without
-// what is empty.
-function sendable({ form }: ShownMinutes, values: FormValues): FormValues {
+// what is empty. Only the supervisor sends the sign-offs of a defense.
+function sendable(
+  { form, canSign }: ShownMinutes,
+  values: FormValues
+): FormValues {
   const ofApp = new Set(
     form.definition.fields.flatMap(({ key, systemFilled }) =>
       systemFilled ? [key] : []
     )
   )
 
+  // SAFETY: a form's values are plain data.
+  const typed = values as ShownMinutes["values"]
+
+  // SAFETY: only keys are left out, so they are the form's values still.
   return Object.fromEntries(
-    Object.entries(values).filter(
+    Object.entries(canSign ? typed : withoutSignOffs(typed)).filter(
       ([key, value]) =>
         !ofApp.has(key) &&
         value !== "" &&
         value !== null &&
         !(Array.isArray(value) && value.length === 0)
     )
-  )
+  ) as FormValues
 }
 
 function MinutesSheet({
@@ -123,26 +138,41 @@ function MinutesSheet({
   onReload: () => void
   onDeleted: () => void
 }) {
-  const { id, projectId, form, canWrite } = minutes
+  const { id, projectId, form, canWrite, canSign } = minutes
   const { definition } = form
 
   // SAFETY: the values were checked against the definition when they were saved.
   const values = minutes.values as FormValues
   const [title, setTitle] = useState(textIn(minutes.values, "title"))
 
+  // The questions of a defense as they were saved last. Changing one here puts its
+  // sign-off back to Pending at once, as saving it does on the server.
+  const [signed, setSigned] = useState(tableOf(minutes.values, SIGNED_TABLE))
+
   const sheet = useAutosaveOf({
     recordId: id,
     updatedAt: minutes.savedAt,
     kept: keptColumnsOf(definition.fields),
     staleLine: "Not saved.",
-    save: ({ values: typed, expectedUpdatedAt }) =>
-      saveMinutesAction({
+    save: async ({ values: typed, expectedUpdatedAt }) => {
+      // SAFETY: a form's values are plain data.
+      const sent = typed as ShownMinutes["values"]
+
+      const result = await saveMinutesAction({
         projectId,
         minutesId: id,
-        // SAFETY: a form's values are plain data.
-        values: typed as ShownMinutes["values"],
+        values: sent,
         expectedSavedAt: expectedUpdatedAt ?? minutes.savedAt,
-      }),
+      })
+
+      if (result.status === "done" && !canSign) {
+        setSigned((was) =>
+          savedRows(was, sent, result.givenIds?.[SIGNED_TABLE])
+        )
+      }
+
+      return result
+    },
   })
 
   const { flush, footLine } = sheet
@@ -164,18 +194,20 @@ function MinutesSheet({
   const app = useMemo(
     (): RecordApp => ({
       hasLiveValues: () => true,
-      liveValues: (_form, typed) => minutesSums(form, typed),
+      liveValues: (_form, typed) =>
+        minutesSums(form, canSign ? typed : withHeldSignOffs(signed, typed)),
       problems: canWrite
         ? (_form, typed) => minutesProblems(form, typed)
         : undefined,
-      control: (at) => minutesControl(minutes, at),
+      control: (at) =>
+        minutesControl(minutes, at, (row = {}) => heldSignOff(signed, row)),
       // Someone from the team stays while they are on the project.
       mayRemoveRow: (field, row) =>
         field !== "attendance" ||
         !minutes.staying.some((person) => person === row.name),
       upload: () => Promise.reject(new Error("Minutes take no files")),
     }),
-    [minutes, form, canWrite]
+    [minutes, form, canWrite, canSign, signed]
   )
 
   return (

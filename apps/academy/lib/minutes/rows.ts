@@ -9,14 +9,15 @@ const text = z.string().catch("")
 export const textIn = (values: JsonObject, key: string) =>
   text.parse(values[key])
 
-// What an empty row holds without anyone typing: its ID, and the status a new row
-// starts on.
+// What an empty row holds without anyone typing: its ID, and the status or the sign-off a
+// new row starts on.
 const untyped = (key: string, value: JsonObject[string] | undefined) =>
   key === "id" ||
   value === undefined ||
   value === null ||
   text.catch("typed").parse(value).trim() === "" ||
-  (key === "status" && value === "Open")
+  (key === "status" && value === "Open") ||
+  (key === "signOff" && value === "Pending")
 
 // The rows of a table with their place in it, without those nobody typed in.
 export const typedRows = (values: JsonObject, table: string) =>

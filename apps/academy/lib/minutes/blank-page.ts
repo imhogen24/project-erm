@@ -5,7 +5,6 @@ import { givenId, minutesForm } from "./form"
 // A blank page for any meeting (T6 MIN_BLANK_PAD of 00E).
 export const blankPage = minutesForm({
   code: "MIN_BLANK_PAD",
-  name: "Blank page",
   agenda: { table: "notes", minutes: "minutes", one: "topic", many: "topics" },
   fields: [
     {

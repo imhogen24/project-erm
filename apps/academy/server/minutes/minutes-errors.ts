@@ -24,9 +24,6 @@ export const setupIsDone = () =>
 export const hasFinalApproval = () =>
   new EngineError("INVALID_STATE", changeMessages.finalApproval)
 
-export const noSuchForm = () =>
-  new EngineError("INVALID_INPUT", "This form is not ready yet.")
-
 export const notADraft = () =>
   new EngineError("INVALID_STATE", "These minutes are no draft any more.")
 

@@ -1,6 +1,7 @@
 import {
   makeConceptPhase,
   recordOf,
+  setAnswers,
   sidewaysScroll,
   signIn,
 } from "./support/data"
@@ -250,6 +251,49 @@ test("a grid says what is missing, and stops saying it", async ({ page }) => {
   await expect(box(page, PUGH, "C1 Score, criterion 4")).toHaveValue("4.8")
 })
 
+test("a saved grid that is emptied works out nothing any more", async ({
+  page,
+}) => {
+  const { project, leader } = await makeConceptPhase()
+
+  await setAnswers(project.id, CHOICE, {
+    believe: {
+      own: {},
+      cells: { C1: { "1": { knowledge: 0.9, confidence: 0.5 } } },
+    },
+  })
+  await signIn(page, leader.email)
+  await page.goto(toolOf(project, CHOICE))
+
+  const knowledge = box(page, BELIEVE, "C1 Knowledge (K), criterion 1")
+  const first = table(page, BELIEVE)
+    .getByRole("row")
+    .filter({ has: page.getByLabel("C1 Knowledge (K), criterion 1") })
+
+  await expect(first).toContainText("0.500")
+
+  // The saves wait, as their answer would bring the page up to date by itself.
+  const saves = Promise.withResolvers<void>()
+
+  await page.route("**/tools/**", async (route) => {
+    if (route.request().method() === "POST") {
+      await saves.promise
+    }
+
+    await route.continue()
+  })
+
+  await knowledge.fill("")
+  await box(page, BELIEVE, "C1 Confidence (C), criterion 1").fill("")
+  await expect(first).not.toContainText("0.500")
+  await expect(page.getByText(/^C1: score criteria/)).toHaveCount(0)
+  saves.resolve()
+  await expect
+    .poll(async () => (await recordOf(project.id, CHOICE))?.payload.believe)
+    .toBeUndefined()
+  await expect(first).not.toContainText("0.500")
+})
+
 test("on a phone one concept shows at a time, in light and dark", async ({
   page,
 }) => {
@@ -280,5 +324,17 @@ test("on a phone one concept shows at a time, in light and dark", async ({
     await expect(
       page.getByLabel("C1 Knowledge (K), criterion 1").first()
     ).toBeHidden()
+
+    // On one line, though only the label Confidence (C) wraps.
+    const topOf = async (name: string) =>
+      (await page
+        .getByLabel(`C2 ${name}, criterion 1`, { exact: true })
+        .first()
+        .boundingBox())!.y
+
+    expect(await topOf("Confidence (C)")).toBeCloseTo(
+      await topOf("Knowledge (K)"),
+      0
+    )
   }
 })

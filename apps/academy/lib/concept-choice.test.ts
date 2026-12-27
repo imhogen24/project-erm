@@ -356,6 +356,18 @@ describe("the winner", () => {
       "C2 is not fully scored or screened yet.",
     ],
     [
+      "a weight, though the others total 100%",
+      {
+        choice: pugh(({ own }) => {
+          ;[25, 25, 20, 30].forEach((weight, index) => {
+            own[String(index + 1)]!.weight = weight
+          })
+          delete own["5"]!.weight
+        }),
+      },
+      "C1, C2 and C3 are not fully scored or screened yet.",
+    ],
+    [
       "all scores",
       { choice: {} },
       "C1, C2 and C3 are not fully scored or screened yet.",

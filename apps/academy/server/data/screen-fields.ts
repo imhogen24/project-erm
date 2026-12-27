@@ -1,7 +1,7 @@
 import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
 import { rowNumber } from "@imhogen/engine/fields/fixed-rows"
 import { isKept } from "@imhogen/engine/fields/kept-ids"
-import { workedKeyOf } from "@imhogen/engine/fields/item-grid"
+import { ACROSS, workedKeyOf } from "@imhogen/engine/fields/item-grid"
 import {
   bandOf,
   groupBelieves,
@@ -45,9 +45,11 @@ const canvasAndPicture: DataField[] = [
 ]
 
 // The types of the parts of an item grid that are held by ID and not in a list: by the
-// ID of the row, or by that of the item and then of the row. Their `columns` name what
+// ID of the row or of the item, or by that of the item and then of the row. Their `columns` name what
 // is held under the last ID.
 const BY_ROW = "byRow"
+
+const BY_ITEM = "byItem"
 
 const BY_ITEM_AND_ROW = "byItemAndRow"
 
@@ -180,11 +182,42 @@ function described(each: Field | Column): DataField[] {
           : text(cell.key, cell.label)
       })
 
-      const own = [...each.before, ...each.after].map((column) => ({
+      const ownColumns = [...each.before, ...each.after]
+
+      const own = ownColumns.map((column) => ({
         key: column.key,
         label: column.label,
         type: column.type,
       }))
+
+      // A last row, whose values are only in `worked_out`, as text.
+      const footOf = (foot: (typeof each.foot)[number]): DataField => ({
+        key: foot.key,
+        label: foot.label,
+        type: "row",
+        columns: [
+          ...(ownColumns.length > 0
+            ? [
+                {
+                  key: "own",
+                  label: each.rowName.one,
+                  type: "row",
+                  columns: ownColumns.map((column) =>
+                    text(column.key, column.label)
+                  ),
+                },
+              ]
+            : []),
+          {
+            key: "items",
+            label: each.itemName,
+            type: BY_ITEM,
+            columns: foot.across
+              ? [text(ACROSS, foot.label)]
+              : each.cells.map((cell) => text(cell.key, cell.label)),
+          },
+        ],
+      })
 
       return [
         {
@@ -217,10 +250,8 @@ function described(each: Field | Column): DataField[] {
                   {
                     key: "foot",
                     label: "Under the rows",
-                    type: "table",
-                    columns: each.foot.map((foot) =>
-                      text(foot.key, foot.label)
-                    ),
+                    type: "rows",
+                    columns: each.foot.map(footOf),
                   },
                 ]
               : []),
@@ -287,8 +318,8 @@ function answerIn(
     return Array.isArray(value) && value.length === 0 ? undefined : value
   }
 
-  if (type === BY_ROW || type === BY_ITEM_AND_ROW) {
-    const inner = { type: type === BY_ROW ? "row" : BY_ROW, columns }
+  if (type === BY_ROW || type === BY_ITEM || type === BY_ITEM_AND_ROW) {
+    const inner = { type: type === BY_ITEM_AND_ROW ? BY_ROW : "row", columns }
 
     const held = Object.entries(row.catch({}).parse(value)).flatMap(
       ([id, each]) => {

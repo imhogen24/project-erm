@@ -96,6 +96,27 @@ export function itemGridSections(
       ]
     })
 
+  // The same under items that stand beside each other, one cell for each.
+  const footAcross = (
+    { key, label, across }: ItemGridField["foot"][number],
+    shown: readonly GridItem[]
+  ) => {
+    const foot = worked.foot[key]
+    const ownOf = (column: ItemGridField["before"][number]) =>
+      foot?.own?.[column.key] ?? ""
+
+    return [
+      label,
+      ...heading.slice(1).map(() => ""),
+      ...field.before.map(ownOf),
+      ...shown.map(
+        ({ id }) =>
+          foot?.items[id]?.[across ? ACROSS : field.cells[0]!.key] ?? ""
+      ),
+      ...field.after.map(ownOf),
+    ]
+  }
+
   if (items.length === 0 || rows.length === 0) {
     return [{ kind: "text", title: field.label, text: EMPTY }]
   }
@@ -111,12 +132,15 @@ export function itemGridSections(
       kind: "table",
       title: index === 0 ? field.label : `${field.label}, continued`,
       columns: [...heading, ...before, ...shown.map(titleOf), ...after],
-      rows: rows.map((row, at) => [
-        ...nameOf(row, at),
-        ...own(row, field.before),
-        ...shown.flatMap((item) => cellsOf(item, row)),
-        ...own(row, field.after),
-      ]),
+      rows: [
+        ...rows.map((row, at) => [
+          ...nameOf(row, at),
+          ...own(row, field.before),
+          ...shown.flatMap((item) => cellsOf(item, row)),
+          ...own(row, field.after),
+        ]),
+        ...field.foot.map((foot) => footAcross(foot, shown)),
+      ],
     }))
   }
 

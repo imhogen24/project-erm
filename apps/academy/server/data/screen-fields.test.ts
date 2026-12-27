@@ -257,7 +257,10 @@ describe("an item grid", () => {
       { key: "option", label: "Option", type: "pick" },
       { key: "weighted", label: "Weighted", type: "worked" },
     ],
-    foot: [{ key: "total", label: "Total" }],
+    foot: [
+      { key: "total", label: "Total" },
+      { key: "meaning", label: "Meaning", across: true },
+    ],
   })
 
   it("keeps every answer under its IDs, and gives what is worked out", () => {
@@ -269,13 +272,20 @@ describe("an item grid", () => {
 
     const worked = {
       cells: { C1: { a: { weighted: "4.00" } } },
-      foot: { total: { items: { C1: { weighted: "4.00" } } } },
+      foot: {
+        total: { own: { weight: "100" }, items: { C1: { weighted: "4.00" } } },
+        meaning: { items: { C1: { across: "Good" } } },
+      },
     }
 
     const payload = answersIn({ pugh }, fieldsOf(tool))
 
     expect(payload).toEqual({ pugh })
     expect(workedOutOf(tool, payload, { pughWorked: worked })).toEqual({
+      pugh: worked,
+    })
+    // Every key is named, so nothing is lost when only those are kept.
+    expect(answersIn({ pugh: worked }, fieldsOf(tool))).toEqual({
       pugh: worked,
     })
   })

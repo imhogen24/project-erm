@@ -991,22 +991,29 @@ export async function recordOf(projectId: string, toolId: string) {
   })
 }
 
-// Puts these rows in the Evidence of S2, whatever state its phase is in.
-export async function setEvidence(
+// Puts these answers in a record beside its others, whatever state its phase is in.
+export async function setAnswers(
   projectId: string,
-  evidence: { description: string; file: string }[]
+  toolId: string,
+  answers: JsonObject
 ) {
-  const record = await recordOf(projectId, "S2")
+  const record = await recordOf(projectId, toolId)
 
   await withDatabase((database) =>
     database
       .update(toolRecords)
-      .set({ payload: { ...record!.payload, evidence } })
+      .set({ payload: { ...record!.payload, ...answers } })
       .where(eq(toolRecords.id, record!.id))
   )
 
   return record!.id
 }
+
+// Puts these rows in the Evidence of S2.
+export const setEvidence = (
+  projectId: string,
+  evidence: { description: string; file: string }[]
+) => setAnswers(projectId, "S2", { evidence })
 
 // As the storage's callback saves one.
 export async function addUpload(

@@ -554,7 +554,8 @@ function drawingOfRaw(raw: RawValue | undefined) {
 
 // What the person has emptied in the form, as null, which `toValues` leaves
 // out, so a value worked out from it, such as D11.5's balance from its
-// contract value, empties at once rather than when the save returns.
+// contract value, empties at once rather than when the save returns. A grid with no
+// answer left is emptied too.
 function emptiedOf(
   tool: ToolDefinition,
   held: Record<
@@ -571,7 +572,7 @@ function emptiedOf(
           !readOnlyTypes.includes(field.type) &&
           !field.inherited &&
           !field.systemFilled &&
-          held[field.key] === ""
+          (held[field.key] === "" || field.type === "itemGrid")
       )
       .map((field) => [field.key, null])
   )

@@ -22,6 +22,7 @@ import {
 import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { screenData, type DataField, type ScreenData } from "@/lib/screen-data"
 import {
+  BELIEVE_AND_PUGH,
   DESIGN_BRIEF,
   FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
@@ -120,6 +121,23 @@ async function addFile(
   return fileReference(file!.id)
 }
 
+// How many IDs what a part holds is under, before the keys its columns name.
+const idsAbove: Partial<Record<string, number>> = {
+  byRow: 1,
+  byItem: 1,
+  byItemAndRow: 2,
+}
+
+const underIds = (
+  value: JsonObject[string],
+  levels: number
+): JsonObject[string][] =>
+  levels === 0
+    ? [value]
+    : Object.values(value instanceof Object ? value : {}).flatMap((each) =>
+        underIds(each, levels - 1)
+      )
+
 // Every key that `fields` does not name, at any depth.
 function unnamed(
   value: JsonObject[string],
@@ -138,7 +156,11 @@ function unnamed(
     const field = fields.find((each) => each.key === key)
 
     return field
-      ? unnamed(inner, field.columns ?? [], `${path}${key}.`)
+      ? unnamed(
+          underIds(inner, idsAbove[field.type] ?? 0),
+          field.columns ?? [],
+          `${path}${key}.`
+        )
       : [`${path}${key}`]
   })
 }
@@ -271,6 +293,29 @@ describe("the file of a screen", () => {
     for (const row of evoked) {
       expect(row).toMatchObject({ verbNoun: "OK", status: "Mapped" })
     }
+  })
+
+  it("has the grids of the concepts, with every worked-out value named", async () => {
+    await approved()
+    await world.fillConcepts(team)
+
+    const { fields, payload, worked_out } = await dataOf(BELIEVE_AND_PUGH)
+
+    expect(payload.pugh).toMatchObject({
+      cells: { C1: { "1": { score: expect.any(Number) } } },
+    })
+    expect(worked_out).toMatchObject({
+      believe: {
+        foot: { meaning: { items: { C1: { across: "Highly reliable" } } } },
+      },
+      pugh: {
+        cells: { C1: { "1": { weighted: expect.any(String) } } },
+        foot: { total: { items: { C1: { weighted: "4.79" } } } },
+      },
+    })
+    expect(tableIn(worked_out, "result")).toHaveLength(3)
+    expect(unnamed(payload, fields)).toEqual([])
+    expect(unnamed(worked_out, fields)).toEqual([])
   })
 
   it("takes a value from another screen, as it is shown now", async () => {
@@ -520,6 +565,29 @@ describe("every registered screen", () => {
 
       case "drawing": {
         return { scene: "file:none", image: "file:none" }
+      }
+
+      case "itemGrid": {
+        const own = Object.fromEntries(
+          [...each.before, ...each.after].map(({ key, type }) => [
+            key,
+            type === "percentage" ? 50 : "x",
+          ])
+        )
+
+        const cells = Object.fromEntries(
+          each.cells.flatMap(({ key, type }) =>
+            type === "worked"
+              ? []
+              : [[key, type === "pick" ? { letter: "A", text: "x" } : 1]]
+          )
+        )
+
+        return {
+          ...("added" in each.rows && { rows: ["1", "2"] }),
+          own: { "1": own },
+          cells: { C1: { "1": cells } },
+        }
       }
 
       default: {

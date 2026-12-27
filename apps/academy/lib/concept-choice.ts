@@ -271,6 +271,7 @@ export type Judged = {
   // undefined while one it is made of is missing.
   believe?: number
   pugh?: number
+  // Both of them are there.
   isScored: boolean
 }
 
@@ -294,12 +295,17 @@ function conceptsIn({ records, limits }: Around): Judged[] {
     }
 
     const cost = number.parse(row.cost)
-    const scores = scoresOf(id, choice, criteria)
-    const weighted = scores.map((each) => each.weighted)
+
+    const weighted = scoresOf(id, choice, criteria).map((each) => each.weighted)
 
     const believe = averageOf(
       believeRowsOf(id, choice).map((each) => each.believe)
     )
+
+    // A weight nobody typed leaves it out too.
+    const pugh = weighted.every((each) => each !== undefined)
+      ? rounded(weighted.reduce((sum, each) => sum + each, 0))
+      : undefined
 
     return [
       {
@@ -310,12 +316,8 @@ function conceptsIn({ records, limits }: Around): Judged[] {
         screening: screeningOf(row.meetsFixed, cost, limits.budget_cap),
         path: pathOf(id, synthesis, records[MORPH_MATRIX]),
         believe,
-        pugh: weighted.every((each) => each !== undefined)
-          ? rounded(weighted.reduce((sum, each) => sum + each, 0))
-          : undefined,
-        isScored:
-          believe !== undefined &&
-          scores.every(({ score }) => score !== undefined),
+        pugh,
+        isScored: believe !== undefined && pugh !== undefined,
       },
     ]
   })

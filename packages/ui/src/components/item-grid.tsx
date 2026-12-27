@@ -582,6 +582,7 @@ export function ItemGrid({
                           {ownCell("phone", row, index, column)}
                         </div>
                       ))}
+                      {/* A label that wraps moves every box of the row down with it. */}
                       <div
                         className={cn(
                           "grid gap-2",
@@ -592,7 +593,7 @@ export function ItemGrid({
                         {cells.map((cell) => (
                           <div
                             key={cell.key}
-                            className="flex min-w-0 flex-col gap-1"
+                            className="row-span-2 grid min-w-0 grid-rows-subgrid gap-1"
                           >
                             <span
                               aria-hidden={!readOnly && cell.type !== "worked"}

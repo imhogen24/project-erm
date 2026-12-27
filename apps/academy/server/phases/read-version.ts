@@ -14,9 +14,10 @@ import { getTool } from "@imhogen/engine/tools/registry"
 import type { CheckResult, FailedTest } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
 import type { Around } from "@/lib/around"
-import { limitsFrom } from "@/lib/project-limits"
+import { withLimitedRows } from "@/lib/limited-rows"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { withStarts } from "@/server/limits/read-limits"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
@@ -214,24 +215,24 @@ export async function readKeptScreen({
   const payload = await copyShownTo(database, actor, record, copy.payload)
 
   const kept = new Map(copies.map((each) => [each.toolId, each.payload]))
+  const limits = withStarts(version.submission.limitValues)
 
   return {
     phase,
     number: version.number,
     approvedAt: version.approvedAt,
     isThesisOnly: version.submission.isThesisOnly,
-    around: await aroundFrom(
-      toolId,
-      limitsFrom(version.submission.limitValues),
-      async (tool) => kept.get(tool)
-    ),
+    around: await aroundFrom(toolId, limits, async (tool) => kept.get(tool)),
     recordId,
-    tool: await screenWithLists(
-      database,
-      projectId,
-      // A copy is only ever of a registered screen of the phase.
-      getTool(toolId)!,
-      kept
+    tool: withLimitedRows(
+      await screenWithLists(
+        database,
+        projectId,
+        // A copy is only ever of a registered screen of the phase.
+        getTool(toolId)!,
+        kept
+      ),
+      limits
     ),
     shown: await withSignerNames(database, toolId, payload),
     control: await getDocumentControl(database, actor, recordId, copy),

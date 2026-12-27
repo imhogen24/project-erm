@@ -10,7 +10,7 @@ import {
   EXACTLY,
   IS,
   PRIORITIES,
-} from "@/workbooks/02A/fixed-rows"
+} from "@/lib/spec-lists"
 
 // What a result of approved work carries into the project it starts, in one shape
 // for every source. It is checked when it is saved and when it is read. The

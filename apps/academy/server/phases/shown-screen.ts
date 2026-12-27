@@ -17,8 +17,10 @@ import { getTool } from "@imhogen/engine/tools/registry"
 import { z } from "zod"
 
 import type { Around } from "@/lib/around"
+import { hasLimitedRows, withLimitedRows } from "@/lib/limited-rows"
 import { liveValues } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 
@@ -43,6 +45,9 @@ type Shown = {
   worked: JsonObject
   // What its sums and rules read beside its own answers.
   around: Around
+  // Only what the app works out: each total by its key, and for a table its rows with
+  // their worked-out cells among the others.
+  live: JsonObject
   // The names of the uploaded files, by their IDs.
   files: ReadonlyMap<string, string>
 }
@@ -107,13 +112,22 @@ async function shownOf(
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
-  // One after the other, as they may fill in cells of the same table, such as Verb +
-  // Noun and Status of the evoked functions.
-  const worked = [
+  const parts = [
     liveValues(tool.id, opened, around),
     computedCells(tool.fields, opened),
     shownFromValues(tool, opened),
-  ].reduce<JsonObject>(withLive, opened)
+  ]
+
+  // One after the other, as they may fill in cells of the same table, such as Verb +
+  // Noun and Status of the evoked functions.
+  const worked = parts.reduce<JsonObject>(withLive, opened)
+
+  // Read from the merged rows, so a table that two of them fill in keeps both.
+  const workedKeys = new Set(parts.flatMap((part) => Object.keys(part ?? {})))
+
+  const live = Object.fromEntries(
+    Object.entries(worked).filter(([key]) => workedKeys.has(key))
+  )
 
   return {
     project,
@@ -122,6 +136,7 @@ async function shownOf(
     values,
     worked,
     around,
+    live,
     files: await uploadNames(database, project.id, uploadIdsOf(tool, worked)),
   }
 }
@@ -200,7 +215,12 @@ export async function readShownScreen({
         toolId
       )
 
-      const tool = await screenWithLists(transaction, projectId, defined)
+      const listed = await screenWithLists(transaction, projectId, defined)
+
+      const tool = hasLimitedRows(toolId)
+        ? withLimitedRows(listed, await limitsOfPhase(transaction, standing))
+        : listed
+
       const values = screen.record?.shown ?? {}
 
       return {

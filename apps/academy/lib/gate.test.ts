@@ -34,6 +34,8 @@ const limits: LimitsNow = {
   max_dry_mass: 65,
   min_safety_factor: 2,
   min_believe_score: 0.8,
+  min_problems: 3,
+  min_stakeholders: 4,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -650,7 +652,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these four, and no other route has any", () => {
+  it("of product design are these four, and the process routes have none", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -665,7 +667,7 @@ describe("the limits", () => {
       ["Minimum Believe score", undefined, "at_least", 0.8],
     ])
 
-    for (const track of ["AC-PR-A", "AC-PR-B", "AC-RD"] as const) {
+    for (const track of ["AC-PR-A", "AC-PR-B"] as const) {
       expect(limitsOfRoute(track)).toEqual([])
     }
   })

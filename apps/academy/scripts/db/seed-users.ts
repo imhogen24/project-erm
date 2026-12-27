@@ -20,6 +20,7 @@ import {
 } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedLinked } from "./seed-linked"
+import { seedOrigin } from "./seed-origin"
 import { seedProjects } from "./seed-projects"
 import { seedPrototype } from "./seed-prototype"
 import { seedResearch } from "./seed-research"
@@ -107,8 +108,9 @@ async function findOrCreateWorkspace(
 
 // Puts the test accounts, their workspaces, their projects, their supervisor
 // requests, what eight teams filled in, the phases they submitted, the change one of
-// them made, two research projects that ended badly and a line whose machines can
-// start projects into a local database. Every step must be safe to run again, because
+// them made, two research projects that ended badly, a line whose machines can start
+// projects and one with a project started from it into a local database. Every step
+// must be safe to run again, because
 // `bun run dev:academy` runs this on each start.
 export async function seed(url: string): Promise<void> {
   assertLocal(url, "seed")
@@ -187,6 +189,7 @@ export async function seed(url: string): Promise<void> {
     await seedResearch(database, (email) => idOf(database, email))
     await seedPrototype(database, (email) => idOf(database, email))
     await seedLinked(database, (email) => idOf(database, email))
+    await seedOrigin(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()
   }

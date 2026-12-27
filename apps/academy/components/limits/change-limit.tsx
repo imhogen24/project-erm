@@ -14,12 +14,7 @@ import {
 } from "@/components/groups/form-dialog"
 import { ReasonField } from "@/components/projects/reason-field"
 import { changeLimitAction } from "@/lib/phase-actions"
-import {
-  isLimitKey,
-  limitFieldsOf,
-  limitOf,
-  type LimitFields,
-} from "@/lib/project-limits"
+import { limitFieldsOf, type LimitFields } from "@/lib/project-limits"
 
 type Props = {
   projectId: string
@@ -37,12 +32,7 @@ function LimitForm({
   save,
 }: Props & { save: SaveForm }) {
   const { control, formState, handleSubmit, setError } = useForm<LimitFields>({
-    resolver: zodResolver(
-      // Its range, if it has one.
-      limitFieldsOf(isLimitKey(limit) ? limitOf(limit) : {}),
-      undefined,
-      { raw: true }
-    ),
+    resolver: zodResolver(limitFieldsOf(limit), undefined, { raw: true }),
     defaultValues: { value: startsAs, reason: "" },
   })
 

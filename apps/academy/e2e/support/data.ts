@@ -27,6 +27,7 @@ import {
   supervisorRequests,
   toolRecords,
   workspaces,
+  type JsonObject,
   type Role,
   type ServiceTrack,
 } from "@/db/schema"
@@ -928,6 +929,23 @@ export async function writeOnRow(
   )
 }
 
+// A comment on a whole screen, as the box under its sheet sends it.
+export async function writeOnScreen(
+  project: { id: string },
+  person: Person,
+  toolId: string,
+  body: string
+) {
+  const record = await recordOf(project.id, toolId)
+
+  await withDatabase((database) =>
+    addComment({
+      ctx: asPerson(database, person),
+      input: { recordId: record!.id, body },
+    })
+  )
+}
+
 // Puts the phase in a state without what leads there.
 export async function putPhaseIn(projectId: string, state: PhaseState) {
   await withDatabase((database) =>
@@ -935,6 +953,21 @@ export async function putPhaseIn(projectId: string, state: PhaseState) {
       .update(projectPhases)
       .set({ state, approvedAt: state === "approved" ? new Date() : null })
       .where(eq(projectPhases.projectId, projectId))
+  )
+}
+
+// Saves a screen that has no record yet, as this student.
+export async function saveAs(
+  person: Leader,
+  projectId: string,
+  toolId: string,
+  values: JsonObject
+) {
+  await withDatabase((database) =>
+    saveScreen({
+      ctx: asPerson(database, person),
+      input: { projectId, toolId, values },
+    })
   )
 }
 
@@ -1116,7 +1149,7 @@ export async function answerLastMark(
 }
 
 // A research project whose feasibility phase is in review with this verdict. The
-// phases before it have no screens yet, so they are approved with no submission. The
+// phases before it are approved with no submission, as most have no screens yet. The
 // leader holds every role that signs.
 export async function makeFeasibilityReview(verdict: string) {
   const made = await makeReadyProject({

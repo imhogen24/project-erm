@@ -2,6 +2,8 @@
 // away, and the columns a row is filled in by. The definitions, the checks and
 // the seed read them here. Data only, so a client file can too.
 
+import { AT_LEAST, AT_MOST, BETWEEN, EXACTLY, IS } from "@/lib/spec-lists"
+
 export const VERIFIED = "Verified"
 
 // The texts of the design brief, each with a verification status of its own.
@@ -73,13 +75,6 @@ export const operatorColumns = [
   { key: "riskFocus", label: "Primary Risk Focus", type: "text" },
 ] as const
 
-// F, S and W of a requirement and of a specification, as the lists name them.
-export const PRIORITIES = {
-  F: "Fixed (F)",
-  S: "Strong (S)",
-  W: "Wish (W)",
-} as const
-
 export const DRAFT = "Draft"
 
 export const systemElements = [
@@ -98,30 +93,6 @@ export const systemElements = [
   "Operator (MgtS)",
   "Process (TrfP)",
 ] as const
-
-export const ederProperties = [
-  "Pr1 Function",
-  "Pr2 Func-Determ",
-  "Pr3 Operational",
-  "Pr4 Ergonomic",
-  "Pr5 Safety/Reg",
-  "Pr6 Mfg/Assy",
-  "Pr7 Economic",
-  "Pr8/9 EOL & Eco",
-] as const
-
-// How a target is met. What each one means is in docs/ACADEMY_STUDIOS/_.md.
-export const AT_LEAST = "At least"
-
-export const AT_MOST = "At most"
-
-export const EXACTLY = "Exactly"
-
-export const BETWEEN = "Between"
-
-export const IS = "Is"
-
-export const comparisons = [AT_LEAST, AT_MOST, EXACTLY, BETWEEN, IS] as const
 
 // The cells a target is stored in, each used only by some comparisons.
 export const targetCells: Record<

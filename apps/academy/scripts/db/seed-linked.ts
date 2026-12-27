@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import { phaseSubmissions } from "@/db/schema"
+import type { SigningRole } from "@/lib/phase-signers"
 import { EQUIPMENT_LIST } from "@/lib/tool-id"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { approvePhase } from "@/server/phases/decide-phase"
@@ -23,17 +24,29 @@ import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 // How many working days before the first seed each step was. The calendar was agreed
 // before them.
-const DAYS_AGO = { firstApproved: 6, submitted: 3, approved: 1 } as const
+const DAYS_AGO: LineDays = { firstApproved: 6, submitted: 3, approved: 1 }
+
+type LineDays = Record<"firstApproved" | "submitted" | "approved", number>
+
+export type SeededLine = Record<
+  "leader" | "analyst" | "supervisor",
+  { email: string }
+> & { requestId: string }
 
 // The flour line whose list of equipment is approved, so that its three custom machines
 // can start linked projects. Runs after seedProjects, which opens its first phase, P3.
 // That one has no screens yet, so it is approved without a submission. Each step runs
 // only on what the one before it left.
-export async function seedLinked(
+export const seedLinked = (database: Database, idOf: IdOf): Promise<void> =>
+  seedLine(database, idOf, seededLine, DAYS_AGO)
+
+// The same for any sample line, up to its approved list of equipment.
+export async function seedLine(
   database: Database,
-  idOf: IdOf
+  idOf: IdOf,
+  { requestId, leader, analyst, supervisor }: SeededLine,
+  daysAgo: LineDays
 ): Promise<void> {
-  const { requestId, leader, analyst, supervisor } = seededLine
   const project = await sampleProject(database, requestId)
 
   if (!project || project.status !== "active") {
@@ -77,7 +90,7 @@ export async function seedLinked(
   }
 
   if ((await stateOf("03C")) === "open" && !(await stateOf("03D"))) {
-    const now = workingDaysBefore(DAYS_AGO.firstApproved, today)
+    const now = workingDaysBefore(daysAgo.firstApproved, today)
 
     await database.transaction(async (transaction) => {
       await lockProject(transaction, projectId)
@@ -106,8 +119,6 @@ export async function seedLinked(
       )
 
   if ((await stateOf("03D")) === "open" && (await submissions()).length === 0) {
-    const now = workingDaysBefore(DAYS_AGO.submitted, today)
-
     if (!(await currentRecordId(database, projectId, EQUIPMENT_LIST))) {
       await saveScreen({
         ctx: leads,
@@ -115,32 +126,16 @@ export async function seedLinked(
       })
     }
 
-    for (const [ctx, role] of [
-      [leads, "PL"],
-      [leads, "DE"],
-      [analyses, "AN"],
-    ] as const) {
-      const { version, signOffs, isComplete } = await readPhase({
-        ctx,
-        input: list,
-      })
-
-      // Someone changed an answer by hand.
-      if (!isComplete) {
-        return
-      }
-
-      if (!signOffs.some((row) => row.key === role && row.date)) {
-        await signPhase({
-          ctx,
-          input: { ...list, role, version, comment: "" },
-          now,
-        })
-      }
-    }
-
-    await startScreens(database, list, DAYS_AGO.submitted, today)
-    await submitPhase({ ctx: leads, input: list, now })
+    await submitList({
+      projectId,
+      signers: [
+        [leads, "PL"],
+        [leads, "DE"],
+        [analyses, "AN"],
+      ],
+      daysAgo: daysAgo.submitted,
+      today,
+    })
   }
 
   const all = await submissions()
@@ -150,7 +145,59 @@ export async function seedLinked(
     await approvePhase({
       ctx: supervises,
       input: { ...list, submissionId: waiting.id },
-      now: workingDaysBefore(DAYS_AGO.approved, today),
+      now: workingDaysBefore(daysAgo.approved, today),
     })
   }
+}
+
+type SeedContext = {
+  database: Database
+  actor: string
+  transport: ReturnType<typeof createFakeTransport>
+}
+
+// Signs the list of equipment for each role that has not, and submits it, unless
+// someone changed an answer by hand.
+export async function submitList({
+  projectId,
+  signers,
+  daysAgo,
+  today,
+}: {
+  projectId: string
+  // The first one submits.
+  signers: [
+    [SeedContext, SigningRole],
+    ...(readonly [SeedContext, SigningRole])[],
+  ]
+  daysAgo: number
+  today: Date
+}): Promise<boolean> {
+  const list = { projectId, workbook: "03D" as const }
+  const now = workingDaysBefore(daysAgo, today)
+  const [[submits]] = signers
+
+  for (const [ctx, role] of signers) {
+    const { version, signOffs, isComplete } = await readPhase({
+      ctx,
+      input: list,
+    })
+
+    if (!isComplete) {
+      return false
+    }
+
+    if (!signOffs.some((row) => row.key === role && row.date)) {
+      await signPhase({
+        ctx,
+        input: { ...list, role, version, comment: "" },
+        now,
+      })
+    }
+  }
+
+  await startScreens(submits.database, list, daysAgo, today)
+  await submitPhase({ ctx: submits, input: list, now })
+
+  return true
 }

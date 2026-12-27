@@ -18,6 +18,8 @@ export type Limit = {
   decimals?: number
   // The least and the most it can be set to, for one that is only a number in a range.
   range?: { from: number; to: number }
+  // Set for one that is a whole number in a range, such as a number of rows.
+  whole?: { from: number; to: number }
   tracks: readonly ServiceTrack[]
 }
 
@@ -50,6 +52,20 @@ const limits = {
     decimals: 2,
     range: { from: 0.6, to: 1 },
     tracks: ["AC-PD"],
+  },
+  min_problems: {
+    name: "Minimum problems",
+    rule: "at_least",
+    startsOn: 3,
+    whole: { from: 1, to: 50 },
+    tracks: ["AC-RD"],
+  },
+  min_stakeholders: {
+    name: "Minimum stakeholders",
+    rule: "at_least",
+    startsOn: 4,
+    whole: { from: 1, to: 50 },
+    tracks: ["AC-RD"],
   },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
@@ -132,16 +148,23 @@ const REASON_LENGTH = 500
 // 4200, 4,200 or 2.5.
 const TYPED_NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/
 
-// "Enter a number from 0.60 to 1.", or above 0 for a limit with no range.
-const wrongLimit = ({ range, decimals }: Pick<Limit, "range" | "decimals">) =>
-  range
+// What a limit refuses with: "Enter a number from 0.60 to 1.", "Enter a whole number
+// from 1 to 50.", or above 0 for one with no range.
+function wrongLimit({ range, whole, decimals }: Bounds): string {
+  if (whole) {
+    return `Enter a whole number from ${whole.from} to ${whole.to}.`
+  }
+
+  return range
     ? `Enter a number from ${numberText(range.from, decimals)} to ${numberText(range.to)}.`
     : WRONG_LIMIT
+}
 
-// The dialog's form for a limit, checked in the browser and again on the server.
-export function limitFieldsOf(limit: Pick<Limit, "range" | "decimals">) {
+type Bounds = Pick<Limit, "range" | "whole" | "decimals">
+
+function fieldsWithin(limit: Bounds) {
   const wrong = wrongLimit(limit)
-  const { from = 0, to = Infinity } = limit.range ?? {}
+  const { from = 0, to = Infinity } = limit.whole ?? limit.range ?? {}
 
   return z.object({
     value: z
@@ -154,11 +177,17 @@ export function limitFieldsOf(limit: Pick<Limit, "range" | "decimals">) {
           .number(wrong)
           .positive(wrong)
           .refine((value) => value >= from && value <= to, wrong)
+          .refine((value) => !limit.whole || Number.isInteger(value), wrong)
       ),
     reason: requiredText(NO_REASON, REASON_LENGTH),
   })
 }
 
-export const limitFields = limitFieldsOf({})
+// The dialog's form, checked in the browser and again on the server.
+export const limitFields = fieldsWithin({})
+
+// The same form for one limit, which may take only numbers in its range.
+export const limitFieldsOf = (key: string): typeof limitFields =>
+  isLimitKey(key) ? fieldsWithin(limitOf(key)) : limitFields
 
 export type LimitFields = z.input<typeof limitFields>

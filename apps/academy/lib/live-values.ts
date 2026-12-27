@@ -24,6 +24,7 @@ import {
   specificationProblems,
   specificationTotals,
 } from "@/lib/spec-totals"
+import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   BELIEVE_AND_PUGH,
   CONCEPT_SYNTHESIS,
@@ -37,6 +38,8 @@ import {
   MORPH_MATRIX,
   ORGANS,
   SCOPE_AND_SIPOC,
+  PROBLEM_FILTER,
+  STAKEHOLDER_CONTEXT,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -77,6 +80,8 @@ const works = new Map<string, Work>([
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
+  [PROBLEM_FILTER, { totals: problemTotals }],
+  [STAKEHOLDER_CONTEXT, { totals: contextTotals }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

@@ -563,6 +563,8 @@ describe("submitting", () => {
         max_dry_mass: 65,
         min_safety_factor: 2,
         min_believe_score: 0.8,
+        min_problems: 3,
+        min_stakeholders: 4,
       },
     })
     expect(

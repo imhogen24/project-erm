@@ -17,6 +17,8 @@ const noLimits = {
   max_dry_mass: null,
   min_safety_factor: null,
   min_believe_score: null,
+  min_problems: null,
+  min_stakeholders: null,
 }
 
 const rowsOf = z.array(z.record(z.string(), z.json()))

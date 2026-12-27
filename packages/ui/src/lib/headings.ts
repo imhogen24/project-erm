@@ -1,6 +1,3 @@
-// Names of people, which keep their capital, such as the Pugh matrix's inventor.
-const names = ["Pugh"]
-
 // A box's title as the screen shows it: in sentence case, without the
 // sheet's step code. The sheet's titles mix ALL CAPS ("EVALUATION
 // CRITERIA"), codes ("P4 — Establish the TS(s)-Organ Structure") and title
@@ -9,13 +6,21 @@ const names = ["Pugh"]
 //
 // A word of two capitals or more is an acronym and stays (TS, SID, TS(s)),
 // unless the whole title is in capitals, where there is no telling; a word
-// with a digit (2.0, P2) and a single letter (Concept A) stay too.
+// with a digit (2.0, P2) and a single letter (Concept A) stay too, and so does a
+// person's name.
+const names = new Set(["Pasteur's", "Pugh"])
+
 export function headingOf(text: string): string {
   const bare = text.replace(/^P\d+(?:\.\d+)*[a-z]?\s+—\s+/, "")
   const shouting = !/[a-z]/.test(bare)
 
   const words = bare.split(/([\s\-/]+)/).map((word, index) => {
-    if (index % 2 === 1 || /\d/.test(word) || word.length < 2) {
+    if (
+      index % 2 === 1 ||
+      /\d/.test(word) ||
+      word.length < 2 ||
+      names.has(word)
+    ) {
       return word
     }
 
@@ -24,9 +29,7 @@ export function headingOf(text: string): string {
     }
 
     // Title case ("Comments") goes down; an acronym ("TS", "TS(s)") stays.
-    return /^[A-Z][a-z]/.test(word) && !names.includes(word)
-      ? word.toLowerCase()
-      : word
+    return /^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word
   })
 
   // The first word starts with a capital, after any number ("2.0 Context").

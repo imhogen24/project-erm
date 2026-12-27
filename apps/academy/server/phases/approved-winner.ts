@@ -4,8 +4,8 @@ import { and, eq } from "drizzle-orm"
 
 import { projectPhases } from "@/db/schema"
 import { judge } from "@/lib/concept-choice"
+import { limitsOfWorkbook } from "@/server/limits/limits-of-phase"
 
-import { limitsOfPhase } from "./read-around"
 import { recordsOf } from "./phase-work"
 
 const WORKBOOK = "02B"
@@ -54,7 +54,7 @@ export async function approvedWinner(
     records: Object.fromEntries(
       records.map(({ toolId, payload }) => [toolId, payload])
     ),
-    limits: await limitsOfPhase(database, { projectId, workbook: WORKBOOK }),
+    limits: await limitsOfWorkbook(database, { projectId, workbook: WORKBOOK }),
   })
 
   if (

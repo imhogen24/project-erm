@@ -32,6 +32,7 @@ import {
 } from "@/lib/failed-tests"
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
+import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
@@ -147,21 +148,25 @@ const cellOf = ({ field, row, column }: FieldError) =>
 
 // The same rules one record is submitted by, as a number of answers. What is
 // wrong beyond the fields' own rules, such as a week or a picked requirement that
-// was removed, counts too while others are still empty.
+// was removed, counts too while others are still empty. So does a table with fewer
+// rows than the project's limit.
 async function wrongAnswers(
   transaction: Transaction,
   record: ToolRecord,
   around: Around
 ) {
+  const short = limitedRowProblems(record.toolId, record.payload, around.limits)
+
   try {
     await assertSubmittable(transaction, record)
 
-    return 0
+    return short.length
   } catch (error) {
     if (error instanceof ValidationError) {
       return new Set(
         [
           ...error.errors,
+          ...short,
           ...problemsIn(record.toolId, record.payload, around),
           ...(await unmetOptionsFrom(transaction, record)),
         ].map(cellOf)
@@ -240,7 +245,13 @@ function checksOf(
 export async function workOf(
   transaction: Transaction,
   { projectId, track, workbook }: PhaseOf,
-  { hold = false, isOpened = true }: { hold?: boolean; isOpened?: boolean } = {}
+  {
+    hold = false,
+    isOpened = true,
+    // Those kept with the approval of a phase that is approved. The others follow
+    // the limits as they are now.
+    keptLimits,
+  }: { hold?: boolean; isOpened?: boolean; keptLimits?: LimitsNow } = {}
 ): Promise<PhaseWork> {
   const screens = screensOf({ track, workbook })
 
@@ -258,7 +269,7 @@ export async function workOf(
       )
     )
 
-  const limits = await limitsNow(transaction, projectId)
+  const limits = keptLimits ?? (await limitsNow(transaction, projectId))
   const around: Around = { records: byScreen(records), limits }
   const judged: ScreenWork[] = []
 

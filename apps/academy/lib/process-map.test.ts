@@ -53,6 +53,8 @@ const run = (id: string, records: Record<string, JsonObject | undefined>) =>
       max_dry_mass: null,
       min_safety_factor: null,
       min_believe_score: null,
+      min_problems: null,
+      min_stakeholders: null,
     },
   })
 

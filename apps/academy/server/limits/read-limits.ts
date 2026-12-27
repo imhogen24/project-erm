@@ -3,6 +3,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { people, projectLimits } from "@/db/schema"
+import type { LimitValues } from "@/db/project-lists"
 import { gateOf } from "@/lib/gates"
 import {
   limitsFrom,
@@ -28,9 +29,13 @@ const storedLimits = (database: Reader, projectId: string) =>
 
 type StoredLimits = Awaited<ReturnType<typeof storedLimits>>
 
-// Each limit's value: as the supervisor changed it, or what it starts on.
+// Each limit's value, or what it starts on. Also for the values kept with a
+// submission, which has none of a limit that was added since.
+export const withStarts = (values: LimitValues): LimitsNow => limitsFrom(values)
+
+// As the supervisor changed them, or what they start on.
 const valuesOf = (stored: StoredLimits): LimitsNow =>
-  limitsFrom(
+  withStarts(
     Object.fromEntries(stored.map(({ limit, value }) => [limit, value]))
   )
 

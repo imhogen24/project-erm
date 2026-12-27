@@ -47,12 +47,19 @@ export function planTotals(payload: JsonObject) {
   const hours = known(rows.map((row) => row.hours))
   const first = starts.length > 0 ? Math.min(...starts) : undefined
   const last = ends.length > 0 ? Math.max(...ends) : undefined
+
+  // As its Duration is, while a cycle ends before it starts.
+  const isBackwards = rows.some(
+    ({ startWeek, endWeek }) =>
+      startWeek !== undefined && endWeek !== undefined && endWeek < startWeek
+  )
+
   const sum = hours.reduce((total, each) => total + each, 0)
 
   return {
     firstWeek: text(first),
     lastWeek: text(last),
-    totalWeeks: text(countBetween(first, last)),
+    totalWeeks: isBackwards ? "" : text(countBetween(first, last)),
     // Without what adding decimals leaves behind.
     totalHours: hours.length > 0 ? text(Math.round(sum * 100) / 100) : "",
   }

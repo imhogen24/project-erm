@@ -2,6 +2,7 @@ import {
   fillSignIn,
   joinProject,
   makeCompletePhase,
+  makePartsPhase,
   makePerson,
   makeProject,
   makeReadyProject,
@@ -17,6 +18,10 @@ import { standInForUploadThing } from "./support/upload-thing"
 const DESIGN_BRIEF = "02A-P1.1"
 
 const LIFE_PHASES = "02A-P1.2"
+
+const LIFE_PHASE_REQS = "02A-P1.3"
+
+const SPEC = "02A-P1.6"
 
 const PLAN = "02A-P2.1"
 
@@ -125,7 +130,7 @@ test("a student types, which saves by itself, and nothing submits one screen", a
 test("a row's total follows its quantity at once, with the keyboard alone", async ({
   page,
 }) => {
-  const { project, leader } = await makeReadyProject()
+  const { project, leader } = await makePartsPhase()
 
   await signIn(page, leader.email)
   await page.goto(toolOf(project, "S2"))
@@ -154,7 +159,7 @@ test("a photo is uploaded and opened, and is not found by someone else", async (
   page,
   browser,
 }) => {
-  const { project, leader, staff } = await makeReadyProject()
+  const { project, leader, staff } = await makePartsPhase()
   const stranger = await makePerson("Yaw Frimpong")
 
   await standInForUploadThing(page, leader.id, project.id)
@@ -253,7 +258,7 @@ test("a drawing is made and opened again", async ({ page }) => {
 })
 
 test("an upload with no storage set up says so", async ({ page }) => {
-  const { project, leader } = await makeReadyProject()
+  const { project, leader } = await makePartsPhase()
 
   await page.route("**/api/uploadthing?*", (route) =>
     route.fulfill({
@@ -396,7 +401,7 @@ for (const state of ["in_review", "approved"] as const) {
     await page.getByLabel("Add a comment").fill("What happens now?")
     await page.getByRole("button", { name: "Comment", exact: true }).click()
     await expect(page.getByText("What happens now?")).toBeVisible()
-    await page.goto(toolOf(project, "S2"))
+    await page.goto(toolOf(project, SPEC))
     await expect(page.getByText("Not started yet")).toBeVisible()
   })
 }
@@ -423,20 +428,21 @@ test("on a phone each row is a card, the menu has the phases, and nothing scroll
 
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme })
-    await page.goto(toolOf(project, "S2"))
-    await expect(heading(page, "S2 Parts and cost")).toBeVisible()
+    await page.goto(toolOf(project, LIFE_PHASE_REQS))
+    await expect(heading(page, "P1.3 Life Phase Reqs")).toBeVisible()
     expect(await sidewaysScroll(page)).toBe(0)
   }
 
-  // Stacked: the quantity is under the name, not beside it.
-  const name = (await page
-    .getByLabel(/^Part \/ Component Name/)
-    .first()
+  // Stacked: the statement is under the life phase, not beside it.
+  const phase = (await page
+    .getByLabel("Life Phase, row 1", { exact: true })
     .boundingBox())!
 
-  const quantity = (await page.getByLabel(/^Qty/).first().boundingBox())!
+  const statement = (await page
+    .getByLabel(/^Requirement Statement.*row 1$/)
+    .boundingBox())!
 
-  expect(quantity.y).toBeGreaterThan(name.y + name.height)
+  expect(statement.y).toBeGreaterThan(phase.y + phase.height)
 
   await page.getByRole("button", { name: "Menu" }).click()
   await page
@@ -592,6 +598,8 @@ test("the weeks are added up as they are typed, and wrong ones say so and stop t
 
   await page.getByLabel("End Week, row 5").fill("11")
   await expect(backwards).toBeVisible()
+  // As its duration is, while it ends before it starts.
+  await expect(total("Total weeks")).toHaveText("-")
   await page.getByLabel("Start Week, row 2").fill("1")
   await expect(early).toBeVisible()
   await keeps(project.id, CYCLES, '"leadRole":"DE","startWeek":1')
@@ -613,7 +621,7 @@ test("the weeks are added up as they are typed, and wrong ones say so and stop t
   await expect(early).toHaveCount(0)
 })
 
-test("the supervisor reads the four screens with nothing to type in, also on a phone", async ({
+test("the supervisor reads the screens with nothing to type in, also on a phone", async ({
   page,
 }) => {
   const { project, supervisor } = await makeCompletePhase()
@@ -623,7 +631,14 @@ test("the supervisor reads the four screens with nothing to type in, also on a p
   for (const viewport of [{ width: 1440, height: 900 }, PHONE]) {
     await page.setViewportSize(viewport)
 
-    for (const screen of [DESIGN_BRIEF, LIFE_PHASES, PLAN, CYCLES]) {
+    for (const screen of [
+      DESIGN_BRIEF,
+      LIFE_PHASES,
+      LIFE_PHASE_REQS,
+      SPEC,
+      PLAN,
+      CYCLES,
+    ]) {
       await page.goto(toolOf(project, screen))
       await expect(page.getByRole("table").first()).toBeVisible()
 

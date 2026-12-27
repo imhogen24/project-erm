@@ -11,7 +11,7 @@ import {
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
-import { DESIGN_BRIEF } from "@/lib/tool-id"
+import { CYCLE_PLAN, DESIGN_BRIEF } from "@/lib/tool-id"
 import { NOW } from "@/server/projects/testing"
 
 import { usesOf } from "./phase-uses"
@@ -23,14 +23,14 @@ import {
   was,
   withRate,
 } from "./testing-marks"
-import { partsWithQuantity, refused, BRIEF, type Team } from "./testing"
+import { planUntil, refused, BRIEF, type Team } from "./testing"
 
 // Each test takes a project through several approvals, which is slow while other files
 // run too.
 vi.setConfig({ testTimeout: 30_000 })
 
 // A screen of the third phase, which has none yet, with the second phase's own copy of
-// the objective and a pick of the parts.
+// the objective and a pick of the cycles.
 registerTool(
   defineTool({
     id: "X1",
@@ -45,11 +45,11 @@ registerTool(
         inherited: { tool: "S3", field: "primaryObjective" },
       },
       {
-        key: "largest",
-        label: "Largest part",
+        key: "during",
+        label: "Cycle",
         type: "select",
         options: [],
-        optionsFrom: { tool: "S2", field: "parts", column: "name" },
+        optionsFrom: { tool: CYCLE_PLAN, field: "cycles", column: "cycle" },
       },
     ],
   })
@@ -179,8 +179,8 @@ describe("when a mark is made", () => {
 
   it.each<[string, () => Promise<void>]>([
     [
-      "only a quantity in S2 changed",
-      () => save("S2", partsWithQuantity("Pillow Block", 3)),
+      "only a week in the Cycle Execution Plan changed",
+      () => save(CYCLE_PLAN, planUntil(15)),
     ],
     ["nothing changed", () => Promise.resolve()],
     [
@@ -229,7 +229,7 @@ describe("when a mark is made", () => {
   })
 
   it("also for what the workbook's checks read, as its gate lists it", () => {
-    const used = { screen: "S3", tool: "S2", field: "parts" }
+    const used = { screen: "S3", tool: CYCLE_PLAN, field: "cycles" }
 
     expect(usesOf("02B")).toEqual([
       { screen: "S3", tool: DESIGN_BRIEF, field: "primaryObjective" },
@@ -240,7 +240,7 @@ describe("when a mark is made", () => {
   it("for a table with only its label", async () => {
     await putPhase("02C", "open")
     await startLayout()
-    await changeFirst(() => save("S2", partsWithQuantity("Pillow Block", 3)))
+    await changeFirst(() => save(CYCLE_PLAN, planUntil(15)))
 
     expect(await world.marks(team)).toHaveLength(1)
 
@@ -248,9 +248,9 @@ describe("when a mark is made", () => {
 
     expect(mark!.changes).toEqual([
       {
-        screen: { toolId: "S2", name: "Parts and cost" },
-        field: "parts",
-        label: "Parts",
+        screen: { toolId: CYCLE_PLAN, name: "Cycle Execution Plan" },
+        field: "cycles",
+        label: "Academic phase & sprint schedule",
         usedIn: ["X1"],
       },
     ])

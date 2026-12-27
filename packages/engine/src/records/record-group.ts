@@ -10,6 +10,7 @@ import type { TransactionContext } from "../context"
 import { auditLog, toolRecords, type JsonObject } from "../db/schema"
 import type { PendingEmail } from "../notifications/raise"
 import { assertProjectActive } from "../projects/projects"
+import { withLastNumbersOf, withoutLastNumbers } from "./kept-ids"
 import {
   approveLocked,
   assertHasApproval,
@@ -194,7 +195,7 @@ export type LockedCopy = {
 }
 
 // Gives every draft or submitted record of the group the copy it has, and locks it
-// again as it was then. A record with no copy was started since, and is voided. The
+// again as it was then. Only the highest ID its tables gave stays (kept-ids.ts). A record with no copy was started since, and is voided. The
 // work was approved before, so nothing is checked, and nothing follows that follows
 // a lock: no tool is announced and no record started.
 export async function unsafePutBackGroupIn(
@@ -224,7 +225,11 @@ export async function unsafePutBackGroupIn(
         ...(copy
           ? {
               state: "locked" as const,
-              payload: copy.payload,
+              payload: withLastNumbersOf(
+                record.toolId,
+                copy.payload,
+                record.payload
+              ),
               submittedBy: copy.submittedBy,
               submittedAt: copy.submittedAt,
               approvedBy: copy.approvedBy,
@@ -248,7 +253,10 @@ export async function unsafePutBackGroupIn(
     await writeAudit(
       transaction,
       { ...about, action: "updated" },
-      payloadChanges(record.payload, moved!.payload)
+      payloadChanges(
+        withoutLastNumbers(record.toolId, record.payload),
+        withoutLastNumbers(record.toolId, moved!.payload)
+      )
     )
     await writeAudit(transaction, { ...about, action: "transitioned" }, [
       stateChange(record.state, moved!.state),

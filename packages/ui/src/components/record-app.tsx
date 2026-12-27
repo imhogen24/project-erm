@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from "react"
 
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
 // What the record screens need from the app they run in and cannot know
 // themselves: the sums the app's own tools work out as their sheet is typed,
@@ -35,8 +36,20 @@ export type RecordApp = {
   // What is wrong with what is typed so far beyond the fields' own rules, such
   // as a cycle of Academy's plan that ends before it starts. Each shows under
   // its cell as it is typed, and the draft still saves. Asked only of a tool
-  // with live values or computed cells. Left out, nothing is.
-  problems?: (toolId: string, values: JsonObject) => FieldError[]
+  // with live values or computed cells. `tool` is the tool as the screen shows
+  // it, its pick lists filled in. Left out, nothing is.
+  problems?: (
+    toolId: string,
+    values: JsonObject,
+    tool: ToolDefinition
+  ) => FieldError[]
+  // The app makes no PDF of a tool, so an ID picked from another tool's rows is
+  // plain text with its row's words on hover, not a button that opens it.
+  picksWithoutPdf?: boolean
+  // The rows a pick list offers may be removed while it is open to change, such
+  // as in Academy, where the screens of a phase are drafts together. A picked
+  // row that is gone can then be taken off, and picking another replaces it.
+  picksMayGo?: boolean
   // Uploads the files onto the record, telling the percent sent as it goes.
   // It throws when the upload fails: an UploadRefusedError when the app has its
   // own words for why, which the screen then shows.
@@ -62,6 +75,17 @@ export function RecordAppProvider({
       {children}
     </RecordAppContext.Provider>
   )
+}
+
+// How the app shows picks of another tool's rows: as the ERM does for a control
+// with no app above it.
+export function usePickStyle() {
+  const app = useContext(RecordAppContext)
+
+  return {
+    withoutPdf: app?.picksWithoutPdf === true,
+    mayGo: app?.picksMayGo === true,
+  }
 }
 
 export function useRecordApp(): RecordApp {

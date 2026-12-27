@@ -8,7 +8,7 @@ import type {
   ConceptGridOption,
   ConceptGridRowOptions,
 } from "../fields/concept-grid"
-import { serialOf } from "../fields/fixed-rows"
+import { rowNumber } from "../fields/fixed-rows"
 import { groupTitle, scoreGridOf } from "../fields/score-grid"
 import {
   describedOption,
@@ -16,7 +16,8 @@ import {
   picksOf,
   pickPreviewKey,
 } from "../fields/multi-pick"
-import { lockedPayload } from "./project-reads"
+import { NOT_AN_OPTION, ownRowOptions } from "../fields/own-rows"
+import { isPickable, pickedFrom } from "./project-reads"
 import type {
   DescribedSource,
   Field,
@@ -89,13 +90,16 @@ async function rowOptions(
 
   const numbered =
     table?.type === "table"
-      ? table.columns.find((column) => column.numbered)?.numbered
+      ? table.columns.find((column) => column.numbered)
       : undefined
 
-  const payload = await lockedPayload(database, projectId, from.tool)
+  const payload = await pickedFrom(database, projectId, from.tool)
 
   return rows.parse(payload[from.field]).map((row, index) => {
-    const sn = serialOf(numbered, index)
+    const sn = numbered
+      ? (rowNumber(numbered, index, row) ?? "")
+      : String(index + 1)
+
     const named = text.parse(row[from.column]).trim()
 
     return named === "" ? sn : `${sn} ${named}`
@@ -117,7 +121,7 @@ async function groupOptions(
     return { options: [], taken: [], exact: true }
   }
 
-  const payload = await lockedPayload(database, projectId, from.tool)
+  const payload = await pickedFrom(database, projectId, from.tool)
   const value = scoreGridOf(payload[from.field])
 
   const options = value.groups.map((_, index) => groupTitle(grid, value, index))
@@ -224,7 +228,7 @@ async function lockedPayloadMatching(
       and(
         eq(toolRecords.projectId, projectId),
         eq(toolRecords.toolId, tool),
-        eq(toolRecords.state, "locked"),
+        isPickable(),
         sql`${toolRecords.payload}->>${key} = ${value}`
       )
     )
@@ -254,7 +258,7 @@ export async function namedRows(
 
   const source =
     key === undefined
-      ? await lockedPayload(database, projectId, from.tool)
+      ? await pickedFrom(database, projectId, from.tool)
       : await lockedPayloadMatching(database, projectId, from.tool, key, value)
 
   const named = rows
@@ -268,35 +272,47 @@ export async function namedRows(
 // A row of another tool's table, as the record holds it.
 type SourceRow = z.output<typeof rows>[number]
 
+// Where a list reads the answers of another tool: the project's record as it is now,
+// or what an app kept of it, such as an earlier version of Academy's.
+export type SourceReader = (toolId: string) => Promise<JsonObject>
+
 type DescribedRow = { id: string; option: string; tool: string; row: SourceRow }
 
 // Each row of several tools' tables, in their order, as an option named by
 // its ID and description, such as "SR-005: The system shall…", with the tool
 // it came from. The ID is the row's `column`, or its number when that column
 // is numbered, such as P1.4's SR-005. A row described as nothing or "N/A"
-// is left out.
+// is left out. A source that is another table of the same record is passed by.
 export async function describedRows(
   database: Reader,
   projectId: string,
-  sources: DescribedSource[]
+  sources: DescribedSource[],
+  read: SourceReader = (tool) => pickedFrom(database, projectId, tool)
 ): Promise<DescribedRow[]> {
   const found: DescribedRow[] = []
 
-  for (const source of sources) {
+  for (const { tool, ...source } of sources) {
+    // Another table of the same record (fields/own-rows.ts).
+    if (tool === undefined) {
+      continue
+    }
+
     const table = tools
-      .getTool(source.tool)
+      .getTool(tool)
       ?.fields.find((field) => field.key === source.field)
 
     const numbered =
       table?.type === "table"
-        ? table.columns.find((column) => column.key === source.column)?.numbered
+        ? table.columns.find(
+            (column) => column.key === source.column && column.numbered
+          )
         : undefined
 
-    const payload = await lockedPayload(database, projectId, source.tool)
+    const payload = await read(tool)
 
     rows.parse(payload[source.field]).forEach((row, index) => {
       const written = numbered
-        ? serialOf(numbered, index)
+        ? (rowNumber(numbered, index, row) ?? "")
         : text.parse(row[source.column]).trim()
 
       const id = written === "" ? "" : `${source.prefix ?? ""}${written}`
@@ -314,7 +330,7 @@ export async function describedRows(
         found.push({
           id,
           option,
-          tool: source.tool,
+          tool,
           row,
         })
       }
@@ -402,7 +418,7 @@ export async function pickedMapsOf(
         !Array.isArray(source.optionsFrom)
       ) {
         const from = source.optionsFrom
-        const payload = await lockedPayload(database, projectId, from.tool)
+        const payload = await pickedFrom(database, projectId, from.tool)
 
         const sourceRows = rows.parse(payload[from.field])
 
@@ -436,12 +452,14 @@ function tablesOf(toolId: string): TableField[] {
 
 // The options of each table column of the tool that takes them from another
 // tool's table, read live, by table and then column key. `payload` is the
-// record's, for a column read from the record that matches it (`matchedOn`).
+// record's, for a column read from the record that matches it (`matchedOn`). `read`
+// is for lists of rows named by their ID and description.
 export async function liveColumnOptionsOf(
   database: Reader,
   projectId: string,
   toolId: string,
-  payload: JsonObject = {}
+  payload: JsonObject = {},
+  read?: SourceReader
 ): Promise<Map<string, Map<string, string[]>>> {
   const result = new Map<string, Map<string, string[]>>()
 
@@ -449,9 +467,9 @@ export async function liveColumnOptionsOf(
     for (const column of table.columns) {
       if (column.type === "select" && column.optionsFrom) {
         const options = Array.isArray(column.optionsFrom)
-          ? (await describedRows(database, projectId, column.optionsFrom)).map(
-              (row) => row.option
-            )
+          ? (
+              await describedRows(database, projectId, column.optionsFrom, read)
+            ).map((row) => row.option)
           : await namedRows(database, projectId, column.optionsFrom, payload)
 
         const columns = result.get(table.key) ?? new Map<string, string[]>()
@@ -513,8 +531,10 @@ async function unmetInTables(
         continue
       }
 
-      const described =
+      const sources =
         cell?.type === "select" && Array.isArray(cell.optionsFrom)
+          ? cell.optionsFrom
+          : undefined
 
       const several = cell?.type === "select" && cell.multiple === true
 
@@ -522,7 +542,11 @@ async function unmetInTables(
       // their ID alone; one such pick holds the option as listed, such as
       // P3b.2's Linked FID "9: Feed Meat".
       const allowed = new Set(
-        described && several ? options.map(idOfOption) : options
+        sources && several
+          ? [...ownRowOptions(sources, record.payload), ...options].map(
+              idOfOption
+            )
+          : options
       )
 
       written.forEach((row, index) => {
@@ -535,7 +559,7 @@ async function unmetInTables(
               field: table.key,
               row: index,
               column,
-              message: `${picked} is not one of the options`,
+              message: `${picked} ${NOT_AN_OPTION}`,
             })
           }
         }
@@ -660,7 +684,7 @@ export async function conceptGridOptionsOf(
         and(
           eq(toolRecords.projectId, projectId),
           eq(toolRecords.toolId, sourceTool),
-          eq(toolRecords.state, "locked")
+          isPickable()
         )
       )
 

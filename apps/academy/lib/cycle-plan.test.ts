@@ -63,6 +63,15 @@ describe("the totals of the plan", () => {
     })
   })
 
+  it("have no number of weeks while a cycle ends before it starts", () => {
+    expect(planTotals(planOf([1, 2, 24], [12, 11, 48]))).toEqual({
+      firstWeek: "1",
+      lastWeek: "11",
+      totalWeeks: "",
+      totalHours: "72",
+    })
+  })
+
   it("are empty while there is nothing to add up", () => {
     const empty = {
       firstWeek: "",

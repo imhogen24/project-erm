@@ -3,6 +3,7 @@ import {
   makeCompletePhase,
   makePerson,
   makeSignedPhase,
+  makeSubmittedParts,
   makeSubmittedPhase,
   sidewaysScroll,
   signIn,
@@ -48,8 +49,8 @@ test("the team signs with the keyboard alone, submits, and the phase is in revie
     timeout: 30_000,
   })
   await state(page, "Open")
-  await expect(row(page, "Screens", "Nothing")).toHaveCount(5)
-  await expect(row(page, "Checks", "Passed")).toHaveCount(5)
+  await expect(row(page, "Screens", "Nothing")).toHaveCount(8)
+  await expect(row(page, "Checks", "Passed")).toHaveCount(6)
   await expect(button(page, "Submit for review")).toBeDisabled()
 
   await button(page, "Sign as Project Lead").focus()
@@ -111,15 +112,26 @@ test("a release row set to No, or an edited screen, asks for the signature again
   await release.getByRole("radio", { name: "Yes" }).click()
   await expect(button(page, "Sign again as Project Lead")).toBeEnabled()
 
-  await page.goto(`${project.path}/tools/S2`)
-  await page
-    .getByLabel(/^Unit Cost/)
-    .first()
-    .fill("545")
+  await button(page, "Sign again as Project Lead").click()
+  await dialog(page).getByRole("button", { name: "Sign", exact: true }).click()
+  await expect(row(page, "Sign-off", "PL Project Lead")).toContainText(
+    "Approved"
+  )
+
+  await page.goto(`${project.path}/tools/02A-P1.6`)
+  await page.getByLabel("Unit, row 1", { exact: true }).focus()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.type("TBD")
+  await expect(
+    page.getByLabel("Complete?, row 1", { exact: true })
+  ).toHaveValue("TBD or gap")
   await expect(page.getByText("✓ Saved")).toBeVisible()
   await page.goto(phaseOf(project))
-  await expect(row(page, "Checks", "C-2")).toContainText(
-    "The parts cost GHS 4,280, GHS 80 over the budget cap."
+  await expect(row(page, "Checks", "G-1.3")).toContainText(
+    "Incomplete: DS-001."
+  )
+  await expect(row(page, "Sign-off", "PL Project Lead")).toContainText(
+    "Changed since signed"
   )
 })
 
@@ -224,7 +236,7 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
   )
   await expect(button(theirs, "Sign as Project Lead")).toBeEnabled()
 
-  for (const screen of ["02A-P1.1", "S2"]) {
+  for (const screen of ["02A-P1.1", "02A-P1.6"]) {
     await theirs.goto(`${project.path}/tools/${screen}`)
     await expect(theirs.getByText("Sent back for changes")).toBeVisible()
     await expect(theirs.getByText("Compare a second motor.")).toBeVisible()
@@ -233,11 +245,8 @@ test("the supervisor sends a phase back from the queue, and the team reads why",
   await context.close()
 })
 
-test("a changed limit stops an approval, and approving opens the next phase", async ({
-  page,
-  browser,
-}) => {
-  const { project, leader, supervisor } = await makeSubmittedPhase()
+test("a changed limit stops an approval", async ({ page }) => {
+  const { project, supervisor } = await makeSubmittedParts()
 
   const setCap = async (value: string) => {
     await page.goto(`${project.path}/limits`)
@@ -257,7 +266,7 @@ test("a changed limit stops an approval, and approving opens the next phase", as
   await expect(row(page, "Limits of this project", "Budget cap")).toContainText(
     "4,000"
   )
-  await page.goto(phaseOf(project))
+  await page.goto(phaseOf(project, "02E"))
   await button(page, "Approve").click()
   await dialog(page).getByRole("button", { name: "Approve" }).click()
   await expect(dialog(page)).toContainText(
@@ -265,6 +274,20 @@ test("a changed limit stops an approval, and approving opens the next phase", as
   )
 
   await setCap("4200")
+  await page.goto(phaseOf(project, "02E"))
+  await button(page, "Approve").click()
+  await dialog(page).getByRole("button", { name: "Approve" }).click()
+  await expect(page).toHaveURL(/\/reviews$/, { timeout: 30_000 })
+  await expect(row(page, "Decided", project.title)).toContainText("Approved")
+})
+
+test("approving the first phase locks its screens and opens the next", async ({
+  page,
+  browser,
+}) => {
+  const { project, leader, supervisor } = await makeSubmittedPhase()
+
+  await signIn(page, supervisor.email)
   await page.goto(phaseOf(project))
   await button(page, "Approve").click()
   await expect(dialog(page)).toContainText(
@@ -281,8 +304,8 @@ test("a changed limit stops an approval, and approving opens the next phase", as
   await expect(theirs.getByText("P2 Open")).toBeVisible()
   await theirs.goto(phaseOf(project))
   await state(theirs, "Approved")
-  await expect(row(theirs, "Release list", "Issued")).toHaveCount(3)
-  await expect(row(theirs, "Screens", "Locked")).toHaveCount(5)
+  await expect(row(theirs, "Release list", "Issued")).toHaveCount(4)
+  await expect(row(theirs, "Screens", "Locked")).toHaveCount(8)
   await theirs.goto(phaseOf(project, "02B"))
   await expect(row(theirs, "Screens", "S3 Concept note")).toContainText(
     "Not started"

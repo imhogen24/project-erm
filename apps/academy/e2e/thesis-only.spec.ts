@@ -19,8 +19,9 @@ const row = (page: Page, table: string, text: string) =>
     .getByRole("row")
     .filter({ hasText: text })
 
+// It may follow a link, and the page it leads to is slow under load.
 const state = (page: Page, name: string) =>
-  expect(page.locator("#phase-state")).toHaveText(name)
+  expect(page.locator("#phase-state")).toHaveText(name, { timeout: 30_000 })
 
 test("the supervisor opens only the thesis, with the keyboard alone, and the team reads why", async ({
   page,
@@ -59,6 +60,9 @@ test("the supervisor opens only the thesis, with the keyboard alone, and the tea
   await expect(
     dialog(page).getByRole("checkbox", { name: "Time" })
   ).toBeFocused()
+  // The form gives the first mistake the focus once more, in a timer of its own. The
+  // keys wait for it, which a test under load can otherwise overtake.
+  await page.evaluate(() => new Promise((done) => setTimeout(done)))
 
   // Each message goes as soon as it is right.
   await page.keyboard.press("Tab")

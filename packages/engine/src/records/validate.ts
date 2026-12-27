@@ -7,6 +7,9 @@ import type { JsonObject } from "../db/schema"
 import { drawingValue, emptyDrawing } from "../fields/drawing-value"
 import { fileIdOf } from "../fields/file-reference"
 import { rowNumber } from "../fields/fixed-rows"
+import { isKept } from "../fields/kept-ids"
+import { tooFewRows } from "../fields/own-rows"
+import { isUsed } from "../fields/used-cells"
 import { listItems, unmetListCell, type ListColumn } from "../fields/list-cell"
 import { conceptGridOf, conceptNameAt } from "../fields/concept-grid"
 import { groupTitle, scoreGridOf } from "../fields/score-grid"
@@ -69,6 +72,10 @@ const systemOnly = "Filled in by the system, so it cannot be written"
 
 const readOnly = "Read-only, so it cannot be written"
 
+// Said of an ID of a column that keeps them (`keptIn`) which a save changes,
+// repeats or invents (records/kept-ids.ts).
+export const WRONG_ID = "The app gives these IDs. Reload the page."
+
 const systemSets = "Set by the system, so it cannot be chosen"
 
 const percentage = "Must be a percentage from 0 to 100"
@@ -78,6 +85,11 @@ function cellSchema(cell: Field | Column): z.ZodType {
   // so they stay with their row (records/logged-by.ts).
   if ("loggedBy" in cell && cell.loggedBy) {
     return z.string({ error: "Must be text" }).max(4)
+  }
+
+  // A row's kept ID is sent back as it was given.
+  if ("numbered" in cell && isKept(cell)) {
+    return z.string({ error: WRONG_ID })
   }
 
   if (
@@ -740,7 +752,7 @@ function countedRows(table: TableField, value: JsonObject[string]) {
 // At submit, a required column must be answered in every row of its table.
 function unansweredCells(table: TableField, value: JsonObject[string]) {
   const required = table.columns.filter(
-    (column) => column.required && column.type !== "list"
+    (column) => (column.required || column.usedWhen) && column.type !== "list"
   )
 
   const first = table.columns[0]!.key
@@ -810,7 +822,7 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
         column,
         listItems.parse(row[column.key]),
         afterOf(column) &&
-          (rowNumber(afterOf(column)!, index) ??
+          (rowNumber(afterOf(column)!, index, row) ??
             z.string().catch("").parse(row[afterOf(column)!.key]))
       ).map((message): FieldError => ({
         field: table.key,
@@ -854,7 +866,10 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
       .filter(
         (column) => rowPreviewsOf(column.rowPreviews?.[index]).length === 0
       )
-      .filter((column) => blank.safeParse(row[column.key]).success)
+      .filter(
+        (column) =>
+          isUsed(column, row) && blank.safeParse(row[column.key]).success
+      )
       .map((column): FieldError => ({
         field: table.key,
         row: index,
@@ -935,11 +950,11 @@ export function rowNameOf(table: TableField, row: unknown, index: number) {
   if (!rule) return undefined
 
   const numbered = table.columns.find((each) => each.key === rule.column)
-  const shown = numbered ? rowNumber(numbered, index) : undefined
+  const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
+  const shown = numbered ? rowNumber(numbered, index, rec) : undefined
 
   if (shown !== undefined) return `${rule.fallback} ${shown}`
 
-  const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
   const value = z.string().catch("").parse(rec[rule.column]).trim()
 
   return value === "" ? `${rule.fallback} ${index + 1}` : value
@@ -1246,8 +1261,20 @@ export function validateRecord(
       continue
     }
 
+    const rows = field.type === "table" ? objectRows(payload[field.key]) : []
+
+    const isShort =
+      field.type === "table" &&
+      field.leastRows !== undefined &&
+      rows.length < field.leastRows
+
+    if (isShort) {
+      errors.push({ field: field.key, message: tooFewRows(field.leastRows!) })
+    }
+
     if (
       field.required &&
+      !isShort &&
       (isMissing(field, payload[field.key]) ||
         (field.type === "table" &&
           field.blankRowsIgnored &&

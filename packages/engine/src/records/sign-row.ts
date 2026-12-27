@@ -107,7 +107,7 @@ export async function signRow({
     .from(people)
     .where(eq(people.id, actor))
 
-  const label = rowSignatureLabel(record.toolId, cell)
+  const label = rowSignatureLabel(record.toolId, cell, record.payload)
   const outbox: PendingEmail[] = []
 
   const signed = await database.transaction(async (transaction) => {
@@ -253,7 +253,7 @@ async function signOff(
     onSite?: OnSiteInput
   }
 ): Promise<ToolRecord> {
-  const label = rowSignatureLabel(record.toolId, cell)
+  const label = rowSignatureLabel(record.toolId, cell, record.payload)
   const signers = column.signedBy ?? []
   const held = await rolesOn(database, actor, record.projectId)
 

@@ -3,10 +3,21 @@
 import { useEffect, useRef, useState } from "react"
 
 import type { FieldError } from "@imhogen/engine/records/validate"
+import type { KeptColumn } from "@imhogen/engine/fields/kept-ids"
 import type { FormValues } from "@imhogen/engine/fields/values"
+import {
+  learnIds,
+  withKnownIds,
+  type GivenIds,
+} from "@imhogen/ui/lib/kept-rows"
 
 export type SaveResult =
-  | { status: "done"; recordId: string; updatedAt: string }
+  | {
+      status: "done"
+      recordId: string
+      updatedAt: string
+      givenIds?: Record<string, string[]>
+    }
   | {
       status: "invalid"
       errors: FieldError[]
@@ -31,6 +42,9 @@ type Options = {
   recordId?: string
   updatedAt?: string
   save: (input: SaveInput) => Promise<SaveResult>
+  // The columns whose IDs the server gives as it saves. A row added since holds a
+  // stand-in, which `given` says the ID of once it is saved.
+  kept?: readonly KeptColumn[]
   // Called once everything typed is saved, such as to fetch the record
   // again for what only the server writes, such as a row's sign-off.
   onSaved?: () => void
@@ -57,6 +71,7 @@ export function useAutosave({
   recordId: savedRecordId,
   updatedAt: savedUpdatedAt,
   save,
+  kept = [],
   onSaved,
 }: Options) {
   const [recordId, setRecordId] = useState(savedRecordId)
@@ -90,6 +105,11 @@ export function useAutosave({
   const [errors, setErrors] = useState<FieldError[]>([])
   const [stale, setStale] = useState(false)
   const [unsaved, setUnsaved] = useState(false)
+
+  // The ID of each row this screen added, once it is saved. The ref is read by the
+  // next save, which may go before the screen is drawn again.
+  const [given, setGiven] = useState<GivenIds>(new Map())
+  const known = useRef<GivenIds>(new Map())
 
   const latest = useRef({ recordId, updatedAt })
   // The record the screen holds, kept even while a save is on its way, so a
@@ -152,13 +172,18 @@ export function useAutosave({
           projectId,
           toolId,
           cycle,
-          values: sent,
+          values: withKnownIds(kept, sent, known.current),
           expectedUpdatedAt: latest.current.updatedAt,
         })
 
         next = null
 
         if (result.status === "done") {
+          if (result.givenIds) {
+            known.current = learnIds(kept, sent, result.givenIds, known.current)
+            setGiven(known.current)
+          }
+
           latest.current = {
             recordId: result.recordId,
             updatedAt: result.updatedAt,
@@ -276,6 +301,9 @@ export function useAutosave({
     flush,
     footLine,
     unsaved,
+    given,
+    // The values as the server takes them.
+    outgoing: (values: FormValues) => withKnownIds(kept, values, known.current),
     errors,
     setErrors,
     stale,

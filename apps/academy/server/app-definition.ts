@@ -100,6 +100,9 @@ export const academyApp = {
 
     return commentRefusal(database, actor, record)
   },
+  // The screens of a phase are drafts together, and a changed phase becomes a
+  // draft again.
+  picksFromDrafts: true,
   // Every screen of a workbook may be started as soon as its phase is open.
   workflowMaps: workbooks.map((workbook) => ({ workbook, tools: [] })),
 } satisfies AppDefinition

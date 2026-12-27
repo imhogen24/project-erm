@@ -46,8 +46,8 @@ describe("the limits of a project", () => {
         lastChanged,
       ])
     ).toEqual([
-      ["Budget cap", null, ["P1 Brief and specifications"], undefined],
-      ["Maximum dry mass", null, ["P1 Brief and specifications"], undefined],
+      ["Budget cap", null, ["P5 Parts list and drawings"], undefined],
+      ["Maximum dry mass", null, ["P5 Parts list and drawings"], undefined],
       ["Minimum safety factor", 2, [], undefined],
     ])
     expect(await stored()).toEqual([])

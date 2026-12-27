@@ -15,10 +15,19 @@ export const shownToolId = (toolId: string) =>
 export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
   `${shownToolId(toolId)} ${name}`
 
-// The screens of 02A that are built.
+// The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
 
 export const LIFE_PHASE_ANALYSIS = toolIdOf("02A", "P1.2")
+
+// The three screens of requirements, which the design specification picks from.
+export const LIFE_PHASE_REQS = toolIdOf("02A", "P1.3")
+
+export const SYSTEM_REQS = toolIdOf("02A", "P1.4")
+
+export const ENV_REG_REQS = toolIdOf("02A", "P1.5")
+
+export const MASTER_SPEC = toolIdOf("02A", "P1.6")
 
 export const PLAN_AND_STRATEGY = toolIdOf("02A", "P2.1")
 

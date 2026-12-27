@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useRef, type ReactNode } from "react"
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
@@ -66,7 +66,15 @@ import {
   rowFollowersOf,
 } from "@imhogen/engine/fields/follow-dates"
 import { newRow, startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
+import {
+  isKept,
+  keptColumnsOf,
+  numberOfId,
+  waitingId,
+} from "@imhogen/engine/fields/kept-ids"
+import { withOwnRows } from "@imhogen/engine/fields/own-rows"
 import { headingOf } from "@imhogen/ui/lib/headings"
+import type { GivenIds } from "@imhogen/ui/lib/kept-rows"
 import { cn } from "@imhogen/ui/lib/utils"
 import {
   amountOf,
@@ -120,6 +128,8 @@ type Props = {
   // What the server found wrong. The form only shows it: one message under a
   // field, or under the exact cell of a table.
   errors?: ToolFieldError[]
+  // The ID of each row added here since it was saved, by its stand-in.
+  given?: GivenIds
   onSave: (values: FormValues) => void
   onSubmit: (values: FormValues) => void
   // A record that cannot be edited shows its values, with the fields disabled
@@ -389,7 +399,9 @@ function startingRows(
           column.key,
           label !== undefined && position === 0
             ? label
-            : rawCell(column, row[column.key]),
+            : rawCell(column, row[column.key]) ||
+              // An empty row to start on has no ID until it is saved.
+              (isKept(column) ? waitingId() : rawCell(column, row[column.key])),
         ])
     )
   })
@@ -419,6 +431,12 @@ function toCell(
   raw: RawCell | undefined
 ): CellValue | undefined {
   const text = textOf(raw)
+
+  // A row's kept ID goes back with it, or the stand-in of a new row, which the
+  // saver turns into its ID (packages/ui/src/lib/kept-rows.ts).
+  if ("numbered" in cell && isKept(cell)) {
+    return text || undefined
+  }
 
   if (
     readOnlyTypes.includes(cell.type) ||
@@ -612,11 +630,14 @@ function withFound(
   return [...refused, ...found.filter((error) => !isSaid(error))]
 }
 
+const noneGiven: GivenIds = new Map()
+
 export function ToolForm({
   tool,
   values,
   fills: systemFills = {},
   errors: refused = [],
+  given = noneGiven,
   onSave,
   onSubmit,
   readOnly = false,
@@ -733,8 +754,43 @@ export function ToolForm({
 
   const errors = withFound(
     refused,
-    problems?.(tool.id, { ...values, ...typed }) ?? []
+    problems?.(tool.id, { ...values, ...typed }, tool) ?? []
   )
+
+  // The highest number each kept column has given, as the page opened and by this
+  // screen's saves since, so a new row shows the ID its save will give it.
+  const kept = keptColumnsOf(tool.fields)
+  const [opened] = useState(values)
+
+  const lastNumber = (table: string) => {
+    const column = kept.find((each) => each.table === table)
+
+    return column
+      ? Math.max(
+          z.number().catch(0).parse(opened[column.keptIn]),
+          ...[...given.values()].map((id) => numberOfId(column, id))
+        )
+      : 0
+  }
+
+  // A row added here takes its ID once it is saved, whatever was typed, added or
+  // removed meanwhile.
+  useEffect(() => {
+    for (const { table, column } of keptColumnsOf(tool.fields)) {
+      const rows = form.getValues(table)
+
+      // SAFETY: a table's value in the form is its rows.
+      const now = Array.isArray(rows) ? (rows as RawRow[]) : []
+      const idOf = (row: RawRow) => given.get(textOf(row[column]) ?? "")
+
+      if (now.some((row) => idOf(row) !== undefined)) {
+        form.setValue(
+          table,
+          now.map((row) => ({ ...row, [column]: idOf(row) ?? row[column]! }))
+        )
+      }
+    }
+  }, [given, form, tool.fields])
 
   // The fields the [bracketed] names are filled from, such as D2.1's [X]%,
   // so the fixed text follows them as they are typed.
@@ -1322,7 +1378,8 @@ export function ToolForm({
               control={form.control}
               render={({ field: control }) => (
                 <TableEditor
-                  field={withColumnPeople(field, typed)}
+                  field={withOwnRows(withColumnPeople(field, typed), typed)}
+                  lastNumber={lastNumber(field.key)}
                   rows={Array.isArray(control.value) ? control.value : []}
                   // SAFETY: the live sums are numbers and text, which a raw
                   // cell holds.

@@ -4,6 +4,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
+import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
 import {
   ValidationError,
@@ -90,8 +91,8 @@ const cellOf = ({ field, row, column }: FieldError) =>
   [field, row, column].join(" ")
 
 // The same rules one record is submitted by, as a number of answers. What is
-// wrong beyond the fields' own rules, such as a week, counts too while others
-// are still empty.
+// wrong beyond the fields' own rules, such as a week or a picked requirement that
+// was removed, counts too while others are still empty.
 async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
   try {
     await assertSubmittable(transaction, record)
@@ -100,9 +101,11 @@ async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
   } catch (error) {
     if (error instanceof ValidationError) {
       return new Set(
-        [...error.errors, ...problemsIn(record.toolId, record.payload)].map(
-          cellOf
-        )
+        [
+          ...error.errors,
+          ...problemsIn(record.toolId, record.payload),
+          ...(await unmetOptionsFrom(transaction, record)),
+        ].map(cellOf)
       ).size
     }
 
@@ -161,7 +164,7 @@ function checksOf(
     check: each.check,
     needed: each.needed(limits),
     screen: named(each.screen),
-    ...(each.alsoScreen && { alsoScreen: named(each.alsoScreen) }),
+    ...(each.alsoScreens && { alsoScreens: each.alsoScreens.map(named) }),
     ...each.run(work),
   }))
 }

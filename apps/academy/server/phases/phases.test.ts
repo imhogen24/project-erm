@@ -47,8 +47,12 @@ import { openProject } from "@/server/projects/with-project"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
+  ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
+  LIFE_PHASE_REQS,
+  MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  SYSTEM_REQS,
 } from "@/lib/tool-id"
 
 import { openPhase } from "./change-phases"
@@ -342,7 +346,7 @@ describe("the state of a phase", () => {
         started.updatedAt
       )
     ).resolves.toMatchObject({ payload: { problemStatement: "More" } })
-    await expect(start(who.kwaku, "S2")).resolves.toBeDefined()
+    await expect(start(who.kwaku, MASTER_SPEC)).resolves.toBeDefined()
 
     // Past every check of who, where and when: only the storage is missing.
     for (const route of [
@@ -370,7 +374,7 @@ describe("the state of a phase", () => {
     await world.join(id, who.kwaku, who.esi, ["TE"])
 
     await expect(save(who.esi)).resolves.toBeDefined()
-    await expect(save(who.esi, "S2", {})).resolves.toBeDefined()
+    await expect(save(who.esi, MASTER_SPEC, {})).resolves.toBeDefined()
   })
 
   it.each(["in_review", "approved"] as const)(
@@ -391,13 +395,20 @@ describe("the state of a phase", () => {
             open: true,
             state: "draft",
           }),
-          ...[LIFE_PHASE_ANALYSIS, PLAN_AND_STRATEGY, CYCLE_PLAN, "S2"].map(
-            (toolId) =>
-              expect.objectContaining({
-                toolId,
-                open: true,
-                state: "notStarted",
-              })
+          ...[
+            LIFE_PHASE_ANALYSIS,
+            LIFE_PHASE_REQS,
+            SYSTEM_REQS,
+            ENV_REG_REQS,
+            MASTER_SPEC,
+            PLAN_AND_STRATEGY,
+            CYCLE_PLAN,
+          ].map((toolId) =>
+            expect.objectContaining({
+              toolId,
+              open: true,
+              state: "notStarted",
+            })
           ),
         ])
         // At its address.
@@ -408,7 +419,7 @@ describe("the state of a phase", () => {
         expect(screen.record?.payload).toEqual(record.payload)
         expect(screen.can).toMatchObject({ write: false, sign: [] })
         expect(
-          (await getRecordScreen(database, reader, id, "S2")).can.write
+          (await getRecordScreen(database, reader, id, MASTER_SPEC)).can.write
         ).toBe(false)
         expect(await isReachable(database, record.id)).toBe(true)
       }
@@ -421,8 +432,10 @@ describe("the state of a phase", () => {
           record.updatedAt
         )
       ).rejects.toThrow(CLOSED_PHASE)
-      await expect(save(who.kwaku, "S2", {})).rejects.toThrow(CLOSED_PHASE)
-      await expect(start(who.kwaku, "S2")).rejects.toThrow()
+      await expect(save(who.kwaku, MASTER_SPEC, {})).rejects.toThrow(
+        CLOSED_PHASE
+      )
+      await expect(start(who.kwaku, MASTER_SPEC)).rejects.toThrow()
       expect(await upload(who.kwaku)).toBe(CLOSED_PHASE)
       expect(await upload(who.kwaku, "drawingFiles")).toBe(CLOSED_PHASE)
       expect(await recordsOf()).toMatchObject([
@@ -443,9 +456,7 @@ describe("saving", () => {
   beforeEach(makeReady)
 
   it("keeps a draft that is not complete", async () => {
-    expect(
-      (await save(who.kwaku, "S2", { parts: [{ name: "Frame" }] })).payload
-    ).toEqual({ parts: [{ name: "Frame" }] })
+    expect((await save(who.kwaku, PLAN_AND_STRATEGY, {})).payload).toEqual({})
   })
 
   it("is refused when someone else saved in between, and theirs stays", async () => {
@@ -559,8 +570,12 @@ describe("who may not fill in a screen", () => {
       await expect(
         save(actor, DESIGN_BRIEF, { problemStatement: "Theirs" }, updatedAt)
       ).rejects.toThrow("may not write P1.1")
-      await expect(save(actor, "S2", {})).rejects.toThrow("may not write S2")
-      await expect(start(actor, "S2")).rejects.toThrow("may not write S2")
+      await expect(save(actor, MASTER_SPEC, {})).rejects.toThrow(
+        "may not write P1.6"
+      )
+      await expect(start(actor, MASTER_SPEC)).rejects.toThrow(
+        "may not write P1.6"
+      )
       expect(await upload(actor)).toBe(NO_FILES)
     }
 
@@ -578,8 +593,10 @@ describe("who may not fill in a screen", () => {
     await expect(
       save(who.kwaku, DESIGN_BRIEF, { problemStatement: "Late" }, updatedAt)
     ).rejects.toThrow(CLOSED_PROJECT)
-    await expect(save(who.kwaku, "S2", {})).rejects.toThrow(CLOSED_PROJECT)
-    await expect(start(who.kwaku, "S2")).rejects.toThrow()
+    await expect(save(who.kwaku, MASTER_SPEC, {})).rejects.toThrow(
+      CLOSED_PROJECT
+    )
+    await expect(start(who.kwaku, MASTER_SPEC)).rejects.toThrow()
     expect(await upload(who.kwaku)).toBe(CLOSED_PROJECT)
     await expect(
       addComment({ ctx: ctx(who.kwaku), input: { recordId, body: "Late" } })
@@ -669,15 +686,18 @@ describe("the menu", () => {
         [
           ["Design Brief", true],
           ["Life Phase Analysis", true],
+          ["Life Phase Reqs", true],
+          ["System Reqs", true],
+          ["Env & Reg Reqs", true],
+          ["Master Design Spec", true],
           ["Plan & Strategy", true],
           ["Cycle Execution Plan", true],
-          ["Parts and cost", true],
         ],
       ],
       ["Concepts", [["Concept note", false]]],
       ["Layout and calculations", []],
       ["Simulation", []],
-      ["Parts list and drawings", []],
+      ["Parts list and drawings", [["Parts and cost", false]]],
       ["Prototype and tests", []],
       ["Thesis and closing", []],
     ])

@@ -1,5 +1,6 @@
 import { getApp } from "@imhogen/engine/app-definition"
 import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
+import { isKept } from "@imhogen/engine/fields/kept-ids"
 import { moneyText } from "@imhogen/engine/fields/money"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { Reader } from "@imhogen/engine/permissions"
@@ -45,11 +46,12 @@ export async function answersNow(
 type TableField = Extract<Field, { type: "table" }>
 
 // The columns of a table the app fills in from the row itself, by their keys. They
-// differ only when another cell of the row does.
+// differ only when another cell of the row does. An ID that stays with its row is
+// none of them: a row taken away and typed again has another.
 const workedOut = ({ columns }: TableField): string[] =>
   columns.flatMap((column) =>
     ("computed" in column && column.computed) ||
-    ("numbered" in column && column.numbered)
+    ("numbered" in column && column.numbered && !isKept(column))
       ? [column.key]
       : []
   )
@@ -130,6 +132,11 @@ const shownOf = (field: Field, value: JsonValue | undefined) =>
 
 function differs(field: Field, before: JsonObject, after: JsonObject) {
   const [old, now] = [before[field.key], after[field.key]]
+
+  // What only the app uses, such as the highest ID given.
+  if (field.hidden) {
+    return false
+  }
 
   // The app fills some fields only as a record is submitted, so a draft that
   // misses one has not changed it.

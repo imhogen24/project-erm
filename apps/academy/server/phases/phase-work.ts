@@ -32,7 +32,7 @@ import {
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
-import { problemsIn } from "@/lib/live-values"
+import { problemsIn, type Around } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
 
@@ -152,9 +152,9 @@ const cellOf = ({ field, row, column }: FieldError) =>
 async function wrongAnswers(
   transaction: Transaction,
   record: ToolRecord,
-  limits: LimitsNow
+  around: Around
 ) {
-  const short = limitedRowProblems(record.toolId, record.payload, limits)
+  const short = limitedRowProblems(record.toolId, record.payload, around.limits)
 
   try {
     await assertSubmittable(transaction, record)
@@ -166,7 +166,7 @@ async function wrongAnswers(
         [
           ...error.errors,
           ...short,
-          ...problemsIn(record.toolId, record.payload),
+          ...problemsIn(record.toolId, record.payload, around),
           ...(await unmetOptionsFrom(transaction, record)),
         ].map(cellOf)
       ).size
@@ -281,7 +281,12 @@ export async function workOf(
       ...screen,
       state: state ?? "notStarted",
       recordId: record?.id,
-      wrong: record ? await wrongAnswers(transaction, record, limits) : 0,
+      wrong: record
+        ? await wrongAnswers(transaction, record, {
+            limits,
+            records: byScreen(records),
+          })
+        : 0,
     })
   }
 

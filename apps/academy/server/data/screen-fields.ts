@@ -290,6 +290,21 @@ function workedIn(
     const rows = rowsOf(answer)
     const lively = rowsOf(live)
 
+    // Only the app fills it in, so `payload` has none of its rows.
+    if (field.readOnly && rows.length === 0) {
+      const whole = lively.map((each) =>
+        filled(
+          Object.fromEntries(
+            field.columns
+              .filter((column) => described(column).length > 0)
+              .map(({ key }) => [key, each[key]])
+          )
+        )
+      )
+
+      return whole.length > 0 ? whole : undefined
+    }
+
     if (columns.length === 0 || rows.length === 0) {
       return undefined
     }

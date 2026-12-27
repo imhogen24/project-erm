@@ -1178,6 +1178,10 @@ const table = z
     leastRows: z.number().int().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
+    // Each row has Move up and Move down beside Remove, such as the steps of
+    // Academy's process, whose order matters. Only in a table whose rows are all
+    // added by the person, and where no cell is about a row by its place.
+    movableRows: z.literal(true).optional(),
     // Name each row from a column's value, falling back to "Prefix N" when
     // empty (used for block headings and submit error messages).
     rowName: z
@@ -2287,6 +2291,27 @@ const table = z
         code: "custom",
         path: ["leastRows"],
         message: "Only a table the person adds rows to has a least number",
+      })
+    }
+
+    // Moving a row would change which row such a cell means.
+    const isByPlace = value.columns.some(
+      (entry) =>
+        (entry.type === "select" && entry.optionsFromRows) ||
+        ("followsRowAbove" in entry && entry.followsRowAbove) ||
+        ("rowOptions" in entry && entry.rowOptions) ||
+        ("rowPreviews" in entry && entry.rowPreviews)
+    )
+
+    if (
+      value.movableRows &&
+      (!isGrowing || value.pickOne || value.onlyFixedRows || isByPlace)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["movableRows"],
+        message:
+          "Only a table the person adds rows to, with no cell about a row's place, has rows that can be moved",
       })
     }
 

@@ -4,9 +4,11 @@ import { hasUnfinished } from "@/server/workbook-tools"
 
 import { gate as gate02A } from "./02A/gate"
 import { gate as gate02B } from "./02B/gate"
+import { unfinishedGate as unfinishedGate02C } from "./02C/gate"
 import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
 import { unfinishedGate as unfinishedGate02F } from "./02F/gate"
 import { gate as gate03A } from "./03A/gate"
+import { unfinishedGate as unfinishedGate03C } from "./03C/gate"
 import { gate as gate04A } from "./04A/gate"
 import { unfinishedGate as unfinishedGate04E } from "./04E/gate"
 import { unfinishedGate as unfinishedGate04F } from "./04F/gate"
@@ -25,8 +27,10 @@ const built: GatesByWorkbook = {
 // for development and tests only. The stage that finishes it moves them to its
 // gate.
 const unfinished: GatesByWorkbook = {
+  "02C": unfinishedGate02C,
   "02E": unfinishedGate02E,
   "02F": unfinishedGate02F,
+  "03C": unfinishedGate03C,
   "04E": unfinishedGate04E,
   "04F": unfinishedGate04F,
 }

@@ -397,6 +397,19 @@ describe("the supervisor's sign-off", () => {
     expect(await signOffsOf(id)).toEqual(["Approved", "Approved", "Pending"])
     // Who set it, and when, stays too.
     expect((await keptOf(id)).signOffs).toEqual(before)
+
+    // Also when the supervisor's save leaves it out.
+    await write(team, team.lecturer, id, {
+      questions: (await unsigned(id)).map((row) => ({
+        ...row,
+        response: "Better still",
+      })),
+    })
+    expect(await rowsNow(id, "questions")).toMatchObject(
+      Array.from({ length: 3 }, () => ({ response: "Better still" }))
+    )
+    expect(await signOffsOf(id)).toEqual(["Approved", "Approved", "Pending"])
+    expect((await keptOf(id)).signOffs).toEqual(before)
   })
 
   it("goes with its row", async () => {

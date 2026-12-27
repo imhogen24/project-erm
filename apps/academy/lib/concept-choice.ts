@@ -38,7 +38,7 @@ import {
 // checks (workbooks/02B/concept-checks.ts) work it out again, and later phases read the
 // winner through server/phases/approved-winner.ts. None of it is ever stored.
 
-const NOTHING = "-"
+export const NOTHING = "-"
 
 const text = z.string().catch("")
 
@@ -373,7 +373,7 @@ export function judge(work: Around): Judgement {
 }
 
 // "C1 Modular Dual-Drum Abrasive Peeler + Perforated Grater".
-const titleOf = ({ id, name }: Pick<Judged, "id" | "name">) =>
+export const titleOf = ({ id, name }: Pick<Judged, "id" | "name">) =>
   `${id} ${name}`.trim()
 
 // ---- What the screens show ----

@@ -404,7 +404,7 @@ describe("the sample checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("02C")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("02D")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -640,7 +640,7 @@ describe("in production", () => {
     }
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
+    for (const workbook of ["02E", "02F", "03C", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

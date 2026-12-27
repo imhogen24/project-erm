@@ -17,7 +17,10 @@ import {
   transformationProblems,
 } from "@/lib/concept-work"
 import { chapterProblems } from "@/lib/chapter-problems"
+import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
+import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -36,13 +39,16 @@ import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   BELIEVE_AND_PUGH,
   CONCEPT_SYNTHESIS,
+  CONSTR_REQS,
   CYCLE_PLAN,
+  DESIGN_BASIS,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MATH_GROUPS,
   MORPH_MATRIX,
   ORGANS,
   PROCESS_SEQUENCE,
@@ -65,6 +71,10 @@ import { equipmentProblems } from "@/workbooks/03D/equipment"
 // (server/phases/around-screen.ts): as they are now, or as an approved phase or an
 // earlier version kept them.
 export type Around = GateWork & {
+  // The concept a later phase goes on with, "-" for none yet. Only for a screen with
+  // `winnerLine`.
+  winner?: string
+} & {
   // The approved work a chapter of the thesis may pick. Left out where nobody read it,
   // and then nothing is said about its picks.
   offered?: Offered
@@ -78,6 +88,9 @@ type Work = {
   problems?: (values: JsonObject, around: Around) => FieldError[]
   // The other screens it reads, by their IDs, all of its own phase.
   reads?: readonly string[]
+  // The key of its line with the winning concept. It is read from the approved second
+  // phase as that is now, so an earlier version of the screen leaves the line out.
+  winnerLine?: string
 }
 
 const works = new Map<string, Work>([
@@ -118,6 +131,15 @@ const works = new Map<string, Work>([
       reads: [CONCEPT_SYNTHESIS, BELIEVE_AND_PUGH],
     },
   ],
+  [
+    CONSTR_REQS,
+    {
+      totals: requirementAndLoadValues,
+      problems: loadProblems,
+      winnerLine: "winningConcept",
+    },
+  ],
+  [MATH_GROUPS, { totals: mathValues, problems: mathProblems }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [
@@ -134,6 +156,7 @@ const works = new Map<string, Work>([
       reads: [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES, PROCESS_SEQUENCE],
     },
   ],
+  [DESIGN_BASIS, { totals: designBasisTotals, problems: designBasisProblems }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
@@ -158,6 +181,8 @@ export const hasLiveValues = (toolId: string) => works.has(toolId)
 
 export const screensRead = (toolId: string): readonly string[] =>
   works.get(toolId)?.reads ?? []
+
+export const winnerLineOf = (toolId: string) => works.get(toolId)?.winnerLine
 
 export const liveValues = (
   toolId: string,

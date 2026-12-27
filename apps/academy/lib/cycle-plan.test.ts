@@ -4,7 +4,7 @@ import { getTool } from "@imhogen/engine/tools/registry"
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
-import { sampleCycles } from "@/scripts/db/seed-brief"
+import { sampleCycles } from "@/samples/brief"
 import { CYCLE_PLAN } from "@/lib/tool-id"
 
 import { planTotals, startingCycles, weekProblems } from "./cycle-plan"

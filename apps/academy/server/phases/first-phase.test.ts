@@ -3,7 +3,7 @@ import { getRecordScreen } from "@imhogen/engine/records/screen"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
-import { sampleCycles } from "@/scripts/db/seed-brief"
+import { sampleCycles } from "@/samples/brief"
 import { FORM } from "@/server/projects/testing"
 import {
   CYCLE_PLAN,

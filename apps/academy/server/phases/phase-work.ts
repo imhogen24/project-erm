@@ -34,6 +34,7 @@ import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn, type Around } from "@/lib/live-values"
+import { checksOf } from "@/lib/phase-checks"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
 import { leftOutChapters } from "@/server/thesis/left-out"
@@ -243,26 +244,6 @@ export function resultOf(
   return named && { ...named, screen: namedIn(screens, named.screen) }
 }
 
-// The checks of a phase as its records and the project's limits are.
-function checksOf(
-  workbook: Workbook,
-  records: readonly ToolRecord[],
-  limits: LimitsNow,
-  screens: readonly Screen[]
-): CheckResult[] {
-  const work = { records: byScreen(records), limits }
-  const named = (toolId: string) => namedIn(screens, toolId)
-
-  return gateOf(workbook).checks.map((each) => ({
-    id: each.id,
-    check: each.check,
-    needed: each.needed(limits),
-    screen: named(each.screen),
-    ...(each.alsoScreens && { alsoScreens: each.alsoScreens.map(named) }),
-    ...each.run(work),
-  }))
-}
-
 // Everything a phase is judged by, worked out afresh from what is saved. The
 // page shows it, and signing, submitting and approving each call it again. With
 // `hold`, the records stay as they are until the transaction ends. A phase that is not open shows nothing
@@ -321,7 +302,7 @@ export async function workOf(
     })
   }
 
-  const checks = checksOf(workbook, records, limits, screens)
+  const checks = checksOf(workbook, byScreen(records), limits, screens)
 
   const gate = gateOf(workbook)
 

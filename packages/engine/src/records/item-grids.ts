@@ -39,13 +39,11 @@ async function withSources(
   }
 }
 
-// The fields of a tool, each item grid with what it follows as a pick list reads it, or
-// as `read` gives it, such as in an earlier version.
-export async function withGridSources(
-  database: Reader,
-  projectId: string,
+// The fields of a tool, each item grid with what it follows as `read` gives its
+// answers, with no database.
+export async function gridSourcesFrom(
   fields: readonly Field[],
-  read: ReadTool = (tool) => pickedFrom(database, projectId, tool)
+  read: ReadTool
 ): Promise<Field[]> {
   const found: Field[] = []
 
@@ -56,6 +54,17 @@ export async function withGridSources(
   }
 
   return found
+}
+
+// The fields of a tool, each item grid with what it follows as a pick list reads it, or
+// as `read` gives it, such as in an earlier version.
+export async function withGridSources(
+  database: Reader,
+  projectId: string,
+  fields: readonly Field[],
+  read: ReadTool = (tool) => pickedFrom(database, projectId, tool)
+): Promise<Field[]> {
+  return gridSourcesFrom(fields, read)
 }
 
 const gridsOf = (toolId: string) =>

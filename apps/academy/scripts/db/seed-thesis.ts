@@ -25,7 +25,7 @@ import {
   secondPhase,
   seededPrototype,
 } from "./seed-data"
-import { sampleChoiceSettled } from "./seed-concept-choice"
+import { sampleChoiceSettled } from "@/samples/concept-choice"
 import { passEarlier } from "./seed-research"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"

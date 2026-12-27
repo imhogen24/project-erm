@@ -1,7 +1,7 @@
 import { rolesOn, type Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
-import { projects } from "@/db/schema"
+import { projects, type ProjectPhase, type Role } from "@/db/schema"
 import { refusals } from "@/lib/screen-refusals"
 import { notConfirmedYet } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -11,11 +11,22 @@ import { isLeftOutChapter } from "@/server/thesis/left-out"
 import { phaseOfTool } from "./read-phases"
 import { whyScreenShut } from "./why-shut"
 
+// Whoever holds one of these may comment without being asked for more. A supervisor
+// must be confirmed first.
+export const isCommenter = (held: readonly Role[]) =>
+  held.some(isStudentRole) || held.includes("Mentor")
+
+// A phase nobody comments in: it has not opened, or it is skipped.
+export const isShutForComments = (
+  phase: Pick<ProjectPhase, "state"> | undefined
+) => !phase || phase.state === "skipped"
+
 // Why a person on the project may not write or resolve a comment on a screen, in
 // the words they see. The students, the confirmed supervisor and the association's
 // mentor may, whatever state the phase is in, until it is skipped or the project is
 // closed. Who can be mentioned is asked here too
-// (packages/engine/src/comments/mentionable.ts).
+// (packages/engine/src/comments/mentionable.ts). The inbox asks the same of many
+// comments at once (server/inbox/mentions.ts).
 export async function commentRefusal(
   database: Reader,
   actor: string,
@@ -23,7 +34,7 @@ export async function commentRefusal(
 ): Promise<string | undefined> {
   const held = await rolesOn(database, actor, projectId)
 
-  if (!held.some(isStudentRole) && !held.includes("Mentor")) {
+  if (!isCommenter(held)) {
     if (!held.includes("SUP")) {
       return "You can only read comments on this project."
     }
@@ -46,7 +57,7 @@ export async function commentRefusal(
 
   const phase = await phaseOfTool(database, projectId, toolId)
 
-  if (!phase || phase.state === "skipped") {
+  if (isShutForComments(phase)) {
     return whyScreenShut(database, { projectId, toolId }, phase)
   }
 

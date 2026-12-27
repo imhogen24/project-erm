@@ -79,6 +79,46 @@ export async function targetDateOf(
   return agreed && (await datesOf(database, agreed.id)).get(phase)
 }
 
+// The same for every phase of several projects, by the project's ID. One without an
+// agreed calendar is left out.
+export async function targetDatesOf(
+  database: Reader,
+  projectIds: string[]
+): Promise<Map<string, CalendarDates>> {
+  const rows =
+    projectIds.length === 0
+      ? []
+      : await database
+          .select({
+            projectId: projectCalendars.projectId,
+            phase: projectCalendarDates.phase,
+            targetDate: projectCalendarDates.targetDate,
+          })
+          .from(projectCalendars)
+          .innerJoin(
+            projectCalendarDates,
+            eq(projectCalendarDates.calendarId, projectCalendars.id)
+          )
+          .where(
+            and(
+              inArray(projectCalendars.projectId, projectIds),
+              eq(projectCalendars.status, "agreed")
+            )
+          )
+
+  const dates = new Map<string, CalendarDates>()
+
+  for (const { projectId, phase, targetDate } of rows) {
+    if (targetDate) {
+      const known = dates.get(projectId) ?? new Map<number, string>()
+
+      dates.set(projectId, known.set(phase, targetDate))
+    }
+  }
+
+  return dates
+}
+
 type Values = Partial<typeof projectCalendars.$inferInsert>
 
 // Changes a calendar: its revision goes up, so whoever has the old one open is

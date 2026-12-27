@@ -14,6 +14,8 @@ import {
   ORGANS,
   PLAN_AND_STRATEGY,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   SYSTEM_REQS,
@@ -37,6 +39,7 @@ const built: ToolIds = {
     PLAN_AND_STRATEGY,
     CYCLE_PLAN,
   ],
+  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
 }
 
 // In development and tests only: the screens of a workbook that still misses
@@ -49,7 +52,6 @@ const unfinished: ToolIds = {
   "02F": ["S6"],
   "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
   "03D": [EQUIPMENT_LIST],
-  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT],
   "04E": ["S4"],
   "04F": ["S5"],
 }

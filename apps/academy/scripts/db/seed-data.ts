@@ -19,6 +19,8 @@ import {
   ORGANS,
   PLAN_AND_STRATEGY,
   PROBLEM_FILTER,
+  RESEARCH_AIMS,
+  RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   SYSTEM_REQS,
@@ -32,6 +34,7 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import { sampleClarifications, sampleInquiry } from "./seed-inquiry"
 import { sampleContext, sampleProblems } from "./seed-problem"
 import { sampleGemba, sampleScope } from "./seed-process"
 import {
@@ -1082,6 +1085,8 @@ export const seededScreens: SeedScreens[] = [
         values: sampleContext,
         drawings: [{ field: "contextDiagram", picture: "research-context" }],
       },
+      { by: amaOsei, toolId: RESEARCH_AIMS, values: sampleInquiry },
+      { by: amaOsei, toolId: RESEARCH_BRIEF, values: sampleClarifications },
     ],
   },
 ]

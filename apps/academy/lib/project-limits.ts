@@ -57,6 +57,13 @@ const limits = {
     whole: { from: 1, to: 50 },
     tracks: ["AC-RD"],
   },
+  min_research_questions: {
+    name: "Minimum research questions",
+    rule: "at_least",
+    startsOn: 4,
+    whole: { from: 1, to: 50 },
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits
@@ -76,6 +83,12 @@ export const limitKeys: readonly LimitKey[] =
   Object.keys(limits).filter(isLimitKey)
 
 export const limitOf = (key: LimitKey): Limit => ({ key, ...limits[key] })
+
+// Every limit as it starts, before a supervisor changes one.
+// SAFETY: limitKeys holds every key of LimitsNow, once.
+export const startingLimits = Object.fromEntries(
+  limitKeys.map((key) => [key, limitOf(key).startsOn])
+) as LimitsNow
 
 // The limits of a route, in the order the page lists them.
 export const limitsOfRoute = (track: ServiceTrack): Limit[] =>

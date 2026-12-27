@@ -105,7 +105,7 @@ export const routes: Record<ServiceTrack, Route> = {
     track: "AC-RD",
     name: "Research",
     mark: "Research",
-    isOpen: false,
+    isOpen: true,
     leavesOut: "Leaves out detailed CAD until feasibility passes.",
     phases: researchPhases,
   },

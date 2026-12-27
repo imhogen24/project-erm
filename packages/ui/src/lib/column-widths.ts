@@ -245,3 +245,56 @@ export function tableLayout(
     least: rem(total + (removable ? least.action : 0)),
   }
 }
+
+// The least width of a cell nobody types in, whose text wraps: its longest word, or
+// for text of any length enough to read it.
+const leastRead: Partial<Record<ColumnKind, number>> = { long: 11 }
+
+// Text this short, such as P1.1 or PL / DE, stays on one line.
+const shortFixedText = 10
+
+// The columns of a table with fixed rows that nobody types in, such as the brief on
+// Academy's P1.4. Its text wraps, so the columns take less room than in a table with
+// boxes to type in, and one that says how a row stands, such as Status, stays in view.
+export function readOnlyLayout(
+  columns: readonly Column[],
+  fixedRows: readonly Record<string, string>[]
+) {
+  const sized = columns.map((column) => {
+    const values = fixedRows.map((row) => row[column.key] ?? "")
+    const longest = Math.max(0, ...values.map((value) => value.length))
+    const kind = kindIn(column, fixedRows)
+
+    const isShort = kind === "text" && longest > 0 && longest <= shortFixedText
+
+    // The longest option, or the longest word of the text.
+    const words =
+      column.type === "select"
+        ? column.options
+        : isShort
+          ? values
+          : values.flatMap((value) => value.split(/\s+/))
+
+    const width = Math.max(
+      leastRead[kind] ?? 0,
+      column.label.length * sizes.headerChar + sizes.headerPadding,
+      Math.max(0, ...words.map((word) => word.length)) * sizes.fieldChar +
+        sizes.headerPadding
+    )
+
+    const shownKind: ColumnKind = isShort ? "short" : kind
+
+    return { kind: shownKind, width: Math.ceil(width * 4) / 4 }
+  })
+
+  return {
+    columns: sized
+      .map(({ kind, width }) =>
+        share[kind] === 0
+          ? rem(width)
+          : `minmax(${rem(width)},${share[kind]}fr)`
+      )
+      .join(" "),
+    least: rem(sized.reduce((sum, { width }) => sum + width, 0)),
+  }
+}

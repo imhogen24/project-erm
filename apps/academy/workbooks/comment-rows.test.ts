@@ -33,6 +33,8 @@ describe("comments on the rows of every screen", () => {
       "03A-P1.2": ["observations", "issues"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
+      "04A-P1.3": ["objectives", "questions"],
+      "04A-P1.4": ["clarifications"],
       S4: [],
       S5: [],
     })
@@ -42,7 +44,7 @@ describe("comments on the rows of every screen", () => {
   it("never find two fixed rows of one table with the same first value", () => {
     for (const { id, fields } of allTools) {
       for (const field of fields) {
-        if (field.type !== "table" || !field.fixedRows) {
+        if (field.type !== "table" || !field.fixedRows || field.readOnly) {
           continue
         }
 

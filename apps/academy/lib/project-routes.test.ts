@@ -106,7 +106,9 @@ describe("the route the answers pick", () => {
     ).toBe(workbooks.length - 1)
   })
 
-  it("starts with only product design open", () => {
-    expect(openTracks).toEqual(["AC-PD"])
+  it("has research open, and not the new process line", () => {
+    expect(openTracks).toContain("AC-PD")
+    expect(openTracks).toContain("AC-RD")
+    expect(openTracks).not.toContain("AC-PR-B")
   })
 })

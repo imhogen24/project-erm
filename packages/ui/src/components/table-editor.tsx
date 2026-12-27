@@ -45,7 +45,7 @@ import {
   AlertDialogTitle,
 } from "@imhogen/ui/components/ui/alert-dialog"
 import { useRef, useState } from "react"
-import { tableLayout } from "@imhogen/ui/lib/column-widths"
+import { readOnlyLayout, tableLayout } from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@imhogen/engine/fields/emphasis"
 import { headingOf } from "@imhogen/ui/lib/headings"
@@ -543,6 +543,14 @@ export function TableEditor({
     keyColumn
   )
 
+  // Rows that are only read and hold nothing but text and choices need less room.
+  const asRead =
+    shownOnly &&
+    field.fixedRows &&
+    columns.every(({ type }) => ["text", "longText", "select"].includes(type))
+      ? readOnlyLayout(columns, field.fixedRows)
+      : undefined
+
   return (
     <div ref={box} className="@container w-full">
       <div className="table-scroll @md:overflow-x-auto">
@@ -550,8 +558,8 @@ export function TableEditor({
           role="table"
           aria-label={field.label}
           style={vars({
-            "--table-columns": layout.columns,
-            "--table-least": layout.least,
+            "--table-columns": (asRead ?? layout).columns,
+            "--table-least": (asRead ?? layout).least,
           })}
           className="flex flex-col @md:min-w-[var(--table-least)]"
         >
@@ -583,7 +591,10 @@ export function TableEditor({
                   <EmptyState
                     size="inline"
                     title="Nothing here yet"
-                    description="Press Add row to start the list."
+                    // Whoever only reads the table has no Add row.
+                    description={
+                      disabled ? undefined : "Press Add row to start the list."
+                    }
                   />
                 )}
               </div>

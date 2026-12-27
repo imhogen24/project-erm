@@ -240,7 +240,7 @@ export const previews: Preview[] = [
     loginAs: ESI,
     path: "/",
     expect:
-      'In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. The last three outputs, and Yes to R&D first, read "Not available yet" and cannot be picked. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.',
+      'In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. Existing workshop or factory process optimization and New processing line or plant design can be picked only with Yes to R&D first: No reads "Not available yet" there. Open scientific question or feasibility study first, or Yes, shows Research with its phases P1 to P8. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.',
   },
   {
     screen: "A project (RDP-372)",
@@ -418,11 +418,25 @@ export const previews: Preview[] = [
       "P1.2 Stakeholder & Context: STK-01 to STK-05 with Stakeholders aligned 5 of 5, BND-01 to BND-04 with Boundaries locked 4 of 4, and the drawing of the studied system, which opens again with Edit. Alignment of STK-03 on Pending shows 4 of 5 at once. Saving a changed drawing needs an UPLOADTHING_TOKEN. Check light, dark, the keyboard alone and 375px, where each row is a card.",
   },
   {
+    screen: "Aims, Questions & Hypotheses (RDP-396)",
+    loginAs: AMA_OSEI,
+    path: "/projects/<the id of IGA-2026-018>/tools/04A-P1.3",
+    expect:
+      'P1.3 Aims, Questions & Hypotheses: the research aim, OBJ-01 to OBJ-04, all Yes under Traceable?, with Objectives traced 4 of 4, then RQ-01 to RQ-05 with Questions verified 5 of 5. RQ-05 traces to PRB-02. "Problems with no objective" and "Objectives with no question" both say None. With the Linked Problem of OBJ-04 emptied, Traceable? is No and RQ-04 traces to "-" at once, the counts are 3 of 4 and 4 of 5, and PRB-04 is listed as a problem with no objective. With three questions left, "Add at least 4 rows." is under the table. A problem added and saved on P1.1 can be picked here; with PRB-03 removed there, OBJ-03 says "PRB-03 is not one of the options". As supervisor.cl3@university.example there is nothing to type in but a comment. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Research Brief (RDP-396)",
+    loginAs: AMA_OSEI,
+    path: "/projects/<the id of IGA-2026-018>/tools/04A-P1.4",
+    expect:
+      'P1.4 Research Brief: CLR-01 to CLR-03 with Clarifications closed 3 of 3, then the Research problem definition brief, four rows nobody types in, all Passed, with Status in view on a laptop. CLR-02 on Open shows 2 of 3 and turns the last row to Failed at once. Updated In with No change needed beside a place says "Pick either the places or No change needed.", and the message goes once one of the two is taken off. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
     screen: "The checks of the first research phase (RDP-395)",
     loginAs: AMA_OSEI,
     path: "/projects/<the id of IGA-2026-018>/phases/04A",
     expect:
-      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Two screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps" and CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries"; REL-01 and REL-02 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02." As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
+      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with "No screens yet". Reset the database afterwards.',
   },
   {
     screen: "A first research phase approved without answers (RDP-395)",
@@ -436,7 +450,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-018, from its tile>/limits",
     expect:
-      'Minimum problems 3 and Minimum stakeholders 4, both At least and used in P1 Problem and questions. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. Both screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
+      'Minimum problems 3, Minimum stakeholders 4 and Minimum research questions 4, all At least and used in P1 Problem and questions. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. With Minimum research questions on 6, CHK-03 says "Only 5 of 6 research questions are complete." All four screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
   },
   {
     screen: "The checks and sign-off of a phase (RDP-374)",

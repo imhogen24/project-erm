@@ -18,6 +18,8 @@ import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
+import { researchAims } from "./04A/research-aims"
+import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
@@ -33,6 +35,10 @@ const built: ToolDefinition[] = [
   masterDesignSpec,
   planAndStrategy,
   cyclePlan,
+  problemFilter,
+  stakeholderContext,
+  researchAims,
+  researchBrief,
 ]
 
 // The screens of a workbook that still misses some, and the samples.
@@ -46,8 +52,6 @@ const unfinished: ToolDefinition[] = [
   scopeAndSipoc,
   gembaAndIssues,
   equipmentList,
-  problemFilter,
-  stakeholderContext,
   feasibilityResult,
   hypothesisResult,
 ]

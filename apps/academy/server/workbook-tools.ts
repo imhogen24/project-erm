@@ -1,6 +1,7 @@
 import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
 import {
+  CHARTS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -38,7 +39,7 @@ const built: ToolIds = {
 }
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2 and S4 to S7, small samples that show the tool page works. Finishing a
+// some, and S2 and S4 to S8, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
@@ -46,6 +47,7 @@ const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
   "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
+  "03B": [CHARTS],
   "03D": [EQUIPMENT_LIST],
   "04E": ["S4"],
   "04F": ["S5"],

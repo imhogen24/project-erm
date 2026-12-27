@@ -30,12 +30,15 @@ type Project = {
   phases: readonly OpenedPhase[]
   // Those that wait, and those approved whose phase is not approved again yet.
   openChanges: readonly OpenChange[]
-  // Which phases ended with a thesis-only pass (lib/phase-road.ts).
+  // Of each phase that was submitted and approved (lib/phase-road.ts).
   approvals: readonly ApprovalInForce[]
 }
 
 export const changeMessages = {
   notApproved: "This phase is not approved, so it needs no change request.",
+  // Its change could never be put back, as nothing was kept of it.
+  neverSubmitted:
+    "This phase was approved without being submitted, so it cannot be changed.",
   requestedAlready: "A change to this phase was already requested.",
   finalApproval: "This project has its final approval, so it cannot change.",
   decidedAlready: "This request was already decided.",
@@ -57,7 +60,7 @@ export function changeRefusal(
   project: Project,
   workbook: Workbook
 ): string | undefined {
-  const { track, phases, openChanges } = project
+  const { track, phases, openChanges, approvals } = project
 
   if (
     phases.some(
@@ -72,7 +75,9 @@ export function changeRefusal(
   }
 
   if (stateOf(phases, workbook) === "approved") {
-    return undefined
+    return approvals.some((approval) => approval.workbook === workbook)
+      ? undefined
+      : changeMessages.neverSubmitted
   }
 
   return isSkipped(project, workbook)

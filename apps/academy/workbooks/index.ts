@@ -16,6 +16,7 @@ import { partsAndCost } from "./02E/samples"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
+import { charts } from "./03B/samples"
 import { equipmentList } from "./03D/samples"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
@@ -43,6 +44,7 @@ const unfinished: ToolDefinition[] = [
   prototypeTests,
   scopeAndSipoc,
   gembaAndIssues,
+  charts,
   equipmentList,
   feasibilityResult,
   hypothesisResult,

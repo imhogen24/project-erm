@@ -52,6 +52,7 @@ const LECTURER = "supervisor.cl3@university.example"
 const LISTED = [
   "IGA-2026-006",
   "IGA-2026-001",
+  "IGA-2026-019",
   "IGA-2026-007",
   "IGA-2026-015",
   "IGA-2026-014",

@@ -153,9 +153,25 @@ const putPhase = (
       set: { state, approvedAt: NOW },
     })
 
+// The same, approved as a team's phase is: submitted first.
+async function putApproved(workbook: Workbook) {
+  await putPhase(workbook, "approved")
+  await database.insert(phaseSubmissions).values({
+    projectId: team.id,
+    workbook,
+    submittedBy: team.kwaku,
+    submittedAt: NOW,
+    checkResults: [],
+    limitValues: {},
+    decision: "approved",
+    decidedBy: team.lecturer,
+    decidedAt: NOW,
+  })
+}
+
 async function lastPhaseInReview() {
   for (const workbook of ["02B", "02C", "02D", "02E", "02F"] as const) {
-    await putPhase(workbook, "approved")
+    await putApproved(workbook)
   }
 
   await putPhase("02G", "in_review")
@@ -275,7 +291,7 @@ describe("asking for a change", () => {
   })
 
   it("is once for a phase while a request on it is open, and each phase has its own", async () => {
-    await putPhase("02B", "approved")
+    await putApproved("02B")
     await world.ask(team, team.kwaku, { now: at(2) })
     expect(await refused(world.ask(team, team.esi))).toBe(REQUESTED)
     expect(
@@ -528,6 +544,33 @@ describe("approving a request", () => {
       submissionId: (await world.submissions(team))[0]!.id,
       keptAt: at(3),
     })
+  })
+
+  it("is neither offered nor done for a phase that was approved without being submitted", async () => {
+    const never =
+      "This phase was approved without being submitted, so it cannot be changed."
+
+    await putPhase("02B", "approved")
+
+    expect((await view(team.kwaku, "02B")).mayChange.ask).toBe(false)
+    expect(
+      await refused(world.ask(team, team.kwaku, { workbook: "02B" }))
+    ).toBe(never)
+
+    // One that waits since before this was refused says why, and can be rejected.
+    await database.insert(phaseChangeRequests).values({
+      projectId: team.id,
+      workbook: "02B",
+      reason: REASON,
+      screens: [TRANSFORMATION],
+      requestedBy: team.kwaku,
+      requestedAt: NOW,
+    })
+    expect(await refused(world.reopen(team, team.lecturer, at(3)))).toBe(never)
+    expect(await world.phaseState(team, "02B")).toBe("approved")
+
+    await world.reject(team, team.lecturer)
+    expect((await world.requests(team)).at(-1)!.status).toBe("rejected")
   })
 
   it("changes nothing when one record is refused", async () => {

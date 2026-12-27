@@ -13,6 +13,8 @@ import { morphMatrix } from "./02B/morph-matrix"
 import { organs } from "./02B/organs"
 import { transformation } from "./02B/transformation"
 import { partsAndCost } from "./02E/samples"
+import { feasibilityResult } from "./04E/samples"
+import { hypothesisResult } from "./04F/samples"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -34,6 +36,8 @@ const unfinished: ToolDefinition[] = [
   morphMatrix,
   organs,
   partsAndCost,
+  feasibilityResult,
+  hypothesisResult,
 ]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished

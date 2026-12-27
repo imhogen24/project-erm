@@ -20,6 +20,7 @@ import {
 } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedProjects } from "./seed-projects"
+import { seedResearch } from "./seed-research"
 import { seedApprovals, seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
 import { seedSupervisors } from "./seed-supervisors"
@@ -102,9 +103,10 @@ async function findOrCreateWorkspace(
 }
 
 // Puts the test accounts, their workspaces, their projects, their supervisor
-// requests, what six teams filled in, the phases they submitted and the change one
-// of them made into a local database. Every step must be safe to run again, because
-// `bun run dev:academy` runs this on each start.
+// requests, what six teams filled in, the phases they submitted, the change one of
+// them made and two research projects that ended badly into a local database. Every
+// step must be safe to run again, because `bun run dev:academy` runs this on each
+// start.
 export async function seed(url: string): Promise<void> {
   assertLocal(url, "seed")
 
@@ -178,6 +180,7 @@ export async function seed(url: string): Promise<void> {
       seededNextScreens
     )
     await seedChange(database, (email) => idOf(database, email))
+    await seedResearch(database, (email) => idOf(database, email))
   } finally {
     await database.pool.end()
   }

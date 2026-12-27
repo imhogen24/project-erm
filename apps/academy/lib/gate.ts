@@ -2,6 +2,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
+import type { PhaseResult } from "@/db/project-lists"
 import type { SigningRole } from "@/lib/phase-signers"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
 import { comesBefore } from "@/lib/project-routes"
@@ -83,6 +84,13 @@ export type GateUse = {
   field: string
 }
 
+// A bad result, with the answer that says so and the screen it is on, by its ID.
+export type GateResult = {
+  result: PhaseResult
+  found: string
+  screen: string
+}
+
 // What stands at the end of one workbook's phase. Who signs it is in
 // phase-signers.ts.
 export type Gate = {
@@ -93,6 +101,9 @@ export type Gate = {
   // definition names is known already, and needs no line here. When one of these
   // changes, the phase is marked.
   uses?: readonly GateUse[]
+  // The bad result the phase's records say, if they say one: a pure function. What
+  // follows from each is in phase-results.ts.
+  result?: (records: GateWork["records"]) => GateResult | undefined
 }
 
 export type Gates = Partial<Record<string, Gate>>

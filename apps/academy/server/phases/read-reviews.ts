@@ -13,6 +13,8 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { gateOf } from "@/lib/gates"
+import { resultName } from "@/lib/phase-results"
 import type { SupervisorsDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
@@ -21,6 +23,7 @@ import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
+import { recordsOf, resultOf, screensOf } from "./phase-work"
 import { shownChange, type ShownChange } from "./read-marks"
 
 const DECIDED_SHOWN = 20
@@ -38,6 +41,8 @@ export type WaitingReview = OfProject & {
   waited: string
   targetDate?: string
   isLate: boolean
+  // The bad result its screens say, such as "Not enough evidence".
+  result?: string
 }
 
 export type WaitingChange = OfProject & {
@@ -57,7 +62,8 @@ export type WaitingMark = OfProject & {
 }
 
 export type DecidedReview = OfProject & {
-  decision: SupervisorsDecision | "change_approved" | "change_rejected"
+  decision:
+    SupervisorsDecision | "thesis_only" | "change_approved" | "change_rejected"
   decidedAt: Date
 }
 
@@ -236,6 +242,27 @@ async function targetOf(database: Reader, projectId: string, phase: Phase) {
   return agreed && (await datesOf(database, agreed.id)).get(phase.number)
 }
 
+// The bad result a phase in review says, which nobody can change meanwhile.
+async function resultIn(
+  database: Reader,
+  {
+    project: { id: projectId, track },
+    workbook,
+  }: { project: { id: string; track: ServiceTrack }; workbook: Workbook }
+): Promise<string | undefined> {
+  if (!gateOf(workbook).result) {
+    return undefined
+  }
+
+  const found = resultOf(
+    workbook,
+    await recordsOf(database, { projectId, track, workbook }),
+    screensOf({ track, workbook })
+  )
+
+  return found && resultName(found.result)
+}
+
 // What was decided last in these projects: the phases and the requests to change
 // one. A request that was withdrawn was not decided, nor was a review that ended as
 // an earlier version was put back.
@@ -245,6 +272,7 @@ async function decidedIn(database: Reader, supervised: string[]) {
       id: phaseSubmissions.id,
       workbook: phaseSubmissions.workbook,
       decision: phaseSubmissions.decision,
+      isThesisOnly: phaseSubmissions.isThesisOnly,
       decidedAt: phaseSubmissions.decidedAt,
       project,
     })
@@ -286,10 +314,11 @@ async function decidedIn(database: Reader, supervised: string[]) {
   // The queries ask only for decided ones, and the database refuses one without
   // its time.
   return [
-    ...phases.map(({ decision, decidedAt, ...row }) => ({
+    ...phases.map(({ decision, isThesisOnly, decidedAt, ...row }) => ({
       ...row,
-      decision:
-        decision === "approved"
+      decision: isThesisOnly
+        ? ("thesis_only" as const)
+        : decision === "approved"
           ? ("approved" as const)
           : ("sent_back" as const),
       decidedAt: decidedAt!,
@@ -348,11 +377,13 @@ export async function listReviews({
 
   return {
     waiting: await Promise.all(
-      waiting.map(withPhase).map(async (row) => {
+      waiting.map(async (each) => {
+        const row = withPhase(each)
         const targetDate = await targetOf(database, row.project.id, row.phase)
 
         return {
           ...row,
+          result: await resultIn(database, each),
           waited: waitedText(row.submittedAt, now),
           targetDate,
           isLate: targetDate !== undefined && targetDate < dayOf(now),

@@ -8,11 +8,13 @@ import { isStudentRole } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { phaseOfTool } from "./read-phases"
+import { whyScreenShut } from "./why-shut"
 
 // Why a person on the project may not write or resolve a comment on a screen, in
 // the words they see. The students, the confirmed supervisor and the association's
-// mentor may, whatever state the phase is in, until the project is closed. Who can
-// be mentioned is asked here too (packages/engine/src/comments/mentionable.ts).
+// mentor may, whatever state the phase is in, until it is skipped or the project is
+// closed. Who can be mentioned is asked here too
+// (packages/engine/src/comments/mentionable.ts).
 export async function commentRefusal(
   database: Reader,
   actor: string,
@@ -41,7 +43,9 @@ export async function commentRefusal(
     return refusals.projectClosed
   }
 
-  return (await phaseOfTool(database, projectId, toolId))
+  const phase = await phaseOfTool(database, projectId, toolId)
+
+  return phase && phase.state !== "skipped"
     ? undefined
-    : refusals.phaseNotOpen
+    : whyScreenShut(database, { projectId, toolId }, phase)
 }

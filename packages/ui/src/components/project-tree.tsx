@@ -105,7 +105,7 @@ export function ProjectTree({
                   key={tool.toolId}
                   projectId={project.id}
                   tool={tool}
-                  shut={words.shut}
+                  shut={workbook.shut ?? words.shut}
                   current={current}
                 />
               )
@@ -139,7 +139,7 @@ export function ProjectTree({
                       key={each.toolId}
                       projectId={project.id}
                       tool={each}
-                      shut={words.shut}
+                      shut={workbook.shut ?? words.shut}
                       current={current}
                     />
                   ))}

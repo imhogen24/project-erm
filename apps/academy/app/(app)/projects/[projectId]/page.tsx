@@ -16,6 +16,7 @@ import { AppFrame } from "@/components/app-frame"
 import { CloseProject } from "@/components/projects/close-project"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
+import { THESIS_ONLY } from "@/lib/phase-results"
 import {
   calendarPath,
   formPath,
@@ -29,6 +30,7 @@ import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces } from "@/lib/workspaces"
 import { phaseStatesOf } from "@/server/phases/phase-states"
 import { openMarksOf } from "@/server/phases/read-marks"
+import { thesisOnlyPassesOf } from "@/server/phases/read-road"
 import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
 import { stateOf } from "@/server/projects/list-projects"
 import { projectSetup } from "@/server/projects/project-setup"
@@ -67,11 +69,12 @@ export default async function Page({
 
   const { database } = await myContext()
 
-  const [setup, dates, states, marks, workspaces] = await Promise.all([
+  const [setup, dates, states, marks, road, workspaces] = await Promise.all([
     projectSetup(database, projectId),
     agreedDates(projectId),
     phaseStatesOf(database, [projectId]),
     openMarksOf(database, projectId),
+    thesisOnlyPassesOf(database, project),
     listMyWorkspaces(),
   ])
 
@@ -104,6 +107,9 @@ export default async function Page({
             </Badge>
             <span className="tabular-nums">{project.requestId}</span>
             <StateChip state={stateOf(project, details)} />
+            {road.passes.length > 0 && (
+              <span className="status-chip w-fit">{THESIS_ONLY}</span>
+            )}
           </div>
         }
         actions={
@@ -160,7 +166,10 @@ export default async function Page({
                   </DataCell>
                   <DataCell label="State">
                     <PhaseStateLine
-                      state={stateOfPhase(phase.workbook)?.state ?? "not_open"}
+                      state={
+                        stateOfPhase(phase.workbook)?.state ??
+                        (road.skipped.includes(phase) ? "skipped" : "not_open")
+                      }
                       version={stateOfPhase(phase.workbook)?.version ?? 1}
                       isMarked={marks.some(
                         ({ workbook }) => workbook === phase.workbook

@@ -58,15 +58,23 @@ const LISTED = [
   "IGA-2026-010",
   "IGA-2026-013",
   "IGA-2026-012",
+  "IGA-2026-020",
+  "IGA-2026-017",
   "IGA-2026-008",
   "IGA-2026-016",
 ]
 
+// The latest of the department's.
+const KINETICS = "IGA-2026-018"
+
 // Confirmed at once too, from the association's list.
 const WORKSHOP = "IGA-2026-011"
 
-// Confirmed by IMHOGEN's staff, 20 working days ago, so it is the last.
+// Confirmed by IMHOGEN's staff, 20 working days ago.
 const COOPERATIVES = "IGA-2026-009"
+
+// Confirmed at once in September, so it is the last.
+const THESIS = "IGA-2026-019"
 
 const FLOUR = "IGA-2026-002"
 
@@ -195,7 +203,7 @@ describe("who sees which requests", () => {
       forImhogen: [],
       forContact: [FLOUR],
       // Confirmed from the department's list.
-      decided: [...LISTED, COOPERATIVES],
+      decided: [KINETICS, ...LISTED, COOPERATIVES, THESIS],
       count: 1,
     })
     expect((await list(AKUA)).isStaff).toBe(false)
@@ -212,7 +220,7 @@ describe("who sees which requests", () => {
     expect(await boxes(AMA)).toEqual({
       forImhogen: [LAYOUT, DRYER, SLICER],
       forContact: [FLOUR],
-      decided: [WORKSHOP, ...LISTED, COOPERATIVES],
+      decided: [KINETICS, WORKSHOP, ...LISTED, COOPERATIVES, THESIS],
       count: 3,
     })
   })
@@ -287,7 +295,12 @@ describe("who sees which requests", () => {
     expect(await boxes(AKUA)).toMatchObject({ forContact: [], count: 0 })
 
     await confirm(FLOUR, AMA)
-    expect((await boxes(AKUA)).decided).toEqual([...LISTED, COOPERATIVES])
+    expect((await boxes(AKUA)).decided).toEqual([
+      KINETICS,
+      ...LISTED,
+      COOPERATIVES,
+      THESIS,
+    ])
   })
 })
 
@@ -442,7 +455,7 @@ describe("the decided requests", () => {
     expect(await boxes(AKUA)).toEqual({
       forImhogen: [],
       forContact: [],
-      decided: [FLOUR, ...LISTED, COOPERATIVES],
+      decided: [FLOUR, KINETICS, ...LISTED, COOPERATIVES, THESIS],
       count: 0,
     })
     expect((await list(AMA)).decided).toMatchObject([
@@ -456,11 +469,12 @@ describe("the decided requests", () => {
         reason: undefined,
         decidedBy: "Prof. Akua Sarpong",
       },
-      ...[WORKSHOP, ...LISTED].map((code) => ({
+      ...[KINETICS, WORKSHOP, ...LISTED].map((code) => ({
         project: { code },
         decidedBy: undefined,
       })),
       { project: { code: COOPERATIVES }, decidedBy: "Ama Owusu" },
+      { project: { code: THESIS }, decidedBy: undefined },
     ])
   })
 

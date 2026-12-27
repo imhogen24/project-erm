@@ -93,15 +93,18 @@ export function RowComments({
   // of one opened by hand. Closing the panel takes the comment out of the address, so
   // the same link opens it again.
   const target = useCommentLink()
-  const linked = threads.find((thread) => isAbout(thread, target))?.row
+  const linkedThread = threads.find((thread) => isAbout(thread, target))
+  const linked = linkedThread?.row
   const linkedRow = linked?.isThere ? linked : undefined
-  const link = linkedRow ? target : ""
   const [followed, setFollowed] = useState("")
 
-  if (link !== followed) {
-    setFollowed(link)
+  // A link to a comment on the whole screen, or on a row that was removed, closes the
+  // panel, as that comment is under the sheet. An address that only lost its comment,
+  // as when a thread is folded, leaves the panel as it is.
+  if (target !== followed && (linkedThread || target === "")) {
+    setFollowed(target)
 
-    if (linkedRow) {
+    if (target !== "") {
       setRow(linkedRow)
     }
   }

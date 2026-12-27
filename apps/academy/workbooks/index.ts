@@ -18,6 +18,8 @@ import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { equipmentList } from "./03D/samples"
+import { problemFilter } from "./04A/problem-filter"
+import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -51,6 +53,8 @@ const unfinished: ToolDefinition[] = [
   gembaAndIssues,
   equipmentList,
   ...thesisOf("03H"),
+  problemFilter,
+  stakeholderContext,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

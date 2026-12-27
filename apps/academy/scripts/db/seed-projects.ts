@@ -30,6 +30,17 @@ import {
 
 type Seeded = (typeof seededProjects)[number]
 
+// What a calendar is made from.
+type WithCalendar = Pick<
+  Seeded,
+  "serviceTrack" | "proposedFrom" | "isAgreed" | "calendarDaysAgo"
+> & {
+  // The first one proposes it.
+  team: readonly [{ person: { email: string } }, ...unknown[]]
+  details: Pick<Seeded["details"], "defenceDate">
+  supervisorAccepted?: { email: string }
+}
+
 type Ids = {
   idOf: IdOf
   groupIds: GroupIds
@@ -224,11 +235,17 @@ async function addPending(
 }
 
 // The calendar on the dates the app proposes, waiting for the supervisor.
-async function addCalendar(
+export async function addCalendar(
   database: Database,
   projectId: string,
-  { team, proposedFrom, details, serviceTrack, calendarDaysAgo = 0 }: Seeded,
-  { idOf }: Ids
+  {
+    team,
+    proposedFrom,
+    details,
+    serviceTrack,
+    calendarDaysAgo = 0,
+  }: WithCalendar,
+  { idOf }: Pick<Ids, "idOf">
 ) {
   const [existing] = await database
     .select({ id: projectCalendars.id })
@@ -287,11 +304,11 @@ async function raiseCounter(database: Database) {
 
 // The supervisor agrees the calendar that waits for them, which makes the project
 // ready and opens its first phase.
-async function agreeFirstCalendar(
+export async function agreeFirstCalendar(
   database: Database,
   projectId: string,
-  { isAgreed, supervisorAccepted, calendarDaysAgo = 0 }: Seeded,
-  { idOf }: Ids
+  { isAgreed, supervisorAccepted, calendarDaysAgo = 0 }: WithCalendar,
+  { idOf }: Pick<Ids, "idOf">
 ) {
   const { open, agreed } = await calendarsOf(database, projectId)
 

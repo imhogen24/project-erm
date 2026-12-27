@@ -4,6 +4,7 @@ import { cache } from "react"
 
 import { requireSession } from "@/lib/session"
 import { getDatabase } from "@/server/database"
+import { originOf } from "@/server/linked/read-origin"
 import { countReviews } from "@/server/phases/read-reviews"
 import { listMyProjects } from "@/server/projects/list-projects"
 import { countInvitations } from "@/server/projects/my-invitations"
@@ -31,6 +32,11 @@ export async function orNotFound<Found>(read: Promise<Found>): Promise<Found> {
 // Every such page calls it itself. Asked once per request.
 export const enterProject = cache(async (projectId: string) =>
   orNotFound(openProject({ ctx: await myContext(), input: { projectId } }))
+)
+
+// What a project was started from, if it was, for a page that went through the gate.
+export const originOfProject = cache((projectId: string) =>
+  originOf(getDatabase(), projectId)
 )
 
 export type EnteredProject = Awaited<ReturnType<typeof enterProject>>

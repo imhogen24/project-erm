@@ -103,10 +103,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(
       page.getByRole("radio", { name: /Physical machine/ })
     ).toHaveCount(0)
-    // A product design project gives no results.
+    // It gives no results, but its page says what it was started from.
     await expect(
       menu(page).getByRole("link", { name: "Linked projects" })
-    ).toHaveCount(0)
+    ).toBeVisible()
 
     await page.goto(`${project.path}/linked`)
     await expect(page.getByText("1 of 3 started")).toBeVisible()
@@ -188,7 +188,9 @@ test("too many students are refused at the tick boxes, until one is taken off", 
   ).toBeVisible()
 })
 
-test("a product design project has no such page", async ({ page }) => {
+test("a product design project with no link has no such page", async ({
+  page,
+}) => {
   const { project, leader } = await makeReadyProject()
 
   await signIn(page, leader.email)

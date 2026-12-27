@@ -9,6 +9,7 @@ import {
   sidewaysScroll,
   signIn,
   writeOnRow,
+  writeOnScreen,
   type Person,
 } from "./support/data"
 import { commentWith } from "./support/process"
@@ -377,6 +378,49 @@ test("Mention after a sent comment writes only the @", async ({ page }) => {
   await expect(text).toHaveValue("")
   await open.getByRole("button", { name: "Mention" }).last().click()
   await expect(text).toHaveValue("@")
+})
+
+test("a link to a comment on the whole screen closes a row's panel, and one only folded does not", async ({
+  page,
+}) => {
+  const { project, leader, supervisor } = await makeCompletePhase()
+
+  await writeOnRow(
+    project,
+    supervisor,
+    SPEC,
+    "specifications",
+    "DS-001",
+    "On DS-001"
+  )
+  await writeOnScreen(project, supervisor, SPEC, "On all of it")
+
+  const onRow = await commentWith(project.id, "On DS-001")
+  const onScreen = await commentWith(project.id, "On all of it")
+
+  const follow = (id: string) =>
+    page.evaluate((hash) => {
+      window.location.hash = hash
+    }, `#comment-${id}`)
+
+  await signIn(page, leader.email)
+  await page.goto(toolOf(project, SPEC))
+  await expect(button(page, "DS-001")).toBeVisible()
+  await follow(onRow)
+  await expect(panel(page, "DS-001")).toBeVisible()
+
+  await follow(onScreen)
+  await expect(panel(page, "DS-001")).toHaveCount(0)
+  await expect(box(page).getByText("On all of it")).toBeInViewport()
+
+  // Also one that was opened by hand, and the first link opens its row again.
+  await button(page, "DS-001").click()
+  await expect(panel(page, "DS-001")).toBeVisible()
+  await follow(onRow)
+  await follow(onScreen)
+  await expect(panel(page, "DS-001")).toHaveCount(0)
+  await follow(onRow)
+  await expect(panel(page, "DS-001")).toBeVisible()
 })
 
 test("a newer link wins over a row opened by hand, and the same link unfolds a folded thread again", async ({

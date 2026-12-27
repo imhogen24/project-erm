@@ -30,6 +30,7 @@ import {
   type ShownPhaseState,
 } from "@/lib/phase-state"
 import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
+import { withStarts } from "@/server/limits/read-limits"
 import { targetDateOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole, supervisorOn } from "@/server/projects/project-people"
@@ -168,6 +169,9 @@ export type PhaseView = {
   // Said in place of the screens while none is built.
   noScreens?: string
   checks: CheckResult[]
+  // False while the phase is not open, and for one that is approved with no
+  // submission, as some sample projects are: nothing was checked then.
+  wasChecked: boolean
   // The tests that failed or were not run, with the team's texts: of an approved phase
   // what was kept with the approval.
   failedTests: FailedTest[]
@@ -515,7 +519,13 @@ async function read(
   const work = await workOf(
     transaction,
     { projectId, track: project.serviceTrack, workbook },
-    { isOpened }
+    {
+      isOpened,
+      keptLimits:
+        stored?.state === "approved" && shown
+          ? withStarts(shown.limitValues)
+          : undefined,
+    }
   )
 
   // A phase in review or approved shows the signatures that went with it, which
@@ -652,6 +662,7 @@ async function read(
     noScreens: work.screens.length === 0 ? SCREENS_NOT_READY : undefined,
     // What the approval was based on, whatever a limit says now.
     checks: isApprovedNow && shown ? shown.checkResults : work.checks,
+    wasChecked: isOpened && (!isApprovedNow || shown !== undefined),
     failedTests: isApprovedNow ? (shown ? keptTestsOf(shown) : []) : work.tests,
     thesisPass:
       listsTests(workbook) && (isOpen || isInReview)

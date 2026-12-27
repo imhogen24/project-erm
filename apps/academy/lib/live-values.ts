@@ -18,6 +18,7 @@ import {
   specificationTotals,
 } from "@/lib/spec-totals"
 import { allChapters } from "@/lib/thesis"
+import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   CYCLE_PLAN,
   ENV_REG_REQS,
@@ -29,6 +30,8 @@ import {
   MORPH_MATRIX,
   ORGANS,
   SCOPE_AND_SIPOC,
+  PROBLEM_FILTER,
+  STAKEHOLDER_CONTEXT,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -63,6 +66,8 @@ const works = new Map<string, Work>([
     toolId,
     { problems: chapterProblems },
   ]),
+  [PROBLEM_FILTER, { totals: problemTotals }],
+  [STAKEHOLDER_CONTEXT, { totals: contextTotals }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

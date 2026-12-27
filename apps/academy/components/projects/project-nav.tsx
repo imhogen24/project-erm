@@ -42,7 +42,8 @@ export function ProjectNav({
   // The open page's address.
   current?: string
   phases: PhaseTree
-  // Whether its route gives results that can start another project.
+  // Whether it was started from another project, or its route gives results that can
+  // start one.
   hasLinked: boolean
 }) {
   const overview = projectPath(projectId)

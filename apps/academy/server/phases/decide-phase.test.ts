@@ -511,6 +511,7 @@ describe("the order of the phases", () => {
           "02F",
           "03A",
           "03D",
+          "04A",
           "04E",
           "04F",
         ].includes(workbook)

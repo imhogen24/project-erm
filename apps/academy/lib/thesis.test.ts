@@ -215,8 +215,16 @@ describe("what is wrong with a chapter", () => {
   it.each([
     [{ text: "It works." }, "heading", "Enter a heading."],
     [{ heading: "  ", text: "It works." }, "heading", "Enter a heading."],
-    [{ heading: "Rig" }, "text", "Write a text or add a picture."],
-    [{ heading: "Rig", text: " \n" }, "text", "Write a text or add a picture."],
+    [
+      { heading: "Rig" },
+      "text",
+      "Write a text, pick approved work or add a picture.",
+    ],
+    [
+      { heading: "Rig", text: " \n" },
+      "text",
+      "Write a text, pick approved work or add a picture.",
+    ],
     [{ heading: "Rig", picture }, "caption", "Say what the picture shows."],
     [
       { heading: "R".repeat(201), text: "It works." },

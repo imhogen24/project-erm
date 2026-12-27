@@ -1,5 +1,11 @@
 import { EngineError } from "@imhogen/engine/errors"
 
+import {
+  ALREADY_FINAL,
+  ONLY_READS,
+  setMeanwhile,
+  type Stop,
+} from "@/lib/minutes/steps"
 import { changeMessages } from "@/lib/phase-changes"
 
 // What people see when minutes cannot be read or written.
@@ -9,8 +15,7 @@ import { changeMessages } from "@/lib/phase-changes"
 export const minutesNotThere = () =>
   new EngineError("NOT_FOUND", "These minutes are not there.")
 
-export const onlyReads = () =>
-  new EngineError("FORBIDDEN", "You can only read minutes on this project.")
+export const onlyReads = () => new EngineError("FORBIDDEN", ONLY_READS)
 
 export const takesNoMinutes = () =>
   new EngineError("INVALID_STATE", "This phase takes no new minutes.")
@@ -24,8 +29,29 @@ export const setupIsDone = () =>
 export const hasFinalApproval = () =>
   new EngineError("INVALID_STATE", changeMessages.finalApproval)
 
-export const notADraft = () =>
-  new EngineError("INVALID_STATE", "These minutes are no draft any more.")
+// A save or a delete by someone whose page still shows a draft.
+export class NoDraftError extends EngineError {
+  constructor() {
+    super("INVALID_STATE", ALREADY_FINAL)
+  }
+}
+
+// What the rules of lib/minutes/steps.ts say.
+export function assertMay(stop: Stop | undefined) {
+  if (stop) {
+    throw new EngineError(stop.code, stop.message)
+  }
+}
+
+// A list picked on a page that shows an older answer. `now` is the one it has.
+export class SetMeanwhileError extends EngineError {
+  constructor(readonly now: string) {
+    super("INVALID_STATE", setMeanwhile(now))
+  }
+}
+
+export const rowNotThere = () =>
+  new EngineError("NOT_FOUND", "This row is not there.")
 
 export const notYoursToDelete = () =>
   new EngineError(

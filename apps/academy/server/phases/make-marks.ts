@@ -10,8 +10,10 @@ import {
   type PhaseMark,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import type { GateUse } from "@/lib/gate"
 import { phasesAfter, type Phase } from "@/lib/project-routes"
 import type { InProject } from "@/server/projects/with-project"
+import { pickedUses } from "@/server/thesis/picked-uses"
 
 import { differingFields, keptAnswers, shownAnswer } from "./changed-fields"
 import { recordsOf } from "./phase-work"
@@ -46,18 +48,18 @@ export function auditMark(
 function usedBy(
   workbook: Workbook,
   started: readonly ToolRecord[],
-  changed: readonly Omit<MarkedChange, "usedIn">[]
+  changed: readonly Omit<MarkedChange, "usedIn">[],
+  // What the chapters of the thesis picked, which no definition names.
+  picked: readonly GateUse[]
 ): MarkedChange[] {
-  const uses = usesOf(workbook).filter(({ screen }) =>
+  const uses = [...usesOf(workbook), ...picked].filter(({ screen }) =>
     started.some(({ toolId }) => toolId === screen)
   )
 
   return changed.flatMap((change) => {
-    const usedIn = uses
-      .filter(
-        ({ tool, field }) => tool === change.toolId && field === change.field
-      )
-      .map(({ screen }) => screen)
+    const usedIn = uses.flatMap(({ screen, tool, field }) =>
+      tool === change.toolId && field === change.field ? [screen] : []
+    )
 
     return usedIn.length > 0
       ? [{ ...change, usedIn: [...new Set(usedIn)] }]
@@ -104,10 +106,6 @@ export async function markLaterPhases(
       })
   )
 
-  if (changed.length === 0) {
-    return []
-  }
-
   const opened = await phasesOf(transaction, project.id)
   const marked: Phase[] = []
 
@@ -121,7 +119,21 @@ export async function markLaterPhases(
       workbook: phase.workbook,
     })
 
-    const changes = usedBy(phase.workbook, started, changed)
+    const picked = await pickedUses(transaction, project, {
+      workbook,
+      replacesVersionId: replacesVersionId!,
+      before,
+      after,
+      changed,
+      started,
+    })
+
+    const changes = usedBy(
+      phase.workbook,
+      started,
+      [...changed, ...picked.changed],
+      picked.uses
+    )
 
     if (changes.length === 0) {
       continue

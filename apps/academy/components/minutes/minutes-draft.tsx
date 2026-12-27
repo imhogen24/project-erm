@@ -15,9 +15,15 @@ import { Badge } from "@imhogen/ui/components/ui/badge"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { useAutosaveOf } from "@imhogen/ui/lib/use-autosave"
 import { AskFirst } from "@/components/ask-first"
-import { minutesControl } from "@/components/minutes/minutes-controls"
+import { FinalBoxes } from "@/components/minutes/final-boxes"
+import { MinutesButtons, STATE_ID } from "@/components/minutes/minutes-buttons"
+import {
+  minutesControl,
+  staysOpen,
+} from "@/components/minutes/minutes-controls"
 import { PLACE_ID } from "@/components/minutes/minutes-list"
 import type { SaveFirst } from "@/components/minutes/minutes-panel"
+import { finalizeMinutesAction } from "@/lib/final-minutes-actions"
 import {
   deleteMinutesAction,
   readMinutesAction,
@@ -25,6 +31,8 @@ import {
 } from "@/lib/minutes-actions"
 import { NotLoaded } from "@/components/minutes/not-loaded"
 import { useLoaded } from "@/components/minutes/use-loaded"
+import { finalProblems } from "@/lib/minutes/complete"
+import { formOf } from "@/lib/minutes/forms"
 import { minutesSums } from "@/lib/minutes/form-sums"
 import { minutesProblems } from "@/lib/minutes/problems"
 import { textIn } from "@/lib/minutes/rows"
@@ -38,6 +46,7 @@ import {
 import { tableOf } from "@/lib/gate"
 import { minutesStateNames } from "@/lib/minutes/words"
 import type { ShownMinutes } from "@/lib/minutes/shown"
+import type { SaveResult } from "@/lib/run-change"
 
 const STALE = "Someone else saved these minutes. Reload to see their changes."
 
@@ -45,12 +54,15 @@ const STALE = "Someone else saved these minutes. Reload to see their changes."
 export function MinutesDraft({
   projectId,
   minutesId,
+  backLabel,
   saveFirstRef,
   onBack,
   onDeleted,
 }: {
   projectId: string
   minutesId: string
+  // Where the way back leads, such as "All minutes".
+  backLabel: string
   saveFirstRef: RefObject<SaveFirst | undefined>
   onBack: () => void
   onDeleted: () => void
@@ -60,11 +72,27 @@ export function MinutesDraft({
   )
 
   const back = useRef<HTMLButtonElement>(null)
+  // What takes the focus once the minutes are read again after a step.
+  const focusNext = useRef<string>(undefined)
   // How saving is going, beside the way back, so it stays in view.
   const [saying, setSaying] = useState<string>()
 
   // On opening the minutes, and on opening the panel that still shows them.
   useEffect(() => back.current?.focus(), [])
+
+  useEffect(() => {
+    const id = focusNext.current
+
+    if (id && answer) {
+      focusNext.current = undefined
+      // After the dialog of the step has let go of it.
+      setTimeout(() =>
+        (
+          document.getElementById(id) ?? document.getElementById(STATE_ID)
+        )?.focus()
+      )
+    }
+  }, [answer])
 
   return (
     <>
@@ -76,7 +104,7 @@ export function MinutesDraft({
           className="h-10 gap-2 px-2 text-sm"
         >
           <ArrowLeftIcon aria-hidden className="size-4" />
-          All minutes
+          {backLabel}
         </Button>
         <p role="status" className="min-w-0 text-sm [overflow-wrap:anywhere]">
           {saying}
@@ -88,7 +116,10 @@ export function MinutesDraft({
           minutes={answer.found}
           saveFirstRef={saveFirstRef}
           onSaying={setSaying}
-          onReload={reload}
+          onReload={(focusId) => {
+            focusNext.current = focusId
+            reload()
+          }}
           onDeleted={onDeleted}
         />
       ) : (
@@ -135,15 +166,26 @@ function MinutesSheet({
   minutes: ShownMinutes
   saveFirstRef: RefObject<SaveFirst | undefined>
   onSaying: (line: string | undefined) => void
-  onReload: () => void
+  onReload: (focusId?: string) => void
   onDeleted: () => void
 }) {
-  const { id, projectId, form, canWrite, canSign } = minutes
+  const { id, projectId, form, canWrite, canSign, final } = minutes
   const { definition } = form
 
   // SAFETY: the values were checked against the definition when they were saved.
   const values = minutes.values as FormValues
   const [title, setTitle] = useState(textIn(minutes.values, "title"))
+
+  const [noteTakerId, setNoteTakerId] = useState(
+    textIn(minutes.values, "noteTaker")
+  )
+
+  // Once Finalize found something missing, each cell says what it needs until it has it.
+  const [asked, setAsked] = useState(false)
+  const typedNow = useRef(minutes.values)
+  const region = useRef<HTMLDivElement>(null)
+  // Whether the last refusal marked cells. Any other means the panel is out of date.
+  const marked = useRef(false)
 
   // The questions of a defense as they were saved last. Changing one here puts its
   // sign-off back to Pending at once, as saving it does on the server.
@@ -177,6 +219,65 @@ function MinutesSheet({
 
   const { flush, footLine } = sheet
 
+  // Saves what is typed first, then names the copy that is on the screen.
+  async function finalize(): Promise<SaveResult> {
+    marked.current = false
+
+    if (!(await flush())) {
+      // The reason is beside the way back, and in the cells.
+      marked.current = true
+
+      return {
+        status: "refused",
+        message: "Your latest changes are not saved yet.",
+        errors: {},
+      }
+    }
+
+    const result = await finalizeMinutesAction({
+      projectId,
+      minutesId: id,
+      expectedSavedAt: sheet.latest.current.updatedAt ?? minutes.savedAt,
+    })
+
+    if (result.status === "saved") {
+      onReload(STATE_ID)
+    } else if (result.marks) {
+      marked.current = true
+      setAsked(true)
+
+      // What only the server found shows until the next save.
+      const found = finalProblems(formOf(form.code), typedNow.current)
+
+      sheet.setErrors(
+        result.marks.filter(({ field, row, column }) =>
+          found.every(
+            (each) =>
+              each.field !== field || each.row !== row || each.column !== column
+          )
+        )
+      )
+    }
+
+    return result
+  }
+
+  function afterRefusal() {
+    if (!marked.current) {
+      onReload(STATE_ID)
+
+      return false
+    }
+
+    const wrong = region.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]'
+    )
+
+    wrong?.focus()
+
+    return Boolean(wrong)
+  }
+
   useEffect(() => {
     saveFirstRef.current = flush
   })
@@ -195,10 +296,17 @@ function MinutesSheet({
     (): RecordApp => ({
       hasLiveValues: () => true,
       liveValues: (_form, typed) =>
-        minutesSums(form, canSign ? typed : withHeldSignOffs(signed, typed)),
+        minutesSums(
+          form,
+          canSign || final ? typed : withHeldSignOffs(signed, typed)
+        ),
       problems: canWrite
-        ? (_form, typed) => minutesProblems(form, typed)
+        ? (_form, typed) =>
+            asked
+              ? finalProblems(formOf(form.code), typed)
+              : minutesProblems(form, typed)
         : undefined,
+      staysOpen: (_field, column, row) => staysOpen(minutes, column, row),
       control: (at) =>
         minutesControl(minutes, at, (row = {}) => heldSignOff(signed, row)),
       // Someone from the team stays while they are on the project.
@@ -207,23 +315,35 @@ function MinutesSheet({
         !minutes.staying.some((person) => person === row.name),
       upload: () => Promise.reject(new Error("Minutes take no files")),
     }),
-    [minutes, form, canWrite, canSign, signed]
+    [minutes, form, final, canWrite, canSign, signed, asked]
   )
 
   return (
     <div
+      ref={region}
       role="region"
       aria-label={form.name}
-      className="flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 sm:p-6"
+      className="panel-sheet flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto p-4 sm:p-6"
     >
       <div className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold [overflow-wrap:anywhere]">
           {title.trim() || "No title"}
         </h2>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+        <p
+          id={STATE_ID}
+          tabIndex={-1}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground outline-none"
+        >
           <Badge variant="secondary">{minutesStateNames[minutes.state]}</Badge>
           {form.name}, {minutes.place}
         </p>
+        <MinutesButtons
+          minutes={minutes}
+          noteTakerId={noteTakerId}
+          finalize={finalize}
+          onRefusedFinal={afterRefusal}
+          onReload={onReload}
+        />
       </div>
       {sheet.stale && (
         <div
@@ -231,7 +351,7 @@ function MinutesSheet({
           className="sticky top-0 z-10 flex flex-col gap-3 border border-destructive/40 bg-popover p-4 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="text-sm text-destructive">{STALE}</p>
-          <Button type="button" variant="secondary" onClick={onReload}>
+          <Button type="button" variant="secondary" onClick={() => onReload()}>
             Reload
           </Button>
         </div>
@@ -246,14 +366,24 @@ function MinutesSheet({
           idPrefix="minutes-"
           submits={false}
           onSave={(typed) => {
+            // A status of final minutes is saved by its own list.
+            if (!canWrite) {
+              return
+            }
+
             // SAFETY: a form's values are plain data.
-            setTitle(textIn(typed as ShownMinutes["values"], "title"))
+            const now = typed as ShownMinutes["values"]
+
+            typedNow.current = now
+            setTitle(textIn(now, "title"))
+            setNoteTakerId(textIn(now, "noteTaker"))
             sheet.changed(sendable(minutes, typed))
           }}
           // Enter in a field sends the form too. What is typed saves by itself.
           onSubmit={() => undefined}
         />
       </RecordAppProvider>
+      {final && <FinalBoxes final={final} />}
       {minutes.canDelete && (
         <div className="border-t border-foreground/20 pt-6">
           <AskFirst

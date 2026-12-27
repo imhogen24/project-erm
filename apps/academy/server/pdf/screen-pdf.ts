@@ -17,7 +17,8 @@ import {
   screenOfRecord,
   type RecordAsked,
 } from "@/server/phases/screen-of-record"
-import { withOwnOptions, type ShownScreen } from "@/server/phases/shown-screen"
+import type { ShownScreen } from "@/server/phases/shown-screen"
+import { withOwnOptions } from "@/server/phases/worked-values"
 import { hasWatermark, WATERMARK } from "@/server/workspaces/watermark"
 
 import { fonts } from "./fonts"

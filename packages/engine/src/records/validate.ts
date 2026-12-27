@@ -479,6 +479,11 @@ function selectSchema(cell: Extract<Field | Column, { type: "select" }>) {
     return z.string({ error: "Must be text" })
   }
 
+  // Approved work changes too, so a save takes any pick; the app checks it at submit.
+  if (cell.optionsFromWork) {
+    return z.string({ error: "Must be text" })
+  }
+
   // People's names change, so a select of people takes any name, or one of
   // its own options.
   const system = cell.systemOptions ?? []

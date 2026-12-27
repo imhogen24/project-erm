@@ -1323,7 +1323,9 @@ export function TableEditor({
                         record and hides its own buttons instead. */}
                       <fieldset
                         disabled={
-                          (disabled && !isPicture(column)) ||
+                          (disabled &&
+                            !isPicture(column) &&
+                            !own.staysOpen?.(field.key, column.key, row)) ||
                           blockedByDependency
                         }
                         className="flex min-w-0 flex-1 items-start gap-2 border-0 p-0"

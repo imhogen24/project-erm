@@ -35,6 +35,8 @@ type Known = {
   people: MinutesPeople
   targets: readonly LinkTarget[]
   track: ServiceTrack
+  // Who saves, and when.
+  by: string
   now: Date
 }
 
@@ -211,7 +213,7 @@ export function checkedMinutes(
   values: JsonObject,
   known: Known
 ): StoredMinutes {
-  const { stored, now } = known
+  const { stored, by, now } = known
   const checked = validateAgainst(form.definition, values, { forSubmit: false })
 
   if (!checked.ok) {
@@ -263,6 +265,9 @@ export function checkedMinutes(
         ? oneOf(itemStatuses, textIn(row, "status"))
         : null
 
+      const isResolved = status === "Resolved"
+      const was = stored.items.find((each) => each.id === id)
+
       return {
         minutesId: minutes.id,
         id,
@@ -276,10 +281,9 @@ export function checkedMinutes(
         date: cell("date") || null,
         priority: oneOf(itemPriorities, cell("priority")),
         status,
-        resolvedAt:
-          status === "Resolved"
-            ? (stored.items.find((each) => each.id === id)?.resolvedAt ?? now)
-            : null,
+        resolvedAt: isResolved ? (was?.resolvedAt ?? now) : null,
+        // Null for one resolved before this was kept, too.
+        resolvedBy: isResolved ? (was?.resolvedAt ? was.resolvedBy : by) : null,
       }
     })
   )

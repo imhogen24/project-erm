@@ -75,6 +75,35 @@ export async function resultsOfVersion(
   return read(source, phase, await keptRecordsOf(database, versionId))
 }
 
+// One result of a phase as the approval in force gives it, with the number of that work.
+// `result` is left out when the work names it no more. None when the phase has no
+// approved work to read, or its results are not built.
+export async function resultNow(
+  database: Reader,
+  source: Source,
+  phase: Phase,
+  resultId: string,
+  lookup = resultsIn
+): Promise<{ version: number; result?: CarriedResult } | undefined> {
+  const stored = (await phasesOf(database, source.id)).find(
+    ({ workbook }) => workbook === phase.workbook
+  )
+
+  const work =
+    stored &&
+    lookup(phase.workbook) &&
+    (await approvedWork(database, source, stored))
+
+  return (
+    work && {
+      version: work.version,
+      result: read(source, phase, work.records, lookup).find(
+        ({ id }) => id === resultId
+      ),
+    }
+  )
+}
+
 type Links = Awaited<ReturnType<typeof linksFrom>>
 
 // What became of a result. A project that was closed early leaves it waiting again.

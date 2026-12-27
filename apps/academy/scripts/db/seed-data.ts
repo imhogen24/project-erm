@@ -254,6 +254,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     members: [mawuli],
   },
   {
+    name: "Gari Line Team 2026",
+    plan: "academy_free",
+    owner: mawuli,
+    members: [],
+  },
+  {
     name: "Grater Team 2026",
     plan: "academy_free",
     owner: nanaYaa,
@@ -749,6 +755,35 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 5,
     askedDaysAgo: 5,
   },
+  {
+    requestId: "IGA-2026-016",
+    name: "Gari Processing Line",
+    serviceTrack: "AC-PR-B",
+    workspace: "Gari Line Team 2026",
+    team: [{ person: mawuli, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Women in Techiman roast gari over open fires and lose a third of each batch to scorching and spillage. Design a line that turns fresh cassava into food-grade gari, from peeling to packing.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "new_line",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 12,
+    askedDaysAgo: 12,
+  },
 ]
 
 // The line whose list of equipment is approved (seed-linked.ts).
@@ -757,6 +792,26 @@ export const seededLine = {
   leader: efua,
   analyst: mawuli,
   supervisor: mensahBonsu,
+}
+
+// The line one of whose machines started a project, and was changed afterwards
+// (seed-origin.ts).
+export const seededOrigin = {
+  line: {
+    requestId: "IGA-2026-016",
+    leader: mawuli,
+    analyst: mawuli,
+    supervisor: mensahBonsu,
+  },
+  resultId: "EQ-02",
+  linked: {
+    form: { defenceDate: "2027-04-26", durationWeeks: "16" },
+    startDate: "2027-01-04",
+  },
+  change: {
+    reason: "The peeling bay is 200 mm shorter than on the first drawing.",
+    cells: { length: 1600 },
+  },
 }
 
 type SeedScreens = {

@@ -20,12 +20,13 @@ import { THESIS_ONLY } from "@/lib/phase-results"
 import {
   calendarPath,
   formPath,
+  linkedPath,
   phasePath,
   projectPath,
   teamPath,
 } from "@/lib/project-paths"
 import { phaseTitle, routeName, routes } from "@/lib/project-routes"
-import { enterProject, myContext } from "@/lib/projects"
+import { enterProject, myContext, originOfProject } from "@/lib/projects"
 import { backPathOf } from "@/lib/start-path"
 import { listMyWorkspaces } from "@/lib/workspaces"
 import { phaseStatesOf } from "@/server/phases/phase-states"
@@ -69,14 +70,16 @@ export default async function Page({
 
   const { database } = await myContext()
 
-  const [setup, dates, states, marks, road, workspaces] = await Promise.all([
-    projectSetup(database, projectId),
-    agreedDates(projectId),
-    phaseStatesOf(database, [projectId]),
-    openMarksOf(database, projectId),
-    thesisOnlyPassesOf(database, project),
-    listMyWorkspaces(),
-  ])
+  const [setup, dates, states, marks, road, workspaces, origin] =
+    await Promise.all([
+      projectSetup(database, projectId),
+      agreedDates(projectId),
+      phaseStatesOf(database, [projectId]),
+      openMarksOf(database, projectId),
+      thesisOnlyPassesOf(database, project),
+      listMyWorkspaces(),
+      originOfProject(projectId),
+    ])
 
   const stateOfPhase = (workbook: string) =>
     states.find((each) => each.workbook === workbook)
@@ -106,6 +109,17 @@ export default async function Page({
               {routeName(details)}
             </Badge>
             <span className="tabular-nums">{project.requestId}</span>
+            {origin && (
+              <span>
+                Linked to{" "}
+                <Link
+                  href={linkedPath(projectId)}
+                  className="whitespace-nowrap tabular-nums underline underline-offset-4 hover:text-foreground"
+                >
+                  {origin.source.requestId}
+                </Link>
+              </span>
+            )}
             <StateChip state={stateOf(project, details)} />
             {road.passes.length > 0 && (
               <span className="status-chip w-fit">{THESIS_ONLY}</span>

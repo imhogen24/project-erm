@@ -73,18 +73,13 @@ export function mebSummaryValues(
     (stream) => stream.isFinished && stream.role === PRODUCT
   )
 
-  const productOutput =
-    finishedProducts.length > 0
-      ? cleanZero(finishedProducts.reduce((acc, s) => acc + s.total, 0))
-      : null
+  // The same number as Product Out on P3.3: none while a Product stream is unfinished.
+  const productOutput = seasonal.nominal.productOut
 
-  const productWater =
-    finishedProducts.length > 0
-      ? cleanZero(finishedProducts.reduce((acc, s) => acc + s.water, 0))
-      : null
+  const productWater = finishedProducts.reduce((acc, s) => acc + s.water, 0)
 
   const productMoistureWb =
-    productOutput !== null && productOutput > 0 && productWater !== null
+    productOutput !== null && productOutput > 0
       ? cleanZero((productWater / productOutput) * 100)
       : null
 

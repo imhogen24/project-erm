@@ -405,7 +405,11 @@ export const peakCarriesMargin: GateCheck = {
           ? { problem: "The seasonal values are not complete." }
           : {},
         nominal.rawFeed === null
-          ? { problem: "No raw material stream on P3.2." }
+          ? {
+              problem: seasonal.hasUnfinishedRaw
+                ? "The raw material streams are not complete."
+                : "No raw material stream on P3.2.",
+            }
           : {},
         cappedProblems(factorProblems)
       ),

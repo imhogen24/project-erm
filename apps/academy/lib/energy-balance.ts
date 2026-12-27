@@ -473,6 +473,8 @@ export type SeasonalSummary = {
     turndown: SeasonalFactors
   }
   isComplete: boolean
+  // Whether a stream with the role Raw material misses a cell, so there is no feed yet.
+  hasUnfinishedRaw: boolean
   nominal: SeasonalCase
   peak: SeasonalCase
   turndown: SeasonalCase
@@ -649,6 +651,7 @@ export function seasonalCasesOf(
     turndownLoad,
     factors: { peak: peakFactors, turndown: turndownFactors },
     isComplete,
+    hasUnfinishedRaw,
     nominal,
     peak,
     turndown,

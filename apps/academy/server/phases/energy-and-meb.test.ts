@@ -25,6 +25,10 @@ const { database, ctx } = world
 
 const workbook = "03C"
 
+// Each step of a phase has a time of its own: what the last approval was based on is
+// found by when it was submitted.
+const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000)
+
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
 let team: Team
@@ -73,14 +77,17 @@ const recordIdOf = async (toolId: string) => {
   return record!.id
 }
 
-async function approveP3() {
+async function approveP3(minutes = 0) {
   for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
     await world.tick(team, team.kwaku, item, true, workbook)
   }
 
   await world.signAll(team, workbook)
-  await world.submit(team, team.kwaku, NOW, workbook)
-  await world.approve(team, team.lecturer, { workbook, now: NOW })
+  await world.submit(team, team.kwaku, at(minutes), workbook)
+  await world.approve(team, team.lecturer, {
+    workbook,
+    now: at(minutes + 1),
+  })
 }
 
 describe("approvedLine for later phases", () => {
@@ -147,11 +154,11 @@ describe("approvedLine for later phases", () => {
     await approveP3()
     await world.ask(team, team.kwaku, {
       workbook,
-      now: NOW,
+      now: at(2),
       reason: "Revise dryer",
       screens: [ENERGY_BALANCE],
     })
-    await world.reopen(team, team.lecturer, NOW)
+    await world.reopen(team, team.lecturer, at(3))
 
     expect(await approvedLine(database, team.id)).toBeUndefined()
   })
@@ -215,11 +222,11 @@ describe("P3.3 and P3.4 versions, PDF, Export data and permissions", () => {
     // Reopen for a change, modify a unit (UOP-02), a stream (S-07 water 36), and both limits, then approve version 2.
     await world.ask(team, team.kwaku, {
       workbook,
-      now: NOW,
+      now: at(2),
       reason: "Revise peeler, product water and limits",
       screens: [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE],
     })
-    await world.reopen(team, team.lecturer, NOW)
+    await world.reopen(team, team.lecturer, at(3))
     await world.setLimit(team, "balance_closure_limit", "2")
     await world.setLimit(team, "seasonal_margin", "20")
 
@@ -237,7 +244,7 @@ describe("P3.3 and P3.4 versions, PDF, Export data and permissions", () => {
       withCell(payload, "seasonalFactors", 0, { electricalFactor: 1.2 })
     )
 
-    await approveP3()
+    await approveP3(4)
 
     // Current (version 2) shows new name, new peak feed 1,200, new product 295.
     const v2P33 = await readShownScreen({

@@ -83,6 +83,16 @@ const withStreamRow = (
     .map((row, at) => (at === index ? { ...row, ...patch } : row)),
 })
 
+// The sample with a copy of one of its streams, whose temperature is empty.
+const withUnfinishedCopy = (index: number): JsonObject => {
+  const streams = rowsOf.parse(p32Sample.streams)
+
+  return {
+    ...p32Sample,
+    streams: [...streams, { ...streams[index], id: "S-12", temperature: "" }],
+  }
+}
+
 describe("energyClosure", () => {
   it.each([
     ["UOP-01", 4.5, 0, 3.8, 0.7, 4.5, 0, true],
@@ -569,6 +579,22 @@ describe("CHK-05, CHK-06 and CHK-07", () => {
     ).toBeUndefined()
   })
 
+  it("CHK-07 tells an unfinished raw material stream from none at all", () => {
+    expect(runChecks(p33Sample, { p32: withUnfinishedCopy(0) }).chk07).toEqual({
+      found: "No peak feed",
+      problem: "The raw material streams are not complete.",
+    })
+
+    expect(
+      runChecks(p33Sample, {
+        p32: withStreamRow(p32Sample, 0, { role: "" }),
+      }).chk07
+    ).toEqual({
+      found: "No peak feed",
+      problem: "No raw material stream on P3.2.",
+    })
+  })
+
   it("caps failure lists at 5 items with 'and N more'", () => {
     const manyUnits = Array.from({ length: 8 }, (_, index) => ({
       id: `UOP-0${index + 1}`,
@@ -791,6 +817,28 @@ describe("MEB Summary & Parity and chart", () => {
     expect(summary[1]).toMatchObject({ status: "Passed" })
     expect(summary[2]).toMatchObject({ value: "4.068", status: "Failed" })
     expect(summary[5]).toMatchObject({ value: "305", status: "Failed" })
+  })
+
+  it("shows '-' for the product here and on P3.3 while a second Product stream is unfinished", () => {
+    const around = {
+      limits: sampleLimits,
+      records: {
+        [DESIGN_BASIS]: p31Sample,
+        [MASS_BALANCE]: withUnfinishedCopy(6),
+        [ENERGY_BALANCE]: p33Sample,
+      },
+    }
+
+    const summary = rowsOf.parse(
+      mebSummaryValues(sampleMebSummary, around).mebSummary
+    )
+
+    const cases = rowsOf.parse(
+      energyBalanceValues(p33Sample, around).seasonalCases
+    )
+
+    expect(summary[5]).toMatchObject({ value: "-", status: "Failed" })
+    expect(cases.map(({ productOut }) => productOut)).toEqual(["-", "-", "-"])
   })
 
   it("shows '-' and Failed when upstream screens are empty", () => {

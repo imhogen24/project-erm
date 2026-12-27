@@ -543,6 +543,7 @@ describe("the order of the phases", () => {
           "02E",
           "02F",
           "03A",
+          "03B",
           "03D",
           "04A",
           "04E",

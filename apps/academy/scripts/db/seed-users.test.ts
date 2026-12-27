@@ -141,6 +141,7 @@ describe("seed", () => {
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
       { name: "Ama Osei", email: "dryer.lead@university.example" },
+      { name: "Akua Mensimah", email: "line.analyst@university.example" },
       { name: "Kwame Boateng", email: "line.lead@university.example" },
       { name: "Ing. Kojo Antwi", email: "mentor@millworks.example" },
       { name: "Ama Owusu", email: "ops@imhogen.example" },
@@ -223,6 +224,12 @@ describe("seed", () => {
         person: "Adwoa Nyarko",
         role: "owner",
         name: "Association Workshop Team 2026",
+        plan: "academy_free",
+      },
+      {
+        person: "Akua Mensimah",
+        role: "owner",
+        name: "Station Timing Team 2026",
         plan: "academy_free",
       },
       {
@@ -335,6 +342,7 @@ describe("seed", () => {
     ).toEqual([
       { name: "Abena Darkoa", persona: "student", ...knust },
       { name: "Adwoa Nyarko", persona: "student", ...knust },
+      { name: "Akua Mensimah", persona: "student", ...knust },
       { name: "Ama Osei", persona: "student", ...knust },
       { name: "Dr. Akosua Tetteh", persona: "lecturer", ...knust },
       { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
@@ -536,6 +544,15 @@ describe("seed", () => {
         decidedBy: systemActor,
         waited,
       })),
+      {
+        project: "IGA-2026-020",
+        supervisor: "supervisor.cl3@university.example",
+        status: "confirmed",
+        waitsFor: null,
+        reason: null,
+        decidedBy: systemActor,
+        waited: 4,
+      },
     ])
   })
 
@@ -747,6 +764,17 @@ describe("seed", () => {
           "2027-04-26",
           16,
           "machine",
+          false,
+          "university_course",
+        ],
+        [
+          "020",
+          "AC-PR-A",
+          "Station Timing Team 2026",
+          "final_year_capstone",
+          "2027-04-26",
+          16,
+          "existing_process",
           false,
           "university_course",
         ],
@@ -1011,9 +1039,20 @@ describe("seed", () => {
           "2027-04-26",
         ],
       },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
+          "2027-01-22",
+          "2027-02-10",
+          "2027-03-01",
+          "2027-03-29",
+          "2027-04-26",
+        ],
+      },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 19 },
+      { name: "project", period: "26", value: 20 },
     ])
   })
 
@@ -1026,17 +1065,18 @@ describe("seed", () => {
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
     )
-    await database.pool.query("UPDATE counters SET value = 20")
+    await database.pool.query("UPDATE counters SET value = 21")
     await seed(testDatabaseUrl())
 
     // The linked project is no sample of its own, so its form is not made again.
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      18
+      19
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -1071,8 +1111,9 @@ describe("seed", () => {
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
+      { role: "SUP" },
     ])
-    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 20 }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 21 }])
   })
 
   it.each([
@@ -1118,6 +1159,11 @@ describe("seed", () => {
         "New comment on P1.2, 9. Storage / Idle",
       ].map((title) => ({ name: "Adwoa Nyarko", title, read_at: null })),
       {
+        name: "Akua Mensimah",
+        title: "Cassava Line with Timed Stations is ready to start",
+        read_at: null,
+      },
+      {
         name: "Ama Osei",
         title: "Cassava Flash-Drying Kinetics is ready to start",
         read_at: null,
@@ -1137,6 +1183,7 @@ describe("seed", () => {
       ].map((title) => ({ name: "Dr. Akosua Tetteh", title, read_at: null })),
       ...[
         "Abena Darkoa proposed the calendar of Cassava Grater with Interlocked Hopper",
+        "Akua Mensimah proposed the calendar of Cassava Line with Timed Stations",
         "Ama Osei proposed the calendar of Cassava Flash-Drying Kinetics",
         "Efua Ansah proposed the calendar of HQCF Cassava Flour Line",
         "Efua Darko proposed the calendar of Cassava Peeler with Twin Drums",
@@ -1294,6 +1341,8 @@ describe("seed", () => {
       { request_id: "IGA-2026-017", workbook: "03E", state: "open" },
       { request_id: "IGA-2026-018", workbook: "04A", state: "open" },
       { request_id: "IGA-2026-019", workbook: "02A", state: "open" },
+      { request_id: "IGA-2026-020", workbook: "03A", state: "approved" },
+      { request_id: "IGA-2026-020", workbook: "03B", state: "open" },
     ])
     // The second one opened only the thesis, and the first waits.
     expect(
@@ -1531,6 +1580,40 @@ describe("seed", () => {
     ).toEqual(Array.from({ length: 3 }, () => [["Kwesi Appiah"], undefined]))
   })
 
+  it("has IGA-2026-020 with the sample screen of charts filled in, and nobody signed", async () => {
+    await firstSeed()
+
+    const [{ id: projectId }] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-020'"
+    )
+
+    expect(
+      await rowsOf(
+        `SELECT tool_id, payload->'takt'->2 AS slow, payload->'highest' AS highest FROM tool_records WHERE project_id = '${projectId}'`
+      )
+    ).toEqual([
+      {
+        tool_id: "S8",
+        slow: {
+          id: "WS-03",
+          station: "Abrasive Peeling & Manual Trimming",
+          cycle: 35,
+          takt: 25,
+        },
+        highest: 12.5,
+      },
+    ])
+    expect(
+      await rowsOf(
+        `SELECT 1 FROM phase_signatures WHERE project_id = '${projectId}'`
+      )
+    ).toEqual([])
+    // The next project gets a number of its own.
+    expect(
+      await rowsOf("SELECT value FROM counters WHERE name = 'project'")
+    ).toEqual([{ value: 20 }])
+  })
+
   it("has an association's team with its supervisor and a mentor who accepted, and nobody signed", async () => {
     await firstSeed()
 
@@ -1734,6 +1817,7 @@ describe("seed", () => {
       ["IGA-2026-013", undefined, "in_place"],
       ["IGA-2026-018", undefined, "in_place"],
       ["IGA-2026-008", undefined, "in_place"],
+      ["IGA-2026-020", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
       ["IGA-2026-016", undefined, "in_place"],
       ["IGA-2026-010", undefined, "in_place"],
@@ -1745,7 +1829,7 @@ describe("seed", () => {
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(14)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(15)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {

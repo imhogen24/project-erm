@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react"
 
+import { SegmentedChoice } from "@imhogen/ui/components/segmented-choice"
 import { LeaveQuestion } from "@imhogen/ui/components/leave-guard"
 import {
   Sheet,
@@ -11,6 +12,11 @@ import {
 } from "@imhogen/ui/components/ui/sheet"
 import { MinutesDraft } from "@/components/minutes/minutes-draft"
 import { MinutesList, type Place } from "@/components/minutes/minutes-list"
+import {
+  firstFilter,
+  MinutesTasks,
+  type TaskFilter,
+} from "@/components/minutes/minutes-tasks"
 import type { Behind } from "@/lib/minutes/shown"
 
 // Where the focus goes once the panel closes: its button in the menu, or the phone's
@@ -27,6 +33,8 @@ function giveFocusBack() {
 
 // Saves what is typed in the draft that is open. False when that failed.
 export type SaveFirst = () => Promise<boolean>
+
+const views = ["Minutes", "Tasks"] as const
 
 // The minutes of a project, or one set of them, from the right over the page. What is
 // typed is saved before the draft goes, and when that fails, the person is asked.
@@ -54,6 +62,11 @@ export function MinutesPanel({
   const [picked, setPicked] = useState<{ address: string; place: Place }>()
   // The draft just left for the list, whose row takes the focus.
   const [leftId, setLeftId] = useState<string>()
+  const [view, setView] = useState<(typeof views)[number]>("Minutes")
+  // Picked by hand, the view leaves the focus on the choice.
+  const [isPicked, setIsPicked] = useState(false)
+  const [filter, setFilter] = useState<TaskFilter>(firstFilter)
+  const [leftItem, setLeftItem] = useState<string>()
 
   async function leave(go: () => void) {
     if (saveFirstRef.current && !(await saveFirstRef.current())) {
@@ -65,6 +78,7 @@ export function MinutesPanel({
 
   function toList() {
     setLeftId(openId)
+    setIsPicked(false)
     onShow(undefined)
   }
 
@@ -83,6 +97,8 @@ export function MinutesPanel({
         onCloseAutoFocus={(event) => {
           event.preventDefault()
           setLeftId(undefined)
+          setLeftItem(undefined)
+          setIsPicked(false)
           giveFocusBack()
         }}
         className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-none data-[side=right]:md:w-3/4 data-[side=right]:xl:w-1/2"
@@ -95,19 +111,53 @@ export function MinutesPanel({
             key={openId}
             projectId={projectId}
             minutesId={openId}
+            backLabel={view === "Tasks" ? "All tasks" : "All minutes"}
             saveFirstRef={saveFirstRef}
             onBack={() => void leave(toList)}
             onDeleted={() => onShow(undefined)}
           />
         ) : (
-          <MinutesList
-            projectId={projectId}
-            behind={behind}
-            place={picked?.address === address ? picked.place : undefined}
-            focusId={leftId}
-            onPlace={(place) => setPicked({ address, place })}
-            onOpen={onShow}
-          />
+          <>
+            <div className="shrink-0 border-b px-4 py-3">
+              <SegmentedChoice
+                label="View"
+                value={view}
+                choices={views.map((value) => ({ value }))}
+                onChange={(value) => {
+                  const next = views.find((each) => each === value)
+
+                  // Empty when the chosen one is pressed again.
+                  if (next) {
+                    setView(next)
+                    setIsPicked(true)
+                    setLeftItem(undefined)
+                  }
+                }}
+              />
+            </div>
+            {view === "Tasks" ? (
+              <MinutesTasks
+                projectId={projectId}
+                filter={filter}
+                focusKey={leftItem}
+                onFilter={setFilter}
+                onOpen={(minutesId, key) => {
+                  setLeftItem(key)
+                  onShow(minutesId)
+                }}
+              />
+            ) : (
+              <MinutesList
+                projectId={projectId}
+                behind={behind}
+                place={picked?.address === address ? picked.place : undefined}
+                focusId={leftId}
+                takesFocus={!isPicked}
+                onPlace={(place) => setPicked({ address, place })}
+                onOpen={onShow}
+              />
+            )}
+          </>
         )}
         <LeaveQuestion
           open={asking !== undefined}

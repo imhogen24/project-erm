@@ -69,6 +69,11 @@ export const STAKEHOLDER_REVIEW = toolIdOf("03A", "P1.4")
 // The screens of 03C.
 export const DESIGN_BASIS = toolIdOf("03C", "P3.1")
 
+// The first screens of 03B.
+export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
+
+export const TIME_STUDY = toolIdOf("03B", "P2.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

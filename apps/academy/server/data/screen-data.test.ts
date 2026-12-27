@@ -620,6 +620,20 @@ describe("every registered screen", () => {
 
       await world.save(team, team.kwaku, toolId, {})
 
+      // A table that follows another screen has only the rows that screen has.
+      for (const field of tool.fields) {
+        const from = field.type === "table" ? field.rowsFrom : undefined
+
+        if (from?.tool) {
+          const source = await world.save(team, team.kwaku, from.tool, {})
+
+          await database
+            .update(toolRecords)
+            .set({ payload: { [from.field]: [{ [from.keyedBy]: "x" }] } })
+            .where(eq(toolRecords.id, source.id))
+        }
+      }
+
       const payload = Object.fromEntries(
         tool.fields.map((field) => [field.key, sampleOf(field)])
       )

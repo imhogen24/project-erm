@@ -66,8 +66,10 @@ function withoutSystemValues(toolId: string, payload: JsonObject): JsonObject {
 // as D6.1's.
 export async function submitChecks(
   transaction: Transaction,
-  current: ToolRecord
+  saved: ToolRecord
 ) {
+  const payload = await recordHooks().answersToSubmit?.(transaction, saved)
+  const current = payload ? { ...saved, payload } : saved
   const written = withoutInherited(current.toolId, current.payload)
 
   assertValid(

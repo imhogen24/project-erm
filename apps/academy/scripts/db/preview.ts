@@ -523,6 +523,20 @@ const screens: Preview[] = [
       "P1 is in review, so New minutes has Technical & Stage-Gate Review ticked. In a new Lecturer Critique & Defense, Supervisor Sign-Off is a list that starts on Pending. For cad.specialist@university.example the same column is text. When Abena changes the question or the response of an approved row, its sign-off goes back to Pending at once, and no other does. The phase stays In review whatever is picked. Reset the database afterwards.",
   },
   {
+    screen: "Final minutes, and their approval (RDP-405)",
+    loginAs: "visiting.lecturer@university.example",
+    path: "/projects/<the id of IGA-2026-009, from its tile>",
+    expect:
+      'The bell has "Minutes wait for your approval: AG-1 Review of the Slicer Specification", which opens them as text, with Finalized, Approve, Add correction and Export PDF at the top and Signed off at the foot, where the supervisor is Pending. Approve says "ACT-01 has high priority and is still open." Once test.engineer@university.example picks Resolved for ACT-01, it works, and the bell line is read. The PDF has the watermark and says Finalized. As design.lead@university.example, Finalize on "Stakeholder Discovery — Cassava Processing Cooperative" of IGA-2026-006 asks first; with a required cell emptied it says "Fill in what is marked first." and the cell says "Required". As mentor@millworks.example, the huddle of IGA-2026-011 has no Finalize. On IGA-2026-007, "AG-1 Technical Gate Review" is Approved: cad.specialist@university.example has no Add correction, supervisor.cl3@university.example has, and its PDF has no watermark. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "The tasks of a project's minutes (RDP-405)",
+    loginAs: "test.engineer@university.example",
+    path: "/projects/<the id of IGA-2026-009, from its tile>",
+    expect:
+      "Minutes, then Tasks at the top of the panel, lists ACT-01 and ACT-02 under the totals: 2 Total Items, 0 Resolved Items, 0.0%, 1 Open High Actions and 0 Open Parking Lot. Mine shows only the person's own. A status saves as it is picked, the totals follow, and a resolved item leaves the list until Show is All. The title in the last column opens the minutes, and All tasks leads back.",
+  },
+  {
     screen: "The mentor writes minutes (RDP-403)",
     loginAs: MENTOR,
     path: "/projects/<the id of IGA-2026-011, from its tile>",
@@ -899,6 +913,27 @@ const screens: Preview[] = [
     path: "/projects/<the id of IGA-2026-014>/tools/S7",
     expect:
       "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+  },
+  {
+    screen: "Capacity Basis (RDP-417)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/03B-P2.1",
+    expect:
+      "P2.1 Capacity Basis, in the menu under Capacity and bottleneck: 480, 30, 1200 and 500, then Net Available Time 450, System Takt Time 25 and Takt Rate 2.4. WS-01 to WS-05, with WS-03 and WS-05 in red, Over takt, and Totals with Longest effective cycle 48 min, WS-05 and Downtime included 5 of 5. A throughput of 900 shows a takt of 33.33 at once. Setup and downtime of WS-04 on 0 show Downtime missing. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. It is there in development and tests only. Reset the database afterwards.",
+  },
+  {
+    screen: "Time Study & OEE (RDP-417)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020>/tools/03B-P2.2",
+    expect:
+      "P2.2 Time Study & OEE: five trials for each station, with WS-03 in red, High variance; the OEE of each; Lowest station OEE 27.4%, WS-04, Average OEE 36.3% and Below target; LIM-01 to LIM-03. Trial 3 of WS-05 on 41 shows a mean of 35 at once, and P2.1 then a run of 35 and a cycle of 49. An ideal cycle of 42 for WS-05 says Performance is 103.4%, above 100%. A station added on P2.1 has an empty row in both tables; after WS-02 is removed there, LIM-03 says WS-02 is not one of the options. Reset the database afterwards.",
+  },
+  {
+    screen: "The checks and limits of Capacity and bottleneck (RDP-417)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-020>/phases/03B",
+    expect:
+      "CHK-01 to CHK-03 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-03 on Yes, and nobody signed. Limits has Target OEE 65 and Minimum workstations 5, both used in P2 Capacity and bottleneck. With a target of 25, P2.2 says On target; 0 and 101 are refused. Set it back.",
   },
   {
     screen: "Charts drawn from a table, a sample (RDP-409)",

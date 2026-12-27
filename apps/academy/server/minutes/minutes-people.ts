@@ -23,6 +23,10 @@ export type MinutesPeople = {
   // Who may lead a meeting or have a task: the students and the confirmed supervisor.
   members: MinutesPerson[]
   students: MinutesPerson[]
+  // The confirmed supervisor, who is no student.
+  confirmed: MinutesPerson | undefined
+  // Whoever accepted to supervise, confirmed or not.
+  supervisor: MinutesPerson | undefined
   // The same and the association's mentors.
   noteTakers: MinutesPerson[]
   // Who a new draft has in its attendance: the students and whoever accepted to
@@ -90,6 +94,10 @@ export async function minutesPeople(
     everyone,
     members: everyone.filter(isMember),
     students: everyone.filter(isStudent),
+    confirmed: everyone.find(
+      (person) => person.id === confirmedId && !isStudent(person)
+    ),
+    supervisor: everyone.find((person) => person.id === supervisor?.id),
     noteTakers: everyone.filter(
       (person) => isMember(person) || person.roles.includes("Mentor")
     ),

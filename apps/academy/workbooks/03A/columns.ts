@@ -57,21 +57,21 @@ export const boundaryRows = [
 // The students. No student may record a supervisor's check, so SUP is not offered.
 const students = ["PL", ...teamRoles] as const
 
-const text = (key: string, label: string): ColumnInput => ({
+export const text = (key: string, label: string): ColumnInput => ({
   key,
   label,
   type: "text",
   required: true,
 })
 
-const longText = (key: string, label: string): ColumnInput => ({
+export const longText = (key: string, label: string): ColumnInput => ({
   key,
   label,
   type: "longText",
   required: true,
 })
 
-const pick = (
+export const pick = (
   key: string,
   label: string,
   options: string[],
@@ -86,7 +86,7 @@ const pick = (
 })
 
 // An ID the server gives a row, which never changes or comes back.
-const keptId = (
+export const keptId = (
   label: string,
   prefix: string,
   keptIn: string
@@ -98,7 +98,7 @@ const keptId = (
 })
 
 // One or more students, each named in full in the list.
-const pickStudents = (key: string, label: string): ColumnInput => ({
+export const pickStudents = (key: string, label: string): ColumnInput => ({
   key,
   label,
   type: "select",

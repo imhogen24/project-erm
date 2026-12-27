@@ -11,6 +11,7 @@ import { and, eq, inArray } from "drizzle-orm"
 
 import { files, toolRecords } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { withFollowedRows } from "@/lib/followed-rows"
 import { withLimitedRows } from "@/lib/limited-rows"
 import type { Around } from "@/lib/live-values"
 import { isSkipped } from "@/lib/phase-road"
@@ -95,7 +96,11 @@ export async function workIn(
       around.limits
     )
 
-    const { worked } = workedValues(tool, saved, around)
+    const { worked } = workedValues(
+      tool,
+      withFollowedRows(tool, saved, around.records),
+      around
+    )
 
     screens.push({
       tool: withOwnOptions({ tool, worked }),

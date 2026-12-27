@@ -11,6 +11,7 @@ import {
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 
+import { withFollowedRows } from "@/lib/followed-rows"
 import { withLimitedRows } from "@/lib/limited-rows"
 import type { Around } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
@@ -35,7 +36,8 @@ type Shown = {
   // Its definition, with the rows its pick lists offer: the words behind each picked
   // ID are among them.
   tool: ToolDefinition
-  // The saved answers and what comes from other screens, each signature with a name.
+  // The saved answers and what comes from other screens, each signature with a name. A
+  // table that follows another screen has its rows, also before anything is saved.
   values: JsonObject
   // The same with the starting rows, the worked-out cells and the totals, for whoever
   // does not work them out as they are typed.
@@ -71,8 +73,9 @@ async function shownOf(
   database: Transaction,
   project: Project,
   phase: Phase,
-  { tool, values, around }: Pick<Shown, "tool" | "values" | "around">
+  { tool, values: saved, around }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
+  const values = withFollowedRows(tool, saved, around.records)
   const { worked, live } = workedValues(tool, values, around)
 
   return {

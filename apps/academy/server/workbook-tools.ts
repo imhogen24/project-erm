@@ -4,6 +4,7 @@ import { chaptersOf } from "@/lib/thesis"
 import {
   CHARTS,
   BELIEVE_AND_PUGH,
+  CAPACITY_BASIS,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
   CYCLE_PLAN,
@@ -28,6 +29,7 @@ import {
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
+  TIME_STUDY,
   TRANSFORMATION,
 } from "@/lib/tool-id"
 
@@ -79,7 +81,7 @@ const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03B": [CHARTS],
+  "03B": [CAPACITY_BASIS, TIME_STUDY, CHARTS],
   "03C": [DESIGN_BASIS],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),

@@ -68,6 +68,8 @@
   --accent: oklch(0.97 0.001 106.424);
   --accent-foreground: oklch(0.216 0.006 56.043);
   --destructive: oklch(0.577 0.245 27.325);
+  /* Deeper destructive ink for small text on a tinted warning row (.warn-row). */
+  --destructive-text: oklch(0.45 0.19 25);
   --border: oklch(0.923 0.003 48.717);
   /* Borders of inputs, checkboxes and radios. Dark enough to see on a filled
      tile, not only on the page background. */
@@ -108,6 +110,7 @@
   --accent: oklch(0.268 0.007 34.298);
   --accent-foreground: oklch(0.985 0.001 106.423);
   --destructive: oklch(0.704 0.191 22.216);
+  --destructive-text: oklch(0.78 0.17 22);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 28%);
   --ring: oklch(0.553 0.013 58.071);
@@ -938,7 +941,7 @@
   /* What the app says of a row, when it is bad (`tones`, TableEditor). */
   .fixed-cell[data-tone="bad"] {
     opacity: 1;
-    color: var(--destructive);
+    color: var(--destructive-text);
   }
 
   .column-header-row {

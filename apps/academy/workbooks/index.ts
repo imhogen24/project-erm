@@ -27,10 +27,11 @@ import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { stakeholderReview } from "./03A/stakeholder-review"
 import { capacityBasis } from "./03B/capacity-basis"
-import { charts } from "./03B/samples"
+import { constraintReport } from "./03B/constraint-report"
+import { taktAndToc } from "./03B/takt-and-toc"
+import { timeStudy } from "./03B/time-study"
 import { designBasis } from "./03C/design-basis"
 import { energyBalance } from "./03C/energy-balance"
-import { timeStudy } from "./03B/time-study"
 import { massBalance } from "./03C/mass-balance"
 import { mebSummary } from "./03C/meb-summary"
 import { equipmentList } from "./03D/samples"
@@ -71,6 +72,10 @@ const built: ToolDefinition[] = [
   gembaAndIssues,
   processSequence,
   stakeholderReview,
+  capacityBasis,
+  timeStudy,
+  taktAndToc,
+  constraintReport,
   designBasis,
   massBalance,
   energyBalance,
@@ -89,9 +94,6 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  capacityBasis,
-  timeStudy,
-  charts,
   equipmentList,
   ...thesisOf("03H"),
   investigationPlan,

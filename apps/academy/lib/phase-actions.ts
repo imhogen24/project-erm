@@ -13,10 +13,12 @@ import type {
   SignFields,
   ThesisOnlyFields,
 } from "@/lib/phase-fields"
+import type { ReviewMinutesSettingFields } from "@/lib/minutes/review-minutes"
 import type { LimitFields } from "@/lib/project-limits"
 import { REVIEWS_PATH } from "@/lib/project-paths"
 import { runChange, type SaveResult } from "@/lib/run-change"
 import { changeLimit } from "@/server/limits/change-limit"
+import { changeReviewMinutesSetting } from "@/server/limits/review-minutes-setting"
 import { askForChange, withdrawChange } from "@/server/phases/ask-change"
 import { approveChange, rejectChange } from "@/server/phases/decide-change"
 import {
@@ -241,5 +243,18 @@ export async function changeLimitAction(
 ): Promise<SaveResult> {
   return runChange((ctx) =>
     changeLimit({ ctx, input: { projectId, limit, value, reason } })
+  )
+}
+
+export async function changeReviewMinutesSettingAction(
+  projectId: string,
+  required: boolean,
+  { reason }: ReviewMinutesSettingFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    changeReviewMinutesSetting({
+      ctx,
+      input: { projectId, required: required === true, reason },
+    })
   )
 }

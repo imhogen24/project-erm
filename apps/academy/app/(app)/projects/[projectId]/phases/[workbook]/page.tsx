@@ -28,6 +28,7 @@ import {
 import { MarksBox, SettledMarksBox } from "@/components/phases/mark-boxes"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { ResultBox, SkippedBox } from "@/components/phases/result-boxes"
+import { ReviewMinutesBox } from "@/components/phases/review-minutes-box"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
 import { SubmitThesisOnly } from "@/components/phases/submit-thesis-only"
@@ -108,6 +109,10 @@ export default async function Page({
                 title={phaseTitle(phase)}
                 mayApprove={may.approve}
                 thesisOnly={may.openThesisOnly}
+                isBlockedByMinutes={
+                  view.reviewMinutes !== undefined &&
+                  !view.reviewMinutes.isReady
+                }
               />
             ) : (
               <>
@@ -203,6 +208,12 @@ export default async function Page({
                 isOpened={isOpened}
                 wasChecked={view.wasChecked}
               />
+              {view.reviewMinutes && (
+                <ReviewMinutesBox
+                  {...of}
+                  reviewMinutes={view.reviewMinutes}
+                />
+              )}
               {view.failedTests.length > 0 && (
                 <FailedTestsBox
                   {...of}

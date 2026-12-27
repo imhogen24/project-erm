@@ -5,6 +5,7 @@ import {
   ValidationError,
   type FieldError,
 } from "@imhogen/engine/records/validate"
+import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
 import { itemStatuses, signOffs } from "@/db/minutes-lists"
@@ -49,6 +50,8 @@ export async function finalizeMinutesAction(
       ctx,
       input: { ...rest, expectedSavedAt: new Date(expectedSavedAt) },
     })
+
+    revalidatePath(`/projects/${rest.projectId}/phases`, "layout")
 
     return { status: "saved" }
   } catch (error) {
@@ -133,8 +136,15 @@ export async function setItemStatusAction(
   input: z.input<typeof statusInput>
 ): Promise<PickResult> {
   const ctx = await myContext()
+  const parsed = statusInput.parse(input)
 
-  return picked(() => setItemStatus({ ctx, input: statusInput.parse(input) }))
+  const result = await picked(() => setItemStatus({ ctx, input: parsed }))
+
+  if (result.status === "saved") {
+    revalidatePath(`/projects/${parsed.projectId}/phases`, "layout")
+  }
+
+  return result
 }
 
 const signOffInput = row.extend({
@@ -146,8 +156,15 @@ export async function setSignOffAction(
   input: z.input<typeof signOffInput>
 ): Promise<PickResult> {
   const ctx = await myContext()
+  const parsed = signOffInput.parse(input)
 
-  return picked(() => setSignOff({ ctx, input: signOffInput.parse(input) }))
+  const result = await picked(() => setSignOff({ ctx, input: parsed }))
+
+  if (result.status === "saved") {
+    revalidatePath(`/projects/${parsed.projectId}/phases`, "layout")
+  }
+
+  return result
 }
 
 export async function listItemsAction(input: {

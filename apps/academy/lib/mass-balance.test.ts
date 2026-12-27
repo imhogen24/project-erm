@@ -530,6 +530,9 @@ describe("CHK-03 and CHK-04 on PG-3", () => {
       [MASS_BALANCE]: withStream("S-01", { temperature: null }),
     })
 
+    expect(rawUnfinished.found).toBe(
+      "no complete raw material stream, product at 12.0% moisture"
+    )
     expect(rawUnfinished.problem).toBe("Not complete: S-01.")
     expect(rawUnfinished.problem).not.toContain(
       "No stream has the role Raw material."
@@ -548,6 +551,9 @@ describe("CHK-03 and CHK-04 on PG-3", () => {
       [MASS_BALANCE]: p32,
     })
 
+    expect(productUnfinished.found).toBe(
+      "1,000 kg/hr in, no complete product stream"
+    )
     expect(productUnfinished.problem).toBe("Not complete: S-07.")
     expect(productUnfinished.problem).not.toContain(
       "No stream has the role Product."

@@ -60,6 +60,11 @@ const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
   (id) => ["03A", id]
 )
 
+const CAPACITY = ["03B-P2.1", "03B-P2.2", "03B-P2.3", "03B-P2.4"].map((id) => [
+  "03B",
+  id,
+])
+
 const NEW_LINE = ["03C-P3.1", "03C-P3.2", "03C-P3.3", "03C-P3.4"].map((id) => [
   "03C",
   id,
@@ -75,6 +80,7 @@ const BUILT = [
   ...CONCEPTS,
   ...LAYOUT,
   ...MAP_PROCESS,
+  ...CAPACITY,
   ...NEW_LINE,
   ...RESEARCH,
 ]
@@ -83,7 +89,7 @@ const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 03A, 03C and 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 03A, 03B, 03C and 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -98,6 +104,7 @@ describe("the registered screens", () => {
       "02B",
       "02C",
       "03A",
+      "03B",
       "03C",
       "04A",
     ])
@@ -112,9 +119,6 @@ describe("the registered screens", () => {
         ["02E", "S2"],
         ["02F", "S6"],
         ...thesisOf("02G"),
-        ["03B", "03B-P2.1"],
-        ["03B", "03B-P2.2"],
-        ["03B", "S8"],
         ["03D", "S7"],
         ...thesisOf("03H"),
         ["04B", "04B-P2.1"],

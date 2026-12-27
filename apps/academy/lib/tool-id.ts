@@ -18,9 +18,6 @@ export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
 // A sample of 03D, for development and tests (workbooks/03D/samples.ts).
 export const EQUIPMENT_LIST = "S7"
 
-// A sample of 03B, for development and tests (workbooks/03B/samples.ts).
-export const CHARTS = "S8"
-
 // The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
 
@@ -75,10 +72,14 @@ export const STAKEHOLDER_REVIEW = toolIdOf("03A", "P1.4")
 // The screens of 03C.
 export const DESIGN_BASIS = toolIdOf("03C", "P3.1")
 
-// The first screens of 03B.
+// The screens of 03B.
 export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
 
 export const TIME_STUDY = toolIdOf("03B", "P2.2")
+
+export const TAKT_AND_TOC = toolIdOf("03B", "P2.3")
+
+export const CONSTRAINT_REPORT = toolIdOf("03B", "P2.4")
 
 export const MASS_BALANCE = toolIdOf("03C", "P3.2")
 

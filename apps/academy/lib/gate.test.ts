@@ -642,6 +642,7 @@ describe("in production", () => {
       "02B",
       "02C",
       "03A",
+      "03B",
       "03C",
       "04A",
     ] as const) {
@@ -654,14 +655,7 @@ describe("in production", () => {
     expect(inProduction("03C").checks).toHaveLength(7)
 
     // Nor the result of a sample screen.
-    for (const workbook of [
-      "02E",
-      "02F",
-      "03B",
-      "04B",
-      "04E",
-      "04F",
-    ] as const) {
+    for (const workbook of ["02E", "02F", "04B", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

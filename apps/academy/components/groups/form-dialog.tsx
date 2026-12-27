@@ -7,6 +7,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -39,6 +40,7 @@ export type SaveForm = (
 export function FormDialog({
   trigger,
   title,
+  description,
   saved,
   addsToSearched = false,
   onClose,
@@ -46,6 +48,7 @@ export function FormDialog({
 }: {
   trigger: ReactNode
   title: string
+  description?: string
   saved?: string
   addsToSearched?: boolean
   // When the person closes it, not when it closes once it is saved.
@@ -117,7 +120,7 @@ export function FormDialog({
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        aria-describedby={undefined}
+        {...(description === undefined ? { "aria-describedby": undefined } : {})}
         // The last refusal goes as soon as the form is sent again, also when
         // its own checks stop it before it is saved.
         onSubmitCapture={() => setMessage(undefined)}
@@ -125,6 +128,7 @@ export function FormDialog({
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         {isSaved ? (
           <p role="status" className="note-panel text-sm">

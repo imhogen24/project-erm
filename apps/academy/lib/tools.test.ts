@@ -65,6 +65,11 @@ const CAPACITY = ["03B-P2.1", "03B-P2.2", "03B-P2.3", "03B-P2.4"].map((id) => [
   id,
 ])
 
+const NEW_LINE = ["03C-P3.1", "03C-P3.2", "03C-P3.3", "03C-P3.4"].map((id) => [
+  "03C",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -76,6 +81,7 @@ const BUILT = [
   ...LAYOUT,
   ...MAP_PROCESS,
   ...CAPACITY,
+  ...NEW_LINE,
   ...RESEARCH,
 ]
 
@@ -83,7 +89,7 @@ const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the eight of 02A, the six of 02B, the four of 03A and the four of 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 03A, 03B, 03C and 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -99,8 +105,11 @@ describe("the registered screens", () => {
       "02C",
       "03A",
       "03B",
+      "03C",
       "04A",
     ])
+    expect(allGates["03C"]!.checks).toHaveLength(7)
+    expect(allGates["03C"]!.releases).toHaveLength(4)
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
@@ -112,8 +121,6 @@ describe("the registered screens", () => {
         ["02E", "S2"],
         ["02F", "S6"],
         ...thesisOf("02G"),
-        ["03C", "03C-P3.1"],
-        ["03C", "03C-P3.2"],
         ["03D", "S7"],
         ...thesisOf("03H"),
         ["04B", "04B-P2.1"],

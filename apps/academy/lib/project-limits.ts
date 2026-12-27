@@ -100,6 +100,14 @@ const limits = {
     range: { from: 0.1, to: 5 },
     tracks: ["AC-PR-B"],
   },
+  seasonal_margin: {
+    name: "Seasonal margin",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 15,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-B"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",

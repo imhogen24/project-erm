@@ -6,7 +6,7 @@ import type { PhaseState } from "@/db/project-lists"
 import type { CarriedResult } from "@/lib/carried-result"
 import { NOW, type People } from "@/server/projects/testing"
 
-import { linkRules, type LinkRules } from "./link-rules"
+import type { LinkRules } from "./link-rules"
 import { createLinkedWorld } from "./testing"
 
 vi.setConfig({ testTimeout: 40_000 })
@@ -141,7 +141,7 @@ describe("a result of research, which becomes a new line", () => {
 
     const { rows, whyNone } = await world.listOf(team, team.kwaku, {
       ...rules,
-      open: linkRules.open,
+      open: ["AC-PD", "AC-PR-A", "AC-RD"],
     })
 
     expect(whyNone).toBeUndefined()

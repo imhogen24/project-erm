@@ -6,7 +6,12 @@ import {
   restoreSystemPerson,
   testDatabaseUrl,
 } from "@/db/testing"
-import { DESIGN_BASIS, MASS_BALANCE } from "@/lib/tool-id"
+import {
+  DESIGN_BASIS,
+  ENERGY_BALANCE,
+  MASS_BALANCE,
+  MEB_SUMMARY,
+} from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
 import { seed } from "../seed-users"
@@ -56,7 +61,7 @@ describe("IGA-2026-414, the cassava flour line", () => {
     })
   })
 
-  it("has P3 open with all four checks passed, nothing missing and REL-01 and REL-02 on Yes, and nobody signed", async () => {
+  it("has P3 open with all seven checks passed, nothing missing and REL-01 to REL-04 on Yes, and nobody signed", async () => {
     const { id: projectId } = await one<{ id: string }>(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-414'"
     )
@@ -73,16 +78,23 @@ describe("IGA-2026-414, the cassava flour line", () => {
     expect(phase.screens).toMatchObject([
       { toolId: DESIGN_BASIS, wrong: 0 },
       { toolId: MASS_BALANCE, wrong: 0 },
+      { toolId: ENERGY_BALANCE, wrong: 0 },
+      { toolId: MEB_SUMMARY, wrong: 0 },
     ])
     expect(phase.checks.map(({ id, problem }) => [id, problem])).toEqual([
       ["CHK-01", undefined],
       ["CHK-02", undefined],
       ["CHK-03", undefined],
       ["CHK-04", undefined],
+      ["CHK-05", undefined],
+      ["CHK-06", undefined],
+      ["CHK-07", undefined],
     ])
     expect(phase.releases).toMatchObject([
       { id: "REL-01", isChecked: true },
       { id: "REL-02", isChecked: true },
+      { id: "REL-03", isChecked: true },
+      { id: "REL-04", isChecked: true },
     ])
     expect(phase.isComplete).toBe(true)
 

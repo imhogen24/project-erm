@@ -88,6 +88,10 @@ export const CONSTRAINT_REPORT = toolIdOf("03B", "P2.4")
 
 export const MASS_BALANCE = toolIdOf("03C", "P3.2")
 
+export const ENERGY_BALANCE = toolIdOf("03C", "P3.3")
+
+export const MEB_SUMMARY = toolIdOf("03C", "P3.4")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

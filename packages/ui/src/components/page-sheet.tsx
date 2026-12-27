@@ -41,10 +41,12 @@ export function PageSheet({
       <header
         data-named-by-sidebar={namedBySidebar}
         data-toolbar={Boolean(toolbar)}
-        className="page-sheet-head"
+        className="page-sheet-head @container"
       >
         {above}
-        <div className="page-sheet-title flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        {/* Beside the title only where the sheet itself is wide enough: at 768px
+            it is no wider than on a phone. */}
+        <div className="page-sheet-title flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="text-4xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-5xl">
               {title}
@@ -52,7 +54,7 @@ export function PageSheet({
             {below}
           </div>
           {actions && (
-            <div className="page-sheet-actions flex shrink-0 gap-2 empty:hidden max-md:flex-wrap">
+            <div className="page-sheet-actions flex shrink-0 flex-wrap gap-2 empty:hidden @2xl:flex-nowrap">
               {actions}
             </div>
           )}

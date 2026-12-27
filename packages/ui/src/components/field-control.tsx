@@ -192,7 +192,7 @@ export function FieldControl({
   }
 
   if (cell.inherited || cell.systemFilled) {
-    // A long text wraps, so none of it is cut off.
+    // A long text wraps, so all of it can be read on a phone too.
     if (cell.type === "longText") {
       return (
         <Textarea

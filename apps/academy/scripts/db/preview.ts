@@ -60,7 +60,7 @@ export const previews: Preview[] = [
     loginAs: KWAKU,
     path: "/",
     expect:
-      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its tile on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; then KB, the name, the email and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
+      'Leads to /w/ and the workspace\'s id: "Your projects", "1 project" and its tile on the right. In the sidebar, from the top: the logo, the bell and the button that closes it; a card reading Free and KNUST MechEng Capstone 2026; Work with Your projects; at the foot, Standards and methods; then KB, the name, the email and Sign out. No Workspaces group. Close the sidebar and load the page again: it stays closed. Below 1280px a top bar holds the logo, Menu with the same links, the bell and Sign out. Nothing scrolls sideways at 375px. Check light and dark.',
   },
   {
     screen: "Two workspaces and the bell (RDP-365)",
@@ -564,5 +564,26 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-012>/phases/04E",
     expect:
       'Request a change to S4 Feasibility result and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. Set the Feasibility Verdict to Feasible: the box Result goes. Sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
+  },
+  {
+    screen: "Standards and methods (RDP-390)",
+    loginAs: ESI,
+    path: "/",
+    expect:
+      'At the foot of the menu, ruled off above the name, the button Standards and methods: here, on a project\'s Overview and on a screen of a phase. It opens a panel from the right with the focus in the search box, "31 entries", and two boxes, Standards with 17 and Methods with 14, each row marked Placeholder. "iso12100" leaves one row. It opens ISO 12100 with Standard, what it is used for and "The text for this entry is not written yet." All standards and methods leads back to that row. "zzz" says "Nothing fits this search", and Clear search brings back all 31. Show on Methods leaves 14, and pressing it again changes nothing. Escape, the cross or a click beside it closes the panel, with the focus on the button. Opened again, also from another page, it is as it was left, until the page is loaded again. At 375px the button is last in Menu, which closes as the panel fills the screen. Check light, dark and the keyboard alone.',
+  },
+  {
+    screen: "Standards and methods over a sheet (RDP-390)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.1",
+    expect:
+      "Type in a field and open Standards and methods at once. Search and close it: the text is still there and is saved, and the address and the place on the page are the same. With the panel open, the browser's Back closes it and shows the earlier page.",
+  },
+  {
+    screen: "Standards and methods, for a supervisor (RDP-390)",
+    loginAs: SUPERVISOR,
+    path: "/",
+    expect:
+      "The same button and the same 31 entries. So it is for department.contact@university.example and ops@imhogen.example. It is not on /sign-in or /welcome.",
   },
 ]

@@ -171,6 +171,13 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
   const phase = `${project.path}/phases/04E`
 
   await look([phase, "/reviews"])
+
+  // A sheet at 768px is no wider than on a phone, and holds the three buttons.
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await look([phase])
+  await expect(button(page, "Approve")).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize(PHONE)
+
   await page.goto(phase)
   await button(page, "Open thesis only").click()
   await dialog(page).getByRole("checkbox", { name: "Time" }).click()

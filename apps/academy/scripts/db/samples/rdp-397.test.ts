@@ -42,7 +42,7 @@ const phases = () =>
   )
 
 describe("the sample in its third phase", () => {
-  it("has two approved phases, and the third open with every check passed", async () => {
+  it("has two approved phases, and the third open with the sheet's five screens and checks", async () => {
     expect(await phases()).toEqual([
       { workbook: "02A", state: "approved" },
       { workbook: "02B", state: "approved" },
@@ -55,18 +55,41 @@ describe("the sample in its third phase", () => {
        WHERE request_id = $1`
     )
 
-    const { checks, isComplete } = await readPhase({
-      ctx: { database, actor: project!.actor },
-      input: { projectId: project!.id, workbook: "02C" },
-    })
+    const { screens, checks, releases, signOffs, isComplete } = await readPhase(
+      {
+        ctx: { database, actor: project!.actor },
+        input: { projectId: project!.id, workbook: "02C" },
+      }
+    )
 
-    expect(checks.map(({ found }) => found)).toEqual([
-      "15 of 15",
-      "6 of 6",
-      "14 of 14",
-      "8 of 8",
+    expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
+      ["02C-P5a.1-2", 0],
+      ["02C-P5a.3-4", 0],
+      ["02C-P5a.5", 0],
+      ["02C-P5b.1-2", 0],
+      ["02C-S02.3.3", 0],
     ])
-    expect(isComplete).toBe(true)
+    expect(
+      checks.map(({ id, found, problem }) => [id, found, problem !== undefined])
+    ).toEqual([
+      ["G-3.1", "15 of 15", false],
+      ["G-3.2", "6 of 6", false],
+      ["G-3.3", "14 of 14", false],
+      ["G-3.4", "8 of 8", false],
+      ["G-3.5", "6 of 6 zones, 820 x 660 x 910 mm", false],
+      ["G-3.6", "64.4 kg", false],
+      ["G-3.7", "12 parts, GHS 4,280", true],
+      ["G-3.8", "5 of 6 clean, 0 clashes", true],
+      ["G-3.9", "4 of 5", true],
+    ])
+    expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
+      ["REL-01", true],
+      ["REL-02", true],
+      ["REL-03", false],
+      ["REL-04", true],
+    ])
+    expect(signOffs.every(({ date }) => !date)).toBe(true)
+    expect(isComplete).toBe(false)
   })
 
   it("is led by one student who holds the four roles", async () => {

@@ -11,6 +11,7 @@ import {
   shownScore,
 } from "@imhogen/engine/fields/score-grid"
 import { fixedValues } from "@imhogen/engine/fields/shown-from"
+import { isSystemCell } from "@imhogen/engine/fields/used-cells"
 import type {
   Column,
   Field,
@@ -403,7 +404,9 @@ function workedIn(
       (column) =>
         described(column).length > 0 &&
         !column.inherited &&
-        (column.systemFilled || (column.numbered && !isKept(column)))
+        (column.systemFilled ||
+          column.systemWhen !== undefined ||
+          (column.numbered && !isKept(column)))
     )
 
     const lively = rowsOf(live)
@@ -429,19 +432,26 @@ function workedIn(
       return undefined
     }
 
-    return rows.map((saved, index) =>
-      filled(
+    return rows.map((saved, index) => {
+      const merged = { ...field.fixedRows?.[index], ...saved }
+
+      return filled(
         Object.fromEntries(
           columns
             // One the app keeps in the record is there already.
-            .filter(({ key }) => !(key in saved))
+            .filter(
+              (column) =>
+                !(column.key in saved) &&
+                (column.systemWhen === undefined ||
+                  isSystemCell(column, merged))
+            )
             .map((column) => [
               column.key,
               rowNumber(column, index) ?? lively[index]?.[column.key],
             ])
         )
       )
-    )
+    })
   }
 
   if (field.type === "scoreGrid") {

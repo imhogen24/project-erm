@@ -38,6 +38,7 @@ const limits: LimitsNow = {
   min_process_steps: 8,
   min_problems: 3,
   min_stakeholders: 4,
+  min_research_questions: 4,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -639,7 +640,7 @@ describe("in production", () => {
     }
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
+    for (const workbook of ["02E", "02F", "03C", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

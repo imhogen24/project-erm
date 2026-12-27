@@ -36,6 +36,7 @@ import {
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { phaseTreeOf } from "@/lib/phase-tree"
+import { chaptersOf } from "@/lib/thesis"
 import type { ProjectForm } from "@/lib/project-fields"
 import { toolPath } from "@/lib/project-paths"
 import { uploadRefusal } from "@/server/files/upload-router"
@@ -730,7 +731,10 @@ describe("the menu", () => {
       ["Simulation", []],
       ["Parts list and drawings", [["Parts and cost", false]]],
       ["Prototype and tests", [["Safety checks and tests", false]]],
-      ["Thesis and closing", []],
+      [
+        "Thesis and closing",
+        chaptersOf("02G").map(({ name }) => [name, false]),
+      ],
     ])
   })
 })

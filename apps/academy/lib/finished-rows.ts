@@ -10,6 +10,10 @@ const text = z.string().catch("")
 
 const number = z.number()
 
+const day = z.iso.date()
+
+const today = () => new Date().toISOString().slice(0, 10)
+
 // Whether a cell holds an answer the server would take. The options are those the
 // column has now, so a pick of a removed row is none.
 function isAnswered(column: Column, row: JsonObject): boolean {
@@ -20,6 +24,12 @@ function isAnswered(column: Column, row: JsonObject): boolean {
   }
 
   const written = text.parse(value).trim()
+
+  if (column.type === "date") {
+    return (
+      day.safeParse(written).success && !(column.notFuture && written > today())
+    )
+  }
 
   if (column.type !== "select") {
     return written !== ""
@@ -36,8 +46,8 @@ function isAnswered(column: Column, row: JsonObject): boolean {
 
 // For each row of a table, whether every required cell holds a valid answer. Its ID
 // is no answer: a row with an ID and nothing else is not finished. Meant for a table
-// of texts, numbers and lists whose options are its own or another table's of the
-// same record.
+// of texts, numbers, dates and lists whose options are its own, another table's of the
+// same record, or already filled in.
 export function finishedRows(
   table: TableField,
   payload: JsonObject | undefined

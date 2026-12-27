@@ -204,11 +204,34 @@ describe("starting a project", () => {
     ])
   })
 
+  it.each<Partial<ProjectForm>>([
+    { output: "research", researchFirst: "" },
+    { researchFirst: "yes" },
+    { output: "new_line", researchFirst: "yes" },
+  ])("offers research, with P1 to P8: %o", async (form) => {
+    const { projectId } = await createProject({
+      ctx: ctx(who.kwaku),
+      input: { workspaceId: who.workspace, form: { ...FORM, ...form } },
+      now: NOW,
+    })
+
+    expect((await projectOf(projectId)).serviceTrack).toBe("AC-RD")
+    expect(Object.keys((await world.calendarForm(projectId)).dates)).toEqual([
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+    ])
+  })
+
   it("refuses a route that is not open, on the server", async () => {
     for (const form of [
       { output: "new_line" },
-      { output: "research" },
-      { researchFirst: "yes" },
+      { output: "new_line", researchFirst: "no" },
     ]) {
       await expect(
         createProject({

@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm"
 
 import { projects } from "@/db/schema"
 import { refusals } from "@/lib/screen-refusals"
+import { isLeftOutChapter } from "@/server/thesis/left-out"
 
 import { phaseOfTool } from "./read-phases"
 import { whyScreenShut } from "./why-shut"
@@ -39,7 +40,11 @@ export async function writeRefusal(
 
   const phase = await phaseOfTool(database, projectId, toolId, { hold })
 
-  return phase?.state === "open"
-    ? undefined
-    : whyScreenShut(database, { projectId, toolId }, phase)
+  if (phase?.state !== "open") {
+    return whyScreenShut(database, { projectId, toolId }, phase)
+  }
+
+  return (await isLeftOutChapter(database, { projectId, toolId }))
+    ? refusals.chapterLeftOut
+    : undefined
 }

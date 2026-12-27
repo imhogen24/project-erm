@@ -1,6 +1,11 @@
 import { z } from "zod"
 
-import type { Column, DescribedSource, Field } from "../tools/define-tool"
+import type {
+  Column,
+  DescribedSource,
+  Field,
+  TableField,
+} from "../tools/define-tool"
 
 import { isWaiting } from "./kept-ids"
 import { listItems, unmetListCell } from "./list-cell"
@@ -80,7 +85,11 @@ export function withOwnRows<Of extends Field, Value>(
 
 export const NOT_AN_OPTION = "is not one of the options"
 
-export const tooFewRows = (least: number) => `Add at least ${least} rows.`
+export const tooFewRows = ({
+  leastRows,
+  leastRowsMessage,
+}: Pick<TableField, "leastRows" | "leastRowsMessage">) =>
+  leastRowsMessage ?? `Add at least ${leastRows} rows.`
 
 type Problem = { field: string; message: string; row?: number; column?: string }
 
@@ -163,9 +172,7 @@ export function tableProblems<Value>(
     })
 
     return [
-      ...(isShort
-        ? [{ field: field.key, message: tooFewRows(field.leastRows!) }]
-        : []),
+      ...(isShort ? [{ field: field.key, message: tooFewRows(field) }] : []),
       ...gone,
       ...ownGone,
       ...short,

@@ -245,6 +245,10 @@ const select = z.object({
   // The field or cell holds several picks, stored as one text, such as
   // P1.6's "SR-005, ER-006" or D10.5's team members (fields/multi-pick.ts).
   multiple: z.boolean().optional(),
+  // The picks of `multiple` read by their `optionNames` wherever they are shown,
+  // also in the PDF, such as "ISO 12100: Safety of machinery" for the key
+  // "iso-12100". Only the record keeps the key.
+  showsNames: z.literal(true).optional(),
 })
 
 const noOptions = "A select has options, or takes them from people"
@@ -1332,11 +1336,15 @@ const table = z
     // The fewest rows the table may have, checked at submit, such as the 12 of
     // Academy's life phase requirements.
     leastRows: z.number().int().min(1).optional(),
+    // What is said of fewer rows than `leastRows`, in place of "Add at least 12
+    // rows.", such as "Add at least one section."
+    leastRowsMessage: z.string().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
     // Each row has Move up and Move down beside Remove, such as the steps of
-    // Academy's process, whose order matters. Only in a table whose rows are all
-    // added by the person, and where no cell is about a row by its place.
+    // Academy's process or the sections of its thesis chapters, whose order matters.
+    // The whole row moves, with its canvas. Only in a table whose rows are all added by
+    // the person, and where no cell is about a row by its place.
     movableRows: z.literal(true).optional(),
     // The app works out every row from the other answers as they are typed, such as
     // the result of each of Academy's concepts: its live values hold them, and none is
@@ -1351,10 +1359,13 @@ const table = z
         fallback: z.string().min(1),
       })
       .optional(),
-    // "cards": each row stays the card it is on a phone at every width, without the
-    // cells it does not use, such as Academy's calculations, whose inputs differ from
-    // row to row. "blocks" is drawn as a table.
-    layout: z.enum(["table", "blocks", "cards"]).optional(),
+    // How each row is shown. "blocks" is drawn as a table. With "stacked", each row
+    // is a block as wide as the box at every width, its cells under each other, such
+    // as the sections of an Academy thesis chapter
+    // (packages/ui/src/components/row-blocks.tsx). With "cards", each row stays the
+    // card it is on a phone at every width, without the cells it does not use, such as
+    // Academy's calculations, whose inputs differ from row to row.
+    layout: z.enum(["table", "blocks", "stacked", "cards"]).optional(),
     subtotal: fieldKey.optional(),
     // What the subtotal row is called, as the sheet names it.
     subtotalLabel: z.string().min(1).optional(),
@@ -2504,6 +2515,33 @@ const table = z
         path: ["movableRows"],
         message:
           "Only a table the person adds rows to, with no cell about a row's place, has rows that can be moved",
+      })
+    }
+
+    if (value.leastRowsMessage && value.leastRows === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["leastRowsMessage"],
+        message: "Only a table with a least number of rows says so",
+      })
+    }
+
+    // The block draws what a person writes, and names its rows only by place.
+    const isPlainCell = (cell: (typeof value.columns)[number]) =>
+      ["text", "longText", "number", "date", "drawing"].includes(cell.type) &&
+      !cell.systemFilled &&
+      !cell.inherited &&
+      !cell.numbered
+
+    if (
+      value.layout === "stacked" &&
+      (!isGrowing || !value.columns.every(isPlainCell))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["layout"],
+        message:
+          "A stacked table holds rows the person adds, of texts, numbers, dates and canvases",
       })
     }
 

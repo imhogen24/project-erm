@@ -3,8 +3,18 @@ import { and, eq } from "drizzle-orm"
 import { recordComments, toolRecords, type JsonObject } from "@/db/schema"
 import { proposedDates } from "@/lib/project-calendar"
 import { routes } from "@/lib/project-routes"
-import { sampleGemba, sampleScope } from "@/scripts/db/seed-process"
-import { GEMBA_AND_ISSUES, SCOPE_AND_SIPOC } from "@/lib/tool-id"
+import {
+  sampleGemba,
+  sampleReview,
+  sampleScope,
+  sampleSequence,
+} from "@/scripts/db/seed-process"
+import {
+  GEMBA_AND_ISSUES,
+  PROCESS_SEQUENCE,
+  SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
+} from "@/lib/tool-id"
 import { saveScreen } from "@/server/phases/save-screen"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 import {
@@ -89,13 +99,15 @@ export async function makeProcessProject() {
   return { project, leader, supervisor }
 }
 
-// The same, with the sheet's sample on both screens and nothing on their canvases.
+// The same, with the sheet's sample on its four screens and nothing on their canvases.
 export async function makeProcessPhase() {
   const made = await makeProcessProject()
 
   const samples: [string, JsonObject][] = [
     [SCOPE_AND_SIPOC, sampleScope],
     [GEMBA_AND_ISSUES, sampleGemba],
+    [PROCESS_SEQUENCE, sampleSequence],
+    [STAKEHOLDER_REVIEW, sampleReview],
   ]
 
   await withDatabase(async (database) => {

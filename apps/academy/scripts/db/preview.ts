@@ -1,6 +1,11 @@
+import { samples } from "./samples"
+
 // Every screen to check by hand: who to log in as, where to go and what should
 // be there. `bun run accounts:doc` writes them to
 // docs/ACADEMY_TEST_ACCOUNTS/_.md.
+//
+// A list that every sample project is in is described by its first rows and never by
+// all of them, or each new sample would change these texts.
 export type Preview = {
   screen: string
   // The email of a seeded account. Left out for a screen open to everyone.
@@ -51,7 +56,7 @@ const EFUA_DARKO = "concept.lead@university.example"
 
 const KWESI = "research.lead@university.example"
 
-export const previews: Preview[] = [
+const screens: Preview[] = [
   {
     screen: "Sign in (RDP-364)",
     path: "/sign-in",
@@ -187,7 +192,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-018, IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-020, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-019, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has the samples whose supervisor is there, Confirmed, On the list, and last IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -350,11 +355,32 @@ export const previews: Preview[] = [
       "P1.2 Gemba & Issues Log: OBS-01 to OBS-05 and ISS-01 to ISS-05, with Observations 5, SOP deviations 4, Issues 5 and High-severity issues 3 under them, then the canvas for photos. Emptying the finding of OBS-03 shows 4 and 3 at once. Removing OBS-02 leaves the other IDs as they are, and Add row gives OBS-06. Reset the database afterwards.",
   },
   {
-    screen: "The checks of Map the current process (RDP-393)",
+    screen: "Process Sequence & VSM (RDP-394)",
+    loginAs: KWAME,
+    path: "/projects/<the id of IGA-2026-015>/tools/03A-P1.3",
+    expect:
+      "P1.3 Process Sequence & VSM: STP-01 to STP-12 with Seq 1 to 12, then Process cycle efficiency with Total lead time 271.5, PCE 29.1%, Target PCE 35% and Below target, improve in P2, then the value stream map. Cycle 7 and wait 3 on STP-06 show 241.5 and 32.7% at once, and a wait of -1 says Enter 0 or more minutes. Add row gives STP-13; Move STP-13 up puts it before STP-12 with Seq 12, and the focus stays on the row. Move up is off on the first row, Move down on the last. Check light, dark, the keyboard alone and 375px, where the buttons are at the foot of each card. As supervisor.cl3@university.example there is nothing to type in and no move button. Reset the database afterwards.",
+  },
+  {
+    screen: "Stakeholder Review (RDP-394)",
+    loginAs: KWAME,
+    path: "/projects/<the id of IGA-2026-015>/tools/03A-P1.4",
+    expect:
+      "P1.4 Stakeholder Review: REV-01 to REV-03, all Closed, with Corrections 3, Closed 3 and Open 0, then the Current-state baseline, four lines that all say Passed. REV-02 on Open turns the last line to Failed at once. Stakeholders lists STK-01 to STK-05 by role, Map Element the twelve steps and the five SIPOC stages. After STP-07 is removed on P1.3, REV-02 says STP-07 is not one of the options. Reset the database afterwards.",
+  },
+  {
+    screen: "The checks of Map the current process (RDP-394)",
     loginAs: KWAME,
     path: "/projects/<the id of IGA-2026-015>/phases/03A",
     expect:
-      'P1 Map the current process, Open, PG-1. CHK-01 Passed with "4 of 4 boundaries, 5 of 5 interviewed, 5 of 5 SIPOC stages", CHK-02 with "5 observations, 5 issues", REL-01 and REL-02 on Yes, and nobody signed. BND-02 on Pending or STK-03 on Scheduled fails CHK-01 by name. With two complete observations CHK-02 says "Only 2 of 3 observations are complete." In production the phase has no screens and no checks until P1.3 and P1.4 are built.',
+      'P1 Map the current process, Open, PG-1, with four screens. CHK-01 to CHK-04 Passed, CHK-03 with "12 steps, PCE 29.1%" and the note "PCE is below the target of 35%. Improve it in P2.", CHK-04 with "3 of 3 closed". REL-01 to REL-04 on Yes, and nobody signed. Kwame signs three times, then Submit for review works. BND-02 on Pending or STK-03 on Scheduled fails CHK-01 by name, and REV-02 on Open fails CHK-04 with "Still open: REV-02." Reset the database afterwards.',
+  },
+  {
+    screen: "The limits of Improving a process (RDP-394)",
+    loginAs: "supervisor.cl3@university.example",
+    path: "/projects/<the id of IGA-2026-015>/limits",
+    expect:
+      "Target PCE 35 in % and Minimum process steps 8, both At least and used in P1. Change refuses 120 for the first with Enter a number from 1 to 100, and 8.5 for the second with Enter a whole number from 1 to 50. With a minimum of 13, CHK-03 fails. Reset the database afterwards.",
   },
   {
     screen: "Life Phase Reqs, System Reqs and Env & Reg Reqs (RDP-379)",
@@ -452,7 +478,7 @@ export const previews: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/reviews",
     expect:
-      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has P4 of IGA-2026-014 Approved, three rows of IGA-2026-017, P4 Approved, P4 Change approved and P4 Approved, one row of IGA-2026-013, P5 Thesis only, one of IGA-2026-010, P1 Approved, and four of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
+      'The menu has Phases to review with 3 after it, in the group Work. "3 waiting": two phases and one change request. Waiting for you has Cassava Grater with Interlocked Hopper, IGA-2026-007, P1 with AG-1, 2 working days on the day the database was seeded, Abena Darkoa, 18 Jan 2027 and Review, then Solar Cabinet Dryer for Cassava Chips, IGA-2026-012. Decided has the phases that were decided, such as four rows of IGA-2026-008: P1 Approved, P1 Change approved, P2 Approved and P1 Approved. There is no box Checked after a change until a team answers. As design.lead@university.example and as ops@imhogen.example the address says "Page not found".',
   },
   {
     screen: "Decide a phase (RDP-374)",
@@ -522,14 +548,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-019, IGA-2026-013, IGA-2026-018, IGA-2026-008, IGA-2026-020, IGA-2026-006, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and the others with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same thirteen projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",
@@ -881,4 +907,10 @@ export const previews: Preview[] = [
     expect:
       "The same button and the same 31 entries. So it is for department.contact@university.example and ops@imhogen.example. It is not on /sign-in or /welcome.",
   },
+]
+
+// With those of the samples that have a file of their own.
+export const previews: Preview[] = [
+  ...screens,
+  ...samples.flatMap((sample) => sample.previews),
 ]

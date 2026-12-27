@@ -107,10 +107,13 @@ describe("the project form", () => {
   it("refuses a route that is not open, unless it is the project's own", () => {
     const closed = "This route is not available yet."
 
-    for (const output of ["existing_process", "new_line", "research"]) {
+    for (const output of ["new_line", "research"]) {
       expect(wrong({ output })).toEqual({ output: [closed] })
     }
 
+    expect(wrong({ output: "existing_process" })).toMatchObject({
+      output: "existing_process",
+    })
     expect(wrong({ researchFirst: "yes" })).toEqual({ researchFirst: [closed] })
     expect(
       wrong(
@@ -150,10 +153,10 @@ describe("the answers that can be picked", () => {
     "research",
   ] as const
 
-  it("are only the first and No while only product design is open", () => {
+  it("are the two open routes and No", () => {
     expect(outputs.map((each) => isOutputOpen(each, {}))).toEqual([
       true,
-      false,
+      true,
       false,
       false,
     ])
@@ -175,7 +178,7 @@ describe("the answers that can be picked", () => {
 
     expect(outputs.map((each) => isOutputOpen(each, picks))).toEqual([
       true,
-      false,
+      true,
       true,
       false,
     ])

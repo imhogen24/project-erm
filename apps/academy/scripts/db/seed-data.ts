@@ -19,9 +19,11 @@ import {
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  PROCESS_SEQUENCE,
   PROBLEM_FILTER,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -34,7 +36,12 @@ import {
   sampleTexts,
 } from "./seed-brief"
 import { sampleContext, sampleProblems } from "./seed-problem"
-import { sampleGemba, sampleScope } from "./seed-process"
+import {
+  sampleGemba,
+  sampleReview,
+  sampleScope,
+  sampleSequence,
+} from "./seed-process"
 import {
   sampleFunctions,
   sampleMatrix,
@@ -50,7 +57,7 @@ import {
 import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 
-type SeedPerson = {
+export type SeedPerson = {
   name: string
   email: string
   // Holds the IMHOGEN role, so they are never asked to set up an account.
@@ -59,7 +66,7 @@ type SeedPerson = {
   details?: PersonDetails
 }
 
-type SeedWorkspace = {
+export type SeedWorkspace = {
   name: string
   plan: PlanKey
   owner: SeedPerson
@@ -385,7 +392,7 @@ export const seededGroups = {
   },
 } as const
 
-type SeedProject = {
+export type SeedProject = {
   requestId: string
   name: string
   serviceTrack: ServiceTrack
@@ -992,7 +999,7 @@ export const seededOrigin = {
   },
 }
 
-type SeedScreens = {
+export type SeedScreens = {
   requestId: string
   records: {
     by: SeedPerson
@@ -1120,6 +1127,13 @@ export const seededScreens: SeedScreens[] = [
         values: sampleGemba,
         drawings: [{ field: "evidencePhotos", picture: "gemba-floor" }],
       },
+      {
+        by: kwame,
+        toolId: PROCESS_SEQUENCE,
+        values: sampleSequence,
+        drawings: [{ field: "valueStreamMap", picture: "value-stream-map" }],
+      },
+      { by: kwame, toolId: STAKEHOLDER_REVIEW, values: sampleReview },
     ],
   },
   {
@@ -1141,7 +1155,7 @@ export const seededNextScreens: SeedScreens[] = [
   { requestId: "IGA-2026-010", records: secondPhase(efuaDarko) },
 ]
 
-type SeedReview = {
+export type SeedReview = {
   requestId: string
   limits: { by: SeedPerson; limit: LimitKey; value: string; reason: string }[]
   // Who answered Yes to every row of the release list.
@@ -1241,7 +1255,7 @@ export const seededReviews: SeedReview[] = [
     },
     approved: { by: mensahBonsu, daysAgo: 4 },
   },
-  // Its route has no limits.
+  // Its limits are as they start.
   { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 
@@ -1394,3 +1408,32 @@ export const seededResearch: SeedResearch[] = [
     },
   },
 ]
+
+// For the samples with a file of their own (samples/).
+export {
+  abena,
+  adwoa,
+  akosua,
+  akua,
+  ama,
+  amaOsei,
+  efua,
+  efuaDarko,
+  esi,
+  ingKojo,
+  kofi,
+  kojo,
+  kwaku,
+  kwame,
+  kwesi,
+  mawuli,
+  mensahBonsu,
+  nanaYaa,
+  selorm,
+  yaa,
+  yaw,
+  atKnust,
+  firstPhase,
+  limitsSetBy,
+  secondPhase,
+}

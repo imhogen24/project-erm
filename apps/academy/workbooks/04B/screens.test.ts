@@ -17,9 +17,19 @@ import {
   limitsOfRoute,
   startingLimits,
 } from "@/lib/project-limits"
-import { INSTRUMENT_LOG, INVESTIGATION_PLAN, SOURCE_LOG } from "@/lib/tool-id"
+import {
+  DATA_REPORT,
+  FIELD_LOG,
+  INSTRUMENT_LOG,
+  INVESTIGATION_PLAN,
+  SOURCE_LOG,
+} from "@/lib/tool-id"
 import "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
+import {
+  sampleParameters,
+  sampleReadings,
+} from "@/scripts/db/seed-field-readings"
 import {
   sampleInstruments,
   samplePlan,
@@ -32,13 +42,15 @@ type Rows = z.output<typeof rowsOf>
 
 type Phase = Record<string, JsonObject>
 
-// The three screens as they are saved, with the IDs the app gives.
+// The five screens as they are saved, with the IDs the app gives.
 const SAMPLE: Phase = Object.fromEntries(
   (
     [
       [INVESTIGATION_PLAN, samplePlan],
       [SOURCE_LOG, sampleSources],
       [INSTRUMENT_LOG, sampleInstruments],
+      [FIELD_LOG, sampleReadings],
+      [DATA_REPORT, sampleParameters],
     ] as const
   ).map(([toolId, values]) => [toolId, withGivenIds(toolId, undefined, values)])
 )
@@ -434,11 +446,15 @@ describe("the checks", () => {
       { found: "5 of 5 objectives, 4 of 4 protocols" },
       { found: "5 of 5 sources, 4 of 4 limitations" },
       { found: "5 valid, 0 expired" },
+      { found: "8 verified, 0 flags open, 0 estimates" },
+      { found: "5 of 5 parameters, 8 samples" },
     ])
     expect(checks.map(({ needed }) => needed(startingLimits))).toEqual([
       "At least 5 objectives, 4 protocols",
       "At least 5 sources, 4 limitations",
       "At least 4 valid, 0 expired",
+      "At least 6 verified, 0 flags open",
+      "At least 5 parameters, all Verified",
     ])
   })
 
@@ -511,6 +527,8 @@ describe("the checks", () => {
       "Only 0 of 5 objectives are complete.",
       "Only 0 of 5 sources are complete.",
       "Fill in the report date.",
+      "Only 0 of 6 readings are verified.",
+      "Only 0 of 5 parameters are complete.",
     ])
   })
 })
@@ -636,13 +654,13 @@ describe("the three screens", () => {
   })
 })
 
-describe("the gate RG-2 and its limit", () => {
+describe("the gate RG-2 and its limits", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()
   })
 
-  it("has three release rows, and what each role signs for", () => {
+  it("has five release rows, and what each role signs for", () => {
     expect(gateOf("04B")).toMatchObject({
       releases: [
         {
@@ -660,6 +678,16 @@ describe("the gate RG-2 and its limit", () => {
           deliverable: "P2.3 ISO 10012 Calibration Certificates",
           owner: "TE",
         },
+        {
+          id: "REL-04",
+          deliverable: "P2.4 Field Log & Setup Photo Canvas",
+          owner: "TE",
+        },
+        {
+          id: "REL-05",
+          deliverable: "P2.5 Technical Investigation Report",
+          owner: "PL",
+        },
       ],
       signsFor: {
         DE: "Plan, protocols and source audit",
@@ -669,7 +697,7 @@ describe("the gate RG-2 and its limit", () => {
     })
   })
 
-  it("has one limit, a whole number from 1 to 50, and none for expired ones", () => {
+  it("has two limits, and none for expired instruments", () => {
     expect(limitsOfRoute("AC-RD")).toContainEqual(
       expect.objectContaining({
         key: "min_calibrated_instruments",
@@ -680,6 +708,7 @@ describe("the gate RG-2 and its limit", () => {
     )
     expect(gateOf("04B").checks.flatMap(({ limits }) => limits)).toEqual([
       "min_calibrated_instruments",
+      "min_field_readings",
     ])
 
     const typed = (value: string) =>
@@ -697,7 +726,7 @@ describe("the gate RG-2 and its limit", () => {
     }
   })
 
-  it("is not in production, and neither are its screens", async () => {
+  it("is in production, with its five screens", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -705,10 +734,15 @@ describe("the gate RG-2 and its limit", () => {
     const { registeredTools } = await import("@/lib/tools")
     const { workbookTools } = await import("@/server/workbook-tools")
 
-    expect(gateIn("04B")).toEqual({ checks: [], releases: [], signsFor: {} })
+    const ids = ["04B-P2.1", "04B-P2.2", "04B-P2.3", "04B-P2.4", "04B-P2.5"]
+
+    expect(gateIn("04B").checks).toHaveLength(5)
+    expect(gateIn("04B").releases).toHaveLength(5)
     expect(
-      registeredTools.filter(({ workbook }) => workbook === "04B")
-    ).toEqual([])
-    expect(workbookTools["04B"]).toBeUndefined()
+      registeredTools.flatMap(({ id, workbook }) =>
+        workbook === "04B" ? [id] : []
+      )
+    ).toEqual(ids)
+    expect(workbookTools["04B"]).toEqual(ids)
   })
 })

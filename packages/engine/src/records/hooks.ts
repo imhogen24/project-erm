@@ -49,6 +49,13 @@ export type RecordHooks = {
     raisedFor: string,
     writer?: string
   ) => Promise<JsonObject>
+  // The answers submitting checks and keeps, when some rows follow another screen as it
+  // is now, such as Academy's timed trials, one row per station. Those of the record
+  // when left out.
+  answersToSubmit?: (
+    database: Reader,
+    record: ToolRecord
+  ) => Promise<JsonObject>
   // What submitting works out, such as the ERM's D3.7 variance: values the
   // submit rules read beside the answers, and what stops the submit.
   submittedValues?: (

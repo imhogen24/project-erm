@@ -10,7 +10,7 @@ import {
   ValidationError,
   type FieldError,
 } from "@imhogen/engine/records/validate"
-import { listTools } from "@imhogen/engine/tools/registry"
+import { getTool, listTools } from "@imhogen/engine/tools/registry"
 import { servesTrack } from "@imhogen/engine/workflow/tracks"
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
 
@@ -29,6 +29,7 @@ import {
   passRefusal,
   testPhases,
 } from "@/lib/failed-tests"
+import { withFollowedRows } from "@/lib/followed-rows"
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
@@ -166,9 +167,18 @@ const cellOf = ({ field, row, column }: FieldError) =>
 // rows than the project's limit.
 async function wrongAnswers(
   transaction: Transaction,
-  record: ToolRecord,
+  saved: ToolRecord,
   around: Around
 ) {
+  const tool = getTool(saved.toolId)
+
+  const record = tool
+    ? {
+        ...saved,
+        payload: withFollowedRows(tool, saved.payload, around.records),
+      }
+    : saved
+
   const short = limitedRowProblems(record.toolId, record.payload, around.limits)
 
   try {

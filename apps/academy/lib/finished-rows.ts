@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
+import { isUsed } from "@imhogen/engine/fields/used-cells"
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 import { z } from "zod"
 
@@ -38,16 +39,19 @@ function isAnswered(column: Column, row: JsonObject): boolean {
   const picks = column.multiple ? picksOf(written) : [written]
 
   const known = new Set(
-    column.multiple ? column.options.map(idOfOption) : column.options
+    column.multiple || column.storesId
+      ? column.options.map(idOfOption)
+      : column.options
   )
 
   return picks.length > 0 && picks.every((pick) => known.has(pick))
 }
 
-// For each row of a table, whether every required cell holds a valid answer. Its ID
-// is no answer: a row with an ID and nothing else is not finished. Meant for a table
-// of texts, numbers, dates and lists whose options are its own, another table's of the
-// same record, or already filled in.
+// For each row of a table, whether every required cell — and every cell with
+// `usedWhen` that the row uses — holds a valid answer. Its ID is no answer: a row
+// with an ID and nothing else is not finished. Meant for a table of texts, numbers,
+// dates and lists whose options are its own, another table's of the same record, or
+// already filled in.
 export function finishedRows(
   table: TableField,
   payload: JsonObject | undefined
@@ -55,11 +59,11 @@ export function finishedRows(
   const { columns } = withOwnRows(table, payload ?? {})
 
   const asked = columns.filter(
-    ({ required, numbered, systemFilled }) =>
-      required && !numbered && !systemFilled
+    ({ required, usedWhen, numbered, systemFilled }) =>
+      (required || usedWhen !== undefined) && !numbered && !systemFilled
   )
 
   return tableOf(payload, table.key).map((row) =>
-    asked.every((column) => isAnswered(column, row))
+    asked.every((column) => !isUsed(column, row) || isAnswered(column, row))
   )
 }

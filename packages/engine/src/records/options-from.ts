@@ -9,7 +9,9 @@ import type {
   ConceptGridRowOptions,
 } from "../fields/concept-grid"
 import { rowNumber } from "../fields/fixed-rows"
+import { isKept } from "../fields/kept-ids"
 import { groupTitle, scoreGridOf } from "../fields/score-grid"
+import { isUsed } from "../fields/used-cells"
 import {
   describedOption,
   idOfOption,
@@ -450,6 +452,28 @@ export async function pickedMapsOf(
   return result
 }
 
+function keepsSourceIds(sources: readonly DescribedSource[]): boolean {
+  return (
+    sources.length > 0 &&
+    sources.every((source) => {
+      if (source.tool === undefined) {
+        return false
+      }
+
+      const table = tools
+        .getTool(source.tool)
+        ?.fields.find((field) => field.key === source.field)
+
+      const idColumn =
+        table?.type === "table"
+          ? table.columns.find((column) => column.key === source.column)
+          : undefined
+
+      return idColumn !== undefined && isKept(idColumn)
+    })
+  )
+}
+
 function tablesOf(toolId: string): TableField[] {
   return (tools.getTool(toolId)?.fields ?? []).flatMap((field) =>
     field.type === "table" ? [field] : []
@@ -544,11 +568,18 @@ async function unmetInTables(
 
       const several = cell?.type === "select" && cell.multiple === true
 
-      // Several picks of rows named by their ID and description are held by
-      // their ID alone; one such pick holds the option as listed, such as
-      // P3b.2's Linked FID "9: Feed Meat".
+      const storesId =
+        cell?.type === "select" &&
+        cell.storesId === true &&
+        sources !== undefined &&
+        keepsSourceIds(sources)
+
+      // Several picks of rows named by their ID and description, or a single
+      // pick with `storesId` from a table that keeps its IDs, are held by
+      // their ID alone; any other single pick holds the option as listed,
+      // such as P3b.2's Linked FID "9: Feed Meat".
       const allowed = new Set(
-        sources && several
+        sources && (several || storesId)
           ? [...ownRowOptions(sources, record.payload), ...options].map(
               idOfOption
             )
@@ -556,6 +587,10 @@ async function unmetInTables(
       )
 
       written.forEach((row, index) => {
+        if (!isUsed(cell, row)) {
+          return
+        }
+
         const held = text.parse(row[column]).trim()
         const picks = several ? picksOf(held) : [held]
 

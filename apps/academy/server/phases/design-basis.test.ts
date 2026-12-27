@@ -1,9 +1,9 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { z } from "zod"
 
 import { toolRecords } from "@/db/schema"
-import { DESIGN_BASIS } from "@/lib/tool-id"
+import { DESIGN_BASIS, MASS_BALANCE } from "@/lib/tool-id"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { flourLine } from "@/scripts/db/samples/rdp-414"
 
@@ -67,19 +67,27 @@ const rowsNow = async (table: string) => {
   const [record] = await database
     .select({ payload: toolRecords.payload })
     .from(toolRecords)
-    .where(eq(toolRecords.projectId, team.id))
+    .where(
+      and(
+        eq(toolRecords.projectId, team.id),
+        eq(toolRecords.toolId, DESIGN_BASIS)
+      )
+    )
 
   return rowsOf.parse(record!.payload[table])
 }
 
 describe("P3.1 on the phase page", () => {
-  it("passes both checks with the sample, and misses nothing", async () => {
+  it("passes all checks with the sample, and misses nothing", async () => {
     expect(await checksNow()).toEqual([
       ["CHK-01", "8 of 8 locked, dry solids in 320 kg/hr", undefined],
       ["CHK-02", "5 of 5 tagged, 2 custom", undefined],
+      ["CHK-03", "5 of 5 units closed, largest error 0.000%", undefined],
+      ["CHK-04", "1,000 kg/hr in, product at 12.0% moisture", undefined],
     ])
     expect((await view()).screens).toMatchObject([
       { toolId: DESIGN_BASIS, wrong: 0 },
+      { toolId: MASS_BALANCE, wrong: 0 },
     ])
   })
 
@@ -111,7 +119,7 @@ describe("P3.1 on the phase page", () => {
         { tagged: "No" }
       )
     )
-    expect(await checksNow()).toEqual([
+    expect((await checksNow()).slice(0, 2)).toEqual([
       [
         "CHK-01",
         "7 of 8 locked, dry solids in 320 kg/hr",

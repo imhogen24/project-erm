@@ -2,6 +2,7 @@ import { getApp, isAppWorkbook } from "../app/app-definition"
 import { EngineError } from "../errors/engine-error"
 import type { AppServiceTrack } from "../register"
 
+import { isKept } from "../fields/kept-ids"
 import type { Field, RequestLink, ToolDefinition } from "./define-tool"
 
 export class UnknownWorkbookError extends EngineError {
@@ -181,6 +182,67 @@ export function brokenReplacements(tools: ToolDefinition[]): string[] {
       broken.push(
         `${tool.id} replaces ${replaced.id}, but both are Tier ${tool.tier} tools`
       )
+    }
+  }
+
+  return broken
+}
+
+// Describes every single pick with `storesId` whose source tool, table or
+// column does not exist or does not keep its IDs (`keptIn`).
+export function brokenIdPicks(tools: ToolDefinition[]): string[] {
+  const byId = new Map(tools.map((tool) => [tool.id, tool]))
+  const broken: string[] = []
+
+  for (const tool of tools) {
+    for (const field of tool.fields) {
+      if (field.type !== "table") {
+        continue
+      }
+
+      for (const column of field.columns) {
+        if (
+          column.type !== "select" ||
+          !column.storesId ||
+          !Array.isArray(column.optionsFrom)
+        ) {
+          continue
+        }
+
+        const where = `${tool.id}.${field.key}.${column.key}`
+
+        for (const source of column.optionsFrom) {
+          if (source.tool === undefined) {
+            broken.push(`${where} must pick from another screen`)
+            continue
+          }
+
+          const target = byId.get(source.tool)
+
+          const table = target?.fields.find(
+            (entry) => entry.key === source.field
+          )
+
+          const idColumn =
+            table?.type === "table"
+              ? table.columns.find((entry) => entry.key === source.column)
+              : undefined
+
+          if (!target) {
+            broken.push(
+              `${where} picks IDs from ${source.tool}, which does not exist`
+            )
+          } else if (table?.type !== "table") {
+            broken.push(
+              `${where} picks IDs from ${source.tool}.${source.field}, which is not a table`
+            )
+          } else if (!idColumn || !isKept(idColumn)) {
+            broken.push(
+              `${where} picks IDs from ${source.tool}.${source.field}.${source.column}, which does not keep its IDs`
+            )
+          }
+        }
+      }
     }
   }
 

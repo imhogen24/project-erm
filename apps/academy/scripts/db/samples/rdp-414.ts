@@ -1,7 +1,8 @@
-import { DESIGN_BASIS } from "@/lib/tool-id"
+import { DESIGN_BASIS, MASS_BALANCE } from "@/lib/tool-id"
 
 import { atKnust, mensahBonsu, type SeedPerson } from "../seed-data"
 import { sampleDesignBasis } from "../seed-design-basis"
+import { sampleMassBalance } from "../seed-mass-balance"
 import type { Sample } from "./sample"
 
 // A team that designs a line that does not exist yet, the sample of workbook 03C.
@@ -63,6 +64,11 @@ export const flourLine: Sample = {
           values: sampleDesignBasis,
           drawings: [{ field: "flowDiagram", picture: "flour-line-flow" }],
         },
+        {
+          by: adwoaSarpong,
+          toolId: MASS_BALANCE,
+          values: sampleMassBalance,
+        },
       ],
     },
   ],
@@ -88,6 +94,20 @@ export const flourLine: Sample = {
       path: `/projects/<the id of ${requestId}>/tools/03C-P3.1`,
       expect:
         "The same sheet as text, with nothing to type in but a comment, and no Add row, Remove or move button. As student.lead@university.example the address says Page not found.",
+    },
+    {
+      screen: "Mass Balance Streams (RDP-415)",
+      loginAs: adwoaSarpong.email,
+      path: `/projects/<the id of ${requestId}, from its tile>/tools/03C-P3.2`,
+      expect:
+        'P3.2 Mass Balance Streams, in the menu right after Design Basis & BFD. S-01 to S-11: From Unit reads "-" on Plant IN rows and To Unit reads "-" on Plant OUT rows; S-02 shows 100.0% WB and "-" DB; Overall plant mass conservation has Dry solids 320, Water 2,180 and Total mass 2,500 all Closed at 0.000% (limit 0.5%); Unit-by-unit boundary mass closure lists UOP-01 to UOP-05 all Closed; Totals read Units closed 5 of 5, Largest unit error 0.000% and Largest plant error 0.000%. Changing S-07 Water to 45 turns UOP-05 red (Unbalanced, 4.068% water error) while the plant stays Closed. Setting S-10 to 250 solids and 246 water turns UOP-04 and UOP-05 red while every total error stays 0.000%. The phase page shows CHK-01 to CHK-04 Passed and REL-01 and REL-02 on Yes. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "Mass Balance Streams and closure limit, as the supervisor (RDP-415)",
+      loginAs: mensahBonsu.email,
+      path: `/projects/<the id of ${requestId}>/tools/03C-P3.2`,
+      expect:
+        'The same sheet as text, with nothing to type in and choice lists that do not open. On Limits (/projects/<the id of IGA-2026-414>/limits), Balance closure limit starts on 0.5%, refuses 6 with "Enter a number from 0.1 to 5.", and takes 5 (which closes UOP-05 when S-07 Water is 45). Reset the database afterwards.',
     },
   ],
 }

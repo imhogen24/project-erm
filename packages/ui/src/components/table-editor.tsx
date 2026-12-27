@@ -51,7 +51,11 @@ import {
 } from "@imhogen/ui/components/ui/alert-dialog"
 import { useOwnParts } from "@imhogen/ui/components/record-app"
 import { useRef, useState } from "react"
-import { readOnlyLayout, tableLayout } from "@imhogen/ui/lib/column-widths"
+import {
+  readOnlyLayout,
+  tableLayout,
+  usesReadOnlyLayout,
+} from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@imhogen/engine/fields/emphasis"
 import { headingOf } from "@imhogen/ui/lib/headings"
@@ -215,16 +219,21 @@ export function TableEditor({
     removing !== null && removing < typed.length ? removing : null
 
   // What a system cell shows comes from the sums; what is typed is kept.
-  const rows = typed.map((row, index) => ({
-    ...row,
-    ...Object.fromEntries(
-      columns.flatMap((column) =>
-        column.systemFilled && computed[index]?.[column.key] !== undefined
-          ? [[column.key, computed[index][column.key]]]
-          : []
-      )
-    ),
-  }))
+  // A table the app fills in whole (`systemFilled` and `readOnly`) takes its
+  // live rows when none are saved in the record.
+  const rows =
+    field.systemFilled && field.readOnly && typed.length === 0
+      ? computed
+      : typed.map((row, index) => ({
+          ...row,
+          ...Object.fromEntries(
+            columns.flatMap((column) =>
+              column.systemFilled && computed[index]?.[column.key] !== undefined
+                ? [[column.key, computed[index][column.key]]]
+                : []
+            )
+          ),
+        }))
 
   const fixed = field.prefilledRows !== undefined
 
@@ -579,6 +588,16 @@ export function TableEditor({
   // typing never moves them.
   const [opened] = useState(() => openingValues(columns, field, rows))
 
+  const [openedReadRows] = useState(() =>
+    field.compactReadOnly && field.systemFilled && shownOnly
+      ? rows.map((row) =>
+          Object.fromEntries(
+            columns.map((column) => [column.key, textOf(row[column.key]) ?? ""])
+          )
+        )
+      : undefined
+  )
+
   // A row's comment button is in the cell with what the row is known by. A row just
   // added has none until it is saved and has its ID.
   const keyColumn = useRowComments()?.takes(field.key)
@@ -633,12 +652,13 @@ export function TableEditor({
     field.movableRows
   )
 
-  // Rows that are only read and hold nothing but text and choices need less room.
+  // Rows that are only read and hold nothing but text and choices need less room
+  // when they are fixed rows or opt in with `compactReadOnly`.
+  const readRows = field.fixedRows ?? openedReadRows
+
   const asRead =
-    shownOnly &&
-    field.fixedRows &&
-    columns.every(({ type }) => ["text", "longText", "select"].includes(type))
-      ? readOnlyLayout(columns, field.fixedRows)
+    usesReadOnlyLayout(field) && readRows
+      ? readOnlyLayout(columns, readRows)
       : undefined
 
   return (
@@ -1633,6 +1653,16 @@ function rowCell(
       options: [...column.options, ...picks.map(({ id }) => id)],
       optionNames: Object.fromEntries(
         picks.map(({ id, option }) => [id, option])
+      ),
+    }
+  }
+
+  if (column.type === "select" && column.storesId && !column.multiple) {
+    return {
+      ...column,
+      options: column.options.map(idOfOption),
+      optionNames: Object.fromEntries(
+        column.options.map((option) => [idOfOption(option), option])
       ),
     }
   }

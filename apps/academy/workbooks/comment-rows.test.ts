@@ -42,6 +42,7 @@ describe("comments on the rows of every screen", () => {
       "03C-P3.1": ["designBasis", "otherParameters", "unitOperations"],
       "03B-P2.1": ["stations"],
       "03B-P2.2": ["trials", "oee", "limitations"],
+      "03C-P3.2": ["streams"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

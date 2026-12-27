@@ -38,6 +38,7 @@ const limits: LimitsNow = {
   min_process_steps: 8,
   target_oee: 65,
   min_workstations: 5,
+  balance_closure_limit: 0.5,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -681,7 +682,17 @@ describe("the limits", () => {
       ["Minimum Believe score", undefined, "at_least", 0.8],
     ])
 
-    expect(limitsOfRoute("AC-PR-B")).toEqual([])
+    expect(
+      limitsOfRoute("AC-PR-B").map(({ name, unit, rule, startsOn, range }) => [
+        name,
+        unit,
+        rule,
+        startsOn,
+        range,
+      ])
+    ).toEqual([
+      ["Balance closure limit", "%", "at_most", 0.5, { from: 0.1, to: 5 }],
+    ])
   })
 
   it.each([

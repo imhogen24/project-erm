@@ -12,7 +12,11 @@ import {
   verifiedText,
   type Calculation,
 } from "@/lib/calculations"
-import { bomTotalOf, isPartComplete } from "@/lib/definitive-spec"
+import {
+  bomTotalOf,
+  isPartComplete,
+  namedPartsOf,
+} from "@/lib/definitive-spec"
 import { isLoadVerified, isRequirementComplete } from "@/lib/design-loads"
 import {
   allProblems,
@@ -241,6 +245,7 @@ const partsWithinBudget: GateCheck = {
   run: ({ records, limits }) => {
     const payload = records[DEFINITIVE_SPEC]
     const parts = tableOf(payload, "parts")
+    const named = namedPartsOf(payload)
     const incomplete = idsWithout(parts, isPartComplete)
     const total = bomTotalOf(payload) ?? 0
 
@@ -252,12 +257,12 @@ const partsWithinBudget: GateCheck = {
     })
 
     const problems = allProblems(
-      tooFew(parts.length, LEAST.parts, "parts"),
+      tooFew(named.length, LEAST.parts, "parts"),
       namedProblem("Not complete", incomplete),
       { problem: budget.problem }
     )
 
-    const found = `${parts.length} ${parts.length === 1 ? "part" : "parts"}, ${budget.found}`
+    const found = `${named.length} ${named.length === 1 ? "part" : "parts"}, ${budget.found}`
 
     if (problems.problem !== undefined) {
       return { found, problem: problems.problem }

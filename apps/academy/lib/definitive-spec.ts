@@ -45,6 +45,13 @@ export function lineTotalOf(row: JsonObject): number | undefined {
     : Math.round(qty * cost * 100) / 100
 }
 
+// Whether a row has a part name typed in (matching the sheet's COUNTA of Part Name).
+export const hasPartName = (row: JsonObject) => textIn(row, "name") !== ""
+
+// The parts with a name typed in. Empty starter rows do not count as specified parts.
+export const namedPartsOf = (payload: JsonObject | undefined) =>
+  tableOf(payload, "parts").filter(hasPartName)
+
 // Total preliminary BOM cost (GHS), as a pure function of the saved answers for
 // G-3.7 and later phases. Undefined when there are no parts.
 export function bomTotalOf(
@@ -84,6 +91,7 @@ export function definitiveSpecValues(
   { limits }: Pick<Around, "limits">
 ): JsonObject {
   const parts = tableOf(payload, "parts")
+  const namedCount = parts.filter(hasPartName).length
 
   const pieces = parts.reduce(
     (sum, row) => sum + (validQuantity(row.quantity) ?? 0),
@@ -94,7 +102,7 @@ export function definitiveSpecValues(
   const cap = limits.budget_cap
 
   return {
-    partsCount: String(parts.length),
+    partsCount: String(namedCount),
     piecesCount: String(pieces),
     bomTotal: withUnit(budgetLimit, total),
     budgetCap: cap === null ? NOT_SET : withUnit(budgetLimit, cap),

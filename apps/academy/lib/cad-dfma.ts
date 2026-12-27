@@ -83,6 +83,29 @@ export function totalBomLinesOf(
     : counts.reduce((sum, count) => sum + count, 0)
 }
 
+// The total BOM Lines for DFM-01: undefined while there are no CAD rows or any row
+// is missing a valid positive whole BOM Lines count, so DFM-01 never says Pass with
+// a missing number.
+function completeBomLinesOf(rows: readonly JsonObject[]): number | undefined {
+  if (rows.length === 0) {
+    return undefined
+  }
+
+  let total = 0
+
+  for (const row of rows) {
+    const count = validWholeAboveZero(row.bomLines)
+
+    if (count === undefined) {
+      return undefined
+    }
+
+    total += count
+  }
+
+  return total
+}
+
 export type DfmaResultRow = {
   id: DfmaId
   target?: number
@@ -119,7 +142,7 @@ export function dfmaResultsOf(
 ): DfmaResultRow[] {
   const cadRows = tableOf(payload, "cad")
   const dfmaRows = dfmaRowsOf(payload)
-  const bomLines = totalBomLinesOf(cadRows)
+  const bomLines = completeBomLinesOf(cadRows)
   const dryMass = dryMassOf(records[PRELIM_LAYOUT])
   const maxMass = limits.max_dry_mass ?? undefined
 

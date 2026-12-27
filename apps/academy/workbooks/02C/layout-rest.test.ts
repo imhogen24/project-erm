@@ -147,6 +147,42 @@ describe("Worked out #3: BOM", () => {
       budgetLeft: left,
     })
   })
+
+  it("counts only rows with a Part Name in Parts specified and G-3.7 Found", () => {
+    const emptyTen: JsonObject = {
+      parts: Array.from({ length: 10 }, (_, index) => ({
+        id: `PRT-${String(index + 1).padStart(2, "0")}`,
+      })),
+    }
+
+    expect(definitiveSpecValues(emptyTen, { limits })).toMatchObject({
+      partsCount: "0",
+      piecesCount: "0",
+      bomTotal: "GHS 0",
+    })
+    expect(runCheck("G-3.7", { [DEFINITIVE_SPEC]: emptyTen })).toMatchObject({
+      found: "0 parts, GHS 0",
+      problem: expect.stringContaining("0 of 10 parts."),
+    })
+
+    const oneNamed: JsonObject = {
+      parts: tableOf(emptyTen, "parts").map((row, index) =>
+        index === 0
+          ? { ...row, name: "Base Frame Weldment", quantity: 1, unitCost: 520 }
+          : row
+      ),
+    }
+
+    expect(definitiveSpecValues(oneNamed, { limits })).toMatchObject({
+      partsCount: "1",
+      piecesCount: "1",
+      bomTotal: "GHS 520",
+    })
+    expect(runCheck("G-3.7", { [DEFINITIVE_SPEC]: oneNamed })).toMatchObject({
+      found: "1 part, GHS 520",
+      problem: expect.stringContaining("1 of 10 parts."),
+    })
+  })
 })
 
 describe("Worked out #4: CAD status", () => {
@@ -253,6 +289,41 @@ describe("Worked out #5: DFMA result", () => {
       target: 65,
       actual: undefined,
       result: "-",
+    })
+  })
+
+  it("shows - for DFM-01 actual and result while any CAD row is missing BOM Lines", () => {
+    const missingBom: JsonObject = {
+      ...cadDfma,
+      cad: tableOf(cadDfma, "cad").map((row) =>
+        row.id === "CAD-06" ? { ...row, bomLines: null } : row
+      ),
+    }
+
+    expect(resultOf("DFM-01", missingBom)).toMatchObject({
+      target: 30,
+      actual: undefined,
+      result: "-",
+    })
+
+    const worked = cadDfmaValues(missingBom, {
+      limits,
+      records: { [PRELIM_LAYOUT]: prelim },
+    })
+
+    expect(worked.bomLines).toBe("20")
+    expect(tableOf(worked, "dfma")[0]).toMatchObject({
+      actual: "-",
+      result: "-",
+    })
+    expect(
+      runCheck("G-3.9", {
+        [PRELIM_LAYOUT]: prelim,
+        [CAD_CLASH_DFMA]: missingBom,
+      })
+    ).toEqual({
+      found: "3 of 5",
+      problem: "Not met: DFM-01, DFM-05.",
     })
   })
 })

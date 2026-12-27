@@ -18,6 +18,7 @@ import {
   samplePrelimLayout,
 } from "@/scripts/db/seed-layout-rest"
 import { fillScreens } from "@/scripts/db/seed-screens"
+import { screenContent } from "@/server/pdf/screen-pdf"
 
 import { readShownScreen } from "./shown-screen"
 import { createReviewWorld, refused, type Team } from "./testing"
@@ -266,11 +267,13 @@ describe("access and pick lists", () => {
         input: { projectId: team.id, toolId },
       })
 
-      expect(view?.version).toBeUndefined()
+      expect(view).toBeDefined()
 
-      if (view && !view.version) {
-        expect(view.screen.can.write).toBe(false)
+      if (!view || view.version !== undefined) {
+        throw new Error(`Expected current screen for ${toolId}`)
       }
+
+      expect(view.screen.can.write).toBe(false)
 
       expect(
         await refused(
@@ -278,6 +281,36 @@ describe("access and pick lists", () => {
         )
       ).not.toBe("it was not refused")
     }
+  })
+
+  it("prints the worked-out DFMA cells in the PDF of CAD Clash & DFMA", async () => {
+    const recordId = (await world.records(team)).find(
+      ({ toolId }) => toolId === CAD_CLASH_DFMA
+    )!.id
+
+    const { content } = await screenContent({
+      ctx: ctx(team.kwaku),
+      input: { recordId },
+    })
+
+    const dfma = content.sections.find(
+      (section) =>
+        section.kind === "table" &&
+        section.title === "DFMA and specification check"
+    )
+
+    expect(dfma).toBeDefined()
+
+    if (!dfma || dfma.kind !== "table") {
+      throw new Error("Expected DFMA table in PDF")
+    }
+
+    const rowOf = (id: string) => dfma.rows.find((row) => row[0] === id)
+
+    expect(rowOf("DFM-01")?.slice(3, 5)).toEqual(["30", "22"])
+    expect(rowOf("DFM-04")?.slice(3, 5)).toEqual(["65", "64.4"])
+    expect(rowOf("DFM-05")?.slice(3, 5)).toEqual(["100", "85"])
+    expect(rowOf("DFM-05")?.at(-1)).toBe("Not met")
   })
 
   it("offers drafts from 02C and approved specs from 02A-P1.6", async () => {

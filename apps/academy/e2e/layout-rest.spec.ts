@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import { recordOf, sidewaysScroll, signIn } from "./support/data"
 import { makeFullLayoutPhase } from "./support/layout-rest"
 import { expect, test, type Page } from "./support/test"
@@ -175,15 +177,31 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
   await type(page, cell(page, "CAD check", "Hard Clashes", 6), "0")
   await expect(cell(page, "CAD check", "Status", 6)).toHaveText("Clean")
 
+  // Clearing BOM Lines on a row makes DFM-01 Actual and Result show "-" until filled.
+  const bom6 = cell(page, "CAD check", "BOM Lines", 6)
+
+  await bom6.focus()
+  await page.keyboard.press("ControlOrMeta+a")
+  await page.keyboard.press("Backspace")
+  await expect(
+    cell(page, "DFMA and specification check", "Actual", 1)
+  ).toHaveText("-")
+  await expect(
+    cell(page, "DFMA and specification check", "Result", 1)
+  ).toHaveText("-")
+
   // Changing BOM Lines updates DFM-01 Actual at once.
-  await type(page, cell(page, "CAD check", "BOM Lines", 6), "5")
+  await type(page, bom6, "5")
   await expect(
     cell(page, "DFMA and specification check", "Actual", 1)
   ).toHaveText("25")
-  await type(page, cell(page, "CAD check", "BOM Lines", 6), "2")
+  await type(page, bom6, "2")
   await expect(
     cell(page, "DFMA and specification check", "Actual", 1)
   ).toHaveText("22")
+  await expect(
+    cell(page, "DFMA and specification check", "Result", 1)
+  ).toHaveText("Pass")
 
   // DFM-05 at 100 passes.
   await type(
@@ -286,6 +304,53 @@ test("both canvases take a drawing, save and reopen, and nothing scrolls sideway
   await standInForUploadThing(page, leader.id, project.id)
   await signIn(page, leader.email)
 
+  // Capture every Excalidraw scene uploaded during Save and close so we can serve
+  // the exact saved scene back after reload and verify it round-trips intact.
+  const uploadedScenes: string[] = []
+
+  const sceneSchema = z.object({
+    elements: z
+      .array(
+        z.object({
+          type: z.string().optional(),
+          isDeleted: z.boolean().optional(),
+        })
+      )
+      .optional(),
+  })
+
+  const hasRectangle = (sceneJson: string | undefined) => {
+    if (!sceneJson) {
+      return false
+    }
+
+    const parsed = sceneSchema.parse(JSON.parse(sceneJson))
+
+    return (
+      parsed.elements?.some(
+        (element) => element.type === "rectangle" && !element.isDeleted
+      ) ?? false
+    )
+  }
+
+  page.on("request", (request) => {
+    if (
+      request.url().startsWith("https://ingest.e2e.test/") &&
+      request.method() === "PUT"
+    ) {
+      const body = request.postDataBuffer()?.toString("utf8") ?? ""
+      const match = /\{\s*"type"\s*:\s*"excalidraw"/.exec(body)
+
+      if (match) {
+        const end = body.lastIndexOf("}")
+
+        if (end > match.index) {
+          uploadedScenes.push(body.slice(match.index, end + 1))
+        }
+      }
+    }
+  })
+
   for (const [toolId, label, key] of [
     [PRELIM, "Preliminary dimensional layout", "layoutSketch"],
     [SPEC, "Definitive layout and critical fits", "definitiveLayout"],
@@ -294,6 +359,7 @@ test("both canvases take a drawing, save and reopen, and nothing scrolls sideway
       JSON.stringify((await recordOf(project.id, toolId))?.payload[key])
 
     const before = await drawing()
+    const scenesBefore = uploadedScenes.length
 
     await page.goto(toolOf(project, toolId))
     await page.getByRole("button", { name: `Edit ${label}` }).click()
@@ -316,16 +382,29 @@ test("both canvases take a drawing, save and reopen, and nothing scrolls sideway
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect.poll(drawing, { timeout: 15_000 }).not.toBe(before)
 
+    const savedScene = uploadedScenes.slice(scenesBefore).at(-1)
+
+    expect(hasRectangle(savedScene)).toBe(true)
+
     await page.route("**/api/files/**", (route) =>
       route.request().url().includes("content=1")
-        ? route.fulfill({
-            json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-          })
+        ? route.fulfill({ contentType: "application/json", body: savedScene! })
         : route.fulfill({ contentType: "image/png", body: PIXEL })
     )
     await page.reload()
     await page.getByRole("button", { name: `Edit ${label}` }).click()
     await expect(canvas).toBeVisible({ timeout: 30_000 })
+
+    // Re-save without drawing anything new: the re-uploaded scene must still hold
+    // the rectangle that was loaded back from storage.
+    const scenesBeforeResave = uploadedScenes.length
+
+    await page.getByRole("button", { name: "Save and close" }).click()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    await expect
+      .poll(() => uploadedScenes.length, { timeout: 15_000 })
+      .toBeGreaterThan(scenesBeforeResave)
+    expect(hasRectangle(uploadedScenes.at(-1))).toBe(true)
     await page.unroute("**/api/files/**")
   }
 

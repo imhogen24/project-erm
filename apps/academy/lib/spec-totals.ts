@@ -5,8 +5,8 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
 import { tableOf } from "@/lib/gate"
+import { BETWEEN } from "@/lib/spec-lists"
 import {
-  BETWEEN,
   COMPLETE,
   completeRule,
   OPEN,

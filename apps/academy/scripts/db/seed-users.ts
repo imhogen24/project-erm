@@ -12,18 +12,14 @@ import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
 import { addStaff } from "@/server/staff/staff"
 
-import {
-  SEED_PASSWORD,
-  seededNextScreens,
-  seededPeople,
-  seededWorkspaces,
-} from "./seed-data"
+import { withSamples } from "./all-samples"
+import { SEED_PASSWORD } from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedCharts } from "./seed-charts"
 import { seedLinked } from "./seed-linked"
 import { seedMinutes } from "./seed-minutes"
 import { seedOrigin } from "./seed-origin"
-import { raiseCounter, seedProjects } from "./seed-projects"
+import { AFTER_EVERY_SAMPLE, raiseCounter, seedProjects } from "./seed-projects"
 import { seedPrototype } from "./seed-prototype"
 import { seedResearch } from "./seed-research"
 import { seedApprovals, seedReviews } from "./seed-reviews"
@@ -107,13 +103,10 @@ async function findOrCreateWorkspace(
   )
 }
 
-// Puts the test accounts, their workspaces, their projects, their supervisor
-// requests, what eight teams filled in, the phases they submitted, the change one of
-// them made, two research projects that ended badly, a line whose machines can start
-// projects and one with a project started from it, and a line with charts, into a local database. Every step
-// must be safe to run again, because
-// `bun run dev:academy` runs this on each start.
-export async function seed(url: string): Promise<void> {
+// Puts the test accounts, their workspaces and every sample project into a local
+// database. Every step must be safe to run again, because `bun run dev:academy` runs
+// this on each start.
+export async function seed(url: string, all = withSamples()): Promise<void> {
   assertLocal(url, "seed")
 
   const database = createDatabase(url)
@@ -121,7 +114,7 @@ export async function seed(url: string): Promise<void> {
   try {
     const passwordHash = await hashPassword(SEED_PASSWORD)
 
-    for (const person of seededPeople) {
+    for (const person of all.people) {
       await addPerson(database, person, passwordHash)
 
       if (person.details) {
@@ -140,7 +133,7 @@ export async function seed(url: string): Promise<void> {
 
     // Every workspace before any member, so each person joins their own first
     // and it is the one that opens when they sign in.
-    for (const { name, plan, owner, members } of seededWorkspaces) {
+    for (const { name, plan, owner, members } of all.workspaces) {
       const ownerId = await idOf(database, owner.email)
 
       const { id: workspaceId } = await findOrCreateWorkspace(
@@ -166,33 +159,38 @@ export async function seed(url: string): Promise<void> {
       })
     }
 
-    const groupIds = await seedSupervisors(database, (email) =>
-      idOf(database, email)
-    )
+    const id = (email: string) => idOf(database, email)
 
-    await seedProjects(database, {
-      groupIds,
-      idOf: (email) => idOf(database, email),
-      workspaceIds: new Map(
-        made.map(({ name, workspaceId }) => [name, workspaceId])
-      ),
-    })
-    await seedScreens(database, (email) => idOf(database, email))
-    await seedMinutes(database, (email) => idOf(database, email))
-    await seedReviews(database, (email) => idOf(database, email))
-    await seedApprovals(database, (email) => idOf(database, email))
-    await seedScreens(
+    const groupIds = await seedSupervisors(database, id, all.projects)
+
+    await seedProjects(
       database,
-      (email) => idOf(database, email),
-      seededNextScreens
+      {
+        groupIds,
+        idOf: id,
+        workspaceIds: new Map(
+          made.map(({ name, workspaceId }) => [name, workspaceId])
+        ),
+      },
+      all.projects
     )
-    await seedChange(database, (email) => idOf(database, email))
-    await seedResearch(database, (email) => idOf(database, email))
-    await seedPrototype(database, (email) => idOf(database, email))
-    await seedLinked(database, (email) => idOf(database, email))
-    await seedOrigin(database, (email) => idOf(database, email))
-    await raiseCounter(database, { isLinkedMade: true })
-    await seedCharts(database, (email) => idOf(database, email))
+    await seedScreens(database, id, all.screens)
+    await seedMinutes(database, id)
+    await seedReviews(database, id, all.reviews)
+    await seedApprovals(database, id, all.reviews)
+    await seedScreens(database, id, all.nextScreens)
+    await seedChange(database, id)
+    await seedResearch(database, id)
+    await seedPrototype(database, id)
+    await seedLinked(database, id)
+    await seedOrigin(database, id)
+    await seedCharts(database, id)
+
+    for (const more of all.more) {
+      await more(database, id)
+    }
+
+    await raiseCounter(database, AFTER_EVERY_SAMPLE)
   } finally {
     await database.pool.end()
   }

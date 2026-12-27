@@ -20,7 +20,8 @@ import {
   startOf,
   testDatabaseUrl,
 } from "@/db/testing"
-import { seed } from "@/scripts/db/seed-users"
+import { withSamples } from "@/scripts/db/all-samples"
+import { seed as seedWith } from "@/scripts/db/seed-users"
 
 import { decideRequest } from "./decide-request"
 import { moveRequestToImhogen } from "./move-request"
@@ -33,6 +34,9 @@ import {
 // Each test seeds a whole database, which is slow on a machine that runs other
 // tests at the same time.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 })
+
+// The lists here are those of the first samples, whatever is added later.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 const database = createTestDatabase()
 

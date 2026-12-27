@@ -39,6 +39,7 @@ import {
 } from "@/lib/spec-totals"
 import { briefProblems, briefValues } from "@/workbooks/04A/brief"
 import { inquiryValues } from "@/workbooks/04A/inquiry"
+import type { Offered } from "@/lib/offered-work"
 import { allChapters } from "@/lib/thesis"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
@@ -81,6 +82,10 @@ export type Around = GateWork & {
   // The concept a later phase goes on with, "-" for none yet. Only for a screen with
   // `winnerLine`.
   winner?: string
+} & {
+  // The approved work a chapter of the thesis may pick. Left out where nobody read it,
+  // and then nothing is said about its picks.
+  offered?: Offered
 }
 
 const nothingAround: Around = { limits: startingLimits, records: {} }
@@ -171,7 +176,9 @@ const works = new Map<string, Work>([
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
-    { problems: chapterProblems },
+    {
+      problems: (values, { offered }) => chapterProblems(values, offered),
+    },
   ]),
   [PROBLEM_FILTER, { totals: problemTotals }],
   [STAKEHOLDER_CONTEXT, { totals: contextTotals }],

@@ -33,6 +33,19 @@ export function describedOption(id: string, description: string): string {
   return `${id}: ${description}`
 }
 
+// What a pick of approved work that is no longer there reads.
+export const REMOVED = "Removed"
+
+// What a pick reads by its name (`showsNames`). Its code is never shown for one that
+// approved work no longer has.
+export const pickName = (
+  {
+    optionNames,
+    optionsFromWork,
+  }: { optionNames?: Record<string, string>; optionsFromWork?: unknown },
+  pick: string
+): string => optionNames?.[pick] ?? (optionsFromWork ? REMOVED : pick)
+
 // The key of the PDF preview of the tool a picked ID came from, among a
 // tool's previews, such as "specifications.sourceRequirement.SR-005".
 export function pickPreviewKey(table: string, column: string, id: string) {

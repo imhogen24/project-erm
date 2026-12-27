@@ -15,6 +15,7 @@ import {
   countMyInvitations,
   countMyReviews,
   listAllMyProjects,
+  originOfProject,
   type EnteredProject,
 } from "@/lib/projects"
 import { hasLinkedPage } from "@/lib/results"
@@ -46,6 +47,7 @@ export async function AppFrame({
     invitations,
     reviews,
     phases,
+    origin,
   ] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
@@ -54,6 +56,7 @@ export async function AppFrame({
     countMyInvitations(),
     countMyReviews(),
     project && loadPhaseTree(project),
+    project && originOfProject(project.project.id),
   ])
 
   const links =
@@ -65,7 +68,9 @@ export async function AppFrame({
         back={backPathOf(workspaces, project.details.workspaceId)}
         current={current}
         phases={phases}
-        hasLinked={hasLinkedPage(project.project.serviceTrack)}
+        hasLinked={
+          origin !== undefined || hasLinkedPage(project.project.serviceTrack)
+        }
       />
     ) : (
       <AppNav

@@ -1,0 +1,65 @@
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import { tooFewRows } from "@imhogen/engine/fields/own-rows"
+import type { FieldError } from "@imhogen/engine/records/validate"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
+
+import { tableOf } from "@/lib/gate"
+import type { LimitKey, LimitsNow } from "@/lib/project-limits"
+import { PROBLEM_FILTER, STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
+import {
+  problems,
+  stakeholders,
+  type RegisterTable,
+} from "@/workbooks/04A/tables"
+
+const limitsOfRows = ({ field, limit }: RegisterTable) =>
+  limit ? { [field.key]: limit } : {}
+
+// The tables whose least number of rows is a limit of the project, by their screen
+// and their field. Their definition has no `leastRows`: it is the same for every
+// project.
+const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
+  [PROBLEM_FILTER, limitsOfRows(problems)],
+  [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
+])
+
+export const hasLimitedRows = (toolId: string) => limited.has(toolId)
+
+// The screen with those numbers in, so its page says "Add at least 4 rows." as any
+// other does.
+export function withLimitedRows(
+  tool: ToolDefinition,
+  limits: LimitsNow
+): ToolDefinition {
+  const tables = limited.get(tool.id)
+
+  if (!tables) {
+    return tool
+  }
+
+  return {
+    ...tool,
+    fields: tool.fields.map((field) => {
+      const key = tables[field.key]
+      const least = key && limits[key]
+
+      return field.type === "table" && least
+        ? { ...field, leastRows: least }
+        : field
+    }),
+  }
+}
+
+// The same on the server, which judges a record by the definition alone.
+export const limitedRowProblems = (
+  toolId: string,
+  payload: JsonObject,
+  limits: LimitsNow
+): FieldError[] =>
+  Object.entries(limited.get(toolId) ?? {}).flatMap(([field, key]) => {
+    const least = limits[key]
+
+    return least !== null && tableOf(payload, field).length < least
+      ? [{ field, message: tooFewRows(least) }]
+      : []
+  })

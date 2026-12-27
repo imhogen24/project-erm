@@ -1,14 +1,19 @@
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { notFound } from "next/navigation"
+
 import { AppFrame } from "@/components/app-frame"
+import { OriginBoxes } from "@/components/linked/origin-boxes"
 import { ResultsTable } from "@/components/linked/results-table"
 import { linkedPath, projectPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
+import { hasLinkedPage } from "@/lib/results"
 import { readLinked } from "@/server/linked/read-linked"
+import { readOrigin } from "@/server/linked/read-origin"
 
-// What a project's approved work gives that can start another project. Everyone on the
-// project reads it, and its leader starts one. A route that gives nothing has no such
-// page.
+// What a project was started from, and what its approved work gives that can start
+// another one. Everyone on the project reads it, and its leader starts one. A project
+// with neither has no such page.
 export default async function Page({
   params,
 }: {
@@ -16,10 +21,18 @@ export default async function Page({
 }) {
   const { projectId } = await params
   const opened = await enterProject(projectId)
+  const read = { ctx: await myContext(), input: { projectId } }
 
-  const { rows, started, whyNone } = await orNotFound(
-    readLinked({ ctx: await myContext(), input: { projectId } })
-  )
+  const [origin, linked] = await Promise.all([
+    orNotFound(readOrigin(read)),
+    hasLinkedPage(opened.project.serviceTrack)
+      ? orNotFound(readLinked(read))
+      : undefined,
+  ])
+
+  if (!origin && !linked) {
+    notFound()
+  }
 
   return (
     <AppFrame project={opened} current={linkedPath(projectId)}>
@@ -31,14 +44,24 @@ export default async function Page({
         }
         title="Linked projects"
         below={
-          rows.length > 0 && (
+          linked &&
+          linked.rows.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              {started} of {rows.length} started
+              {linked.started} of {linked.rows.length} started
             </p>
           )
         }
       >
-        <ResultsTable projectId={projectId} rows={rows} whyNone={whyNone} />
+        <div className="flex flex-col gap-6">
+          {origin && <OriginBoxes origin={origin} />}
+          {linked && (
+            <ResultsTable
+              projectId={projectId}
+              rows={linked.rows}
+              whyNone={linked.whyNone}
+            />
+          )}
+        </div>
       </PageSheet>
     </AppFrame>
   )

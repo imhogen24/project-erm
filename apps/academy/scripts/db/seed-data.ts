@@ -18,6 +18,8 @@ import {
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  PROBLEM_FILTER,
+  STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   SYSTEM_REQS,
   TRANSFORMATION,
@@ -30,6 +32,7 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import { sampleContext, sampleProblems } from "./seed-problem"
 import { sampleGemba, sampleScope } from "./seed-process"
 import {
   sampleFunctions,
@@ -203,6 +206,13 @@ const mawuli: SeedPerson = {
   details: atKnust("student", "+233 20 765 4321"),
 }
 
+// The student who runs the research on flash drying alone.
+const amaOsei: SeedPerson = {
+  name: "Ama Osei",
+  email: "dryer.lead@university.example",
+  details: atKnust("student", "+233 24 876 5432"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   kwame,
@@ -219,6 +229,7 @@ export const seededPeople: SeedPerson[] = [
   nanaYaa,
   efuaDarko,
   kwesi,
+  amaOsei,
   adwoa,
   yaa,
   ingKojo,
@@ -273,6 +284,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     members: [mawuli],
   },
   {
+    name: "Gari Line Team 2026",
+    plan: "academy_free",
+    owner: mawuli,
+    members: [],
+  },
+  {
     name: "Grater Team 2026",
     plan: "academy_free",
     owner: nanaYaa,
@@ -294,6 +311,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Solar Drying Team 2026",
     plan: "capstone_pro",
     owner: kwesi,
+    members: [],
+  },
+  {
+    name: "Flash Drying Research Team 2026",
+    plan: "academy_free",
+    owner: amaOsei,
     members: [],
   },
   {
@@ -832,6 +855,63 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 15,
     askedDaysAgo: 16,
   },
+  {
+    requestId: "IGA-2026-017",
+    name: "Gari Processing Line",
+    serviceTrack: "AC-PR-B",
+    workspace: "Gari Line Team 2026",
+    team: [{ person: mawuli, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Women in Techiman roast gari over open fires and lose a third of each batch to scorching and spillage. Design a line that turns fresh cassava into food-grade gari, from peeling to packing.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "new_line",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 12,
+    askedDaysAgo: 12,
+  },
+  {
+    requestId: "IGA-2026-018",
+    name: "Cassava Flash-Drying Kinetics",
+    serviceTrack: "AC-RD",
+    workspace: "Flash Drying Research Team 2026",
+    team: [{ person: amaOsei, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Sun-dried cassava mash takes 36 to 48 hours and grows mould in the rainy season, and drying with diesel costs small mills too much. Find out what it takes to dry mash safely within seconds.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "research",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    askedDaysAgo: 0,
+  },
 ]
 
 // The line whose list of equipment is approved (seed-linked.ts).
@@ -840,6 +920,26 @@ export const seededLine = {
   leader: efua,
   analyst: mawuli,
   supervisor: mensahBonsu,
+}
+
+// The line one of whose machines started a project, and was changed afterwards
+// (seed-origin.ts).
+export const seededOrigin = {
+  line: {
+    requestId: "IGA-2026-017",
+    leader: mawuli,
+    analyst: mawuli,
+    supervisor: mensahBonsu,
+  },
+  resultId: "EQ-02",
+  linked: {
+    form: { defenceDate: "2027-04-26", durationWeeks: "16" },
+    startDate: "2027-01-04",
+  },
+  change: {
+    reason: "The peeling bay is 200 mm shorter than on the first drawing.",
+    cells: { length: 1600 },
+  },
 }
 
 type SeedScreens = {
@@ -908,7 +1008,7 @@ const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
   },
 ]
 
-// What seven teams have filled in on the screens of their first phase, and what
+// What eight teams have filled in on the screens of their first phase, and what
 // was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -972,6 +1072,18 @@ export const seededScreens: SeedScreens[] = [
       },
     ],
   },
+  {
+    requestId: "IGA-2026-018",
+    records: [
+      { by: amaOsei, toolId: PROBLEM_FILTER, values: sampleProblems },
+      {
+        by: amaOsei,
+        toolId: STAKEHOLDER_CONTEXT,
+        values: sampleContext,
+        drawings: [{ field: "contextDiagram", picture: "research-context" }],
+      },
+    ],
+  },
 ]
 
 // What a team filled in once its first phase was approved, which nobody signed yet.
@@ -1012,15 +1124,16 @@ const limitsSetBy = (
   },
 ]
 
-// How far the first phase of six projects is: two ready to be signed, two that wait
-// for their supervisor, one of them for too long, one that goes on in seededChange,
-// and one that is approved.
+// How far the first phase of seven projects is: three ready to be signed, two that
+// wait for their supervisor, one of them for too long, one that goes on in
+// seededChange, and one that is approved.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
     limits: limitsSetBy(mensahBonsu),
     releasedBy: esi,
   },
+  { requestId: "IGA-2026-018", limits: [], releasedBy: amaOsei },
   {
     requestId: "IGA-2026-007",
     limits: limitsSetBy(mensahBonsu),
@@ -1173,8 +1286,8 @@ type SeedResearch = {
   // Fills in, signs for these roles and submits.
   student: SeedPerson
   supervisor: SeedPerson
-  // The phase with the result. The ones before it have no screens yet, and the last
-  // of them was approved this many working days ago.
+  // The phase with the result. The ones before it were approved with no submission,
+  // the last of them this many working days ago.
   phase: "04E"
   approvedDaysAgo: number
   screen: { toolId: string; values: JsonObject }

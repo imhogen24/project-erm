@@ -13,7 +13,11 @@ export const investigationPlan = defineTool({
   workbook: "04B",
   tier: "both",
   fields: [
-    ...registerFields(objectives, "lastObjective"),
-    ...registerFields(protocols, "lastProtocol"),
+    ...registerFields(
+      objectives,
+      "lastObjective",
+      "Investigation objectives totals"
+    ),
+    ...registerFields(protocols, "lastProtocol", "Collection protocols totals"),
   ],
 })

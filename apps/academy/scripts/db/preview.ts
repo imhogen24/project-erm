@@ -561,6 +561,20 @@ const screens: Preview[] = [
       "Minutes, then Tasks at the top of the panel, lists ACT-01 and ACT-02 under the totals: 2 Total Items, 0 Resolved Items, 0.0%, 1 Open High Actions and 0 Open Parking Lot. Mine shows only the person's own. A status saves as it is picked, the totals follow, and a resolved item leaves the list until Show is All. The title in the last column opens the minutes, and All tasks leads back.",
   },
   {
+    screen: "Review minutes before a phase is approved (RDP-406)",
+    loginAs: AKOSUA,
+    path: "/projects/<the id of IGA-2026-009, from its tile>/phases/02A",
+    expect:
+      'After Checks is the box Review minutes: Technical & Stage-Gate Review, the link to "AG-1 Review of the Slicer Specification" with its date (which opens the panel), Missing in red, and "ACT-01 of AG-1 Review of the Slicer Specification has high priority and is still open." Approve is off and Send back works. Once test.engineer@university.example sets ACT-01 to Resolved, the box says Ready and Approve works; the approved phase still shows which minutes it was based on. On IGA-2026-007 as supervisor.cl3@university.example, P1 shows no Review minutes box and can be approved as before. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "Approval setting on Limits (RDP-406)",
+    loginAs: AKOSUA,
+    path: "/projects/<the id of IGA-2026-009, from its tile>/limits",
+    expect:
+      'Under Limits of this project is the box Approval: "Finished review minutes before a phase is approved", Required, "Every project in Slicer Team 2026", the date and Dr. Akosua Tetteh, and Change. Change opens "Stop requiring review minutes?" with "This applies to every project in Slicer Team 2026." and Why, sent to the teams; submitting with a reason sets it to Not required, takes the box off P1, and tells test.engineer@university.example in the bell. As test.engineer@university.example, who owns the workspace, there is no Change while it is Required, and Change opens "Require finished review minutes?" while it is Not required. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
     screen: "The mentor writes minutes (RDP-403)",
     loginAs: MENTOR,
     path: "/projects/<the id of IGA-2026-011, from its tile>",
@@ -628,7 +642,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/invitations",
     expect:
-      'After Prof. Akua Sarpong chose Dr. K. Mensah-Bonsu: Accept opens Phases to review, where IGA-2026-009 waits with the day it was first submitted; approving it opens P2. Decline instead: the row on Teams says "Dr. K. Mensah-Bonsu declined" in red with None as the supervisor, and Prof. Akua Sarpong finds it in the bell and can choose someone else. Reset the database afterwards.',
+      'After Prof. Akua Sarpong chose Dr. K. Mensah-Bonsu: Accept opens Phases to review, where IGA-2026-009 waits with the day it was first submitted; once test.engineer@university.example sets ACT-01 to Resolved, approving it opens P2. Decline instead: the row on Teams says "Dr. K. Mensah-Bonsu declined" in red with None as the supervisor, and Prof. Akua Sarpong finds it in the bell and can choose someone else. Reset the database afterwards.',
   },
   {
     screen: "Asking for a replacement (RDP-381)",
@@ -656,7 +670,7 @@ const screens: Preview[] = [
     loginAs: AKOSUA,
     path: "/projects/<the id of IGA-2026-009, from its tile>/team",
     expect:
-      'After the same request: the bell holds "The team asked for another supervisor for Cassava Slicer for Cooperatives" with "Does not answer", and the box shows the same without the text or who was suggested. Approving P1 or sending it back takes the request off the waiting list. Ask to stop asks "Stop supervising Cassava Slicer for Cooperatives?" with one optional field; her request then takes the place of the team\'s, and the waiting list has it with no Refuse. Withdraw request takes it off.',
+      'After the same request: the bell holds "The team asked for another supervisor for Cassava Slicer for Cooperatives" with "Does not answer", and the box shows the same without the text or who was suggested. Approving P1 (after test.engineer@university.example sets ACT-01 to Resolved) or sending it back takes the request off the waiting list. Ask to stop asks "Stop supervising Cassava Slicer for Cooperatives?" with one optional field; her request then takes the place of the team\'s, and the waiting list has it with no Refuse. Withdraw request takes it off.',
   },
   {
     screen: "Reminded of a phase that waits (RDP-382)",

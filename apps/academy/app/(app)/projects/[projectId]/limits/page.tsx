@@ -11,6 +11,7 @@ import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { AppFrame } from "@/components/app-frame"
 import { ChangeLimit } from "@/components/limits/change-limit"
+import { ChangeReviewMinutes } from "@/components/limits/change-review-minutes"
 import { Line } from "@/components/table-line"
 import { dayOf } from "@/lib/project-calendar"
 import { limitRules, NOT_SET, numberText } from "@/lib/project-limits"
@@ -28,7 +29,7 @@ export default async function Page({
   const { projectId } = await params
   const opened = await enterProject(projectId)
 
-  const { limits, mayChange } = await orNotFound(
+  const { limits, mayChange, approval } = await orNotFound(
     readLimits({ ctx: await myContext(), input: { projectId } })
   )
 
@@ -126,6 +127,63 @@ export default async function Page({
                 ))}
               </DataTable>
             )}
+          </TableBox>
+          <TableBox title="Approval">
+            <DataTable
+              label="Approval"
+              columns={[
+                "Rule",
+                "Value",
+                "Applies to",
+                "Last changed",
+                ...(approval.mayChange ? ["Change"] : []),
+              ]}
+              widths={widthsOf([
+                "long",
+                "short",
+                "text",
+                "standard",
+                ...(approval.mayChange ? (["short"] as const) : []),
+              ])}
+              keepsLast={approval.mayChange}
+            >
+              <DataRow>
+                <DataCell label="Rule">
+                  <Line>
+                    Finished review minutes before a phase is approved
+                  </Line>
+                </DataCell>
+                <DataCell label="Value">
+                  <Line className="whitespace-nowrap">
+                    {approval.required ? "Required" : "Not required"}
+                  </Line>
+                </DataCell>
+                <DataCell label="Applies to">
+                  <Line>Every project in {approval.workspaceName}</Line>
+                </DataCell>
+                <DataCell label="Last changed">
+                  {approval.lastChanged ? (
+                    <>
+                      <Line className="whitespace-nowrap">
+                        {shownDay(dayOf(approval.lastChanged.at))}
+                      </Line>
+                      <Line quiet>{approval.lastChanged.by}</Line>
+                    </>
+                  ) : (
+                    <Line>-</Line>
+                  )}
+                </DataCell>
+                {approval.mayChange && (
+                  <DataCell label="Change">
+                    <ChangeReviewMinutes
+                      projectId={projectId}
+                      required={approval.required}
+                      workspaceName={approval.workspaceName}
+                    />
+                  </DataCell>
+                )}
+              </DataRow>
+            </DataTable>
           </TableBox>
         </div>
       </PageSheet>

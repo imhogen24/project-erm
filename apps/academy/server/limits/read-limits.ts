@@ -15,6 +15,11 @@ import { phaseTitle, routes } from "@/lib/project-routes"
 import { isActive, openProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
+import {
+  readApprovalSetting,
+  type ApprovalSetting,
+} from "./review-minutes-setting"
+
 const storedLimits = (database: Reader, projectId: string) =>
   database
     .select({
@@ -59,14 +64,23 @@ export async function readLimits({
 }: {
   ctx: ActionContext
   input: { projectId: string }
-}): Promise<{ limits: LimitRow[]; mayChange: boolean }> {
+}): Promise<{
+  limits: LimitRow[]
+  mayChange: boolean
+  approval: ApprovalSetting
+}> {
   const { database, actor } = ctx
 
-  const { project, roles } = await openProject({ ctx, input: { projectId } })
+  const opened = await openProject({ ctx, input: { projectId } })
+  const { project, roles } = opened
   const { phases } = routes[project.serviceTrack]
   // Read once, so a value never goes with the date and name of another change.
   const stored = await storedLimits(database, projectId)
   const now = valuesOf(stored)
+
+  const isSupervisor =
+    roles.includes("SUP") &&
+    (await isConfirmedSupervisor(database, { projectId, personId: actor }))
 
   return {
     limits: limitsOfRoute(project.serviceTrack).map((limit) => {
@@ -88,9 +102,11 @@ export async function readLimits({
         },
       }
     }),
-    mayChange:
-      isActive(project) &&
-      roles.includes("SUP") &&
-      (await isConfirmedSupervisor(database, { projectId, personId: actor })),
+    mayChange: isActive(project) && isSupervisor,
+    approval: await readApprovalSetting(database, {
+      opened,
+      actor,
+      isSupervisor,
+    }),
   }
 }

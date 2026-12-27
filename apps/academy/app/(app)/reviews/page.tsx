@@ -78,6 +78,9 @@ function WaitingBox({ reviews }: { reviews: WaitingReview[] }) {
                   <Line>{phaseTitle(phase)}</Line>
                   <Line quiet>{phase.gate}</Line>
                   {review.result && <Line quiet>{review.result}</Line>}
+                  {review.asksThesisOnly && (
+                    <Line quiet>For a thesis-only pass</Line>
+                  )}
                 </DataCell>
                 <DataCell label="Submitted">
                   <Line className="whitespace-nowrap">{review.waited}</Line>

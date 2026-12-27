@@ -33,6 +33,7 @@ import {
   sampleSpec,
   sampleSystemReqs,
 } from "./seed-spec"
+import { sampleTests } from "./sample-tests"
 
 type SeedPerson = {
   name: string
@@ -749,6 +750,36 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 5,
     askedDaysAgo: 5,
   },
+  // Its prototype fails one test when the semester ends (seededPrototype).
+  {
+    requestId: "IGA-2026-016",
+    name: "Cassava Peeler with Sealed Chute",
+    serviceTrack: "AC-PD",
+    workspace: "Solar Drying Team 2026",
+    team: [{ person: kwesi, role: "PL" }],
+    leaderAlso: ["CA", "TE"],
+    details: {
+      problemStatement:
+        "Peelers leak wash water at the discharge chute, and the floor stays wet and unsafe. Design a peeler whose chute stays sealed through a 20-hour washdown.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-01-04",
+      durationWeeks: 16,
+      output: "machine",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2026-09-14",
+    isAgreed: true,
+    calendarDaysAgo: 15,
+    askedDaysAgo: 16,
+  },
 ]
 
 // The line whose list of equipment is approved (seed-linked.ts).
@@ -1004,6 +1035,36 @@ export const seededChange: SeedChange = {
     affectedIds: "DS-014",
     daysAgo: 1,
   },
+}
+
+// A prototype whose washdown test failed, at the target date of its phase: the sheet's
+// results, with the team's texts. The phases before it have no screens yet.
+export const seededPrototype = {
+  requestId: "IGA-2026-016",
+  student: kwesi,
+  supervisor: mensahBonsu,
+  phase: "02F",
+  approvedDaysAgo: 5,
+  screen: {
+    toolId: "S6",
+    values: sampleTests(),
+  },
+  explained: {
+    testId: "TST-06",
+    why: "The chute lip has no seal.",
+    next: "Add a food-grade gasket and repeat the 20-hour wash.",
+  },
+} as const satisfies SeedPrototype
+
+type SeedPrototype = {
+  requestId: string
+  student: SeedPerson
+  supervisor: SeedPerson
+  phase: "02F"
+  // The last phase before it was approved this many working days ago.
+  approvedDaysAgo: number
+  screen: { toolId: string; values: JsonObject }
+  explained: { testId: string; why: string; next: string }
 }
 
 type SeedResearch = {

@@ -32,6 +32,13 @@ export const phaseResultRules: Record<PhaseResult, ResultRules> = {
     asksUsedUp: false,
     blocksLinked: "disproved the idea",
   },
+  // Set by a submission that asks for a thesis-only pass (lib/failed-tests.ts), never
+  // by a workbook.
+  tests_failed: {
+    name: "Tests still fail",
+    allowsApproval: false,
+    asksUsedUp: false,
+  },
 }
 
 export const resultName = (result: PhaseResult) => phaseResultRules[result].name
@@ -47,5 +54,6 @@ export const THESIS_ONLY = "Thesis only"
 
 export const passMessages = {
   notAllowed: "This result does not allow a thesis-only pass.",
+  testsPassNow: "Every check passes now. Reload the page, then approve.",
   onlyThesis: "The idea is not feasible, so only the thesis can open.",
 } as const

@@ -5,7 +5,12 @@ import { people, phaseSubmissions, type PhaseSubmission } from "@/db/schema"
 
 export type StoredApproval = Pick<
   PhaseSubmission,
-  "projectId" | "workbook" | "result" | "isThesisOnly" | "usedUp"
+  | "projectId"
+  | "workbook"
+  | "result"
+  | "isThesisOnly"
+  | "usedUp"
+  | "failedTests"
 > & { reason: string | null; at: Date; by: string }
 
 // The approval in force of each phase of these projects: its latest submission that
@@ -26,6 +31,7 @@ export async function approvalsInForce(
       result: phaseSubmissions.result,
       isThesisOnly: phaseSubmissions.isThesisOnly,
       usedUp: phaseSubmissions.usedUp,
+      failedTests: phaseSubmissions.failedTests,
       reason: phaseSubmissions.thesisOnlyReason,
       at: phaseSubmissions.decidedAt,
       by: people.name,

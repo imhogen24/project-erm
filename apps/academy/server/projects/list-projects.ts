@@ -35,6 +35,10 @@ export function stateOf(
   project: Pick<Project, "status">,
   { readyAt }: Pick<ProjectDetails, "readyAt">
 ): ProjectState {
+  if (project.status === "completed") {
+    return "completed"
+  }
+
   if (!isActive(project)) {
     return "closed"
   }
@@ -43,7 +47,7 @@ export function stateOf(
 }
 
 // Every project the actor holds a role on, and no other: IMHOGEN's staff see no
-// more than anyone. Those of `workspaceId` come first, and closed ones last.
+// more than anyone. Those of `workspaceId` come first, and finished and closed ones last.
 export async function listMyProjects({
   ctx: { database, actor },
   input: { workspaceId },
@@ -96,7 +100,7 @@ export async function listMyProjects({
   })
 
   const place = ({ state, workspace }: ListedProject) =>
-    (state === "closed" ? 2 : 0) +
+    (state === "closed" || state === "completed" ? 2 : 0) +
     (workspaceId !== undefined && workspace?.id === workspaceId ? 0 : 1)
 
   // Stable, so the names stay in order.

@@ -14,14 +14,28 @@ import { listTools } from "@imhogen/engine/tools/registry"
 import { servesTrack } from "@imhogen/engine/workflow/tracks"
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
 
-import type { CheckResult, PhaseResult, ResultFound } from "@/db/project-lists"
+import type {
+  CheckResult,
+  FailedTest,
+  PhaseResult,
+  ResultFound,
+} from "@/db/project-lists"
 import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import {
+  allPass,
+  countOf,
+  dateRefusal,
+  passRefusal,
+  testPhases,
+} from "@/lib/failed-tests"
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { problemsIn } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
+
+import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
   toolId: string
@@ -45,8 +59,48 @@ export type PhaseWork = {
   result?: WorkResult
   // The work as it is now. A signature counts while it still is this one.
   version: string
-  // Every screen complete, every check passed, every release row Yes.
+  // Ready for a full pass: every screen complete, every check passed, every release row
+  // Yes.
   isComplete: boolean
+  // The tests that failed or were not run, with the team's texts. Only of a workbook
+  // that lists them.
+  tests: FailedTest[]
+  // Why it is not ready for a thesis-only pass with those tests, but for the date
+  // (whyNoPass).
+  passRefusal?: string
+}
+
+// Whether a workbook lists its failed tests, so that its team may ask for a
+// thesis-only pass with them.
+export const listsTests = (workbook: Workbook) =>
+  testPhases.includes(workbook) && gateOf(workbook).failedTests !== undefined
+
+// Why a team may not ask for a thesis-only pass with failed tests now, or nothing.
+export const whyNoPass = (
+  workbook: Workbook,
+  work: PhaseWork,
+  targetDate: string | undefined,
+  now: Date
+): string | undefined =>
+  (listsTests(workbook) ? dateRefusal(targetDate, now) : undefined) ??
+  work.passRefusal
+
+// The bad result a submission is decided by: the tests that still fail, when the team
+// asked for a thesis-only pass with them, or else what the screens say. None once every
+// check passes, because a limit was changed meanwhile.
+export function resultInReview(
+  submission: { asksThesisOnly: boolean } | undefined,
+  { checks, tests, result }: PhaseWork
+): WorkResult | undefined {
+  if (!submission?.asksThesisOnly) {
+    return result
+  }
+
+  const [first] = tests
+
+  return first && !allPass(checks)
+    ? { result: "tests_failed", found: countOf(tests), screen: first.screen }
+    : undefined
 }
 
 type PhaseOf = {
@@ -116,13 +170,18 @@ async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
 type Answer = { item: string; isChecked: boolean; revision: number }
 
 // Made of the saved version of each record and of each answer to the release
-// list. Saving the same values changes neither.
-function versionOf(records: readonly ToolRecord[], answers: readonly Answer[]) {
+// list, and of the team's texts about failed tests. Saving the same values changes none.
+function versionOf(
+  records: readonly ToolRecord[],
+  answers: readonly Answer[],
+  explanations: readonly { testId: string; revision: number }[]
+) {
   const parts = [
     ...records.map(({ id, updatedAt }) => `${id} ${updatedAt.toISOString()}`),
     ...answers.map(
       ({ item, isChecked, revision }) => `${item} ${isChecked} ${revision}`
     ),
+    ...explanations.map(({ testId, revision }) => `test ${testId} ${revision}`),
   ]
 
   return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex")
@@ -213,12 +272,39 @@ export async function workOf(
 
   const checks = checksOf(workbook, records, limits, screens)
 
-  const releases = gateOf(workbook).releases.map((row) => ({
+  const gate = gateOf(workbook)
+
+  const explanations = await explanationsOf(transaction, {
+    projectId,
+    workbook,
+  })
+
+  const failed =
+    isOpened && listsTests(workbook)
+      ? gate.failedTests!({ records: byScreen(records), limits })
+      : []
+
+  const tests = failed.map(({ screen, ...test }): FailedTest => {
+    const texts = explanations.find(({ testId }) => testId === test.id)
+
+    return {
+      ...test,
+      screen: namedIn(screens, screen),
+      ...(texts && { why: texts.why, next: texts.next }),
+    }
+  })
+
+  const releases = gate.releases.map((row) => ({
     ...row,
     isChecked: stored.some(
       ({ item, isChecked }) => item === row.id && isChecked
     ),
   }))
+
+  const isFilledIn =
+    judged.length > 0 &&
+    judged.every(({ state, wrong }) => state !== "notStarted" && !wrong) &&
+    releases.every(({ isChecked }) => isChecked)
 
   return {
     screens: judged,
@@ -226,11 +312,17 @@ export async function workOf(
     releases,
     limits,
     result: resultOf(workbook, records, screens),
-    version: versionOf(records, stored),
-    isComplete:
-      judged.length > 0 &&
-      judged.every(({ state, wrong }) => state !== "notStarted" && !wrong) &&
-      checks.every(({ problem }) => problem === undefined) &&
-      releases.every(({ isChecked }) => isChecked),
+    version: versionOf(records, stored, explanations),
+    isComplete: isFilledIn && allPass(checks),
+    tests,
+    passRefusal: passRefusal({
+      listsTests: listsTests(workbook),
+      isFilledIn,
+      checks,
+      mayStillFail: gate.checks.flatMap(({ id, mayStillFail }) =>
+        mayStillFail ? [id] : []
+      ),
+      tests,
+    }),
   }
 }

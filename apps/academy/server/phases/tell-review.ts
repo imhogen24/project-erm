@@ -65,7 +65,12 @@ export async function tellSubmitted(
 ): Promise<QueuedEmail[]> {
   const { transaction, actor, project } = inside
   const path = phasePath(project.id, phase.workbook)
-  const title = `${phaseCode(phase)} of ${project.name} waits for your review`
+  const which = `${phaseCode(phase)} of ${project.name}`
+
+  const title = submission.asksThesisOnly
+    ? `${which} asks for a thesis-only pass`
+    : `${which} waits for your review`
+
   const { name: submittedBy } = await personOf(transaction, actor)
 
   await tellPeople(about(inside), {

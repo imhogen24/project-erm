@@ -2,7 +2,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { PROBLEM_FILTER } from "@/lib/tool-id"
 
-import { registerFields } from "./fields"
+import { registerFields } from "../settled-tables"
 import { gaps, problems } from "./tables"
 
 // P1.1: what the team sees, what is really needed and the solution somebody already

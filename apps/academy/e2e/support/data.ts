@@ -1155,6 +1155,33 @@ export async function answerLastMark(
   })
 }
 
+// The first phase of a research project approved with no submission, so its field
+// investigation is open.
+export async function openFieldInvestigation({
+  project,
+  supervisor,
+}: Pick<
+  Awaited<ReturnType<typeof makeReadyProject>>,
+  "project" | "supervisor"
+>) {
+  await withDatabase((database) =>
+    database.transaction(async (transaction) => {
+      await lockProject(transaction, project.id)
+
+      const by = { transaction, actor: supervisor.id, projectId: project.id }
+      const now = new Date()
+
+      await movePhase(by, {
+        workbook: "04A",
+        from: "open",
+        to: "approved",
+        now,
+      })
+      await openPhase(by, { workbook: "04B", now })
+    })
+  )
+}
+
 // A research project whose feasibility phase is in review with this verdict. The
 // phases before it are approved with no submission, as most have no screens yet. The
 // leader holds every role that signs.

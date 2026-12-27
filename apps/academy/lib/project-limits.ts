@@ -85,6 +85,14 @@ const limits = {
     isWhole: true,
     tracks: ["AC-PR-A"],
   },
+  balance_closure_limit: {
+    name: "Balance closure limit",
+    unit: "%",
+    rule: "at_most",
+    startsOn: 0.5,
+    range: { from: 0.1, to: 5 },
+    tracks: ["AC-PR-B"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",
@@ -103,6 +111,14 @@ const limits = {
   },
   min_research_questions: {
     name: "Minimum research questions",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_calibrated_instruments: {
+    name: "Minimum calibrated instruments",
     rule: "at_least",
     startsOn: 4,
     range: { from: 1, to: 50 },

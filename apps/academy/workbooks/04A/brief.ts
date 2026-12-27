@@ -9,6 +9,12 @@ import {
   STAKEHOLDER_CONTEXT,
 } from "@/lib/tool-id"
 
+import {
+  leastOf,
+  settledCount,
+  totalsOf,
+  type RegisterTable,
+} from "../settled-tables"
 import { FAILED, PASSED } from "./brief-rows"
 import { clarifications } from "./clarification-table"
 import {
@@ -18,14 +24,7 @@ import {
   problemsFramed,
 } from "./gate"
 import { objectives, questions } from "./inquiry-tables"
-import { leastOf, settledCount, totalsOf } from "./settled-rows"
-import {
-  boundaries,
-  gaps,
-  problems,
-  stakeholders,
-  type RegisterTable,
-} from "./tables"
+import { boundaries, gaps, problems, stakeholders } from "./tables"
 
 const clarificationTotals = totalsOf(clarifications)
 
@@ -96,7 +95,7 @@ export function briefValues(payload: JsonObject, around: GateWork): JsonObject {
 // What is wrong between the answers of one clarification.
 export const briefProblems = (payload: JsonObject): FieldError[] =>
   tableOf(payload, clarifications.field.key).flatMap((row, index) => {
-    const wrong = clarifications.wrongIn?.(row)
+    const wrong = clarifications.wrongIn?.(row, payload)
 
     return wrong
       ? [{ field: clarifications.field.key, row: index, ...wrong }]

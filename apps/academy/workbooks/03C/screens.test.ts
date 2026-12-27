@@ -312,9 +312,11 @@ describe("the checks of PG-3", () => {
   it("stand beside the release row and what each role signs for", () => {
     expect(
       unfinishedGate.checks.map(({ id, check }) => [id, check])
-    ).toMatchObject([
+    ).toEqual([
       ["CHK-01", "Design basis locked"],
       ["CHK-02", "Unit operations on the flow diagram"],
+      ["CHK-03", "Mass balance closed"],
+      ["CHK-04", "Streams match the design basis"],
     ])
     expect(unfinishedGate.releases[0]).toEqual({
       id: "REL-01",

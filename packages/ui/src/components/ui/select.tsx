@@ -49,15 +49,50 @@ function SelectTrigger({
   className,
   size = "default",
   children,
+  onPointerDown,
+  onClick,
+  onKeyDown,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default"
 }) {
+  // Radix opens on pointerdown before the browser blocks a button disabled
+  // only by a <fieldset disabled> around it, so check :disabled here too.
+  const isDisabled = (element: HTMLButtonElement) =>
+    element.disabled || element.matches(":disabled")
+
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn("select-trigger", className)}
+      onPointerDown={(event) => {
+        if (isDisabled(event.currentTarget)) {
+          event.preventDefault()
+
+          return
+        }
+
+        onPointerDown?.(event)
+      }}
+      onClick={(event) => {
+        if (isDisabled(event.currentTarget)) {
+          event.preventDefault()
+
+          return
+        }
+
+        onClick?.(event)
+      }}
+      onKeyDown={(event) => {
+        if (isDisabled(event.currentTarget)) {
+          event.preventDefault()
+
+          return
+        }
+
+        onKeyDown?.(event)
+      }}
       {...props}
     >
       {children}

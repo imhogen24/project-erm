@@ -2,11 +2,16 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import { z } from "zod"
 
-import { studentRoles } from "@/db/schema/lists"
-import { roleTitle } from "@/lib/role-names"
 import { STAKEHOLDER_CONTEXT } from "@/lib/tool-id"
 
-import { keptId, list, longText, OPEN, register } from "./tables"
+import {
+  keptId,
+  list,
+  longText,
+  OPEN,
+  register,
+  rolePick,
+} from "../settled-tables"
 
 // The log of P1.4 as data.
 
@@ -78,17 +83,7 @@ export const clarifications = register({
       optionNames: places,
       required: true,
     },
-    {
-      key: "owner",
-      label: "Owner",
-      type: "select",
-      multiple: true,
-      options: [...studentRoles],
-      optionNames: Object.fromEntries(
-        studentRoles.map((role) => [role, roleTitle(role)])
-      ),
-      required: true,
-    },
+    rolePick("owner", "Owner"),
     list("status", "Status", ["Closed", OPEN], OPEN),
   ],
 })

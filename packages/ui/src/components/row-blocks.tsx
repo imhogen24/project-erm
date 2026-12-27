@@ -16,6 +16,7 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 import { DrawingField } from "@imhogen/ui/components/drawing-field"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
+import { MultiPickCell } from "@imhogen/ui/components/multi-pick-cell"
 import {
   FieldControl,
   textOf,
@@ -314,6 +315,7 @@ function BlockCell({
   const text = textOf(value) ?? ""
   const describedBy = message ? `${id}-error` : undefined
   const isDrawing = column.type === "drawing"
+  const picksRead = disabled && column.type === "select" && column.multiple
   const isText = disabled && (!isDrawing || text === "")
 
   const name = (
@@ -333,7 +335,18 @@ function BlockCell({
           {name}
         </label>
       )}
-      {isText ? (
+      {picksRead ? (
+        <MultiPickCell
+          table=""
+          column={column}
+          id={id}
+          value={text}
+          onChange={onChange}
+          disabled
+          invalid={message !== undefined}
+          describedBy={describedBy}
+        />
+      ) : isText ? (
         <p className="text-base [overflow-wrap:anywhere] whitespace-pre-wrap text-[var(--text-body)]">
           {(column.type === "date" ? shownDay(text) : text) || "-"}
         </p>

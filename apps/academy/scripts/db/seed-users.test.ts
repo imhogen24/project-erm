@@ -1157,6 +1157,7 @@ describe("seed", () => {
         "Dr. K. Mensah-Bonsu mentioned you on P1.6, DS-014",
         "Maximum dry mass is now 65 kg",
         "Maximum dry mass is now 65 kg",
+        "Minutes approved: AG-1 Technical Gate Review",
         "You were added to Cassava Processing Group 2026",
         "You were added to KNUST MechEng Capstone 2026",
       ].map((title) => ({ name: "Abena Darkoa", title, read_at: null })),
@@ -1185,6 +1186,7 @@ describe("seed", () => {
       })),
       ...[
         "Kojo Antwi proposed the calendar of Cassava Slicer for Cooperatives",
+        "Minutes wait for your approval: AG-1 Review of the Slicer Specification",
         "P1 of Cassava Slicer for Cooperatives waits for your review",
       ].map((title) => ({ name: "Dr. Akosua Tetteh", title, read_at: null })),
       ...[
@@ -1239,6 +1241,8 @@ describe("seed", () => {
         "Budget cap is now GHS 4,200",
         "Cassava Grater with Interlocked Hopper is ready to start",
         "Maximum dry mass is now 65 kg",
+        "Minutes approved: AG-1 Technical Gate Review",
+        "Minutes are final: AG-1 Technical Gate Review",
         "You were added to Flour Line Team 2026",
       ].map((title) => ({ name: "Kofi Asante", title, read_at: null })),
       ...[
@@ -1595,7 +1599,7 @@ describe("seed", () => {
     ).toEqual(Array.from({ length: 3 }, () => [["Kwesi Appiah"], undefined]))
   })
 
-  it("has IGA-2026-020 with the sample screen of charts filled in, and nobody signed", async () => {
+  it("has IGA-2026-020 with its stations, its time study and the sample screen of charts filled in, and nobody signed", async () => {
     await firstSeed()
 
     const [{ id: projectId }] = await rowsOf(
@@ -1604,7 +1608,7 @@ describe("seed", () => {
 
     expect(
       await rowsOf(
-        `SELECT tool_id, payload->'takt'->2 AS slow, payload->'highest' AS highest FROM tool_records WHERE project_id = '${projectId}'`
+        `SELECT tool_id, payload->'takt'->2 AS slow, payload->'highest' AS highest FROM tool_records WHERE project_id = '${projectId}' AND tool_id = 'S8'`
       )
     ).toEqual([
       {
@@ -1618,6 +1622,33 @@ describe("seed", () => {
         highest: 12.5,
       },
     ])
+    expect(
+      await rowsOf(
+        `SELECT tool_id, state, payload->'stations'->4->>'id' AS station, payload->'trials'->4->>'id' AS timed, payload->'limitations'->2->>'id' AS limitation FROM tool_records WHERE project_id = '${projectId}' AND tool_id <> 'S8' ORDER BY tool_id`
+      )
+    ).toEqual([
+      {
+        tool_id: "03B-P2.1",
+        state: "draft",
+        station: "WS-05",
+        timed: null,
+        limitation: null,
+      },
+      {
+        tool_id: "03B-P2.2",
+        state: "draft",
+        station: null,
+        timed: "WS-05",
+        limitation: "LIM-03",
+      },
+    ])
+    expect(
+      await rowsOf(
+        `SELECT item, is_checked FROM phase_releases WHERE project_id = '${projectId}' ORDER BY item`
+      )
+    ).toEqual(
+      ["REL-01", "REL-02", "REL-03"].map((item) => ({ item, is_checked: true }))
+    )
     expect(
       await rowsOf(
         `SELECT 1 FROM phase_signatures WHERE project_id = '${projectId}'`

@@ -6,6 +6,7 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { tableOf } from "@/lib/gate"
 import type { LimitKey, LimitsNow } from "@/lib/project-limits"
 import {
+  CAPACITY_BASIS,
   INSTRUMENT_LOG,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
@@ -23,6 +24,7 @@ const limitsOfRows = ({ field, limit }: RegisterTable) =>
 // and their field. Their definition has no `leastRows`: it is the same for every
 // project.
 const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
+  [CAPACITY_BASIS, { stations: "min_workstations" }],
   [PROBLEM_FILTER, limitsOfRows(problems)],
   [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
   [RESEARCH_AIMS, limitsOfRows(questions)],

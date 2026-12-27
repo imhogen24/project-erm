@@ -1219,11 +1219,14 @@
   color: var(--foreground);
 }
 
-/* On a sheet, a field that can no longer be changed reads as text: no box, no
+/* On a sheet, and in a panel with a form (.panel-sheet), a field that can no longer be
+   changed reads as text: no box, no
    placeholder, the answer in the normal text colour. Only inside a part
    marked data-final (the record is read only for this person), never a field
    disabled just while a save is in flight. */
-.page-sheet [data-final="true"] :is(textarea, input):disabled {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  :is(textarea, input):disabled {
   min-height: 0;
   padding-inline: 0;
   border-color: transparent;
@@ -1235,37 +1238,50 @@
   resize: none;
 }
 
-.page-sheet [data-final="true"] :is(textarea, input):disabled::placeholder {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  :is(textarea, input):disabled::placeholder {
   color: transparent;
 }
 
 /* A time on a read-only record reads as text too, so its clock goes: the
    input has lost the padding the icon sat in (TimeInput). */
-.page-sheet [data-final="true"] .time-field:has(input:disabled) .time-icon {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  .time-field:has(input:disabled)
+  .time-icon {
   display: none;
 }
 
 /* A currency or percentage on a read-only record: its input loses its
    padding above, so its GHS or % sits beside the amount, not over it
    (FieldControl's unit-field). */
-.page-sheet [data-final="true"] .unit-field:has(input:disabled) {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  .unit-field:has(input:disabled) {
   display: flex;
   align-items: center;
   gap: 0.375rem;
 }
 
-.page-sheet [data-final="true"] .unit-field:has(input:disabled) .unit-mark {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  .unit-field:has(input:disabled)
+  .unit-mark {
   position: static;
   order: 0;
 }
 
-.page-sheet [data-final="true"] .unit-field:has(input:disabled) input {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  .unit-field:has(input:disabled)
+  input {
   order: 1;
   width: auto;
   flex: 1;
 }
 
-.page-sheet
+:is(.page-sheet, .panel-sheet)
   [data-final="true"]
   .unit-field:has(input:disabled)
   .unit-mark:last-child {
@@ -1276,13 +1292,16 @@
 /* A name with its first word in bold (FirstWordInput) on a read-only record:
    the bold copy is the only one drawn, as plain text that wraps in its cell,
    and the input under it stays for its label but takes no room. */
-.page-sheet [data-final="true"] .first-word-input:disabled {
+:is(.page-sheet, .panel-sheet) [data-final="true"] .first-word-input:disabled {
   position: absolute;
   inset: 0;
   opacity: 0;
 }
 
-.page-sheet [data-final="true"] .first-word-input:disabled + .first-word-shown {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  .first-word-input:disabled
+  + .first-word-shown {
   position: static;
   padding: 0;
   white-space: normal;
@@ -1290,7 +1309,7 @@
   opacity: 1;
 }
 
-.page-sheet
+:is(.page-sheet, .panel-sheet)
   [data-final="true"]
   .first-word-input:disabled
   + .first-word-shown
@@ -1354,7 +1373,7 @@
 
 /* A choice that can no longer be changed reads as its answer too: no box and
    no caret, like the text fields above. */
-.page-sheet [data-final="true"] .select-trigger:disabled {
+:is(.page-sheet, .panel-sheet) [data-final="true"] .select-trigger:disabled {
   height: auto;
   min-height: 0;
   padding-inline: 0;
@@ -1366,13 +1385,16 @@
   cursor: default;
 }
 
-.page-sheet [data-final="true"] .select-trigger:disabled .select-caret {
+:is(.page-sheet, .panel-sheet)
+  [data-final="true"]
+  .select-trigger:disabled
+  .select-caret {
   display: none;
 }
 
 /* Unanswered, it shows nothing, as an empty text field does: never
    "Choose an option". */
-.page-sheet
+:is(.page-sheet, .panel-sheet)
   [data-final="true"]
   .select-trigger:disabled[data-placeholder]
   > [data-slot="select-value"] {
@@ -1381,7 +1403,7 @@
 
 /* A date that can no longer be changed reads as the date, with no box, icon
    or "Pick a date". */
-.page-sheet [data-final="true"] .date-trigger:disabled {
+:is(.page-sheet, .panel-sheet) [data-final="true"] .date-trigger:disabled {
   height: auto;
   padding-inline: 0;
   border-color: transparent;
@@ -1392,7 +1414,7 @@
   cursor: default;
 }
 
-.page-sheet
+:is(.page-sheet, .panel-sheet)
   [data-final="true"]
   .date-trigger:disabled
   :is(svg, .date-placeholder) {

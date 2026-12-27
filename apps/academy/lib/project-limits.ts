@@ -69,6 +69,22 @@ const limits = {
     isWhole: true,
     tracks: ["AC-PR-A"],
   },
+  target_oee: {
+    name: "Target OEE",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 65,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-A"],
+  },
+  min_workstations: {
+    name: "Minimum workstations",
+    rule: "at_least",
+    startsOn: 5,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-PR-A"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",

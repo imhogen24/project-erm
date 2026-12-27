@@ -12,7 +12,12 @@ import {
   type ProjectPhase,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
-import { routes } from "@/lib/project-routes"
+import {
+  shutBy,
+  standingOf as standingIn,
+  type Doer,
+  type ProjectNow,
+} from "@/lib/minutes/steps"
 import { phasesOf } from "@/server/phases/read-phases"
 import { projectClosed } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -82,23 +87,37 @@ export const mayRead = (
   minutes: Pick<MeetingMinutes, "workbook" | "state">
 ) => isShown(phases, minutes) && (isWriter || minutes.state !== "draft")
 
-// Why nothing can be written on the project any more.
-export function whyShut({
-  project,
+type Now = Pick<MinutesProject, "project" | "phases">
+
+const nowOf = ({ project, phases }: Now): ProjectNow => ({
+  isActive: isActive(project),
+  track: project.serviceTrack,
   phases,
-}: Pick<MinutesProject, "project" | "phases">) {
-  if (!isActive(project)) {
-    return projectClosed()
-  }
+})
 
-  const last = routes[project.serviceTrack].phases.at(-1)!.workbook
+// Why nothing can be written on the project any more.
+export function whyShut(opened: Now) {
+  const shut = shutBy(nowOf(opened))
 
-  return phases.some(
-    ({ workbook, state }) => workbook === last && state === "approved"
-  )
-    ? hasFinalApproval()
-    : undefined
+  return shut === "projectClosed" ? projectClosed() : shut && hasFinalApproval()
 }
+
+// Where the phase of the minutes stands, and who asks, for the rules of what may be
+// done with them (lib/minutes/steps.ts).
+export const standingOf = (
+  opened: Now,
+  { workbook }: Pick<MeetingMinutes, "workbook">
+) => standingIn(nowOf(opened), workbook)
+
+export const doerOf = (
+  { roles, isLeader, supervises }: MinutesProject,
+  id: string
+): Doer => ({
+  id,
+  isLeader,
+  isStudent: roles.some(isStudentRole),
+  supervises,
+})
 
 // Why no new minutes can be started in a place: a phase takes them while it is open or
 // in review, and Project setup until the first phase has opened.
@@ -115,6 +134,15 @@ export function whyNoneNew(
   return state === "open" || state === "in_review"
     ? undefined
     : takesNoMinutes()
+}
+
+// The phases stay as they are until the transaction ends. The project is locked first.
+export async function holdPhases(transaction: Transaction, projectId: string) {
+  await transaction
+    .select({ workbook: projectPhases.workbook })
+    .from(projectPhases)
+    .where(eq(projectPhases.projectId, projectId))
+    .for("share")
 }
 
 export type InMinutes = MinutesProject & {
@@ -137,11 +165,7 @@ export async function changeMinutes<Result>(
         .from(projects)
         .where(eq(projects.id, projectId))
         .for("share")
-      await transaction
-        .select({ workbook: projectPhases.workbook })
-        .from(projectPhases)
-        .where(eq(projectPhases.projectId, projectId))
-        .for("share")
+      await holdPhases(transaction, projectId)
     }
 
     const opened = await openMinutes({

@@ -76,6 +76,9 @@ export type RecordApp = {
   control?: (at: OwnControl) => ReactNode | undefined
   // Whether a row may be taken out of a table people add rows to. Left out, any may.
   mayRemoveRow?: (field: string, row: FormRow) => boolean
+  // Whether a cell the app draws itself can still be used in a table that is only read,
+  // such as the status of a task in final minutes. Left out, none can.
+  staysOpen?: (field: string, column: string, row: FormRow) => boolean
   // Uploads the files onto the record, telling the percent sent as it goes.
   // It throws when the upload fails: an UploadRefusedError when the app has its
   // own words for why, which the screen then shows.
@@ -115,7 +118,10 @@ export function usePickStyle() {
 }
 
 // What the app draws and decides itself in a form. Nothing with no app above it.
-export function useOwnParts(): Pick<RecordApp, "control" | "mayRemoveRow"> {
+export function useOwnParts(): Pick<
+  RecordApp,
+  "control" | "mayRemoveRow" | "staysOpen"
+> {
   return useContext(RecordAppContext) ?? {}
 }
 

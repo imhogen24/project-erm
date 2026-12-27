@@ -3,7 +3,6 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personProjectRoles, toolRecords, type JsonObject } from "@/db/schema"
 import { phaseTreeOf } from "@/lib/phase-tree"
-import { chaptersOf } from "@/lib/thesis"
 import { whyNoComment } from "@imhogen/engine/comments/comments"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { refused, type Team } from "@/server/phases/testing"
@@ -12,6 +11,7 @@ import {
   createResearchWorld,
   FEASIBLE,
   NOT_FEASIBLE,
+  REASON,
 } from "@/server/phases/testing-research"
 import { openProject } from "@/server/projects/with-project"
 import { uploadRefusal } from "@/server/files/upload-router"
@@ -43,9 +43,14 @@ const section = (heading = "Summary", text = "Three drying runs.") => ({
 
 const chapter = (number: number) => `04H-CH-${String(number).padStart(2, "0")}`
 
+// CH-06 is about the phase that has an approved screen, so it picks a part of it.
+const complete = (number: number): JsonObject => ({
+  sections: [{ ...section(), ...(number === 6 && { approved: "S4:verdict" }) }],
+})
+
 const write = (
   number: number,
-  values: JsonObject = { sections: [section()] },
+  values: JsonObject = complete(number),
   actor = team.kwaku
 ) => world.save(team, actor, chapter(number), values)
 
@@ -252,6 +257,53 @@ describe("a chapter that is left out", () => {
   })
 })
 
+describe("what a bad result gives the thesis", () => {
+  it("names nothing once there is no pass in force", async () => {
+    await passToThesis()
+    expect((await thesis()).limitations).toBeDefined()
+    await world.changeP5(FEASIBLE, 10)
+    expect((await thesis()).limitations).toBeUndefined()
+  })
+
+  it("names the result with the supervisor's reason, and each skipped phase", async () => {
+    await passToThesis()
+
+    const { limitations, chapters } = await thesis()
+
+    expect(limitations).toMatchObject({
+      tests: [],
+      results: [
+        {
+          phase: { number: 5 },
+          result: "The idea is not feasible",
+          reason: REASON,
+        },
+      ],
+      skipped: [{ number: 6 }, { number: 7 }],
+    })
+    // The approved phase of the result, and the skipped ones.
+    expect(chapters[5]!.work).toMatchObject([
+      { phase: { number: 5 }, version: 1 },
+    ])
+    expect(chapters[6]!.work).toMatchObject([
+      { phase: { number: 6 }, isSkipped: true },
+    ])
+    expect(chapters[8]!.work).toEqual([])
+  })
+
+  it("leaves out what a chapter that is left out had picked", async () => {
+    await passToThesis()
+    await world.changeP5(FEASIBLE, 10)
+    await write(7, { sections: [{ ...section(), approved: "S5:verdict" }] })
+    await world.reopenAt(20)
+    await world.submitP5(NOT_FEASIBLE, 22)
+    await world.thesisOnly(23)
+
+    expect((await thesis()).chapters[6]!.sections).toEqual([])
+    expect((await page("04H")).marks.open).toEqual([])
+  })
+})
+
 describe("writing", () => {
   beforeEach(passToThesis)
 
@@ -274,10 +326,8 @@ describe("writing", () => {
   })
 
   it("is refused to the supervisor, in review and after approval", async () => {
-    for (const { toolId } of chaptersOf("04H")) {
-      if (toolId !== chapter(7) && toolId !== chapter(8)) {
-        await world.save(team, team.kwaku, toolId, { sections: [section()] })
-      }
+    for (const number of [1, 2, 3, 4, 5, 6, 9, 10]) {
+      await write(number)
     }
 
     expect(await refused(write(2, undefined, team.lecturer))).not.toBe(DONE)

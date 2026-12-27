@@ -14,7 +14,10 @@ import type { SaveResult } from "@/lib/run-change"
 import "@/lib/tools"
 import { createMinutes } from "@/server/minutes/create-minutes"
 import { deleteMinutes } from "@/server/minutes/delete-minutes"
-import { StaleMinutesError } from "@/server/minutes/minutes-errors"
+import {
+  NoDraftError,
+  StaleMinutesError,
+} from "@/server/minutes/minutes-errors"
 import { listMinutes, readMinutes } from "@/server/minutes/read-minutes"
 import { saveMinutes } from "@/server/minutes/save-minutes"
 
@@ -110,7 +113,8 @@ export async function saveMinutesAction(
       givenIds,
     }
   } catch (error) {
-    if (error instanceof StaleMinutesError) {
+    // Final meanwhile, they are read again too.
+    if (error instanceof StaleMinutesError || error instanceof NoDraftError) {
       return { status: "stale" }
     }
 

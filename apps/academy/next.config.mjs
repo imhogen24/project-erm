@@ -7,9 +7,10 @@ const nextConfig = {
   ...(process.env.TEST_BUILD === "1" && {
     typescript: { ignoreBuildErrors: true },
   }),
-  // The fonts of the PDFs are read from disk, so the route that makes them is deployed
+  // The fonts of the PDFs are read from disk, so the routes that make them are deployed
   // with them.
   outputFileTracingIncludes: {
+    "/api/minutes/[minutesId]/pdf": ["./fonts/*"],
     "/api/records/[recordId]/pdf": ["./fonts/*"],
   },
 }

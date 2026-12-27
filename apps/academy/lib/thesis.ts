@@ -1,6 +1,7 @@
+import type { FailedTest } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 import { isSkipped } from "@/lib/phase-road"
-import { phaseOfRoute, routes } from "@/lib/project-routes"
+import { phaseOfRoute, routes, type Phase } from "@/lib/project-routes"
 import { toolIdOf } from "@/lib/tool-id"
 import { chapters as chapters02G } from "@/workbooks/02G/chapters"
 import { chapters as chapters03H } from "@/workbooks/03H/chapters"
@@ -33,6 +34,15 @@ export const allChapters: readonly OfThesis[] = (
 const chapterIds = new Set(allChapters.map(({ toolId }) => toolId))
 
 export const isChapter = (toolId: string) => chapterIds.has(toolId)
+
+// Whether a screen is a chapter with this mark (workbooks/thesis-chapter.ts).
+export const isMarked = (
+  id: string,
+  mark: NonNullable<Chapter["marks"]>[number]
+) =>
+  allChapters.some(
+    ({ toolId, marks }) => toolId === id && marks?.includes(mark)
+  )
 
 type Project = Parameters<typeof isSkipped>[0]
 
@@ -94,6 +104,31 @@ export function placedChapters(project: Project): PlacedChapter[] {
       return { ...chapter, number: last }
     }
   )
+}
+
+// Where the approved work of a phase stands: its version in force, or none.
+type PhaseWorkLine = {
+  phase: Phase
+  isSkipped: boolean
+  version?: number
+}
+
+// A chapter as the list on the page Thesis has it.
+export type ListedChapter = PlacedChapter & {
+  isStarted: boolean
+  // The phases it names, in order. None for one about the whole project.
+  work: PhaseWorkLine[]
+  // The team's estimate.
+  pages?: number
+}
+
+// What a thesis must name under limitations and future work.
+export type Limitations = {
+  // The tests that still failed, with the team's texts, by phase.
+  tests: { phase: Phase; tests: FailedTest[] }[]
+  // The bad results of research, in words, with the supervisor's reason.
+  results: { phase: Phase; result: string; reason: string }[]
+  skipped: Phase[]
 }
 
 // "2 Concept Synthesis & Selection", or the name alone without a number.

@@ -111,6 +111,25 @@ it("writes the thesis of IGA-2026-399 after its phases went through the app's st
     ["CH-04", "Comparing the concepts"],
   ])
 
+  // What was picked, as the version in force has it.
+  expect(
+    chapters.flatMap(({ id, sections }) =>
+      sections.flatMap(({ approved }) =>
+        approved.map((part) => [
+          id,
+          part.isRemoved ? "Removed" : `${part.name}, version ${part.version}`,
+        ])
+      )
+    )
+  ).toEqual([
+    [
+      "CH-03",
+      "P1.6 Master Design Spec: Master design specification, version 1",
+    ],
+    ["CH-03", expect.stringMatching(/^P1.1 Design Brief: .*, version 1$/)],
+    ["CH-04", "P4.3 Believe & Pugh: Weighted Pugh matrix, version 1"],
+  ])
+
   // The last phase lists the test that still failed.
   const { limitations } = await readPhase({
     ctx,

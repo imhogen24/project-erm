@@ -1219,6 +1219,16 @@ export function validateRecord(
     throw new UnknownToolError(`${toolId} has no tool definition`)
   }
 
+  return validateAgainst(tool, payload, options)
+}
+
+// The same for a definition the caller holds, so a form that is no tool, such as
+// Academy's meeting minutes, is checked without being registered.
+export function validateAgainst(
+  tool: ToolDefinition,
+  payload: JsonObject,
+  options: { forSubmit: boolean; review?: boolean }
+): Validation {
   const errors: FieldError[] = []
   const result = payloadSchema(tool.fields).safeParse(payload)
 

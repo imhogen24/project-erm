@@ -6,6 +6,7 @@ import { AppNav } from "@/components/app-nav"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
+import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
 import { listSupervisorLinks } from "@/lib/my-groups"
@@ -90,6 +91,7 @@ export async function AppFrame({
 
   return (
     <>
+      {project && <MinutesHere projectId={project.project.id} />}
       <MobileBarFrame
         logoAlt={authPage.name}
         bell={<NotificationBell variant="sheet" />}

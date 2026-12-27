@@ -34,6 +34,8 @@ type Props = {
   invalid?: boolean
   describedBy?: string
   onChange: (value: ConceptGridValue) => void
+  // Put before every HTML id (ToolForm).
+  idPrefix?: string
 }
 
 function boldLead(name: string) {
@@ -61,6 +63,7 @@ export function ConceptGrid({
   invalid,
   describedBy,
   onChange,
+  idPrefix = "",
 }: Props) {
   const [active, setActive] = useState(0)
   const rows = value.rows
@@ -300,7 +303,7 @@ export function ConceptGrid({
                         Sketch
                       </span>
                       <DrawingField
-                        id={`${field.key}-${activeIndex}-${rowIndex}-drawing`}
+                        id={`${idPrefix}${field.key}-${activeIndex}-${rowIndex}-drawing`}
                         label={`${conceptNameAt(field.conceptName, activeIndex)} ${row.name} sketch`}
                         value={cell.picture}
                         recordId={sourceRecordId ?? recordId}
@@ -402,7 +405,7 @@ export function ConceptGrid({
                             </Select>
                           )}
                           <DrawingField
-                            id={`${field.key}-d-${conceptIndex}-${rowIndex}-drawing`}
+                            id={`${idPrefix}${field.key}-d-${conceptIndex}-${rowIndex}-drawing`}
                             label={`${conceptNameAt(field.conceptName, conceptIndex)} ${row.name} sketch`}
                             value={cell.picture}
                             recordId={sourceRecordId ?? recordId}

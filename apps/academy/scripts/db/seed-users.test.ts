@@ -27,6 +27,7 @@ import {
   createTestDatabase,
   resetTestData,
   restoreSystemPerson,
+  startOf,
   testDatabaseUrl,
 } from "@/db/testing"
 
@@ -40,6 +41,11 @@ import { seed } from "./seed-users"
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
 
 const database = createTestDatabase()
+
+// What the seed makes of an empty database, which is the same for every test.
+const firstSeed = startOf(database, async () => {
+  await seed(testDatabaseUrl())
+})
 
 beforeEach(async () => {
   await resetTestData(database)
@@ -115,7 +121,7 @@ const seeded = async () => ({
 
 describe("seed", () => {
   it("adds the students, the lecturers and IMHOGEN's staff, who can sign in, and nobody twice", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
     await seed(testDatabaseUrl())
 
     const { rows } = await database.pool.query(
@@ -133,6 +139,7 @@ describe("seed", () => {
         email: "department.contact@university.example",
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
+      { name: "Ama Osei", email: "dryer.lead@university.example" },
       { name: "Akua Mensimah", email: "line.analyst@university.example" },
       { name: "Kwame Boateng", email: "line.lead@university.example" },
       { name: "Ing. Kojo Antwi", email: "mentor@millworks.example" },
@@ -171,7 +178,7 @@ describe("seed", () => {
   }, 60_000)
 
   it("keeps a password already set", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
     await database.pool.query("UPDATE accounts SET password = 'theirs'")
     await seed(testDatabaseUrl())
 
@@ -183,7 +190,7 @@ describe("seed", () => {
   })
 
   it("adds each workspace with its plan and people, and Esi joins her own first", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     expect(
       await rowsOf(
@@ -222,6 +229,12 @@ describe("seed", () => {
         person: "Akua Mensimah",
         role: "owner",
         name: "Station Timing Team 2026",
+        plan: "academy_free",
+      },
+      {
+        person: "Ama Osei",
+        role: "owner",
+        name: "Flash Drying Research Team 2026",
         plan: "academy_free",
       },
       {
@@ -312,7 +325,7 @@ describe("seed", () => {
   })
 
   it("sets up everyone but Yaw and Ama, all at KNUST, Mechanical", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const knust = {
       university: "KNUST — Kwame Nkrumah Univ. of Science & Tech",
@@ -329,6 +342,7 @@ describe("seed", () => {
       { name: "Abena Darkoa", persona: "student", ...knust },
       { name: "Adwoa Nyarko", persona: "student", ...knust },
       { name: "Akua Mensimah", persona: "student", ...knust },
+      { name: "Ama Osei", persona: "student", ...knust },
       { name: "Dr. Akosua Tetteh", persona: "lecturer", ...knust },
       { name: "Dr. K. Mensah-Bonsu", persona: "lecturer", ...knust },
       { name: "Dr. Selorm Agbeko", persona: "student", ...knust },
@@ -348,8 +362,8 @@ describe("seed", () => {
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the eighteen requests as the issues list them", async () => {
-    await seed(testDatabaseUrl())
+  it("leaves Ama IMHOGEN staff, and the requests as the issues list them", async () => {
+    await firstSeed()
 
     expect(
       await rowsOf(
@@ -515,18 +529,22 @@ describe("seed", () => {
         decidedBy: systemActor,
         waited: 16,
       },
-      // The confirmation of the first is kept for the project started from it.
-      ...["017", "018"].map((id) => ({
+      // The confirmation of 017 is kept for 019, the project started from it.
+      ...[
+        ["017", 12],
+        ["018", 0],
+        ["019", expect.any(Number)],
+      ].map(([id, waited]) => ({
         project: `IGA-2026-${id}`,
         supervisor: "supervisor.cl3@university.example",
         status: "confirmed",
         waitsFor: null,
         reason: null,
         decidedBy: systemActor,
-        waited: id === "017" ? 12 : expect.any(Number),
+        waited,
       })),
       {
-        project: "IGA-2026-019",
+        project: "IGA-2026-020",
         supervisor: "supervisor.cl3@university.example",
         status: "confirmed",
         waitsFor: null,
@@ -538,7 +556,7 @@ describe("seed", () => {
   })
 
   it("gives every sample project its form, workspace, team and calendar", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     expect(
       await rowsOf(
@@ -728,6 +746,17 @@ describe("seed", () => {
         ],
         [
           "018",
+          "AC-RD",
+          "Flash Drying Research Team 2026",
+          "final_year_capstone",
+          "2027-05-28",
+          20,
+          "research",
+          null,
+          "university_course",
+        ],
+        [
+          "019",
           "AC-PD",
           "Gari Line Team 2026",
           "final_year_capstone",
@@ -738,7 +767,7 @@ describe("seed", () => {
           "university_course",
         ],
         [
-          "019",
+          "020",
           "AC-PR-A",
           "Station Timing Team 2026",
           "final_year_capstone",
@@ -986,6 +1015,20 @@ describe("seed", () => {
         status: "agreed",
         start_date: "2027-01-04",
         dates: [
+          "2027-01-20",
+          "2027-02-05",
+          "2027-02-19",
+          "2027-03-09",
+          "2027-03-25",
+          "2027-04-09",
+          "2027-05-04",
+          "2027-05-28",
+        ],
+      },
+      {
+        status: "agreed",
+        start_date: "2027-01-04",
+        dates: [
           "2027-01-18",
           "2027-02-01",
           "2027-02-15",
@@ -1008,12 +1051,12 @@ describe("seed", () => {
       },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 19 },
+      { name: "project", period: "26", value: 20 },
     ])
   })
 
   it("brings a database seeded before the project forms up to date, and keeps a higher count", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
     // With 007 in review, and 008 changed, its calendar and team are never made again.
     await database.pool.query(
       "TRUNCATE phase_reminders, phase_submissions, phase_signatures, phase_versions, phase_version_records, phase_marks, phase_change_requests, project_details, project_calendars, project_calendar_dates, project_invitations"
@@ -1021,17 +1064,18 @@ describe("seed", () => {
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
     )
-    await database.pool.query("UPDATE counters SET value = 20")
+    await database.pool.query("UPDATE counters SET value = 21")
     await seed(testDatabaseUrl())
 
     // The linked project is no sample of its own, so its form is not made again.
     expect(await rowsOf("SELECT project_id FROM project_details")).toHaveLength(
-      18
+      19
     )
     expect(
       await rowsOf("SELECT status FROM project_calendars ORDER BY status")
     ).toEqual([
       { status: "proposed" },
+      { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
       { status: "agreed" },
@@ -1066,8 +1110,9 @@ describe("seed", () => {
       { role: "SUP" },
       { role: "SUP" },
       { role: "SUP" },
+      { role: "SUP" },
     ])
-    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 20 }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 21 }])
   })
 
   it.each([
@@ -1087,7 +1132,7 @@ describe("seed", () => {
   })
 
   it("leaves these unread: the workspaces joined, the requests, the invitations, the calendars, the limits, the comments, the reviews and the change requests", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     expect(
       await rowsOf(
@@ -1117,6 +1162,11 @@ describe("seed", () => {
         title: "Cassava Line with Timed Stations is ready to start",
         read_at: null,
       },
+      {
+        name: "Ama Osei",
+        title: "Cassava Flash-Drying Kinetics is ready to start",
+        read_at: null,
+      },
       ...[
         "Bench-Top Meat Slicer",
         "Solar-Biomass Flash Dryer",
@@ -1133,6 +1183,7 @@ describe("seed", () => {
       ...[
         "Abena Darkoa proposed the calendar of Cassava Grater with Interlocked Hopper",
         "Akua Mensimah proposed the calendar of Cassava Line with Timed Stations",
+        "Ama Osei proposed the calendar of Cassava Flash-Drying Kinetics",
         "Efua Ansah proposed the calendar of HQCF Cassava Flour Line",
         "Efua Darko proposed the calendar of Cassava Peeler with Twin Drums",
         "Esi Mansah proposed the calendar of Cassava Peeler for Small Processors",
@@ -1246,7 +1297,7 @@ describe("seed", () => {
   })
 
   it("opens the first phase of IGA-2026-006, with eight screens filled in and a comment on DS-014", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     expect(
       await rowsOf(
@@ -1287,9 +1338,10 @@ describe("seed", () => {
       { request_id: "IGA-2026-017", workbook: "03C", state: "approved" },
       { request_id: "IGA-2026-017", workbook: "03D", state: "approved" },
       { request_id: "IGA-2026-017", workbook: "03E", state: "open" },
-      { request_id: "IGA-2026-018", workbook: "02A", state: "open" },
-      { request_id: "IGA-2026-019", workbook: "03A", state: "approved" },
-      { request_id: "IGA-2026-019", workbook: "03B", state: "open" },
+      { request_id: "IGA-2026-018", workbook: "04A", state: "open" },
+      { request_id: "IGA-2026-019", workbook: "02A", state: "open" },
+      { request_id: "IGA-2026-020", workbook: "03A", state: "approved" },
+      { request_id: "IGA-2026-020", workbook: "03B", state: "open" },
     ])
     // The second one opened only the thesis, and the first waits.
     expect(
@@ -1407,7 +1459,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(32)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(34)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -1439,7 +1491,7 @@ describe("seed", () => {
   })
 
   it("has the first phase of IGA-2026-015 filled in and ready to be signed, by Kwame alone", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
     await seed(testDatabaseUrl())
 
     const [{ id: projectId }] = await rowsOf(
@@ -1490,7 +1542,7 @@ describe("seed", () => {
   })
 
   it("has IGA-2026-016 with one failed test explained, and nobody signed", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [{ id: projectId }] = await rowsOf(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-016'"
@@ -1527,11 +1579,11 @@ describe("seed", () => {
     ).toEqual(Array.from({ length: 3 }, () => [["Kwesi Appiah"], undefined]))
   })
 
-  it("has IGA-2026-019 with the sample screen of charts filled in, and nobody signed", async () => {
-    await seed(testDatabaseUrl())
+  it("has IGA-2026-020 with the sample screen of charts filled in, and nobody signed", async () => {
+    await firstSeed()
 
     const [{ id: projectId }] = await rowsOf(
-      "SELECT id FROM projects WHERE request_id = 'IGA-2026-019'"
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-020'"
     )
 
     expect(
@@ -1558,11 +1610,11 @@ describe("seed", () => {
     // The next project gets a number of its own.
     expect(
       await rowsOf("SELECT value FROM counters WHERE name = 'project'")
-    ).toEqual([{ value: 19 }])
+    ).toEqual([{ value: 20 }])
   })
 
   it("has an association's team with its supervisor and a mentor who accepted, and nobody signed", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     expect(
       await rowsOf(
@@ -1597,7 +1649,7 @@ describe("seed", () => {
   })
 
   it("puts no sample comment on a row somebody removed", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
     await database.pool.query("TRUNCATE record_comments")
     await database.pool.query(
       `UPDATE tool_records SET payload = payload - 'specifications' WHERE tool_id = '02A-P1.6'`
@@ -1610,7 +1662,7 @@ describe("seed", () => {
   })
 
   it("has IGA-2026-006 ready to sign, and IGA-2026-007 waiting for 2 working days", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [ready, waits] = await database
       .select({ id: projects.id })
@@ -1667,7 +1719,7 @@ describe("seed", () => {
   })
 
   it("leaves a second submission of P5 of IGA-2026-013 for someone to decide", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [{ id: projectId }] = await rowsOf(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-013'"
@@ -1723,7 +1775,7 @@ describe("seed", () => {
   })
 
   it("has IGA-2026-009 first on Teams, waiting for 6 working days", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const teamsOf = async (email: string) => {
       const [{ id }] = await rowsOf(
@@ -1760,10 +1812,11 @@ describe("seed", () => {
         { phase: 5, text: "1 working day", isLong: false },
         "in_place",
       ],
-      ["IGA-2026-018", undefined, "in_place"],
-      ["IGA-2026-013", undefined, "in_place"],
-      ["IGA-2026-008", undefined, "in_place"],
       ["IGA-2026-019", undefined, "in_place"],
+      ["IGA-2026-013", undefined, "in_place"],
+      ["IGA-2026-018", undefined, "in_place"],
+      ["IGA-2026-008", undefined, "in_place"],
+      ["IGA-2026-020", undefined, "in_place"],
       ["IGA-2026-006", undefined, "in_place"],
       ["IGA-2026-016", undefined, "in_place"],
       ["IGA-2026-010", undefined, "in_place"],
@@ -1775,11 +1828,11 @@ describe("seed", () => {
       students: ["Kojo Antwi"],
       supervisor: { name: "Dr. Akosua Tetteh" },
     })
-    expect(await teamsOf("ops@imhogen.example")).toHaveLength(14)
+    expect(await teamsOf("ops@imhogen.example")).toHaveLength(15)
   })
 
   it("has the first phase of IGA-2026-008 approved as version 2, with another change waiting", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [{ id: projectId } = { id: "" }] = await database
       .select({ id: projects.id })
@@ -1903,7 +1956,7 @@ describe("seed", () => {
   })
 
   it("has the second phase of IGA-2026-010 filled in from the sheet, with its checks passed and nobody signed", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [project] = await rowsOf(
       `SELECT p.id, person.id AS leader, array_agg(r.role::text ORDER BY r.role) AS roles
@@ -1949,7 +2002,7 @@ describe("seed", () => {
   })
 
   it("leaves the first phase of IGA-2026-010 alone once it was decided or sent again by hand", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const of010 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-010')"
 
@@ -1968,7 +2021,7 @@ describe("seed", () => {
   })
 
   it("has three machines of IGA-2026-014 waiting to be started by its leader", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [line] = await rowsOf(
       "SELECT id FROM projects WHERE request_id = 'IGA-2026-014'"
@@ -1996,10 +2049,10 @@ describe("seed", () => {
   })
 
   it("has a project started from EQ-02 of IGA-2026-017, whose length changed since", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [linked] = await rowsOf(
-      "SELECT id, name FROM projects WHERE request_id = 'IGA-2026-018'"
+      "SELECT id, name FROM projects WHERE request_id = 'IGA-2026-019'"
     )
 
     const [{ id: leader }] = await rowsOf(
@@ -2031,7 +2084,7 @@ describe("seed", () => {
   })
 
   it("goes on with IGA-2026-008 when a seed stopped halfway, and leaves a decided request alone", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
     await database.pool.query(
       "DELETE FROM phase_change_requests WHERE status = 'requested'"
     )
@@ -2060,7 +2113,7 @@ describe("seed", () => {
   })
 
   it("goes on with IGA-2026-008 when its second phase was sent back", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const of008 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-008')"
 
@@ -2119,7 +2172,7 @@ describe("seed", () => {
   })
 
   it("changes nothing when it runs again", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const first = await seeded()
 
@@ -2134,7 +2187,7 @@ describe("seed", () => {
   ])(
     "leaves the review of IGA-2026-006 alone once %s is off it",
     async (_who, email) => {
-      await seed(testDatabaseUrl())
+      await firstSeed()
 
       const of006 =
         "(SELECT id FROM projects WHERE request_id = 'IGA-2026-006')"
@@ -2158,7 +2211,7 @@ describe("seed", () => {
   )
 
   it("fills in no screen for someone who left the team", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const of006 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-006')"
 
@@ -2205,7 +2258,7 @@ describe("seed", () => {
   })
 
   it("leaves a newer request of the project that went to IMHOGEN alone", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const requestsOf005 = () =>
       database
@@ -2247,7 +2300,7 @@ describe("seed", () => {
   })
 
   it("moves the request to IMHOGEN when an earlier seed stopped before that, on the day its limit passed", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const [moved] = await database
       .select()
@@ -2273,7 +2326,7 @@ describe("seed", () => {
   })
 
   it("has a request the job reminds the department contact of", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     // The end of today, or of Monday on a weekend.
     const now = new Date(`${new Date().toISOString().slice(0, 10)}T23:00:00Z`)
@@ -2304,7 +2357,7 @@ describe("seed", () => {
   })
 
   it("has a phase the other job reminds Dr. Tetteh of, whose team may then ask, once", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const now = new Date(`${new Date().toISOString().slice(0, 10)}T23:00:00Z`)
 
@@ -2352,7 +2405,7 @@ describe("seed", () => {
   })
 
   it("dates the screens of IGA-2026-008 as its phases, not as the seed", async () => {
-    await seed(testDatabaseUrl())
+    await firstSeed()
 
     const shown = await rowsOf(
       `SELECT r.id, r.created_at < r.submitted_at AS started_before,

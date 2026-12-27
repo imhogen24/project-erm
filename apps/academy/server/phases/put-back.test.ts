@@ -118,11 +118,18 @@ const addRequirement = (statement: string) =>
     ],
   }))
 
-beforeEach(async () => {
-  team = await world.setUp()
-  await world.submitted(team)
-  await world.approve(team, team.lecturer, { now: at(1) })
+const approved = world.once(async () => {
+  const made = await world.setUp()
+
+  await world.submitted(made)
+  await world.approve(made, made.lecturer, { now: at(1) })
   await world.quiet()
+
+  return made
+})
+
+beforeEach(async () => {
+  team = await approved()
 })
 
 afterAll(async () => {

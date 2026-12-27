@@ -18,6 +18,8 @@ import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
 import { charts } from "./03B/samples"
 import { equipmentList } from "./03D/samples"
+import { problemFilter } from "./04A/problem-filter"
+import { stakeholderContext } from "./04A/stakeholder-context"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 
@@ -46,6 +48,8 @@ const unfinished: ToolDefinition[] = [
   gembaAndIssues,
   charts,
   equipmentList,
+  problemFilter,
+  stakeholderContext,
   feasibilityResult,
   hypothesisResult,
 ]

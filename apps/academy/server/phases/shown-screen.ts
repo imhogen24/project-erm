@@ -17,8 +17,10 @@ import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { z } from "zod"
 
+import { hasLimitedRows, withLimitedRows } from "@/lib/limited-rows"
 import { liveValues } from "@/lib/live-values"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject, type Project } from "@/server/projects/with-project"
 
@@ -207,7 +209,12 @@ export async function readShownScreen({
         toolId
       )
 
-      const tool = await screenWithLists(transaction, projectId, defined)
+      const listed = await screenWithLists(transaction, projectId, defined)
+
+      const tool = hasLimitedRows(toolId)
+        ? withLimitedRows(listed, await limitsOfPhase(transaction, standing))
+        : listed
+
       const values = screen.record?.shown ?? {}
 
       return {

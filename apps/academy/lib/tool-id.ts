@@ -52,3 +52,8 @@ export const ORGANS = toolIdOf("02B", "P4.4-4.5")
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
 export const GEMBA_AND_ISSUES = toolIdOf("03A", "P1.2")
+
+// The screens of 04A.
+export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
+
+export const STAKEHOLDER_CONTEXT = toolIdOf("04A", "P1.2")

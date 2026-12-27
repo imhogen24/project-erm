@@ -23,4 +23,7 @@ reviews:
     - path: "apps/*/app/**/page.tsx"
       instructions: Pages must stay Server Components. Flag any "use client".
     - path: "**/*.test.ts"
-      instructions: Tests must use the Docker Postgres test database, never a mock.
+      instructions: >-
+        Never mock the database: a test of code that reads or writes it uses the
+        Docker Postgres test database. A test of a function that touches no
+        database needs none, so do not ask for one there.

@@ -76,15 +76,19 @@ export function createReplacementWorld() {
     return new Date(NOW.getTime() + minutes * 60_000)
   }
 
-  async function setUp(): Promise<ReplacingTeam> {
-    minutes = 0
-
+  const withEfua = world.once(async (): Promise<ReplacingTeam> => {
     const team = await world.setUp()
 
     return {
       ...team,
       efua: await world.addPerson(EFUA.name, EFUA.email, "lecturer"),
     }
+  })
+
+  async function setUp() {
+    minutes = 0
+
+    return withEfua()
   }
 
   // What the page of this moment shows.

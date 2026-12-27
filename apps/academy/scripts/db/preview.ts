@@ -35,6 +35,8 @@ const AKUA_MENSIMAH = "line.analyst@university.example"
 
 const NANA_YAA = "test.lead@university.example"
 
+const AMA_OSEI = "dryer.lead@university.example"
+
 const ADWOA = "association.lead@university.example"
 
 const MENTOR = "mentor@millworks.example"
@@ -185,7 +187,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-018, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-018, IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-020, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-019, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -404,6 +406,41 @@ export const previews: Preview[] = [
       'The sheet\'s sample as plain text on all eight screens: nothing to type in and no Edit under the diagram. A comment can be written, and Abena finds "New comment on P1.1" in the bell, which opens it.',
   },
   {
+    screen: "Problem & Bias Filter (RDP-395)",
+    loginAs: AMA_OSEI,
+    path: "/projects/<the id of IGA-2026-018, from its tile>/tools/04A-P1.1",
+    expect:
+      'Cassava Flash-Drying Kinetics, P1.1 Problem & Bias Filter: PRB-01 to PRB-04 with Problems free of bias 4 of 4, then GAP-01 to GAP-04 with Gaps mapped 4 of 4. Bias Removed? of PRB-03 on No shows 3 of 4 at once. Linked Problem lists each problem by its ID and Underlying Need, and Target Phase P2 Field investigation to P7 Proof of concept. After PRB-03 is removed the others keep their IDs, GAP-03 says "PRB-03 is not one of the options", the counts are 3 of 3 and 3 of 4, and a new row is PRB-05. With two problems left, "Add at least 3 rows." is under the table. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Stakeholder & Context (RDP-395)",
+    loginAs: AMA_OSEI,
+    path: "/projects/<the id of IGA-2026-018>/tools/04A-P1.2",
+    expect:
+      "P1.2 Stakeholder & Context: STK-01 to STK-05 with Stakeholders aligned 5 of 5, BND-01 to BND-04 with Boundaries locked 4 of 4, and the drawing of the studied system, which opens again with Edit. Alignment of STK-03 on Pending shows 4 of 5 at once. Saving a changed drawing needs an UPLOADTHING_TOKEN. Check light, dark, the keyboard alone and 375px, where each row is a card.",
+  },
+  {
+    screen: "The checks of the first research phase (RDP-395)",
+    loginAs: AMA_OSEI,
+    path: "/projects/<the id of IGA-2026-018>/phases/04A",
+    expect:
+      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Two screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps" and CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries"; REL-01 and REL-02 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02." As ops@imhogen.example the address says "Page not found". Reset the database afterwards.',
+  },
+  {
+    screen: "A first research phase approved without answers (RDP-395)",
+    loginAs: KWESI,
+    path: "/projects/<the id of IGA-2026-012, from its tile>/phases/04A",
+    expect:
+      'P1 Problem and questions, Approved, RG-1. CHK-01 and CHK-02 have "-" under Found and under Result, since nothing was submitted.',
+  },
+  {
+    screen: "The limits of a research project (RDP-395)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-018, from its tile>/limits",
+    expect:
+      'Minimum problems 3 and Minimum stakeholders 4, both At least and used in P1 Problem and questions. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. Both screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
+  },
+  {
     screen: "The checks and sign-off of a phase (RDP-374)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>/phases/02A",
@@ -457,14 +494,14 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-018, IGA-2026-013, IGA-2026-008, IGA-2026-006, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-019, IGA-2026-013, IGA-2026-018, IGA-2026-008, IGA-2026-020, IGA-2026-006, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same ten projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same thirteen projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",
@@ -765,7 +802,7 @@ export const previews: Preview[] = [
     loginAs: MAWULI,
     path: "/projects/<the id of Abrasive Drum Peeler (Food-Grade), from its tile>/linked",
     expect:
-      'The Overview says "Linked to IGA-2026-017" beside IGA-2026-018, which opens this page; Linked projects is in the menu too. Started from has Gari Processing Line as a link, with its ID, EQ-02 Abrasive Drum Peeler (Food-Grade), "P4 Equipment and utilities, Version 1" and the day, by Mawuli Tetteh. Then "P4 changed after this project started. It is now version 2." and What it brought, 14 facts: Length has 1800 mm and, under Now, 1600 mm, every other row "-". There is no table Results. As supervisor.cl3@university.example it reads the same, with nothing to type in. IGA-2026-006 has no such link in its menu. Check light, dark, the keyboard alone and 375px, where each row is a card.',
+      'The Overview says "Linked to IGA-2026-017" beside IGA-2026-019, which opens this page; Linked projects is in the menu too. Started from has Gari Processing Line as a link, with its ID, EQ-02 Abrasive Drum Peeler (Food-Grade), "P4 Equipment and utilities, Version 1" and the day, by Mawuli Tetteh. Then "P4 changed after this project started. It is now version 2." and What it brought, 14 facts: Length has 1800 mm and, under Now, 1600 mm, every other row "-". There is no table Results. As supervisor.cl3@university.example it reads the same, with nothing to type in. IGA-2026-006 has no such link in its menu. Check light, dark, the keyboard alone and 375px, where each row is a card.',
   },
   {
     screen: "A first phase that starts from a result (RDP-392)",
@@ -784,14 +821,14 @@ export const previews: Preview[] = [
   {
     screen: "Charts drawn from a table, a sample (RDP-409)",
     loginAs: AKUA_MENSIMAH,
-    path: "/projects/<the id of IGA-2026-019, from its tile>/tools/S8",
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/S8",
     expect:
       'S8 Charts of Cassava Line with Timed Stations: four tables, each with its chart under it. In the first, WS-03 and WS-05 are red with bold numbers, the dashed line says Takt Time 25, the legend has "Over Takt Time" and the axis runs from 0 to 50. Typing 24 as the Eff. Cycle of WS-03 turns its bar grey before anything is saved, 25 too, and 25.1 turns it red. Emptying WS-02 leaves a gap, and emptying all five says "No numbers to draw yet". The second has two greys for each unit, the third SCN-01 in red and "Below Needed", the fourth a line from 11.4 to 12.6: with 12.0 as Highest moisture, TRL-02 and TRL-04 are red. Export PDF has the same four charts. With 30 rows only the chart scrolls at 375px. Check light, dark and 375px. It is there in development and tests only.',
   },
   {
     screen: "Charts, as the supervisor (RDP-409)",
     loginAs: SUPERVISOR,
-    path: "/projects/<the id of IGA-2026-019>/tools/S8",
+    path: "/projects/<the id of IGA-2026-020>/tools/S8",
     expect:
       "The same four charts under tables that are text, with nothing to change.",
   },

@@ -19,6 +19,8 @@ import {
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  PROBLEM_FILTER,
+  STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   SYSTEM_REQS,
   TRANSFORMATION,
@@ -31,6 +33,7 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import { sampleContext, sampleProblems } from "./seed-problem"
 import { sampleGemba, sampleScope } from "./seed-process"
 import {
   sampleFunctions,
@@ -212,6 +215,13 @@ const mawuli: SeedPerson = {
   details: atKnust("student", "+233 20 765 4321"),
 }
 
+// The student who runs the research on flash drying alone.
+const amaOsei: SeedPerson = {
+  name: "Ama Osei",
+  email: "dryer.lead@university.example",
+  details: atKnust("student", "+233 24 876 5432"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   kwame,
@@ -229,6 +239,7 @@ export const seededPeople: SeedPerson[] = [
   nanaYaa,
   efuaDarko,
   kwesi,
+  amaOsei,
   adwoa,
   yaa,
   ingKojo,
@@ -316,6 +327,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Solar Drying Team 2026",
     plan: "capstone_pro",
     owner: kwesi,
+    members: [],
+  },
+  {
+    name: "Flash Drying Research Team 2026",
+    plan: "academy_free",
+    owner: amaOsei,
     members: [],
   },
   {
@@ -829,7 +846,7 @@ export const seededProjects: SeedProject[] = [
   },
   // Its second phase has a table under each kind of chart (seededCharts).
   {
-    requestId: "IGA-2026-019",
+    requestId: "IGA-2026-020",
     name: "Cassava Line with Timed Stations",
     serviceTrack: "AC-PR-A",
     workspace: "Station Timing Team 2026",
@@ -916,6 +933,34 @@ export const seededProjects: SeedProject[] = [
     isAgreed: true,
     calendarDaysAgo: 12,
     askedDaysAgo: 12,
+  },
+  {
+    requestId: "IGA-2026-018",
+    name: "Cassava Flash-Drying Kinetics",
+    serviceTrack: "AC-RD",
+    workspace: "Flash Drying Research Team 2026",
+    team: [{ person: amaOsei, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Sun-dried cassava mash takes 36 to 48 hours and grows mould in the rainy season, and drying with diesel costs small mills too much. Find out what it takes to dry mash safely within seconds.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "research",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    askedDaysAgo: 0,
   },
 ]
 
@@ -1013,7 +1058,7 @@ const secondPhase = (by: SeedPerson): SeedScreens["records"] => [
   },
 ]
 
-// What seven teams have filled in on the screens of their first phase, and what
+// What eight teams have filled in on the screens of their first phase, and what
 // was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -1077,6 +1122,18 @@ export const seededScreens: SeedScreens[] = [
       },
     ],
   },
+  {
+    requestId: "IGA-2026-018",
+    records: [
+      { by: amaOsei, toolId: PROBLEM_FILTER, values: sampleProblems },
+      {
+        by: amaOsei,
+        toolId: STAKEHOLDER_CONTEXT,
+        values: sampleContext,
+        drawings: [{ field: "contextDiagram", picture: "research-context" }],
+      },
+    ],
+  },
 ]
 
 // What a team filled in once its first phase was approved, which nobody signed yet.
@@ -1117,15 +1174,16 @@ const limitsSetBy = (
   },
 ]
 
-// How far the first phase of six projects is: two ready to be signed, two that wait
-// for their supervisor, one of them for too long, one that goes on in seededChange,
-// and one that is approved.
+// How far the first phase of seven projects is: three ready to be signed, two that
+// wait for their supervisor, one of them for too long, one that goes on in
+// seededChange, and one that is approved.
 export const seededReviews: SeedReview[] = [
   {
     requestId: "IGA-2026-006",
     limits: limitsSetBy(mensahBonsu),
     releasedBy: esi,
   },
+  { requestId: "IGA-2026-018", limits: [], releasedBy: amaOsei },
   {
     requestId: "IGA-2026-007",
     limits: limitsSetBy(mensahBonsu),
@@ -1265,7 +1323,7 @@ export const seededPrototype = {
 // A line whose stations were timed: its first phase is approved with no screens, and
 // the second, open, holds the sample screen of charts (seed-charts.ts).
 export const seededCharts = {
-  requestId: "IGA-2026-019",
+  requestId: "IGA-2026-020",
   student: akuaMensimah,
   supervisor: mensahBonsu,
   phase: "03B",
@@ -1289,8 +1347,8 @@ type SeedResearch = {
   // Fills in, signs for these roles and submits.
   student: SeedPerson
   supervisor: SeedPerson
-  // The phase with the result. The ones before it have no screens yet, and the last
-  // of them was approved this many working days ago.
+  // The phase with the result. The ones before it were approved with no submission,
+  // the last of them this many working days ago.
   phase: "04E"
   approvedDaysAgo: number
   screen: { toolId: string; values: JsonObject }

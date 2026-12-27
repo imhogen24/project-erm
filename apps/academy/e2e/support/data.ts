@@ -201,7 +201,9 @@ export async function askSupervisor(
       .insert(projects)
       .values({
         name: project,
-        requestId: `IGA-${randomUUID()}`,
+        // As long as a real one, such as IGA-2026-014: it stays on one line, so a longer
+        // one would stick out of its card on a phone.
+        requestId: `IGA-${randomUUID().slice(0, 8)}`,
         serviceTrack: "AC-PD",
       })
       .returning({ id: projects.id })

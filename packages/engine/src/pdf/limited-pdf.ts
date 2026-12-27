@@ -4,6 +4,8 @@ import {
   PDFArray,
   PDFDocument,
   PDFName,
+  PDFNumber,
+  PDFObjectStreamParser,
   PDFPageTree,
   PDFParser,
   PDFRawStream,
@@ -18,8 +20,6 @@ import {
 const FLATE = PDFName.of("FlateDecode")
 
 const TYPE = PDFName.of("Type")
-
-const HOLDS_OBJECTS = new Set([PDFName.of("ObjStm"), PDFName.of("XRef")])
 
 // How many bytes a stream holds once it is unpacked. It is unpacked here by a tool that
 // stops at `most`, before the library does so without a limit. A stream packed any other
@@ -80,32 +80,162 @@ export function unpackLimit(most: number) {
   }
 }
 
-// The most that the streams holding a file's objects may unpack to, in bytes. The
-// library keeps every object of them in memory.
-const MOST_OBJECTS = 50 * 1024 * 1024
+// The most that the streams holding a file's objects may unpack to, in bytes.
+const MOST_PACKED_OBJECTS = 50 * 1024 * 1024
 
-// Reads as the library's own, and measures a stream of objects before it is unpacked.
+// The most objects a file may hold, each number, name, list and dictionary counted. The
+// library keeps every one in memory and reads a large one without a pause: at the worst
+// some hundred megabytes and some seconds. A drawing pack or a report of the largest
+// size an app attaches has a part of it.
+const MOST_OBJECTS = 1_000_000
+
+// The most objects the tables at the end of a file may promise. The library makes an
+// entry for each, whether the table holds it or not.
+const MOST_ENTRIES = 500_000
+
+// The widest a number in such a table is, in bytes.
+const WIDEST_ENTRY = 8
+
+const OBJECTS = PDFName.of("ObjStm")
+
+const TABLE = PDFName.of("XRef")
+
+// The objects of a stream of objects, each counted as it is read. The library's own
+// reads them without a limit, and one object as often as the stream names its place.
+class CountedObjects extends PDFObjectStreamParser {
+  constructor(
+    stream: PDFRawStream,
+    private readonly count: (objects: number) => void
+  ) {
+    super(stream)
+  }
+
+  override parseObject(): PDFObject {
+    this.count(1)
+
+    return super.parseObject()
+  }
+}
+
+// Reads as the library's own, and counts all that a small file can make large before
+// the library makes it.
 class LimitedParser extends PDFParser {
-  private readonly count = unpackLimit(MOST_OBJECTS)
+  private readonly unpack = unpackLimit(MOST_PACKED_OBJECTS)
+
+  private objects = 0
+
+  private entries = 0
 
   isOver = false
 
+  // The library goes on after an object it cannot read, so it is told again below.
+  private refuse(why: string): never {
+    this.isOver = true
+
+    throw new Error(why)
+  }
+
+  private readonly count = (objects: number) => {
+    this.objects += objects
+
+    if (!(this.objects <= MOST_OBJECTS)) {
+      this.refuse("It holds too many objects")
+    }
+  }
+
+  // Read at the start of every object, also of one the library tries again as damaged:
+  // so reading ends here once the file is refused.
+  protected override parseRawInt(): number {
+    if (this.isOver) {
+      throw new Error("It holds more than the limits allow")
+    }
+
+    return super.parseRawInt()
+  }
+
+  private countEntries({ dict }: PDFRawStream) {
+    const index = dict.lookup(PDFName.of("Index"))
+    const widths = dict.lookup(PDFName.of("W"))
+
+    const numbers = (list: PDFArray, from: number, step: number) =>
+      Array.from({ length: Math.ceil((list.size() - from) / step) }, (_, at) =>
+        list.lookup(from + at * step)
+      ).flatMap((each) => (each instanceof PDFNumber ? [each.asNumber()] : []))
+
+    const size = dict.lookup(PDFName.of("Size"))
+
+    // As the library reads them: the second of each pair, or how many the file has.
+    const promised =
+      index instanceof PDFArray
+        ? numbers(index, 1, 2)
+        : size instanceof PDFNumber
+          ? [size.asNumber()]
+          : []
+
+    this.entries += promised.reduce(
+      (total, each) => total + Math.max(each, 0),
+      0
+    )
+
+    const isWide =
+      widths instanceof PDFArray &&
+      numbers(widths, 0, 1).some((width) => !(width <= WIDEST_ENTRY))
+
+    if (!(this.entries <= MOST_ENTRIES) || isWide) {
+      this.refuse("Its table promises too much")
+    }
+  }
+
+  private measure(stream: PDFRawStream) {
+    try {
+      this.unpack(stream)
+    } catch (error) {
+      this.refuse(String(error))
+    }
+  }
+
+  // The objects of a stream of objects, read here in place of the library.
+  private readObjects(stream: PDFRawStream) {
+    const promised = stream.dict.lookup(PDFName.of("N"))
+
+    // It makes a place for each one promised before it reads any.
+    this.count(promised instanceof PDFNumber ? promised.asNumber() : 0)
+
+    // With nothing to wait for it reads all of them before it returns. One that is
+    // damaged is left out, as the library leaves it.
+    void new CountedObjects(stream, this.count)
+      .parseIntoContext()
+      .catch(() => undefined)
+
+    if (this.isOver) {
+      this.refuse("It holds too many objects")
+    }
+  }
+
   override parseObject(): PDFObject {
+    this.count(1)
+
     const object = super.parseObject()
 
     // As the library decides which streams it unpacks while it reads.
     const type =
       object instanceof PDFRawStream ? object.dict.lookup(TYPE) : undefined
 
-    if (type instanceof PDFName && HOLDS_OBJECTS.has(type)) {
-      try {
-        this.count(object)
-      } catch (error) {
-        // The library goes on after an object it cannot read, so it is said afterwards.
-        this.isOver = true
+    if (!(object instanceof PDFRawStream) || !(type instanceof PDFName)) {
+      return object
+    }
 
-        throw error
-      }
+    if (type === TABLE) {
+      this.countEntries(object)
+      this.measure(object)
+    }
+
+    if (type === OBJECTS) {
+      this.measure(object)
+      this.readObjects(object)
+
+      // Without its stream, so the library does not read its objects again.
+      return object.dict
     }
 
     return object

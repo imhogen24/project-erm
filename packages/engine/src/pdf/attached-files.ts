@@ -1,10 +1,12 @@
 import {
   PDFArray,
+  PDFDict,
   PDFDocument,
   PDFName,
   PDFStream,
   degrees,
   type PDFPage,
+  type PDFRef,
 } from "pdf-lib"
 
 import { loadLimited, unpackLimit } from "./limited-pdf"
@@ -26,6 +28,13 @@ const MOST_WRITTEN = 250 * 1024 * 1024
 
 // And on one page, as all of a page is in memory at once.
 const MOST_ON_A_PAGE = 50 * 1024 * 1024
+
+// The most pieces that what is written on one page, and on all pages, may be named in.
+// A page has a few. One that is empty counts for nothing above, and can be named a
+// million times.
+const MOST_PIECES_ON_A_PAGE = 1000
+
+const MOST_PIECES = 20_000
 
 // The most that what is written on the pages may take once they are redrawn, in bytes:
 // twice the largest file an app attaches. Each page is then written out for itself, so a
@@ -117,14 +126,22 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
     const count = unpackLimit(MOST_WRITTEN)
 
     // Before anything is unpacked by the library, which has no limit.
+    let pieces = 0
+
     for (const { page } of written) {
       const contents = page.node.Contents()
+      const named = contents instanceof PDFArray ? contents.size() : 1
+
+      pieces += named
+
+      // Before any of them is looked at.
+      if (named > MOST_PIECES_ON_A_PAGE || pieces > MOST_PIECES) {
+        throw new Error("Its pages are in too many pieces")
+      }
 
       const streams =
         contents instanceof PDFArray
-          ? Array.from({ length: contents.size() }, (_, index) =>
-              contents.lookup(index)
-            )
+          ? Array.from({ length: named }, (_, index) => contents.lookup(index))
           : [contents]
 
       const onPage = streams.reduce((total, each) => total + count(each), 0)
@@ -142,10 +159,26 @@ export async function openFile(bytes: Buffer): Promise<OpenedFile | undefined> {
 
     let size = 0
 
+    // What the pages draw with, such as their pictures and fonts, by its place in the
+    // new file. The library writes it into every page, also when all share one.
+    const shared = new Map<PDFDict, PDFRef>()
+    const resources = PDFName.of("Resources")
+
     // Reads each page now, so a damaged one is found here, and stops at one too many.
     for (const each of embedded) {
       await each.embed()
-      size += drawn.context.lookup(each.ref, PDFStream).getContentsSize()
+
+      const form = drawn.context.lookup(each.ref, PDFStream)
+      const uses = form.dict.get(resources)
+
+      if (uses instanceof PDFDict) {
+        const place = shared.get(uses) ?? drawn.context.register(uses)
+
+        shared.set(uses, place)
+        form.dict.set(resources, place)
+      }
+
+      size += form.getContentsSize()
 
       if (size > MOST_DRAWN) {
         throw new Error("Its pages take too much room")

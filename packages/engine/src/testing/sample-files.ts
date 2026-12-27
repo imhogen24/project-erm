@@ -141,21 +141,115 @@ export async function repeatingPdf({
   return Buffer.from(await pdf.save())
 }
 
-// A PDF with one page, and a stream of objects that unpacks to so many bytes.
-export async function objectStreamPdf(size: number): Promise<Buffer> {
+// A PDF with one page, and before its first object one more, as somebody writes it
+// into the file by hand.
+async function withObject(object: string, stream: Buffer): Promise<Buffer> {
   const pdf = await samplePdf([{ text: "Stands" }])
-  const packed = deflateSync(Buffer.from(`900 0 ${" ".repeat(size)}null`))
   const first = pdf.indexOf("\n1 0 obj") + 1
 
   return Buffer.concat([
     pdf.subarray(0, first),
-    Buffer.from(
-      `901 0 obj\n<< /Type /ObjStm /N 1 /First 6 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`
-    ),
-    packed,
+    Buffer.from(`901 0 obj\n${object}\nstream\n`),
+    stream,
     Buffer.from("\nendstream\nendobj\n"),
     pdf.subarray(first),
   ])
+}
+
+// With a stream of objects that holds this text, packed, as so many objects. `first` is
+// where the objects start in it.
+function withObjects(text: string, count = 1, first = 6) {
+  const packed = deflateSync(Buffer.from(text))
+
+  return withObject(
+    `<< /Type /ObjStm /N ${count} /First ${first} /Filter /FlateDecode /Length ${packed.length} >>`,
+    packed
+  )
+}
+
+// With a stream of objects that unpacks to so many bytes.
+export const objectStreamPdf = (size: number) =>
+  withObjects(`900 0 ${" ".repeat(size)}null`)
+
+// With a stream of objects that holds one list of so many empty dictionaries.
+export const manyObjectsPdf = (dictionaries: number) =>
+  withObjects(`900 0 [${"<<>>".repeat(dictionaries)}]`)
+
+// With a stream of objects that names one list of a thousand numbers as so many objects.
+export function sameObjectsPdf(times: number) {
+  const places = Array.from({ length: times }, (_, at) => `${900 + at} 0`).join(
+    " "
+  )
+
+  return withObjects(
+    `${places} [${"0 ".repeat(1000)}]`,
+    times,
+    places.length + 1
+  )
+}
+
+// With one object that is a list of so many numbers, not packed.
+export const manyNumbersPdf = (numbers: number) =>
+  withObject(
+    `[${"0 ".repeat(numbers)}]\nendobj\n902 0 obj\n<< /Length 1 >>`,
+    Buffer.from(" ")
+  )
+
+// With a table of its objects that says this of itself, such as "/Size 9 /W [1 2 1]",
+// and holds four bytes.
+export const tablePdf = (says: string) =>
+  withObject(`<< /Type /XRef ${says} /Length 4 >>`, Buffer.alloc(4))
+
+// A PDF whose pages all draw with the same pictures and fonts: a dictionary of so many
+// bytes, about.
+export async function sharedResourcesPdf(
+  pages: number,
+  size: number
+): Promise<Buffer> {
+  const pdf = await PDFDocument.create()
+  const { context } = pdf
+  const contents = context.register(context.stream("q Q"))
+
+  const resources = context.register(
+    context.obj({
+      ExtGState: Object.fromEntries(
+        Array.from({ length: size / 50 }, (_, at) => [
+          `State${at}`,
+          { LW: 1, CA: 1, ca: 1, LC: 0, LJ: 0, ML: 10 },
+        ])
+      ),
+    })
+  )
+
+  for (let count = 0; count < pages; count += 1) {
+    const { node } = pdf.addPage(A4)
+
+    node.set(PDFName.of("Contents"), contents)
+    node.set(PDFName.of("Resources"), resources)
+  }
+
+  return Buffer.from(await pdf.save())
+}
+
+// A PDF, written by hand, whose pages all say what one list names: an empty stream, so
+// many times.
+export function emptyPiecesPdf(pages: number, times: number): Buffer {
+  const page = (at: number) =>
+    `${10 + at} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>\nendobj\n`
+
+  const kids = Array.from({ length: pages }, (_, at) => `${10 + at} 0 R`)
+
+  return Buffer.from(
+    [
+      "%PDF-1.7\n",
+      "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+      `2 0 obj\n<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pages} >>\nendobj\n`,
+      `4 0 obj\n[${"5 0 R ".repeat(times)}]\nendobj\n`,
+      "5 0 obj\n<< /Length 0 >>\nstream\n\nendstream\nendobj\n",
+      ...Array.from({ length: pages }, (_, at) => page(at)),
+      "trailer\n<< /Root 1 0 R >>\n%%EOF\n",
+    ].join("")
+  )
 }
 
 // A PDF whose pages are named again at each of so many levels: two to the power of

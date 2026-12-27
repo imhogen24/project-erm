@@ -8,12 +8,18 @@ import {
   A3_LANDSCAPE,
   A4,
   doublingPdf,
+  emptyPiecesPdf,
   lockedPdf,
+  manyNumbersPdf,
+  manyObjectsPdf,
   objectStreamPdf,
   repeatingPdf,
+  sameObjectsPdf,
   samplePdf,
   samplePng,
+  sharedResourcesPdf,
   sharingPdf,
+  tablePdf,
 } from "../testing/sample-files"
 
 import {
@@ -510,6 +516,17 @@ describe("the files after a document", () => {
     expect(made.length).toBeLessThan(bytes.length + 300_000)
   })
 
+  it("has what all their pages draw with once", async () => {
+    const bytes = await sharedResourcesPdf(300, 300_000)
+
+    const made = await renderDocument(one(text("Hi")), look, [
+      attached("pack.pdf", bytes),
+    ])
+
+    expect((await PDFDocument.load(made)).getPageCount()).toBe(302)
+    expect(made.length).toBeLessThan(3_000_000)
+  })
+
   it("names one whose pages would take far more room than the file", async () => {
     vi.spyOn(console, "error").mockReturnValue()
 
@@ -526,6 +543,7 @@ describe("the files after a document", () => {
     vi.spyOn(console, "error").mockReturnValue()
 
     const megabyte = 1024 * 1024
+    const slow = ["dictionaries.pdf", "same-objects.pdf", "numbers.pdf"]
 
     const files = {
       "one-page.pdf": await repeatingPdf({
@@ -545,15 +563,30 @@ describe("the files after a document", () => {
       }),
       "objects.pdf": await objectStreamPdf(200 * megabyte),
       "branches.pdf": await doublingPdf(40),
+      // The library makes an object in memory for every few bytes of these.
+      "dictionaries.pdf": await manyObjectsPdf(1_500_000),
+      "same-objects.pdf": await sameObjectsPdf(1500),
+      "numbers.pdf": await manyNumbersPdf(1_500_000),
+      // And an entry for each one that these promise, in a file of some hundred bytes.
+      "table-size.pdf": await tablePdf("/Size 200000000 /W [1 2 1]"),
+      "table-index.pdf": await tablePdf(
+        "/Size 9 /Index [0 200000000] /W [1 2 1]"
+      ),
+      "table-width.pdf": await tablePdf("/Size 9 /W [1 2000000000 1]"),
+      "empty-pieces.pdf": emptyPiecesPdf(1000, 500_000),
     }
 
     for (const [name, bytes] of Object.entries(files)) {
-      expect(bytes.length, name).toBeLessThan(megabyte)
+      // All but the one whose numbers are not packed.
+      expect(bytes.length, name).toBeLessThan(4 * megabyte)
 
       const start = performance.now()
       const pages = await pagesOf(one(text("Hi")), [attached(name, bytes)])
 
-      expect(performance.now() - start, name).toBeLessThan(5000)
+      // Counting a million objects takes the library some seconds on a slow machine.
+      expect(performance.now() - start, name).toBeLessThan(
+        slow.includes(name) ? 20_000 : 5000
+      )
       expect(pages, name).toHaveLength(2)
       expect(pages[1]!.text, name).toContain(missing)
     }

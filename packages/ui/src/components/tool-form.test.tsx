@@ -41,8 +41,10 @@ const values = { title: "One", rows: [{ text: "a" }, { text: "b" }] }
 
 function draw({
   parts = {},
+  form = tool,
   ...props
 }: {
+  form?: ToolDefinition
   parts?: Partial<RecordApp>
   idPrefix?: string
   readOnly?: boolean
@@ -51,7 +53,7 @@ function draw({
   return renderToStaticMarkup(
     <RecordAppProvider app={{ ...app, ...parts }}>
       <ToolForm
-        tool={tool}
+        tool={form}
         values={values}
         onSave={nothing}
         onSubmit={nothing}
@@ -125,6 +127,33 @@ describe("the parts an app draws itself", () => {
 
     expect(html).not.toContain('aria-label="Remove row 1"')
     expect(html).toContain('aria-label="Remove row 2"')
+  })
+})
+
+describe("the title of a box with one long text", () => {
+  const titleOf = (required: boolean, section?: string) =>
+    /<section aria-label="([^"]*)"/.exec(
+      draw({
+        // SAFETY: every key left out may be left out of a definition.
+        form: {
+          ...tool,
+          fields: [
+            {
+              key: "aim",
+              label: "Research aim",
+              type: "longText",
+              required,
+              ...(section && { section }),
+            },
+          ],
+        } as ToolDefinition,
+      })
+    )?.[1]
+
+  it("ends in the mark of a required field, and only of one", () => {
+    expect(titleOf(true)).toBe("Research aim *")
+    expect(titleOf(true, "Purpose")).toBe("Purpose *")
+    expect(titleOf(false)).toBe("Research aim")
   })
 })
 

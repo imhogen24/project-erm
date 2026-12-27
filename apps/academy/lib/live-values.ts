@@ -18,6 +18,7 @@ import {
 } from "@/lib/concept-work"
 import { chapterProblems } from "@/lib/chapter-problems"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -36,6 +37,7 @@ import {
   BELIEVE_AND_PUGH,
   CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
+  DESIGN_BASIS,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
@@ -129,6 +131,7 @@ const works = new Map<string, Work>([
       reads: [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES, PROCESS_SEQUENCE],
     },
   ],
+  [DESIGN_BASIS, { totals: designBasisTotals, problems: designBasisProblems }],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,

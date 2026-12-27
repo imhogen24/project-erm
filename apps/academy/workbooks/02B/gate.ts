@@ -1,4 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
+import { ownRowOptions } from "@imhogen/engine/fields/own-rows"
 import { z } from "zod"
 
 import {
@@ -88,10 +90,28 @@ const processMapped: GateCheck = {
   },
 }
 
+// Whether a row links to something, and all of it is still there to pick, by the
+// same rule as the screen's list: a row with an ID and a name.
+const linksTo = (payload: JsonObject | undefined, table: string) => {
+  const known = new Set(
+    ownRowOptions(
+      [{ field: table, column: "id", describedBy: "name" }],
+      payload ?? {}
+    ).map(idOfOption)
+  )
+
+  return (row: JsonObject, column: string) => {
+    const picks = picksOf(z.string().catch("").parse(row[column]))
+
+    return picks.length > 0 && picks.every((pick) => known.has(pick))
+  }
+}
+
 const functionsLinked: GateCheck = {
   id: "G-2.2",
   check: "Functions named and linked",
   screen: FUNCTION_STRUCTURE,
+  alsoScreens: [TRANSFORMATION],
   limits: [],
   needed: () =>
     `At least ${LEAST.functions} functions and ${LEAST.evoked} evoked`,
@@ -101,14 +121,22 @@ const functionsLinked: GateCheck = {
     const evoked = countNamed(work, "evokedFunctions")
 
     const notReady = [
-      { table: "functions", link: "stages" },
-      { table: "evokedFunctions", link: "parents" },
-    ].flatMap(({ table, link }) =>
+      {
+        table: "functions",
+        link: "stages",
+        isLinked: linksTo(records[TRANSFORMATION], "stages"),
+      },
+      {
+        table: "evokedFunctions",
+        link: "parents",
+        isLinked: linksTo(work, "functions"),
+      },
+    ].flatMap(({ table, link, isLinked }) =>
       idsWithout(
         tableOf(work, table),
         (row) =>
           verbNounOf(z.string().catch("").parse(row.name)) === VERB_NOUN_OK &&
-          isFilled(row, link)
+          isLinked(row, link)
       )
     )
 

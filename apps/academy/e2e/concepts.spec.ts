@@ -111,6 +111,14 @@ test("a removed stage leaves the others, and is wrong on both screens until anot
     .press("Enter")
   await expect(gone).toHaveCount(1)
   await expect(cell(page, STAGES, "Next SID", 2)).toBeFocused()
+
+  // Every other pick is as it was, on the page and in the record.
+  const previous = ["-", "SID-01", "SID-03", "SID-04", "SID-05", "SID-06"]
+
+  for (const [index, pick] of previous.entries()) {
+    await expect(cell(page, STAGES, "Prev SID", index + 1)).toHaveText(pick)
+  }
+
   // Only Prev SID of SID-04 still names it.
   await expect
     .poll(
@@ -121,9 +129,14 @@ test("a removed stage leaves the others, and is wrong on both screens until anot
       { timeout: 15_000 }
     )
     .toBe(1)
+  expect((await recordOf(project.id, PROCESS))?.payload.stages).toMatchObject(
+    previous.map((pick) => ({ previous: pick }))
+  )
 
   await page.goto(toolOf(project, FUNCTIONS))
   await expect(gone).toHaveCount(2)
+  await page.goto(`${project.path}/phases/02B`)
+  await expect(check(page, "G-2.2")).toContainText("Not ready: FID-05, FID-14.")
 })
 
 test("an operand without its surroundings says so, and fails its check", async ({

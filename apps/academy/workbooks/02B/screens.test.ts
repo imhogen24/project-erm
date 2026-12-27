@@ -669,6 +669,25 @@ describe("the checks", () => {
     )
   })
 
+  it("G-2.2 names a function linked to a stage or a parent that was removed", () => {
+    expect(
+      run("G-2.2", {
+        [TRANSFORMATION]: without(TRANSFORMATION, "stages", "SID-03"),
+      }).problem
+    ).toBe("Not ready: FID-05, FID-14.")
+    // One that is still there does not make up for one that is gone.
+    expect(
+      run("G-2.2", {
+        [FUNCTION_STRUCTURE]: withCell(
+          FUNCTION_STRUCTURE,
+          "evokedFunctions",
+          1,
+          { parents: "FID-02, FID-99" }
+        ),
+      }).problem
+    ).toBe("Not ready: EFID-02.")
+  })
+
   it("G-2.2 says when there are too few", () => {
     const sample = samples[FUNCTION_STRUCTURE]!
 

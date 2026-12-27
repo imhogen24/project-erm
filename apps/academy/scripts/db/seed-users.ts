@@ -18,6 +18,7 @@ import { seedChange } from "./seed-changes"
 import { seedCapacity } from "./seed-capacity"
 import { seedCharts } from "./seed-charts"
 import { seedLinked } from "./seed-linked"
+import { seedFinalMinutes } from "./seed-final-minutes"
 import { seedMinutes } from "./seed-minutes"
 import { seedOrigin } from "./seed-origin"
 import { AFTER_EVERY_SAMPLE, raiseCounter, seedProjects } from "./seed-projects"
@@ -179,6 +180,7 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     await seedScreens(database, id, all.screens)
     await seedMinutes(database, id)
     await seedReviews(database, id, all.reviews)
+    await seedFinalMinutes(database, id)
     await seedApprovals(database, id, all.reviews)
     await seedScreens(database, id, all.nextScreens)
     await seedNextReleases(database, id)

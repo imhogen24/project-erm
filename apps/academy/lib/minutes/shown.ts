@@ -5,7 +5,9 @@ import type { ServiceTrack } from "@/db/schema"
 import type { MinutesFormCode, MinutesState } from "@/db/minutes-lists"
 import type { Workbook } from "@/db/workbook-list"
 import type { Agenda } from "@/lib/minutes/form"
+import type { ProjectItem } from "@/lib/minutes/items"
 import type { LinkTarget } from "@/lib/minutes/record-link"
+import type { Doer, Standing } from "@/lib/minutes/steps"
 
 // What the panel Meeting minutes is given (server/minutes/read-minutes.ts), and what it
 // asks the server through (lib/minutes-actions.ts).
@@ -80,7 +82,38 @@ export type ShownMinutes = {
   // What each link was called when it was picked, for one that is gone, and each student
   // of a huddle (memberKey).
   linkNames: Record<string, string>
+  // Who reads them and where their phase stands, which say what they may do now
+  // (lib/minutes/steps.ts).
+  me: Doer
+  standing: Standing
+  // Only once they are final.
+  final?: FinalMinutes
 }
+
+// A row of the box Signed off. The date is a day, or null while there is none.
+export type SignedOff = {
+  role: string
+  person: string
+  decision: string
+  date: string | null
+}
+
+export type ShownCorrection = {
+  id: string
+  text: string
+  person: string
+  date: string
+}
+
+export type FinalMinutes = {
+  signedOff: SignedOff[]
+  // The oldest first.
+  corrections: ShownCorrection[]
+  // "Finalized 20 Nov 2026".
+  stateLine: string
+}
+
+export type ProjectItems = { items: ProjectItem[] }
 
 // What the server found, or why not.
 export type Answer<Found> =

@@ -65,6 +65,13 @@ export const keptToolPath = (
   version: number
 ) => `${toolPath(projectId, toolId)}?version=${version}`
 
+// One set of meeting minutes, in the panel over the project's page.
+export const minutesPath = (projectId: string, minutesId: string) =>
+  `${projectPath(projectId)}?minutes=${minutesId}`
+
+export const minutesPdfPath = (minutesId: string) =>
+  `/api/minutes/${minutesId}/pdf`
+
 // Where a record downloads as a PDF, as it is now or in an earlier version of its
 // phase.
 export const recordPdfPath = (recordId: string, version?: number) =>

@@ -1,7 +1,13 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react"
 
 import {
   AlertDialog,
@@ -30,11 +36,13 @@ export function AskFirst({
   run,
   focusAfter,
   readAgain = false,
+  variant = "destructive",
+  onRefusedClose,
 }: {
   trigger: ReactNode
   title: string
-  // What it does, or does not, change.
-  consequence: string
+  // What it does, or does not, change. Left out when the title says it all.
+  consequence?: string
   // The way out, such as "Keep them".
   keep: string
   button: string
@@ -45,12 +53,18 @@ export function AskFirst({
   // Whether a refusal may mean the page is out of date, so that closing the
   // question reads it again.
   readAgain?: boolean
+  // Left out, the button takes something away.
+  variant?: ComponentProps<typeof AlertDialogAction>["variant"]
+  // Called once a question that was refused is closed. It may give the focus to what is
+  // wrong, and then answers true.
+  onRefusedClose?: () => boolean
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState<string>()
   const [running, setRunning] = useState(false)
   const leaving = useRef(false)
+  const wasRefused = useRef(false)
 
   // After the dialog has let go of the focus, hence the wait.
   useEffect(
@@ -64,6 +78,7 @@ export function AskFirst({
 
   async function confirm() {
     setMessage(undefined)
+    wasRefused.current = false
     setRunning(true)
     leaving.current = true
 
@@ -87,6 +102,7 @@ export function AskFirst({
       setOpen(false)
     } else {
       leaving.current = false
+      wasRefused.current = true
       setMessage(result.message ?? NOT_SAVED)
     }
   }
@@ -106,10 +122,22 @@ export function AskFirst({
       }}
     >
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
-      <AlertDialogContent className="[overflow-wrap:anywhere]">
+      <AlertDialogContent
+        className="[overflow-wrap:anywhere]"
+        {...(consequence === undefined && { "aria-describedby": undefined })}
+        onCloseAutoFocus={(event) => {
+          if (wasRefused.current && onRefusedClose?.()) {
+            event.preventDefault()
+          }
+
+          wasRefused.current = false
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{consequence}</AlertDialogDescription>
+          {consequence !== undefined && (
+            <AlertDialogDescription>{consequence}</AlertDialogDescription>
+          )}
         </AlertDialogHeader>
         {message && (
           <FieldError role="alert" className="text-sm">
@@ -119,7 +147,7 @@ export function AskFirst({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={running}>{keep}</AlertDialogCancel>
           <AlertDialogAction
-            variant="destructive"
+            variant={variant}
             disabled={running}
             onClick={(event) => {
               event.preventDefault()

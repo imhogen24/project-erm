@@ -16,6 +16,7 @@ import {
   toolRecords,
   type Role,
 } from "@/db/schema"
+import { startingLimits } from "@/lib/project-limits"
 import { phasePath } from "@/lib/project-paths"
 import { leaveProject } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
@@ -542,7 +543,11 @@ describe("submitting", () => {
       submittedAt: NOW,
       decision: null,
       checkResults: checks,
-      limitValues: { budget_cap: 4200, max_dry_mass: 65, min_safety_factor: 2 },
+      limitValues: {
+        ...startingLimits,
+        budget_cap: 4200,
+        max_dry_mass: 65,
+      },
     })
     expect(
       (await world.signatures(team)).map(({ role, submissionId }) => [

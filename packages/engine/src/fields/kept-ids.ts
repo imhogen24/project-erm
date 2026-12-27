@@ -56,7 +56,8 @@ export function numberOfId({ prefix }: Pick<KeptColumn, "prefix">, id: string) {
 }
 
 // A row the form added holds one of these in place of its ID until the save that
-// gives it one returns. It never leaves the browser.
+// gives it one returns. It counts the rows as they were added, so a row that is
+// moved before its first save still gets the ID it shows. It is never stored.
 const WAITING = "new:"
 
 let added = 0
@@ -65,6 +66,26 @@ export const waitingId = () => `${WAITING}${++added}`
 
 export const isWaiting = (id: string) => id === "" || id.startsWith(WAITING)
 
+// Which stand-in was added first. A row sent with none comes after those with one.
+const addedAs = (id: string) =>
+  Number(/^new:(\d{1,15})$/.exec(id)?.[1] ?? Number.MAX_SAFE_INTEGER)
+
+// The number each waiting row gets, by its place in the table: the next ones after
+// `last`, in the order the rows were added and not the order they are in now.
+export function numbersFor(
+  ids: readonly string[],
+  last: number
+): ReadonlyMap<number, number> {
+  const waiting = ids
+    .flatMap((id, index) =>
+      isWaiting(id) ? [{ index, added: addedAs(id) }] : []
+    )
+    // Rows with the same count stay in the order they are in.
+    .toSorted((one, other) => one.added - other.added)
+
+  return new Map(waiting.map(({ index }, count) => [index, last + count + 1]))
+}
+
 // What each row shows: its ID, or for a row that waits for one, the ID the next
 // save gives it. `last` is the highest number given so far.
 export function shownIds<Value>(
@@ -72,11 +93,12 @@ export function shownIds<Value>(
   rows: readonly Readonly<Record<string, Value>>[],
   last: number
 ): string[] {
-  let next = last
+  const ids = rows.map((row) => text.parse(row[kept.column]))
+  const numbers = numbersFor(ids, last)
 
-  return rows.map((row) => {
-    const id = text.parse(row[kept.column])
+  return ids.map((id, index) => {
+    const number = numbers.get(index)
 
-    return isWaiting(id) ? idOfNumber(kept, ++next) : id
+    return number === undefined ? id : idOfNumber(kept, number)
   })
 }

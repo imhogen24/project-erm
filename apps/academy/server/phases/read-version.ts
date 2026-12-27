@@ -13,11 +13,13 @@ import { getTool } from "@imhogen/engine/tools/registry"
 
 import type { CheckResult } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
+import type { Around } from "@/lib/live-values"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
+import { aroundThen } from "./around-screen"
 import {
   keptRecordsOf,
   keptVersionsOf,
@@ -55,6 +57,8 @@ export type KeptScreen = {
   // With the lists of the other screens as they were in that version.
   tool: ToolDefinition
   shown: JsonObject
+  // The limits and the other screens of that version, for its sums.
+  around: Around
   control: DocumentControl
 }
 
@@ -204,6 +208,8 @@ export async function readKeptScreen({
   const record = await getRecord({ ctx, input: { recordId } })
   const payload = await copyShownTo(database, actor, record, copy.payload)
 
+  const answers = new Map(copies.map((each) => [each.toolId, each.payload]))
+
   return {
     phase,
     number: version.number,
@@ -215,8 +221,9 @@ export async function readKeptScreen({
       projectId,
       // A copy is only ever of a registered screen of the phase.
       getTool(toolId)!,
-      new Map(copies.map((each) => [each.toolId, each.payload]))
+      answers
     ),
+    around: aroundThen(toolId, version.submission.limitValues, answers),
     shown: await withSignerNames(database, toolId, payload),
     control: await getDocumentControl(database, actor, recordId, copy),
   }

@@ -102,12 +102,25 @@ describe("the IDs of the requirements", () => {
       (rows: JsonObject[]) => rows.with(11, { ...rows[11], id: "LP-099" }),
       (rows: JsonObject[]) => rows.with(11, { ...rows[11], id: "LP-011" }),
       (rows: JsonObject[]) => [...rows, { id: "LP-013" }],
-      (rows: JsonObject[]) => [rows[1]!, rows[0]!, ...rows.slice(2)],
     ]) {
       expect(await change(LIFE_PHASE_REQS, next)).toMatchObject(wrong)
     }
 
     expect(await payloadOf(LIFE_PHASE_REQS)).toEqual(before)
+  })
+
+  it("stay with their rows when these are sent in another order", async () => {
+    await change(LIFE_PHASE_REQS, (rows) => [
+      rows[1]!,
+      rows[0]!,
+      ...rows.slice(2),
+    ])
+
+    expect(
+      rowsOf(await payloadOf(LIFE_PHASE_REQS))
+        .slice(0, 3)
+        .map(({ id }) => id)
+    ).toEqual(["LP-002", "LP-001", "LP-003"])
   })
 
   it("keep their count without a line in the audit log", async () => {

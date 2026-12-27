@@ -10,12 +10,16 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg"
+  unit?: "GHS" | "kg" | "%"
   rule: "at_most" | "at_least"
   // Null for one the supervisor must set first.
   startsOn: number | null
   // Digits always shown after the point, such as 1 for "2.0".
   decimals?: number
+  // The least and the most the supervisor may set. Left out, any number above 0.
+  range?: { from: number; to: number }
+  // Only whole numbers, such as a number of steps.
+  isWhole?: true
   tracks: readonly ServiceTrack[]
 }
 
@@ -41,6 +45,22 @@ const limits = {
     decimals: 1,
     tracks: ["AC-PD"],
   },
+  target_pce: {
+    name: "Target PCE",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 35,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-A"],
+  },
+  min_process_steps: {
+    name: "Minimum process steps",
+    rule: "at_least",
+    startsOn: 8,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-PR-A"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits
@@ -60,6 +80,12 @@ export const limitKeys: readonly LimitKey[] =
   Object.keys(limits).filter(isLimitKey)
 
 export const limitOf = (key: LimitKey): Limit => ({ key, ...limits[key] })
+
+// Every limit as it starts, before a supervisor changes one.
+// SAFETY: limitKeys holds every key of LimitsNow, once.
+export const startingLimits = Object.fromEntries(
+  limitKeys.map((key) => [key, limitOf(key).startsOn])
+) as LimitsNow
 
 // The limits of a route, in the order the page lists them.
 export const limitsOfRoute = (track: ServiceTrack): Limit[] =>
@@ -83,7 +109,8 @@ export const numberText = (value: number, decimals = 0) =>
 
 export const NOT_SET = "Not set"
 
-// An amount of what a limit is about, with its unit: "GHS 4,200" or "65 kg".
+// An amount of what a limit is about, with its unit: "GHS 4,200", "65 kg" or
+// "35%".
 export function withUnit(
   { unit, decimals }: Pick<Limit, "unit" | "decimals">,
   value: number
@@ -94,10 +121,26 @@ export function withUnit(
     return text
   }
 
-  return unit === "GHS" ? `GHS ${text}` : `${text} ${unit}`
+  switch (unit) {
+    case "GHS":
+      return `GHS ${text}`
+    case "%":
+      return `${text}%`
+    default:
+      return `${text} ${unit}`
+  }
 }
 
-export const WRONG_LIMIT = "Enter a number above 0."
+type Allowed = Pick<Limit, "range" | "isWhole">
+
+// What the dialog says about a number the limit does not take.
+function wrongLimit({ range, isWhole }: Allowed): string {
+  const number = isWhole ? "a whole number" : "a number"
+
+  return range
+    ? `Enter ${number} from ${range.from} to ${range.to}.`
+    : `Enter ${number} above 0.`
+}
 
 export const NO_REASON = "Say why, so the team knows."
 
@@ -106,15 +149,30 @@ const REASON_LENGTH = 500
 // 4200, 4,200 or 2.5.
 const TYPED_NUMBER = /^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/
 
-// The dialog's form, checked in the browser and again on the server.
-export const limitFields = z.object({
-  value: z
-    .string(WRONG_LIMIT)
-    .trim()
-    .regex(TYPED_NUMBER, WRONG_LIMIT)
-    .transform((typed) => rounded(Number(typed.replaceAll(",", ""))))
-    .pipe(z.number(WRONG_LIMIT).positive(WRONG_LIMIT)),
-  reason: requiredText(NO_REASON, REASON_LENGTH),
-})
+// The form of a limit's dialog, checked in the browser and again on the server.
+export function limitFieldsOf(limit: Allowed) {
+  const wrong = wrongLimit(limit)
+  const { range, isWhole } = limit
 
-export type LimitFields = z.input<typeof limitFields>
+  return z.object({
+    value: z
+      .string(wrong)
+      .trim()
+      .regex(TYPED_NUMBER, wrong)
+      .transform((typed) => rounded(Number(typed.replaceAll(",", ""))))
+      .pipe(
+        z
+          .number(wrong)
+          .positive(wrong)
+          .refine(
+            (value) =>
+              (!isWhole || Number.isInteger(value)) &&
+              (!range || (value >= range.from && value <= range.to)),
+            wrong
+          )
+      ),
+    reason: requiredText(NO_REASON, REASON_LENGTH),
+  })
+}
+
+export type LimitFields = z.input<ReturnType<typeof limitFieldsOf>>

@@ -150,20 +150,57 @@ describe("the IDs a table keeps", () => {
       1,
     ],
     [
-      "moved to another row",
+      "repeated behind a row that was moved",
       [
-        { id: "R-002", text: "a" },
-        { id: "R-001", text: "b" },
+        { id: "R-003", text: "c" },
+        { id: "R-001", text: "a" },
+        { id: "R-003", text: "b" },
+      ],
+      2,
+    ],
+    [
+      "changed to the next one",
+      [
+        { id: "R-001", text: "a" },
+        { id: "R-004", text: "b" },
       ],
       1,
     ],
-    ["behind a new row", [{ text: "new" }, { id: "R-001", text: "a" }], 1],
   ])("are refused when one is %s", (_, sent, row) => {
     expect(
       refused(() => withGivenIds("KEPT", first, { rows: sent }))
     ).toMatchObject({
       errors: [{ field: "rows", row, column: "id", message: WRONG }],
     })
+  })
+
+  it("stay with their rows in another order", () => {
+    const moved = [
+      { id: "R-003", text: "c" },
+      { id: "R-001", text: "a" },
+      { id: "R-002", text: "b" },
+    ]
+
+    expect(withGivenIds("KEPT", first, { rows: moved })).toEqual({
+      rows: moved,
+      last: 3,
+    })
+  })
+
+  it("go to new rows in the order they were added, wherever they were moved to", () => {
+    const sent = [
+      { id: "new:12", text: "second" },
+      { id: "R-002", text: "b" },
+      { id: "new:9", text: "first" },
+      { id: "R-001", text: "a" },
+    ]
+
+    const next = withGivenIds("KEPT", first, { rows: sent })
+
+    expect(ids(next)).toEqual(["R-005", "R-002", "R-004", "R-001"])
+    expect(next.last).toBe(5)
+    // The form shows the same ones before the save.
+    expect(shownIds(keptColumnsOf(tool.fields)[0]!, sent, 3)).toEqual(ids(next))
   })
 
   it("are never taken from a first save", () => {
@@ -330,6 +367,30 @@ describe("a definition that cannot work", () => {
       "kept IDs on fixed rows",
       [{ ...rows, leastRows: undefined, fixedRows: [{ text: "a" }] }, last],
       "rows are all added by the person",
+    ],
+    [
+      "rows that move beside fixed ones",
+      [
+        {
+          ...rows,
+          columns: rows.columns.slice(1),
+          leastRows: undefined,
+          fixedRows: [{ text: "a" }],
+          movableRows: true,
+        },
+      ],
+      "has rows that can be moved",
+    ],
+    [
+      "rows that move, with a pick of a row by its place",
+      [
+        {
+          ...changed({ optionsFromRows: { prefix: "Row " } }, 2),
+          movableRows: true,
+        },
+        last,
+      ],
+      "has rows that can be moved",
     ],
     [
       "a cell used for an option that is not there",

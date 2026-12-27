@@ -10,7 +10,9 @@ import {
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -31,6 +33,12 @@ const built: ToolIds = {
     PLAN_AND_STRATEGY,
     CYCLE_PLAN,
   ],
+  "03A": [
+    SCOPE_AND_SIPOC,
+    GEMBA_AND_ISSUES,
+    PROCESS_SEQUENCE,
+    STAKEHOLDER_REVIEW,
+  ],
 }
 
 // In development and tests only: the screens of a workbook that still misses
@@ -40,7 +48,6 @@ const built: ToolIds = {
 const unfinished: ToolIds = {
   "02B": ["S3"],
   "02E": ["S2"],
-  "03A": [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES],
   "03D": [EQUIPMENT_LIST],
   "04E": ["S4"],
   "04F": ["S5"],

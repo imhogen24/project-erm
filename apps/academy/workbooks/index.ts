@@ -11,7 +11,9 @@ import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
 import { conceptNote } from "./02B/samples"
 import { partsAndCost } from "./02E/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
+import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
+import { stakeholderReview } from "./03A/stakeholder-review"
 import { equipmentList } from "./03D/samples"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
@@ -27,14 +29,16 @@ const built: ToolDefinition[] = [
   masterDesignSpec,
   planAndStrategy,
   cyclePlan,
+  scopeAndSipoc,
+  gembaAndIssues,
+  processSequence,
+  stakeholderReview,
 ]
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
   conceptNote,
   partsAndCost,
-  scopeAndSipoc,
-  gembaAndIssues,
   equipmentList,
   feasibilityResult,
   hypothesisResult,

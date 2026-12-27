@@ -12,11 +12,16 @@ import {
 } from "@imhogen/engine/tools/registry"
 
 import { problemsIn } from "@/lib/live-values"
+import { aroundScreen } from "@/server/phases/around-screen"
 import { allTools } from "@/workbooks"
 
 defineRecordHooks({
-  submitProblems: async (_database, { toolId, payload }) =>
-    problemsIn(toolId, payload),
+  submitProblems: async (database, { projectId, toolId, payload }) =>
+    problemsIn(
+      toolId,
+      payload,
+      await aroundScreen(database, { projectId, toolId })
+    ),
 })
 
 // Safe to load again: a tool already there is left alone, so a reload or a

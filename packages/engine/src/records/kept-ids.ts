@@ -2,7 +2,12 @@ import { z } from "zod"
 
 import type { JsonObject } from "../db/schema"
 import { isUsed } from "../fields/used-cells"
-import { idOfNumber, keptColumnsOf, numberOfId } from "../fields/kept-ids"
+import {
+  idOfNumber,
+  keptColumnsOf,
+  numberOfId,
+  numbersFor,
+} from "../fields/kept-ids"
 import { tools } from "../tools/registry"
 
 import { ValidationError, WRONG_ID, type FieldError } from "./validate"
@@ -14,9 +19,10 @@ const text = z.string().catch("")
 const number = z.number().catch(0)
 
 // The values with an ID in every row of each table that keeps them. A row that
-// was saved before sends its ID back, in the order it had, and a row with none is
-// new: it comes after them and gets the next number. Any other ID, one twice, or
-// one on another row is refused, so an ID never changes its meaning.
+// was saved before sends its ID back, wherever it was moved to. A row with none, or
+// with the form's stand-in for one, is new and gets the next number, in the order
+// the new rows were added. Any other ID, or one twice, is refused, so an ID never
+// changes its meaning.
 export function withGivenIds(
   toolId: string,
   stored: JsonObject | undefined,
@@ -32,41 +38,39 @@ export function withGivenIds(
       .parse(stored?.[table])
       .map((row) => text.parse(row[column]))
 
-    let last = Math.max(
+    const last = Math.max(
       number.parse(stored?.[keptIn]),
       ...idsNow.map((id) => numberOfId(kept, id))
     )
 
-    // The place of the last ID met, so one that is repeated or moved is found.
-    let place = -1
-    let isNew = false
+    const sent = rowsOf.parse(values[table])
+    const ids = sent.map((row) => text.parse(row[column]))
+    const numbers = numbersFor(ids, last)
 
-    const rows = rowsOf.parse(values[table]).map((row, index) => {
-      const id = text.parse(row[column])
+    const rows = sent.map((row, index) => {
+      const number = numbers.get(index)
 
-      if (id === "") {
-        isNew = true
-
-        return { ...row, [column]: idOfNumber(kept, ++last) }
+      if (number !== undefined) {
+        return { ...row, [column]: idOfNumber(kept, number) }
       }
 
-      const at = idsNow.indexOf(id)
+      const id = ids[index]!
 
-      if (at <= place || isNew) {
+      if (!idsNow.includes(id) || ids.indexOf(id) !== index) {
         errors.push({ field: table, row: index, column, message: WRONG_ID })
       }
 
-      place = Math.max(place, at)
-
       return row
     })
+
+    const highest = last + numbers.size
 
     if (values[table] !== undefined) {
       next[table] = rows
     }
 
-    if (last > 0) {
-      next[keptIn] = last
+    if (highest > 0) {
+      next[keptIn] = highest
     }
   }
 

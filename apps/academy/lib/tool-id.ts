@@ -40,3 +40,7 @@ export const CYCLE_PLAN = toolIdOf("02A", "P2.2")
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
 export const GEMBA_AND_ISSUES = toolIdOf("03A", "P1.2")
+
+export const PROCESS_SEQUENCE = toolIdOf("03A", "P1.3")
+
+export const STAKEHOLDER_REVIEW = toolIdOf("03A", "P1.4")

@@ -116,7 +116,6 @@ export default async function Page({
                           projectId={projectId}
                           limit={limit.key}
                           name={limit.name}
-                          unit={limit.unit}
                           value={
                             limit.value === null ? "" : String(limit.value)
                           }

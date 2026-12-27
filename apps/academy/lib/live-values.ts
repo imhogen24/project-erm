@@ -2,7 +2,11 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
+import { reviewTotals } from "@/lib/process-review"
+import { stepProblems, stepTotals } from "@/lib/process-steps"
+import { startingLimits } from "@/lib/project-limits"
 import {
   requirementTotals,
   specificationProblems,
@@ -15,7 +19,9 @@ import {
   GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 import { equipmentProblems } from "@/workbooks/03D/equipment"
@@ -23,9 +29,19 @@ import { equipmentProblems } from "@/workbooks/03D/equipment"
 // What Academy works out of a screen beyond its tables' own cells, as it is
 // typed. The stage that builds a screen with sums or rules of its own adds it.
 
+// What a screen's sums read beside its own answers: the project's limits, and the
+// answers of the screens it names in `reads`. The server gives them with the screen
+// (server/phases/around-screen.ts): as they are now, or as an approved phase or an
+// earlier version kept them.
+export type Around = GateWork
+
+const nothingAround: Around = { limits: startingLimits, records: {} }
+
 type Work = {
-  totals: (values: JsonObject) => JsonObject
-  problems?: (values: JsonObject) => FieldError[]
+  totals: (values: JsonObject, around: Around) => JsonObject
+  problems?: (values: JsonObject, around: Around) => FieldError[]
+  // The other screens it reads, by their IDs, all of its own phase.
+  reads?: readonly string[]
 }
 
 const works = new Map<string, Work>([
@@ -39,17 +55,38 @@ const works = new Map<string, Work>([
   [CYCLE_PLAN, { totals: planTotals, problems: weekProblems }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
+  [
+    PROCESS_SEQUENCE,
+    {
+      totals: (values, { limits }) => stepTotals(values, limits),
+      problems: (values, { limits }) => stepProblems(values, limits),
+    },
+  ],
+  [
+    STAKEHOLDER_REVIEW,
+    {
+      totals: reviewTotals,
+      reads: [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES, PROCESS_SEQUENCE],
+    },
+  ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)
 
+export const screensRead = (toolId: string): readonly string[] =>
+  works.get(toolId)?.reads ?? []
+
 export const liveValues = (
   toolId: string,
-  values: JsonObject
-): JsonObject | undefined => works.get(toolId)?.totals(values)
+  values: JsonObject,
+  around: Around = nothingAround
+): JsonObject | undefined => works.get(toolId)?.totals(values, around)
 
 // What is wrong beyond the fields' own rules. The page shows it under the cell,
 // and the server refuses to submit it (lib/tools.ts).
-export const problemsIn = (toolId: string, values: JsonObject): FieldError[] =>
-  works.get(toolId)?.problems?.(values) ?? []
+export const problemsIn = (
+  toolId: string,
+  values: JsonObject,
+  around: Around = nothingAround
+): FieldError[] => works.get(toolId)?.problems?.(values, around) ?? []

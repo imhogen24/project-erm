@@ -15,7 +15,9 @@ import {
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -26,7 +28,12 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
-import { sampleGemba, sampleScope } from "./seed-process"
+import {
+  sampleGemba,
+  sampleReview,
+  sampleScope,
+  sampleSequence,
+} from "./seed-process"
 import {
   sampleEnvRegReqs,
   sampleLifePhaseReqs,
@@ -857,6 +864,13 @@ export const seededScreens: SeedScreens[] = [
         values: sampleGemba,
         drawing: { field: "evidencePhotos", picture: "gemba-floor" },
       },
+      {
+        by: kwame,
+        toolId: PROCESS_SEQUENCE,
+        values: sampleSequence,
+        drawing: { field: "valueStreamMap", picture: "value-stream-map" },
+      },
+      { by: kwame, toolId: STAKEHOLDER_REVIEW, values: sampleReview },
     ],
   },
 ]
@@ -940,7 +954,7 @@ export const seededReviews: SeedReview[] = [
       daysAgo: 6,
     },
   },
-  // Its route has no limits.
+  // Its limits are as they start.
   { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 

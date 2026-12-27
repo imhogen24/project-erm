@@ -14,25 +14,32 @@ import {
 } from "@/components/groups/form-dialog"
 import { ReasonField } from "@/components/projects/reason-field"
 import { changeLimitAction } from "@/lib/phase-actions"
-import { limitFields, type LimitFields } from "@/lib/project-limits"
+import {
+  limitFieldsOf,
+  limitOf,
+  type LimitFields,
+  type LimitKey,
+} from "@/lib/project-limits"
 
 type Props = {
   projectId: string
-  limit: string
+  limit: LimitKey
   // As it is typed, empty while it is not set.
   value: string
-  unit?: string
 }
 
 function LimitForm({
   projectId,
   limit,
   value: startsAs,
-  unit,
   save,
 }: Props & { save: SaveForm }) {
+  const { unit, isWhole, ...rules } = limitOf(limit)
+
   const { control, formState, handleSubmit, setError } = useForm<LimitFields>({
-    resolver: zodResolver(limitFields, undefined, { raw: true }),
+    resolver: zodResolver(limitFieldsOf({ ...rules, isWhole }), undefined, {
+      raw: true,
+    }),
     defaultValues: { value: startsAs, reason: "" },
   })
 
@@ -71,7 +78,7 @@ function LimitForm({
               <Input
                 {...field}
                 {...props}
-                inputMode="decimal"
+                inputMode={isWhole ? "numeric" : "decimal"}
                 autoComplete="off"
                 className={controlClass}
               />

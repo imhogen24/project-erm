@@ -19,6 +19,7 @@ import { ActionButton } from "@imhogen/ui/components/sheet-actions"
 import { ToolForm } from "@imhogen/ui/components/tool-form"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { namedRows } from "@imhogen/engine/fields/comment-rows"
+import { itemGridsOf } from "@imhogen/engine/fields/item-grid"
 import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
@@ -293,6 +294,7 @@ export function RecordForm({
     updatedAt: savedUpdatedAt,
     save,
     kept: keptColumnsOf(tool.fields),
+    grids: itemGridsOf(tool.fields),
     onSaved: () => {
       if (signedRows || commentedRowsChanged()) {
         router.refresh()

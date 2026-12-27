@@ -45,6 +45,14 @@ const limits = {
     decimals: 1,
     tracks: ["AC-PD"],
   },
+  min_believe_score: {
+    name: "Minimum Believe score",
+    rule: "at_least",
+    startsOn: 0.8,
+    decimals: 2,
+    range: { from: 0.6, to: 1 },
+    tracks: ["AC-PD"],
+  },
   target_pce: {
     name: "Target PCE",
     unit: "%",
@@ -105,11 +113,21 @@ export const limitKeys: readonly LimitKey[] =
 
 export const limitOf = (key: LimitKey): Limit => ({ key, ...limits[key] })
 
-// Every limit as it starts, before a supervisor changes one.
-// SAFETY: limitKeys holds every key of LimitsNow, once.
-export const startingLimits = Object.fromEntries(
-  limitKeys.map((key) => [key, limitOf(key).startsOn])
-) as LimitsNow
+// Each limit as `values` has it, and one that is not there as it starts: an approval
+// from before a limit was added kept none.
+export const limitsFrom = (
+  values: Readonly<Record<string, number | null | undefined>>
+): LimitsNow =>
+  // SAFETY: limitKeys holds every key of LimitsNow, once.
+  Object.fromEntries(
+    limitKeys.map((key) => {
+      const value = values[key]
+
+      return [key, value === undefined ? limitOf(key).startsOn : value]
+    })
+  ) as LimitsNow
+
+export const startingLimits: LimitsNow = limitsFrom({})
 
 // The limits of a route, in the order the page lists them.
 export const limitsOfRoute = (track: ServiceTrack): Limit[] =>
@@ -155,14 +173,15 @@ export function withUnit(
   }
 }
 
-type Allowed = Pick<Limit, "range" | "isWhole">
+type Allowed = Pick<Limit, "range" | "isWhole" | "decimals">
 
-// What the dialog says about a number the limit does not take.
-function wrongLimit({ range, isWhole }: Allowed): string {
+// What the dialog says about a number the limit does not take, such as "Enter a number
+// from 0.60 to 1."
+function wrongLimit({ range, isWhole, decimals }: Allowed): string {
   const number = isWhole ? "a whole number" : "a number"
 
   return range
-    ? `Enter ${number} from ${range.from} to ${range.to}.`
+    ? `Enter ${number} from ${numberText(range.from, decimals)} to ${numberText(range.to)}.`
     : `Enter ${number} above 0.`
 }
 

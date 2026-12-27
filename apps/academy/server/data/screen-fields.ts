@@ -1,6 +1,7 @@
 import type { JsonObject, JsonValue } from "@imhogen/engine/db/schema"
 import { rowNumber } from "@imhogen/engine/fields/fixed-rows"
 import { isKept } from "@imhogen/engine/fields/kept-ids"
+import { ACROSS, workedKeyOf } from "@imhogen/engine/fields/item-grid"
 import {
   bandOf,
   groupBelieves,
@@ -42,6 +43,15 @@ const canvasAndPicture: DataField[] = [
   { key: "scene", label: "Canvas", type: "fileLink" },
   { key: "image", label: "Picture", type: "fileLink" },
 ]
+
+// The types of the parts of an item grid that are held by ID and not in a list: by the
+// ID of the row or of the item, or by that of the item and then of the row. Their `columns` name what
+// is held under the last ID.
+const BY_ROW = "byRow"
+
+const BY_ITEM = "byItem"
+
+const BY_ITEM_AND_ROW = "byItemAndRow"
 
 // One field or column as the file names it, or none for what the file leaves out. A
 // new type fails the type check here until it has its place.
@@ -184,6 +194,100 @@ function described(each: Field | Column): DataField[] {
       ]
     }
 
+    case "itemGrid": {
+      const cells = each.cells.map((cell): DataField => {
+        if (cell.type === "pick") {
+          return {
+            key: cell.key,
+            label: cell.label,
+            type: "pick",
+            columns: [text("letter", "Letter"), text("text", "Option")],
+          }
+        }
+
+        return cell.type === "number"
+          ? { key: cell.key, label: cell.label, type: "number" }
+          : text(cell.key, cell.label)
+      })
+
+      const ownColumns = [...each.before, ...each.after]
+
+      const own = ownColumns.map((column) => ({
+        key: column.key,
+        label: column.label,
+        type: column.type,
+      }))
+
+      // A last row, whose values are only in `worked_out`, as text.
+      const footOf = (foot: (typeof each.foot)[number]): DataField => ({
+        key: foot.key,
+        label: foot.label,
+        type: "row",
+        columns: [
+          ...(ownColumns.length > 0
+            ? [
+                {
+                  key: "own",
+                  label: each.rowName.one,
+                  type: "row",
+                  columns: ownColumns.map((column) =>
+                    text(column.key, column.label)
+                  ),
+                },
+              ]
+            : []),
+          {
+            key: "items",
+            label: each.itemName,
+            type: BY_ITEM,
+            columns: foot.across
+              ? [text(ACROSS, foot.label)]
+              : each.cells.map((cell) => text(cell.key, cell.label)),
+          },
+        ],
+      })
+
+      return [
+        {
+          key,
+          label,
+          type,
+          columns: [
+            // The IDs of the rows people added, in their order.
+            ...("added" in each.rows
+              ? [{ key: "rows", label: each.rowName.many, type: "list" }]
+              : []),
+            ...(own.length > 0
+              ? [
+                  {
+                    key: "own",
+                    label: each.rowName.one,
+                    type: BY_ROW,
+                    columns: own,
+                  },
+                ]
+              : []),
+            {
+              key: "cells",
+              label: each.itemName,
+              type: BY_ITEM_AND_ROW,
+              columns: cells,
+            },
+            ...(each.foot.length > 0
+              ? [
+                  {
+                    key: "foot",
+                    label: "Under the rows",
+                    type: "rows",
+                    columns: each.foot.map(footOf),
+                  },
+                ]
+              : []),
+          ],
+        },
+      ]
+    }
+
     case "scoreGrid": {
       const { summary } = each
 
@@ -232,7 +336,7 @@ export const fieldsOf = (tool: ToolDefinition): DataField[] =>
 // gave one. A row stays though it is empty, so every row keeps its place.
 function answerIn(
   value: JsonValue | undefined,
-  columns: DataField[] | undefined
+  { type, columns }: Pick<DataField, "type" | "columns">
 ): JsonValue | undefined {
   if (value === undefined || value === null || value === "") {
     return undefined
@@ -240,6 +344,20 @@ function answerIn(
 
   if (!columns) {
     return Array.isArray(value) && value.length === 0 ? undefined : value
+  }
+
+  if (type === BY_ROW || type === BY_ITEM || type === BY_ITEM_AND_ROW) {
+    const inner = { type: type === BY_ITEM_AND_ROW ? BY_ROW : "row", columns }
+
+    const held = Object.entries(row.catch({}).parse(value)).flatMap(
+      ([id, each]) => {
+        const answer = answerIn(each, inner)
+
+        return answer === undefined ? [] : [[id, answer] as const]
+      }
+    )
+
+    return held.length > 0 ? Object.fromEntries(held) : undefined
   }
 
   if (Array.isArray(value)) {
@@ -258,8 +376,9 @@ export function answersIn(
   fields: readonly DataField[]
 ): JsonObject {
   return Object.fromEntries(
-    fields.flatMap(({ key, columns }) => {
-      const answer = answerIn(values[key], columns)
+    fields.flatMap((field) => {
+      const { key } = field
+      const answer = answerIn(values[key], field)
 
       return answer === undefined ? [] : [[key, answer]]
     })
@@ -287,8 +406,9 @@ function workedIn(
         (column.systemFilled || (column.numbered && !isKept(column)))
     )
 
-    const rows = rowsOf(answer)
     const lively = rowsOf(live)
+    // One the app works out whole has no rows in `payload`.
+    const rows = field.workedOut ? lively.map((): Row => ({})) : rowsOf(answer)
 
     // Only the app fills it in, so `payload` has none of its rows.
     if (field.readOnly && rows.length === 0) {
@@ -348,14 +468,17 @@ function workedIn(
   }
 
   if (field.type === "diagram") {
-    return answerIn(live, described(field)[0]?.columns)
+    const [chart] = described(field)
+
+    return chart && answerIn(live, chart)
   }
 
   return isEmpty(live) ? undefined : live
 }
 
 // The values the screen works out, in the words it shows them in. A table has one
-// entry for each of its rows in `payload`, in the same order.
+// entry for each of its rows in `payload`, in the same order. One the app works out
+// whole has all its rows here, and none there.
 export function workedOutOf(
   tool: ToolDefinition,
   payload: JsonObject,
@@ -367,7 +490,11 @@ export function workedOutOf(
     tool.fields.flatMap((field) => {
       const worked =
         described(field).length > 0
-          ? workedIn(field, payload[field.key], all[field.key])
+          ? workedIn(
+              field,
+              payload[field.key],
+              all[field.type === "itemGrid" ? workedKeyOf(field) : field.key]
+            )
           : undefined
 
       return worked === undefined ? [] : [[field.key, worked]]

@@ -2,6 +2,8 @@ import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
 import {
   CHARTS,
+  BELIEVE_AND_PUGH,
+  CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -42,6 +44,14 @@ const built: ToolIds = {
     PLAN_AND_STRATEGY,
     CYCLE_PLAN,
   ],
+  "02B": [
+    TRANSFORMATION,
+    FUNCTION_STRUCTURE,
+    MORPH_MATRIX,
+    CONCEPT_SYNTHESIS,
+    BELIEVE_AND_PUGH,
+    ORGANS,
+  ],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -56,7 +66,6 @@ const built: ToolIds = {
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02B": [TRANSFORMATION, FUNCTION_STRUCTURE, MORPH_MATRIX, ORGANS],
   "02E": ["S2"],
   "02F": ["S6"],
   "03B": [CHARTS],

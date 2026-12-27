@@ -3,6 +3,7 @@ import {
   liveColumnOptionsOf,
   type SourceReader,
 } from "@imhogen/engine/records/options-from"
+import { withGridSources } from "@imhogen/engine/records/item-grids"
 import { toolAsShown } from "@imhogen/engine/records/shown-fields"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 
@@ -28,13 +29,12 @@ export async function screenWithLists(
 
   const live = await liveColumnOptionsOf(database, projectId, tool.id, {}, read)
 
-  if (live.size === 0) {
-    return shown
-  }
+  // What a grid follows of the other screens, such as the concepts.
+  const fields = await withGridSources(database, projectId, shown.fields, read)
 
   return {
     ...shown,
-    fields: shown.fields.map((field) =>
+    fields: fields.map((field) =>
       field.type === "table"
         ? {
             ...field,

@@ -9,6 +9,14 @@ import {
   numbersFor,
 } from "../fields/kept-ids"
 import type { ToolDefinition } from "../tools/define-tool"
+import {
+  itemGridOf,
+  itemGridsOf,
+  itemGridToSave,
+  placeOf,
+  withItemIds,
+  withoutGone,
+} from "../fields/item-grid"
 import { tools } from "../tools/registry"
 
 import { ValidationError, WRONG_ID, type FieldError } from "./validate"
@@ -81,6 +89,35 @@ export function withIdsGivenBy(
 
     if (values[table] !== undefined) {
       next[table] = rows
+    }
+
+    // The answers of a grid whose items are these rows: those of a new row take its ID,
+    // and those of a row that is gone go with it.
+    for (const grid of itemGridsOf(fields)) {
+      if (
+        grid.itemsFrom.tool === undefined &&
+        grid.itemsFrom.field === table &&
+        values[grid.key] !== undefined
+      ) {
+        const ids = rows.map((row) => text.parse(row[column]))
+
+        const value = withoutGone(
+          withItemIds(itemGridOf(next[grid.key]), (id) => {
+            const place = placeOf(id)
+
+            return place === undefined ? id : ids[place]
+          }),
+          { items: ids }
+        )
+
+        const kept = itemGridToSave(grid, value)
+
+        if (kept) {
+          next[grid.key] = kept
+        } else {
+          delete next[grid.key]
+        }
+      }
     }
 
     if (highest > 0) {

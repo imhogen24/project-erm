@@ -4,7 +4,9 @@ import { getApp } from "../app/app-definition"
 import type { Transaction } from "../db"
 import type { JsonObject } from "../db/schema"
 import { namedRows, rowKeyColumn } from "../fields/comment-rows"
+import { gridSourcesOf } from "../fields/item-grid"
 import { keptColumnsOf } from "../fields/kept-ids"
+import { withGridSources } from "../records/item-grids"
 import { pickedFrom } from "../records/project-reads"
 import type { Field, TableField } from "../tools/define-tool"
 import { getTool } from "../tools/registry"
@@ -37,7 +39,7 @@ function keepsSourceIds(toolId: string, { rowsFrom }: TableField): boolean {
 }
 
 function takesComments(toolId: string, field: Field): boolean {
-  if (field.type === "scoreGrid") {
+  if (field.type === "scoreGrid" || field.type === "itemGrid") {
     return true
   }
 
@@ -76,7 +78,21 @@ export async function commentRowsOf(
 ): Promise<CommentRow[]> {
   const found: CommentRow[] = []
 
-  for (const field of fieldsOf(toolId)) {
+  const fields = await withGridSources(database, projectId, fieldsOf(toolId))
+
+  for (const field of fields) {
+    if (field.type === "itemGrid") {
+      const { rows } = gridSourcesOf(field, payload)
+
+      found.push(
+        ...namedRows(field, rows).flatMap((row) =>
+          row ? [{ field: field.key, table: field.label, ...row }] : []
+        )
+      )
+
+      continue
+    }
+
     const from = field.type === "table" ? field.rowsFrom : undefined
 
     const held = from?.tool

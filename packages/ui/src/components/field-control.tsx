@@ -191,9 +191,9 @@ export function FieldControl({
     return null
   }
 
-  // A long text from another tool, such as the Primary Objective on Academy's TrfP
-  // & Operators, wraps onto as many lines as it needs.
-  if (cell.inherited && cell.type === "longText") {
+  // A long text, such as the Primary Objective on Academy's TrfP & Operators,
+  // wraps onto as many lines as it needs, so all of it can be read on a phone too.
+  if (cell.type === "longText" && (cell.inherited || cell.systemFilled)) {
     return (
       <Textarea
         {...shared}
@@ -201,7 +201,11 @@ export function FieldControl({
         tabIndex={-1}
         value={text}
         placeholder={placeholder ?? "-"}
-        className="system-input min-h-0 resize-none text-base md:text-base"
+        className={cn(
+          "min-h-12 resize-none py-2.5 text-base md:text-base",
+          "system-input",
+          inputClassName
+        )}
       />
     )
   }

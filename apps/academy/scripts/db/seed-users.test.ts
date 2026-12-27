@@ -1213,6 +1213,7 @@ describe("seed", () => {
       ...[
         "3 results can start a linked project",
         "HQCF Cassava Flour Line is ready to start",
+        "P3 is approved. P4 is open",
         "P4 is approved. P5 is open",
       ].map((title) => ({ name: "Efua Ansah", title, read_at: null })),
       ...[
@@ -1268,6 +1269,8 @@ describe("seed", () => {
         "Dr. K. Mensah-Bonsu accepted your invitation to Abrasive Drum Peeler (Food-Grade)",
         "Gari Processing Line is ready to start",
         "HQCF Cassava Flour Line is ready to start",
+        "P3 is approved. P4 is open",
+        "P3 is approved. P4 is open",
         "P4 is approved again",
         "P4 is approved. P5 is open",
         "P4 is approved. P5 is open",
@@ -1470,7 +1473,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(40)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(44)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,
@@ -2133,6 +2136,18 @@ describe("seed", () => {
         { refused: undefined },
       ])
     )
+    expect(
+      await rowsOf(
+        `SELECT tool_id, state::text AS state
+         FROM tool_records WHERE project_id = '${line.id}' AND tool_id LIKE '03C-%'
+         ORDER BY tool_id`
+      )
+    ).toEqual([
+      { tool_id: "03C-P3.1", state: "locked" },
+      { tool_id: "03C-P3.2", state: "locked" },
+      { tool_id: "03C-P3.3", state: "locked" },
+      { tool_id: "03C-P3.4", state: "locked" },
+    ])
   })
 
   it("has a project started from EQ-02 of IGA-2026-017, whose length changed since", async () => {
@@ -2168,6 +2183,36 @@ describe("seed", () => {
         `SELECT id FROM tool_records WHERE project_id = '${linked.id}'`
       )
     ).toEqual([])
+
+    const [gariLine] = await rowsOf(
+      "SELECT id FROM projects WHERE request_id = 'IGA-2026-017'"
+    )
+
+    expect(
+      await rowsOf(
+        `SELECT r.tool_id, r.state::text AS state,
+           r.payload->'unitOperations'->4->>'name' AS dryer,
+           r.payload->'streams'->6->>'name' AS product
+         FROM tool_records r
+         WHERE r.project_id = '${gariLine.id}' AND r.tool_id LIKE '03C-%'
+         ORDER BY r.tool_id`
+      )
+    ).toEqual([
+      {
+        tool_id: "03C-P3.1",
+        state: "locked",
+        dryer: "500-DRY: Gari Roaster",
+        product: null,
+      },
+      {
+        tool_id: "03C-P3.2",
+        state: "locked",
+        dryer: null,
+        product: "Finished Dry Gari Product",
+      },
+      { tool_id: "03C-P3.3", state: "locked", dryer: null, product: null },
+      { tool_id: "03C-P3.4", state: "locked", dryer: null, product: null },
+    ])
   })
 
   it("goes on with IGA-2026-008 when a seed stopped halfway, and leaves a decided request alone", async () => {

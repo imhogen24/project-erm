@@ -6,6 +6,12 @@ import {
   unitOperationsOf,
   type CheckedRow,
 } from "@/lib/design-basis"
+import {
+  energyBalanceOf,
+  oneDecimalText,
+  seasonalCasesOf,
+  seasonalMarginOf,
+} from "@/lib/energy-balance"
 import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
 import {
   basisMatch,
@@ -21,8 +27,8 @@ import {
   type UnitBalance,
 } from "@/lib/mass-balance"
 import { MOST_NAMED, namedProblem } from "@/lib/named-problem"
-import { limitOf, withUnit } from "@/lib/project-limits"
-import { DESIGN_BASIS, MASS_BALANCE } from "@/lib/tool-id"
+import { limitOf, rounded, withUnit } from "@/lib/project-limits"
+import { DESIGN_BASIS, ENERGY_BALANCE, MASS_BALANCE } from "@/lib/tool-id"
 
 import {
   CLOSED,
@@ -210,11 +216,211 @@ export const streamsMatchBasis: GateCheck = {
   },
 }
 
-// The gate PG-3 at the end of P3, from the tab PG-3 Gate Sign-Off of 03C, for
-// development and tests until all four screens are built. The stage that builds the
-// others adds CHK-05 to CHK-07 and REL-03 to REL-04, and makes this `gate`.
-export const unfinishedGate: Gate = {
-  checks: [basisLocked, unitsOnDiagram, massBalanceClosed, streamsMatchBasis],
+export const energyBalanceClosed: GateCheck = {
+  id: "CHK-05",
+  check: "Energy balance closed",
+  screen: ENERGY_BALANCE,
+  alsoScreens: [DESIGN_BASIS],
+  limits: ["balance_closure_limit"],
+  needed: (limits) =>
+    `Every unit and the plant within ${withUnit(limitOf("balance_closure_limit"), closureLimitOf(limits))}`,
+  run: ({ records, limits }) => {
+    const p31 = records[DESIGN_BASIS]
+    const p32 = records[MASS_BALANCE]
+    const p33 = records[ENERGY_BALANCE]
+    const limit = closureLimitOf(limits)
+    const { units, plant } = energyBalanceOf(p33, p31, p32, limit)
+
+    const incomplete = units.flatMap((unit) =>
+      unit.isComplete ? [] : [unit.unitId]
+    )
+
+    const unbalancedUnits = units.flatMap((unit) => {
+      if (!unit.isComplete || unit.isClosed) {
+        return []
+      }
+
+      return [
+        unit.closureError === null
+          ? `${unit.unitId} does not balance: energy out with no energy in.`
+          : `${unit.unitId} does not balance: ${errorText(unit.closureError)} off.`,
+      ]
+    })
+
+    const plantProblem =
+      plant.hasComplete && !plant.isClosed
+        ? {
+            problem:
+              plant.error === null
+                ? "The plant does not balance: energy out with no energy in."
+                : `The plant does not balance: ${errorText(plant.error)} off.`,
+          }
+        : {}
+
+    return {
+      found: `${plant.closedUnits} of ${plant.totalUnits} units closed, plant error ${errorText(plant.error)}`,
+      ...allProblems(
+        units.length === 0 ? { problem: "No unit operations on P3.1." } : {},
+        namedProblem("Not complete", incomplete),
+        cappedProblems(unbalancedUnits),
+        plantProblem
+      ),
+    }
+  },
+}
+
+export const heatCoversEvaporationAndLosses: GateCheck = {
+  id: "CHK-06",
+  check: "Heat covers evaporation and losses",
+  screen: ENERGY_BALANCE,
+  alsoScreens: [DESIGN_BASIS, MASS_BALANCE],
+  limits: [],
+  needed: () =>
+    "Useful duty covers water evaporation; losses cover the heat loss factor",
+  run: ({ records, limits }) => {
+    const p31 = records[DESIGN_BASIS]
+    const p32 = records[MASS_BALANCE]
+    const p33 = records[ENERGY_BALANCE]
+
+    const { units, heatLossFactor } = energyBalanceOf(
+      p33,
+      p31,
+      p32,
+      closureLimitOf(limits)
+    )
+
+    const incomplete: string[] = []
+    const evapProblems: string[] = []
+    const lossProblems: string[] = []
+    let needsLossFactor = false
+
+    for (const unit of units) {
+      const hasEvap = unit.evapWater > 0
+      const hasHeat = unit.thermalIn !== null && unit.thermalIn > 0
+
+      if (hasHeat) {
+        needsLossFactor = true
+      }
+
+      if ((hasEvap || hasHeat) && !unit.isComplete) {
+        incomplete.push(unit.unitId)
+        continue
+      }
+
+      if (hasEvap && rounded(unit.usefulDuty!) < unit.minEvapHeat) {
+        evapProblems.push(
+          `${unit.unitId} needs at least ${oneDecimalText(unit.minEvapHeat)} kW to evaporate its water, and has ${flowText(unit.usefulDuty!)}.`
+        )
+      }
+
+      if (hasHeat && heatLossFactor !== undefined) {
+        const minLoss = rounded((heatLossFactor / 100) * unit.thermalIn!)
+
+        if (rounded(unit.loss!) < minLoss) {
+          lossProblems.push(
+            `${unit.unitId} loses ${flowText(unit.loss!)} kW. With the heat loss factor of ${flowText(heatLossFactor)}% it is at least ${flowText(minLoss)} kW.`
+          )
+        }
+      }
+    }
+
+    const evapUnits = units.filter((unit) => unit.evapWater > 0)
+    let found: string
+
+    if (evapUnits.length === 0) {
+      found = "No evaporated water"
+    } else {
+      const totalEvapHeat = rounded(
+        evapUnits.reduce((acc, unit) => acc + unit.minEvapHeat, 0)
+      )
+
+      const allUsefulPresent = evapUnits.every(
+        (unit) => unit.usefulDuty !== null
+      )
+
+      if (allUsefulPresent) {
+        const totalUseful = rounded(
+          evapUnits.reduce((acc, unit) => acc + unit.usefulDuty!, 0)
+        )
+
+        found = `${flowText(totalUseful)} kW for ${oneDecimalText(totalEvapHeat)} kW of evaporation`
+      } else {
+        found = `- for ${oneDecimalText(totalEvapHeat)} kW of evaporation`
+      }
+    }
+
+    return {
+      found,
+      ...allProblems(
+        namedProblem("Not complete", incomplete),
+        cappedProblems(evapProblems),
+        cappedProblems(lossProblems),
+        needsLossFactor && heatLossFactor === undefined
+          ? { problem: "The heat loss factor is not filled in." }
+          : {}
+      ),
+    }
+  },
+}
+
+export const peakCarriesMargin: GateCheck = {
+  id: "CHK-07",
+  check: "Peak case carries the seasonal margin",
+  screen: ENERGY_BALANCE,
+  alsoScreens: [MASS_BALANCE],
+  limits: ["seasonal_margin"],
+  needed: (limits) =>
+    `Seasonal values complete; peak factors at least ${flowText(rounded(1 + seasonalMarginOf(limits) / 100))}`,
+  run: ({ records, limits }) => {
+    const p31 = records[DESIGN_BASIS]
+    const p32 = records[MASS_BALANCE]
+    const p33 = records[ENERGY_BALANCE]
+    const seasonal = seasonalCasesOf(p33, p31, p32, limits)
+    const { peakFeedFactor, factors, nominal } = seasonal
+
+    const checks: [string, number | null, number | null][] = [
+      ["evaporation", factors.peak.evapFactor, nominal.evapLoad],
+      ["thermal", factors.peak.thermalFactor, nominal.thermalDuty],
+      ["electrical", factors.peak.electricalFactor, nominal.elecLoad],
+    ]
+
+    const factorProblems = checks.flatMap(([label, factor, base]) =>
+      factor !== null && base !== 0 && rounded(factor) < peakFeedFactor
+        ? [
+            `The ${label} factor of the peak case is ${flowText(factor)}, below ${flowText(peakFeedFactor)}.`,
+          ]
+        : []
+    )
+
+    return {
+      found:
+        seasonal.peak.rawFeed === null
+          ? "No peak feed"
+          : `Peak feed ${flowText(seasonal.peak.rawFeed)} kg/hr`,
+      ...allProblems(
+        !seasonal.isComplete
+          ? { problem: "The seasonal values are not complete." }
+          : {},
+        nominal.rawFeed === null
+          ? { problem: "No raw material stream on P3.2." }
+          : {},
+        cappedProblems(factorProblems)
+      ),
+    }
+  },
+}
+
+// The gate PG-3 at the end of P3, from the tab PG-3 Gate Sign-Off of 03C.
+export const gate: Gate = {
+  checks: [
+    basisLocked,
+    unitsOnDiagram,
+    massBalanceClosed,
+    streamsMatchBasis,
+    energyBalanceClosed,
+    heatCoversEvaporationAndLosses,
+    peakCarriesMargin,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -225,6 +431,16 @@ export const unfinishedGate: Gate = {
       id: "REL-02",
       deliverable: "P3.2 Stream-by-Stream Mass Balance",
       owner: "DE",
+    },
+    {
+      id: "REL-03",
+      deliverable: "P3.3 Energy Balance & Seasonal Sensitivity",
+      owner: "AN",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P3.4 Consolidated MEB Technical Report",
+      owner: "PL",
     },
   ],
   signsFor: {

@@ -26,8 +26,10 @@ import { stakeholderReview } from "./03A/stakeholder-review"
 import { capacityBasis } from "./03B/capacity-basis"
 import { charts } from "./03B/samples"
 import { designBasis } from "./03C/design-basis"
+import { energyBalance } from "./03C/energy-balance"
 import { timeStudy } from "./03B/time-study"
 import { massBalance } from "./03C/mass-balance"
+import { mebSummary } from "./03C/meb-summary"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
@@ -61,6 +63,10 @@ const built: ToolDefinition[] = [
   gembaAndIssues,
   processSequence,
   stakeholderReview,
+  designBasis,
+  massBalance,
+  energyBalance,
+  mebSummary,
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -80,8 +86,6 @@ const unfinished: ToolDefinition[] = [
   capacityBasis,
   timeStudy,
   charts,
-  designBasis,
-  massBalance,
   equipmentList,
   ...thesisOf("03H"),
   investigationPlan,

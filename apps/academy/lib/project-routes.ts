@@ -97,7 +97,7 @@ export const routes: Record<ServiceTrack, Route> = {
     track: "AC-PR-B",
     name: "New process line",
     mark: "New line",
-    isOpen: false,
+    isOpen: true,
     leavesOut: PROCESS_LEAVES_OUT,
     phases: only(processPhases, [3, 4, 5, 6, 7, 8]),
   },

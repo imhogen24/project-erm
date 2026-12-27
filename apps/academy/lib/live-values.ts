@@ -26,8 +26,13 @@ import { chapterProblems } from "@/lib/chapter-problems"
 import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
+import {
+  energyBalanceProblems,
+  energyBalanceValues,
+} from "@/lib/energy-balance"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
 import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
+import { mebSummaryValues } from "@/lib/meb-summary"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -56,6 +61,7 @@ import {
   CONSTR_REQS,
   CYCLE_PLAN,
   DESIGN_BASIS,
+  ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
@@ -66,6 +72,7 @@ import {
   MASS_BALANCE,
   MASTER_SPEC,
   MATH_GROUPS,
+  MEB_SUMMARY,
   MORPH_MATRIX,
   ORGANS,
   PROCESS_SEQUENCE,
@@ -190,6 +197,21 @@ const works = new Map<string, Work>([
       totals: massBalanceValues,
       problems: (values) => massBalanceProblems(values),
       reads: [DESIGN_BASIS],
+    },
+  ],
+  [
+    ENERGY_BALANCE,
+    {
+      totals: energyBalanceValues,
+      problems: (values) => energyBalanceProblems(values),
+      reads: [DESIGN_BASIS, MASS_BALANCE],
+    },
+  ],
+  [
+    MEB_SUMMARY,
+    {
+      totals: mebSummaryValues,
+      reads: [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE],
     },
   ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],

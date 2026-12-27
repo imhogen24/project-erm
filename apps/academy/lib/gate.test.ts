@@ -39,6 +39,7 @@ const limits: LimitsNow = {
   target_oee: 65,
   min_workstations: 5,
   balance_closure_limit: 0.5,
+  seasonal_margin: 15,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -636,18 +637,19 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    for (const workbook of ["02A", "02B", "03A"] as const) {
+    for (const workbook of ["02A", "02B", "03A", "03C", "04A"] as const) {
       const { checks, releases } = inProduction(workbook)
 
       expect(checks).toHaveLength(gateOf(workbook).checks.length)
       expect(releases).toEqual(gateOf(workbook).releases)
     }
 
+    expect(inProduction("03C").checks).toHaveLength(7)
+
     // Nor the result of a sample screen.
     for (const workbook of [
       "02E",
       "02F",
-      "03C",
       "03B",
       "04B",
       "04E",
@@ -692,6 +694,7 @@ describe("the limits", () => {
       ])
     ).toEqual([
       ["Balance closure limit", "%", "at_most", 0.5, { from: 0.1, to: 5 }],
+      ["Seasonal margin", "%", "at_least", 15, { from: 1, to: 100 }],
     ])
   })
 

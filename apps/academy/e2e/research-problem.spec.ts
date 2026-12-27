@@ -11,10 +11,7 @@ import {
 import { expect, test, type Page } from "./support/test"
 
 async function makeResearch() {
-  const made = await makeReadyProject(
-    { output: "research", researchFirst: "" },
-    "AC-RD"
-  )
+  const made = await makeReadyProject({ output: "research", researchFirst: "" })
 
   const { project, leader } = made
 
@@ -56,10 +53,10 @@ async function pick(page: Page, name: string, row: number, option: string) {
 test("a new project's screens start empty, on their least number of rows", async ({
   page,
 }) => {
-  const { project, leader } = await makeReadyProject(
-    { output: "research", researchFirst: "" },
-    "AC-RD"
-  )
+  const { project, leader } = await makeReadyProject({
+    output: "research",
+    researchFirst: "",
+  })
 
   await signIn(page, leader.email)
   await page.goto(toolOf(project, PROBLEM_FILTER))

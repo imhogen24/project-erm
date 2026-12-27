@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 
 import type { Transaction } from "@imhogen/engine/audit"
+import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
@@ -13,7 +14,7 @@ import { listTools } from "@imhogen/engine/tools/registry"
 import { servesTrack } from "@imhogen/engine/workflow/tracks"
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
 
-import type { CheckResult } from "@/db/project-lists"
+import type { CheckResult, PhaseResult, ResultFound } from "@/db/project-lists"
 import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { ReleaseRow } from "@/lib/gate"
@@ -34,11 +35,15 @@ export type ScreenWork = {
 
 export type ReleaseAnswer = ReleaseRow & { isChecked: boolean }
 
+export type WorkResult = ResultFound & { result: PhaseResult }
+
 export type PhaseWork = {
   screens: ScreenWork[]
   checks: CheckResult[]
   releases: ReleaseAnswer[]
   limits: LimitsNow
+  // The bad result the screens say, if they say one.
+  result?: WorkResult
   // The work as it is now. A signature counts while it still is this one.
   version: string
   // Every screen complete, every check passed, every release row Yes.
@@ -61,11 +66,11 @@ export const screensOf = ({ track, workbook }: Omit<PhaseOf, "projectId">) =>
 // they are until the transaction ends, locked in the order of their ids as the
 // engine does.
 export async function recordsOf(
-  transaction: Transaction,
+  database: Reader,
   { projectId, track, workbook }: PhaseOf,
   { hold = false }: { hold?: boolean } = {}
 ): Promise<ToolRecord[]> {
-  const found = transaction
+  const found = database
     .select(columns)
     .from(toolRecords)
     .where(
@@ -132,24 +137,36 @@ function versionOf(records: readonly ToolRecord[], answers: readonly Answer[]) {
   return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex")
 }
 
+const byScreen = (records: readonly ToolRecord[]) =>
+  Object.fromEntries(records.map(({ toolId, payload }) => [toolId, payload]))
+
+type Screen = { toolId: string; name: string }
+
+const namedIn = (screens: readonly Screen[], toolId: string): Screen => ({
+  toolId,
+  name: screens.find((screen) => screen.toolId === toolId)?.name ?? toolId,
+})
+
+// The bad result of a phase as its records are.
+export function resultOf(
+  workbook: Workbook,
+  records: readonly ToolRecord[],
+  screens: readonly Screen[]
+): WorkResult | undefined {
+  const named = gateOf(workbook).result?.(byScreen(records))
+
+  return named && { ...named, screen: namedIn(screens, named.screen) }
+}
+
 // The checks of a phase as its records and the project's limits are.
 function checksOf(
   workbook: Workbook,
   records: readonly ToolRecord[],
   limits: LimitsNow,
-  screens: readonly { toolId: string; name: string }[]
+  screens: readonly Screen[]
 ): CheckResult[] {
-  const work = {
-    records: Object.fromEntries(
-      records.map(({ toolId, payload }) => [toolId, payload])
-    ),
-    limits,
-  }
-
-  const named = (toolId: string) => ({
-    toolId,
-    name: screens.find((screen) => screen.toolId === toolId)?.name ?? toolId,
-  })
+  const work = { records: byScreen(records), limits }
+  const named = (toolId: string) => namedIn(screens, toolId)
 
   return gateOf(workbook).checks.map((each) => ({
     id: each.id,
@@ -223,6 +240,7 @@ export async function workOf(
     checks,
     releases,
     limits,
+    result: resultOf(workbook, records, screens),
     version: versionOf(records, stored),
     isComplete:
       judged.length > 0 &&

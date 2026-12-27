@@ -13,13 +13,14 @@ import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import type { InProject } from "@/server/projects/with-project"
 
-import { alreadySubmitted, notOnTheTeam, phaseNotOpen } from "./phase-errors"
+import { alreadySubmitted, notOnTheTeam, phaseIsShut } from "./phase-errors"
+import { whyShut } from "./why-shut"
 
 export type HeldPhase = { phase: Phase; stored: ProjectPhase }
 
 // Holds a phase of the project's route until the transaction ends. The caller has
 // the project locked. Saving a screen waits for it, and is refused if the phase
-// was submitted meanwhile (writeRefusal).
+// was submitted meanwhile (writeRefusal). Nothing is ever done in a skipped phase.
 export async function holdPhase(
   { transaction, project }: InProject,
   workbook: string
@@ -41,8 +42,14 @@ export async function holdPhase(
     )
     .for("update")
 
-  if (!stored) {
-    throw phaseNotOpen()
+  if (!stored || stored.state === "skipped") {
+    throw phaseIsShut(
+      await whyShut(
+        transaction,
+        { projectId: project.id, workbook: phase.workbook },
+        stored
+      )
+    )
   }
 
   return { phase, stored }

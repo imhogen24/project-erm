@@ -95,6 +95,35 @@ describe("the sample of the first research phase", () => {
     ).toEqual([])
   })
 
+  it.each(["IGA-2026-012", "IGA-2026-013"])(
+    "says nothing was checked in the first phase of %s, approved without answers",
+    async (requestId) => {
+      await seed(testDatabaseUrl())
+
+      const [project] = await database
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.requestId, requestId))
+
+      const [kwesi] = await database
+        .select({ id: people.id })
+        .from(people)
+        .where(eq(people.email, "research.lead@university.example"))
+
+      const read = (workbook: string) =>
+        readPhase({
+          ctx: { database, actor: kwesi!.id },
+          input: { projectId: project!.id, workbook },
+        })
+
+      expect(await read("04A")).toMatchObject({
+        state: "approved",
+        wasChecked: false,
+      })
+      expect(await read("04E")).toMatchObject({ wasChecked: true })
+    }
+  )
+
   it("does not change when it is seeded again", async () => {
     const records = async () =>
       database

@@ -1,13 +1,10 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import type { Ref } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
-import { Checkbox } from "@imhogen/ui/components/ui/checkbox"
-import { Field, FieldError } from "@imhogen/ui/components/ui/field"
 import { Input } from "@imhogen/ui/components/ui/input"
 import { AskFirst } from "@/components/ask-first"
 import {
@@ -21,6 +18,7 @@ import {
   useFocusAfter,
 } from "@/components/phases/change-dialog"
 import { ReasonField } from "@/components/projects/reason-field"
+import { TickTiles } from "@/components/projects/tick-tiles"
 import {
   approveChangeAction,
   askForChangeAction,
@@ -35,84 +33,9 @@ import {
   type RequestChangeFields,
 } from "@/lib/phase-fields"
 import { CHANGE_REQUEST_ID, PHASE_STATE_ID } from "@/lib/phase-page"
-import { shownToolId, toolTitle } from "@/lib/tool-id"
+import { shownToolId } from "@/lib/tool-id"
 
 type Screen = { toolId: string; name: string }
-
-const SCREENS_LABEL = "Screens to change"
-
-const SCREENS_ERROR_ID = "change-screens-error"
-
-const SCREENS_REQUIRED_ID = "change-screens-required"
-
-// The screens of the phase, ticked one by one.
-function ScreenTiles({
-  screens,
-  value,
-  onChange,
-  onBlur,
-  firstRef,
-  error,
-}: {
-  screens: readonly Screen[]
-  value: string[]
-  onChange: (value: string[]) => void
-  onBlur: () => void
-  firstRef: Ref<HTMLButtonElement>
-  error?: { message?: string }
-}) {
-  return (
-    <Field data-invalid={error !== undefined}>
-      <span aria-hidden className="text-sm font-medium">
-        {SCREENS_LABEL}
-      </span>
-      <span id={SCREENS_REQUIRED_ID} hidden>
-        Required
-      </span>
-      <div
-        role="group"
-        aria-label={SCREENS_LABEL}
-        aria-describedby={
-          error
-            ? `${SCREENS_REQUIRED_ID} ${SCREENS_ERROR_ID}`
-            : SCREENS_REQUIRED_ID
-        }
-        className="grid gap-2"
-      >
-        {screens.map(({ toolId, name }, index) => (
-          <label key={toolId} className="tile-choice items-center p-3">
-            <Checkbox
-              ref={index === 0 ? firstRef : undefined}
-              className="border-foreground/40"
-              aria-label={toolTitle({ toolId, name })}
-              aria-invalid={error !== undefined}
-              checked={value.includes(toolId)}
-              onCheckedChange={(checked) =>
-                onChange(
-                  checked
-                    ? [...value, toolId]
-                    : value.filter((each) => each !== toolId)
-                )
-              }
-              onBlur={onBlur}
-            />
-            <span className="flex min-w-0 gap-2 text-sm">
-              <span className="font-semibold">{shownToolId(toolId)}</span>
-              <span className="text-muted-foreground">{name}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-      {error && (
-        <FieldError
-          id={SCREENS_ERROR_ID}
-          className="text-sm"
-          errors={[error]}
-        />
-      )}
-    </Field>
-  )
-}
 
 type OfPhase = { projectId: string; workbook: string }
 
@@ -165,8 +88,14 @@ function RequestForm({
         name="screens"
         control={control}
         render={({ field: { ref, ...field }, fieldState }) => (
-          <ScreenTiles
-            screens={screens}
+          <TickTiles
+            label="Screens to change"
+            required
+            tiles={screens.map(({ toolId, name }) => ({
+              value: toolId,
+              name: shownToolId(toolId),
+              detail: name,
+            }))}
             value={field.value}
             onChange={field.onChange}
             onBlur={field.onBlur}

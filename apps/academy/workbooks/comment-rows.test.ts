@@ -26,6 +26,8 @@ describe("comments on the rows of every screen", () => {
       S2: [],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
+      S4: [],
+      S5: [],
     })
   })
 

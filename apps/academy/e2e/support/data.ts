@@ -47,6 +47,7 @@ import { seededScreens } from "@/scripts/db/seed-data"
 import { sampleParts } from "@/scripts/db/sample-parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
+import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { approveChange } from "@/server/phases/decide-change"
 import { answerMark } from "@/server/phases/decide-mark"
 import { approvePhase } from "@/server/phases/decide-phase"
@@ -539,10 +540,7 @@ export async function proposeFor(
 
 // A project whose first phase has just opened, with its leader, who is a
 // student, and its confirmed supervisor.
-export async function makeReadyProject(
-  form: Partial<ProjectForm> = {},
-  track?: ServiceTrack
-) {
+export async function makeReadyProject(form: Partial<ProjectForm> = {}) {
   const [leader, supervisor, staff] = await Promise.all([
     makePerson("Esi Mansah"),
     makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
@@ -555,7 +553,11 @@ export async function makeReadyProject(
 
   await joinProject(project.id, leader, supervisor, "supervisor")
   await confirmSupervisorOf(project.id, staff.id)
-  await proposeFor(project.id, leader, track)
+  await proposeFor(
+    project.id,
+    leader,
+    form.output === "research" ? "AC-RD" : "AC-PD"
+  )
   await withDatabase(async (database) => {
     const { open } = await calendarsOf(database, project.id)
 
@@ -747,10 +749,19 @@ export async function reopenFirstPhase(
 // The phase of the parts list open, as if the ones before it were approved, for
 // what only its sample screen has: files, a total and limits.
 export async function openPartsPhase(projectId: string) {
+  const now = new Date()
+
   await withDatabase((database) =>
-    database
-      .insert(projectPhases)
-      .values({ projectId, workbook: "02E", openedAt: new Date() })
+    database.insert(projectPhases).values([
+      ...(["02B", "02C", "02D"] as const).map((workbook) => ({
+        projectId,
+        workbook,
+        state: "approved" as const,
+        openedAt: now,
+        approvedAt: now,
+      })),
+      { projectId, workbook: "02E", openedAt: now },
+    ])
   )
 }
 
@@ -1024,4 +1035,62 @@ export async function answerLastMark(
       input: { projectId, markId: marks.open.at(-1)!.id, reason },
     })
   })
+}
+
+// A research project whose feasibility phase is in review with this verdict. The
+// phases before it are approved with no submission, as most have no screens yet. The
+// leader holds every role that signs.
+export async function makeFeasibilityReview(verdict: string) {
+  const made = await makeReadyProject({
+    output: "research",
+    researchFirst: "",
+  })
+
+  const { project, leader, supervisor } = made
+  const projectId = project.id
+
+  await withDatabase(async (database) => {
+    await changeRoles({
+      ctx: asPerson(database, leader),
+      input: { projectId, personId: leader.id, roles: ["DE", "AN"] },
+    })
+    await database.transaction(async (transaction) => {
+      await lockProject(transaction, projectId)
+
+      const by = { transaction, actor: supervisor.id, projectId }
+      const now = new Date()
+
+      for (const [workbook, next] of [
+        ["04A", "04B"],
+        ["04B", "04C"],
+        ["04C", "04D"],
+        ["04D", "04E"],
+      ] as const) {
+        await movePhase(by, { workbook, from: "open", to: "approved", now })
+        await openPhase(by, { workbook: next, now })
+      }
+    })
+
+    const ctx = asPerson(database, leader)
+    const at = { projectId, workbook: "04E" }
+
+    await saveScreen({
+      ctx,
+      input: {
+        projectId,
+        toolId: "S4",
+        values: { verdict, basis: "Only three usable drying runs." },
+      },
+    })
+
+    for (const role of ["PL", "DE", "AN"] as const) {
+      const { version } = await readPhase({ ctx, input: at })
+
+      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx, input: at })
+  })
+
+  return made
 }

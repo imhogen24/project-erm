@@ -13,6 +13,9 @@ export type ProjectNav = {
     // A page of the workbook itself, the first link in its folder, such as
     // Academy's checks and sign-off of a phase.
     page?: { href: string; label: string }
+    // Said to a screen reader before each of its tools that cannot open, in place of
+    // the app's own word, such as "Skipped".
+    shut?: string
     // Folders inside the workbook's folder, such as WB05's P3a, each shown
     // where its first tool would be. A tool's `folder` names its own.
     folders?: { id: string; label: string }[]

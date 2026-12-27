@@ -1,7 +1,14 @@
 import type { PhaseChangeStatus, PhaseState } from "@/db/project-lists"
 import type { ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import {
+  isSkipped,
+  phasesBetween,
+  roadOf,
+  type ApprovalInForce,
+} from "@/lib/phase-road"
 import { routes, type Phase } from "@/lib/project-routes"
+import { refusals } from "@/lib/screen-refusals"
 
 // The rules of changing an approved phase, as pure functions of the project's
 // opened phases and its open change requests. The page shows what they say, and
@@ -23,6 +30,8 @@ type Project = {
   phases: readonly OpenedPhase[]
   // Those that wait, and those approved whose phase is not approved again yet.
   openChanges: readonly OpenChange[]
+  // Which phases ended with a thesis-only pass (lib/phase-road.ts).
+  approvals: readonly ApprovalInForce[]
 }
 
 export const changeMessages = {
@@ -45,9 +54,11 @@ const isLast = (track: ServiceTrack, workbook: Workbook) =>
 
 // Why a change to a phase may not be asked for now. Undefined when it may.
 export function changeRefusal(
-  { track, phases, openChanges }: Project,
+  project: Project,
   workbook: Workbook
 ): string | undefined {
+  const { track, phases, openChanges } = project
+
   if (
     phases.some(
       (phase) => phase.state === "approved" && isLast(track, phase.workbook)
@@ -60,26 +71,28 @@ export function changeRefusal(
     return changeMessages.requestedAlready
   }
 
-  return stateOf(phases, workbook) === "approved"
-    ? undefined
+  if (stateOf(phases, workbook) === "approved") {
+    return undefined
+  }
+
+  return isSkipped(project, workbook)
+    ? refusals.phaseSkipped
     : changeMessages.notApproved
 }
 
 // What else in the project stops a phase from being submitted, or from being
-// approved: an earlier phase that is open for a change, a mark on it that nobody
+// approved: an earlier phase that is not approved, a mark on it that nobody
 // answered, and for the last phase of the route any request that waits and any mark on
-// another phase that is not closed. A phase that never opened does not count.
+// another phase that is not closed. An earlier phase that is left out does not count
+// (lib/phase-road.ts), but one on the road that has not opened does.
 export function heldBy(
-  {
-    track,
-    phases,
-    openChanges,
-    openMarks,
-  }: Project & { openMarks: readonly OpenMark[] },
+  project: Project & { openMarks: readonly OpenMark[] },
   workbook: Workbook,
   step: "submit" | "approve"
 ): string[] {
+  const { track, phases, openChanges, openMarks } = project
   const route = routes[track].phases
+  const road = roadOf(project)
 
   const earlier = route.slice(
     0,
@@ -90,11 +103,17 @@ export function heldBy(
     .filter((phase) => {
       const state = stateOf(phases, phase.workbook)
 
-      return state !== undefined && state !== "approved"
+      return state === undefined || state === "skipped"
+        ? road.includes(phase)
+        : state !== "approved"
     })
-    .map(
-      (phase) =>
-        `${phaseCode(phase)} is open for a change. It must be approved again first.`
+    .map((phase) =>
+      openChanges.some(
+        (change) =>
+          change.workbook === phase.workbook && change.status === "approved"
+      )
+        ? `${phaseCode(phase)} is open for a change. It must be approved again first.`
+        : `${phaseCode(phase)} is not approved yet.`
     )
 
   const waiting =
@@ -140,4 +159,37 @@ export function heldBy(
     : []
 
   return [...open, ...waiting, ...unanswered, ...unsettled]
+}
+
+// Why a thesis-only pass cannot skip the phases between this one and the last now. One that is open for a change comes
+// first, whatever its state: its request would never be completed.
+export function skipRefusal(
+  {
+    track,
+    phases,
+    openChanges,
+  }: Pick<Project, "track" | "phases" | "openChanges">,
+  workbook: Workbook
+): string | undefined {
+  const later = phasesBetween(track, workbook)
+
+  const changing = later.find((phase) =>
+    openChanges.some(
+      (change) =>
+        change.workbook === phase.workbook && change.status === "approved"
+    )
+  )
+
+  if (changing) {
+    return `${phaseCode(changing)} is open for a change. Put its approved version back first.`
+  }
+
+  const waiting = later.find(
+    (phase) => stateOf(phases, phase.workbook) === "in_review"
+  )
+
+  return (
+    waiting &&
+    `${phaseCode(waiting)} waits for your review. Send it back first.`
+  )
 }

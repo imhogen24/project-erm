@@ -12,6 +12,8 @@ import { conceptNote } from "./02B/samples"
 import { partsAndCost } from "./02E/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { stakeholderContext } from "./04A/stakeholder-context"
+import { feasibilityResult } from "./04E/samples"
+import { hypothesisResult } from "./04F/samples"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -32,6 +34,8 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   problemFilter,
   stakeholderContext,
+  feasibilityResult,
+  hypothesisResult,
 ]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished

@@ -5,6 +5,8 @@ import { hasUnfinished } from "@/server/workbook-tools"
 import { gate as gate02A } from "./02A/gate"
 import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
 import { unfinishedGate as unfinishedGate04A } from "./04A/gate"
+import { unfinishedGate as unfinishedGate04E } from "./04E/gate"
+import { unfinishedGate as unfinishedGate04F } from "./04F/gate"
 
 type GatesByWorkbook = Partial<Record<Workbook, Gate>>
 
@@ -17,6 +19,8 @@ const built: GatesByWorkbook = { "02A": gate02A }
 const unfinished: GatesByWorkbook = {
   "02E": unfinishedGate02E,
   "04A": unfinishedGate04A,
+  "04E": unfinishedGate04E,
+  "04F": unfinishedGate04F,
 }
 
 export const allGates: GatesByWorkbook = hasUnfinished

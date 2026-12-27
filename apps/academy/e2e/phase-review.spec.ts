@@ -278,16 +278,26 @@ test("a changed limit stops an approval", async ({ page }) => {
   }
 
   await signIn(page, supervisor.email)
+  await page.goto(phaseOf(project, "02E"))
+  await expect(button(page, "Approve")).toBeVisible()
+
+  // A page from before the change still has the button.
+  const old = await page.context().newPage()
+
+  await old.goto(phaseOf(project, "02E"))
+  await button(old, "Approve").click()
   await setCap("4000")
   await expect(row(page, "Limits of this project", "Budget cap")).toContainText(
     "4,000"
   )
   await page.goto(phaseOf(project, "02E"))
-  await button(page, "Approve").click()
-  await dialog(page).getByRole("button", { name: "Approve" }).click()
-  await expect(dialog(page)).toContainText(
+  await expect(button(page, "Send back")).toBeVisible()
+  await expect(button(page, "Approve")).toHaveCount(0)
+  await dialog(old).getByRole("button", { name: "Approve" }).click()
+  await expect(dialog(old)).toContainText(
     "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap."
   )
+  await old.close()
 
   await setCap("4200")
   await page.goto(phaseOf(project, "02E"))
@@ -323,7 +333,7 @@ test("approving the first phase locks its screens and opens the next", async ({
   await expect(row(theirs, "Release list", "Issued")).toHaveCount(4)
   await expect(row(theirs, "Screens", "Locked")).toHaveCount(8)
   await theirs.goto(phaseOf(project, "02B"))
-  await expect(row(theirs, "Screens", "S3 Concept note")).toContainText(
+  await expect(row(theirs, "Screens", "P3a TrfP & Operators")).toContainText(
     "Not started"
   )
   await expect(button(theirs, "Submit for review")).toBeDisabled()

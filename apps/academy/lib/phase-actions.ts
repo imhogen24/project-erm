@@ -4,6 +4,7 @@
 import "@/lib/tools"
 
 import type {
+  ExplainTestFields,
   MarkFields,
   PutBackFields,
   RejectChangeFields,
@@ -28,6 +29,7 @@ import {
   openThesisOnly,
   sendBackPhase,
 } from "@/server/phases/decide-phase"
+import { explainTest } from "@/server/phases/explain-test"
 import { putVersionBack } from "@/server/phases/put-back"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
@@ -68,6 +70,26 @@ export async function submitPhaseAction({
 }: OfPhase): Promise<SaveResult> {
   return runChange((ctx) =>
     submitPhase({ ctx, input: { projectId, workbook } })
+  )
+}
+
+// The same, asking for a thesis-only pass while tests still fail.
+export async function submitForThesisOnlyAction({
+  projectId,
+  workbook,
+}: OfPhase): Promise<SaveResult> {
+  return runChange((ctx) =>
+    submitPhase({ ctx, input: { projectId, workbook, asksThesisOnly: true } })
+  )
+}
+
+export async function explainTestAction(
+  { projectId, workbook }: OfPhase,
+  testId: string,
+  { why, next }: ExplainTestFields
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    explainTest({ ctx, input: { projectId, workbook, testId, why, next } })
   )
 }
 

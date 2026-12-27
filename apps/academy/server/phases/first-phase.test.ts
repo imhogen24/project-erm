@@ -5,7 +5,12 @@ import { z } from "zod"
 
 import { sampleCycles } from "@/scripts/db/seed-brief"
 import { FORM } from "@/server/projects/testing"
-import { CYCLE_PLAN, DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  MASTER_SPEC,
+  TRANSFORMATION,
+} from "@/lib/tool-id"
 
 import { startingValues } from "./starting-values"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
@@ -117,26 +122,29 @@ describe("the weeks of the plan", () => {
   })
 })
 
-describe("the concept note", () => {
+describe("the transformation process", () => {
   it("takes the primary objective from the design brief", async () => {
     await world.submitted(team)
     await world.approve(team, team.lecturer)
 
-    expect(await start("S3")).toEqual({
+    expect(await start(TRANSFORMATION)).toEqual({
       primaryObjective: BRIEF.primaryObjective,
     })
 
-    await world.save(team, team.kwaku, "S3", { concept: "A drum" })
+    await world.save(team, team.kwaku, TRANSFORMATION, {
+      stages: [{ name: "Load Tubers" }],
+    })
     expect(
-      (await getRecordScreen(database, team.kwaku, team.id, "S3")).record?.shown
-    ).toEqual({
-      concept: "A drum",
+      (await getRecordScreen(database, team.kwaku, team.id, TRANSFORMATION))
+        .record?.shown
+    ).toMatchObject({
+      stages: [{ id: "SID-01", name: "Load Tubers" }],
       primaryObjective: BRIEF.primaryObjective,
     })
     expect(
       await refused(
-        world.save(team, team.kwaku, "S3", {
-          concept: "A drum",
+        world.save(team, team.kwaku, TRANSFORMATION, {
+          stages: [{ id: "SID-01", name: "Load Tubers" }],
           primaryObjective: "Ours",
         })
       )

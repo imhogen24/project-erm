@@ -55,11 +55,13 @@ const LISTED = [
   "IGA-2026-007",
   "IGA-2026-015",
   "IGA-2026-014",
+  "IGA-2026-010",
   "IGA-2026-013",
   "IGA-2026-012",
+  "IGA-2026-018",
   "IGA-2026-017",
-  "IGA-2026-016",
   "IGA-2026-008",
+  "IGA-2026-016",
 ]
 
 // Confirmed at once too, from the association's list.

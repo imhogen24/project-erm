@@ -20,6 +20,7 @@ import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor
 
 import { seededChange } from "./seed-data"
 import { startScreens } from "./seed-reviews"
+import { fillScreens } from "./seed-screens"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 // How many working days before the first seed each step was. The first phase was
@@ -105,7 +106,7 @@ export async function seedChange(
 
   // Changes these answers, and keeps the others the screen has. What it reads from
   // another screen was fixed as it was submitted, and is not written back.
-  async function save({ toolId, values }: typeof next) {
+  async function save({ toolId, values }: typeof changed.edit) {
     const recordId = await currentRecordId(database, projectId, toolId)
 
     const [record] = recordId
@@ -218,7 +219,11 @@ export async function seedChange(
         return [
           DAYS_AGO.nextSubmitted,
           async (now) => {
-            await save(next)
+            await fillScreens(
+              database,
+              { projectId, requestId, records: next },
+              idOf
+            )
             await startScreens(
               database,
               { projectId, workbook: second },

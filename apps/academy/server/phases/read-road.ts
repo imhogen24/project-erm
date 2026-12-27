@@ -1,6 +1,6 @@
 import type { Reader } from "@imhogen/engine/permissions"
 
-import type { PhaseResult, UsedUp } from "@/db/project-lists"
+import type { FailedTest, PhaseResult, UsedUp } from "@/db/project-lists"
 import { linkedRefusal } from "@/lib/linked-projects"
 import { skippedPhases } from "@/lib/phase-road"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
@@ -25,6 +25,9 @@ export type ThesisOnlyPass = {
   phase: Phase
   result: PhaseResult
   usedUp: UsedUp[]
+  // The tests that still failed, with the team's texts, for a pass given for them: what
+  // the thesis says under limitations and future work.
+  failedTests: FailedTest[]
   reason: string
   by: string
   at: Date
@@ -41,11 +44,30 @@ export async function thesisOnlyPassesOf(
   const phases = await phasesOf(database, id)
 
   const passes = approvals.flatMap(
-    ({ workbook, isThesisOnly, result, usedUp, reason, by, at }) => {
+    ({
+      workbook,
+      isThesisOnly,
+      result,
+      usedUp,
+      failedTests,
+      reason,
+      by,
+      at,
+    }) => {
       const phase = phaseOfRoute(track, workbook)
 
       return phase && isThesisOnly && result && reason
-        ? [{ phase, result, usedUp: usedUp ?? [], reason, by, at }]
+        ? [
+            {
+              phase,
+              result,
+              usedUp: usedUp ?? [],
+              failedTests: failedTests ?? [],
+              reason,
+              by,
+              at,
+            },
+          ]
         : []
     }
   )

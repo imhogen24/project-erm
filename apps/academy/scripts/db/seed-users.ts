@@ -12,13 +12,19 @@ import { setWorkspacePlan } from "@/server/workspaces/set-workspace-plan"
 
 import { addStaff } from "@/server/staff/staff"
 
-import { SEED_PASSWORD, seededPeople, seededWorkspaces } from "./seed-data"
+import {
+  SEED_PASSWORD,
+  seededNextScreens,
+  seededPeople,
+  seededWorkspaces,
+} from "./seed-data"
 import { seedChange } from "./seed-changes"
 import { seedLinked } from "./seed-linked"
 import { seedOrigin } from "./seed-origin"
 import { seedProjects } from "./seed-projects"
+import { seedPrototype } from "./seed-prototype"
 import { seedResearch } from "./seed-research"
-import { seedReviews } from "./seed-reviews"
+import { seedApprovals, seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
 import { seedSupervisors } from "./seed-supervisors"
 
@@ -100,9 +106,10 @@ async function findOrCreateWorkspace(
 }
 
 // Puts the test accounts, their workspaces, their projects, their supervisor
-// requests, what six teams filled in, the phases they submitted, the change one of
-// them made, two research projects that ended badly, a line whose machines can
-// start projects and one with a project started from it into a local database. Every step must be safe to run again, because
+// requests, what eight teams filled in, the phases they submitted, the change one of
+// them made, two research projects that ended badly, a line whose machines can start
+// projects and one with a project started from it into a local database. Every step
+// must be safe to run again, because
 // `bun run dev:academy` runs this on each start.
 export async function seed(url: string): Promise<void> {
   assertLocal(url, "seed")
@@ -170,8 +177,15 @@ export async function seed(url: string): Promise<void> {
     })
     await seedScreens(database, (email) => idOf(database, email))
     await seedReviews(database, (email) => idOf(database, email))
+    await seedApprovals(database, (email) => idOf(database, email))
+    await seedScreens(
+      database,
+      (email) => idOf(database, email),
+      seededNextScreens
+    )
     await seedChange(database, (email) => idOf(database, email))
     await seedResearch(database, (email) => idOf(database, email))
+    await seedPrototype(database, (email) => idOf(database, email))
     await seedLinked(database, (email) => idOf(database, email))
     await seedOrigin(database, (email) => idOf(database, email))
   } finally {

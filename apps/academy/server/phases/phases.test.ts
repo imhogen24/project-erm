@@ -721,7 +721,13 @@ describe("the menu", () => {
           ["Organ & Topology", false],
         ],
       ],
-      ["Layout and calculations", []],
+      [
+        "Layout and calculations",
+        [
+          ["Constr Reqs & Loads", false],
+          ["Math & Constr Groups", false],
+        ],
+      ],
       ["Simulation", []],
       ["Parts list and drawings", [["Parts and cost", false]]],
       ["Prototype and tests", [["Safety checks and tests", false]]],

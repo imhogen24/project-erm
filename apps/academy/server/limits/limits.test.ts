@@ -53,7 +53,7 @@ describe("the limits of a project", () => {
         undefined,
       ],
       ["Maximum dry mass", null, ["P5 Parts list and drawings"], undefined],
-      ["Minimum safety factor", 2, [], undefined],
+      ["Minimum safety factor", 2, ["P3 Layout and calculations"], undefined],
       ["Minimum Believe score", 0.8, ["P2 Concepts"], undefined],
     ])
     expect(await stored()).toEqual([])

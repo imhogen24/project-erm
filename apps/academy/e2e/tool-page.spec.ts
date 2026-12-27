@@ -81,7 +81,7 @@ test("the menu lists the phases, and only an open one's screens are links", asyn
   await tree.getByRole("button", { name: "Concepts" }).click()
   await expect(tree.getByText("TrfP & Operators")).toBeVisible()
   await expect(tree.getByRole("link", { name: /TrfP/ })).toHaveCount(0)
-  await tree.getByRole("button", { name: "Layout and calculations" }).click()
+  await tree.getByRole("button", { name: "Simulation" }).click()
   await expect(tree.getByText("No screens yet")).toBeVisible()
 
   // The phase that is open starts open.

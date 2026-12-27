@@ -1040,7 +1040,7 @@ export async function addUpload(
 type ReviewedPhase = Awaited<ReturnType<typeof makeSignedPhase>>
 
 // Signs a phase that is complete, submits it and has it approved.
-async function takeThrough(
+export async function takeThrough(
   { project, leader, supervisor, analyst }: ReviewedPhase,
   workbook: "02A" | "02B"
 ) {

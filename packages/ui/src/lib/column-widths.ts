@@ -1,5 +1,5 @@
 import { idOfOption } from "@imhogen/engine/fields/multi-pick"
-import type { Column } from "@imhogen/engine/tools/define-tool"
+import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 
 // How wide a table's columns are when there is room: each column takes what
 // its content needs. A serial number is narrow, a short answer takes less
@@ -269,6 +269,25 @@ const leastRead: Partial<Record<ColumnKind, number>> = { long: 11 }
 
 // Text this short, such as P1.1 or PL / DE, stays on one line.
 const shortFixedText = 10
+
+// Whether a read-only table uses the narrower wrapping layout (`readOnlyLayout`):
+// only when it has fixed rows or opts in with `compactReadOnly`, and holds texts
+// and choices alone.
+export function usesReadOnlyLayout(
+  field: Pick<
+    TableField,
+    "readOnly" | "fixedRows" | "systemFilled" | "compactReadOnly" | "columns"
+  >
+): boolean {
+  return (
+    field.readOnly === true &&
+    (field.fixedRows !== undefined ||
+      (field.systemFilled === true && field.compactReadOnly === true)) &&
+    field.columns.every(({ type }) =>
+      ["text", "longText", "select"].includes(type)
+    )
+  )
+}
 
 // The columns of a table with fixed rows that nobody types in, such as the brief on
 // Academy's P1.4. Its text wraps, so the columns take less room than in a table with

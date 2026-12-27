@@ -8,8 +8,10 @@ import { basisValue, drySolidsIn } from "@/lib/design-basis"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
+import { namedProblem } from "@/lib/named-problem"
 import {
   limitOf,
+  numberText,
   rounded,
   startingLimits,
   withUnit,
@@ -544,14 +546,28 @@ export type BasisMatch = {
 
 // Compares finished Raw material and Product streams against P3.1's design basis
 // (PDB-01 feed rate, dry solids in from PDB-01 & PDB-02, and PDB-03 product moisture).
+// Missing-role checks look across all streams so an unfinished Raw material or
+// Product stream is named as incomplete rather than missing.
 export function basisMatch(
   streams: readonly CheckedStream[],
   p31Payload: Payload,
   limit: number
 ): BasisMatch {
-  const finished = streams.filter((stream) => stream.isFinished)
-  const raw = finished.filter((stream) => stream.role === RAW_MATERIAL)
-  const product = finished.filter((stream) => stream.role === PRODUCT)
+  const numbered = streams.map((stream, index) => ({
+    stream,
+    label: stream.id || `row ${index + 1}`,
+  }))
+
+  const allRaw = numbered.filter(({ stream }) => stream.role === RAW_MATERIAL)
+  const allProduct = numbered.filter(({ stream }) => stream.role === PRODUCT)
+
+  const raw = allRaw.flatMap(({ stream }) =>
+    stream.isFinished ? [stream] : []
+  )
+
+  const product = allProduct.flatMap(({ stream }) =>
+    stream.isFinished ? [stream] : []
+  )
 
   const rawTotal = raw.length > 0 ? sum(raw.map((each) => each.total)) : null
 
@@ -582,12 +598,27 @@ export function basisMatch(
     problems.push("The design basis is not complete.")
   }
 
-  if (raw.length === 0) {
+  if (allRaw.length === 0) {
     problems.push("No stream has the role Raw material.")
   }
 
-  if (product.length === 0) {
+  if (allProduct.length === 0) {
     problems.push("No stream has the role Product.")
+  }
+
+  const unfinishedRoles = [
+    ...(allRaw.length > 0 && raw.length === 0
+      ? allRaw.map(({ label }) => label)
+      : []),
+    ...(allProduct.length > 0 && product.length === 0
+      ? allProduct.map(({ label }) => label)
+      : []),
+  ]
+
+  const roleIncomplete = namedProblem("Not complete", unfinishedRoles).problem
+
+  if (roleIncomplete) {
+    problems.push(roleIncomplete)
   }
 
   if (
@@ -615,8 +646,19 @@ export function basisMatch(
     productMoistureWb !== null &&
     productMoistureWb > rounded(pdb03)
   ) {
+    const target = rounded(pdb03)
+
+    // When 1-decimal rounding would display the target itself (e.g. 12.014% as
+    // 12.0%), show up to 3 decimals (or 6 if still equal) so the team sees why.
+    const shownMoisture =
+      Number(productMoistureWb.toFixed(1)) > target
+        ? moistureText(productMoistureWb)
+        : Number(productMoistureWb.toFixed(3)) > target
+          ? `${flowText(productMoistureWb)}%`
+          : `${numberText(productMoistureWb)}%`
+
     problems.push(
-      `The product has ${moistureText(productMoistureWb)} moisture, above the target of ${flowText(pdb03)}%.`
+      `The product has ${shownMoisture} moisture, above the target of ${flowText(pdb03)}%.`
     )
   }
 

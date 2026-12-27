@@ -152,6 +152,7 @@ export const plantClosureTable: TableField = {
   required: false,
   systemFilled: true,
   readOnly: true,
+  compactReadOnly: true,
   columns: [
     readOnlyText("material", "Material"),
     readOnlyText("plantIn", "Plant In (kg/hr)"),
@@ -176,6 +177,7 @@ export const unitClosuresTable: TableField = {
   required: false,
   systemFilled: true,
   readOnly: true,
+  compactReadOnly: true,
   columns: [
     readOnlyText("unitId", "Unit ID"),
     readOnlyText("unitOperation", "Unit Operation"),

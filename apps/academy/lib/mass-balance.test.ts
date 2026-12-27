@@ -28,11 +28,16 @@ import { registeredTools } from "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleDesignBasis } from "@/scripts/db/seed-design-basis"
 import { sampleMassBalance } from "@/scripts/db/seed-mass-balance"
+import { usesReadOnlyLayout } from "@imhogen/ui/lib/column-widths"
 import {
   massBalanceClosed,
   streamsMatchBasis,
   unfinishedGate,
 } from "@/workbooks/03C/gate"
+import {
+  plantClosureTable,
+  unitClosuresTable,
+} from "@/workbooks/03C/mass-balance-tables"
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -178,6 +183,21 @@ describe("closure rules (Worked out by the app #4)", () => {
 
     expect(units.find((u) => u.unitId === "UOP-02")!.gate).toBe("Unbalanced")
     expect(units.find((u) => u.unitId === "UOP-03")!.gate).toBe("No stream in")
+  })
+
+  it("shows UOP-05 No stream out when S-06 and S-07 are removed", () => {
+    const withoutOutputs = withStreams(p32, (rows) =>
+      rows.filter((row) => row.id !== "S-06" && row.id !== "S-07")
+    )
+
+    const units = unitBalances(streamsOf(withoutOutputs, p31), p31, 0.5)
+
+    expect(units.find((u) => u.unitId === "UOP-05")!.gate).toBe("No stream out")
+  })
+
+  it("opts plantClosure and unitClosures into compact read-only layout", () => {
+    expect(usesReadOnlyLayout(plantClosureTable)).toBe(true)
+    expect(usesReadOnlyLayout(unitClosuresTable)).toBe(true)
   })
 
   it("checks the boundary at 0.500% vs 0.510% and zero-input cases", () => {
@@ -426,9 +446,48 @@ describe("CHK-03 and CHK-04 on PG-3", () => {
         [MASS_BALANCE]: eightIncomplete,
       }).problem
     ).toContain("Not complete: S-01, S-02, S-03, S-04, S-05 and 3 more.")
+
+    // Removing S-06 and S-07 gives UOP-05 no stream out.
+    const noOutputs = withStreams(p32, (rows) =>
+      rows.filter((row) => row.id !== "S-06" && row.id !== "S-07")
+    )
+
+    expect(
+      run(massBalanceClosed, { [DESIGN_BASIS]: p31, [MASS_BALANCE]: noOutputs })
+        .problem
+    ).toContain("UOP-05 has no stream out.")
+
+    // Empty streams table reports no plant streams and 0 of 10 streams.
+    const emptyResult = run(massBalanceClosed, {
+      [DESIGN_BASIS]: p31,
+      [MASS_BALANCE]: { streams: [] },
+    })
+
+    expect(emptyResult.problem).toContain(
+      "No stream enters or leaves the plant."
+    )
+    expect(emptyResult.problem).toContain("Only 0 of 10 streams.")
+
+    // Caps more than five unclosed units with ", and N more.".
+    const eightUnitsP31: JsonObject = {
+      ...p31,
+      unitOperations: Array.from({ length: 8 }, (_, index) => ({
+        id: `UOP-0${index + 1}`,
+        name: `Unit ${index + 1}`,
+      })),
+    }
+
+    const manyUnitsResult = run(massBalanceClosed, {
+      [DESIGN_BASIS]: eightUnitsP31,
+      [MASS_BALANCE]: { streams: [] },
+    })
+
+    expect(manyUnitsResult.problem).toContain(
+      "UOP-01 has no stream in. UOP-02 has no stream in. UOP-03 has no stream in. UOP-04 has no stream in. UOP-05 has no stream in, and 3 more."
+    )
   })
 
-  it("CHK-04 catches dry-basis mistake, wrong raw moisture, product moisture > target, missing roles, and incomplete basis", () => {
+  it("CHK-04 catches dry-basis mistake, wrong raw moisture, product moisture > target (including 12.014%), unfinished role streams, missing roles, and incomplete basis", () => {
     // 320 solids with 217.6 water (68% dry basis) fails rule 2.
     const dryBasisMistake = withStream("S-01", { drySolids: 320, water: 217.6 })
 
@@ -457,7 +516,44 @@ describe("CHK-03 and CHK-04 on PG-3", () => {
       }).problem
     ).toBe("The product has 14.8% moisture, above the target of 12%.")
 
-    // Missing Raw material and Product roles.
+    // S-07 water = 35.5 -> 35.5 / 295.5 = 12.013536% > 12%, shows 3 decimals instead of 12.0%.
+    expect(
+      run(streamsMatchBasis, {
+        [DESIGN_BASIS]: p31,
+        [MASS_BALANCE]: withStream("S-07", { water: 35.5 }),
+      }).problem
+    ).toBe("The product has 12.014% moisture, above the target of 12%.")
+
+    // Unfinished Raw material stream (S-01 missing temperature) is named as incomplete, not missing role.
+    const rawUnfinished = run(streamsMatchBasis, {
+      [DESIGN_BASIS]: p31,
+      [MASS_BALANCE]: withStream("S-01", { temperature: null }),
+    })
+
+    expect(rawUnfinished.problem).toBe("Not complete: S-01.")
+    expect(rawUnfinished.problem).not.toContain(
+      "No stream has the role Raw material."
+    )
+
+    // Product stream referencing a removed unit is named as incomplete, not missing role.
+    const withoutUop5: JsonObject = {
+      ...p31,
+      unitOperations: rowsOf
+        .parse(p31.unitOperations)
+        .filter((unit) => unit.id !== "UOP-05"),
+    }
+
+    const productUnfinished = run(streamsMatchBasis, {
+      [DESIGN_BASIS]: withoutUop5,
+      [MASS_BALANCE]: p32,
+    })
+
+    expect(productUnfinished.problem).toBe("Not complete: S-07.")
+    expect(productUnfinished.problem).not.toContain(
+      "No stream has the role Product."
+    )
+
+    // Missing Raw material and Product roles when no stream holds them.
     const noRoles = withStreams(p32, (rows) =>
       rows.map((row) => ({ ...row, role: "Other" }))
     )

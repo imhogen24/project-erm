@@ -233,4 +233,61 @@ describe("storesId single pick from another screen", () => {
       ["Plant IN", "-"],
     ])
   })
+
+  it("allows compactReadOnly only on a systemFilled, readOnly table", () => {
+    expect(() =>
+      defineTool({
+        id: "COMPACT-OK",
+        name: "Compact table",
+        workbook: "wb01",
+        fields: [
+          {
+            key: "summary",
+            label: "Summary",
+            type: "table",
+            systemFilled: true,
+            readOnly: true,
+            compactReadOnly: true,
+            columns: [{ key: "item", label: "Item", type: "text" }],
+          },
+        ],
+      })
+    ).not.toThrow()
+
+    expect(() =>
+      defineTool({
+        id: "COMPACT-BAD-1",
+        name: "Not readOnly",
+        workbook: "wb01",
+        fields: [
+          {
+            key: "summary",
+            label: "Summary",
+            type: "table",
+            systemFilled: true,
+            compactReadOnly: true,
+            columns: [{ key: "item", label: "Item", type: "text" }],
+          },
+        ],
+      })
+    ).toThrow()
+
+    expect(() =>
+      defineTool({
+        id: "COMPACT-BAD-2",
+        name: "Not systemFilled",
+        workbook: "wb01",
+        fields: [
+          {
+            key: "summary",
+            label: "Summary",
+            type: "table",
+            readOnly: true,
+            compactReadOnly: true,
+            columns: [{ key: "item", label: "Item", type: "text" }],
+          },
+        ],
+      })
+    ).toThrow()
+  })
 })

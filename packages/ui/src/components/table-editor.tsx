@@ -51,7 +51,11 @@ import {
 } from "@imhogen/ui/components/ui/alert-dialog"
 import { useOwnParts } from "@imhogen/ui/components/record-app"
 import { useRef, useState } from "react"
-import { readOnlyLayout, tableLayout } from "@imhogen/ui/lib/column-widths"
+import {
+  readOnlyLayout,
+  tableLayout,
+  usesReadOnlyLayout,
+} from "@imhogen/ui/lib/column-widths"
 import { drawingOfText } from "@imhogen/engine/fields/drawing-value"
 import { firstWordOf } from "@imhogen/engine/fields/emphasis"
 import { headingOf } from "@imhogen/ui/lib/headings"
@@ -585,7 +589,7 @@ export function TableEditor({
   const [opened] = useState(() => openingValues(columns, field, rows))
 
   const [openedReadRows] = useState(() =>
-    field.systemFilled && shownOnly
+    field.compactReadOnly && field.systemFilled && shownOnly
       ? rows.map((row) =>
           Object.fromEntries(
             columns.map((column) => [column.key, textOf(row[column.key]) ?? ""])
@@ -648,13 +652,12 @@ export function TableEditor({
     field.movableRows
   )
 
-  // Rows that are only read and hold nothing but text and choices need less room.
+  // Rows that are only read and hold nothing but text and choices need less room
+  // when they are fixed rows or opt in with `compactReadOnly`.
   const readRows = field.fixedRows ?? openedReadRows
 
   const asRead =
-    shownOnly &&
-    readRows &&
-    columns.every(({ type }) => ["text", "longText", "select"].includes(type))
+    usesReadOnlyLayout(field) && readRows
       ? readOnlyLayout(columns, readRows)
       : undefined
 

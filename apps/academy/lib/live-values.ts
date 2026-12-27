@@ -105,6 +105,9 @@ export const liveValues = (
   around: Around = nothingAround
 ): JsonObject | undefined => works.get(toolId)?.totals?.(values, around)
 
+export const hasProblemRules = (toolId: string) =>
+  works.get(toolId)?.problems !== undefined
+
 // What is wrong beyond the fields' own rules. The page shows it under the cell,
 // and the server refuses to submit it (lib/tools.ts).
 export const problemsIn = (

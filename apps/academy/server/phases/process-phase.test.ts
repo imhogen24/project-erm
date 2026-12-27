@@ -22,6 +22,7 @@ import { NOW } from "@/server/projects/testing"
 
 import { approvedSteps } from "./approved-steps"
 import { readVersion } from "./read-version"
+import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { readShownScreen } from "./shown-screen"
 import { tickRelease } from "./sign-phase"
 import { createReviewWorld, refused, withCell, type Team } from "./testing"
@@ -315,6 +316,33 @@ describe("after the approval", () => {
     expect((await shown(PROCESS_SEQUENCE)).worked).toMatchObject({
       targetPce: "20%",
     })
+  })
+
+  it("a higher least number of steps makes nothing wrong until it is open for a change", async () => {
+    await approve(1)
+    await world.setLimit(team, "min_process_steps", "13")
+
+    const { screens } = await world.view(team, team.kwaku, workbook)
+
+    expect(screens.map(({ wrong }) => wrong)).toEqual([0, 0, 0, 0])
+    expect((await checkOf("CHK-03")).problem).toBeUndefined()
+
+    // An approval for the thesis only keeps its limits too.
+    for (const state of ["approved", "approved_thesis_only"] as const) {
+      expect(
+        await limitsOfPhase(database, {
+          projectId: team.id,
+          workbook,
+          state,
+          version: 1,
+        })
+      ).toMatchObject({ min_process_steps: 8 })
+    }
+
+    await reopen(5)
+
+    expect(await wrongOn(PROCESS_SEQUENCE)).toBe(1)
+    expect((await checkOf("CHK-03")).problem).toBeDefined()
   })
 
   it("version 1 keeps its steps, figures, picks and baseline", async () => {

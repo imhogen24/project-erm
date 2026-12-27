@@ -114,6 +114,40 @@ describe("what a file never holds", () => {
   })
 })
 
+describe("a table only the app fills in", () => {
+  const tool = toolWith({
+    key: "baseline",
+    label: "Baseline",
+    type: "table",
+    required: false,
+    readOnly: true,
+    fixedRows: [{ dimension: "Scope" }, { dimension: "Flow" }],
+    columns: [
+      { ...text("dimension"), required: false },
+      { ...text("outcome"), required: false, systemFilled: true },
+      { ...text("inner"), required: false, systemFilled: true, hidden: true },
+    ],
+  })
+
+  it("is given whole, its fixed cells too, as the payload has none of it", () => {
+    const baseline = [
+      { dimension: "Scope", outcome: "4 of 4", inner: "1" },
+      { dimension: "Flow", outcome: "", inner: "" },
+    ]
+
+    expect(workedOutOf(tool, {}, { baseline })).toEqual({
+      baseline: [
+        { dimension: "Scope", outcome: "4 of 4" },
+        { dimension: "Flow" },
+      ],
+    })
+  })
+
+  it("is left out when the app worked out none of it", () => {
+    expect(workedOutOf(tool, {}, {})).toEqual({})
+  })
+})
+
 describe("a type with inner parts", () => {
   it("names the parts of a concept grid, down to its drawings", () => {
     const tool = toolWith({

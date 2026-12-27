@@ -57,6 +57,8 @@ type Props = {
   readOnly: boolean
   messages: string[]
   onChange: (value: ScoreGridValue) => void
+  // Put before every HTML id (ToolForm).
+  idPrefix?: string
 }
 
 type Bounds = ScoreGridField["scores"][number]
@@ -152,13 +154,14 @@ export function ScoreGrid({
   readOnly,
   messages,
   onChange,
+  idPrefix = "",
 }: Props) {
   const [active, setActive] = useState(0)
   const [removing, setRemoving] = useState<number>()
   const groups = value.groups
   const fixed = sourceCount(value)
   const current = Math.min(active, Math.max(groups.length - 1, 0))
-  const errorId = `${field.key}-error`
+  const errorId = `${idPrefix}${field.key}-error`
   const titleOf = (index: number) => groupTitle(field, value, index)
 
   function setGroup(index: number, next: ScoreGridGroup) {

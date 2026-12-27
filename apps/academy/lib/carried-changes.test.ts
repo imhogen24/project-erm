@@ -46,6 +46,16 @@ describe("the carried facts beside those of today", () => {
     })
   })
 
+  it("say Removed for one that is gone and itself read Removed", () => {
+    const guard = { key: "guard", label: "Guard", value: "Removed" }
+
+    expect(compareFacts([guard, duty], [duty])).toEqual({
+      rows: [{ ...guard, now: "Removed" }, DUTY],
+      hasChanged: true,
+    })
+    expect(compareFacts([guard], [guard]).hasChanged).toBe(false)
+  })
+
   it("end with one that is new, which was not carried", () => {
     expect(compareFacts([duty], [length, duty])).toEqual({
       rows: [DUTY, { key: "length", label: "Length", now: "1800 mm" }],

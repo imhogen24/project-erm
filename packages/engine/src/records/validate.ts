@@ -696,12 +696,28 @@ function tableSchema(table: TableField) {
 
 // Every field is optional here. Whether a required field is filled is checked
 // separately, and only at submit.
-function payloadSchema(fields: Field[]) {
+function buildPayloadSchema(fields: Field[]) {
   return z.strictObject(
     Object.fromEntries(
       fields.map((field) => [field.key, cellSchema(field).optional()])
     )
   )
+}
+
+const payloadSchemas = new WeakMap<
+  Field[],
+  ReturnType<typeof buildPayloadSchema>
+>()
+
+// Building a tool's schema takes longer than checking a payload with it, and
+// submitting a phase checks every screen. A definition never changes once it is
+// registered, so its schema is built once.
+function payloadSchema(fields: Field[]) {
+  const built = payloadSchemas.get(fields) ?? buildPayloadSchema(fields)
+
+  payloadSchemas.set(fields, built)
+
+  return built
 }
 
 // Turns one problem Zod found into the errors it names. A path runs field,
@@ -1182,6 +1198,8 @@ function unpicked(table: TableField, value: JsonObject[string]): FieldError[] {
     }))
 }
 
+const textOf = z.string().catch("")
+
 // At submit, a fixed row's cell that picks from its own options
 // (`rowOptions`) holds one of them, such as D10.6's Verified or Not
 // verified. An empty cell is Required's to report.
@@ -1194,7 +1212,7 @@ function unofferedPicks(
   return table.columns.flatMap((column) =>
     rows.flatMap((row, index) => {
       const offered = rowOptionsAt(column, index)
-      const picked = z.string().catch("").parse(row[column.key])
+      const picked = textOf.parse(row[column.key])
 
       return offered && picked !== "" && !offered.includes(picked)
         ? [
@@ -1300,6 +1318,16 @@ export function validateRecord(
     throw new UnknownToolError(`${toolId} has no tool definition`)
   }
 
+  return validateAgainst(tool, payload, options)
+}
+
+// The same for a definition the caller holds, so a form that is no tool, such as
+// Academy's meeting minutes, is checked without being registered.
+export function validateAgainst(
+  tool: ToolDefinition,
+  payload: JsonObject,
+  options: { forSubmit: boolean; review?: boolean }
+): Validation {
   const errors: FieldError[] = []
   const result = payloadSchema(tool.fields).safeParse(payload)
 

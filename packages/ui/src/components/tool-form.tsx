@@ -173,6 +173,9 @@ type Props = {
   submits?: boolean
   // Per-row pick options for conceptGrid fields, by field key.
   conceptOptions?: Map<string, ConceptGridRowOptions>
+  // Put before every HTML id, for a form that is on the page beside another, such as
+  // one in a panel over a sheet. Ends in its own separator, such as "minutes-".
+  idPrefix?: string
 }
 
 // A run of plain fields shares one box of rows. A table, a checklist and the
@@ -738,11 +741,20 @@ export function ToolForm({
   submits = true,
   heldBack = [],
   conceptOptions,
+  idPrefix = "",
 }: Props) {
+  const idOf = (key: string) => `${idPrefix}${key}`
+
   // Whether the person may not change the field here.
   const shut = (key: string) => readOnly || heldBack.includes(key)
 
-  const { hasLiveValues, liveValues, problems } = useRecordApp()
+  const {
+    hasLiveValues,
+    liveValues,
+    problems,
+    control: ownControl,
+  } = useRecordApp()
+
   const rowComments = useRowComments()
 
   const defaultValues: Record<
@@ -1218,7 +1230,7 @@ export function ToolForm({
   // One field's input, wired to the form, with its error under it.
   function input(field: ToolField, inputClassName?: string) {
     const message = messages.get(field.key)
-    const errorId = `${field.key}-error`
+    const errorId = `${idOf(field.key)}-error`
 
     // What the system fills reads as text, not as a box to type in: the
     // value, or a grey note until the system fills it.
@@ -1233,7 +1245,7 @@ export function ToolForm({
       return (
         <>
           <output
-            id={field.key}
+            id={idOf(field.key)}
             data-empty={shown === ""}
             className={cn(
               "system-value",
@@ -1249,7 +1261,7 @@ export function ToolForm({
               // A file uploaded in the ERM, such as D2.11's contract once
               // sent, opens through the record and cannot be removed.
               <FileCell
-                id={`${field.key}-file`}
+                id={`${idOf(field.key)}-file`}
                 value={shown}
                 recordId={recordId}
                 readOnly
@@ -1292,7 +1304,7 @@ export function ToolForm({
           render={({ field: control }) => (
             <Field data-invalid={Boolean(message)}>
               <FileCell
-                id={field.key}
+                id={idOf(field.key)}
                 value={z.string().catch("").parse(control.value)}
                 recordId={recordId}
                 accept={
@@ -1316,26 +1328,38 @@ export function ToolForm({
         control={form.control}
         render={({ field: control }) => (
           <Field data-invalid={Boolean(message)}>
-            <FieldControl
-              cell={withNamesHeld(field, values)}
-              id={field.key}
-              value={
-                readOnlyTypes.includes(field.type)
-                  ? values[field.key]
-                  : Array.isArray(control.value)
-                    ? undefined
-                    : control.value
-              }
-              onChange={control.onChange}
-              inputClassName={inputClassName}
-              recordId={recordId}
-              required={isBox || !isGroup(field) ? field.required : undefined}
-              invalid={Boolean(message)}
-              describedBy={message ? errorId : undefined}
-              placeholder={
-                "placeholder" in field ? field.placeholder : undefined
-              }
-            />
+            {ownControl?.({
+              field: field.key,
+              id: idOf(field.key),
+              label: field.label,
+              // SAFETY: a field that is no table holds one raw cell.
+              value: textOf(control.value as RawCell) ?? "",
+              onChange: control.onChange,
+              required: field.required,
+              invalid: Boolean(message),
+              describedBy: message ? errorId : undefined,
+            }) ?? (
+              <FieldControl
+                cell={withNamesHeld(field, values)}
+                id={idOf(field.key)}
+                value={
+                  readOnlyTypes.includes(field.type)
+                    ? values[field.key]
+                    : Array.isArray(control.value)
+                      ? undefined
+                      : control.value
+                }
+                onChange={control.onChange}
+                inputClassName={inputClassName}
+                recordId={recordId}
+                required={isBox || !isGroup(field) ? field.required : undefined}
+                invalid={Boolean(message)}
+                describedBy={message ? errorId : undefined}
+                placeholder={
+                  "placeholder" in field ? field.placeholder : undefined
+                }
+              />
+            )}
             {field.type === "select" &&
               field.offStart?.start &&
               control.value &&
@@ -1403,6 +1427,7 @@ export function ToolForm({
           render={({ field: control }) => (
             <ScoreGrid
               field={field}
+              idPrefix={idPrefix}
               title={title}
               // SAFETY: score-grid form values are held as ScoreGridValue.
               value={scoreGridOf(control.value as ScoreGridValue | undefined)}
@@ -1434,6 +1459,7 @@ export function ToolForm({
           render={({ field: control }) => (
             <ItemGrid
               field={field}
+              idPrefix={idPrefix}
               title={title}
               value={withItemIds(itemGridOf(control.value), (id) =>
                 ids?.get(id)
@@ -1457,7 +1483,7 @@ export function ToolForm({
 
     if (field.type === "conceptGrid") {
       const options = conceptOptions?.get(field.key)
-      const errorId = `${field.key}-error`
+      const errorId = `${idOf(field.key)}-error`
 
       return (
         <TableBox key={field.key} title={title}>
@@ -1468,6 +1494,7 @@ export function ToolForm({
               render={({ field: control }) => (
                 <ConceptGrid
                   field={field}
+                  idPrefix={idPrefix}
                   // SAFETY: concept-grid form values are stored as ConceptGridValue.
                   value={conceptGridOf(
                     control.value as ConceptGridValue | undefined
@@ -1495,7 +1522,7 @@ export function ToolForm({
     // A drawing is one canvas, shown as its picture, opened full screen to
     // draw on, or only to view once it cannot be changed here.
     if (field.type === "drawing") {
-      const errorId = `${field.key}-error`
+      const errorId = `${idOf(field.key)}-error`
 
       return (
         <TableBox key={field.key} title={title}>
@@ -1505,7 +1532,7 @@ export function ToolForm({
               control={form.control}
               render={({ field: control }) => (
                 <DrawingField
-                  id={field.key}
+                  id={idOf(field.key)}
                   label={field.label}
                   // SAFETY: drawing field values are stored as RawValue.
                   value={drawingOfRaw(control.value as RawValue)}
@@ -1596,6 +1623,7 @@ export function ToolForm({
               render={({ field: control }) => (
                 <TableEditor
                   field={withOwnRows(withColumnPeople(field, typed), typed)}
+                  idPrefix={idPrefix}
                   lastNumber={lastNumber(field.key)}
                   rows={Array.isArray(control.value) ? control.value : []}
                   // SAFETY: the live sums are numbers and text, which a raw
@@ -1630,7 +1658,19 @@ export function ToolForm({
             />
           </fieldset>
           {message && (
-            <p className="px-4 pb-3 text-sm text-destructive">{message}</p>
+            <p
+              className={cn(
+                "px-4 pb-3 text-sm text-destructive",
+                // Under Add row it needs no line. Under a row it closes the table.
+                (shut(field.key) ||
+                  field.readOnly ||
+                  field.onlyFixedRows ||
+                  field.keptRows?.only) &&
+                  "border-t border-foreground/20 pt-3"
+              )}
+            >
+              {message}
+            </p>
           )}
         </TableBox>
       )
@@ -1708,7 +1748,10 @@ export function ToolForm({
                         data-final={shut(field.key)}
                         className="min-w-0 border-0 p-0"
                       >
-                        <FieldLabel htmlFor={field.key} className="sr-only">
+                        <FieldLabel
+                          htmlFor={idOf(field.key)}
+                          className="sr-only"
+                        >
                           {field.label}
                         </FieldLabel>
                         {field.type === "signature" ? (
@@ -1772,7 +1815,7 @@ export function ToolForm({
               data-final={shut(only.key)}
               className="min-w-0 border-0 p-4"
             >
-              <FieldLabel htmlFor={only.key} className="sr-only">
+              <FieldLabel htmlFor={idOf(only.key)} className="sr-only">
                 {only.label}
               </FieldLabel>
               {input(only, title ? "min-h-80" : undefined)}
@@ -1789,7 +1832,7 @@ export function ToolForm({
           <ul className="flex flex-col gap-1 p-2">
             {fields.map((field) => (
               <li key={field.key}>
-                <PdfPreviewField field={field} id={field.key} asName />
+                <PdfPreviewField field={field} id={idOf(field.key)} asName />
               </li>
             ))}
           </ul>
@@ -1827,7 +1870,7 @@ export function ToolForm({
               >
                 {/* One span, so a long label wraps with its asterisk at
                     the end of the text. */}
-                <FieldLabel htmlFor={field.key} className="text-sm">
+                <FieldLabel htmlFor={idOf(field.key)} className="text-sm">
                   <span>
                     {field.label}
                     {field.required && <span aria-hidden>{"\u00a0*"}</span>}
@@ -1893,11 +1936,11 @@ export function ToolForm({
         block.part ? (
           <section
             key={block.part.key}
-            aria-labelledby={`part-${block.part.key}`}
+            aria-labelledby={idOf(`part-${block.part.key}`)}
             className="flex flex-col gap-8"
           >
             <h2
-              id={`part-${block.part.key}`}
+              id={idOf(`part-${block.part.key}`)}
               className="border-b border-foreground/20 pb-2 text-lg font-medium"
             >
               {headingOf(block.part.title)}

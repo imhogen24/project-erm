@@ -18,6 +18,7 @@ import {
 } from "@imhogen/ui/components/ui/popover"
 import {
   matching,
+  optionName,
   tidy,
   type SearchOption,
 } from "@imhogen/ui/lib/search-options"
@@ -42,6 +43,8 @@ export function SearchSelect({
   required,
   describedBy,
   ref,
+  mayType = true,
+  says,
 }: {
   id: string
   // An option's value, a name typed in, or "" for nothing yet.
@@ -57,6 +60,11 @@ export function SearchSelect({
   required?: boolean
   describedBy?: string
   ref?: Ref<HTMLButtonElement>
+  // Whether a name that is not listed may be typed in.
+  mayType?: boolean
+  // What the closed field says in place of what is chosen, such as "Change" where
+  // that is shown beside it.
+  says?: string
 }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
@@ -80,7 +88,7 @@ export function SearchSelect({
   // Left with a name that fits nothing listed, it is kept, as in a text box.
   // Letters that fit an option were a search, so they are dropped.
   function leave() {
-    if (typed !== "" && found.length === 0) {
+    if (mayType && typed !== "" && found.length === 0) {
       onChange(typed)
     }
 
@@ -102,7 +110,7 @@ export function SearchSelect({
           aria-required={required || undefined}
           aria-describedby={describedBy}
           className="select-trigger h-auto min-h-[var(--control-height)] py-2"
-          data-placeholder={value === "" ? "" : undefined}
+          data-placeholder={value === "" && !says ? "" : undefined}
           onBlur={onBlur}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown") {
@@ -112,7 +120,12 @@ export function SearchSelect({
           }}
         >
           <span className="flex min-w-0 flex-1 text-start wrap-anywhere whitespace-normal">
-            {chosen ? <Option option={chosen} /> : value || "Choose"}
+            {says ??
+              (chosen ? (
+                <Option option={chosen} isClosed />
+              ) : (
+                value || "Choose"
+              ))}
           </span>
           <CaretDownIcon aria-hidden className="select-caret" />
         </button>
@@ -155,7 +168,9 @@ export function SearchSelect({
                 <CommandItem
                   key={option.value}
                   value={`option:${option.value}`}
-                  aria-label={option.value}
+                  aria-label={[optionName(option), option.detail]
+                    .filter(Boolean)
+                    .join(", ")}
                   data-checked={option.value === value}
                   className={optionClass}
                   onSelect={() => pick(option.value)}
@@ -163,7 +178,7 @@ export function SearchSelect({
                   <Option option={option} />
                 </CommandItem>
               ))}
-              {typed === "" && value !== "" && !chosen && (
+              {mayType && typed === "" && value !== "" && !chosen && (
                 <CommandItem
                   value={`typed:${value}`}
                   data-checked
@@ -173,7 +188,7 @@ export function SearchSelect({
                   {value}
                 </CommandItem>
               )}
-              {typed !== "" && !exact && (
+              {mayType && typed !== "" && !exact && (
                 <CommandItem
                   value={`typed:${typed}`}
                   className={optionClass}
@@ -183,6 +198,11 @@ export function SearchSelect({
                 </CommandItem>
               )}
             </CommandGroup>
+            {!mayType && found.length === 0 && (
+              <p role="status" className="px-3 py-4 text-sm">
+                Nothing fits. Try other words.
+              </p>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
@@ -190,11 +210,26 @@ export function SearchSelect({
   )
 }
 
-function Option({ option }: { option: SearchOption }) {
+function Option({
+  option,
+  isClosed = false,
+}: {
+  option: SearchOption
+  isClosed?: boolean
+}) {
   return (
     <OptionRow
       mark={option.mark}
-      label={<span className="whitespace-normal">{option.label}</span>}
+      label={
+        <span className="flex flex-col whitespace-normal">
+          {option.label}
+          {option.detail && !isClosed && (
+            <span className="text-xs text-muted-foreground">
+              {option.detail}
+            </span>
+          )}
+        </span>
+      }
     />
   )
 }

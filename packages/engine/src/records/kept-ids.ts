@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { JsonObject } from "../db/schema"
 import { isUsed } from "../fields/used-cells"
 import { idOfNumber, keptColumnsOf, numberOfId } from "../fields/kept-ids"
+import type { ToolDefinition } from "../tools/define-tool"
 import {
   itemGridOf,
   itemGridsOf,
@@ -21,19 +22,32 @@ const text = z.string().catch("")
 
 const number = z.number().catch(0)
 
+// What giving IDs reads of a definition, whether or not it is registered.
+type Kept = Pick<ToolDefinition, "fields">
+
+const definitionOf = (toolId: string): Kept =>
+  tools.getTool(toolId) ?? { fields: [] }
+
 // The values with an ID in every row of each table that keeps them. A row that
 // was saved before sends its ID back, in the order it had, and a row with none is
 // new: it comes after them and gets the next number. Any other ID, one twice, or
 // one on another row is refused, so an ID never changes its meaning.
-export function withGivenIds(
+export const withGivenIds = (
   toolId: string,
+  stored: JsonObject | undefined,
+  values: JsonObject
+): JsonObject => withIdsGivenBy(definitionOf(toolId), stored, values)
+
+// The same for a definition the caller holds, registered as a tool or not.
+export function withIdsGivenBy(
+  { fields }: Kept,
   stored: JsonObject | undefined,
   values: JsonObject
 ): JsonObject {
   const next = { ...values }
   const errors: FieldError[] = []
 
-  for (const kept of keptColumnsOf(tools.getTool(toolId)?.fields ?? [])) {
+  for (const kept of keptColumnsOf(fields)) {
     const { table, column, keptIn } = kept
 
     const idsNow = rowsOf
@@ -75,7 +89,7 @@ export function withGivenIds(
 
     // The answers of a grid whose items are these rows: those of a new row take its ID,
     // and those of a row that is gone go with it.
-    for (const grid of itemGridsOf(tools.getTool(toolId)?.fields ?? [])) {
+    for (const grid of itemGridsOf(fields)) {
       if (
         grid.itemsFrom.tool === undefined &&
         grid.itemsFrom.field === table &&
@@ -116,11 +130,18 @@ export function withGivenIds(
 
 // The IDs of the rows as they were saved, by table, for the form that sent them.
 // Undefined for a tool that keeps none.
-export function givenIdsOf(
+export const givenIdsOf = (
   toolId: string,
   payload: JsonObject
+): Record<string, string[]> | undefined =>
+  idsGivenBy(definitionOf(toolId), payload)
+
+// The same for a definition the caller holds, registered as a tool or not.
+export function idsGivenBy(
+  { fields }: Kept,
+  payload: JsonObject
 ): Record<string, string[]> | undefined {
-  const kept = keptColumnsOf(tools.getTool(toolId)?.fields ?? [])
+  const kept = keptColumnsOf(fields)
 
   return kept.length === 0
     ? undefined

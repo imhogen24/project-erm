@@ -218,7 +218,7 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
       .values({ calendarId: made!.id, phase: number, targetDate })
   }
 
-  async function begin(): Promise<Team> {
+  const opened = world.once(async () => {
     const who = await world.setUp()
 
     await world.setWorkspace(who.workspace, { plan: "capstone_pro" })
@@ -241,6 +241,12 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
       .values({ ...at(), openedAt: on("2026-12-02") })
     await setTarget(TARGET)
     await world.quiet()
+
+    return team
+  })
+
+  async function begin(): Promise<Team> {
+    team = await opened()
 
     return team
   }

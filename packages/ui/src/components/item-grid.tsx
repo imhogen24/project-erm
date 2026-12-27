@@ -64,6 +64,8 @@ type Props = {
   readOnly: boolean
   errors: { row?: number; column?: string; message: string }[]
   onChange: (value: ItemGridValue) => void
+  // Put before every HTML id (ToolForm).
+  idPrefix?: string
 }
 
 type OwnColumn = ItemGridField["before"][number]
@@ -250,6 +252,7 @@ export function ItemGrid({
   readOnly,
   errors,
   onChange,
+  idPrefix = "",
 }: Props) {
   const [active, setActive] = useState<string>()
   const [removing, setRemoving] = useState<number>()
@@ -266,7 +269,7 @@ export function ItemGrid({
   const leading = Math.max(shows.length, 1)
 
   const listed = errors.filter(({ row }) => row === undefined)
-  const listId = `${field.key}-error`
+  const listId = `${idPrefix}${field.key}-error`
 
   const errorAt = (row: number, column: string) =>
     errors.find((each) => each.row === row && each.column === column)?.message
@@ -400,7 +403,7 @@ export function ItemGrid({
     }
 
     const message = errorAt(index, column.key)
-    const id = `${place}-${field.key}-${row.id}-${column.key}`
+    const id = `${idPrefix}${place}-${field.key}-${row.id}-${column.key}`
     const errorId = `${id}-error`
     const described = message ? errorId : undefined
 
@@ -460,7 +463,7 @@ export function ItemGrid({
     }
 
     const message = errorAt(index, gridCellKey(item.id, cell.key))
-    const errorId = `${place}-${field.key}-${item.id}-${row.id}-${cell.key}-error`
+    const errorId = `${idPrefix}${place}-${field.key}-${item.id}-${row.id}-${cell.key}-error`
     const isMissing = held === undefined && lacks(item.id)
 
     const shared = {

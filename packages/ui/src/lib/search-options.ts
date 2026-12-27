@@ -6,7 +6,15 @@ export type SearchOption = {
   label: string
   // A short mark at the start, such as initials.
   mark?: string
+  // What it is called, for a value that is no name, such as an ID. The value is then
+  // never searched or read out.
+  name?: string
+  // A quiet second line, searched too, such as the words of a picked row.
+  detail?: string
 }
+
+// What an option is called in full.
+export const optionName = ({ value, name }: SearchOption) => name ?? value
 
 // A name as it is kept: no spaces around it, and one between words.
 export const tidy = (text: string) => text.trim().replace(/\s+/g, " ")
@@ -38,11 +46,21 @@ export function matching(options: SearchOption[], search: string) {
   const wanted = plain(search)
 
   return {
-    found: options.filter(({ value, label, mark = "" }) =>
-      holdsEveryWord([value, label, mark].join(" "), search)
+    found: options.filter((option) =>
+      holdsEveryWord(
+        [
+          optionName(option),
+          option.label,
+          option.mark ?? "",
+          option.detail ?? "",
+        ].join(" "),
+        search
+      )
     ),
-    exact: options.some(({ value, label, mark = "" }) =>
-      [value, label, mark].some((name) => plain(name) === wanted)
+    exact: options.some((option) =>
+      [optionName(option), option.label, option.mark ?? ""].some(
+        (name) => plain(name) === wanted
+      )
     ),
   }
 }

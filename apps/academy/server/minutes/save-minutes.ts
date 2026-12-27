@@ -15,7 +15,7 @@ import { textIn } from "@/lib/minutes/rows"
 import { changeMinutes, minutesOf } from "./access"
 import { checkedMinutes } from "./checked-minutes"
 import { linkTargets } from "./link-targets"
-import { notADraft, StaleMinutesError } from "./minutes-errors"
+import { NoDraftError, StaleMinutesError } from "./minutes-errors"
 import { minutesPeople } from "./minutes-people"
 import {
   auditedValues,
@@ -57,7 +57,7 @@ export async function saveMinutes({
     })
 
     if (minutes.state !== "draft") {
-      throw notADraft()
+      throw new NoDraftError()
     }
 
     if (minutes.savedAt.getTime() !== expectedSavedAt.getTime()) {
@@ -84,6 +84,7 @@ export async function saveMinutes({
       targets: picksNew
         ? await linkTargets(transaction, projectId, phases)
         : [],
+      by: actor,
       now,
     })
 

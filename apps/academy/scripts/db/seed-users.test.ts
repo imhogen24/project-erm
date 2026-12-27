@@ -1156,6 +1156,7 @@ describe("seed", () => {
         "Dr. K. Mensah-Bonsu mentioned you on P1.6, DS-014",
         "Maximum dry mass is now 65 kg",
         "Maximum dry mass is now 65 kg",
+        "Minutes approved: AG-1 Technical Gate Review",
         "You were added to Cassava Processing Group 2026",
         "You were added to KNUST MechEng Capstone 2026",
       ].map((title) => ({ name: "Abena Darkoa", title, read_at: null })),
@@ -1184,6 +1185,7 @@ describe("seed", () => {
       })),
       ...[
         "Kojo Antwi proposed the calendar of Cassava Slicer for Cooperatives",
+        "Minutes wait for your approval: AG-1 Review of the Slicer Specification",
         "P1 of Cassava Slicer for Cooperatives waits for your review",
       ].map((title) => ({ name: "Dr. Akosua Tetteh", title, read_at: null })),
       ...[
@@ -1238,6 +1240,8 @@ describe("seed", () => {
         "Budget cap is now GHS 4,200",
         "Cassava Grater with Interlocked Hopper is ready to start",
         "Maximum dry mass is now 65 kg",
+        "Minutes approved: AG-1 Technical Gate Review",
+        "Minutes are final: AG-1 Technical Gate Review",
         "You were added to Flour Line Team 2026",
       ].map((title) => ({ name: "Kofi Asante", title, read_at: null })),
       ...[

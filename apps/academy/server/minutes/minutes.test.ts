@@ -77,7 +77,11 @@ const close = () =>
 const finish = (minutesId: string) =>
   database
     .update(meetingMinutes)
-    .set({ state: "finalized" })
+    .set({
+      state: "finalized",
+      finalizedBy: team.kwaku,
+      finalizedAt: new Date(),
+    })
     .where(eq(meetingMinutes.id, minutesId))
 
 describe("a new draft", () => {
@@ -319,7 +323,7 @@ describe("who reads and writes", () => {
       () => remove(team, team.kwaku, id),
     ]) {
       expect(await refused(change())).toBe(
-        "These minutes are no draft any more."
+        "These minutes are final. Add a correction."
       )
     }
   })

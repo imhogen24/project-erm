@@ -94,6 +94,12 @@ export const notificationKinds = [
   "replacement_moved",
   "invitation_reminder",
   "replacement_unanswered",
+  // Meeting minutes that are final (server/minutes/tell-minutes.ts).
+  "minutes_to_approve",
+  "minutes_tasks",
+  "minutes_final",
+  "minutes_approved",
+  "minutes_corrected",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

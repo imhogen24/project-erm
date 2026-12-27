@@ -62,6 +62,7 @@ export function MinutesList({
   behind,
   place,
   focusId,
+  takesFocus,
   onPlace,
   onOpen,
 }: {
@@ -71,6 +72,8 @@ export function MinutesList({
   place: Place | undefined
   // The minutes the person comes back from. Left out, the phase has the focus.
   focusId: string | undefined
+  // Not when the view was just picked beside it.
+  takesFocus: boolean
   onPlace: (place: Place) => void
   onOpen: (minutesId: string) => void
 }) {
@@ -82,7 +85,7 @@ export function MinutesList({
   const isThere = answer?.status === "found"
 
   useEffect(() => {
-    if (isThere) {
+    if (isThere && takesFocus) {
       const row = box.current?.querySelector<HTMLElement>(
         `[data-minutes="${focusId}"]`
       )

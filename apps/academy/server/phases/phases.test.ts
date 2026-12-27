@@ -789,22 +789,30 @@ describe("comments", () => {
     ])
   })
 
-  it("are only read by an observer and a mentor", async () => {
+  it("are only read by an observer", async () => {
     const { id: commentId } = await comment(who.kwaku)
+    const reader = await addReader("Observer")
 
-    for (const role of ["Observer", "Mentor"] as const) {
-      const reader = await addReader(role)
+    await expect(comment(reader)).rejects.toThrow(
+      "You can only read comments on this project."
+    )
+    await expect(
+      resolveComment({ ctx: ctx(reader), input: { commentId } })
+    ).rejects.toThrow("You can only read comments on this project.")
+    expect(
+      await listComments({ ctx: ctx(reader), input: { recordId } })
+    ).toHaveLength(1)
+  })
 
-      await expect(comment(reader)).rejects.toThrow(
-        "You can only read comments on this project."
-      )
-      await expect(
-        resolveComment({ ctx: ctx(reader), input: { commentId } })
-      ).rejects.toThrow("You can only read comments on this project.")
-      expect(
-        await listComments({ ctx: ctx(reader), input: { recordId } })
-      ).toHaveLength(1)
-    }
+  it("are written, answered and resolved by an association's mentor", async () => {
+    const mentor = await addReader("Mentor")
+    const { id: commentId } = await comment(mentor)
+
+    await comment(mentor, "And this", commentId)
+    await resolveComment({ ctx: ctx(mentor), input: { commentId } })
+    expect(
+      await listComments({ ctx: ctx(mentor), input: { recordId } })
+    ).toMatchObject([{ authorRole: "Mentor", replies: [{ body: "And this" }] }])
   })
 
   it("are only read by a supervisor who is not confirmed", async () => {

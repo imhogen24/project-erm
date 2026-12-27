@@ -295,6 +295,13 @@
       "when": 1797859882340,
       "tag": "0041_maintenance_pitch_due",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798311896228,
+      "tag": "0042_row_comments",
+      "breakpoints": true
     }
   ]
 }

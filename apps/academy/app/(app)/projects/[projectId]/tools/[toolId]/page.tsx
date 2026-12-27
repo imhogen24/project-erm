@@ -1,4 +1,6 @@
+import { commentTablesOf } from "@imhogen/engine/comments/comment-rows"
 import { listComments, whyNoComment } from "@imhogen/engine/comments/comments"
+import { mentionable } from "@imhogen/engine/comments/mentionable"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import { getRecordScreen } from "@imhogen/engine/records/screen"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
@@ -8,6 +10,7 @@ import { notFound, redirect } from "next/navigation"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { RecordComments } from "@imhogen/ui/components/record-comments"
 import { RecordForm } from "@imhogen/ui/components/record-form"
+import { RowComments } from "@imhogen/ui/components/row-comments"
 import { ToolSheet } from "@imhogen/ui/components/tool-sheet"
 import { controlFacts } from "@imhogen/ui/lib/control-facts"
 import { shownThreads } from "@imhogen/ui/lib/shown-threads"
@@ -127,10 +130,11 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment, start, sentBack, shown, marks] = await Promise.all(
-    [
+  const [threads, noComment, others, start, sentBack, shown, marks] =
+    await Promise.all([
       record && listComments({ ctx, input: { recordId: record.id } }),
       whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
+      record ? mentionable(ctx.database, { projectId, toolId }) : [],
       record || !can.write ? {} : startingValues(ctx, { projectId, toolId }),
       record &&
         state !== "notStarted" &&
@@ -142,8 +146,25 @@ export default async function Page({
         workbook: phase.workbook,
         toolId,
       }),
-    ]
-  )
+    ])
+
+  const comments =
+    record && threads
+      ? {
+          recordId: record.id,
+          threads: shownThreads(threads),
+          add: addCommentAction,
+          resolve: resolveCommentAction,
+          canWrite: noComment === undefined,
+          roleTitles: roleNames,
+          mentionable: others
+            .filter(({ id }) => id !== ctx.actor)
+            .map(({ name, roles }) => ({
+              name,
+              roles: roles.map((role) => roleNames[role]).join(", "),
+            })),
+        }
+      : null
 
   return (
     <AppFrame project={opened} current={toolPath(projectId, toolId)}>
@@ -155,48 +176,41 @@ export default async function Page({
           control: controlFacts(control),
         }}
       >
-        {record || can.write ? (
-          <AcademyRecordApp>
-            <RecordForm
-              key="now"
-              tool={shown}
-              projectId={projectId}
-              cycle={cycle}
-              // SAFETY: a saved payload was checked against the tool's
-              // definition when it was written, and a starting one is made of
-              // its fields.
-              values={(record?.shown ?? start) as FormValues}
-              recordId={record?.id}
-              updatedAt={record?.updatedAt.toISOString()}
-              canWrite={can.write}
-              canApprove={false}
-              signable={[]}
-              save={saveDraftAction}
-              // The supervisor's words when they sent the whole phase back.
-              sentBack={sentBack || undefined}
-              openForChange={phase.changeReason}
-              notes={marks.map((mark) => (
-                <ChangedDataNote
-                  key={mark.id}
-                  projectId={projectId}
-                  mark={mark}
-                />
-              ))}
-            />
-          </AcademyRecordApp>
-        ) : (
-          <EmptyState drawing="gear" title="Not started yet" />
-        )}
-        {record && threads && (
-          <RecordComments
-            recordId={record.id}
-            threads={shownThreads(threads)}
-            add={addCommentAction}
-            resolve={resolveCommentAction}
-            canWrite={noComment === undefined}
-            roleTitles={roleNames}
-          />
-        )}
+        <RowComments comments={comments} tables={commentTablesOf(toolId)}>
+          {record || can.write ? (
+            <AcademyRecordApp>
+              <RecordForm
+                key="now"
+                tool={shown}
+                projectId={projectId}
+                cycle={cycle}
+                // SAFETY: a saved payload was checked against the tool's
+                // definition when it was written, and a starting one is made of
+                // its fields.
+                values={(record?.shown ?? start) as FormValues}
+                recordId={record?.id}
+                updatedAt={record?.updatedAt.toISOString()}
+                canWrite={can.write}
+                canApprove={false}
+                signable={[]}
+                save={saveDraftAction}
+                // The supervisor's words when they sent the whole phase back.
+                sentBack={sentBack || undefined}
+                openForChange={phase.changeReason}
+                notes={marks.map((mark) => (
+                  <ChangedDataNote
+                    key={mark.id}
+                    projectId={projectId}
+                    mark={mark}
+                  />
+                ))}
+              />
+            </AcademyRecordApp>
+          ) : (
+            <EmptyState drawing="gear" title="Not started yet" />
+          )}
+          {comments && <RecordComments {...comments} />}
+        </RowComments>
       </ToolSheet>
     </AppFrame>
   )

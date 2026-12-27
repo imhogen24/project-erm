@@ -18,6 +18,7 @@ import { ScoreGrid } from "@imhogen/ui/components/score-grid"
 import { DiagramField } from "@imhogen/ui/components/diagram-field"
 import { DrawingField } from "@imhogen/ui/components/drawing-field"
 import { FileCell } from "@imhogen/ui/components/file-cell"
+import { useRowComments } from "@imhogen/ui/components/row-comments"
 import {
   ActionButton,
   SheetActions,
@@ -675,6 +676,7 @@ export function ToolForm({
   const shut = (key: string) => readOnly || heldBack.includes(key)
 
   const { hasLiveValues, liveValues, problems } = useRecordApp()
+  const rowComments = useRowComments()
 
   const defaultValues: Record<
     string,
@@ -1374,25 +1376,28 @@ export function ToolForm({
       // A PDF preview or a canvas's View in a row opens on a locked record
       // too, and a row's Sign on a record its signer only reads, so such a
       // table disables its own inputs instead. A list column may hold a
-      // drawing, such as P4.1a's option pictures.
-      const previews = field.columns.some(
-        (column) =>
-          column.type === "pdfPreview" ||
-          // A fixed row's preview in place of the input, such as D10.3's
-          // brief, opens on a record the reader can't change.
-          column.rowPreviews?.some(Boolean) ||
-          column.type === "drawing" ||
-          column.type === "signature" ||
-          (column.type === "fileLink" && column.picture) ||
-          (column.type === "select" && Array.isArray(column.optionsFrom)) ||
-          (column.type === "list" &&
-            column.fields.some((part) => part.type === "drawing"))
-      )
+      // drawing, such as P4.1a's option pictures. The comment button of a row
+      // works for someone who only reads the sheet, such as the supervisor.
+      const staysUsable =
+        rowComments?.takes(field.key) ||
+        field.columns.some(
+          (column) =>
+            column.type === "pdfPreview" ||
+            // A fixed row's preview in place of the input, such as D10.3's
+            // brief, opens on a record the reader can't change.
+            column.rowPreviews?.some(Boolean) ||
+            column.type === "drawing" ||
+            column.type === "signature" ||
+            (column.type === "fileLink" && column.picture) ||
+            (column.type === "select" && Array.isArray(column.optionsFrom)) ||
+            (column.type === "list" &&
+              column.fields.some((part) => part.type === "drawing"))
+        )
 
       return (
         <TableBox key={field.key} title={title}>
           <fieldset
-            disabled={shut(field.key) && !previews}
+            disabled={shut(field.key) && !staysUsable}
             data-final={shut(field.key)}
             className="min-w-0 border-0 p-0"
           >

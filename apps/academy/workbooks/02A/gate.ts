@@ -3,6 +3,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { z } from "zod"
 
 import { unplannedCycles } from "@/lib/cycle-plan"
+import { problemOf } from "@/lib/gate-problem"
 import { isComplete } from "@/lib/spec-totals"
 import { tableOf, type Gate, type GateCheck } from "@/lib/gate"
 
@@ -32,24 +33,7 @@ import {
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
-const MOST_NAMED = 5
-
 const text = z.string().catch("")
-
-// "Not verified yet: Gap Identified, 2. Buyer / Sponsor." It names five at most,
-// then how many more there are, and each once.
-function problemOf(
-  says: string,
-  missing: readonly string[]
-): { problem?: string } {
-  const names = [...new Set(missing)]
-  const more = names.length - MOST_NAMED
-  const named = names.slice(0, MOST_NAMED).join(", ")
-
-  return names.length === 0
-    ? {}
-    : { problem: `${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.` }
-}
 
 const outOf = (missing: readonly string[], all: number) =>
   `${all - missing.length} of ${all}`

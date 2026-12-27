@@ -164,6 +164,7 @@ export default async function Page({
             projectId={projectId}
             checks={view.checks}
             isOpened={isOpened}
+            wasChecked={view.wasChecked}
           />
           <ReleaseBox
             {...of}

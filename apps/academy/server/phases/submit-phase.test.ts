@@ -541,7 +541,13 @@ describe("submitting", () => {
       submittedAt: NOW,
       decision: null,
       checkResults: checks,
-      limitValues: { budget_cap: 4200, max_dry_mass: 65, min_safety_factor: 2 },
+      limitValues: {
+        budget_cap: 4200,
+        max_dry_mass: 65,
+        min_safety_factor: 2,
+        min_problems: 3,
+        min_stakeholders: 4,
+      },
     })
     expect(
       (await world.signatures(team)).map(({ role, submissionId }) => [

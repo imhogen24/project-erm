@@ -20,6 +20,7 @@ import {
   type ShownPhaseState,
 } from "@/lib/phase-state"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { withStarts } from "@/server/limits/read-limits"
 import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole, supervisorOn } from "@/server/projects/project-people"
@@ -124,6 +125,9 @@ export type PhaseView = {
   // Said in place of the screens while none is built.
   noScreens?: string
   checks: CheckResult[]
+  // False while the phase is not open, and for one that is approved with no
+  // submission, as some sample projects are: nothing was checked then.
+  wasChecked: boolean
   releases: ReleaseAnswer[]
   signOffs: SignOffRow[]
   reviews: Review[]
@@ -398,7 +402,13 @@ async function read(
   const work = await workOf(
     transaction,
     { projectId, track: project.serviceTrack, workbook },
-    { isOpened: stored !== undefined }
+    {
+      isOpened: stored !== undefined,
+      keptLimits:
+        stored?.state === "approved" && shown
+          ? withStarts(shown.limitValues)
+          : undefined,
+    }
   )
 
   // A phase in review or approved shows the signatures that went with it, which
@@ -498,6 +508,9 @@ async function read(
     // What the approval was based on, whatever a limit says now.
     checks:
       stored?.state === "approved" && shown ? shown.checkResults : work.checks,
+    wasChecked:
+      stored !== undefined &&
+      (stored.state !== "approved" || shown !== undefined),
     releases: work.releases,
     signOffs: [
       ...rows.map((row) => studentRow(row, workbook, roles, mayFillIn)),

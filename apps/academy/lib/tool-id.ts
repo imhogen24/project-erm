@@ -32,3 +32,8 @@ export const MASTER_SPEC = toolIdOf("02A", "P1.6")
 export const PLAN_AND_STRATEGY = toolIdOf("02A", "P2.1")
 
 export const CYCLE_PLAN = toolIdOf("02A", "P2.2")
+
+// The screens of 04A.
+export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
+
+export const STAKEHOLDER_CONTEXT = toolIdOf("04A", "P1.2")

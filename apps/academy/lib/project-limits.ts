@@ -16,6 +16,8 @@ export type Limit = {
   startsOn: number | null
   // Digits always shown after the point, such as 1 for "2.0".
   decimals?: number
+  // Set for one that is a whole number in a range, such as a number of rows.
+  whole?: { from: number; to: number }
   tracks: readonly ServiceTrack[]
 }
 
@@ -40,6 +42,20 @@ const limits = {
     startsOn: 2,
     decimals: 1,
     tracks: ["AC-PD"],
+  },
+  min_problems: {
+    name: "Minimum problems",
+    rule: "at_least",
+    startsOn: 3,
+    whole: { from: 1, to: 50 },
+    tracks: ["AC-RD"],
+  },
+  min_stakeholders: {
+    name: "Minimum stakeholders",
+    rule: "at_least",
+    startsOn: 4,
+    whole: { from: 1, to: 50 },
+    tracks: ["AC-RD"],
   },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
@@ -116,5 +132,26 @@ export const limitFields = z.object({
     .pipe(z.number(WRONG_LIMIT).positive(WRONG_LIMIT)),
   reason: requiredText(NO_REASON, REASON_LENGTH),
 })
+
+// The same form for one limit, which may take only whole numbers in its range.
+export function limitFieldsOf(key: string): typeof limitFields {
+  const whole = isLimitKey(key) ? limitOf(key).whole : undefined
+
+  if (!whole) {
+    return limitFields
+  }
+
+  const { from, to } = whole
+  const wrong = `Enter a whole number from ${from} to ${to}.`
+
+  return limitFields.extend({
+    value: z
+      .string(wrong)
+      .trim()
+      .regex(TYPED_NUMBER, wrong)
+      .transform((typed) => Number(typed.replaceAll(",", "")))
+      .pipe(z.number(wrong).int(wrong).min(from, wrong).max(to, wrong)),
+  })
+}
 
 export type LimitFields = z.input<typeof limitFields>

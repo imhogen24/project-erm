@@ -27,7 +27,9 @@ import {
   supervisorRequests,
   toolRecords,
   workspaces,
+  type JsonObject,
   type Role,
+  type ServiceTrack,
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import { proposedDates } from "@/lib/project-calendar"
@@ -503,9 +505,13 @@ export async function confirmSupervisorOf(projectId: string, staff: string) {
 }
 
 // The leader proposes the calendar on the dates the app works out.
-export async function proposeFor(projectId: string, leader: Leader) {
+export async function proposeFor(
+  projectId: string,
+  leader: Leader,
+  track: ServiceTrack = "AC-PD"
+) {
   await withDatabase(async (database) => {
-    const { phases } = routes["AC-PD"]
+    const { phases } = routes[track]
     const start = `${NEXT_YEAR}-08-02`
     const { open } = await calendarsOf(database, projectId)
 
@@ -533,7 +539,10 @@ export async function proposeFor(projectId: string, leader: Leader) {
 
 // A project whose first phase has just opened, with its leader, who is a
 // student, and its confirmed supervisor.
-export async function makeReadyProject() {
+export async function makeReadyProject(
+  form: Partial<ProjectForm> = {},
+  track?: ServiceTrack
+) {
   const [leader, supervisor, staff] = await Promise.all([
     makePerson("Esi Mansah"),
     makePerson("Dr. K. Mensah-Bonsu", { persona: "lecturer" }),
@@ -542,11 +551,11 @@ export async function makeReadyProject() {
 
   await makeStaff(staff.email)
 
-  const project = await makeProject(leader)
+  const project = await makeProject(leader, form)
 
   await joinProject(project.id, leader, supervisor, "supervisor")
   await confirmSupervisorOf(project.id, staff.id)
-  await proposeFor(project.id, leader)
+  await proposeFor(project.id, leader, track)
   await withDatabase(async (database) => {
     const { open } = await calendarsOf(database, project.id)
 
@@ -833,6 +842,21 @@ export async function putPhaseIn(projectId: string, state: PhaseState) {
       .update(projectPhases)
       .set({ state, approvedAt: state === "approved" ? new Date() : null })
       .where(eq(projectPhases.projectId, projectId))
+  )
+}
+
+// Saves a screen that has no record yet, as this student.
+export async function saveAs(
+  person: Leader,
+  projectId: string,
+  toolId: string,
+  values: JsonObject
+) {
+  await withDatabase((database) =>
+    saveScreen({
+      ctx: asPerson(database, person),
+      input: { projectId, toolId, values },
+    })
   )
 }
 

@@ -18,6 +18,7 @@ import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { VersionNote } from "@/components/tools/version-note"
+import { hasLimitedRows, withLimitedRows } from "@/lib/limited-rows"
 import { projectPath, toolPath, versionPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
@@ -25,6 +26,7 @@ import { roleNames } from "@/lib/role-names"
 import { toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
+import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { phaseStatesOf } from "@/server/phases/phase-states"
 import { screenWithLists } from "@/server/phases/pick-lists"
 import { marksOnScreen } from "@/server/phases/read-marks"
@@ -130,7 +132,7 @@ export default async function Page({
     toolId
   )
 
-  const [threads, noComment, others, start, sentBack, shown, marks] =
+  const [threads, noComment, others, start, sentBack, listed, marks, limits] =
     await Promise.all([
       record && listComments({ ctx, input: { recordId: record.id } }),
       whyNoComment(ctx.database, ctx.actor, { projectId, toolId }),
@@ -146,7 +148,10 @@ export default async function Page({
         workbook: phase.workbook,
         toolId,
       }),
+      hasLimitedRows(toolId) ? limitsOfPhase(ctx.database, phase) : undefined,
     ])
+
+  const shown = limits ? withLimitedRows(listed, limits) : listed
 
   const comments =
     record && threads

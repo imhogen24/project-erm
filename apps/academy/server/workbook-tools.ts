@@ -8,6 +8,8 @@ import {
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  PROBLEM_FILTER,
+  STAKEHOLDER_CONTEXT,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -37,6 +39,7 @@ const built: ToolIds = {
 const unfinished: ToolIds = {
   "02B": ["S3"],
   "02E": ["S2"],
+  "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT],
 }
 
 export const hasUnfinished = env.NODE_ENV !== "production"

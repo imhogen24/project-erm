@@ -18,6 +18,7 @@ import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
+import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow } from "@/server/limits/read-limits"
@@ -87,17 +88,25 @@ const cellOf = ({ field, row, column }: FieldError) =>
 
 // The same rules one record is submitted by, as a number of answers. What is
 // wrong beyond the fields' own rules, such as a week or a picked requirement that
-// was removed, counts too while others are still empty.
-async function wrongAnswers(transaction: Transaction, record: ToolRecord) {
+// was removed, counts too while others are still empty. So does a table with fewer
+// rows than the project's limit.
+async function wrongAnswers(
+  transaction: Transaction,
+  record: ToolRecord,
+  limits: LimitsNow
+) {
+  const short = limitedRowProblems(record.toolId, record.payload, limits)
+
   try {
     await assertSubmittable(transaction, record)
 
-    return 0
+    return short.length
   } catch (error) {
     if (error instanceof ValidationError) {
       return new Set(
         [
           ...error.errors,
+          ...short,
           ...problemsIn(record.toolId, record.payload),
           ...(await unmetOptionsFrom(transaction, record)),
         ].map(cellOf)
@@ -159,7 +168,13 @@ function checksOf(
 export async function workOf(
   transaction: Transaction,
   { projectId, track, workbook }: PhaseOf,
-  { hold = false, isOpened = true }: { hold?: boolean; isOpened?: boolean } = {}
+  {
+    hold = false,
+    isOpened = true,
+    // Those kept with the approval of a phase that is approved. The others follow
+    // the limits as they are now.
+    keptLimits,
+  }: { hold?: boolean; isOpened?: boolean; keptLimits?: LimitsNow } = {}
 ): Promise<PhaseWork> {
   const screens = screensOf({ track, workbook })
 
@@ -177,7 +192,7 @@ export async function workOf(
       )
     )
 
-  const limits = await limitsNow(transaction, projectId)
+  const limits = keptLimits ?? (await limitsNow(transaction, projectId))
   const judged: ScreenWork[] = []
 
   for (const screen of screens) {
@@ -190,7 +205,7 @@ export async function workOf(
       ...screen,
       state: state ?? "notStarted",
       recordId: record?.id,
-      wrong: record ? await wrongAnswers(transaction, record) : 0,
+      wrong: record ? await wrongAnswers(transaction, record, limits) : 0,
     })
   }
 

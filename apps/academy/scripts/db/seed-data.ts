@@ -14,6 +14,8 @@ import {
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
+  PROBLEM_FILTER,
+  STAKEHOLDER_CONTEXT,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 
@@ -24,6 +26,7 @@ import {
   samplePlan,
   sampleTexts,
 } from "./seed-brief"
+import { sampleContext, sampleProblems } from "./seed-problem"
 import {
   sampleEnvRegReqs,
   sampleLifePhaseReqs,
@@ -155,6 +158,13 @@ const ingKojo: SeedPerson = {
   details: atKnust("lecturer", "+233 23 123 4567"),
 }
 
+// The student who runs the research on flash drying alone.
+const amaOsei: SeedPerson = {
+  name: "Ama Osei",
+  email: "dryer.lead@university.example",
+  details: atKnust("student", "+233 24 765 4321"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   esi,
@@ -168,6 +178,7 @@ export const seededPeople: SeedPerson[] = [
   kojo,
   akosua,
   nanaYaa,
+  amaOsei,
   adwoa,
   yaa,
   ingKojo,
@@ -217,6 +228,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Slicer Team 2026",
     plan: "academy_free",
     owner: kojo,
+    members: [],
+  },
+  {
+    name: "Flash Drying Research Team 2026",
+    plan: "academy_free",
+    owner: amaOsei,
     members: [],
   },
   {
@@ -592,6 +609,36 @@ export const seededProjects: SeedProject[] = [
     isAgreed: true,
     askedDaysAgo: 0,
   },
+  // IGA-2026-012 and IGA-2026-013 are for the research samples whose first phase was
+  // approved without answers.
+  {
+    requestId: "IGA-2026-014",
+    name: "Cassava Flash-Drying Kinetics",
+    serviceTrack: "AC-RD",
+    workspace: "Flash Drying Research Team 2026",
+    team: [{ person: amaOsei, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Sun-dried cassava mash takes 36 to 48 hours and grows mould in the rainy season, and drying with diesel costs small mills too much. Find out what it takes to dry mash safely within seconds.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "research",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    askedDaysAgo: 0,
+  },
 ]
 
 type SeedScreens = {
@@ -634,7 +681,7 @@ const firstPhase = (
   { by: lead, toolId: CYCLE_PLAN, values: sampleCycles },
 ]
 
-// What five teams have filled in on the screens of their first phase, and what
+// What six teams have filled in on the screens of their first phase, and what
 // was said about a row of two of them.
 export const seededScreens: SeedScreens[] = [
   {
@@ -677,6 +724,18 @@ export const seededScreens: SeedScreens[] = [
       },
     },
   },
+  {
+    requestId: "IGA-2026-014",
+    records: [
+      { by: amaOsei, toolId: PROBLEM_FILTER, values: sampleProblems },
+      {
+        by: amaOsei,
+        toolId: STAKEHOLDER_CONTEXT,
+        values: sampleContext,
+        drawing: { field: "contextDiagram", picture: "research-context" },
+      },
+    ],
+  },
 ]
 
 type SeedReview = {
@@ -707,7 +766,7 @@ const limitsSetBy = (by: SeedPerson): SeedReview["limits"] => [
   },
 ]
 
-// How far the first phase of four projects is: one ready to be signed, two that
+// How far the first phase of five projects is: two ready to be signed, two that
 // wait for their supervisor, one of them for too long, and one that goes on in
 // seededChange.
 export const seededReviews: SeedReview[] = [
@@ -716,6 +775,7 @@ export const seededReviews: SeedReview[] = [
     limits: limitsSetBy(mensahBonsu),
     releasedBy: esi,
   },
+  { requestId: "IGA-2026-014", limits: [], releasedBy: amaOsei },
   {
     requestId: "IGA-2026-007",
     limits: limitsSetBy(mensahBonsu),

@@ -148,6 +148,7 @@ export function ChecksBox({
   projectId,
   checks,
   isOpened,
+  wasChecked = isOpened,
   version,
 }: {
   projectId: string
@@ -162,8 +163,10 @@ export function ChecksBox({
     problem?: string
     note?: string
   }[]
-  // Nothing was checked yet in a phase that is not open.
   isOpened: boolean
+  // Nothing was checked yet in a phase that is not open, nor in one that was
+  // approved without being submitted.
+  wasChecked?: boolean
   // The earlier version these are of, on that version's page.
   version?: number
 }) {
@@ -182,8 +185,8 @@ export function ChecksBox({
           widths={widthsOf([
             "serial",
             "text",
-            "short",
-            "short",
+            "standard",
+            "standard",
             "text",
             "long",
           ])}
@@ -208,7 +211,9 @@ export function ChecksBox({
                   <Line>{check}</Line>
                 </DataCell>
                 <DataCell label="Found">
-                  <Line className="tabular-nums">{isOpened ? found : "-"}</Line>
+                  <Line className="tabular-nums">
+                    {wasChecked ? found : "-"}
+                  </Line>
                 </DataCell>
                 <DataCell label="Needed">
                   <Line className="tabular-nums">{needed}</Line>
@@ -231,7 +236,7 @@ export function ChecksBox({
                   ))}
                 </DataCell>
                 <DataCell label="Result">
-                  {!isOpened ? (
+                  {!wasChecked ? (
                     <Line>-</Line>
                   ) : problem ? (
                     <>

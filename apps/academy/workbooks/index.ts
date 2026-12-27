@@ -10,6 +10,8 @@ import { planAndStrategy } from "./02A/plan-and-strategy"
 import { envRegReqs, lifePhaseReqs, systemReqs } from "./02A/requirements"
 import { conceptNote } from "./02B/samples"
 import { partsAndCost } from "./02E/samples"
+import { problemFilter } from "./04A/problem-filter"
+import { stakeholderContext } from "./04A/stakeholder-context"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -25,7 +27,12 @@ const built: ToolDefinition[] = [
 ]
 
 // The screens of a workbook that still misses some, and the samples.
-const unfinished: ToolDefinition[] = [conceptNote, partsAndCost]
+const unfinished: ToolDefinition[] = [
+  conceptNote,
+  partsAndCost,
+  problemFilter,
+  stakeholderContext,
+]
 
 export const allTools: readonly ToolDefinition[] = hasUnfinished
   ? [...built, ...unfinished]

@@ -34,11 +34,16 @@ import {
 import { previews } from "./preview"
 import { SEED_PASSWORD, seededPeople } from "./seed-data"
 import { workingDaysBefore } from "./seed-supervisors"
-import { seed } from "./seed-users"
+import { withSamples } from "./all-samples"
+import { seed as seedWith } from "./seed-users"
 
 // Each test seeds a whole database, some of them twice, and a machine that runs
 // other tests at the same time is slow at it.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
+
+// A sample with a file of its own is tested beside it, so a new one never changes
+// what these tests list and count.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 const database = createTestDatabase()
 
@@ -1013,7 +1018,7 @@ describe("seed", () => {
       },
     ])
     expect(await rowsOf("SELECT name, period, value FROM counters")).toEqual([
-      { name: "project", period: "26", value: 19 },
+      { name: "project", period: "26", value: 900 },
     ])
   })
 
@@ -1026,7 +1031,7 @@ describe("seed", () => {
     await database.pool.query(
       "DELETE FROM person_project_roles WHERE role IN ('SUP', 'CA')"
     )
-    await database.pool.query("UPDATE counters SET value = 20")
+    await database.pool.query("UPDATE counters SET value = 950")
     await seed(testDatabaseUrl())
 
     // The linked project is no sample of its own, so its form is not made again.
@@ -1072,7 +1077,7 @@ describe("seed", () => {
       { role: "SUP" },
       { role: "SUP" },
     ])
-    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 20 }])
+    expect(await rowsOf("SELECT value FROM counters")).toEqual([{ value: 950 }])
   })
 
   it.each([

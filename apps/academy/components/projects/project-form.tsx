@@ -38,6 +38,7 @@ import {
   questions,
   sectionTitles,
 } from "@/components/projects/form-section"
+import { RouteAnswer } from "@/components/projects/route-answer"
 import { RouteSummary } from "@/components/projects/route-summary"
 import { changeFormAction, createProjectAction } from "@/lib/project-actions"
 import {
@@ -209,14 +210,17 @@ function answersOf({
   }
 }
 
-// The project form: a new project in a workspace, or the saved form, which only
-// the leader changes. The server checks everything again.
+// The project form: a new project in a workspace, a new one linked to another
+// project, or the saved form, which only the leader changes. The server checks
+// everything again.
 export function ProjectForm({
   startsAs,
   rules,
   departments,
   associations,
   target,
+  keepsRoute = false,
+  children,
 }: {
   startsAs: Values
   rules: Omit<ProjectRules, "open">
@@ -224,8 +228,13 @@ export function ProjectForm({
   associations: string[]
   target:
     | { workspaceId: string }
+    | { create: (values: Values) => Promise<SaveResult> }
     // `revision` is the form's as it was read.
     | { projectId: string; code: string; revision: number }
+  // The route is text: a linked project's follows from the result it started from.
+  keepsRoute?: boolean
+  // One more section, before the button.
+  children?: ReactNode
 }) {
   const router = useRouter()
   const [message, setMessage] = useState<string>()
@@ -265,7 +274,9 @@ export function ProjectForm({
     const result = await (
       "projectId" in target
         ? changeFormAction(target.projectId, revision, values, newRoute)
-        : createProjectAction(target.workspaceId, values)
+        : "create" in target
+          ? target.create(values)
+          : createProjectAction(target.workspaceId, values)
     ).catch((): SaveResult => ({
       status: "refused",
       message: NOT_SAVED,
@@ -441,58 +452,64 @@ export function ProjectForm({
         </div>
       </FormSection>
       <FormSection title={sectionTitles.route}>
-        <Question
-          name="output"
-          label={questions.output}
-          control={control}
-          isGroup
-        >
-          {(field, shown) => (
-            <Tiles
+        {keepsRoute && answers ? (
+          <RouteAnswer answers={answers} />
+        ) : (
+          <>
+            <Question
+              name="output"
               label={questions.output}
-              value={field.value}
-              choices={projectOutputs.map((each) => ({
-                value: each,
-                label: outputNames[each],
-                isOpen: isOutputOpen(each, rules),
-              }))}
-              shown={shown}
-              firstRef={field.ref}
-              onChange={(next) => {
-                field.onChange(next)
+              control={control}
+              isGroup
+            >
+              {(field, shown) => (
+                <Tiles
+                  label={questions.output}
+                  value={field.value}
+                  choices={projectOutputs.map((each) => ({
+                    value: each,
+                    label: outputNames[each],
+                    isOpen: isOutputOpen(each, rules),
+                  }))}
+                  shown={shown}
+                  firstRef={field.ref}
+                  onChange={(next) => {
+                    field.onChange(next)
 
-                // Research itself is not asked it.
-                if (next === "research") {
-                  setValue("researchFirst", "")
-                }
-              }}
-            />
-          )}
-        </Question>
-        {output !== "research" && (
-          <Question
-            name="researchFirst"
-            label={questions.researchFirst}
-            control={control}
-            isGroup
-          >
-            {(field, shown) => (
-              <Tiles
+                    // Research itself is not asked it.
+                    if (next === "research") {
+                      setValue("researchFirst", "")
+                    }
+                  }}
+                />
+              )}
+            </Question>
+            {output !== "research" && (
+              <Question
+                name="researchFirst"
                 label={questions.researchFirst}
-                value={field.value}
-                choices={yesNo.map((each) => ({
-                  value: each,
-                  label: yesNoNames[each],
-                  isOpen: isResearchFirstOpen(each, chosenOutput, rules),
-                }))}
-                shown={shown}
-                firstRef={field.ref}
-                onChange={field.onChange}
-              />
+                control={control}
+                isGroup
+              >
+                {(field, shown) => (
+                  <Tiles
+                    label={questions.researchFirst}
+                    value={field.value}
+                    choices={yesNo.map((each) => ({
+                      value: each,
+                      label: yesNoNames[each],
+                      isOpen: isResearchFirstOpen(each, chosenOutput, rules),
+                    }))}
+                    shown={shown}
+                    firstRef={field.ref}
+                    onChange={field.onChange}
+                  />
+                )}
+              </Question>
             )}
-          </Question>
+            {answers && <RouteSummary answers={answers} />}
+          </>
         )}
-        {answers && <RouteSummary answers={answers} />}
       </FormSection>
       <FormSection title={sectionTitles.team}>
         <Question
@@ -546,6 +563,7 @@ export function ProjectForm({
           </Question>
         )}
       </FormSection>
+      {children}
       <div className="tile flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p role="status" className="text-sm">
           {message}

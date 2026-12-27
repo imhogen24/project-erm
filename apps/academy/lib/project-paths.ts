@@ -20,6 +20,14 @@ export const calendarPath = (projectId: string) =>
 export const limitsPath = (projectId: string) =>
   `${projectPath(projectId)}/limits`
 
+// The results of its approved work that can start another project, and the form that
+// starts one.
+export const linkedPath = (projectId: string) =>
+  `${projectPath(projectId)}/linked`
+
+export const startLinkedPath = (projectId: string, resultId: string) =>
+  `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
+
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`

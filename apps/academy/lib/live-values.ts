@@ -11,12 +11,14 @@ import {
 import {
   CYCLE_PLAN,
   ENV_REG_REQS,
+  EQUIPMENT_LIST,
   GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   SCOPE_AND_SIPOC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
+import { equipmentProblems } from "@/workbooks/03D/equipment"
 
 // What Academy works out of a screen beyond its tables' own cells, as it is
 // typed. The stage that builds a screen with sums or rules of its own adds it.
@@ -37,6 +39,7 @@ const works = new Map<string, Work>([
   [CYCLE_PLAN, { totals: planTotals, problems: weekProblems }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
+  [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

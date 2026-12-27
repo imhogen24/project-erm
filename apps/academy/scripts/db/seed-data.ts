@@ -73,7 +73,7 @@ const kwaku: SeedPerson = {
 const kwame: SeedPerson = {
   name: "Kwame Boateng",
   email: "line.lead@university.example",
-  details: atKnust("student", "+233 24 765 4321"),
+  details: atKnust("student", "+233 26 765 4321"),
 }
 
 const esi: SeedPerson = {
@@ -171,6 +171,20 @@ const ingKojo: SeedPerson = {
   details: atKnust("lecturer", "+233 23 123 4567"),
 }
 
+// The two who design a whole flour line, whose custom machines become projects of
+// their own.
+const efua: SeedPerson = {
+  name: "Efua Ansah",
+  email: "process.lead@university.example",
+  details: atKnust("student", "+233 24 765 4321"),
+}
+
+const mawuli: SeedPerson = {
+  name: "Mawuli Tetteh",
+  email: "process.analyst@university.example",
+  details: atKnust("student", "+233 20 765 4321"),
+}
+
 export const seededPeople: SeedPerson[] = [
   kwaku,
   kwame,
@@ -189,6 +203,8 @@ export const seededPeople: SeedPerson[] = [
   adwoa,
   yaa,
   ingKojo,
+  efua,
+  mawuli,
 ]
 
 // Everyone's, on a local database only.
@@ -230,6 +246,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     plan: "academy_free",
     owner: kofi,
     members: [],
+  },
+  {
+    name: "Flour Line Machines 2026",
+    plan: "academy_free",
+    owner: efua,
+    members: [mawuli],
   },
   {
     name: "Grater Team 2026",
@@ -668,6 +690,38 @@ export const seededProjects: SeedProject[] = [
   ),
   {
     requestId: "IGA-2026-014",
+    name: "HQCF Cassava Flour Line",
+    serviceTrack: "AC-PR-B",
+    workspace: "Flour Line Machines 2026",
+    team: [
+      { person: efua, role: "PL" },
+      { person: mawuli, role: "AN" },
+    ],
+    leaderAlso: ["DE"],
+    details: {
+      problemStatement:
+        "Bakeries in Kumasi import wheat flour while cassava rots at the farm gate. Design a line that turns 1,000 kg of fresh roots an hour into high-quality cassava flour a bakery can blend.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-05-28",
+      durationWeeks: 20,
+      output: "new_line",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 8,
+    askedDaysAgo: 8,
+  },
+  {
+    requestId: "IGA-2026-015",
     name: "Cassava Processing Line Optimization",
     serviceTrack: "AC-PR-A",
     workspace: "Cassava Line Team 2026",
@@ -696,6 +750,14 @@ export const seededProjects: SeedProject[] = [
     askedDaysAgo: 5,
   },
 ]
+
+// The line whose list of equipment is approved (seed-linked.ts).
+export const seededLine = {
+  requestId: "IGA-2026-014",
+  leader: efua,
+  analyst: mawuli,
+  supervisor: mensahBonsu,
+}
 
 type SeedScreens = {
   requestId: string
@@ -781,7 +843,7 @@ export const seededScreens: SeedScreens[] = [
     },
   },
   {
-    requestId: "IGA-2026-014",
+    requestId: "IGA-2026-015",
     records: [
       {
         by: kwame,
@@ -879,7 +941,7 @@ export const seededReviews: SeedReview[] = [
     },
   },
   // Its route has no limits.
-  { requestId: "IGA-2026-014", limits: [], releasedBy: kwame },
+  { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 
 type SeedChange = {

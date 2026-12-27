@@ -337,6 +337,20 @@ const screens: Preview[] = [
       'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Simulation says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
+    screen: "Work, the list (RDP-413)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/work",
+    expect:
+      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, with What is missing "Nothing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Work, the cycles (RDP-413)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/work?view=cycles",
+    expect:
+      'Eight cycles from 4 Jan to 26 Apr 2027. Cycle 1 has Weeks 1–2, P1 (AG-1), 9 planned and 8 finished. The chip Now is on one cycle, whose work is under the table. Cycle 2 shows its own work, all Not open yet, and a reload keeps it. On IGA-2026-001, as student.lead@university.example, it says "The calendar is not agreed yet" with Open calendar.',
+  },
+  {
     screen: "Design Brief (RDP-378)",
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006>/tools/02A-P1.1",
@@ -981,7 +995,8 @@ const screens: Preview[] = [
       'P2.4 Constraint Report: read-only Capacity & bottleneck executive summary (SUM-01 to SUM-05, all Passed, with 25 min, 48 min, 533.3 kg/hr, 27.4% and 720 kg/hr vs 666.7 kg/hr), then four actions ACT-01 to ACT-04 with Totals showing Findings with an action 4 of 4 and Custom machines 1. Custom Machine takes text only when Routing Target is Custom machine (AC-PD). Changing TOC-02 gain to 100 on P2.3 makes SUM-05 show 580 kg/hr and "Below what the line needs", still Passed. Check light, dark, keyboard alone and 375px. As supervisor.cl3@university.example there is nothing to type in.',
   },
   {
-    screen: "The checks, limits and linked project of Capacity and bottleneck (RDP-418)",
+    screen:
+      "The checks, limits and linked project of Capacity and bottleneck (RDP-418)",
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-020>/phases/03B",
     expect:

@@ -66,7 +66,7 @@ function ScreenName({
   )
 }
 
-function missingOf({ state, wrong }: { state: ToolState; wrong: number }) {
+export function missingOf({ state, wrong }: { state: ToolState; wrong: number }) {
   if (state === "notStarted") {
     return "Not started"
   }

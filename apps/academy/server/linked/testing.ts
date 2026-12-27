@@ -30,7 +30,7 @@ export function createLinkedWorld() {
   const minutes = (count: number) => new Date(NOW.getTime() + count * 60_000)
 
   // With the list of equipment open, and P3, which has no screens, approved.
-  async function openLine(): Promise<Team> {
+  const openLine = world.once(async (): Promise<Team> => {
     const who = await world.setUpPeople()
 
     const id = await world.start(who.kwaku, who.workspace, {
@@ -57,7 +57,7 @@ export function createLinkedWorld() {
     })
 
     return { ...who, id }
-  }
+  })
 
   async function submitList(team: Team, now = NOW) {
     await world.sign(team, team.kwaku, "PL", { workbook: "03D" })
@@ -69,17 +69,16 @@ export function createLinkedWorld() {
   const approveList = (team: Team, now = NOW) =>
     world.approve(team, team.lecturer, { workbook: "03D", now })
 
-  async function approvedLine(
-    values: JsonObject = sampleEquipment
-  ): Promise<Team> {
+  // The line with the sheet's own list.
+  const approvedLine = world.once(async () => {
     const team = await openLine()
 
-    await world.save(team, team.kwaku, EQUIPMENT_LIST, values)
+    await world.save(team, team.kwaku, EQUIPMENT_LIST, sampleEquipment)
     await submitList(team)
     await approveList(team)
 
     return team
-  }
+  })
 
   async function reopenList(team: Team) {
     await world.ask(team, team.kwaku, {

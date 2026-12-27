@@ -74,6 +74,8 @@ export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
 
 export const TIME_STUDY = toolIdOf("03B", "P2.2")
 
+export const MASS_BALANCE = toolIdOf("03C", "P3.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 
@@ -82,3 +84,10 @@ export const STAKEHOLDER_CONTEXT = toolIdOf("04A", "P1.2")
 export const RESEARCH_AIMS = toolIdOf("04A", "P1.3")
 
 export const RESEARCH_BRIEF = toolIdOf("04A", "P1.4")
+
+// The first three screens of 04B.
+export const INVESTIGATION_PLAN = toolIdOf("04B", "P2.1")
+
+export const SOURCE_LOG = toolIdOf("04B", "P2.2")
+
+export const INSTRUMENT_LOG = toolIdOf("04B", "P2.3")

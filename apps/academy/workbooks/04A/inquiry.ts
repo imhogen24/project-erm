@@ -2,9 +2,8 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 
 import { tableOf, type GateWork } from "@/lib/gate"
 
+import { NO, totalsOf, YES } from "../settled-tables"
 import { objectives, questions } from "./inquiry-tables"
-import { totalsOf } from "./settled-rows"
-import { NO, YES } from "./tables"
 import { problemsOfQuestions, tracedObjectives } from "./traces"
 
 const inquiryTotals = totalsOf(objectives, questions)

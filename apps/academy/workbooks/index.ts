@@ -27,11 +27,15 @@ import { capacityBasis } from "./03B/capacity-basis"
 import { charts } from "./03B/samples"
 import { designBasis } from "./03C/design-basis"
 import { timeStudy } from "./03B/time-study"
+import { massBalance } from "./03C/mass-balance"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
+import { instrumentLog } from "./04B/instrument-log"
+import { investigationPlan } from "./04B/investigation-plan"
+import { sourceLog } from "./04B/source-log"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -77,8 +81,12 @@ const unfinished: ToolDefinition[] = [
   timeStudy,
   charts,
   designBasis,
+  massBalance,
   equipmentList,
   ...thesisOf("03H"),
+  investigationPlan,
+  sourceLog,
+  instrumentLog,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

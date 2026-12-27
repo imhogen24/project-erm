@@ -229,6 +229,7 @@
     position: relative;
     z-index: 50;
     min-width: var(--radix-select-trigger-width);
+    max-width: var(--radix-select-content-available-width);
     max-height: min(var(--radix-select-content-available-height), 22rem);
     overflow-x: hidden;
     overflow-y: auto;
@@ -276,6 +277,7 @@
     min-width: 0;
     flex: 1;
     align-items: center;
+    overflow-wrap: break-word;
   }
 
   .select-check {
@@ -929,6 +931,14 @@
   .fixed-cell {
     opacity: 0.7;
     cursor: not-allowed;
+    /* One ink for all of them, also beside the inputs (.system-input). */
+    color: var(--foreground);
+  }
+
+  /* What the app says of a row, when it is bad (`tones`, TableEditor). */
+  .fixed-cell[data-tone="bad"] {
+    opacity: 1;
+    color: var(--destructive);
   }
 
   .column-header-row {
@@ -1322,10 +1332,28 @@
   background-color: var(--surface-field);
 }
 
+/* An answer that is good or bad fills with what it means (`tones`), also once
+   it can only be read. */
+.select-trigger[data-tone="good"],
+.page-sheet [data-final="true"] .select-trigger[data-tone="good"]:disabled {
+  background-color: var(--chip-open);
+}
+
+.select-trigger[data-tone="bad"],
+.page-sheet [data-final="true"] .select-trigger[data-tone="bad"]:disabled {
+  background-color: color-mix(in oklab, var(--destructive) 22%, transparent);
+}
+
+.page-sheet [data-final="true"] .select-trigger[data-tone]:disabled {
+  width: fit-content;
+  padding-inline: var(--badge-padding);
+}
+
 /* A value the app works out or copies in, such as a row's total: it reads as
    text, never as a box to type in. It stays an input so its label names it. */
 .system-input {
   padding-inline: 0.25rem;
+  color: var(--foreground);
 }
 
 /* Nobody types in it, so clicking it shows no box or ring either, and it

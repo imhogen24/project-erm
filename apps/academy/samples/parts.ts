@@ -1,7 +1,7 @@
 import type { JsonObject } from "@/db/schema"
 
 // The first 18 parts of the tab P6.1 Master BOM of workbook 02E, for the tests of
-// the sample screen S2: the name, how
+// the sample screen S2 and the sample report of the public website: the name, how
 // many, made or bought, and the mass (kg) and cost (GHS) of one.
 const masterBom: [string, number, "Make" | "Buy", number, number][] = [
   ["Base Frame Weldment (40x40x3 SHS)", 1, "Make", 13.8, 390],

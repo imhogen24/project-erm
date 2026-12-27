@@ -16,9 +16,9 @@ import { allTools } from "@/workbooks"
 
 import {
   downtimeIncluded,
+  gate,
   limitationsLogged,
   oeeWorkedOut,
-  unfinishedGate,
 } from "./gate"
 import { timeStudy } from "./time-study"
 
@@ -581,15 +581,15 @@ describe("CHK-03", () => {
   })
 })
 
-it("hands over three documents, all of AN, whatever the rest says", () => {
-  expect(unfinishedGate.releases.map(({ id, owner }) => [id, owner])).toEqual([
+it("hands over five documents, with AN, PL and DE signing, whatever the rest says", () => {
+  expect(gate.releases.map(({ id, owner }) => [id, owner])).toEqual([
     ["REL-01", "AN"],
     ["REL-02", "AN"],
     ["REL-03", "AN"],
+    ["REL-04", "AN"],
+    ["REL-05", "PL"],
   ])
-  expect(unfinishedGate.signsFor.AN).toBe(
-    "Time study, OEE and bottleneck numbers"
-  )
+  expect(gate.signsFor.AN).toBe("Time study, OEE and bottleneck numbers")
   // A line over takt everywhere still passes: finding it is the point.
   expect(
     downtimeIncluded.run(workOf({ basis: everyStation({ downtime: 90 }) }))
@@ -603,27 +603,33 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it.each([
-    ["production", []],
-    ["development", ["CHK-01", "CHK-02", "CHK-03"]],
-  ])(
-    "%s has these checks, and the screens with them: %j",
-    async (environment, checks) => {
+  it.each(["production", "development"] as const)(
+    "%s has all four screens, five checks and the results of 03B",
+    async (environment) => {
       vi.resetModules()
       vi.stubEnv("NODE_ENV", environment)
 
       const { allTools: tools } = await import("@/workbooks")
       const { workbookTools } = await import("@/server/workbook-tools")
       const { gateOf } = await import("@/lib/gates")
-      const isThere = checks.length > 0
+      const { allResults } = await import("@/workbooks/results")
+      const expected = ["03B-P2.1", "03B-P2.2", "03B-P2.3", "03B-P2.4"]
 
-      for (const id of [CAPACITY_BASIS, TIME_STUDY]) {
-        expect(tools.some((tool) => tool.id === id)).toBe(isThere)
-        expect(workbookTools["03B"]?.includes(id) ?? false).toBe(isThere)
+      expect(workbookTools["03B"]).toEqual(expected)
+
+      for (const id of expected) {
+        expect(tools.some((tool) => tool.id === id)).toBe(true)
       }
 
-      expect(gateOf("03B").checks.map(({ id }) => id)).toEqual(checks)
-      expect(gateOf("03B").releases).toHaveLength(checks.length)
+      expect(gateOf("03B").checks.map(({ id }) => id)).toEqual([
+        "CHK-01",
+        "CHK-02",
+        "CHK-03",
+        "CHK-04",
+        "CHK-05",
+      ])
+      expect(gateOf("03B").releases).toHaveLength(5)
+      expect(allResults["03B"]).toBeDefined()
     }
   )
 })

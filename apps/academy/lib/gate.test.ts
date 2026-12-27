@@ -17,7 +17,7 @@ import {
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { sampleParts } from "@/scripts/db/sample-parts"
+import { sampleParts } from "@/samples/parts"
 import { allGates } from "@/workbooks/gates"
 
 import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"
@@ -636,7 +636,7 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    for (const workbook of ["02A", "02B", "03A"] as const) {
+    for (const workbook of ["02A", "02B", "03A", "03B"] as const) {
       const { checks, releases } = inProduction(workbook)
 
       expect(checks).toHaveLength(gateOf(workbook).checks.length)
@@ -648,7 +648,6 @@ describe("in production", () => {
       "02E",
       "02F",
       "03C",
-      "03B",
       "04B",
       "04E",
       "04F",

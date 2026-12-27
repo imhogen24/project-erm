@@ -58,10 +58,16 @@ const KWESI = "research.lead@university.example"
 
 const screens: Preview[] = [
   {
+    screen: "Public website (RDP-408)",
+    path: "/",
+    expect:
+      '"Your final-year project, from first brief to thesis" beside the drawing with the status of the sample project (P1 Approved, P2 "Open, 6 of 7 checks passed", P3 Not open yet), then See a real set of screens (Comments opens the panel of DS-014), the routes with 7, 5, 6 and 8 phases, Supervisors never pay, the plans with The closing fee (GHS 200, 320 and 150), and Leave with a thesis and a portfolio, whose Preview a sample report has four pages. "Coming soon" is on New process line, Capstone Pro, Studio AI, Every phase, both lines under the closing fee, Thesis and Portfolio. Signed in, the same address leads to your workspace. Check light, dark, the keyboard alone and 375px, where routes and plans show one at a time.',
+  },
+  {
     screen: "Sign in (RDP-364)",
     path: "/sign-in",
     expect:
-      'The drawing with "Every project, from first brief to thesis, in one place." on the left (hidden on a phone), and Email and Password on the right, with "New to Academy? Create an account" under them and "IMHOGEN Academy" at the bottom. Any other address, such as /, leads here while signed out. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
+      'The drawing with "Every project, from first brief to thesis, in one place." on the left (hidden on a phone), and Email and Password on the right, with "New to Academy? Create an account" under them and "IMHOGEN Academy" at the bottom. Any other address, such as /projects, leads here while signed out; / is the public website. A wrong password shows "Wrong email or password." Check light, dark and 375px.',
   },
   {
     screen: "Create your account (RDP-364)",
@@ -951,7 +957,7 @@ const screens: Preview[] = [
     loginAs: AKUA_MENSIMAH,
     path: "/projects/<the id of IGA-2026-020, from its tile>/tools/03B-P2.1",
     expect:
-      "P2.1 Capacity Basis, in the menu under Capacity and bottleneck: 480, 30, 1200 and 500, then Net Available Time 450, System Takt Time 25 and Takt Rate 2.4. WS-01 to WS-05, with WS-03 and WS-05 in red, Over takt, and Totals with Longest effective cycle 48 min, WS-05 and Downtime included 5 of 5. A throughput of 900 shows a takt of 33.33 at once. Setup and downtime of WS-04 on 0 show Downtime missing. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. It is there in development and tests only. Reset the database afterwards.",
+      "P2.1 Capacity Basis, in the menu under Capacity and bottleneck: 480, 30, 1200 and 500, then Net Available Time 450, System Takt Time 25 and Takt Rate 2.4. WS-01 to WS-05, with WS-03 and WS-05 in red, Over takt, and Totals with Longest effective cycle 48 min, WS-05 and Downtime included 5 of 5. A throughput of 900 shows a takt of 33.33 at once. Setup and downtime of WS-04 on 0 show Downtime missing. Check light, dark, the keyboard alone and 375px, where each row is a card. As supervisor.cl3@university.example there is nothing to type in but a comment. Reset the database afterwards.",
   },
   {
     screen: "Time Study & OEE (RDP-417)",
@@ -961,25 +967,25 @@ const screens: Preview[] = [
       "P2.2 Time Study & OEE: five trials for each station, with WS-03 in red, High variance; the OEE of each; Lowest station OEE 27.4%, WS-04, Average OEE 36.3% and Below target; LIM-01 to LIM-03. Trial 3 of WS-05 on 41 shows a mean of 35 at once, and P2.1 then a run of 35 and a cycle of 49. An ideal cycle of 42 for WS-05 says Performance is 103.4%, above 100%. A station added on P2.1 has an empty row in both tables; after WS-02 is removed there, LIM-03 says WS-02 is not one of the options. Reset the database afterwards.",
   },
   {
-    screen: "The checks and limits of Capacity and bottleneck (RDP-417)",
+    screen: "Takt vs Cycle & TOC (RDP-418)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/03B-P2.3",
+    expect:
+      'P2.3 Takt vs Cycle & TOC: WS-01 to WS-05 with WS-03 (140%, 2 - Secondary) and WS-05 (192%, 1 - Primary) in red, Bottleneck (over takt), and the chart right under it with five bars (WS-03 and WS-05 red) and a dashed line at Takt Time 25. Four findings TOC-01 to TOC-04, Totals with Primary bottleneck WS-05 Hydraulic Press Dewatering, Findings verified 4 of 4 and Potential gain 720 kg/hr, and a drawing on Visual evidence. Changing TOC-02 to Primary Bottleneck shows "WS-05 has the longest effective cycle, so WS-03 is not the primary bottleneck." at once; changing Unplanned DT of WS-03 to 20 on P2.1 makes WS-03 1 - Primary with a cycle of 50 after reload. Export PDF includes the chart. Check light, dark, keyboard alone and 375px. Reset the database afterwards.',
+  },
+  {
+    screen: "Constraint Report (RDP-418)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020>/tools/03B-P2.4",
+    expect:
+      'P2.4 Constraint Report: read-only Capacity & bottleneck executive summary (SUM-01 to SUM-05, all Passed, with 25 min, 48 min, 533.3 kg/hr, 27.4% and 720 kg/hr vs 666.7 kg/hr), then four actions ACT-01 to ACT-04 with Totals showing Findings with an action 4 of 4 and Custom machines 1. Custom Machine takes text only when Routing Target is Custom machine (AC-PD). Changing TOC-02 gain to 100 on P2.3 makes SUM-05 show 580 kg/hr and "Below what the line needs", still Passed. Check light, dark, keyboard alone and 375px. As supervisor.cl3@university.example there is nothing to type in.',
+  },
+  {
+    screen: "The checks, limits and linked project of Capacity and bottleneck (RDP-418)",
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-020>/phases/03B",
     expect:
-      "CHK-01 to CHK-03 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-03 on Yes, and nobody signed. Limits has Target OEE 65 and Minimum workstations 5, both used in P2 Capacity and bottleneck. With a target of 25, P2.2 says On target; 0 and 101 are refused. Set it back.",
-  },
-  {
-    screen: "Charts drawn from a table, a sample (RDP-409)",
-    loginAs: AKUA_MENSIMAH,
-    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/S8",
-    expect:
-      'S8 Charts of Cassava Line with Timed Stations: four tables, each with its chart under it. In the first, WS-03 and WS-05 are red with bold numbers, the dashed line says Takt Time 25, the legend has "Over Takt Time" and the axis runs from 0 to 50. Typing 24 as the Eff. Cycle of WS-03 turns its bar grey before anything is saved, 25 too, and 25.1 turns it red. Emptying WS-02 leaves a gap, and emptying all five says "No numbers to draw yet". The second has two greys for each unit, the third SCN-01 in red and "Below Needed", the fourth a line from 11.4 to 12.6: with 12.0 as Highest moisture, TRL-02 and TRL-04 are red. Export PDF has the same four charts. With 30 rows only the chart scrolls at 375px. Check light, dark and 375px. It is there in development and tests only.',
-  },
-  {
-    screen: "Charts, as the supervisor (RDP-409)",
-    loginAs: SUPERVISOR,
-    path: "/projects/<the id of IGA-2026-020>/tools/S8",
-    expect:
-      "The same four charts under tables that are text, with nothing to change.",
+      "CHK-01 to CHK-05 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-05 on Yes, and nobody signed. As Akua, signing for PL, DE and AN and submitting lets the supervisor approve, which locks P2, opens P6 and lists ACT-02 Abrasive Drum Peeler on Linked projects (/projects/<id>/linked) ready to start as a Product design project. Reset the database afterwards.",
   },
   {
     screen: "Standards and methods (RDP-390)",

@@ -32,7 +32,7 @@ import {
   MASTER_SPEC,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { sampleParts } from "@/scripts/db/sample-parts"
+import { sampleParts } from "@/samples/parts"
 
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"

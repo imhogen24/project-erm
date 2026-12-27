@@ -31,6 +31,8 @@ const AKOSUA = "visiting.lecturer@university.example"
 
 const KWAME = "line.lead@university.example"
 
+const AKUA_MENSIMAH = "line.analyst@university.example"
+
 const NANA_YAA = "test.lead@university.example"
 
 const AMA_OSEI = "dryer.lead@university.example"
@@ -185,7 +187,7 @@ export const previews: Preview[] = [
     loginAs: AMA,
     path: "/",
     expect:
-      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-018, IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-019, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
+      'Opens /supervisors: "Supervisors to confirm or replace" and "3 waiting". Waiting for IMHOGEN has IGA-2026-005 (Other email in red, No answer in 5 working days), then IGA-2026-003 (The contact is on the team) and IGA-2026-004 (Independent team). Waiting for a contact has IGA-2026-002. Decided has IGA-2026-018, IGA-2026-011, IGA-2026-006, IGA-2026-001, IGA-2026-020, IGA-2026-007, IGA-2026-015, IGA-2026-014, IGA-2026-010, IGA-2026-013, IGA-2026-012, IGA-2026-019, IGA-2026-017, IGA-2026-008 and IGA-2026-016, all Confirmed, On the list, then IGA-2026-009, Confirmed by Ama Owusu. The menu has Waiting list with 3 after it. Confirm asks for nothing, and puts nobody on a list. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards if you decided one.',
   },
   {
     screen: "Supervisors to confirm or replace, as a contact (RDP-370)",
@@ -527,7 +529,7 @@ export const previews: Preview[] = [
     loginAs: AKUA,
     path: "/supervisors/teams",
     expect:
-      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-019, IGA-2026-013, IGA-2026-018, IGA-2026-008, IGA-2026-006, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'Teams in the menu, after Waiting list. IGA-2026-009 is first: Kojo Antwi, Dr. Akosua Tetteh, "P1, 6 working days" in red on the day the database was seeded, In place, Replace. Then IGA-2026-007 with 2 working days, IGA-2026-012 with "P5, 1 working day", and IGA-2026-019, IGA-2026-013, IGA-2026-018, IGA-2026-008, IGA-2026-020, IGA-2026-006, IGA-2026-016, IGA-2026-010, IGA-2026-015, IGA-2026-017 and IGA-2026-014 with "-". Replace and invite on the empty dialog says "Choose a reason.", "Say what happened." and "Choose the new supervisor." On IGA-2026-007 "Does not answer" is off, with "After 5 working days". Someone else with student.lead@university.example is refused: "This person cannot supervise. Their email, phone or account matches a student in Academy." An email of another domain asks for "This person is on the department\'s staff". Does not answer, a text and Dr. K. Mensah-Bonsu: the row says "Waiting for Dr. K. Mensah-Bonsu to accept" with the date, and Choose someone else. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
     screen: "Teams and supervisors, as IMHOGEN staff (RDP-380)",
@@ -850,6 +852,20 @@ export const previews: Preview[] = [
     path: "/projects/<the id of IGA-2026-014>/tools/S7",
     expect:
       "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+  },
+  {
+    screen: "Charts drawn from a table, a sample (RDP-409)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/S8",
+    expect:
+      'S8 Charts of Cassava Line with Timed Stations: four tables, each with its chart under it. In the first, WS-03 and WS-05 are red with bold numbers, the dashed line says Takt Time 25, the legend has "Over Takt Time" and the axis runs from 0 to 50. Typing 24 as the Eff. Cycle of WS-03 turns its bar grey before anything is saved, 25 too, and 25.1 turns it red. Emptying WS-02 leaves a gap, and emptying all five says "No numbers to draw yet". The second has two greys for each unit, the third SCN-01 in red and "Below Needed", the fourth a line from 11.4 to 12.6: with 12.0 as Highest moisture, TRL-02 and TRL-04 are red. Export PDF has the same four charts. With 30 rows only the chart scrolls at 375px. Check light, dark and 375px. It is there in development and tests only.',
+  },
+  {
+    screen: "Charts, as the supervisor (RDP-409)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-020>/tools/S8",
+    expect:
+      "The same four charts under tables that are text, with nothing to change.",
   },
   {
     screen: "Standards and methods (RDP-390)",

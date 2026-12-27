@@ -66,6 +66,7 @@ describe("the registered screens", () => {
         ...CONCEPTS,
         ["02E", "S2"],
         ["02F", "S6"],
+        ["03B", "S8"],
         ["03D", "S7"],
         ["04A", "04A-P1.1"],
         ["04A", "04A-P1.2"],

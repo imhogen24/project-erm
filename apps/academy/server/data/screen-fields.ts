@@ -61,9 +61,37 @@ function described(each: Field | Column): DataField[] {
     // Shown, and never an answer.
     case "instruction":
     case "staticList":
-    case "pdfPreview":
-    case "diagram": {
+    case "pdfPreview": {
       return []
+    }
+
+    // Drawn from answers the file has already, but for a chart of a list the app
+    // works out, which is under `worked_out`.
+    case "diagram": {
+      if (each.kind !== "chart" || each.worksFrom === undefined) {
+        return []
+      }
+
+      const { name, series, limit } = each
+
+      return [
+        {
+          key,
+          label,
+          type,
+          columns: [
+            text(name.column, name.label ?? name.column),
+            ...series.map((one) => ({
+              key: one.column,
+              label: one.label ?? one.column,
+              type: "number",
+            })),
+            ...(limit?.column === undefined
+              ? []
+              : [{ key: limit.column, label: limit.name, type: "number" }]),
+          ],
+        },
+      ]
     }
 
     case "text":
@@ -317,6 +345,10 @@ function workedIn(
         })
       }),
     }
+  }
+
+  if (field.type === "diagram") {
+    return answerIn(live, described(field)[0]?.columns)
   }
 
   return isEmpty(live) ? undefined : live

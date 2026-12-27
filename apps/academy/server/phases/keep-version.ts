@@ -8,6 +8,9 @@ import {
   phaseVersions,
   type ProjectPhase,
 } from "@/db/schema"
+import { changeMessages } from "@/lib/phase-changes"
+
+import { changeRefused } from "./phase-errors"
 
 type PhaseOf = Pick<ProjectPhase, "projectId" | "workbook">
 
@@ -49,14 +52,18 @@ export async function keepVersion(
     .orderBy(desc(phaseSubmissions.decidedAt), desc(phaseSubmissions.id))
     .limit(1)
 
+  // Asked before the app stopped offering a change to such a phase.
+  if (!approved) {
+    throw changeRefused(changeMessages.neverSubmitted)
+  }
+
   const [added] = await transaction
     .insert(phaseVersions)
     .values({
       projectId,
       workbook,
       number: version,
-      // A phase is approved only through a submission.
-      submissionId: approved!.id,
+      submissionId: approved.id,
       keptAt: now,
     })
     .returning({ id: phaseVersions.id })

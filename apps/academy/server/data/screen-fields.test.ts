@@ -19,6 +19,66 @@ const drawing = {
 
 const text = (key: string) => ({ key, label: key, type: "text" as const })
 
+describe("a chart", () => {
+  const table: Field = {
+    key: "scores",
+    label: "Scores",
+    type: "table",
+    required: false,
+    columns: [
+      { ...text("option"), required: false },
+      { key: "score", label: "Score", type: "number", required: false },
+    ],
+  }
+
+  const chart = {
+    key: "totals",
+    label: "Total of each option",
+    type: "diagram",
+    kind: "chart",
+    required: false,
+    series: [{ column: "score", as: "bars", label: "Total score" }],
+  } as const
+
+  it("of a list the app works out has it under worked_out, and described", () => {
+    const tool = toolWith(table, {
+      ...chart,
+      series: [...chart.series],
+      from: {},
+      worksFrom: ["scores"],
+      name: { column: "option", label: "Option" },
+    })
+
+    const list = [{ option: "ALT-01 (Diesel)", score: 2.850267 }]
+    const payload = answersIn({}, fieldsOf(tool))
+
+    expect(fieldsOf(tool).at(-1)).toEqual({
+      key: "totals",
+      label: "Total of each option",
+      type: "diagram",
+      columns: [
+        { key: "option", label: "Option", type: "text" },
+        { key: "score", label: "Total score", type: "number" },
+      ],
+    })
+    expect(payload).toEqual({})
+    expect(workedOutOf(tool, payload, { totals: list })).toEqual({
+      totals: list,
+    })
+  })
+
+  it("of a table adds nothing", () => {
+    const tool = toolWith(table, {
+      ...chart,
+      series: [...chart.series],
+      from: { rows: "scores" },
+      name: { column: "option" },
+    })
+
+    expect(fieldsOf(tool).map(({ key }) => key)).toEqual(["scores"])
+  })
+})
+
 describe("an answer nobody gave", () => {
   const tool = toolWith(
     { ...text("typed"), required: false },

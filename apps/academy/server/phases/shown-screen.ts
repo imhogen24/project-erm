@@ -6,8 +6,9 @@ import { computedCells } from "@imhogen/engine/fields/computed-columns"
 import { startingFixedRows } from "@imhogen/engine/fields/fixed-rows"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
 import { shownFromValues } from "@imhogen/engine/fields/shown-from"
+import { withLive } from "@imhogen/engine/fields/with-live"
 import { uploadNames } from "@imhogen/engine/files/files"
-import { uploadIdsOf, withLive } from "@imhogen/engine/pdf/record-document"
+import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
 import {
   getRecordScreen,
   type RecordScreen,

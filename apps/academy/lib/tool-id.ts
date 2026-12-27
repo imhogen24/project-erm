@@ -18,6 +18,9 @@ export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
 // A sample of 03D, for development and tests (workbooks/03D/samples.ts).
 export const EQUIPMENT_LIST = "S7"
 
+// A sample of 03B, for development and tests (workbooks/03B/samples.ts).
+export const CHARTS = "S8"
+
 // The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
 

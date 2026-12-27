@@ -73,10 +73,15 @@ import {
   isKept,
   keptColumnsOf,
   numberOfId,
+  isWaiting,
   shownIds,
   waitingId,
 } from "@imhogen/engine/fields/kept-ids"
-import { withOwnRows } from "@imhogen/engine/fields/own-rows"
+import {
+  ownIdPicksOf,
+  withOwnRows,
+  withPickedIds,
+} from "@imhogen/engine/fields/own-rows"
 import { isSystemCell, isWarningText } from "@imhogen/engine/fields/used-cells"
 import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
@@ -697,13 +702,36 @@ type IdsShown = ReadonlyMap<
   { column: string; ids: ReadonlyMap<string, string> }
 >
 
-// The tables a grid of the same record follows, and those grids, with the IDs that are
-// shown in place of the stand-ins of new rows.
+// The ID a pick of a row shows (`storesId`): that of the row it names, also while the row
+// waits for its first save. One of a new row that was removed again shows nothing.
+const pickShown =
+  (shown: IdsShown, given: GivenIds) =>
+  (held: string): string | undefined =>
+    isWaiting(held)
+      ? ([...shown.values()].flatMap(({ ids }) => ids.get(held) ?? [])[0] ??
+        given.get(held) ??
+        "")
+      : undefined
+
+// The other way round, for a pick just made: a new row is held by its stand-in, so the
+// pick stays with that row whatever ID its save gives it.
+const pickHeld =
+  (shown: IdsShown) =>
+  (picked: string): string | undefined =>
+    [...shown.values()]
+      .flatMap(({ ids }) => [...ids])
+      .find(([id, as]) => as === picked && isWaiting(id))?.[0]
+
+// The tables a grid or a pick of the same record follows, and those grids and picks, with
+// the IDs that are shown in place of the stand-ins of new rows.
 function withShownIds(
   tool: ToolDefinition,
   typed: FormValues,
-  shown: IdsShown
+  shown: IdsShown,
+  given: GivenIds
 ): JsonObject {
+  const picks = ownIdPicksOf(tool.fields)
+
   const tables = [...shown].map(([table, { column, ids }]) => [
     table,
     jsonRows.parse(typed[table]).map((row) => {
@@ -721,7 +749,18 @@ function withShownIds(
       : []
   })
 
-  return Object.fromEntries([...tables, ...grids])
+  const named: JsonObject = Object.fromEntries([...tables, ...grids])
+
+  for (const { table } of picks) {
+    named[table] = withPickedIds(
+      picks,
+      table,
+      jsonRows.parse(named[table] ?? typed[table]),
+      pickShown(shown, given)
+    )
+  }
+
+  return named
 }
 
 const noneGiven: GivenIds = new Map()
@@ -863,14 +902,27 @@ export function ToolForm({
       : 0
   }
 
-  // The IDs shown for the rows a grid of the same record follows, by the ID or the
-  // stand-in each row holds. The app's sums and messages name a new row by them.
+  // The tables a single pick of this record lists the rows of, such as the materials of
+  // the load cases, so its list follows them as they are typed.
+  const idPicks = ownIdPicksOf(tool.fields)
+  const pickedFrom = idPicks.flatMap(({ of }) => of)
+
+  useWatch({
+    control: form.control,
+    name: pickedFrom,
+    disabled: pickedFrom.length === 0,
+  })
+
+  // The IDs shown for the rows a grid or a pick of the same record follows, by the ID or
+  // the stand-in each row holds. The app's sums and messages name a new row by them.
   const idsShown = new Map(
     kept
-      .filter(({ table }) =>
-        itemGridsOf(tool.fields).some(
-          ({ itemsFrom }) => !itemsFrom.tool && itemsFrom.field === table
-        )
+      .filter(
+        ({ table }) =>
+          pickedFrom.includes(table) ||
+          itemGridsOf(tool.fields).some(
+            ({ itemsFrom }) => !itemsFrom.tool && itemsFrom.field === table
+          )
       )
       .map((column) => {
         const rows = jsonRows.parse(typed[column.table])
@@ -900,10 +952,21 @@ export function ToolForm({
       })
   )
 
+  // The rows of a table with its single picks as `idOf` gives them. Any other table
+  // keeps the very rows it had.
+  const withPicks = (
+    table: string,
+    rows: RawRow[],
+    idOf: Parameters<typeof withPickedIds>[3]
+  ): RawRow[] =>
+    idPicks.some((pick) => pick.table === table)
+      ? withPickedIds(idPicks, table, rows, idOf)
+      : rows
+
   const named = {
     ...values,
     ...typed,
-    ...withShownIds(tool, typed, idsShown),
+    ...withShownIds(tool, typed, idsShown, given),
   }
 
   const ofApp = liveValues(tool.id, named) ?? {}
@@ -950,6 +1013,29 @@ export function ToolForm({
             )
           }
         }
+      }
+    }
+
+    // So is a pick of the row.
+    const picks = ownIdPicksOf(tool.fields)
+
+    for (const table of new Set(picks.map((pick) => pick.table))) {
+      const rows = form.getValues(table)
+
+      // SAFETY: a table's value in the form is its rows.
+      const now = Array.isArray(rows) ? (rows as RawRow[]) : []
+
+      const isLearnt = (row: RawRow) =>
+        picks.some(
+          (pick) =>
+            pick.table === table && given.has(textOf(row[pick.column]) ?? "")
+        )
+
+      if (now.some(isLearnt)) {
+        form.setValue(
+          table,
+          withPickedIds(picks, table, now, (held) => given.get(held))
+        )
       }
     }
   }, [given, form, tool.fields])
@@ -1661,14 +1747,26 @@ export function ToolForm({
                   />
                 ) : (
                   <TableEditor
-                    field={withOwnRows(withColumnPeople(field, typed), typed)}
+                    field={withOwnRows(
+                      withColumnPeople(field, typed),
+                      typed,
+                      named
+                    )}
                     idPrefix={idPrefix}
                     lastNumber={lastNumber(field.key)}
-                    rows={Array.isArray(control.value) ? control.value : []}
+                    rows={withPicks(
+                      field.key,
+                      Array.isArray(control.value) ? control.value : [],
+                      pickShown(idsShown, given)
+                    )}
                     // SAFETY: the live sums are numbers and text, which a raw
                     // cell holds.
                     computed={liveRow.parse(live[field.key] ?? []) as RawRow[]}
-                    onChange={control.onChange}
+                    onChange={(rows) =>
+                      control.onChange(
+                        withPicks(field.key, rows, pickHeld(idsShown))
+                      )
+                    }
                     fills={fills}
                     recordId={recordId}
                     disabled={shut(field.key)}

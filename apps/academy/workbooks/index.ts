@@ -20,6 +20,8 @@ import { constrReqsLoads } from "./02C/constr-reqs-loads"
 import { definitiveSpec } from "./02C/definitive-spec"
 import { mathGroups } from "./02C/math-groups"
 import { prelimLayout } from "./02C/prelim-layout"
+import { feaResults } from "./02D/fea-results"
+import { vvCharter } from "./02D/vv-charter"
 import { partsAndCost } from "./02E/samples"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
@@ -85,6 +87,8 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
+  vvCharter,
+  feaResults,
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),

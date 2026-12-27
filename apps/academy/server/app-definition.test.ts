@@ -81,6 +81,7 @@ describe("Academy's lists", () => {
       "phase_mark_asked_again",
       "phase_mark_agreed",
       "limit_changed",
+      "review_minutes_changed",
       "supervisor_replaced",
       "supervisor_declined",
       "replacement_asked",

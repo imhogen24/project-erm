@@ -46,6 +46,7 @@ import {
   type WorkResult,
 } from "./phase-work"
 import { assertNotHeld, changeFacts, changeInWork } from "./read-changes"
+import { reviewMinutesOfPhase } from "./review-minutes"
 import { assertSupervises } from "./supervises"
 import { tellMarked } from "./tell-marks"
 import { clearSubmitted, tellApproved, tellSentBack } from "./tell-review"
@@ -106,6 +107,8 @@ type Decision = Pick<PhaseSubmission, "decision"> &
       | "usedUp"
       | "thesisOnlyReason"
       | "failedTests"
+      | "reviewMinutesRequired"
+      | "reviewMinutesId"
     >
   >
 
@@ -303,7 +306,21 @@ async function approve(
 
     await assertNotHeld(transaction, project, workbook, "approve")
 
-    const problems = failedTests ? [] : problemsOf(work)
+    const change = await changeInWork(transaction, { projectId, workbook })
+
+    const reviewMinutes = await reviewMinutesOfPhase(transaction, {
+      projectId,
+      workspaceId: inside.details.workspaceId,
+      track: project.serviceTrack,
+      workbook,
+      changeApprovedAt: change?.decidedAt,
+      holdWorkspace: true,
+    })
+
+    const problems = [
+      ...(failedTests ? [] : problemsOf(work)),
+      ...(reviewMinutes?.problems ?? []),
+    ]
 
     if (problems.length > 0) {
       throw cannotApprove(problems)
@@ -331,6 +348,10 @@ async function approve(
           usedUp: pass.usedUp.length > 0 ? pass.usedUp : null,
           thesisOnlyReason: pass.reason,
         }),
+        ...(reviewMinutes?.found && {
+          reviewMinutesRequired: true,
+          reviewMinutesId: reviewMinutes.found.id,
+        }),
       },
       now
     )
@@ -338,8 +359,6 @@ async function approve(
     if (result) {
       await auditResult(inside, workbook, result, pass)
     }
-
-    const change = await changeInWork(transaction, { projectId, workbook })
 
     const version =
       change && (await nextVersion(transaction, { projectId, workbook }))

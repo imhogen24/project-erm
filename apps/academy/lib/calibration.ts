@@ -57,16 +57,28 @@ export function daysLeftOn(
     : placeOf(due) - placeOf(on)
 }
 
-// How each row of the register stands on a day, undefined for one that is not finished
-// and for all while there is no day. An expired row is replaced once it names a row that
-// is valid itself.
+// How each row of the register stands on a day, undefined for one that is not finished,
+// one calibrated after that day, and for all while there is no day. An expired row is
+// replaced once it names a row that is valid itself.
 export function calibrationStatuses(
   rows: readonly { row: JsonObject; isFinished: boolean }[],
   day: JsonValue | undefined
 ): (CalibrationStatus | undefined)[] {
-  const left = rows.map(({ row, isFinished }) =>
-    isFinished ? daysLeftOn(row, day) : undefined
-  )
+  const on = dayIn.parse(day)
+
+  const left = rows.map(({ row, isFinished }) => {
+    if (!isFinished || on === undefined) {
+      return undefined
+    }
+
+    const lastCal = dayIn.parse(row.lastCal)
+
+    if (lastCal === undefined || lastCal > on) {
+      return undefined
+    }
+
+    return daysLeftOn(row, on)
+  })
 
   const valid = new Set(
     rows.flatMap(({ row }, index) =>

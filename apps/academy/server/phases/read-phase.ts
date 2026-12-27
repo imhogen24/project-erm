@@ -20,6 +20,7 @@ import {
 import type { Workbook } from "@/db/workbook-list"
 import { allPass, isReached } from "@/lib/failed-tests"
 import { linkedRefusal } from "@/lib/linked-projects"
+import type { ReviewMinutesCheck } from "@/lib/minutes/review-minutes"
 import { changeRefusal, heldBy } from "@/lib/phase-changes"
 import { phaseResultRules, resultName } from "@/lib/phase-results"
 import { skippedBy } from "@/lib/phase-road"
@@ -63,6 +64,7 @@ import {
 import { changeFacts } from "./read-changes"
 import { marksOf, type MarkView } from "./read-marks"
 import { thesisOnlyPassesOf } from "./read-road"
+import { keptReviewMinutes, reviewMinutesOfPhase } from "./review-minutes"
 import { studentRow, supervisorRow, type SignOffRow } from "./sign-off-rows"
 import { whyNoSupervisor } from "./why-no-supervisor"
 
@@ -172,6 +174,9 @@ export type PhaseView = {
   // False while the phase is not open, and for one that is approved with no
   // submission, as some sample projects are: nothing was checked then.
   wasChecked: boolean
+  // Shown after Checks while the workspace requires review minutes, or on an approved
+  // phase if it required them at approval.
+  reviewMinutes?: ReviewMinutesCheck
   // The tests that failed or were not run, with the team's texts: of an approved phase
   // what was kept with the approval.
   failedTests: FailedTest[]
@@ -613,6 +618,23 @@ async function read(
 
   const isApprovedNow = stored?.state === "approved"
 
+  const reviewMinutes =
+    !isOpened || state === "skipped" || state === "not_open"
+      ? undefined
+      : isApprovedNow
+        ? await keptReviewMinutes(transaction, {
+            track: project.serviceTrack,
+            workbook,
+            submission: shown,
+          })
+        : await reviewMinutesOfPhase(transaction, {
+            projectId,
+            workspaceId: opened.details.workspaceId,
+            track: project.serviceTrack,
+            workbook,
+            changeApprovedAt: inWork?.decidedAt,
+          })
+
   const limitations =
     routes[project.serviceTrack].phases.at(-1)?.workbook === workbook
       ? (await thesisOnlyPassesOf(transaction, project)).passes
@@ -663,6 +685,7 @@ async function read(
     // What the approval was based on, whatever a limit says now.
     checks: isApprovedNow && shown ? shown.checkResults : work.checks,
     wasChecked: isOpened && (!isApprovedNow || shown !== undefined),
+    reviewMinutes,
     failedTests: isApprovedNow ? (shown ? keptTestsOf(shown) : []) : work.tests,
     thesisPass:
       listsTests(workbook) && (isOpen || isInReview)

@@ -27,6 +27,7 @@ import {
   type ResultFound,
 } from "../project-lists"
 import { roleEnum } from "./lists"
+import { meetingMinutes } from "./minutes"
 import { projectPhases, workbookEnum } from "./phases"
 import { supervisorRequests } from "./supervisors"
 
@@ -75,6 +76,15 @@ export const phaseSubmissions = pgTable(
     // pass is given, what it was based on.
     asksThesisOnly: boolean("asks_thesis_only").notNull().default(false),
     failedTests: jsonb("failed_tests").$type<FailedTest[]>(),
+    // Whether the workspace required finished review minutes when this phase was
+    // approved, and which minutes the approval was based on.
+    reviewMinutesRequired: boolean("review_minutes_required")
+      .notNull()
+      .default(false),
+    reviewMinutesId: uuid("review_minutes_id").references(
+      () => meetingMinutes.id,
+      { onDelete: "restrict" }
+    ),
   },
   (table) => [
     foreignKey({
@@ -121,6 +131,13 @@ export const phaseSubmissions = pgTable(
       sql`CASE WHEN ${table.asksThesisOnly}
         THEN ${table.failedTests} IS NOT NULL AND jsonb_array_length(${table.failedTests}) > 0
         ELSE ${table.failedTests} IS NULL END`
+    ),
+    check(
+      "phase_submissions_review_minutes",
+      sql`CASE WHEN ${table.reviewMinutesRequired}
+        THEN ${table.decision} IS NOT DISTINCT FROM 'approved'
+          AND ${table.reviewMinutesId} IS NOT NULL
+        ELSE ${table.reviewMinutesId} IS NULL END`
     ),
     uniqueIndex("phase_submissions_open_unique")
       .on(table.projectId, table.workbook)

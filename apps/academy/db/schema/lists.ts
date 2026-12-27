@@ -77,6 +77,7 @@ export const notificationKinds = [
   "phase_mark_asked_again",
   "phase_mark_agreed",
   "limit_changed",
+  "review_minutes_changed",
   "supervisor_replaced",
   "supervisor_declined",
   // A replacement was asked for: by the team or the supervisor, for whoever

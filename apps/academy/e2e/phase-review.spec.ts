@@ -339,7 +339,11 @@ test("approving the first phase locks its screens and opens the next", async ({
   await expect(button(theirs, "Submit for review")).toBeDisabled()
   await theirs.goto(`${project.path}/limits`)
   await expect(heading(theirs, "Limits")).toBeVisible()
-  await expect(theirs.getByRole("button", { name: /^Change/ })).toHaveCount(0)
+  await expect(
+    box(theirs, "Limits of this project").getByRole("button", {
+      name: /^Change/,
+    })
+  ).toHaveCount(0)
   await context.close()
 })
 

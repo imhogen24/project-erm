@@ -141,6 +141,13 @@
       "when": 1798391016189,
       "tag": "0019_final_minutes",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798401040030,
+      "tag": "0020_review_minutes_gate",
+      "breakpoints": true
     }
   ]
 }

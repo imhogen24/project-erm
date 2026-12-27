@@ -591,6 +591,25 @@ describe("the three screens", () => {
     ])
   })
 
+  it("name each totals box after its table on screens with two tables", () => {
+    const sectionsOf = (toolId: string) => [
+      ...new Set(
+        getTool(toolId)!
+          .fields.filter(({ section }) => section !== undefined)
+          .map(({ section }) => section)
+      ),
+    ]
+
+    expect(sectionsOf(INVESTIGATION_PLAN)).toEqual([
+      "Investigation objectives totals",
+      "Collection protocols totals",
+    ])
+    expect(sectionsOf(SOURCE_LOG)).toEqual([
+      "Source audit totals",
+      "Limitations totals",
+    ])
+  })
+
   it("start every Yes or No on No, a limitation on Open and its class on nothing", () => {
     const starts = [INVESTIGATION_PLAN, SOURCE_LOG].flatMap((toolId) =>
       getTool(toolId)!.fields.flatMap((field) =>

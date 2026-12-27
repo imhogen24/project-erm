@@ -121,9 +121,11 @@ describe("P3.2 versions, PDF, and Export data", () => {
       "200-PEL: Abrasive Drum Peeler"
     )
 
-    // Tick REL-01 & REL-02, sign all roles, submit, and approve phase 03C.
+    // Tick REL-01 to REL-04, sign all roles, submit, and approve phase 03C.
     await world.tick(team, team.kwaku, "REL-01", true, workbook)
     await world.tick(team, team.kwaku, "REL-02", true, workbook)
+    await world.tick(team, team.kwaku, "REL-03", true, workbook)
+    await world.tick(team, team.kwaku, "REL-04", true, workbook)
     await world.signAll(team, workbook)
     await world.submit(team, team.kwaku, NOW, workbook)
     await world.approve(team, team.lecturer, { workbook, now: NOW })

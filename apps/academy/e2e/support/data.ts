@@ -44,6 +44,7 @@ import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { EQUIPMENT_LIST, MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
+import { linePhaseRecords } from "@/scripts/db/seed-energy-balance"
 import { sampleEquipment } from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleParts } from "@/samples/parts"
@@ -200,7 +201,9 @@ export async function askSupervisor(
       .insert(projects)
       .values({
         name: project,
-        requestId: `IGA-${randomUUID()}`,
+        // As long as a real one, such as IGA-2026-014: it stays on one line, so a longer
+        // one would stick out of its card on a phone.
+        requestId: `IGA-${randomUUID().slice(0, 8)}`,
         serviceTrack: "AC-PD",
       })
       .returning({ id: projects.id })
@@ -550,8 +553,8 @@ export async function proposeFor(
   })
 }
 
-// A new process line whose list of equipment, the sheet's, is approved. It has three
-// custom machines. P3, which has no screens, is approved without a submission.
+// A new process line whose P3 and list of equipment, the sheet's, are approved. It
+// has three custom machines.
 export async function makeApprovedLine() {
   const [leader, analyst, supervisor, staff] = await Promise.all([
     makePerson("Efua Ansah"),
@@ -563,6 +566,7 @@ export async function makeApprovedLine() {
   await makeStaff(staff.email)
 
   const project = await makeProject(leader, { output: "new_line" })
+  const flow = { projectId: project.id, workbook: "03C" as const }
   const at = { projectId: project.id, workbook: "03D" as const }
 
   await joinProject(project.id, leader, analyst, "student")
@@ -582,18 +586,59 @@ export async function makeApprovedLine() {
     await database.transaction(async (transaction) => {
       await lockProject(transaction, project.id)
 
-      const inside = { transaction, actor: supervisor.id, ...at }
+      const inside = { transaction, actor: supervisor.id, projectId: project.id }
       const now = new Date()
 
       await openPhase(inside, { workbook: "03C", now })
-      await movePhase(inside, {
-        workbook: "03C",
-        from: "open",
-        to: "approved",
-        now,
-      })
-      await openPhase(inside, { workbook: "03D", now })
     })
+
+    await fillScreens(
+      database,
+      {
+        projectId: project.id,
+        requestId: project.id,
+        records: linePhaseRecords({
+          name: leader.name,
+          email: leader.email,
+          details: {
+            persona: "student",
+            university: "KNUST",
+            department: "Mechanical Engineering",
+            phone: "+233200000000",
+          },
+        }),
+      },
+      async () => leader.id
+    )
+
+    for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
+      await tickRelease({
+        ctx: leads,
+        input: { ...flow, item, isChecked: true },
+      })
+    }
+
+    for (const [person, role] of [
+      [leader, "PL"],
+      [analyst, "DE"],
+      [analyst, "AN"],
+    ] as const) {
+      const ctx = asPerson(database, person)
+      const { version } = await readPhase({ ctx, input: flow })
+
+      await signPhase({ ctx, input: { ...flow, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx: leads, input: flow })
+
+    const ctx = asPerson(database, supervisor)
+    const flowPhase = await readPhase({ ctx, input: flow })
+
+    await approvePhase({
+      ctx,
+      input: { ...flow, submissionId: flowPhase.waitingId! },
+    })
+
     await saveScreen({
       ctx: leads,
       input: { ...at, toolId: EQUIPMENT_LIST, values: sampleEquipment },
@@ -604,15 +649,17 @@ export async function makeApprovedLine() {
       [analyst, "DE"],
       [analyst, "AN"],
     ] as const) {
-      const ctx = asPerson(database, person)
-      const { version } = await readPhase({ ctx, input: at })
+      const signerCtx = asPerson(database, person)
+      const { version } = await readPhase({ ctx: signerCtx, input: at })
 
-      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+      await signPhase({
+        ctx: signerCtx,
+        input: { ...at, role, version, comment: "" },
+      })
     }
 
     await submitPhase({ ctx: leads, input: at })
 
-    const ctx = asPerson(database, supervisor)
     const { waitingId } = await readPhase({ ctx, input: at })
 
     await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })

@@ -30,9 +30,9 @@ import { sampleDesignBasis } from "@/scripts/db/seed-design-basis"
 import { sampleMassBalance } from "@/scripts/db/seed-mass-balance"
 import { usesReadOnlyLayout } from "@imhogen/ui/lib/column-widths"
 import {
+  gate,
   massBalanceClosed,
   streamsMatchBasis,
-  unfinishedGate,
 } from "@/workbooks/03C/gate"
 import {
   plantClosureTable,
@@ -580,8 +580,8 @@ describe("CHK-03 and CHK-04 on PG-3", () => {
     ).toContain("The design basis is not complete.")
   })
 
-  it("includes REL-02 on unfinishedGate", () => {
-    expect(unfinishedGate.releases).toContainEqual({
+  it("includes REL-02 on gate", () => {
+    expect(gate.releases).toContainEqual({
       id: "REL-02",
       deliverable: "P3.2 Stream-by-Stream Mass Balance",
       owner: "DE",
@@ -595,15 +595,15 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("hides 03C-P3.2 and CHK-03/CHK-04/REL-02 in production", async () => {
+  it("includes 03C-P3.2 and CHK-01..CHK-07/REL-01..REL-04 in production", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
     const { registeredTools: inProd } = await import("@/lib/tools")
     const { gateOf } = await import("@/lib/gates")
 
-    expect(inProd.some(({ id }) => id === MASS_BALANCE)).toBe(false)
-    expect(gateOf("03C").checks).toEqual([])
-    expect(gateOf("03C").releases).toEqual([])
+    expect(inProd.some(({ id }) => id === MASS_BALANCE)).toBe(true)
+    expect(gateOf("03C").checks).toHaveLength(7)
+    expect(gateOf("03C").releases).toHaveLength(4)
   })
 })

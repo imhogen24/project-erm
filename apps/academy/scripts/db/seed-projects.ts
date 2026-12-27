@@ -287,9 +287,12 @@ export async function addCalendar(
 }
 
 // The first sample project IDs were not given by the app's counter, so it goes on
-// after the last of them, or the first new project would get one of them.
+// after the last of them, or the first new project would get one of them. Those after
+// the linked project's ID do not count yet: the app gives that ID itself.
 const lastOfTheFirst = Math.max(
-  ...seededProjects.map(({ requestId }) => Number(requestId.slice(-3)))
+  ...seededProjects
+    .filter(({ isAfterLinked }) => !isAfterLinked)
+    .map(({ requestId }) => Number(requestId.slice(-3)))
 )
 
 // A sample with a file of its own has the number of its issue. A project somebody

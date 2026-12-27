@@ -572,7 +572,10 @@ describe("every registered screen", () => {
       expect(unnamed(file.payload, file.fields)).toEqual([])
       expect(unnamed(file.worked_out, file.fields)).toEqual([])
 
-      const seen = tool.fields.filter(({ hidden }) => !hidden)
+      // A chart of a table repeats what the table says.
+      const seen = tool.fields.filter(
+        (field) => !field.hidden && field.type !== "diagram"
+      )
 
       expect(file.fields.map(({ key }) => key)).toEqual(
         seen.map(({ key }) => key)

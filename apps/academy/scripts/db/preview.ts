@@ -36,6 +36,8 @@ const AKOSUA = "visiting.lecturer@university.example"
 
 const KWAME = "line.lead@university.example"
 
+const AKUA_MENSIMAH = "line.analyst@university.example"
+
 const NANA_YAA = "test.lead@university.example"
 
 const AMA_OSEI = "dryer.lead@university.example"
@@ -518,7 +520,7 @@ const screens: Preview[] = [
     loginAs: AMA,
     path: "/supervisors/teams",
     expect:
-      'The same thirteen projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
+      'The same projects, and IGA-2026-011 of the association. Nobody chosen here joins a list, and no email asks about the department\'s staff. "slicer" in the search leaves IGA-2026-009, and "nothing" says "No teams match the search". As student.lead@university.example the address says "Page not found".',
   },
   {
     screen: "The supervisor who was replaced (RDP-380)",
@@ -834,6 +836,20 @@ const screens: Preview[] = [
     path: "/projects/<the id of IGA-2026-014>/tools/S7",
     expect:
       "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+  },
+  {
+    screen: "Charts drawn from a table, a sample (RDP-409)",
+    loginAs: AKUA_MENSIMAH,
+    path: "/projects/<the id of IGA-2026-020, from its tile>/tools/S8",
+    expect:
+      'S8 Charts of Cassava Line with Timed Stations: four tables, each with its chart under it. In the first, WS-03 and WS-05 are red with bold numbers, the dashed line says Takt Time 25, the legend has "Over Takt Time" and the axis runs from 0 to 50. Typing 24 as the Eff. Cycle of WS-03 turns its bar grey before anything is saved, 25 too, and 25.1 turns it red. Emptying WS-02 leaves a gap, and emptying all five says "No numbers to draw yet". The second has two greys for each unit, the third SCN-01 in red and "Below Needed", the fourth a line from 11.4 to 12.6: with 12.0 as Highest moisture, TRL-02 and TRL-04 are red. Export PDF has the same four charts. With 30 rows only the chart scrolls at 375px. Check light, dark and 375px. It is there in development and tests only.',
+  },
+  {
+    screen: "Charts, as the supervisor (RDP-409)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-020>/tools/S8",
+    expect:
+      "The same four charts under tables that are text, with nothing to change.",
   },
   {
     screen: "Standards and methods (RDP-390)",

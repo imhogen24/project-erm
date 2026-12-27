@@ -36,8 +36,8 @@ const FIRST_PHASE = [
   "02A-P2.2",
 ].map((id) => ["02A", id])
 
-const CONCEPTS = ["02B-P3a", "02B-P3b", "02B-P4.1", "02B-P4.4-4.5"].map(
-  (id) => ["02B", id]
+const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
+  (id) => ["03A", id]
 )
 
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
@@ -45,31 +45,33 @@ const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   id,
 ])
 
+const BUILT = [...FIRST_PHASE, ...MAP_PROCESS, ...RESEARCH]
+
+const CONCEPTS = ["02B-P3a", "02B-P3b", "02B-P4.1", "02B-P4.4-4.5"].map(
+  (id) => ["02B", id]
+)
+
 describe("the registered screens", () => {
-  it("are the eight of 02A and the four of 04A in production, with their rights, and no sample or screen of 02B", async () => {
+  it("are the eight of 02A, the four of 03A and the four of 04A in production, with their rights, and no sample or screen of 02B", async () => {
     const { registered, listed, matrix } = await start("production")
 
-    const built = [...FIRST_PHASE, ...RESEARCH]
-
-    expect(registered).toEqual(built)
+    expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
-    expect(Object.keys(matrix)).toEqual(built.map(([, id]) => id))
+    expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
 
-    expect(Object.keys(allGates)).toEqual(["02A", "04A"])
+    expect(Object.keys(allGates)).toEqual(["02A", "03A", "04A"])
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
-        ...FIRST_PHASE,
-        ...RESEARCH,
+        ...BUILT,
         ...CONCEPTS,
         ["02E", "S2"],
         ["02F", "S6"],
-        ["03A", "03A-P1.1"],
-        ["03A", "03A-P1.2"],
+        ["03B", "S8"],
         ["03D", "S7"],
         ["04E", "S4"],
         ["04F", "S5"],

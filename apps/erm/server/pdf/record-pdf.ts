@@ -7,11 +7,12 @@ import { fillsOf } from "@/server/records/fills"
 import { systemValuesOf } from "@/server/records/system-values"
 import { getDocumentControl } from "@imhogen/engine/document-control"
 import { computedCells } from "@imhogen/engine/fields/computed-columns"
+import { withLive } from "@imhogen/engine/fields/with-live"
 import { uploadNames } from "@imhogen/engine/files/files"
 import { storages, type Storages } from "@imhogen/engine/files/storage"
 import { pdfFileName, type RecordPdf } from "@imhogen/engine/pdf/pdf-response"
 import { readPictures } from "@imhogen/engine/pdf/pictures"
-import { uploadIdsOf, withLive } from "@imhogen/engine/pdf/record-document"
+import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
 import {
   controlFacts,
   renderRecord,

@@ -3,6 +3,7 @@ import { z } from "zod"
 import { getApp, isAppRole, isAppTier, isAppTrack } from "../app/app-definition"
 import type { AppRole, AppServiceTrack, AppTier } from "../register"
 
+import { chartProblem, chartParts } from "./chart-definition"
 import { placeholdersIn } from "./placeholders"
 
 // One of the app's roles. The app's own definition is read as a tool is
@@ -349,6 +350,10 @@ const operationsFlowDiagram = z.object({
   kind: z.literal("operationsFlow"),
   from: z.strictObject({ stages: fieldKey }),
 })
+
+// A "chart" diagram draws bars or lines, such as each station's cycle time
+// (tools/chart-definition.ts).
+const chartDiagram = z.object({ ...diagramBase, ...chartParts(fieldKey) })
 
 // A canvas the person draws on by hand, such as P3a.3's technical process
 // diagram: one canvas, holding images uploaded into it, a drawing, or both.
@@ -1173,6 +1178,10 @@ const table = z
     leastRows: z.number().int().min(1).optional(),
     // Ask before removing a row the person added.
     confirmRemove: z.boolean().optional(),
+    // Each row has Move up and Move down beside Remove, such as the steps of
+    // Academy's process, whose order matters. Only in a table whose rows are all
+    // added by the person, and where no cell is about a row by its place.
+    movableRows: z.literal(true).optional(),
     // Name each row from a column's value, falling back to "Prefix N" when
     // empty (used for block headings and submit error messages).
     rowName: z
@@ -2285,6 +2294,27 @@ const table = z
       })
     }
 
+    // Moving a row would change which row such a cell means.
+    const isByPlace = value.columns.some(
+      (entry) =>
+        (entry.type === "select" && entry.optionsFromRows) ||
+        ("followsRowAbove" in entry && entry.followsRowAbove) ||
+        ("rowOptions" in entry && entry.rowOptions) ||
+        ("rowPreviews" in entry && entry.rowPreviews)
+    )
+
+    if (
+      value.movableRows &&
+      (!isGrowing || value.pickOne || value.onlyFixedRows || isByPlace)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["movableRows"],
+        message:
+          "Only a table the person adds rows to, with no cell about a row's place, has rows that can be moved",
+      })
+    }
+
     if (
       value.blankRowsDropped &&
       (!value.blankRowsIgnored ||
@@ -2542,6 +2572,7 @@ const field = z
     z.discriminatedUnion("kind", [
       transformationDiagram.extend(required),
       operationsFlowDiagram.extend(required),
+      chartDiagram.extend(required),
     ]),
     drawing.extend(required),
     table,
@@ -3168,13 +3199,32 @@ const toolDefinition = z
   .refine(
     (value) =>
       value.fields.every(
-        (entry) => entry.type !== "diagram" || drawsFrom(value.fields, entry)
+        (entry) =>
+          entry.type !== "diagram" ||
+          entry.kind === "chart" ||
+          drawsFrom(value.fields, entry)
       ),
     {
       message:
         "A diagram is drawn from fields of the record it can read: a transformation from a text and three tables (inputs and outputs with operand and type columns, and operators); an operations flow from a table with a numbered column, stage, operators, and upstream and downstream picks of its rows",
     }
   )
+  .superRefine((value, context) => {
+    value.fields.forEach((entry, index) => {
+      const problem =
+        entry.type === "diagram" && entry.kind === "chart"
+          ? chartProblem(value.fields, entry)
+          : undefined
+
+      if (problem !== undefined) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", index],
+          message: problem,
+        })
+      }
+    })
+  })
   .refine(
     (value) => {
       const decides = value.reviewDecides
@@ -4600,6 +4650,8 @@ export type SignatureField = Extract<Field, { type: "signature" }>
 export type PdfPreviewField = Extract<Field, { type: "pdfPreview" }>
 
 export type DiagramField = Extract<Field, { type: "diagram" }>
+
+export type ChartField = Extract<DiagramField, { kind: "chart" }>
 
 export type DrawingField = Extract<Field, { type: "drawing" }>
 

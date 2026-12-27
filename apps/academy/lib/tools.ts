@@ -11,17 +11,32 @@ import {
   registerTool,
 } from "@imhogen/engine/tools/registry"
 
-import { problemsIn } from "@/lib/live-values"
+import { hasProblemRules, problemsIn } from "@/lib/live-values"
+import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { aroundScreen } from "@/server/phases/around-screen"
+import { phaseStatesOf } from "@/server/phases/phase-states"
 import { allTools } from "@/workbooks"
 
 defineRecordHooks({
-  submitProblems: async (database, { projectId, toolId, payload }) =>
-    problemsIn(
+  submitProblems: async (database, { projectId, toolId, payload }) => {
+    if (!hasProblemRules(toolId)) {
+      return []
+    }
+
+    const phase = (await phaseStatesOf(database, [projectId])).find(
+      ({ workbook }) => workbook === getTool(toolId)?.workbook
+    )
+
+    // The limits its phase follows, so one changed after the approval makes nothing
+    // wrong in it.
+    const limits = phase && (await limitsOfPhase(database, phase))
+
+    return problemsIn(
       toolId,
       payload,
-      await aroundScreen(database, { projectId, toolId })
-    ),
+      await aroundScreen(database, { projectId, toolId, limits })
+    )
+  },
 })
 
 // Safe to load again: a tool already there is left alone, so a reload or a

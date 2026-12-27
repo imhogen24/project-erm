@@ -184,6 +184,26 @@ describe("starting a project", () => {
     expect(Object.keys(dates)).toHaveLength(phases)
   })
 
+  it("offers Improving a process, with the phases P1, P2, P6, P7 and P8", async () => {
+    const { projectId } = await createProject({
+      ctx: ctx(who.kwaku),
+      input: {
+        workspaceId: who.workspace,
+        form: { ...FORM, output: "existing_process" },
+      },
+      now: NOW,
+    })
+
+    expect((await projectOf(projectId)).serviceTrack).toBe("AC-PR-A")
+    expect(Object.keys((await world.calendarForm(projectId)).dates)).toEqual([
+      "1",
+      "2",
+      "6",
+      "7",
+      "8",
+    ])
+  })
+
   it.each<Partial<ProjectForm>>([
     { output: "research", researchFirst: "" },
     { researchFirst: "yes" },

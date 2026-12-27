@@ -123,6 +123,9 @@ describe("the project form", () => {
       })
     }
 
+    expect(wrong({ output: "existing_process" })).toMatchObject({
+      output: "existing_process",
+    })
     expect(
       wrong(
         { output: "new_line" },
@@ -161,12 +164,12 @@ describe("the answers that can be picked", () => {
     "research",
   ] as const
 
-  it("are only the first and No while only product design is open", () => {
-    const open = { open: ["AC-PD"] as const }
+  it("are only the open routes and No while research is closed", () => {
+    const open = { open: ["AC-PD", "AC-PR-A"] as const }
 
     expect(outputs.map((each) => isOutputOpen(each, open))).toEqual([
       true,
-      false,
+      true,
       false,
       false,
     ])
@@ -194,13 +197,13 @@ describe("the answers that can be picked", () => {
 
   it("include the project's own closed route", () => {
     const picks = {
-      open: ["AC-PD"],
+      open: ["AC-PD", "AC-PR-A"],
       saved: { track: "AC-PR-B", defenceDate: "2027-06-30" },
     } as const
 
     expect(outputs.map((each) => isOutputOpen(each, picks))).toEqual([
       true,
-      false,
+      true,
       true,
       false,
     ])

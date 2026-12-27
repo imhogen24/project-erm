@@ -1,6 +1,11 @@
 "use client"
 
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react"
 import type { CSSProperties } from "react"
 import { z } from "zod"
 
@@ -432,14 +437,15 @@ export function TableEditor({
     )?.message
   }
 
+  // The buttons of the table or of the cards, whichever of the two is on screen.
+  const shown = (selector: string) =>
+    [...(box.current?.querySelectorAll<HTMLElement>(selector) ?? [])].filter(
+      (button) => button.offsetParent !== null
+    )
+
   // Where the keyboard goes on from a row's Remove: the row now in its place, the
   // last row, or Add row.
   function focusFrom(rowIndex: number) {
-    const shown = (selector: string) =>
-      [...(box.current?.querySelectorAll<HTMLElement>(selector) ?? [])].filter(
-        (button) => button.offsetParent !== null
-      )
-
     const buttons = shown("[data-remove-row]")
 
     const next =
@@ -483,6 +489,54 @@ export function TableEditor({
       </Button>
     )
   }
+
+  // Changes the place of a row and nothing in it. The keyboard stays on the button
+  // that was pressed, now in the row's new place, or on the row's other one at the
+  // end of the table, where that button is off.
+  function moveRow(rowIndex: number, by: -1 | 1) {
+    const place = rowIndex + by
+
+    onChange(typed.with(rowIndex, typed[place]!).with(place, typed[rowIndex]!))
+
+    requestAnimationFrame(() => {
+      const [up] = shown(`[data-move-up="${place}"]:enabled`)
+      const [down] = shown(`[data-move-down="${place}"]:enabled`)
+      const next = by === -1 ? (up ?? down) : (down ?? up)
+
+      next?.focus()
+    })
+  }
+
+  function moveButton(rowIndex: number, by: -1 | 1) {
+    const isUp = by === -1
+    const Icon = isUp ? ArrowUpIcon : ArrowDownIcon
+
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        aria-label={`Move ${ids[rowIndex] ?? `row ${rowIndex + 1}`} ${isUp ? "up" : "down"}`}
+        data-move-up={isUp ? rowIndex : undefined}
+        data-move-down={isUp ? undefined : rowIndex}
+        title={isUp ? "Move this row up" : "Move this row down"}
+        disabled={rowIndex === (isUp ? 0 : typed.length - 1)}
+        className="tile-action size-12 shrink-0"
+        onClick={() => moveRow(rowIndex, by)}
+      >
+        <Icon aria-hidden className="size-5" />
+      </Button>
+    )
+  }
+
+  // What acts on a whole row: at its right, or at the foot of its card.
+  const rowButtons = (rowIndex: number) => (
+    <>
+      {field.movableRows && moveButton(rowIndex, -1)}
+      {field.movableRows && moveButton(rowIndex, 1)}
+      {removeButton(rowIndex)}
+    </>
+  )
 
   // Options of a multiple-select column that no row has picked, shown for
   // information only (the column's `showUnpicked` label), such as P4.5a's
@@ -546,7 +600,8 @@ export function TableEditor({
     field.fixedRows,
     growable,
     opened,
-    keyColumn
+    keyColumn,
+    field.movableRows
   )
 
   // Rows that are only read and hold nothing but text and choices need less room.
@@ -584,7 +639,9 @@ export function TableEditor({
             ))}
             {growable && (
               <div role="columnheader">
-                <span className="sr-only">Remove</span>
+                <span className="sr-only">
+                  {field.movableRows ? "Move or remove" : "Remove"}
+                </span>
               </div>
             )}
           </div>
@@ -1310,14 +1367,14 @@ export function TableEditor({
               {growable && (
                 <div
                   role="cell"
-                  className="hidden items-center justify-center @md:flex"
+                  className="hidden items-center justify-center gap-1 @md:flex"
                 >
-                  {canRemove(rowIndex) && removeButton(rowIndex)}
+                  {canRemove(rowIndex) && rowButtons(rowIndex)}
                 </div>
               )}
               {canRemove(rowIndex) && (
-                <div className="col-span-2 flex justify-end @md:hidden">
-                  {removeButton(rowIndex)}
+                <div className="col-span-2 flex justify-end gap-2 @md:hidden">
+                  {rowButtons(rowIndex)}
                 </div>
               )}
             </div>

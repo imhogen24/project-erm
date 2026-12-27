@@ -7,6 +7,7 @@ import type { LimitKey } from "@/lib/project-limits"
 import type { TeamRole } from "@/lib/role-names"
 import { universities, universityName } from "@/lib/universities"
 import {
+  CHARTS,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
@@ -18,11 +19,13 @@ import {
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
+  PROCESS_SEQUENCE,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -36,7 +39,12 @@ import {
 } from "./seed-brief"
 import { sampleClarifications, sampleInquiry } from "./seed-inquiry"
 import { sampleContext, sampleProblems } from "./seed-problem"
-import { sampleGemba, sampleScope } from "./seed-process"
+import {
+  sampleGemba,
+  sampleReview,
+  sampleScope,
+  sampleSequence,
+} from "./seed-process"
 import {
   sampleFunctions,
   sampleMatrix,
@@ -49,9 +57,10 @@ import {
   sampleSpec,
   sampleSystemReqs,
 } from "./seed-spec"
+import { sampleCharts } from "./sample-charts"
 import { sampleTests } from "./sample-tests"
 
-type SeedPerson = {
+export type SeedPerson = {
   name: string
   email: string
   // Holds the IMHOGEN role, so they are never asked to set up an account.
@@ -60,7 +69,7 @@ type SeedPerson = {
   details?: PersonDetails
 }
 
-type SeedWorkspace = {
+export type SeedWorkspace = {
   name: string
   plan: PlanKey
   owner: SeedPerson
@@ -91,6 +100,13 @@ const kwame: SeedPerson = {
   name: "Kwame Boateng",
   email: "line.lead@university.example",
   details: atKnust("student", "+233 26 765 4321"),
+}
+
+// Times the stations of a cassava line, for the sample screen of charts.
+const akuaMensimah: SeedPerson = {
+  name: "Akua Mensimah",
+  email: "line.analyst@university.example",
+  details: atKnust("student", "+233 27 765 4321"),
 }
 
 const esi: SeedPerson = {
@@ -219,6 +235,7 @@ const amaOsei: SeedPerson = {
 export const seededPeople: SeedPerson[] = [
   kwaku,
   kwame,
+  akuaMensimah,
   esi,
   yaw,
   mensahBonsu,
@@ -272,6 +289,12 @@ export const seededWorkspaces: SeedWorkspace[] = [
     name: "Cassava Line Team 2026",
     plan: "academy_free",
     owner: kwame,
+    members: [],
+  },
+  {
+    name: "Station Timing Team 2026",
+    plan: "academy_free",
+    owner: akuaMensimah,
     members: [],
   },
   {
@@ -372,7 +395,7 @@ export const seededGroups = {
   },
 } as const
 
-type SeedProject = {
+export type SeedProject = {
   requestId: string
   name: string
   serviceTrack: ServiceTrack
@@ -418,6 +441,9 @@ type SeedProject = {
   calendarDaysAgo?: number
   // How many working days ago they asked.
   askedDaysAgo: number
+  // Its ID is after that of the project started from a machine (seededOrigin), which
+  // takes the next number of the app's counter.
+  isAfterLinked?: true
 }
 
 // Research that Kwesi runs alone, whose feasibility phase ends badly (seededResearch).
@@ -828,6 +854,37 @@ export const seededProjects: SeedProject[] = [
     calendarDaysAgo: 5,
     askedDaysAgo: 5,
   },
+  // Its second phase has a table under each kind of chart (seededCharts).
+  {
+    requestId: "IGA-2026-020",
+    name: "Cassava Line with Timed Stations",
+    serviceTrack: "AC-PR-A",
+    workspace: "Station Timing Team 2026",
+    team: [{ person: akuaMensimah, role: "PL" }],
+    leaderAlso: ["DE", "AN"],
+    details: {
+      problemStatement:
+        "Stations on the cassava line do not keep the same pace, and sacks pile up before the press. Time each station and find the one that holds the line back.",
+      academicLevel: "final_year_capstone",
+      defenceDate: "2027-04-26",
+      durationWeeks: 16,
+      output: "existing_process",
+    },
+    teamKind: "university_course",
+    group: "knustMechanical",
+    supervisor: {
+      name: mensahBonsu.name,
+      email: mensahBonsu.email,
+      phone: "+233 50 123 4567",
+      title: "Senior Lecturer (Course PM)",
+    },
+    supervisorAccepted: mensahBonsu,
+    proposedFrom: "2027-01-04",
+    isAgreed: true,
+    calendarDaysAgo: 4,
+    askedDaysAgo: 4,
+    isAfterLinked: true,
+  },
   // Its prototype fails one test when the semester ends (seededPrototype).
   {
     requestId: "IGA-2026-016",
@@ -945,7 +1002,7 @@ export const seededOrigin = {
   },
 }
 
-type SeedScreens = {
+export type SeedScreens = {
   requestId: string
   records: {
     by: SeedPerson
@@ -1073,6 +1130,13 @@ export const seededScreens: SeedScreens[] = [
         values: sampleGemba,
         drawings: [{ field: "evidencePhotos", picture: "gemba-floor" }],
       },
+      {
+        by: kwame,
+        toolId: PROCESS_SEQUENCE,
+        values: sampleSequence,
+        drawings: [{ field: "valueStreamMap", picture: "value-stream-map" }],
+      },
+      { by: kwame, toolId: STAKEHOLDER_REVIEW, values: sampleReview },
     ],
   },
   {
@@ -1096,7 +1160,7 @@ export const seededNextScreens: SeedScreens[] = [
   { requestId: "IGA-2026-010", records: secondPhase(efuaDarko) },
 ]
 
-type SeedReview = {
+export type SeedReview = {
   requestId: string
   limits: { by: SeedPerson; limit: LimitKey; value: string; reason: string }[]
   // Who answered Yes to every row of the release list.
@@ -1196,7 +1260,7 @@ export const seededReviews: SeedReview[] = [
     },
     approved: { by: mensahBonsu, daysAgo: 4 },
   },
-  // Its route has no limits.
+  // Its limits are as they start.
   { requestId: "IGA-2026-015", limits: [], releasedBy: kwame },
 ]
 
@@ -1275,6 +1339,17 @@ export const seededPrototype = {
   },
 } as const satisfies SeedPrototype
 
+// A line whose stations were timed: its first phase is approved with no screens, and
+// the second, open, holds the sample screen of charts (seed-charts.ts).
+export const seededCharts = {
+  requestId: "IGA-2026-020",
+  student: akuaMensimah,
+  supervisor: mensahBonsu,
+  phase: "03B",
+  approvedDaysAgo: 3,
+  screen: { toolId: CHARTS, values: sampleCharts },
+} as const
+
 type SeedPrototype = {
   requestId: string
   student: SeedPerson
@@ -1338,3 +1413,32 @@ export const seededResearch: SeedResearch[] = [
     },
   },
 ]
+
+// For the samples with a file of their own (samples/).
+export {
+  abena,
+  adwoa,
+  akosua,
+  akua,
+  ama,
+  amaOsei,
+  efua,
+  efuaDarko,
+  esi,
+  ingKojo,
+  kofi,
+  kojo,
+  kwaku,
+  kwame,
+  kwesi,
+  mawuli,
+  mensahBonsu,
+  nanaYaa,
+  selorm,
+  yaa,
+  yaw,
+  atKnust,
+  firstPhase,
+  limitsSetBy,
+  secondPhase,
+}

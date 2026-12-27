@@ -17,7 +17,8 @@ import { askForSupervisor } from "@/server/supervisors/ask-for-supervisor"
 import { decideRequest } from "@/server/supervisors/decide-request"
 import { moveRequestToImhogen } from "@/server/supervisors/move-request"
 
-import { seededBy, seededGroups, seededProjects } from "./seed-data"
+import { withSamples } from "./all-samples"
+import { seededBy, seededGroups, type SeedProject } from "./seed-data"
 
 export type IdOf = (email: string) => Promise<string>
 
@@ -119,7 +120,9 @@ async function addGroups(database: Database, idOf: IdOf) {
 // The sample project with this ID. None when a project someone made by hand has the
 // ID, which then is left alone.
 export async function sampleProject(database: Database, requestId: string) {
-  const sample = seededProjects.find((each) => each.requestId === requestId)
+  const sample = withSamples().projects.find(
+    (each) => each.requestId === requestId
+  )
 
   const [found] = await database
     .select()
@@ -134,13 +137,7 @@ export async function sampleProject(database: Database, requestId: string) {
 // What its form holds and who is invited follow in seed-projects.ts.
 async function addProject(
   database: Database,
-  {
-    requestId,
-    name,
-    serviceTrack,
-    team,
-    leaderAlso = [],
-  }: (typeof seededProjects)[number],
+  { requestId, name, serviceTrack, team, leaderAlso = [] }: SeedProject,
   idOf: IdOf
 ) {
   const [{ person: leader }] = team
@@ -178,7 +175,7 @@ async function addProject(
 async function confirmAsked(
   database: Database,
   projectId: string,
-  { confirmedBy, supervisor }: (typeof seededProjects)[number],
+  { confirmedBy, supervisor }: SeedProject,
   idOf: IdOf
 ) {
   const [waiting] = await database
@@ -213,13 +210,14 @@ async function confirmAsked(
 export async function seedSupervisors(
   database: Database,
   idOf: IdOf,
+  samples: SeedProject[],
   now = new Date()
 ): Promise<GroupIds> {
   const groupIds = await addGroups(database, idOf)
   // Seeding never sends a real email.
   const transport = createFakeTransport()
 
-  for (const project of seededProjects) {
+  for (const project of samples) {
     const projectId =
       (await addProject(database, project, idOf)) ??
       (await sampleProject(database, project.requestId))?.id

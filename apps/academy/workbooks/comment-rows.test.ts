@@ -26,11 +26,14 @@ describe("comments on the rows of every screen", () => {
       "02B-P4.1": ["matrix"],
       "02B-P4.4-4.5": ["organs"],
       S7: ["equipment"],
+      S8: ["takt", "scenarios", "trials"],
       // Its rows are known only by their place.
       S2: [],
       S6: ["safety", "tests"],
       "03A-P1.1": ["boundaries", "stakeholders", "sipoc"],
       "03A-P1.2": ["observations", "issues"],
+      "03A-P1.3": ["steps"],
+      "03A-P1.4": ["corrections"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],
@@ -44,6 +47,7 @@ describe("comments on the rows of every screen", () => {
   it("never find two fixed rows of one table with the same first value", () => {
     for (const { id, fields } of allTools) {
       for (const field of fields) {
+        // Nobody writes a read-only one, and it takes no comments.
         if (field.type !== "table" || !field.fixedRows || field.readOnly) {
           continue
         }
@@ -57,11 +61,15 @@ describe("comments on the rows of every screen", () => {
     }
   })
 
-  it("have their button in the first cell of a row", () => {
+  it("have their button in the first cell of a row, after its number if it has one", () => {
     for (const { id, fields } of allTools) {
       for (const field of fields) {
         if (field.type === "table" && commentTablesOf(id).includes(field.key)) {
-          expect(rowKeyColumn(field)).toBe(field.columns[0]!.key)
+          const [first] = field.columns.filter(
+            ({ numbered }) => numbered !== true
+          )
+
+          expect(rowKeyColumn(field)).toBe(first!.key)
         }
       }
     }

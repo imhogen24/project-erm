@@ -14,12 +14,14 @@ import {
 
 import type { DocumentControl } from "../document-control/document-control"
 import {
+  isEmptyDrawing,
   stageNotes,
   type OperationsFlowDrawing,
   type TransformationDrawing,
 } from "../fields/diagrams"
 import { firstWordOf } from "../fields/emphasis"
 
+import { CHART_ROOM, ChartBlock } from "./chart-block"
 import {
   muted,
   paperOf,
@@ -85,11 +87,20 @@ const inOnePiece = (paper: Paper, mark: string) => ({
 // What says nothing on its own: a heading, and the head of a table.
 const HEAD = { mark: "head" }
 
-function Heading({ paper, title }: { paper: Paper; title: string }) {
+function Heading({
+  paper,
+  title,
+  room = 60,
+}: {
+  paper: Paper
+  title: string
+  // What must fit under it on its page.
+  room?: number
+}) {
   // A heading needs room for some of its section under it, so it never sits
   // alone at the foot of a page.
   return (
-    <Text style={paper.styles.heading} minPresenceAhead={60} {...HEAD}>
+    <Text style={paper.styles.heading} minPresenceAhead={room} {...HEAD}>
       {paper.fit(title, paper.width, 11.5, true)}
     </Text>
   )
@@ -674,6 +685,10 @@ function DiagramBlock({
     case "operationsFlow": {
       return <OperationsFlowBlock paper={paper} drawing={drawing} />
     }
+
+    case "chart": {
+      return <ChartBlock paper={paper} drawing={drawing} />
+    }
   }
 }
 
@@ -768,7 +783,15 @@ function SectionBlock({
       {...{ mark: sectionMark(id) }}
     >
       {/* A signature's drawing follows its signature with no heading. */}
-      {section.title !== "" && <Heading paper={paper} title={section.title} />}
+      {section.title !== "" && (
+        <Heading
+          paper={paper}
+          title={section.title}
+          {...(section.kind === "diagram" &&
+            section.drawing.kind === "chart" &&
+            !isEmptyDrawing(section.drawing) && { room: CHART_ROOM })}
+        />
+      )}
       <SectionContent paper={paper} id={id} section={section} />
     </View>
   )

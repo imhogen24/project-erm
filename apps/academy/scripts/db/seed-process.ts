@@ -1,12 +1,12 @@
 import type { JsonObject } from "@/db/schema"
 
-// The first phase of the cassava line as workbook 03A has it, tabs P1.1 and P1.2.
+// The first phase of the cassava line as workbook 03A has it, tabs P1.1 to P1.4.
 // The app gives the IDs, so the rows are in the order of the sheet and hold none.
 // What differs from the sheet is in docs/ACADEMY_WORKBOOKS/_.md.
 
 const rowsOf = (
   keys: readonly string[],
-  rows: readonly (readonly string[])[]
+  rows: readonly (readonly (string | number)[])[]
 ): JsonObject[] =>
   rows.map((row) =>
     Object.fromEntries(row.map((cell, index) => [keys[index]!, cell]))
@@ -291,6 +291,188 @@ export const sampleGemba: JsonObject = {
         "Medium",
         "No auto transfer switch",
         "P6 Layout & Sim",
+      ],
+    ]
+  ),
+}
+
+// The steps are in the order of the process.
+export const sampleSequence: JsonObject = {
+  steps: rowsOf(
+    [
+      "stage",
+      "description",
+      "stepType",
+      "inputsOutputs",
+      "equipment",
+      "cycle",
+      "wait",
+      "valueClass",
+    ],
+    [
+      [
+        "Reception",
+        "Offload & weigh incoming cassava sacks",
+        "Operation",
+        "Raw sacks -> Weighed batch",
+        "Platform Scale (2 ops)",
+        8,
+        15,
+        "BNVA",
+      ],
+      [
+        "Reception",
+        "Manual mud scraping & rot sorting",
+        "Inspection",
+        "Dirty roots -> Sorted roots",
+        "Sorting Table (3 ops)",
+        14,
+        10,
+        "NVA",
+      ],
+      [
+        "Washing",
+        "Hand-cart transfer to drum washer",
+        "Transport",
+        "Sorted roots -> Washer feed",
+        "Hand Cart (18 m)",
+        4,
+        6,
+        "NVA",
+      ],
+      [
+        "Washing",
+        "Rotary drum washing & spray rinse",
+        "Operation",
+        "Dirty + water -> Clean roots",
+        "Drum Washer (3 kW)",
+        12,
+        5,
+        "VA",
+      ],
+      [
+        "Peeling",
+        "Abrasive drum peeling (batch)",
+        "Operation",
+        "Clean -> Partially peeled",
+        "Abrasive Peeler (5.5 kW)",
+        15,
+        8,
+        "VA",
+      ],
+      [
+        "Peeling",
+        "Manual knife re-trimming of residual peel",
+        "Operation",
+        "Partial -> Clean peeled",
+        "Trimming Tables (6 ops)",
+        22,
+        18,
+        "NVA",
+      ],
+      [
+        "Peeling",
+        "Inspect peel cleanliness & reject rot",
+        "Decision",
+        "Trimmed -> Pass/Rework",
+        "QA Visual Check",
+        3,
+        4,
+        "BNVA",
+      ],
+      [
+        "Grating",
+        "Transfer tubs to hammer-mill grater",
+        "Transport",
+        "Peeled -> Grater hopper",
+        "Wheeled Tubs (12 m)",
+        3.5,
+        12,
+        "NVA",
+      ],
+      [
+        "Grating",
+        "Hammer-mill grating to wet mash",
+        "Operation",
+        "Peeled roots -> Wet mash",
+        "Hammer Grater (15 kW)",
+        10,
+        5,
+        "VA",
+      ],
+      [
+        "Dewatering",
+        "Bag wet mash & stage in press frame",
+        "Operation",
+        "Wet mash -> Bagged mash",
+        "Woven Sacks (2 ops)",
+        9,
+        14,
+        "BNVA",
+      ],
+      [
+        "Dewatering",
+        "Hydraulic press dewatering cycle",
+        "Operation",
+        "Bagged -> Dewatered cake",
+        "Manual Hydraulic Press",
+        42,
+        10,
+        "VA",
+      ],
+      [
+        "Dewatering",
+        "Stage dewatered cake at dryer buffer",
+        "Storage",
+        "Cake -> Dryer-ready WIP",
+        "Pallet Buffer Bay",
+        2,
+        20,
+        "NVA",
+      ],
+    ]
+  ),
+}
+
+// A range of the sheet, such as STP-01..STP-04, is a pick of each.
+export const sampleReview: JsonObject = {
+  corrections: rowsOf(
+    [
+      "date",
+      "stakeholders",
+      "mapElement",
+      "correction",
+      "action",
+      "owner",
+      "status",
+    ],
+    [
+      [
+        "2026-12-11",
+        "STK-01, STK-02",
+        "STP-01, STP-02, STP-03, STP-04",
+        "Added seasonal mud-scraping step (STP-02) omitted from old flowchart.",
+        "Added STP-02 & tagged NVA",
+        "DE",
+        "Closed",
+      ],
+      [
+        "2026-12-11",
+        "STK-03",
+        "STP-06, STP-07",
+        "Confirmed 12% rework loop at manual trimming inspection.",
+        "Updated STP-07 notes & wait time",
+        "DE",
+        "Closed",
+      ],
+      [
+        "2026-12-12",
+        "STK-01, STK-05",
+        "STP-10, STP-11, STP-12",
+        "Verified night-shift hydraulic press cycle time (42 min) from logbook.",
+        "Locked 42.0 min in STP-11",
+        "AN",
+        "Closed",
       ],
     ]
   ),

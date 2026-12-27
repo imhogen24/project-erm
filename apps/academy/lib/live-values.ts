@@ -12,6 +12,8 @@ import {
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
+import { reviewTotals } from "@/lib/process-review"
+import { stepProblems, stepTotals } from "@/lib/process-steps"
 import { startingLimits } from "@/lib/project-limits"
 import {
   requirementTotals,
@@ -31,11 +33,13 @@ import {
   MASTER_SPEC,
   MORPH_MATRIX,
   ORGANS,
+  PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   STAKEHOLDER_CONTEXT,
+  STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
@@ -75,6 +79,20 @@ const works = new Map<string, Work>([
   [ORGANS, { totals: organValues }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
+  [
+    PROCESS_SEQUENCE,
+    {
+      totals: (values, { limits }) => stepTotals(values, limits),
+      problems: (values, { limits }) => stepProblems(values, limits),
+    },
+  ],
+  [
+    STAKEHOLDER_REVIEW,
+    {
+      totals: reviewTotals,
+      reads: [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES, PROCESS_SEQUENCE],
+    },
+  ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   [PROBLEM_FILTER, { totals: problemTotals }],
   [STAKEHOLDER_CONTEXT, { totals: contextTotals }],
@@ -99,6 +117,9 @@ export const liveValues = (
   values: JsonObject,
   around: Around = nothingAround
 ): JsonObject | undefined => works.get(toolId)?.totals?.(values, around)
+
+export const hasProblemRules = (toolId: string) =>
+  works.get(toolId)?.problems !== undefined
 
 // What is wrong beyond the fields' own rules. The page shows it under the cell,
 // and the server refuses to submit it (lib/tools.ts).

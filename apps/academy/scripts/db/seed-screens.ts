@@ -17,10 +17,10 @@ import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { isStudentRole } from "@/server/projects/project-people"
 
-import { seededScreens } from "./seed-data"
+import type { SeedScreens } from "./seed-data"
 import { sampleProject, type IdOf } from "./seed-supervisors"
 
-type Team = (typeof seededScreens)[number]
+type Team = SeedScreens
 
 // The screens the sample teams filled in, and a comment on a row of two of them.
 // Runs after seedProjects, which opens the phase they are in, and once more for the
@@ -30,7 +30,7 @@ type Team = (typeof seededScreens)[number]
 export async function seedScreens(
   database: Database,
   idOf: IdOf,
-  teams = seededScreens
+  teams: SeedScreens[]
 ): Promise<void> {
   for (const team of teams) {
     await seedTeam(database, team, idOf)
@@ -142,13 +142,7 @@ async function addDrawing(
 async function addThread(
   database: Database,
   projectId: string,
-  {
-    toolId,
-    row,
-    by,
-    body,
-    reply,
-  }: NonNullable<(typeof seededScreens)[number]["comment"]>,
+  { toolId, row, by, body, reply }: NonNullable<SeedScreens["comment"]>,
   idOf: IdOf
 ) {
   const recordId = await currentRecordId(database, projectId, toolId)

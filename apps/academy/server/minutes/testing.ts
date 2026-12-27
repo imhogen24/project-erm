@@ -1,5 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { and, eq, isNull, like } from "drizzle-orm"
+import { and, asc, eq, isNull, like } from "drizzle-orm"
 
 import {
   auditLog,
@@ -118,6 +118,8 @@ export function createMinutesWorld() {
       })
   }
 
+  // Oldest first, so what a later step wrote comes after what was there. Without an
+  // order the database may return the lines in any.
   const auditOf = ({ id }: Pick<Team, "id">) =>
     database
       .select()
@@ -129,6 +131,7 @@ export function createMinutesWorld() {
           like(auditLog.field, "minutes.%")
         )
       )
+      .orderBy(asc(auditLog.createdAt))
 
   return {
     ...world,

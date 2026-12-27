@@ -143,6 +143,12 @@ test("a student starts a project: the form names what is missing, and closed rou
     await expect(field).toHaveAttribute("aria-required", "true")
   }
 
+  await expect(
+    page.getByRole("radio", {
+      name: "Existing workshop or factory process optimization",
+    })
+  ).toBeEnabled()
+
   for (const name of [
     "New processing line or plant design",
     "Open scientific question or feasibility study first",

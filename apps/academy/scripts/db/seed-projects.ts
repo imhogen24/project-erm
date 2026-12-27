@@ -20,7 +20,7 @@ import {
 import { inviteObserver, inviteStudent } from "@/server/projects/invite"
 import { supervisorOn } from "@/server/projects/project-people"
 
-import { seededProjects } from "./seed-data"
+import { seededProjects, type SeedProject } from "./seed-data"
 import {
   sampleProject,
   workingDaysBefore,
@@ -28,7 +28,7 @@ import {
   type IdOf,
 } from "./seed-supervisors"
 
-type Seeded = (typeof seededProjects)[number]
+type Seeded = SeedProject
 
 // What a calendar is made from.
 type WithCalendar = Pick<
@@ -286,13 +286,20 @@ export async function addCalendar(
   })
 }
 
-// The sample project IDs were not given by the app's counter, so it goes on
-// after the last one, or the first new project would get one of them.
-async function raiseCounter(database: Database) {
-  const last = Math.max(
-    ...seededProjects.map(({ requestId }) => Number(requestId.slice(-3)))
-  )
+// The first sample project IDs were not given by the app's counter, so it goes on
+// after the last of them, or the first new project would get one of them. Those after
+// the linked project's ID do not count yet: the app gives that ID itself.
+const lastOfTheFirst = Math.max(
+  ...seededProjects
+    .filter(({ isAfterLinked }) => !isAfterLinked)
+    .map(({ requestId }) => Number(requestId.slice(-3)))
+)
 
+// A sample with a file of its own has the number of its issue. A project somebody
+// makes by hand comes after all of those.
+export const AFTER_EVERY_SAMPLE = 900
+
+export async function raiseCounter(database: Database, last: number) {
   await database
     .insert(counters)
     .values({ name: "project", period: "26", value: last })
@@ -340,11 +347,12 @@ export async function agreeFirstCalendar(
 // What is there already is left alone.
 export async function seedProjects(
   database: Database,
-  ids: Ids
+  ids: Ids,
+  samples: SeedProject[]
 ): Promise<void> {
-  await raiseCounter(database)
+  await raiseCounter(database, lastOfTheFirst)
 
-  for (const project of seededProjects) {
+  for (const project of samples) {
     const found = await sampleProject(database, project.requestId)
 
     if (!found) {

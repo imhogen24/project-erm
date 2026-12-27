@@ -22,10 +22,10 @@ import { isStudentRole } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { workbookTools } from "@/server/workbook-tools"
 
-import { seededReviews } from "./seed-data"
+import type { SeedReview } from "./seed-data"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
-type Seeded = (typeof seededReviews)[number]
+type Seeded = SeedReview
 
 // The project's open first phase, unless someone closed the project, moved it to
 // another route, or submitted the phase by hand or in an earlier seed.
@@ -211,9 +211,10 @@ async function seedReview(database: Database, review: Seeded, idOf: IdOf) {
 // phase that was submitted is left alone, and so is what someone set by hand.
 export async function seedReviews(
   database: Database,
-  idOf: IdOf
+  idOf: IdOf,
+  reviews: SeedReview[]
 ): Promise<void> {
-  for (const review of seededReviews) {
+  for (const review of reviews) {
     await seedReview(database, review, idOf)
   }
 }
@@ -264,9 +265,10 @@ async function seedApproval(
 
 export async function seedApprovals(
   database: Database,
-  idOf: IdOf
+  idOf: IdOf,
+  reviews: SeedReview[]
 ): Promise<void> {
-  for (const review of seededReviews) {
+  for (const review of reviews) {
     await seedApproval(database, review, idOf)
   }
 }

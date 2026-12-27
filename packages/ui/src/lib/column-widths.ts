@@ -137,6 +137,9 @@ const least: Record<ColumnKind, number> = {
 // A row's comment button with a two-digit number, and the gap before it.
 const commentButton = 4.5
 
+// Three buttons of 3rem with a gap between them, and the room Remove has alone.
+const moveAndRemove = 10
+
 const share: Record<ColumnKind, number> = {
   serial: 0,
   short: 0.75,
@@ -218,7 +221,9 @@ export function tableLayout(
   removable = false,
   values: Readonly<Record<string, readonly string[]>> = {},
   // The column that also holds each row's comment button.
-  withButton?: string
+  withButton?: string,
+  // Move up and Move down are beside Remove.
+  movable = false
 ) {
   const sized = columns.map((column) => {
     const kind = kindIn(column, fixedRows)
@@ -240,9 +245,11 @@ export function tableLayout(
     0
   )
 
+  const buttons = movable ? moveAndRemove : least.action
+
   return {
-    columns: [...tracks, ...(removable ? [rem(least.action)] : [])].join(" "),
-    least: rem(total + (removable ? least.action : 0)),
+    columns: [...tracks, ...(removable ? [rem(buttons)] : [])].join(" "),
+    least: rem(total + (removable ? buttons : 0)),
   }
 }
 

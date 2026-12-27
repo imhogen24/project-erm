@@ -8,13 +8,27 @@ import {
 } from "@imhogen/ui/components/sheet-table"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { Line, LineLink } from "@/components/table-line"
-import type { ThesisChapter } from "@/lib/chapter-problems"
 import { toolPath } from "@/lib/project-paths"
+import { phaseTitle } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
-import { numberedName, type thesisTotals } from "@/lib/thesis"
+import {
+  numberedName,
+  type ListedChapter,
+  type thesisTotals,
+} from "@/lib/thesis"
 
-const statusOf = ({ leftOut, isStarted }: ThesisChapter) =>
+const statusOf = ({ leftOut, isStarted }: ListedChapter) =>
   leftOut !== undefined ? "Left out" : isStarted ? "Drafting" : "Not started"
+
+// "P2 Concepts, version 1", or why nothing of the phase is approved.
+const workText = ({
+  phase,
+  isSkipped,
+  version,
+}: ListedChapter["work"][number]) =>
+  version !== undefined
+    ? `${phaseTitle(phase)}, version ${version}`
+    : `${phaseTitle(phase)}: ${isSkipped ? "Skipped" : "Not approved yet"}`
 
 // One fixed row for each chapter. One that is left out stays in the list, with why, and
 // is no link.
@@ -23,17 +37,26 @@ export function ChaptersBox({
   chapters,
 }: {
   projectId: string
-  chapters: readonly ThesisChapter[]
+  chapters: readonly ListedChapter[]
 }) {
   return (
     <TableBox title="Chapters">
       <DataTable
         label="Chapters"
-        columns={["Ch ID", "Chapter", "Must hold", "Owner", "Status", "Pages"]}
+        columns={[
+          "Ch ID",
+          "Chapter",
+          "Must hold",
+          "Approved work",
+          "Owner",
+          "Status",
+          "Pages",
+        ]}
         widths={widthsOf([
           "short",
           "text",
           "long",
+          "text",
           "short",
           "standard",
           "short",
@@ -55,6 +78,13 @@ export function ChaptersBox({
             </DataCell>
             <DataCell label="Must hold">
               <Line>{chapter.mustHold}</Line>
+            </DataCell>
+            <DataCell label="Approved work">
+              {chapter.work.length === 0
+                ? "-"
+                : chapter.work.map((line) => (
+                    <Line key={line.phase.workbook}>{workText(line)}</Line>
+                  ))}
             </DataCell>
             <DataCell label="Owner">
               <span

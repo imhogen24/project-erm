@@ -249,6 +249,20 @@ const select = z.object({
   // also in the PDF, such as "ISO 12100: Safety of machinery" for the key
   // "iso-12100". Only the record keeps the key.
   showsNames: z.literal(true).optional(),
+  // The options are the project's approved work, which the app fills in with their
+  // names each time the screen is read: the parts of its screens, or the PDF files they
+  // hold. A pick is stored by its code, and one that is no longer there reads
+  // "Removed". Used with `multiple` and `showsNames`.
+  optionsFromWork: z.enum(["parts", "files"]).optional(),
+  // Where each option leads and a quiet word after its name, such as "version 2". The
+  // app fills it in; never written in a definition.
+  optionLinks: z
+    .record(z.string(), z.strictObject({ href: z.string(), note: z.string() }))
+    .optional(),
+  // A list of several picks that is too long to read through has a search box.
+  searchable: z.literal(true).optional(),
+  // The most picks the list lets someone tick. The app refuses more at submit.
+  mostPicks: z.int().positive().optional(),
 })
 
 const noOptions = "A select has options, or takes them from people"
@@ -262,6 +276,7 @@ function hasOptions(cell: {
   optionsFrom?: unknown
   optionsFromRows?: unknown
   optionsFromKeptRows?: unknown
+  optionsFromWork?: unknown
 }) {
   return (
     cell.type !== "select" ||
@@ -269,6 +284,7 @@ function hasOptions(cell: {
     cell.optionsFrom !== undefined ||
     cell.optionsFromRows !== undefined ||
     cell.optionsFromKeptRows !== undefined ||
+    cell.optionsFromWork !== undefined ||
     (cell.options?.length ?? 0) > 0
   )
 }
@@ -2483,7 +2499,8 @@ const table = z
 
     // The block draws what a person writes, and names its rows only by place.
     const isPlainCell = (cell: (typeof value.columns)[number]) =>
-      ["text", "longText", "number", "date", "drawing"].includes(cell.type) &&
+      (["text", "longText", "number", "date", "drawing"].includes(cell.type) ||
+        (cell.type === "select" && cell.multiple === true)) &&
       !cell.systemFilled &&
       !cell.inherited &&
       !cell.numbered
@@ -2496,7 +2513,7 @@ const table = z
         code: "custom",
         path: ["layout"],
         message:
-          "A stacked table holds rows the person adds, of texts, numbers, dates and canvases",
+          "A stacked table holds rows the person adds, of texts, numbers, dates, canvases and several picks",
       })
     }
 

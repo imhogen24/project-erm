@@ -15,6 +15,7 @@ import { hasProblemRules, problemsIn } from "@/lib/live-values"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { aroundScreen } from "@/server/phases/around-screen"
 import { phaseStatesOf } from "@/server/phases/phase-states"
+import { offeredTo } from "@/server/thesis/offered-work"
 import { allTools } from "@/workbooks"
 
 defineRecordHooks({
@@ -31,11 +32,10 @@ defineRecordHooks({
     // wrong in it.
     const limits = phase && (await limitsOfPhase(database, phase))
 
-    return problemsIn(
-      toolId,
-      payload,
-      await aroundScreen(database, { projectId, toolId, limits })
-    )
+    return problemsIn(toolId, payload, {
+      ...(await aroundScreen(database, { projectId, toolId, limits })),
+      offered: await offeredTo(database, projectId, toolId),
+    })
   },
 })
 

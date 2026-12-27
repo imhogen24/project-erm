@@ -69,7 +69,9 @@ test("a section is written, moved with the keyboard alone, and removed", async (
 
   // What is missing is said at once, and goes once it is there.
   await heading(page, 1).fill("Comparing the concepts")
-  await expect(block(page, 1)).toContainText("Write a text or add a picture.")
+  await expect(block(page, 1)).toContainText(
+    "Write a text, pick approved work or add a picture."
+  )
   await block(page, 1).getByLabel("Text").fill("Both scores agree.")
   await expect(block(page, 1).getByRole("alert")).toHaveCount(0)
 
@@ -127,7 +129,9 @@ test("a canvas moves with its section and asks what it shows", async ({
   )
   await signIn(page, leader.email)
   await page.goto(`${project.path}/tools/02G-CH-08`)
-  await expect(block(page, 2)).toContainText("Write a text or add a picture.")
+  await expect(block(page, 2)).toContainText(
+    "Write a text, pick approved work or add a picture."
+  )
   await block(page, 2).getByRole("button", { name: "Open canvas" }).click()
 
   const dialog = page.getByRole("dialog")

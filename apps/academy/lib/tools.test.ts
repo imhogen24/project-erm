@@ -65,19 +65,28 @@ const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   id,
 ])
 
+const INVESTIGATE = [
+  "04B-P2.1",
+  "04B-P2.2",
+  "04B-P2.3",
+  "04B-P2.4",
+  "04B-P2.5",
+].map((id) => ["04B", id])
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
   ...LAYOUT,
   ...MAP_PROCESS,
   ...RESEARCH,
+  ...INVESTIGATE,
 ]
 
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the eight of 02A, the six of 02B, the four of 03A and the four of 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the eight of 02A, the six of 02B, the four of 03A, the four of 04A and the five of 04B in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -87,7 +96,21 @@ describe("the registered screens", () => {
 
     const { allGates } = await import("@/workbooks/gates")
 
-    expect(Object.keys(allGates)).toEqual(["02A", "02B", "02C", "03A", "04A"])
+    expect(Object.keys(allGates)).toEqual([
+      "02A",
+      "02B",
+      "02C",
+      "03A",
+      "04A",
+      "04B",
+    ])
+    expect(allGates["04B"]?.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+    ])
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
@@ -104,9 +127,6 @@ describe("the registered screens", () => {
         ["03C", "03C-P3.2"],
         ["03D", "S7"],
         ...thesisOf("03H"),
-        ["04B", "04B-P2.1"],
-        ["04B", "04B-P2.2"],
-        ["04B", "04B-P2.3"],
         ["04E", "S4"],
         ["04F", "S5"],
         ...thesisOf("04H"),

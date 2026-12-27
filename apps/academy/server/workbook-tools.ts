@@ -9,11 +9,13 @@ import {
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
   CYCLE_PLAN,
+  DATA_REPORT,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
   DESIGN_BRIEF,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  FIELD_LOG,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   INSTRUMENT_LOG,
@@ -79,6 +81,13 @@ const built: ToolIds = {
     STAKEHOLDER_REVIEW,
   ],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
+  "04B": [
+    INVESTIGATION_PLAN,
+    SOURCE_LOG,
+    INSTRUMENT_LOG,
+    FIELD_LOG,
+    DATA_REPORT,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -98,7 +107,6 @@ const unfinished: ToolIds = {
   "03C": [DESIGN_BASIS, MASS_BALANCE],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),
-  "04B": [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG],
   "04E": ["S4"],
   "04F": ["S5"],
   "04H": chapterIds("04H"),

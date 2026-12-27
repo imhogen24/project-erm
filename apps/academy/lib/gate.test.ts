@@ -43,6 +43,7 @@ const limits: LimitsNow = {
   min_stakeholders: 4,
   min_research_questions: 4,
   min_calibrated_instruments: 4,
+  min_field_readings: 6,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -636,7 +637,7 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    for (const workbook of ["02A", "02B", "03A"] as const) {
+    for (const workbook of ["02A", "02B", "03A", "04B"] as const) {
       const { checks, releases } = inProduction(workbook)
 
       expect(checks).toHaveLength(gateOf(workbook).checks.length)
@@ -649,7 +650,6 @@ describe("in production", () => {
       "02F",
       "03C",
       "03B",
-      "04B",
       "04E",
       "04F",
     ] as const) {

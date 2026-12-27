@@ -19,7 +19,8 @@ import {
 
 // Checks whether the workspace requires finished review minutes for this phase, and
 // whether what is there is ready. Undefined while the setting is off. `holdWorkspace`
-// takes a key-share lock inside an approval so a setting change in flight finishes first.
+// takes a share lock inside an approval, so a setting change in flight finishes first, also
+// one made from another project of the workspace. Approvals do not hold up each other.
 export async function reviewMinutesOfPhase(
   database: Reader,
   {
@@ -44,7 +45,7 @@ export async function reviewMinutesOfPhase(
     .where(eq(workspaces.id, workspaceId))
 
   const [workspace] = holdWorkspace
-    ? await workspaceQuery.for("key share")
+    ? await workspaceQuery.for("share")
     : await workspaceQuery
 
   if (!workspace?.requiresReviewMinutes) {

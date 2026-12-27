@@ -1,14 +1,28 @@
 import { EXPIRED, VALID } from "@/lib/calibration"
 import type { Gate, GateCheck } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
-import { INSTRUMENT_LOG, INVESTIGATION_PLAN, SOURCE_LOG } from "@/lib/tool-id"
+import {
+  DATA_REPORT,
+  FIELD_LOG,
+  INSTRUMENT_LOG,
+  INVESTIGATION_PLAN,
+  SOURCE_LOG,
+} from "@/lib/tool-id"
 
 import { leastOf, settledCheck } from "../settled-tables"
 import { instruments, instrumentStates } from "./instrument-table"
+import {
+  parameters,
+  parameterStates,
+  parametersVerified,
+  totalSamples,
+  VERIFIED,
+} from "./parameter-table"
 import { objectives, protocols } from "./plan-tables"
+import { readings, readingCounts, readingStates } from "./reading-table"
 import { limitations, sources } from "./source-tables"
 
-const planTraced = settledCheck({
+export const planTraced = settledCheck({
   id: "CHK-01",
   check: "Objectives traced and locked, protocols safety cleared",
   screen: INVESTIGATION_PLAN,
@@ -16,7 +30,7 @@ const planTraced = settledCheck({
   tables: [objectives, protocols],
 })
 
-const sourcesVerified = settledCheck({
+export const sourcesVerified = settledCheck({
   id: "CHK-02",
   check: "Sources verified, limitations closed",
   screen: SOURCE_LOG,
@@ -34,7 +48,7 @@ function expiredProblem(ids: readonly string[]): { problem?: string } {
 
 // No limit says how many may be expired: the sheet's "Max Expired Calibrations" is 0
 // for every project.
-const instrumentsCalibrated: GateCheck = {
+export const instrumentsCalibrated: GateCheck = {
   id: "CHK-03",
   check: "Every instrument calibrated",
   screen: INSTRUMENT_LOG,
@@ -71,10 +85,88 @@ const instrumentsCalibrated: GateCheck = {
   },
 }
 
-// The gate RG-2 as far as the first three screens go. P2.4 and P2.5 bring the rest, and
-// with them it becomes `gate`.
-export const unfinishedGate: Gate = {
-  checks: [planTraced, sourcesVerified, instrumentsCalibrated],
+// The sheet lists "Max Unresolved Flags 0" as a setting. It is no limit here, so nobody
+// can allow an open flag.
+export const readingsProven: GateCheck = {
+  id: "CHK-04",
+  check: "Readings proven, no flag open",
+  screen: FIELD_LOG,
+  alsoScreens: [INSTRUMENT_LOG],
+  limits: ["min_field_readings"],
+  needed: (limits) =>
+    `At least ${leastOf(readings, limits)} verified, 0 flags open`,
+  run: ({ records, limits }) => {
+    const states = readingStates(records[FIELD_LOG], records)
+    const { verified, openFlags, estimates } = readingCounts(states)
+    const least = leastOf(readings, limits)
+
+    const idsOf = (picked: typeof states) => picked.map(({ id }) => id)
+
+    const problems = [
+      namedProblem(
+        "Calibration did not hold",
+        idsOf(states.filter(({ isOutOfCalibration }) => isOutOfCalibration))
+      ),
+      namedProblem(
+        "Flags to settle",
+        idsOf(states.filter(({ isFlagOpen }) => isFlagOpen))
+      ),
+      namedProblem(
+        "Not complete yet",
+        idsOf(
+          states.filter(({ isFinished, isRefused }) => !isFinished || isRefused)
+        )
+      ),
+      verified < least
+        ? { problem: `Only ${verified} of ${least} readings are verified.` }
+        : {},
+    ]
+
+    return {
+      found: `${verified} verified, ${openFlags} flags open, ${estimates} estimates`,
+      ...problems.find(({ problem }) => problem !== undefined),
+    }
+  },
+}
+
+export const parametersWithinTargets: GateCheck = {
+  id: "CHK-05",
+  check: "Every parameter within its targets",
+  screen: DATA_REPORT,
+  alsoScreens: [FIELD_LOG],
+  limits: [],
+  needed: () => `At least ${parameters.least} parameters, all Verified`,
+  run: ({ records }) => {
+    const states = parameterStates(records[DATA_REPORT], records)
+    const finished = states.filter(({ isFinished }) => isFinished).length
+
+    const { problem } = namedProblem(
+      "Not verified",
+      states.flatMap(({ id, gate }) => (gate === VERIFIED ? [] : [id]))
+    )
+
+    return {
+      found: `${parametersVerified(states)} parameters, ${totalSamples(states)} samples`,
+      ...(finished < parameters.least
+        ? {
+            problem: `Only ${finished} of ${parameters.least} parameters are complete.`,
+          }
+        : problem !== undefined && {
+            problem: `${problem} Check the readings and the targets.`,
+          }),
+    }
+  },
+}
+
+// The gate RG-2.
+export const gate: Gate = {
+  checks: [
+    planTraced,
+    sourcesVerified,
+    instrumentsCalibrated,
+    readingsProven,
+    parametersWithinTargets,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -90,6 +182,16 @@ export const unfinishedGate: Gate = {
       id: "REL-03",
       deliverable: "P2.3 ISO 10012 Calibration Certificates",
       owner: "TE",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P2.4 Field Log & Setup Photo Canvas",
+      owner: "TE",
+    },
+    {
+      id: "REL-05",
+      deliverable: "P2.5 Technical Investigation Report",
+      owner: "PL",
     },
   ],
   signsFor: {

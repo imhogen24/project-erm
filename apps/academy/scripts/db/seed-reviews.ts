@@ -14,6 +14,7 @@ import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
 import { firstWorkbook } from "@/lib/project-routes"
 import { changeLimit } from "@/server/limits/change-limit"
+import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
@@ -214,5 +215,58 @@ export async function seedReviews(
 ): Promise<void> {
   for (const review of seededReviews) {
     await seedReview(database, review, idOf)
+  }
+}
+
+// Approves the first phase of a sample project whose supervisor did, which opens its
+// second one. Runs after seedReviews, which submits it. Only the seed's own submission
+// is approved: one that was decided, sent again or made by hand is left alone.
+async function seedApproval(
+  database: Database,
+  { requestId, submitted, approved }: Seeded,
+  idOf: IdOf
+) {
+  const project = await sampleProject(database, requestId)
+
+  if (!project || project.status !== "active" || !approved || !submitted) {
+    return
+  }
+
+  const projectId = project.id
+  const actor = await idOf(approved.by.email)
+
+  const [submission, ...others] = await database
+    .select()
+    .from(phaseSubmissions)
+    .where(eq(phaseSubmissions.projectId, projectId))
+
+  if (
+    !submission ||
+    others.length > 0 ||
+    submission.decision ||
+    submission.submittedBy !== (await idOf(submitted.by.email)) ||
+    !(await isConfirmedSupervisor(database, { projectId, personId: actor }))
+  ) {
+    return
+  }
+
+  await approvePhase({
+    // Seeding never sends a real email.
+    ctx: { database, actor, transport: createFakeTransport() },
+    input: {
+      projectId,
+      workbook: submission.workbook,
+      submissionId: submission.id,
+    },
+    now: workingDaysBefore(approved.daysAgo, new Date()),
+  })
+}
+
+export async function seedApprovals(
+  database: Database,
+  idOf: IdOf
+): Promise<void> {
+  for (const review of seededReviews) {
+    await seedApproval(database, review, idOf)
   }
 }

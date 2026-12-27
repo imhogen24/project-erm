@@ -3,7 +3,9 @@ import { z } from "zod"
 import type { Column, DescribedSource, Field } from "../tools/define-tool"
 
 import { isWaiting } from "./kept-ids"
+import { listItems, unmetListCell } from "./list-cell"
 import { describedOption, idOfOption, picksOf } from "./multi-pick"
+import { goneRowPicks } from "./row-options"
 
 type Values<Value> = Readonly<Record<string, Value>>
 
@@ -76,7 +78,8 @@ export const tooFewRows = (least: number) => `Add at least ${least} rows.`
 type Problem = { field: string; message: string; row?: number; column?: string }
 
 // What the server would refuse in the tables as they are typed: fewer rows than a
-// table must have, and a picked row of another table that is gone. The columns
+// table must have, a list with too few items or an empty one (`leastItems`), and a picked row, of this
+// table or another, that is gone. The columns
 // hold the options of the other tools as the page read them. An app shows these
 // from its `problems` (packages/ui/src/components/record-app.tsx).
 export function tableProblems<Value>(
@@ -121,11 +124,44 @@ export function tableProblems<Value>(
       })
     })
 
+    const ownGone = goneRowPicks(columns, held).map(
+      ({ row, column, pick }) => ({
+        field: field.key,
+        row,
+        column,
+        message: `${pick} ${NOT_AN_OPTION}`,
+      })
+    )
+
+    const short = columns.flatMap((column) => {
+      if (column.type !== "list" || column.leastItems === undefined) {
+        return []
+      }
+
+      return held.flatMap((row, index) =>
+        unmetListCell(
+          column,
+          listItems.parse(row[column.key]),
+          text.parse(row[column.labelAfter ?? ""])
+        )
+          // One message under the cell, for the first thing that is wrong.
+          .slice(0, 1)
+          .map((message) => ({
+            field: field.key,
+            row: index,
+            column: column.key,
+            message,
+          }))
+      )
+    })
+
     return [
       ...(isShort
         ? [{ field: field.key, message: tooFewRows(field.leastRows!) }]
         : []),
       ...gone,
+      ...ownGone,
+      ...short,
     ]
   })
 }

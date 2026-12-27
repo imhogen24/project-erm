@@ -1,6 +1,14 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
+import {
+  functionProblems,
+  functionValues,
+  matrixProblems,
+  matrixValues,
+  organValues,
+  transformationProblems,
+} from "@/lib/concept-work"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
@@ -16,13 +24,17 @@ import {
   CYCLE_PLAN,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MORPH_MATRIX,
+  ORGANS,
   PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 import { equipmentProblems } from "@/workbooks/03D/equipment"
 
@@ -38,7 +50,8 @@ export type Around = GateWork
 const nothingAround: Around = { limits: startingLimits, records: {} }
 
 type Work = {
-  totals: (values: JsonObject, around: Around) => JsonObject
+  // The totals under a table, and a table's rows with the cells the app fills in.
+  totals?: (values: JsonObject, around: Around) => JsonObject
   problems?: (values: JsonObject, around: Around) => FieldError[]
   // The other screens it reads, by their IDs, all of its own phase.
   reads?: readonly string[]
@@ -53,6 +66,10 @@ const works = new Map<string, Work>([
     { totals: specificationTotals, problems: specificationProblems },
   ],
   [CYCLE_PLAN, { totals: planTotals, problems: weekProblems }],
+  [TRANSFORMATION, { problems: transformationProblems }],
+  [FUNCTION_STRUCTURE, { totals: functionValues, problems: functionProblems }],
+  [MORPH_MATRIX, { totals: matrixValues, problems: matrixProblems }],
+  [ORGANS, { totals: organValues }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [
@@ -81,7 +98,7 @@ export const liveValues = (
   toolId: string,
   values: JsonObject,
   around: Around = nothingAround
-): JsonObject | undefined => works.get(toolId)?.totals(values, around)
+): JsonObject | undefined => works.get(toolId)?.totals?.(values, around)
 
 // What is wrong beyond the fields' own rules. The page shows it under the cell,
 // and the server refuses to submit it (lib/tools.ts).

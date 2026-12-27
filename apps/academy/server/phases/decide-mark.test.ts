@@ -9,7 +9,7 @@ import {
   type Role,
 } from "@/db/schema"
 import { markPath, phasePath } from "@/lib/project-paths"
-import { DESIGN_BRIEF } from "@/lib/tool-id"
+import { DESIGN_BRIEF, TRANSFORMATION } from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
 
@@ -372,7 +372,7 @@ describe("the note on a screen", () => {
 
   it("is there on a screen that used the field, until the mark is closed", async () => {
     await marked()
-    expect(await notes("S3")).toMatchObject([
+    expect(await notes(TRANSFORMATION)).toMatchObject([
       {
         changedIn: { number: 1 },
         changes: [{ label: "Primary Objective", values: { was } }],
@@ -380,9 +380,9 @@ describe("the note on a screen", () => {
     ])
     expect(await notes("S2")).toEqual([])
     await world.answerMark(team, team.kwaku)
-    expect(await notes("S3")).toHaveLength(1)
+    expect(await notes(TRANSFORMATION)).toHaveLength(1)
     await world.agreeMark(team, team.lecturer)
-    expect(await notes("S3")).toEqual([])
+    expect(await notes(TRANSFORMATION)).toEqual([])
   })
 })
 

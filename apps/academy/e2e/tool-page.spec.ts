@@ -79,8 +79,8 @@ test("the menu lists the phases, and only an open one's screens are links", asyn
   }
 
   await tree.getByRole("button", { name: "Concepts" }).click()
-  await expect(tree.getByText("Concept note")).toBeVisible()
-  await expect(tree.getByRole("link", { name: /Concept note/ })).toHaveCount(0)
+  await expect(tree.getByText("TrfP & Operators")).toBeVisible()
+  await expect(tree.getByRole("link", { name: /TrfP/ })).toHaveCount(0)
   await tree.getByRole("button", { name: "Layout and calculations" }).click()
   await expect(tree.getByText("No screens yet")).toBeVisible()
 
@@ -99,7 +99,7 @@ test("the menu lists the phases, and only an open one's screens are links", asyn
 
   // One that is not leads back to the project, and one of another route or
   // none is not there.
-  await page.goto(toolOf(project, "S3"))
+  await page.goto(toolOf(project, "02B-P3a"))
   await expect(page).toHaveURL(project.path)
   await page.goto(toolOf(project, "S9"))
   await expect(heading(page, "Page not found")).toBeVisible()

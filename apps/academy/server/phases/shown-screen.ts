@@ -105,11 +105,13 @@ async function shownOf(
 ): Promise<Shown> {
   const opened = withFixedRows(tool, values)
 
-  const worked = withLive(opened, {
-    ...liveValues(tool.id, opened, around),
-    ...computedCells(tool.fields, opened),
-    ...shownFromValues(tool, opened),
-  })
+  // One after the other, as they may fill in cells of the same table, such as Verb +
+  // Noun and Status of the evoked functions.
+  const worked = [
+    liveValues(tool.id, opened, around),
+    computedCells(tool.fields, opened),
+    shownFromValues(tool, opened),
+  ].reduce<JsonObject>(withLive, opened)
 
   return {
     project,

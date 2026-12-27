@@ -16,3 +16,9 @@ export const lastNumber = (key: string) => ({
   systemFilled: true,
   hidden: true,
 })
+
+// The same for one that is words, such as "8 of 8" or "100.0%".
+export const totalInWords = (key: string, label: string) => ({
+  ...total(key, label),
+  type: "text" as const,
+})

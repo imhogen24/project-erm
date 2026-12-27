@@ -26,11 +26,15 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MORPH_MATRIX,
+  ORGANS,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 
 import {
@@ -195,8 +199,9 @@ describe("the phase page", () => {
 
     expect(view).toMatchObject({
       state: "not_open",
-      screens: [{ toolId: "S3", state: "notStarted" }],
-      checks: [],
+      screens: [TRANSFORMATION, FUNCTION_STRUCTURE, MORPH_MATRIX, ORGANS].map(
+        (toolId) => ({ toolId, state: "notStarted" })
+      ),
       releases: [],
     })
     expect(view.signOffs.map(({ decision }) => decision)).toEqual([

@@ -68,6 +68,17 @@ export async function datesOf(
   )
 }
 
+// The day a phase should be approved by, in the agreed calendar.
+export async function targetDateOf(
+  database: Reader,
+  projectId: string,
+  phase: number
+): Promise<string | undefined> {
+  const { agreed } = await calendarsOf(database, projectId)
+
+  return agreed && (await datesOf(database, agreed.id)).get(phase)
+}
+
 type Values = Partial<typeof projectCalendars.$inferInsert>
 
 // Changes a calendar: its revision goes up, so whoever has the old one open is

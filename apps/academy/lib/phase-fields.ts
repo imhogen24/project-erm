@@ -17,6 +17,8 @@ const CHECKED_LENGTH = 1000
 
 const THESIS_ONLY_LENGTH = 500
 
+const EXPLANATION_LENGTH = 1000
+
 const SAY_WHAT_RAN_OUT = "Say what has run out."
 
 const PICK_A_SCREEN = "Pick at least one screen."
@@ -73,6 +75,17 @@ export const thesisOnlyFields = ({ asksUsedUp }: { asksUsedUp: boolean }) =>
   })
 
 export type ThesisOnlyFields = z.input<ReturnType<typeof thesisOnlyFields>>
+
+// Why a test failed, and what comes of it.
+export const explainTestFields = z.object({
+  why: requiredText(
+    "Say why it failed, or why it was not run.",
+    EXPLANATION_LENGTH
+  ),
+  next: requiredText("Say what should be done next.", EXPLANATION_LENGTH),
+})
+
+export type ExplainTestFields = z.input<typeof explainTestFields>
 
 // What the team checked in a phase that used changed data. The dialogs share one form,
 // so what is typed is the reason here too.

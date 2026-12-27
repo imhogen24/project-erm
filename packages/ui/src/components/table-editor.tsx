@@ -63,6 +63,7 @@ import {
   daysText,
 } from "@imhogen/engine/fields/computed-columns"
 import {
+  keptRowPicks,
   rowOptionsAt,
   rowPickOptions,
   withoutRow,
@@ -1218,9 +1219,18 @@ export function TableEditor({
                             >
                               {textOf(row[column.key]) || "-"}
                             </span>
+                          ) : column.wraps ? (
+                            // What the app works out, on as many lines as it
+                            // needs, read out as it changes.
+                            <output
+                              id={id}
+                              className="fixed-cell flex min-h-12 items-center px-2 text-base [overflow-wrap:anywhere]"
+                            >
+                              {textOf(row[column.key]) || "-"}
+                            </output>
                           ) : readOnly ? (
                             <FieldControl
-                              cell={rowCell(column, rowIndex, rows.length)}
+                              cell={rowCell(columns, column, rowIndex, rows)}
                               id={id}
                               value={row[column.key]}
                               onChange={() => undefined}
@@ -1247,7 +1257,7 @@ export function TableEditor({
                             />
                           ) : !disabled &&
                             opensInPopUp(
-                              rowCell(column, rowIndex, rows.length)
+                              rowCell(columns, column, rowIndex, rows)
                             ) ? (
                             <TextCell
                               id={id}
@@ -1271,10 +1281,10 @@ export function TableEditor({
                                 // long section name is never cut off.
                                 disabled &&
                                 opensInPopUp(
-                                  rowCell(column, rowIndex, rows.length)
+                                  rowCell(columns, column, rowIndex, rows)
                                 )
                                   ? wrapped(column)
-                                  : rowCell(column, rowIndex, rows.length)
+                                  : rowCell(columns, column, rowIndex, rows)
                               }
                               id={id}
                               value={row[column.key]}
@@ -1432,7 +1442,8 @@ export function TableEditor({
 
 // A column as one row's cell offers it: a select with the options of its
 // fixed row (rowOptions), such as T3.D4.8a's Created or Pending, or with
-// the table's other rows (optionsFromRows), such as P2.2's Dependency. A
+// the table's other rows (optionsFromRows), such as P2.2's Dependency, or those
+// rows by the IDs they keep (optionsFromKeptRows), such as Academy's Prev SID. A
 // text column's fixed row with options of its own is a select of them,
 // such as D10.6's Verified or Not verified for the vault row.
 // A text cell shown as a long-text one: a box that wraps and grows to its
@@ -1441,7 +1452,12 @@ function wrapped(column: Column): Column {
   return { key: column.key, label: column.label, type: "longText" }
 }
 
-function rowCell(column: Column, rowIndex: number, rowCount: number): Column {
+function rowCell(
+  columns: TableField["columns"],
+  column: Column,
+  rowIndex: number,
+  rows: readonly RawRow[]
+): Column {
   const own = rowOptionsAt(column, rowIndex)
 
   if (column.type === "text" && own) {
@@ -1454,9 +1470,21 @@ function rowCell(column: Column, rowIndex: number, rowCount: number): Column {
     }
   }
 
+  const picks = keptRowPicks(columns, column, rows, rowIndex)
+
+  if (picks && column.type === "select") {
+    return {
+      ...column,
+      options: [...column.options, ...picks.map(({ id }) => id)],
+      optionNames: Object.fromEntries(
+        picks.map(({ id, option }) => [id, option])
+      ),
+    }
+  }
+
   const options =
     column.type === "select"
-      ? (own ?? rowPickOptions(column, rowIndex, rowCount))
+      ? (own ?? rowPickOptions(column, rowIndex, rows.length))
       : undefined
 
   return options && column.type === "select" ? { ...column, options } : column

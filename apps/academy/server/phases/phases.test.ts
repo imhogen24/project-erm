@@ -48,11 +48,15 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
+  FUNCTION_STRUCTURE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
+  MORPH_MATRIX,
+  ORGANS,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  TRANSFORMATION,
 } from "@/lib/tool-id"
 
 import { openPhase } from "./change-phases"
@@ -307,7 +311,9 @@ describe("when the first phase opens", () => {
       ["02A", "open"],
       ["02B", "open"],
     ])
-    await expect(save(who.kwaku, "S3", { concept: "A" })).resolves.toBeDefined()
+    await expect(
+      save(who.kwaku, TRANSFORMATION, { stages: [{ name: "A" }] })
+    ).resolves.toBeDefined()
   })
 })
 
@@ -315,18 +321,23 @@ describe("the state of a phase", () => {
   beforeEach(makeReady)
 
   it("with no stored row, its screens are neither read nor filled in", async () => {
-    expect(await phaseOfTool(database, id, "S3")).toBeUndefined()
+    expect(await phaseOfTool(database, id, TRANSFORMATION)).toBeUndefined()
 
     const { workbooks } = await tree(who.kwaku)
 
     expect(workbooks.find((each) => each.id === "02B")?.tools).toEqual([
-      expect.objectContaining({ toolId: "S3", open: false }),
+      expect.objectContaining({ toolId: TRANSFORMATION, open: false }),
+      expect.objectContaining({ toolId: FUNCTION_STRUCTURE, open: false }),
+      expect.objectContaining({ toolId: MORPH_MATRIX, open: false }),
+      expect.objectContaining({ toolId: ORGANS, open: false }),
     ])
-    await expect(save(who.kwaku, "S3", { concept: "A" })).rejects.toThrow(
+    await expect(
+      save(who.kwaku, TRANSFORMATION, { stages: [{ name: "A" }] })
+    ).rejects.toThrow(CLOSED_PHASE)
+    await expect(start(who.kwaku, TRANSFORMATION)).rejects.toThrow()
+    expect(await upload(who.kwaku, "recordFiles", TRANSFORMATION)).toBe(
       CLOSED_PHASE
     )
-    await expect(start(who.kwaku, "S3")).rejects.toThrow()
-    expect(await upload(who.kwaku, "recordFiles", "S3")).toBe(CLOSED_PHASE)
     expect(await recordsOf()).toEqual([])
   })
 
@@ -694,11 +705,19 @@ describe("the menu", () => {
           ["Cycle Execution Plan", true],
         ],
       ],
-      ["Concepts", [["Concept note", false]]],
+      [
+        "Concepts",
+        [
+          ["TrfP & Operators", false],
+          ["Function Structure", false],
+          ["Morph Matrix", false],
+          ["Organ & Topology", false],
+        ],
+      ],
       ["Layout and calculations", []],
       ["Simulation", []],
       ["Parts list and drawings", [["Parts and cost", false]]],
-      ["Prototype and tests", []],
+      ["Prototype and tests", [["Safety checks and tests", false]]],
       ["Thesis and closing", []],
     ])
   })

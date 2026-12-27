@@ -4,6 +4,7 @@ import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
 import { ChecksBox, SignOffBox } from "@/components/phases/phase-boxes"
+import { FailedTestsBox } from "@/components/phases/failed-test-boxes"
 import { KeptScreensBox } from "@/components/phases/version-boxes"
 import { dayOf } from "@/lib/project-calendar"
 import { phasePath } from "@/lib/project-paths"
@@ -23,13 +24,14 @@ export default async function Page({
   const { projectId, workbook, number: version } = await params
   const opened = await enterProject(projectId)
 
-  const { phase, number, approvedAt, screens, checks, signOffs } =
-    await orNotFound(
-      readVersion({
-        ctx: await myContext(),
-        input: { projectId, workbook, version },
-      })
-    )
+  const view = await orNotFound(
+    readVersion({
+      ctx: await myContext(),
+      input: { projectId, workbook, version },
+    })
+  )
+
+  const { phase, number, approvedAt, screens, checks, signOffs } = view
 
   const backTo = phasePath(projectId, phase.workbook)
 
@@ -56,6 +58,13 @@ export default async function Page({
             isOpened
             version={number}
           />
+          {view.failedTests.length > 0 && (
+            <FailedTestsBox
+              projectId={projectId}
+              workbook={phase.workbook}
+              tests={view.failedTests}
+            />
+          )}
           <SignOffBox rows={signOffs} />
         </div>
       </PageSheet>

@@ -9,7 +9,7 @@ import {
   systemElements,
   VERIFIED,
 } from "./fixed-rows"
-import { lastNumber, total } from "./totals"
+import { lastNumber, total } from "../totals"
 
 type Table = Extract<ToolInput["fields"][number], { type: "table" }>
 

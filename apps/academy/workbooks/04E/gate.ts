@@ -1,5 +1,4 @@
-import type { PhaseResult } from "@/db/project-lists"
-import type { Gate } from "@/lib/gate"
+import type { Gate, GateResult } from "@/lib/gate"
 
 import {
   FEASIBILITY_RESULT,
@@ -7,7 +6,7 @@ import {
   TOO_LITTLE_EVIDENCE,
 } from "./verdicts"
 
-const results = new Map<unknown, PhaseResult>([
+const results = new Map<unknown, GateResult["result"]>([
   [NOT_FEASIBLE, "not_feasible"],
   [TOO_LITTLE_EVIDENCE, "not_enough_evidence"],
 ])

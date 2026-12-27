@@ -91,7 +91,7 @@ export default async function Page({
             isThesisOnly={isThesisOnly}
             backTo={versionPath(projectId, phase.workbook, number)}
           />
-          <AcademyRecordApp around={shown.around}>
+          <AcademyRecordApp around={shown.around} isKept>
             <RecordForm
               // Another version is another sheet, though on the same page.
               key={number}

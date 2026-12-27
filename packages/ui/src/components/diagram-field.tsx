@@ -5,6 +5,7 @@ import {
   PlayIcon,
 } from "@phosphor-icons/react"
 
+import { ChartDiagram } from "@imhogen/ui/components/chart-diagram"
 import { Badge } from "@imhogen/ui/components/ui/badge"
 
 import {
@@ -272,5 +273,7 @@ export function DiagramField({
       return <TransformationDiagram drawing={drawing} label={label} />
     case "operationsFlow":
       return <OperationsFlowDiagram drawing={drawing} label={label} />
+    case "chart":
+      return <ChartDiagram drawing={drawing} label={label} />
   }
 }

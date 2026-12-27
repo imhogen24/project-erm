@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 import type { JsonObject } from "../db/schema"
+import { chartOf, type ChartDrawing } from "./chart"
 import { rowNumber } from "./fixed-rows"
 import { picksOf } from "./multi-pick"
 import type { DiagramField, Field } from "../tools/define-tool"
@@ -38,7 +39,20 @@ export type OperationsFlowDrawing = {
 }
 
 // One drawing per diagram kind; a new kind adds its own.
-export type Drawing = TransformationDrawing | OperationsFlowDrawing
+export type Drawing =
+  TransformationDrawing | OperationsFlowDrawing | ChartDrawing
+
+// The keys of the fields a diagram is drawn from, so it is drawn again as they change,
+// and whoever takes it as a figure uses them. For a chart of a list the app works out,
+// they are the fields the list is worked out from.
+export const fieldsDrawnFrom = (diagram: DiagramField): string[] => [
+  ...Object.values(diagram.from).filter((key) => key !== undefined),
+  ...(diagram.kind === "chart" ? (diagram.worksFrom ?? []) : []),
+]
+
+// Whether there is anything to show. A chart with no numbers is empty.
+export const isEmptyDrawing = (drawing: Drawing): boolean =>
+  drawing.kind === "chart" && drawing.points.length === 0
 
 // A typed answer as trimmed text; anything else reads as empty.
 const text = z
@@ -144,6 +158,10 @@ export function drawingOf(
 ): Drawing {
   if (diagram.kind === "operationsFlow") {
     return operationsFlowOf(fields, diagram.from.stages, values)
+  }
+
+  if (diagram.kind === "chart") {
+    return chartOf(fields, diagram, values)
   }
 
   const { from } = diagram

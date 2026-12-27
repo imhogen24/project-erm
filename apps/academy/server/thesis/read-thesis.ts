@@ -40,7 +40,10 @@ import { limitationsOf } from "./limitations"
 // was removed.
 export type ResolvedPart =
   | { code: string; isRemoved: true }
-  | (Pick<ApprovedPart, "code" | "name" | "toolId" | "title" | "sections"> & {
+  | (Pick<
+      ApprovedPart,
+      "code" | "name" | "toolId" | "title" | "sections" | "holds"
+    > & {
       isRemoved: false
       phase: Phase
       version: number

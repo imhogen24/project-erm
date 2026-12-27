@@ -23,7 +23,12 @@ import { waitedText } from "@/lib/working-days"
 import { targetDateOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
-import { waitingTheses } from "@/server/thesis/waiting-theses"
+import {
+  countWaitingTheses,
+  handedTheses,
+  type HandedThesis,
+  waitingTheses,
+} from "@/server/thesis/waiting-theses"
 
 import { recordsOf, resultOf, screensOf } from "./phase-work"
 import { shownChange, type ShownChange } from "./read-marks"
@@ -220,14 +225,14 @@ async function marksFor(database: Reader, actor: string, supervised: string[]) {
   return whereConfirmed(database, actor, rows)
 }
 
-// The theses in which a chapter or an answer waits for this supervisor, each project
+// The theses in which a chapter or an answer may wait for this supervisor, each project
 // once.
 const thesesFor = async (
   database: Reader,
   actor: string,
   supervised: string[]
-): Promise<WaitingThesis[]> =>
-  whereConfirmed(database, actor, await waitingTheses(database, supervised))
+): Promise<HandedThesis[]> =>
+  whereConfirmed(database, actor, await handedTheses(database, supervised))
 
 // Whether the person supervises any project, and how many phases, change requests,
 // answers about changed data and theses wait for them: what the menu shows.
@@ -242,12 +247,14 @@ export async function countReviews({
     waitingFor(database, actor, supervised),
     changesFor(database, actor, supervised),
     marksFor(database, actor, supervised),
-    thesesFor(database, actor, supervised),
+    thesesFor(database, actor, supervised).then((handed) =>
+      countWaitingTheses(database, handed)
+    ),
   ])
 
   return {
     supervises: supervised.length > 0,
-    waiting: phases.length + changes.length + marks.length + theses.length,
+    waiting: phases.length + changes.length + marks.length + theses,
   }
 }
 
@@ -384,7 +391,11 @@ export async function listReviews({
   const waiting = await waitingFor(database, actor, supervised)
   const changes = await changesFor(database, actor, supervised)
   const marks = await marksFor(database, actor, supervised)
-  const theses = await thesesFor(database, actor, supervised)
+
+  const theses = await waitingTheses(
+    database,
+    await thesesFor(database, actor, supervised)
+  )
 
   return {
     waiting: await Promise.all(

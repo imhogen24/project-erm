@@ -290,6 +290,7 @@ describe("what a bad result gives the thesis", () => {
       results: [
         {
           phase: { number: 5 },
+          key: "not_feasible",
           result: "The idea is not feasible",
           reason: REASON,
         },

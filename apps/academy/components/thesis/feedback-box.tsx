@@ -34,7 +34,7 @@ const shown = (time: Date) => shownDay(dayOf(time))
 
 // A text that breaks anywhere gives its column no width of its own, and these two columns
 // share the table with seven others.
-const WIDE = "@xl:min-w-56"
+const WIDE = "@xl:min-w-48"
 
 const SaidLines = ({
   said: { text, by, at },
@@ -131,7 +131,9 @@ function DecisionCell({
 }
 
 // What was said about the thesis and what the team answered, those that are not closed
-// first. The last column is there only for whoever has a button in it.
+// first. The last column is there only for whoever has a button in it. It stays in view
+// over the others, so what they decide on comes first: on a laptop the comment, the
+// answer and the status are beside the buttons, and the rest is a scroll away.
 export function FeedbackBox({
   projectId,
   points,
@@ -161,24 +163,24 @@ export function FeedbackBox({
             label="Defence feedback"
             columns={[
               "Feedback ID",
-              "Logged",
               "Comment",
+              "Resolution",
+              "Status",
+              "Logged",
               "Chapters",
               "Owner",
               "Target close",
-              "Resolution",
-              "Status",
               ...(hasButtons ? ["Decision"] : []),
             ]}
             widths={widthsOf([
               "short",
-              "short",
               "long",
-              "short",
-              "short",
-              "short",
               "long",
               "standard",
+              "short",
+              "short",
+              "short",
+              "short",
               ...(hasButtons ? (["short"] as const) : []),
             ])}
             keepsLast={hasButtons}
@@ -194,16 +196,30 @@ export function FeedbackBox({
                     {point.code}
                   </span>
                 </DataCell>
-                <DataCell label="Logged">
-                  <Line className="whitespace-nowrap">
-                    {shown(point.loggedAt)}
-                  </Line>
-                </DataCell>
                 <DataCell label="Comment">
                   <Line typed className={WIDE}>
                     {point.comment}
                   </Line>
                   <Line quiet>{feedbackSourceNames[point.saidBy]}</Line>
+                </DataCell>
+                <ResolutionCell point={point} />
+                <DataCell label="Status">
+                  <span
+                    className="status-chip w-fit whitespace-nowrap"
+                    data-open={point.status !== "closed"}
+                  >
+                    {feedbackStatusNames[point.status]}
+                  </span>
+                  {point.closedAt && (
+                    <Line quiet className="whitespace-nowrap">
+                      {shown(point.closedAt)}
+                    </Line>
+                  )}
+                </DataCell>
+                <DataCell label="Logged">
+                  <Line className="whitespace-nowrap">
+                    {shown(point.loggedAt)}
+                  </Line>
                 </DataCell>
                 <DataCell label="Chapters">
                   <Line>{point.chapters.join(", ")}</Line>
@@ -229,20 +245,6 @@ export function FeedbackBox({
                     {point.targetDate ? shownDay(point.targetDate) : "-"}
                     {point.isLate && <span className="sr-only"> (passed)</span>}
                   </Line>
-                </DataCell>
-                <ResolutionCell point={point} />
-                <DataCell label="Status">
-                  <span
-                    className="status-chip w-fit whitespace-nowrap"
-                    data-open={point.status !== "closed"}
-                  >
-                    {feedbackStatusNames[point.status]}
-                  </span>
-                  {point.closedAt && (
-                    <Line quiet className="whitespace-nowrap">
-                      {shown(point.closedAt)}
-                    </Line>
-                  )}
                 </DataCell>
                 {hasButtons && (
                   <DecisionCell

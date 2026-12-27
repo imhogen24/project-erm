@@ -256,6 +256,23 @@ test("feedback is logged, answered, asked again and closed", async ({
   await expect(point(page, "FB-01")).toContainText("Added the table.")
   await expect(button(page, "Close")).toBeFocused()
 
+  // On a laptop the answer and the status are read beside the kept buttons.
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  const cell = async (name: string) =>
+    (await point(page, "FB-01")
+      .getByRole("cell")
+      .filter({ hasText: new RegExp(`^${name}`) })
+      .boundingBox())!
+
+  const decision = await cell("Decision")
+
+  for (const name of ["Comment", "Resolution", "Status"]) {
+    const { x, width } = await cell(name)
+
+    expect(x + width).toBeLessThanOrEqual(decision.x + 1)
+  }
+
   await answer("Table 2.4.")
   await page.reload()
   await button(page, "Close").click()
@@ -306,5 +323,32 @@ test("the last phase shows both checks, and on a phone nothing scrolls sideways"
       .boundingBox())!
 
     expect(chip.x + chip.width).toBeLessThanOrEqual(box.x + box.width)
+  }
+})
+
+test("on a phone each chapter's ID stays on one line in Log feedback", async ({
+  page,
+}) => {
+  const made = await makeThesis()
+
+  await page.setViewportSize({ width: 375, height: 812 })
+  await signIn(page, made.supervisor.email)
+  await page.goto(`${made.project.path}/thesis`)
+  await button(page, "Log feedback").click()
+
+  const chapters = dialog(page).getByRole("group", { name: "Linked chapters" })
+
+  // The box is as high as the name beside it, so the lines of the text are counted.
+  const linesOf = (id: string) =>
+    chapters.getByText(id, { exact: true }).evaluate((name) => {
+      const text = document.createRange()
+
+      text.selectNodeContents(name)
+
+      return text.getClientRects().length
+    })
+
+  for (const id of ["CH-01", "CH-03", "CH-04", "CH-06", "CH-07", "CH-08"]) {
+    expect(await linesOf(id)).toBe(1)
   }
 })

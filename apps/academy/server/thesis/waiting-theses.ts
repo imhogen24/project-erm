@@ -1,11 +1,12 @@
 import type { Reader } from "@imhogen/engine/permissions"
-import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
 
 import {
   chapterReviews,
   defenceFeedback,
   projectPhases,
   projects,
+  type ServiceTrack,
 } from "@/db/schema"
 import { isLastWorkbook, phaseOfRoute } from "@/lib/project-routes"
 import { feedbackId } from "@/lib/thesis-feedback"
@@ -13,13 +14,22 @@ import type { WaitingThesis } from "@/lib/thesis-shown"
 
 import { reviewedChaptersOf } from "./reviewed-chapters"
 
-// The theses of these projects in which a chapter or an answer waits for the
-// supervisor, the longest wait first, each project once: only of projects under way,
-// while their last phase is open. A hand-over that an edit took back waits no more.
-export async function waitingTheses(
+// A thesis in which something may wait: chapters that were handed over and that nobody
+// decided, also those an edit took back since, and answers to feedback.
+export type HandedThesis = {
+  project: WaitingThesis["project"]
+  serviceTrack: ServiceTrack
+  // The last hand-over first, as an edit most likely took back an older one.
+  toolIds: string[]
+  answers: { id: string; at: Date }[]
+}
+
+// Those of these projects, each once: only of projects under way, while their last
+// phase is open. It reads no chapter.
+export async function handedTheses(
   database: Reader,
   projectIds: string[]
-): Promise<WaitingThesis[]> {
+): Promise<HandedThesis[]> {
   if (projectIds.length === 0) {
     return []
   }
@@ -66,6 +76,7 @@ export async function waitingTheses(
         isNull(chapterReviews.replacedAt)
       )
     )
+    .orderBy(desc(chapterReviews.handedOverAt), asc(chapterReviews.toolId))
 
   const answered = await database
     .select({
@@ -84,35 +95,56 @@ export async function waitingTheses(
     )
     .orderBy(asc(defenceFeedback.number))
 
+  return writing
+    .map(({ id, name, code, serviceTrack }): HandedThesis => ({
+      project: { id, name, code },
+      serviceTrack,
+      toolIds: handedOver.flatMap(({ projectId, toolId }) =>
+        projectId === id ? toolId : []
+      ),
+      answers: answered.flatMap(({ projectId, number, answeredAt }) =>
+        projectId === id && answeredAt
+          ? [{ id: feedbackId(number), at: answeredAt }]
+          : []
+      ),
+    }))
+    .filter(({ toolIds, answers }) => toolIds.length + answers.length > 0)
+}
+
+// The chapters of these screens that still wait: one that an edit took back does not.
+const chaptersWaiting = async (
+  database: Reader,
+  { project: { id }, serviceTrack }: HandedThesis,
+  toolIds: readonly string[],
+  readChapters = reviewedChaptersOf
+) =>
+  (await readChapters(database, { id, serviceTrack }, toolIds)).flatMap(
+    ({ chapter, reviewed: { review, row } }) =>
+      review === "waiting" && row
+        ? [{ id: chapter.id, at: row.handedOverAt }]
+        : []
+  )
+
+// What waits for the supervisor in each of these, the longest wait first.
+export async function waitingTheses(
+  database: Reader,
+  handed: readonly HandedThesis[]
+): Promise<WaitingThesis[]> {
   const found: WaitingThesis[] = []
 
-  for (const { id, name, code, serviceTrack } of writing) {
-    const toolIds = handedOver.flatMap(({ projectId, toolId }) =>
-      projectId === id ? toolId : []
-    )
+  for (const thesis of handed) {
+    const { project, toolIds, answers } = thesis
 
     const chapters =
       toolIds.length === 0
         ? []
-        : (
-            await reviewedChaptersOf(database, { id, serviceTrack }, toolIds)
-          ).flatMap(({ chapter, reviewed: { review, row } }) =>
-            review === "waiting" && row
-              ? [{ id: chapter.id, at: row.handedOverAt }]
-              : []
-          )
-
-    const answers = answered.flatMap(({ projectId, number, answeredAt }) =>
-      projectId === id && answeredAt
-        ? [{ id: feedbackId(number), at: answeredAt }]
-        : []
-    )
+        : await chaptersWaiting(database, thesis, toolIds)
 
     const times = [...chapters, ...answers].map(({ at }) => at.getTime())
 
     if (times.length > 0) {
       found.push({
-        project: { id, name, code },
+        project,
         chapters: chapters.map((each) => each.id),
         answers: answers.map((each) => each.id),
         since: new Date(Math.min(...times)),
@@ -126,3 +158,41 @@ export async function waitingTheses(
       one.project.code.localeCompare(other.project.code)
   )
 }
+
+async function hasWaiting(
+  database: Reader,
+  thesis: HandedThesis,
+  readChapters: typeof reviewedChaptersOf
+): Promise<boolean> {
+  if (thesis.answers.length > 0) {
+    return true
+  }
+
+  for (const toolId of thesis.toolIds) {
+    const waiting = await chaptersWaiting(
+      database,
+      thesis,
+      [toolId],
+      readChapters
+    )
+
+    if (waiting.length > 0) {
+      return true
+    }
+  }
+
+  return false
+}
+
+// How many of these have something that waits. The menu asks it on every page, so it
+// reads no more chapters than it must.
+export const countWaitingTheses = async (
+  database: Reader,
+  handed: readonly HandedThesis[],
+  readChapters = reviewedChaptersOf
+): Promise<number> =>
+  (
+    await Promise.all(
+      handed.map((thesis) => hasWaiting(database, thesis, readChapters))
+    )
+  ).filter(Boolean).length

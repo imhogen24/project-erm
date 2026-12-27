@@ -78,7 +78,7 @@ export function TickTiles<Value extends string>({
               onBlur={onBlur}
             />
             <span className="flex min-w-0 gap-2 text-sm">
-              <span className="font-semibold">{tile.name}</span>
+              <span className="shrink-0 font-semibold">{tile.name}</span>
               {tile.detail && (
                 <span className="text-muted-foreground">{tile.detail}</span>
               )}

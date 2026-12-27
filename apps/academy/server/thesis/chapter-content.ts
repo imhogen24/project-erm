@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto"
 
 import type { JsonValue } from "@imhogen/engine/db/schema"
-import type { Section } from "@imhogen/engine/pdf/record-document"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { z } from "zod"
 
@@ -18,13 +17,13 @@ const text = z.string()
 
 const json = z.json()
 
-// What a part holds, as data alone.
-const dataOf = (
-  value: Section[] | Limitations["tests"][number]["tests"]
-): JsonValue => json.parse(JSON.parse(JSON.stringify(value)))
+// The failed tests as they are stored.
+const dataOf = (value: Limitations["tests"][number]["tests"]): JsonValue =>
+  json.parse(JSON.parse(JSON.stringify(value)))
 
 // A value without what says nothing: an answer that was emptied is one that was never
-// given. Keys are in order, and items keep their place.
+// given. A number reads the same stored as text. Keys are in order, and items keep their
+// place.
 function plain(value: JsonValue): JsonValue | undefined {
   if (Array.isArray(value)) {
     return value.length === 0
@@ -48,7 +47,9 @@ function plain(value: JsonValue): JsonValue | undefined {
 
   return written.success
     ? written.data.trim() || undefined
-    : (value ?? undefined)
+    : value === null
+      ? undefined
+      : String(value)
 }
 
 const hashOf = (value: JsonValue) =>
@@ -67,8 +68,8 @@ function limitationsBy({ tests, results, skipped }: Limitations) {
     add(each.phase.workbook, { tests: dataOf(each.tests) })
   }
 
-  for (const { phase, result, reason } of results) {
-    add(phase.workbook, { result, reason })
+  for (const { phase, key, reason } of results) {
+    add(phase.workbook, { result: key, reason })
   }
 
   for (const { workbook } of skipped) {
@@ -78,8 +79,9 @@ function limitationsBy({ tests, results, skipped }: Limitations) {
   return [...phases]
 }
 
-// The hash of everything the thesis shows in a chapter: the team's answers, what its
-// picks hold, and what the app adds. The version a pick comes from is no part of it, so
+// The hash of everything the thesis says in a chapter: the team's answers, what its
+// picks hold, and what the app adds. It is of data alone (part-holds.ts), so a release
+// that words or draws something in another way takes no approval back. The version a pick comes from is no part of it, so
 // an approval stays when a phase is approved again with the same data. Neither are the
 // estimated pages, the chapter's number and its name. `sources` says what came from
 // which earlier phase. Nothing for a chapter nobody started.
@@ -100,7 +102,7 @@ export function contentOf(
     ...sections.flatMap(({ approved }) =>
       approved.map((part) => ({
         code: part.code,
-        holds: part.isRemoved ? "removed" : dataOf(part.sections),
+        holds: part.isRemoved ? "removed" : part.holds,
       }))
     ),
     ...files.map((file) => ({

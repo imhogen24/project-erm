@@ -18,11 +18,8 @@ import {
   TAKT_AND_TOC,
   TIME_STUDY,
 } from "@/lib/tool-id"
-import {
-  constraintActionsOf,
-  tocFindingsOf,
-} from "@/lib/toc-analysis"
-import { naming, problemOf, tooFew } from "@/workbooks/03A/gate"
+import { constraintActionsOf, tocFindingsOf } from "@/lib/toc-analysis"
+import { naming, problemOf, tooFew } from "@/workbooks/process-parts"
 
 import { LEAST_LIMITATIONS } from "./columns"
 import {
@@ -182,12 +179,22 @@ export const bottleneckIsolated: GateCheck = {
         ? (primaryIds[0] ?? "")
         : `${primaryIds.slice(0, -1).join(", ")} or ${primaryIds.at(-1)}`
 
-    const hasPrimaryOnRank1 =
-      primaryIds.length > 0 &&
-      findings.complete.some(
-        ({ classification, station }) =>
-          classification === PRIMARY_BOTTLENECK && primaryIds.includes(station)
-      )
+    const namesPrimary = ({
+      classification,
+      station,
+    }: (typeof findings.rows)[number]) =>
+      classification === PRIMARY_BOTTLENECK && primaryIds.includes(station)
+
+    // One that names it but misses a cell does not count yet, and is not missing.
+    const unfinished = findings.rows
+      .filter(namesPrimary)
+      .map(({ id }) => id)
+      .filter(Boolean)
+
+    const missing =
+      unfinished.length > 0
+        ? naming("Not complete", unfinished)
+        : [`No finding names ${primaryNames} as the primary bottleneck.`]
 
     const wrongPrimary =
       primaryIds.length === 0
@@ -213,8 +220,8 @@ export const bottleneckIsolated: GateCheck = {
           `Only ${findings.complete.length} of ${LEAST_FINDINGS} findings are complete.`
         ),
         ...naming("Not verified", findings.notVerified.filter(Boolean)),
-        ...(primaryIds.length > 0 && !hasPrimaryOnRank1
-          ? [`No finding names ${primaryNames} as the primary bottleneck.`]
+        ...(primaryIds.length > 0 && !findings.complete.some(namesPrimary)
+          ? missing
           : []),
         ...naming("Not the primary station", wrongPrimary),
       ]),

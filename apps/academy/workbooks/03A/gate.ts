@@ -16,6 +16,7 @@ import {
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
 } from "@/lib/tool-id"
+import { naming, problemOf, tooFew } from "@/workbooks/process-parts"
 
 import {
   LEAST_CORRECTIONS,
@@ -24,24 +25,6 @@ import {
   LEAST_STAGES,
   LEAST_STAKEHOLDERS,
 } from "./columns"
-
-const MOST_NAMED = 5
-
-// "Not settled yet: BND-02, STK-03." It names five at most, then how many more.
-export function naming(says: string, ids: readonly string[]): string[] {
-  const more = ids.length - MOST_NAMED
-  const named = ids.slice(0, MOST_NAMED).join(", ")
-
-  return ids.length === 0
-    ? []
-    : [`${says}: ${named}${more > 0 ? ` and ${more} more` : ""}.`]
-}
-
-export const problemOf = (problems: readonly string[]) =>
-  problems.length > 0 ? { problem: problems.join(" ") } : {}
-
-export const tooFew = (count: number, least: number, says: string) =>
-  count < least ? [says] : []
 
 export const boundaryLocked: GateCheck = {
   id: "CHK-01",

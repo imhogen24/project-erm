@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 import type { CarriedFact } from "@/lib/carried-result"
 
 // One fact of a result, as it was carried and as its source has it now.
@@ -14,8 +16,17 @@ export type ComparedFacts = { rows: FactRow[]; hasChanged: boolean }
 
 export const REMOVED = "Removed"
 
-const shown = ({ value, unit }: CarriedFact) =>
+const withUnit = ({ value, unit }: CarriedFact) =>
   unit ? `${value} ${unit}` : String(value)
+
+// A number with at most two decimals: "33.33 min".
+function shown(fact: CarriedFact) {
+  const number = z.number().safeParse(fact.value)
+
+  return withUnit(
+    number.success ? { ...fact, value: Number(number.data.toFixed(2)) } : fact
+  )
+}
 
 export const carriedRows = (carried: readonly CarriedFact[]): FactRow[] =>
   carried.map((fact) => ({
@@ -31,17 +42,24 @@ export function compareFacts(
   carried: readonly CarriedFact[],
   today: readonly CarriedFact[]
 ): ComparedFacts {
-  const now = new Map(today.map((fact) => [fact.key, shown(fact)]))
+  const now = new Map(today.map((fact) => [fact.key, fact]))
   const known = new Set(carried.map(({ key }) => key))
 
   const rows = [
-    ...carriedRows(carried).map((row): FactRow => {
-      const current = now.get(row.key)
+    ...carried.map((fact): FactRow => {
+      const { key, label } = fact
+      const row = { key, label, value: shown(fact) }
+      const current = now.get(key)
 
       // By its key, as a fact may itself read "Removed".
       if (current === undefined) return { ...row, now: REMOVED }
 
-      return current === row.value ? row : { ...row, now: current }
+      // As they are, so a change beyond the decimals shown is one too.
+      if (withUnit(current) === withUnit(fact)) return row
+
+      return shown(current) === row.value
+        ? { ...row, value: withUnit(fact), now: withUnit(current) }
+        : { ...row, now: shown(current) }
     }),
     ...today.flatMap((fact): FactRow[] =>
       known.has(fact.key)

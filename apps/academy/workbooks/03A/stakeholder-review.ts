@@ -1,9 +1,15 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { STAKEHOLDER_REVIEW } from "@/lib/tool-id"
+import {
+  FAILED,
+  PASSED,
+  count,
+  growingTable,
+  lastGiven,
+} from "@/workbooks/process-parts"
 
-import { correctionColumns, FAILED, LEAST_CORRECTIONS, PASSED } from "./columns"
-import { count, growingTable, lastGiven } from "./tables"
+import { correctionColumns, LEAST_CORRECTIONS } from "./columns"
 
 // The four parts of the phase the baseline sums up. The other cells are worked out in
 // lib/process-review.ts.

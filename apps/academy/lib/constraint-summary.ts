@@ -19,7 +19,7 @@ import {
   tocFindingsOf,
 } from "@/lib/toc-analysis"
 import { CAPACITY_BASIS, CONSTRAINT_REPORT } from "@/lib/tool-id"
-import { FAILED, PASSED } from "@/workbooks/03A/columns"
+import { FAILED, PASSED } from "@/workbooks/process-parts"
 import {
   bottleneckIsolated,
   downtimeIncluded,

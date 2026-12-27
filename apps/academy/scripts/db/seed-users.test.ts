@@ -1711,7 +1711,7 @@ describe("seed", () => {
 
   it("puts no sample comment on a row somebody removed", async () => {
     await firstSeed()
-    await database.pool.query("TRUNCATE record_comments")
+    await database.pool.query("TRUNCATE record_comments, settled_mentions")
     await database.pool.query(
       `UPDATE tool_records SET payload = payload - 'specifications' WHERE tool_id = '02A-P1.6'`
     )
@@ -2270,6 +2270,38 @@ describe("seed", () => {
          WHERE project_id = ${of008} ORDER BY requested_at`
       )
     ).toEqual([{ status: "applied" }, { status: "requested" }])
+  })
+
+  it("voids a record of IGA-2026-020 whose screen is gone, and no other", async () => {
+    await firstSeed()
+
+    const of020 = "(SELECT id FROM projects WHERE request_id = 'IGA-2026-020')"
+
+    const records = () =>
+      rowsOf(
+        `SELECT tool_id, state, payload, updated_at FROM tool_records
+         WHERE project_id = ${of020} ORDER BY tool_id`
+      )
+
+    const before = await records()
+
+    await database.pool.query(
+      `INSERT INTO tool_records (project_id, tool_id) VALUES (${of020}, 'OLD-SAMPLE')`
+    )
+    await seed(testDatabaseUrl())
+
+    const after = await records()
+
+    expect(after.filter(({ tool_id: id }) => id !== "OLD-SAMPLE")).toEqual(
+      before
+    )
+    expect(after).toHaveLength(before.length + 1)
+    expect(after).toContainEqual(
+      expect.objectContaining({ tool_id: "OLD-SAMPLE", state: "void" })
+    )
+
+    await seed(testDatabaseUrl())
+    expect(await records()).toEqual(after)
   })
 
   it("changes nothing when it runs again", async () => {

@@ -134,9 +134,14 @@ const plain = z.object({
   ]),
   // A number that must be more than 0, such as D7.1's Quantity Required.
   positive: z.literal(true).optional(),
-  // A system-filled field that is a warning whenever it holds a value, shown
-  // in red, such as D7.2's budget overrun. Only shown.
-  warns: z.literal(true).optional(),
+  // A system-filled field that is a warning whenever it holds a value (`true`),
+  // or when its shown text ends in a word such as " over", shown in red.
+  warns: z
+    .union([
+      z.literal(true),
+      z.strictObject({ endsWith: z.string().min(1) }),
+    ])
+    .optional(),
   // A date that must not be after today.
   notFuture: z.literal(true).optional(),
   // At submit, a date that must not be before today, such as D12.1's
@@ -540,6 +545,18 @@ const columnRequired = {
       is: z.array(z.string().min(1)).min(1),
     })
     .optional(),
+  // Worked out by the app in a row whose `column` holds one of `is`, such as
+  // DFM-01's Actual and DFM-04's Target and Actual on Academy's CAD Clash & DFMA,
+  // and written by the person in every other row.
+  systemWhen: z
+    .strictObject({
+      column: fieldKey,
+      is: z.array(z.string().min(1)).min(1),
+    })
+    .optional(),
+  // A system-filled text cell that turns red when its shown value ends in a
+  // word such as " over", like Room Left (mm) on Academy's Prelim Layout.
+  warns: z.strictObject({ endsWith: z.string().min(1) }).optional(),
   // What the cell is called in a row whose select `column` holds one of these options,
   // the first rule that fits, such as "Allowable (MPa)" for the limit of a stress on
   // Academy's calculations. Only for a table whose rows are cards, as they have no
@@ -2410,6 +2427,22 @@ const table = z
           path: ["columns", index, "usedWhen"],
           message:
             "A cell used for some options is written by the person, not required everywhere, and names options of a select column of the table",
+        })
+      }
+    })
+
+    value.columns.forEach((entry, index) => {
+      const rule = entry.systemWhen
+
+      const matches =
+        rule && value.columns.some((each) => each.key === rule.column)
+
+      if (rule && (!isWritten(entry) || !matches)) {
+        context.addIssue({
+          code: "custom",
+          path: ["columns", index, "systemWhen"],
+          message:
+            "A cell worked out in some rows is written by the person in the rest and names a column of the table",
         })
       }
     })

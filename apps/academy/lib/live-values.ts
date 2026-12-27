@@ -16,12 +16,21 @@ import {
   organValues,
   transformationProblems,
 } from "@/lib/concept-work"
+import { cadDfmaProblems, cadDfmaValues } from "@/lib/cad-dfma"
 import { chapterProblems } from "@/lib/chapter-problems"
 import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import {
+  definitiveSpecProblems,
+  definitiveSpecValues,
+} from "@/lib/definitive-spec"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
 import type { GateWork } from "@/lib/gate"
+import {
+  prelimLayoutProblems,
+  prelimLayoutValues,
+} from "@/lib/prelim-layout"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
 import { stepProblems, stepTotals } from "@/lib/process-steps"
@@ -37,9 +46,11 @@ import { allChapters } from "@/lib/thesis"
 import { contextTotals, problemTotals } from "@/workbooks/04A/settled-rows"
 import {
   BELIEVE_AND_PUGH,
+  CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
   CYCLE_PLAN,
+  DEFINITIVE_SPEC,
   DESIGN_BASIS,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
@@ -50,6 +61,7 @@ import {
   MATH_GROUPS,
   MORPH_MATRIX,
   ORGANS,
+  PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   SCOPE_AND_SIPOC,
   PROBLEM_FILTER,
@@ -135,6 +147,22 @@ const works = new Map<string, Work>([
     },
   ],
   [MATH_GROUPS, { totals: mathValues, problems: mathProblems }],
+  [
+    PRELIM_LAYOUT,
+    { totals: prelimLayoutValues, problems: prelimLayoutProblems },
+  ],
+  [
+    DEFINITIVE_SPEC,
+    { totals: definitiveSpecValues, problems: definitiveSpecProblems },
+  ],
+  [
+    CAD_CLASH_DFMA,
+    {
+      totals: cadDfmaValues,
+      problems: cadDfmaProblems,
+      reads: [PRELIM_LAYOUT],
+    },
+  ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [

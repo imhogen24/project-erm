@@ -8,8 +8,13 @@ import { drawingValue, emptyDrawing } from "../fields/drawing-value"
 import { fileIdOf } from "../fields/file-reference"
 import { rowNumber } from "../fields/fixed-rows"
 import { isKept } from "../fields/kept-ids"
-import { NOT_AN_OPTION, tooFewRows } from "../fields/own-rows"
-import { isUsed } from "../fields/used-cells"
+import {
+  NOT_AN_OPTION,
+  repeatedValues,
+  rowNameOf,
+  tooFewRows,
+} from "../fields/own-rows"
+import { isSystemCell, isUsed } from "../fields/used-cells"
 import { listItems, unmetListCell, type ListColumn } from "../fields/list-cell"
 import { conceptGridOf, conceptNameAt } from "../fields/concept-grid"
 import { groupTitle, scoreGridOf } from "../fields/score-grid"
@@ -638,6 +643,25 @@ function tableSchema(table: TableField) {
         }
       })
 
+      // A cell the app works out in some rows (`systemWhen`) is never sent by the form.
+      for (const column of table.columns) {
+        if (!column.systemWhen) {
+          continue
+        }
+
+        rows.forEach((cells, index) => {
+          const row = { ...fixed[index], ...cells }
+
+          if (isSystemCell(column, row) && cells[column.key] !== undefined) {
+            context.addIssue({
+              code: "custom",
+              path: [index, column.key],
+              message: systemSets,
+            })
+          }
+        })
+      }
+
       // A pick of another row names one the table holds, never its own.
       for (const column of table.columns) {
         rows.forEach((row, index) => {
@@ -975,7 +999,9 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
       )
       .filter(
         (column) =>
-          isUsed(column, row) && blank.safeParse(row[column.key]).success
+          isUsed(column, row) &&
+          !isSystemCell(column, row) &&
+          blank.safeParse(row[column.key]).success
       )
       .map((column): FieldError => ({
         field: table.key,
@@ -1047,63 +1073,7 @@ function unansweredCells(table: TableField, value: JsonObject[string]) {
   ])
 }
 
-// What a table's `rowName` calls a row, or nothing for a table with none.
-// A numbered column is named as it shows, such as D6.5.2a's "Item ID 2.0",
-// since its number is never stored.
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- parsed inside
-export function rowNameOf(table: TableField, row: unknown, index: number) {
-  const rule = table.rowName
-
-  if (!rule) return undefined
-
-  const numbered = table.columns.find((each) => each.key === rule.column)
-  const rec = z.record(z.string(), z.unknown()).catch({}).parse(row)
-  const shown = numbered ? rowNumber(numbered, index, rec) : undefined
-
-  if (shown !== undefined) return `${rule.fallback} ${shown}`
-
-  const value = z.string().catch("").parse(rec[rule.column]).trim()
-
-  return value === "" ? `${rule.fallback} ${index + 1}` : value
-}
-
-// At submit, a column whose values must differ, such as D6.5.2's Part
-// Number: each row holding a value another row holds too, read trimmed and
-// in any case, names the other rows.
-function repeatedValues(
-  table: TableField,
-  value: JsonObject[string]
-): FieldError[] {
-  const rows = objectRows(value)
-
-  const nameOf = (index: number) =>
-    rowNameOf(table, rows[index], index) ?? `Row ${index + 1}`
-
-  return table.columns
-    .filter((column) => column.unique)
-    .flatMap((column) => {
-      const cells = rows.map((row) =>
-        z.string().catch("").parse(row[column.key]).trim().toLowerCase()
-      )
-
-      return cells.flatMap((cell, index) => {
-        const others = cells.flatMap((other, at) =>
-          cell !== "" && other === cell && at !== index ? [nameOf(at)] : []
-        )
-
-        return others.length === 0
-          ? []
-          : [
-              {
-                field: table.key,
-                row: index,
-                column: column.key,
-                message: `${nameOf(index)}: the same ${column.label} as ${others.join(", ")}`,
-              },
-            ]
-      })
-    })
-}
+export { rowNameOf }
 
 // At submit, the tool's columns that must differ across tables, such as
 // D7.1's Part Number: each row holding a value a row of another of those

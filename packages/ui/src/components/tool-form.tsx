@@ -77,6 +77,7 @@ import {
   waitingId,
 } from "@imhogen/engine/fields/kept-ids"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
+import { isSystemCell, isWarningText } from "@imhogen/engine/fields/used-cells"
 import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
 import type { GivenIds } from "@imhogen/ui/lib/kept-rows"
@@ -519,7 +520,9 @@ function toRows(field: TableField, rows: RawRow[]) {
             : (added && column.systemFilled && !column.numbered) ||
                 ("loggedBy" in column && column.loggedBy)
               ? toCell({ ...column, systemFilled: false }, row[column.key])
-              : toCell(column, row[column.key])
+              : column.systemWhen && isSystemCell(column, row)
+                ? undefined
+                : toCell(column, row[column.key])
 
         return value === undefined ? [] : [[column.key, value]]
       })
@@ -1251,10 +1254,7 @@ export function ToolForm({
             data-empty={shown === ""}
             className={cn(
               "system-value",
-              "warns" in field &&
-                field.warns &&
-                shown !== "" &&
-                "text-destructive"
+              isWarningText(field, shown) && "text-destructive"
             )}
           >
             {shown === "" ? (

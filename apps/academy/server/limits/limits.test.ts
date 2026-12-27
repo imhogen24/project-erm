@@ -49,10 +49,19 @@ describe("the limits of a project", () => {
       [
         "Budget cap",
         null,
-        ["P2 Concepts", "P5 Parts list and drawings"],
+        [
+          "P2 Concepts",
+          "P3 Layout and calculations",
+          "P5 Parts list and drawings",
+        ],
         undefined,
       ],
-      ["Maximum dry mass", null, ["P5 Parts list and drawings"], undefined],
+      [
+        "Maximum dry mass",
+        null,
+        ["P3 Layout and calculations", "P5 Parts list and drawings"],
+        undefined,
+      ],
       ["Minimum safety factor", 2, ["P3 Layout and calculations"], undefined],
       ["Minimum Believe score", 0.8, ["P2 Concepts"], undefined],
     ])

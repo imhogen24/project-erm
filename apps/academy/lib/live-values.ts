@@ -24,6 +24,7 @@ import {
 } from "@/lib/capacity-screens"
 import { chapterProblems } from "@/lib/chapter-problems"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
+import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
 import type { GateWork } from "@/lib/gate"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
@@ -43,6 +44,7 @@ import {
   CAPACITY_BASIS,
   CONCEPT_SYNTHESIS,
   CYCLE_PLAN,
+  DESIGN_BASIS,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
   FUNCTION_STRUCTURE,
@@ -137,6 +139,7 @@ const works = new Map<string, Work>([
       reads: [SCOPE_AND_SIPOC, GEMBA_AND_ISSUES, PROCESS_SEQUENCE],
     },
   ],
+  [DESIGN_BASIS, { totals: designBasisTotals, problems: designBasisProblems }],
   [
     CAPACITY_BASIS,
     { totals: basisTotals, problems: basisProblems, reads: [TIME_STUDY] },

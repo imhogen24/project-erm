@@ -61,6 +61,9 @@ export const PROCESS_SEQUENCE = toolIdOf("03A", "P1.3")
 
 export const STAKEHOLDER_REVIEW = toolIdOf("03A", "P1.4")
 
+// The screens of 03C.
+export const DESIGN_BASIS = toolIdOf("03C", "P3.1")
+
 // The first screens of 03B.
 export const CAPACITY_BASIS = toolIdOf("03B", "P2.1")
 

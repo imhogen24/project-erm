@@ -38,6 +38,7 @@ const MENTOR = "mentor@millworks.example"
 const SELORM = "selorm.agbeko@university.example"
 
 const EFUA = "concept.lead@university.example"
+
 const KWESI = "research.lead@university.example"
 
 export const previews: Preview[] = [

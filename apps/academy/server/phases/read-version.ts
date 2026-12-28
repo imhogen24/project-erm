@@ -17,6 +17,7 @@ import { withLimitedRows } from "@/lib/limited-rows"
 import { peakLineOf, winnerLineOf, type Around } from "@/lib/live-values"
 import { isEarlier, versionNumber } from "@/lib/phase-versions"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
+import { testPlanFor } from "@/server/test-plan/plan-state"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
@@ -223,7 +224,16 @@ export async function readKeptScreen({
   const payload = await copyShownTo(database, actor, record, copy.payload)
 
   const answers = new Map(copies.map((each) => [each.toolId, each.payload]))
-  const around = aroundThen(toolId, version.submission.limitValues, answers)
+
+  const around: Around = {
+    ...aroundThen(toolId, version.submission.limitValues, answers),
+    ...(await testPlanFor(
+      database,
+      { projectId, workbook: phase.workbook },
+      Object.fromEntries(answers),
+      version.approvedAt
+    )),
+  }
 
   return {
     phase,

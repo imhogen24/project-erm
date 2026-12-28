@@ -11,6 +11,7 @@ import {
 import type { Workbook } from "@/db/workbook-list"
 import { phaseOfRoute } from "@/lib/project-routes"
 import { workingDaysWaited } from "@/lib/working-days"
+import { waitingPlansOf } from "@/server/test-plan/waiting-plans"
 
 // The projects whose supervisor accepted, each with when they did. None for one
 // from before invitations were kept.
@@ -51,7 +52,9 @@ export async function acceptedSupervisors(
 }
 
 export type PhaseWait = {
-  submissionId: string
+  // Left out for a test plan that waits inside its open phase, which nobody is reminded
+  // of (server/test-plan/).
+  submissionId?: string
   workbook: Workbook
   // 1 for P1.
   phase: number
@@ -63,8 +66,9 @@ export type PhaseWait = {
 const later = (one: Date, other: Date | null | undefined) =>
   other && other > one ? other : one
 
-// How long the phases in review of each project have waited for the supervisor of
-// now, the longest first: from the day a phase was submitted, or the day they
+// How long the phases in review of each project, and a test plan inside an open one,
+// have waited for the supervisor of now, the longest first: from the day a phase was
+// submitted or the plan was sent, or the day they
 // accepted when that is later, so a new supervisor starts at zero. While nobody
 // has accepted it counts from the submission.
 export async function phaseWaits(
@@ -95,7 +99,20 @@ export async function phaseWaits(
       )
     )
 
-  const waits = submitted
+  const plans = await waitingPlansOf(database, projectIds)
+
+  const waiting = [
+    ...submitted,
+    ...plans.map(({ workbook, askedAt, project }) => ({
+      id: undefined,
+      projectId: project.id,
+      workbook,
+      submittedAt: askedAt,
+      track: project.track,
+    })),
+  ]
+
+  const waits = waiting
     .map(({ id, projectId, workbook, submittedAt, track }) => {
       const since = later(submittedAt, accepted.get(projectId))
 

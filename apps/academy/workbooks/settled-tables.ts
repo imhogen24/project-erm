@@ -251,7 +251,13 @@ export type RowState = { id: string; isFinished: boolean; isSettled: boolean }
 // `records` holds the other screens of the phase, for a table that picks their rows
 // or traces to them.
 export function rowStates(
-  { field, settledWhen, traced, wrongIn, earlierScreens }: RegisterTable,
+  {
+    field,
+    settledWhen,
+    traced,
+    wrongIn,
+    earlierScreens,
+  }: Omit<RegisterTable, "count">,
   payload: JsonObject | undefined,
   records: Records = {}
 ): RowState[] {
@@ -302,7 +308,7 @@ export const totalsOf =
 
 // The fewest rows a table may have, with the project's limits as given.
 export const leastOf = (
-  { least, limit }: RegisterTable,
+  { least, limit }: Pick<RegisterTable, "least" | "limit">,
   limits: LimitsNow
 ): number => (limit ? limits[limit] : null) ?? least
 

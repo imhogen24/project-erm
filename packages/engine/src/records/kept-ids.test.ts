@@ -524,6 +524,75 @@ describe("a definition that cannot work", () => {
   })
 })
 
+describe("a grid whose rows are those of a table of its own record", () => {
+  const grid = (from: {
+    field: string
+    shows?: string
+  }): ToolInput["fields"][number] => ({
+    key: "levels",
+    label: "Levels",
+    type: "itemGrid",
+    required: true,
+    itemsFrom: { field: "rows", column: "id", describedBy: "text" },
+    itemName: "row",
+    rowName: { one: "row", many: "rows" },
+    rows: {
+      from: {
+        field: from.field,
+        column: "id",
+        shows: [{ key: from.shows ?? "id", label: "ID" }],
+      },
+    },
+    before: [],
+    after: [],
+    cells: [
+      { key: "v", label: "V", type: "number", min: 0, max: 9, decimals: 0 },
+    ],
+    foot: [],
+  })
+
+  const define = (from: { field: string; shows?: string }) => () =>
+    defineTool({
+      ...input,
+      id: "Of its own rows",
+      fields: [rows, last, grid(from)],
+    })
+
+  it("is refused where that table keeps no IDs, or has no such column", () => {
+    const REFUSED = "levels takes its rows from a table of the tool"
+
+    expect(define({ field: "no" })).toThrow(REFUSED)
+    expect(define({ field: "rows", shows: "no" })).toThrow(REFUSED)
+    expect(define({ field: "rows" })).not.toThrow()
+  })
+
+  it("gives a new row its answers, and drops those of a removed one", () => {
+    const tool = define({ field: "rows" })()
+
+    const saved = withIdsGivenBy(tool, undefined, {
+      rows: [{ text: "a" }, { text: "b" }],
+      levels: { cells: { "#1": { "#0": { v: 1 }, "#1": { v: 2 } } } },
+    })
+
+    const first = "R-001"
+    const second = "R-002"
+
+    expect(saved.levels).toMatchObject({
+      cells: { [second]: { [first]: { v: 1 }, [second]: { v: 2 } } },
+    })
+
+    const left = withIdsGivenBy(tool, saved, {
+      ...saved,
+      rows: [{ id: second, text: "b" }],
+    })
+
+    expect(left.levels).toMatchObject({
+      cells: { [second]: { [second]: { v: 2 } } },
+    })
+    expect(JSON.stringify(left.levels)).not.toContain(first)
+  })
+})
+
 describe("a definition that is not registered", () => {
   const form = defineTool({
     id: "A form of its own",

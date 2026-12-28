@@ -15,9 +15,12 @@ import {
   itemGridOf,
   itemGridsOf,
   itemGridToSave,
+  itemsFollow,
   placeOf,
+  rowsFollow,
   withItemIds,
   withoutGone,
+  withRowIds,
 } from "../fields/item-grid"
 import { tools } from "../tools/registry"
 
@@ -100,24 +103,28 @@ export function withIdsGivenBy(
       next[table] = rows
     }
 
-    // The answers of a grid whose items are these rows: those of a new row take its ID,
-    // and those of a row that is gone go with it.
+    // The answers of a grid whose items or rows are these rows: those of a new row take
+    // its ID, and those of a row that is gone go with it.
     for (const grid of itemGridsOf(fields)) {
-      if (
-        grid.itemsFrom.tool === undefined &&
-        grid.itemsFrom.field === table &&
-        values[grid.key] !== undefined
-      ) {
+      const isItems = itemsFollow(grid, table)
+      const isRows = rowsFollow(grid, table)
+
+      if ((isItems || isRows) && values[grid.key] !== undefined) {
         const ids = rows.map((row) => text.parse(row[column]))
 
-        const value = withoutGone(
-          withItemIds(itemGridOf(next[grid.key]), (id) => {
-            const place = placeOf(id)
+        const idOf = (id: string) => {
+          const place = placeOf(id)
 
-            return place === undefined ? id : ids[place]
-          }),
-          { items: ids }
-        )
+          return place === undefined ? id : ids[place]
+        }
+
+        const held = itemGridOf(next[grid.key])
+        const named = isItems ? withItemIds(held, idOf) : held
+
+        const value = withoutGone(isRows ? withRowIds(named, idOf) : named, {
+          ...(isItems && { items: ids }),
+          ...(isRows && { rows: ids }),
+        })
 
         const kept = itemGridToSave(grid, value)
 

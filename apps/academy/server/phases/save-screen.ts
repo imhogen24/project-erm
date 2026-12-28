@@ -4,6 +4,8 @@ import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 
 import { isChapter } from "@/lib/thesis"
+import { DOE_PLAN } from "@/lib/tool-id"
+import { planEdited } from "@/server/test-plan/take-back"
 import { chapterEdited } from "@/server/thesis/chapter-edited"
 
 import { beforeSave, refuseLocked } from "./column-locks"
@@ -42,6 +44,10 @@ export async function saveScreen({
 
     if (isChapter(input.toolId)) {
       await chapterEdited(transaction, input)
+    }
+
+    if (input.toolId === DOE_PLAN) {
+      await planEdited({ transaction, actor }, input.projectId, saved.payload)
     }
 
     return saved

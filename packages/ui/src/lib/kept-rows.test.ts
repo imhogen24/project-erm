@@ -103,4 +103,59 @@ describe("a row added on the screen", () => {
       },
     })
   })
+
+  it("sends the answers of a grid whose items and rows are both new", () => {
+    const grid: ItemGridField = {
+      key: "levels",
+      label: "Levels",
+      type: "itemGrid",
+      required: true,
+      itemsFrom: { field: "factors", column: "id", describedBy: "name" },
+      itemName: "factor",
+      rowName: { one: "run", many: "runs" },
+      rows: {
+        from: {
+          field: "rows",
+          column: "id",
+          shows: [{ key: "id", label: "Run" }],
+        },
+      },
+      before: [],
+      after: [],
+      cells: [
+        { key: "s", label: "S", type: "number", min: 0, max: 9, decimals: 0 },
+      ],
+      foot: [],
+    }
+
+    const levels = {
+      own: {},
+      cells: {
+        "new:7": { "new:1": { s: 1 }, "LP-001": { s: 2 }, "new:2": { s: 3 } },
+      },
+    }
+
+    expect(
+      withKnownIds(
+        [
+          {
+            table: "factors",
+            column: "id",
+            prefix: "F-",
+            digits: 1,
+            keptIn: "lastFactor",
+          },
+          ...kept,
+        ],
+        { ...sent, factors: [{ id: "new:7" }], levels },
+        new Map([["new:1", "LP-013"]]),
+        [grid]
+      ).levels
+    ).toEqual({
+      own: {},
+      cells: {
+        "#0": { "LP-013": { s: 1 }, "LP-001": { s: 2 }, "#2": { s: 3 } },
+      },
+    })
+  })
 })

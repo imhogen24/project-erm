@@ -117,7 +117,8 @@ function NumberCell({
 
   const box = (
     <Input
-      inputMode="decimal"
+      // The number keys of an iPhone have no minus.
+      inputMode={bounds.min < 0 ? "text" : "decimal"}
       autoComplete="off"
       aria-label={label}
       aria-required
@@ -272,6 +273,8 @@ export function ItemGrid({
   const { rows: from, cells } = field
   const current = items.find(({ id }) => id === active) ?? items[0]
   const isAdded = "added" in from
+  // A row may be on the screen before a save gave it its ID.
+  const mayBeNew = isAdded || ("from" in from && from.from.tool === undefined)
   const canRemove = isAdded && !readOnly
   const shows = "from" in from ? from.from.shows : []
   // The columns before the row's own: a number, or what it is read with.
@@ -374,7 +377,7 @@ export function ItemGrid({
 
     return (
       row &&
-      (!isAdded || savedRows.includes(row.key)) && (
+      (!mayBeNew || savedRows.includes(row.key)) && (
         <RowCommentButton
           row={{ field: field.key, table: headingOf(field.label), ...row }}
         />

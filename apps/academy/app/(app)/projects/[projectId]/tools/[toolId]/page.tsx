@@ -16,6 +16,7 @@ import { AppFrame } from "@/components/app-frame"
 import { AcademyRecordApp } from "@/components/tools/record-app"
 import { ChangedDataNote } from "@/components/tools/changed-data-note"
 import { ChapterReview } from "@/components/thesis/chapter-review-box"
+import { TestPlan } from "@/components/test-plan/test-plan-box"
 import { ThesisLimitations } from "@/components/thesis/limitations"
 import { VersionNote } from "@/components/tools/version-note"
 import {
@@ -29,12 +30,13 @@ import { routes } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 import { roleNames } from "@/lib/role-names"
 import { isChapter, isMarked } from "@/lib/thesis"
-import { toolTitle } from "@/lib/tool-id"
+import { DOE_PLAN, toolTitle } from "@/lib/tool-id"
 // The tools, before one is looked up.
 import "@/lib/tools"
 import { marksOnScreen } from "@/server/phases/read-marks"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { startingValues } from "@/server/phases/starting-values"
+import { readTestPlan } from "@/server/test-plan/read-plan"
 import { limitationsOf } from "@/server/thesis/limitations"
 import { readChapterReview } from "@/server/thesis/read-review"
 
@@ -151,6 +153,15 @@ export default async function Page({
     ? await readChapterReview({ ctx, input: { projectId, toolId } })
     : undefined
 
+  const testPlan =
+    toolId === DOE_PLAN
+      ? await readTestPlan({
+          ctx,
+          // The hash a decision is sent with is of the sheet under the box.
+          input: { projectId, shown: { payload: record?.payload } },
+        })
+      : undefined
+
   const comments =
     record && threads
       ? {
@@ -175,11 +186,15 @@ export default async function Page({
         {review && (
           <ChapterReview projectId={projectId} toolId={toolId} shown={review} />
         )}
+        {testPlan && <TestPlan projectId={projectId} shown={testPlan} />}
         <RowComments comments={comments} tables={commentTablesOf(toolId)}>
           {record || can.write ? (
             <AcademyRecordApp around={shown.around}>
               <RecordForm
-                key="now"
+                // Whoever only reads gets a new sheet once the record changed, as
+                // the form keeps the answers it began with. For a student it stays,
+                // so a save never takes away what they are typing.
+                key={can.write ? "now" : record?.updatedAt.toISOString()}
                 tool={tool}
                 projectId={projectId}
                 cycle={cycle}

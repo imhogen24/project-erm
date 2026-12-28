@@ -52,7 +52,9 @@ function plain(value: JsonValue): JsonValue | undefined {
       : String(value)
 }
 
-const hashOf = (value: JsonValue) =>
+// The hash of data, the same for the same answers however they are stored. The approval
+// of a test plan (server/test-plan/) uses it too.
+export const hashOf = (value: JsonValue) =>
   createHash("sha256")
     .update(JSON.stringify(plain(value) ?? null))
     .digest("hex")

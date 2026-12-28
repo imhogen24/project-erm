@@ -62,6 +62,8 @@ const limits: LimitsNow = {
   min_research_questions: 4,
   min_calibrated_instruments: 4,
   min_field_readings: 6,
+  min_doe_runs: 8,
+  min_replicates: 2,
   min_searches: 4,
   min_unique_records: 50,
   min_included_sources: 8,

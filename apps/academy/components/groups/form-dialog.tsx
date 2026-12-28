@@ -20,6 +20,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@imhogen/ui/components/ui/field"
+import { cn } from "@imhogen/ui/lib/utils"
 import type { Refusal } from "@/lib/refusal"
 import type { SaveResult } from "@/lib/run-change"
 
@@ -43,6 +44,7 @@ export function FormDialog({
   description,
   saved,
   addsToSearched = false,
+  isWide = false,
   onClose,
   children,
 }: {
@@ -51,6 +53,8 @@ export function FormDialog({
   description?: string
   saved?: string
   addsToSearched?: boolean
+  // For a form with rows of several fields.
+  isWide?: boolean
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog, and what
@@ -120,11 +124,16 @@ export function FormDialog({
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent
-        {...(description === undefined ? { "aria-describedby": undefined } : {})}
+        {...(description === undefined
+          ? { "aria-describedby": undefined }
+          : {})}
         // The last refusal goes as soon as the form is sent again, also when
         // its own checks stop it before it is saved.
         onSubmitCapture={() => setMessage(undefined)}
-        className="max-h-[calc(100svh-2rem)] overflow-y-auto"
+        className={cn(
+          "max-h-[calc(100svh-2rem)] overflow-y-auto",
+          isWide && "sm:max-w-2xl"
+        )}
       >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>

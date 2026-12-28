@@ -692,6 +692,13 @@
   /* Positioned, so text kept for screen readers (.sr-only) in its cells is
      held inside the box: otherwise it escapes and the whole page scrolls
      sideways. */
+  /* The title of a dialog ends before the X in its corner, also where it takes the
+     whole line, as on a phone. */
+  [data-slot="dialog-content"]:has(> [data-slot="dialog-close"])
+    > [data-slot="dialog-header"] {
+    padding-inline-end: 2rem;
+  }
+
   /* A saved drawing on the page: the whole picture fitted in a frame of one
      height, never cropped or stretched, on the white ground it is saved
      with in either theme. Smaller in a card or a grid cell, where an empty

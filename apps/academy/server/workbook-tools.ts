@@ -21,6 +21,7 @@ import {
   CYCLE_PLAN,
   DATA_REPORT,
   DEFINITIVE_SPEC,
+  DES_SIMULATION,
   DESIGN_BASIS,
   DESIGN_BRIEF,
   ENERGY_BALANCE,
@@ -125,6 +126,7 @@ const built: ToolIds = {
     UTILITY_INFRA_CIVIL,
   ],
   "03E": [CONTROL_LIMITS, INSTRUMENT_PID, HAZOP_MATRIX, SAFETY_CLOSURE],
+  "03F": [SPACE_SLP, LAYOUT_TRADE_OFF, DES_SIMULATION],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
   "04B": [
     INVESTIGATION_PLAN,
@@ -164,7 +166,6 @@ const chapterIds = (workbook: Workbook) =>
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "02G": chapterIds("02G"),
-  "03F": [SPACE_SLP, LAYOUT_TRADE_OFF],
   "03H": chapterIds("03H"),
   "04F": ["S5"],
   "04H": chapterIds("04H"),

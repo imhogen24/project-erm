@@ -82,6 +82,8 @@ const CONTROLS = ["03E-P5.1", "03E-P5.2", "03E-P5.3", "03E-P5.4"].map((id) => [
   id,
 ])
 
+const ARRANGED = ["03F-P6.1", "03F-P6.2", "03F-P6.3"].map((id) => ["03F", id])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -124,6 +126,7 @@ const BUILT = [
   ...NEW_LINE,
   ...EQUIPMENT,
   ...CONTROLS,
+  ...ARRANGED,
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
@@ -157,6 +160,7 @@ describe("the registered screens", () => {
       "03C",
       "03D",
       "03E",
+      "03F",
       "04A",
       "04B",
       "04C",
@@ -217,8 +221,6 @@ describe("the registered screens", () => {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
         ...thesisOf("02G"),
-        ["03F", "03F-P6.1"],
-        ["03F", "03F-P6.2"],
         ...thesisOf("03H"),
         ["04F", "S5"],
         ...thesisOf("04H"),

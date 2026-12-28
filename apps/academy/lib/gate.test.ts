@@ -55,6 +55,8 @@ const limits: LimitsNow = {
   generator_size_factor: 1.25,
   spare_plc_channels: 20,
   min_maintenance_clearance: 1.2,
+  simulation_error_limit: 5,
+  target_throughput: 1000,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -722,6 +724,8 @@ describe("the limits", () => {
         1.2,
         { from: 0.5, to: 5 },
       ],
+      ["Simulation error limit", "%", "at_most", 5, { from: 0.1, to: 5 }],
+      ["Target throughput", "kg/hr", "at_least", null, undefined],
     ])
   })
 

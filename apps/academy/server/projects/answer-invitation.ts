@@ -57,6 +57,32 @@ type Answering = {
   now: Date
 }
 
+// Why the actor cannot answer an invitation that does not wait for them: the final
+// approval withdrew it, or it is simply no longer open. Only their own says the first.
+async function whyClosed(
+  transaction: Transaction,
+  { actor, invitationId }: { actor: string; invitationId: string }
+) {
+  const [finished] = isUuid(invitationId)
+    ? await transaction
+        .select({ status: projects.status })
+        .from(projectInvitations)
+        .innerJoin(people, theirs)
+        .innerJoin(projects, eq(projects.id, projectInvitations.projectId))
+        .where(
+          and(
+            eq(projectInvitations.id, invitationId),
+            eq(projectInvitations.status, "withdrawn"),
+            eq(projects.status, "completed"),
+            eq(people.id, actor),
+            eq(people.emailVerified, true)
+          )
+        )
+    : []
+
+  return finished ? projectNotActive(finished) : invitationClosed()
+}
+
 // Finds the actor's own open invitation and holds it, with its project before
 // it. Someone else's is as one that is no longer open.
 async function lockMine(
@@ -79,7 +105,7 @@ async function lockMine(
     : []
 
   if (!mine) {
-    throw invitationClosed()
+    throw await whyClosed(transaction, { actor, invitationId })
   }
 
   await lockProject(transaction, mine.projectId)
@@ -103,7 +129,7 @@ async function lockMine(
   const invitation = await lockPending(transaction, invitationId)
 
   if (!invitation) {
-    throw invitationClosed()
+    throw await whyClosed(transaction, { actor, invitationId })
   }
 
   if (!isActive(project!)) {

@@ -270,6 +270,42 @@ describe("the limits of a project", () => {
           },
         ],
       },
+      {
+        key: "simulation_error_limit",
+        name: "Simulation error limit",
+        unit: "%",
+        rule: "at_most",
+        startsOn: 5,
+        range: { from: 0.1, to: 5 },
+        tracks: ["AC-PR-A", "AC-PR-B"],
+        value: 5,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P6 Layout and simulation",
+            checks: [
+              "CHK-05 Simulation matches real or design data",
+              "CHK-06 Scenarios reach the target throughput",
+            ],
+          },
+        ],
+      },
+      {
+        key: "target_throughput",
+        name: "Target throughput",
+        unit: "kg/hr",
+        rule: "at_least",
+        startsOn: null,
+        tracks: ["AC-PR-A", "AC-PR-B"],
+        value: null,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P6 Layout and simulation",
+            checks: ["CHK-06 Scenarios reach the target throughput"],
+          },
+        ],
+      },
     ])
   })
 

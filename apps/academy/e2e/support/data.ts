@@ -1258,8 +1258,7 @@ export async function openFieldInvestigation({
 }
 
 // A research project whose feasibility phase is in review with this verdict. The
-// phases before it are approved with no submission, as most have no screens yet. The
-// leader holds every role that signs.
+// phases before it are approved with no submission. The leader holds every role that signs.
 export async function makeFeasibilityReview(verdict: string) {
   const made = await makeReadyProject({
     output: "research",

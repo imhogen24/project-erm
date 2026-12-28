@@ -47,6 +47,8 @@ import { fieldLog } from "./04B/field-log"
 import { instrumentLog } from "./04B/instrument-log"
 import { investigationPlan } from "./04B/investigation-plan"
 import { sourceLog } from "./04B/source-log"
+import { searchStrategy } from "./04C/search-strategy"
+import { sourceScreening } from "./04C/source-screening"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -109,6 +111,8 @@ const unfinished: ToolDefinition[] = [
   equipmentSchedule,
   equipmentDatasheets,
   ...thesisOf("03H"),
+  searchStrategy,
+  sourceScreening,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

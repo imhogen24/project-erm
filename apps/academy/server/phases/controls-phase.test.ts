@@ -1,6 +1,8 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { toolRecords } from "@/db/schema"
 import { VARIABLES } from "@/lib/control-limits"
 import { EQUIPMENT } from "@/lib/equipment"
 import { tableOf } from "@/lib/gate"
@@ -176,7 +178,9 @@ describe("the machines of P4", () => {
   })
 
   it("may be removed, and a pick of one stays as a wrong answer until another is picked", async () => {
-    await edit((payload) => withCell(payload, VARIABLES, 0, { machines: "EQ-04" }))
+    await edit((payload) =>
+      withCell(payload, VARIABLES, 0, { machines: "EQ-04" })
+    )
     expect(await wrong()).toEqual([0])
 
     await changeMachines((payload) => ({
@@ -186,24 +190,36 @@ describe("the machines of P4", () => {
       ),
     }))
 
-    expect(
-      tableOf((await shown()).worked, VARIABLES)[0]!.machines
-    ).toBe("EQ-04")
+    expect(tableOf((await shown()).worked, VARIABLES)[0]!.machines).toBe(
+      "EQ-04"
+    )
     expect(await wrong()).toEqual([1])
 
-    await edit((payload) => withCell(payload, VARIABLES, 0, { machines: "EQ-01" }))
+    await edit((payload) =>
+      withCell(payload, VARIABLES, 0, { machines: "EQ-01" })
+    )
     expect(await wrong()).toEqual([0])
   })
 })
 
 describe("who may see and change the screen", () => {
   it("lets the supervisor only read it, and hides it from strangers", async () => {
-    expect((await shown(team.lecturer)).recordId).toBeDefined()
+    const { recordId } = await shown(team.lecturer)
+
+    const saved = () =>
+      database.select().from(toolRecords).where(eq(toolRecords.id, recordId!))
+
+    const before = await saved()
+
+    expect(before).toHaveLength(1)
     expect(
       await refused(
-        world.edit(team, team.lecturer, CONTROL_LIMITS, (payload) => payload)
+        world.edit(team, team.lecturer, CONTROL_LIMITS, (payload) =>
+          withCell(payload, VARIABLES, 0, { variable: "Theirs" })
+        )
       )
-    ).not.toBe("it was not refused")
+    ).toBe("This person may not write P5.1 on this project")
+    expect(await saved()).toEqual(before)
 
     for (const stranger of [team.abena, team.ama]) {
       await expect(shown(stranger)).rejects.toMatchObject({ code: "NOT_FOUND" })

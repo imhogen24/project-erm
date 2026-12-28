@@ -2,9 +2,9 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { picksOf } from "@imhogen/engine/fields/multi-pick"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
+import { numberOf, textOf } from "@/lib/cell-values"
 import { tableOf } from "@/lib/gate"
 import { isWritten } from "@/lib/written-row"
-import { numberOf, textOf } from "@/workbooks/03D/equipment"
 import {
   BPCS,
   INTERLOCKS,

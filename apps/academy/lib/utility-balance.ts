@@ -3,7 +3,8 @@ import { isUsed } from "@imhogen/engine/fields/used-cells"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
-import { machinesOf } from "@/lib/equipment"
+import { numberOf, textOf } from "@/lib/cell-values"
+import { EQUIPMENT, machinesOf } from "@/lib/equipment"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf, type GateWork } from "@/lib/gate"
 import { flowText, moistureText } from "@/lib/mass-balance"
@@ -19,7 +20,6 @@ import {
   SITE_UTILITY_BALANCE,
   UTILITY_INFRA_CIVIL,
 } from "@/lib/tool-id"
-import { EQUIPMENT, numberOf, textOf } from "@/workbooks/03D/equipment"
 import {
   CIVIL_TIES,
   civilTiesTable,

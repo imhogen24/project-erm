@@ -6,6 +6,7 @@ import type {
   CarriedResult,
   CarriedTarget,
 } from "@/lib/carried-result"
+import { numberOf, textOf } from "@/lib/cell-values"
 import { tableOf } from "@/lib/gate"
 import { phaseTitle } from "@/lib/project-routes"
 import type { ResultsOf } from "@/lib/results"
@@ -19,9 +20,7 @@ import {
   EQUIPMENT,
   isNotApplicable,
   MACHINE,
-  numberOf,
   scheduleFacts,
-  textOf,
   type EquipmentKey,
 } from "./equipment"
 

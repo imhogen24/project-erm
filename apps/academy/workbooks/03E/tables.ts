@@ -1,10 +1,11 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { Column } from "@imhogen/engine/tools/define-tool"
 
+import { numberOf } from "@/lib/cell-values"
+import { EQUIPMENT } from "@/lib/equipment"
 import { rounded } from "@/lib/project-limits"
 import { EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
 
-import { EQUIPMENT, numberOf } from "../03D/equipment"
 import {
   keptId,
   list,

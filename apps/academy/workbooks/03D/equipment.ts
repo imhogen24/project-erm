@@ -1,6 +1,3 @@
-import type { JsonValue } from "@imhogen/engine/db/schema"
-import { z } from "zod"
-
 // What the screens P4.1 and P4.2 of 03D, their rules and their results share. The
 // results are read where no screen is defined yet, so they never import a screen.
 
@@ -60,13 +57,6 @@ export const datasheetFacts = [
 
 export type EquipmentKey =
   (typeof scheduleFacts)[number]["key"] | (typeof datasheetFacts)[number]["key"]
-
-// What a cell holds when it is a number, and when it is a text that is not empty.
-export const numberOf = (value: JsonValue | undefined) =>
-  z.number().safeParse(value).data
-
-export const textOf = (value: JsonValue | undefined) =>
-  z.string().trim().min(1).safeParse(value).data
 
 // A text that starts with N/A, such as "N/A (Pneumatic)".
 export const isNotApplicable = (text: string) =>

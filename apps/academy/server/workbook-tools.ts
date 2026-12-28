@@ -2,6 +2,7 @@ import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
 import { chaptersOf } from "@/lib/thesis"
 import {
+  ANALYSIS_AND_NCR,
   ASSY_TREE,
   EDDMS_QA,
   BELIEVE_AND_PUGH,
@@ -164,15 +165,14 @@ const built: ToolIds = {
     TRADE_STUDY_AND_SUPPLY,
     RISK_AND_GO_NO_GO,
   ],
+  "04F": [DOE_PLAN, PRE_TEST, RAW_TEST_DATA, ANALYSIS_AND_NCR],
 }
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S5, a small sample that shows the tool page works. Finishing a
-// workbook moves its screens to `built` and deletes its samples, here and in
-// workbooks/<workbook>/samples.ts.
+// some. Finishing a workbook moves its screens to `built` and deletes its samples, here
+// and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "03H": chapterIds("03H"),
-  "04F": [DOE_PLAN, PRE_TEST, RAW_TEST_DATA, "S5"],
   "04H": chapterIds("04H"),
 }
 

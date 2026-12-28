@@ -1,5 +1,5 @@
 {
-  "id": "28003eb5-5951-41bf-a010-9959791d15ce",
+  "id": "a6642c9b-b555-4b4f-8ee3-3ae992066803",
   "prevId": "33c79d24-619c-4e5f-b03b-835ab419f34e",
   "version": "7",
   "dialect": "postgresql",
@@ -3668,6 +3668,313 @@
       },
       "isRLSEnabled": false
     },
+    "public.voucher_history": {
+      "name": "voucher_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "voucher_id": {
+          "name": "voucher_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "voucher_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "old_last_day": {
+          "name": "old_last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_last_day": {
+          "name": "new_last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "voucher_history_voucher_id_idx": {
+          "name": "voucher_history_voucher_id_idx",
+          "columns": [
+            {
+              "expression": "voucher_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "voucher_history_voucher_id_vouchers_id_fk": {
+          "name": "voucher_history_voucher_id_vouchers_id_fk",
+          "tableFrom": "voucher_history",
+          "tableTo": "vouchers",
+          "columnsFrom": [
+            "voucher_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "voucher_history_actor_id_people_id_fk": {
+          "name": "voucher_history_actor_id_people_id_fk",
+          "tableFrom": "voucher_history",
+          "tableTo": "people",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "voucher_history_fields": {
+          "name": "voucher_history_fields",
+          "value": "CASE \"voucher_history\".\"action\"\n        WHEN 'last_day_changed' THEN num_nonnulls(\"voucher_history\".\"old_last_day\", \"voucher_history\".\"new_last_day\") = 2 AND \"voucher_history\".\"reason\" IS NULL\n        WHEN 'stopped' THEN num_nonnulls(\"voucher_history\".\"old_last_day\", \"voucher_history\".\"new_last_day\") = 0 AND \"voucher_history\".\"reason\" IS NOT NULL\n        ELSE num_nonnulls(\"voucher_history\".\"old_last_day\", \"voucher_history\".\"new_last_day\", \"voucher_history\".\"reason\") = 0\n      END"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vouchers": {
+      "name": "vouchers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "dialog_id": {
+          "name": "dialog_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "teams": {
+          "name": "teams",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_pesewas": {
+          "name": "amount_pesewas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_reference": {
+          "name": "payment_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_on": {
+          "name": "paid_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_day": {
+          "name": "last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "stopped_by": {
+          "name": "stopped_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stopped_at": {
+          "name": "stopped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stop_reason": {
+          "name": "stop_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "vouchers_group_id_idx": {
+          "name": "vouchers_group_id_idx",
+          "columns": [
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vouchers_group_id_supervisor_groups_id_fk": {
+          "name": "vouchers_group_id_supervisor_groups_id_fk",
+          "tableFrom": "vouchers",
+          "tableTo": "supervisor_groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "vouchers_created_by_people_id_fk": {
+          "name": "vouchers_created_by_people_id_fk",
+          "tableFrom": "vouchers",
+          "tableTo": "people",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "vouchers_stopped_by_people_id_fk": {
+          "name": "vouchers_stopped_by_people_id_fk",
+          "tableFrom": "vouchers",
+          "tableTo": "people",
+          "columnsFrom": [
+            "stopped_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vouchers_dialog_id_unique": {
+          "name": "vouchers_dialog_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "dialog_id"
+          ]
+        },
+        "vouchers_code_unique": {
+          "name": "vouchers_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "vouchers_teams": {
+          "name": "vouchers_teams",
+          "value": "\"vouchers\".\"teams\" >= 10"
+        },
+        "vouchers_amount": {
+          "name": "vouchers_amount",
+          "value": "\"vouchers\".\"amount_pesewas\" > 0"
+        },
+        "vouchers_code": {
+          "name": "vouchers_code",
+          "value": "\"vouchers\".\"code\" ~ '^[A-HJKMNP-Z2-9]{12}$'"
+        },
+        "vouchers_payment_reference": {
+          "name": "vouchers_payment_reference",
+          "value": "char_length(\"vouchers\".\"payment_reference\") BETWEEN 1 AND 100"
+        },
+        "vouchers_stopped": {
+          "name": "vouchers_stopped",
+          "value": "num_nonnulls(\"vouchers\".\"stopped_by\", \"vouchers\".\"stopped_at\", \"vouchers\".\"stop_reason\") IN (0, 3)\n        AND (\"vouchers\".\"stop_reason\" IS NULL OR char_length(\"vouchers\".\"stop_reason\") BETWEEN 1 AND 500)"
+        },
+        "vouchers_not_system": {
+          "name": "vouchers_not_system",
+          "value": "\"vouchers\".\"created_by\" <> '00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.project_calendar_dates": {
       "name": "project_calendar_dates",
       "schema": "",
@@ -4699,77 +5006,6 @@
         "portfolios_shared": {
           "name": "portfolios_shared",
           "value": "(\"portfolios\".\"shared_at\" IS NULL) = (\"portfolios\".\"shared_by\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.template_consents": {
-      "name": "template_consents",
-      "schema": "",
-      "columns": {
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agreed_at": {
-          "name": "agreed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "template_consents_project_id_portfolios_project_id_fk": {
-          "name": "template_consents_project_id_portfolios_project_id_fk",
-          "tableFrom": "template_consents",
-          "tableTo": "portfolios",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "project_id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "template_consents_person_id_people_id_fk": {
-          "name": "template_consents_person_id_people_id_fk",
-          "tableFrom": "template_consents",
-          "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "template_consents_project_id_person_id_pk": {
-          "name": "template_consents_project_id_person_id_pk",
-          "columns": [
-            "project_id",
-            "person_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "template_consents_not_system": {
-          "name": "template_consents_not_system",
-          "value": "\"template_consents\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
         }
       },
       "isRLSEnabled": false
@@ -8208,7 +8444,8 @@
         "SUP",
         "Observer",
         "Mentor",
-        "IMHOGEN"
+        "IMHOGEN",
+        "Finance"
       ]
     },
     "public.service_track": {
@@ -8393,6 +8630,15 @@
         "university_course",
         "student_association",
         "independent"
+      ]
+    },
+    "public.voucher_action": {
+      "name": "voucher_action",
+      "schema": "public",
+      "values": [
+        "created",
+        "last_day_changed",
+        "stopped"
       ]
     },
     "public.academic_level": {

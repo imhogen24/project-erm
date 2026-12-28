@@ -75,10 +75,10 @@ import { reqsAndConstraints } from "./04E/reqs-and-constraints"
 import { riskAndGoNoGo } from "./04E/risk-and-go-no-go"
 import { subsystemsAndTrl } from "./04E/subsystems-and-trl"
 import { tradeStudyAndSupply } from "./04E/trade-study"
+import { analysisAndNcr } from "./04F/analysis-and-ncr"
 import { doePlan } from "./04F/doe-plan"
 import { preTest } from "./04F/pre-test"
 import { rawTestData } from "./04F/raw-test-data"
-import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -162,15 +162,15 @@ const built: ToolDefinition[] = [
   subsystemsAndTrl,
   tradeStudyAndSupply,
   riskAndGoNoGo,
-]
-
-// The screens of a workbook that still misses some, and the samples.
-const unfinished: ToolDefinition[] = [
-  ...thesisOf("03H"),
   doePlan,
   preTest,
   rawTestData,
-  hypothesisResult,
+  analysisAndNcr,
+]
+
+// The screens of a workbook that still misses some.
+const unfinished: ToolDefinition[] = [
+  ...thesisOf("03H"),
   ...thesisOf("04H"),
 ]
 

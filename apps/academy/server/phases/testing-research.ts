@@ -6,7 +6,7 @@ import type { Workbook } from "@/db/workbook-list"
 import { tableOf } from "@/lib/gate"
 import type { ThesisOnlyFields } from "@/lib/phase-fields"
 import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
-import { RISK_AND_GO_NO_GO } from "@/lib/tool-id"
+import { ANALYSIS_AND_NCR, RISK_AND_GO_NO_GO } from "@/lib/tool-id"
 import { fillExperiments } from "@/scripts/db/seed-experiments"
 import { feasibilityAnswers } from "@/scripts/db/seed-feasibility"
 import { limitsNow } from "@/server/limits/read-limits"
@@ -194,7 +194,7 @@ export function createResearchWorld() {
   async function reopen(minutes: number, workbook: "04E" | "04F" = "04E") {
     await world.ask(team, team.kwaku, {
       workbook,
-      screens: [workbook === "04E" ? RISK_AND_GO_NO_GO : "S5"],
+      screens: [workbook === "04E" ? RISK_AND_GO_NO_GO : ANALYSIS_AND_NCR],
       now: at(minutes),
     })
     await world.reopen(team, team.lecturer, at(minutes + 1))

@@ -92,6 +92,8 @@ const seeded = async () => ({
   replacements: await rowsOf("SELECT * FROM supervisor_replacements"),
   reminders: await rowsOf("SELECT * FROM phase_reminders"),
   supervisorLog: await rowsOf("SELECT * FROM supervisor_log ORDER BY id"),
+  vouchers: await rowsOf("SELECT * FROM vouchers ORDER BY id"),
+  voucherHistory: await rowsOf("SELECT * FROM voucher_history ORDER BY id"),
   emails: await rowsOf("SELECT * FROM email_log ORDER BY id"),
   details: await rowsOf("SELECT * FROM project_details ORDER BY project_id"),
   calendars: await rowsOf("SELECT * FROM project_calendars ORDER BY id"),
@@ -148,6 +150,7 @@ describe("seed", () => {
       },
       { name: "Esi Mansah", email: "design.lead@university.example" },
       { name: "Ama Osei", email: "dryer.lead@university.example" },
+      { name: "Efua Sackey", email: "finance@imhogen.example" },
       { name: "Akua Mensimah", email: "line.analyst@university.example" },
       { name: "Kwame Boateng", email: "line.lead@university.example" },
       { name: "Ing. Kojo Antwi", email: "mentor@millworks.example" },
@@ -332,7 +335,7 @@ describe("seed", () => {
     ])
   })
 
-  it("sets up everyone but Yaw and Ama, all at KNUST, Mechanical", async () => {
+  it("sets up everyone but Yaw and IMHOGEN's own, all at KNUST, Mechanical", async () => {
     await firstSeed()
 
     const knust = {
@@ -370,15 +373,19 @@ describe("seed", () => {
     ])
   })
 
-  it("leaves Ama IMHOGEN staff, and the requests as the issues list them", async () => {
+  it("leaves Ama IMHOGEN staff and Efua Sackey finance staff, and the requests as the issues list them", async () => {
     await firstSeed()
 
     expect(
       await rowsOf(
         `SELECT person.name, r.role
-         FROM person_company_roles r JOIN people person ON person.id = r.person_id`
+         FROM person_company_roles r JOIN people person ON person.id = r.person_id
+         ORDER BY person.name`
       )
-    ).toEqual([{ name: "Ama Owusu", role: "IMHOGEN" }])
+    ).toEqual([
+      { name: "Ama Owusu", role: "IMHOGEN" },
+      { name: "Efua Sackey", role: "Finance" },
+    ])
 
     const requests = await database
       .select({

@@ -62,7 +62,39 @@ async function asLeader() {
   }
 }
 
+const signaturesIn = (workbook: string) =>
+  database.pool
+    .query(
+      `SELECT role FROM phase_signatures
+       JOIN projects ON projects.id = project_id
+       WHERE request_id = $1 AND workbook = $2`,
+      [requestId, workbook]
+    )
+    .then(({ rows }) => rows)
+
 describe("the sample in its experiments", () => {
+  it("had its plan approved after the phase opened and before the first test, as in the sheet", async () => {
+    const [review] = await rowsFor<{ asked_at: Date; decided_at: Date }>(
+      `SELECT asked_at, decided_at FROM test_plan_reviews
+       JOIN projects ON projects.id = project_id WHERE request_id = $1`
+    )
+
+    const [phase] = await rowsFor<{ opened_at: Date }>(
+      `SELECT opened_at FROM project_phases
+       JOIN projects ON projects.id = project_id
+       WHERE request_id = $1 AND workbook = '04F'`
+    )
+
+    expect(review!.decided_at.toISOString().slice(0, 10)).toBe("2026-12-16")
+    expect(review!.decided_at.getTime()).toBeLessThan(
+      Date.parse("2026-12-16T09:00:00Z")
+    )
+    expect(review!.asked_at.getTime()).toBeLessThan(
+      review!.decided_at.getTime()
+    )
+    expect(phase!.opened_at.getTime()).toBeLessThan(review!.asked_at.getTime())
+  })
+
   it("has five phases approved, the fifth as Conditionally Feasible, and its tests done with an approved plan", async () => {
     expect(await phases()).toEqual([
       ...["04A", "04B", "04C", "04D", "04E"].map((workbook) => ({
@@ -89,14 +121,17 @@ describe("the sample in its experiments", () => {
       ["5 of 5", undefined],
       ["3.24%", undefined],
       ["10 of 10 valid", undefined],
+      ["4 of 4 supported", undefined],
+      ["3 of 3", undefined],
     ])
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
       ["REL-03", true],
+      ["REL-04", true],
     ])
 
-    for (const id of ["04F-P6.1", "04F-P6.2", "04F-P6.3"]) {
+    for (const id of ["04F-P6.1", "04F-P6.2", "04F-P6.3", "04F-P6.4"]) {
       expect(screens.find(({ toolId }) => toolId === id)).toMatchObject({
         wrong: 0,
         state: "draft",
@@ -104,6 +139,7 @@ describe("the sample in its experiments", () => {
     }
 
     expect(await reviews()).toMatchObject([{ decision: "approved" }])
+    expect(await signaturesIn("04F")).toEqual([])
   })
 
   it("has the ceiling its supervisor set, and the two limits of the plan", async () => {

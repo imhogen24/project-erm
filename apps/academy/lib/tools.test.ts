@@ -114,6 +114,10 @@ const PARTS = ["02E-P6.1", "02E-P6.2", "02E-P6.3"].map((id) => ["02E", id])
 
 const PROTOTYPE = ["02F-P6.1", "02F-P6.2", "02F-P6.3"].map((id) => ["02F", id])
 
+const EXPERIMENTS = ["04F-P6.1", "04F-P6.2", "04F-P6.3", "04F-P6.4"].map(
+  (id) => ["04F", id]
+)
+
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
@@ -138,10 +142,11 @@ const BUILT = [
   ...LITERATURE,
   ...COMPARE,
   ...FEASIBILITY,
+  ...EXPERIMENTS,
 ]
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or thesis of another route", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 04A, 04B, 04C, 04D, 04E and 04F in production, with their rights, and no sample or thesis of another route", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -172,6 +177,7 @@ describe("the registered screens", () => {
       "04C",
       "04D",
       "04E",
+      "04F",
     ])
     expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
       "G-4.1",
@@ -227,10 +233,6 @@ describe("the registered screens", () => {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
         ...thesisOf("03H"),
-        ["04F", "04F-P6.1"],
-        ["04F", "04F-P6.2"],
-        ["04F", "04F-P6.3"],
-        ["04F", "S5"],
         ...thesisOf("04H"),
       ])
     }

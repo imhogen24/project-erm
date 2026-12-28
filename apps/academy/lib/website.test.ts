@@ -183,6 +183,11 @@ describe("the closing fee", () => {
     expect(ghsText(shareOf(closingFees.project))).toBe("GHS 50")
     expect(ghsText(shareOf(150))).toBe("GHS 37.50")
   })
+
+  it("has a comma for thousands", () => {
+    expect(ghsText(3600)).toBe("GHS 3,600")
+    expect(ghsText(1234567.5)).toBe("GHS 1,234,567.50")
+  })
 })
 
 it("starts sign-up on Student or on Lecturer", () => {

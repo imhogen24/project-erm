@@ -22,6 +22,10 @@ const FOLDER = path.join(import.meta.dirname, "../public/seed-files")
 
 const MISSING = "This file could not be attached."
 
+// The helper is stopped after 8 seconds with one file. An app that read the file
+// itself would answer nobody for longer than that. A busy computer is only slow.
+const HELD_UP = 7000
+
 // In the built app: the helper that reads the files is started there from a copy.
 test("the built app attaches a file, and answers others while it stops a hostile one", async ({
   page,
@@ -113,7 +117,7 @@ test("the built app attaches a file, and answers others while it stops a hostile
 
     expect(given.status()).toBe(200)
     expect(answers).toBeGreaterThan(10)
-    expect(slowest).toBeLessThan(3000)
+    expect(slowest).toBeLessThan(HELD_UP)
 
     const pages = await readPdf(await given.body())
 

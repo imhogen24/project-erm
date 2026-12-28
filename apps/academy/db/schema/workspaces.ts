@@ -101,6 +101,9 @@ export const workspaceActions = [
   "own_limits_changed",
   "member_removed",
   "review_minutes_changed",
+  // The purchase of a plan (server/plans/): started, and changed before money counted.
+  "purchase_started",
+  "purchase_changed",
 ] as const
 
 export const workspaceActionEnum = pgEnum("workspace_action", workspaceActions)

@@ -69,13 +69,16 @@ export const notificationKinds = [
   "portfolio_ready",
   "portfolio_shared",
   "portfolio_private",
-  // A student's share of a closing fee the team splits (server/closing-fee/ask-shares.ts).
+  // A student's share of a closing fee or a plan that is split
+  // (server/closing-fee/ask-shares.ts).
   "closing_fee_asked",
   // Nothing is left of the closing fee (server/closing-fee/settle-fee.ts).
   "closing_fee_paid",
   // Money of the closing fee goes back, or the fee was taken back whole
   // (server/refunds/).
   "closing_fee_refunded",
+  // A plan was paid in full, and the workspace is on it (server/plans/settle-plan.ts).
+  "plan_started",
   // For finance staff: a refund did not arrive (server/refunds/record-refund.ts).
   "refund_failed",
   "phase_submitted",

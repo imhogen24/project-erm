@@ -15,7 +15,9 @@ import {
   studentsOn,
   type ProjectPerson,
 } from "@/server/projects/project-people"
+import { studentsIn } from "@/server/plans/workspace-people"
 
+import { ownerOf, type PaymentOwner } from "./payment-owner"
 import { countsNow } from "./payment-rows"
 
 export type PersonShare = {
@@ -24,23 +26,39 @@ export type PersonShare = {
   share: number
 }
 
-// The shares of a payment now, the leader first and then by name. Inside a change the
-// caller holds the project, so the team and the money stay as they are.
+// Who shares a payment: the students on the project's team, its leader first, or the
+// students who are members of the workspace, its owner first. Then by name.
+async function payersOf(
+  database: Reader,
+  owner: PaymentOwner
+): Promise<ProjectPerson[]> {
+  if ("workspaceId" in owner) {
+    return studentsIn(database, owner.workspaceId)
+  }
+
+  const leader = await leaderOf(database, owner.projectId)
+  const students = await studentsOn(database, owner.projectId)
+
+  return [
+    ...students.filter(({ id }) => id === leader?.id),
+    ...students.filter(({ id }) => id !== leader?.id),
+  ]
+}
+
+// The shares of a payment now. Inside a change the caller holds the project or the
+// workspace, so the money stays as it is.
 export async function sharesFor(
   database: Reader,
-  payment: Pick<ClosingPayment, "id" | "projectId" | "amount" | "isSplit">
+  payment: Pick<
+    ClosingPayment,
+    "id" | "projectId" | "workspaceId" | "amount" | "isSplit"
+  >
 ): Promise<{ rows: PersonShare[]; paidCount: number; nobodys: number }> {
   if (!payment.isSplit) {
     return { rows: [], paidCount: 0, nobodys: 0 }
   }
 
-  const leader = await leaderOf(database, payment.projectId)
-  const students = await studentsOn(database, payment.projectId)
-
-  const team = [
-    ...students.filter(({ id }) => id === leader?.id),
-    ...students.filter(({ id }) => id !== leader?.id),
-  ]
+  const team = await payersOf(database, ownerOf(payment))
 
   const money = await database
     .select({

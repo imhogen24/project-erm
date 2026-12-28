@@ -68,6 +68,16 @@ async function openProjectsOf(
     )
 }
 
+// How many projects of a workspace count against its plan now.
+export const projectsInUse = async (
+  database: Reader,
+  workspace: Workspace
+): Promise<number> =>
+  placesTaken(
+    await openProjectsOf(database, workspace.id),
+    limitsOf(workspace).machinesBesideProcess
+  )
+
 // A linked project about to be started. Left out for an ordinary one.
 export type LinkedStart = { track: ServiceTrack; sourceId: string }
 

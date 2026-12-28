@@ -40,7 +40,7 @@ export async function lockCoveredDesign(
     .from(closingPayments)
     .where(covered)
 
-  if (!before) {
+  if (!before?.projectId) {
     return undefined
   }
 

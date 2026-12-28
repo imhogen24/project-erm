@@ -24,8 +24,10 @@ import {
   tooMuchText,
   type ChargeRow,
   type ClosingFeeState,
+  type LastTry,
 } from "@/lib/closing-payment"
 import type { ShownShares } from "@/lib/closing-shares"
+import { isPlanPurchase, passName, passOf } from "@/lib/plan-passes"
 import { hasPaidText, paidWith } from "@/lib/paid-design"
 import { dayOf } from "@/lib/project-calendar"
 import { broughtIn, refundLines, tooMuchLeft } from "@/lib/refunds"
@@ -44,6 +46,7 @@ import { closingFeeOf } from "@/server/workspaces/closing-fee"
 import { hasLastPhase } from "./assert-owed"
 import { closingQuestionsOf } from "./closing-questions"
 import { coveredByOf, paidDesignOf } from "./paid-design"
+import { belongsTo, type PaymentOwner } from "./payment-owner"
 import { countedFor, mayStillPay, paymentOf } from "./payment-rows"
 import { readShares } from "./read-shares"
 
@@ -82,7 +85,7 @@ export type ClosingFeeView = {
   paidDesign?: string
   mayUseDesign: boolean
   // How the person's own last try to pay went, while there is something to say.
-  lastTry?: "waiting" | "not_through"
+  lastTry?: LastTry
 }
 
 // What a person on the project reads of its closing fee. A supervisor who is not
@@ -161,24 +164,24 @@ async function whyFree(database: Reader, workspaceId: string): Promise<string> {
       closingFeeMessages.nothingOwed
 }
 
-async function paymentsOf(
+// The money that arrived for a project or a workspace, the newest first.
+export async function paymentsOf(
   database: Reader,
-  projectId: string
+  owner: PaymentOwner
 ): Promise<ChargeRow[]> {
   const rows = await database
-    .select({ charge: closingCharges, paidBy: people.name })
+    .select({
+      charge: closingCharges,
+      paidBy: people.name,
+      bought: closingPayments.bought,
+    })
     .from(closingCharges)
     .innerJoin(
       closingPayments,
       eq(closingPayments.id, closingCharges.paymentId)
     )
     .innerJoin(people, eq(people.id, closingCharges.personId))
-    .where(
-      and(
-        eq(closingPayments.projectId, projectId),
-        eq(closingCharges.state, "paid")
-      )
-    )
+    .where(and(belongsTo(owner), eq(closingCharges.state, "paid")))
     .orderBy(
       desc(closingCharges.paidAt),
       desc(closingCharges.recordedAt),
@@ -193,11 +196,13 @@ async function paymentsOf(
   return charges.map((charge, place) => {
     const { currency, refunds } = charge
     const tooMuch = tooMuchLeft(charge, refunds)
+    const { paidBy, bought } = rows[place]!
 
     return {
       id: charge.id,
       paidAt: charge.paidAt,
-      paidBy: rows[place]!.paidBy,
+      paidBy,
+      ...(isPlanPurchase(bought) && { isFor: passName(passOf(bought)) }),
       method: charge.method ? paymentMethodNames[charge.method] : "-",
       amount: moneyText(broughtIn(charge), currency),
       ...(tooMuch > 0 && {
@@ -209,10 +214,11 @@ async function paymentsOf(
   })
 }
 
-async function lastTryOf(
+// How a person's own try to pay went, while there is something to say of it.
+export async function lastTryOf(
   { database, actor }: Pick<ActionContext, "database" | "actor">,
-  { projectId, reference }: { projectId: string; reference: string }
-): Promise<ClosingFeeView["lastTry"]> {
+  { owner, reference }: { owner: PaymentOwner; reference: string }
+): Promise<LastTry | undefined> {
   const [charge] = await database
     .select({ state: closingCharges.state })
     .from(closingCharges)
@@ -224,7 +230,7 @@ async function lastTryOf(
       and(
         eq(closingCharges.reference, reference),
         eq(closingCharges.personId, actor),
-        eq(closingPayments.projectId, projectId)
+        belongsTo(owner)
       )
     )
 
@@ -368,7 +374,7 @@ export async function readClosingFee({
     left: pesewasText(payment?.settledAt ? 0 : leftOf(sums)),
     settledAt: payment?.settledAt ?? null,
     ...(reads === "everything" && {
-      payments: await paymentsOf(database, projectId),
+      payments: await paymentsOf(database, { projectId }),
     }),
     ...split,
     mayStart,
@@ -386,7 +392,7 @@ export async function readClosingFee({
     mayUseDesign: hasDesign && opened.isLeader,
     ...(reference !== undefined &&
       isPayable && {
-        lastTry: await lastTryOf(ctx, { projectId, reference }),
+        lastTry: await lastTryOf(ctx, { owner: { projectId }, reference }),
       }),
   }
 }

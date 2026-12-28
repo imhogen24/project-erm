@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
+  date,
   index,
   integer,
   pgEnum,
@@ -16,13 +17,14 @@ import {
 } from "drizzle-orm/pg-core"
 
 import {
+  allPurchases,
   chargeStates,
-  closingPurchases,
   closingSettlements,
   paymentMethods,
 } from "../closing-lists"
+import { workspacePlanEnum, workspaces } from "./workspaces"
 
-export const closingPurchaseEnum = pgEnum("closing_purchase", closingPurchases)
+export const closingPurchaseEnum = pgEnum("closing_purchase", allPurchases)
 
 export const closingSettlementEnum = pgEnum(
   "closing_settlement",
@@ -38,16 +40,21 @@ export const paymentMethodEnum = pgEnum("payment_method", paymentMethods)
 
 const timeColumn = (name: string) => timestamp(name, { withTimezone: true })
 
-// What a project owes for its closing and how the team pays it. The amount is the price
-// of the day it was started, in pesewas. An ended one is history: money for it counts
-// nothing. A project has at most one that has not ended.
+// What is owed for one purchase, and how it is paid: the closing of a project, or a plan
+// for a workspace. It belongs to exactly one of the two. The amount is the price of the
+// day it was started, in pesewas. An ended one is history: money for it counts nothing. A
+// project has at most one that has not ended, and a workspace at most one that is neither
+// settled nor ended.
 export const closingPayments = pgTable(
   "closing_payments",
   {
     id: uuid().primaryKey().defaultRandom(),
-    projectId: uuid("project_id")
-      .notNull()
-      .references(() => projects.id, { onDelete: "restrict" }),
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "restrict",
+    }),
+    workspaceId: uuid("workspace_id").references(() => workspaces.id, {
+      onDelete: "restrict",
+    }),
     bought: closingPurchaseEnum().notNull(),
     amount: integer().notNull(),
     // Whether each student is asked for a share. The shares are never stored.
@@ -69,11 +76,38 @@ export const closingPayments = pgTable(
     takenBackBy: uuid("taken_back_by").references(() => people.id, {
       onDelete: "restrict",
     }),
+    // The workspace's plan and its last day just before and after it was settled. A last
+    // day before is null for a plan without one.
+    planBefore: workspacePlanEnum("plan_before"),
+    planEndsOnBefore: date("plan_ends_on_before", { mode: "string" }),
+    planAfter: workspacePlanEnum("plan_after"),
+    planEndsOnAfter: date("plan_ends_on_after", { mode: "string" }),
   },
   (table) => [
     uniqueIndex("closing_payments_open_unique")
       .on(table.projectId)
       .where(sql`${table.endedAt} IS NULL`),
+    uniqueIndex("closing_payments_open_plan_unique")
+      .on(table.workspaceId)
+      .where(sql`${table.settledAt} IS NULL AND ${table.endedAt} IS NULL`),
+    index("closing_payments_workspace_idx").on(table.workspaceId),
+    check(
+      "closing_payments_one_owner",
+      sql`num_nonnulls(${table.projectId}, ${table.workspaceId}) = 1`
+    ),
+    // A workspace buys plans and a project its closing. As text, as below.
+    check(
+      "closing_payments_bought_by",
+      sql`(${table.projectId} IS NOT NULL) = (${table.bought}::text IN ('project', 'research_with_design'))`
+    ),
+    // Nothing but money settles a plan, and then it says what changed.
+    check(
+      "closing_payments_plan",
+      sql`CASE WHEN ${table.workspaceId} IS NOT NULL AND ${table.settledAt} IS NOT NULL
+        THEN ${table.settledHow}::text = 'paid'
+          AND num_nonnulls(${table.planBefore}, ${table.planAfter}, ${table.planEndsOnAfter}) = 3
+        ELSE num_nonnulls(${table.planBefore}, ${table.planEndsOnBefore}, ${table.planAfter}, ${table.planEndsOnAfter}) = 0 END`
+    ),
     // A research payment covers one design project at a time.
     uniqueIndex("closing_payments_covered_by_unique")
       .on(table.coveredBy)
@@ -101,8 +135,8 @@ export const closingPayments = pgTable(
 
 export type ClosingPayment = typeof closingPayments.$inferSelect
 
-// One try by one person to pay towards it, saved before the payment page opens. Money
-// that arrived is `counted` and `too_much` together, in the smallest unit of
+// One try by one person to pay towards a payment, saved before the payment page opens.
+// Money that arrived is `counted` and `too_much` together, in the smallest unit of
 // `currency`. A database rule keeps a line that brought in money as it is.
 export const closingCharges = pgTable(
   "closing_charges",
@@ -166,7 +200,8 @@ export const closingCharges = pgTable(
 
 export type ClosingCharge = typeof closingCharges.$inferSelect
 
-// When a student was asked for their share of a payment, and whether they were reminded.
+// When a student was asked for their share of a payment, of either kind, and whether they
+// were reminded.
 // A student who is asked again has a new line in place of the old one.
 export const closingShareAsks = pgTable(
   "closing_share_asks",

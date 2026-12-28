@@ -29,7 +29,12 @@ export type ProjectTile = {
 
 // The last tile of a workspace's page, for a student. With `refused` the
 // workspace is at its plan's limit, and it says so in place of the link.
-export type StartTile = { href: string; refused?: string }
+export type StartTile = {
+  href: string
+  refused?: string
+  // Where the workspace can get a larger plan.
+  plans: string
+}
 
 // Every box is a whole number of grid squares and shares its lines, as on the
 // ERM's Your projects.
@@ -78,7 +83,7 @@ function Tile({ project }: { project: ProjectTile }) {
   )
 }
 
-function Start({ start: { href, refused } }: { start: StartTile }) {
+function Start({ start: { href, refused, plans } }: { start: StartTile }) {
   const plus = (
     <span className="flex size-12 items-center justify-center rounded-[var(--radius-control)] bg-[var(--surface-tile)] transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
       <PlusIcon aria-hidden className="size-6" />
@@ -97,6 +102,12 @@ function Start({ start: { href, refused } }: { start: StartTile }) {
             Start new project
           </span>
           <span className="text-sm text-muted-foreground">{refused}</span>
+          <Link
+            href={plans}
+            className="rounded-[var(--radius-control)] text-sm underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            See plans
+          </Link>
         </div>
       ) : (
         <Link

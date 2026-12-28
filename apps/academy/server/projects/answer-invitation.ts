@@ -14,6 +14,7 @@ import {
 } from "@/db/schema"
 import { teamPath } from "@/lib/project-paths"
 import { askNewcomer } from "@/server/closing-fee/ask-shares"
+import { askNewMember } from "@/server/plans/ask-new-member"
 import { linkTo, sendQueued } from "@/server/email/queued-email"
 import { supervisorDeclined } from "@/server/email/templates/supervisor-declined"
 import { recheckSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -247,8 +248,8 @@ type Input = {
 }
 
 // Accepts an invitation, which gives the actor their role on the project. A
-// student also joins its workspace, and is asked for a share of a closing fee that the
-// team splits. A chosen supervisor completes the replacement.
+// student also joins its workspace, and is asked for a share of a closing fee, or of a
+// plan, that is split. A chosen supervisor completes the replacement.
 // Returns the project, and whether a phase of it waits for the actor's review.
 export async function acceptInvitation({
   ctx,
@@ -334,7 +335,18 @@ export async function acceptInvitation({
         isRefused: false,
         emails:
           invitation.kind === "student"
-            ? await askNewcomer(transaction, { project, personId: actor, now })
+            ? [
+                ...(await askNewcomer(transaction, {
+                  project,
+                  personId: actor,
+                  now,
+                })),
+                ...(await askNewMember(transaction, {
+                  projectId: project.id,
+                  personId: actor,
+                  now,
+                })),
+              ]
             : [],
       }
     }

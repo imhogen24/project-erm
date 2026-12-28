@@ -7,6 +7,8 @@ import {
   shareOf,
 } from "@/lib/closing-fee"
 import { NO, YES, type Comparison } from "@/lib/comparison"
+import { pricesText } from "@/lib/plan-passes"
+import { plansOnSale, type PlansOnSale } from "@/lib/plan-prices"
 import {
   phaseTitle,
   routes,
@@ -30,8 +32,9 @@ export const SUPERVISOR_HREF = pathAs("/sign-up", "lecturer")
 // What has the mark "Coming soon", because the app cannot do it yet. The stage that
 // builds it sets its value to false. A route's mark is `isOpen` in project-routes.ts.
 export const comingSoon = {
-  capstonePro: true,
-  studioAi: true,
+  // Both follow the one switch in plan-prices.ts.
+  capstonePro: !plansOnSale.capstone_pro,
+  studioAi: !plansOnSale.studio_ai,
   // Several phases have no screens yet, so no team can reach the end of a route.
   everyPhase: true,
   dataDownload: false,
@@ -41,6 +44,15 @@ export const comingSoon = {
   portfolio: false,
   // Paying the closing fee, and what that unlocks.
   closingPayment: true,
+  // What a paid plan will add.
+  dataImport: true,
+  meetingCalendar: true,
+  emailBuilder: true,
+  aiHelpers: true,
+  aiMinutesSuggestions: true,
+  ownStandardsLibrary: true,
+  teamOverview: true,
+  clientPortal: true,
 } satisfies Record<string, boolean>
 
 // The sections the top bar leads to.
@@ -82,24 +94,18 @@ export function compareRoutes(
   }
 }
 
-const planWords: Record<
-  PlanKey,
-  { isFor: string; price: string; isComing: boolean }
-> = {
+const planWords: Record<PlanKey, { isFor: string; price: string }> = {
   academy_free: {
     isFor: "One team, one project",
     price: "Free until the last phase",
-    isComing: false,
   },
   capstone_pro: {
     isFor: "Larger teams and more projects",
-    price: "Price to be announced",
-    isComing: comingSoon.capstonePro,
+    price: pricesText("capstone_pro"),
   },
   studio_ai: {
     isFor: "Departments and organisations",
-    price: "Price to be announced",
-    isComing: comingSoon.studioAi,
+    price: pricesText("studio_ai"),
   },
 }
 
@@ -155,34 +161,48 @@ const planRows: readonly Compared[] = [
     name: "Several supervisors",
     cell: ({ severalSupervisors }) => included(severalSupervisors),
   },
-  { name: "Import data", cell: ({ dataImport }) => included(dataImport) },
+  {
+    name: "Import data",
+    isComing: comingSoon.dataImport,
+    cell: ({ dataImport }) => included(dataImport),
+  },
   {
     name: "Completeness check",
     cell: ({ completenessCheck }) => included(completenessCheck),
   },
   {
     name: "Meeting calendar",
+    isComing: comingSoon.meetingCalendar,
     cell: ({ meetingCalendar }) => included(meetingCalendar),
   },
   {
     name: "Email builder",
+    isComing: comingSoon.emailBuilder,
     cell: ({ emailBuilder }) => included(emailBuilder),
   },
-  { name: "AI helpers", cell: ({ aiHelpers }) => included(aiHelpers) },
+  {
+    name: "AI helpers",
+    isComing: comingSoon.aiHelpers,
+    cell: ({ aiHelpers }) => included(aiHelpers),
+  },
   {
     name: "AI suggestions from minutes",
+    isComing: comingSoon.aiMinutesSuggestions,
     cell: ({ aiMinutesSuggestions }) => included(aiMinutesSuggestions),
   },
   {
     name: "Own standards library",
+    isComing: comingSoon.ownStandardsLibrary,
     cell: ({ ownStandardsLibrary }) => included(ownStandardsLibrary),
   },
   {
     name: "Team overview",
+    isComing: comingSoon.teamOverview,
     cell: ({ teamOverview }) => included(teamOverview),
   },
   {
     name: "Client portal",
+    isComing: comingSoon.clientPortal,
     cell: ({ clientPortal }) => included(clientPortal),
   },
 ]
@@ -194,9 +214,17 @@ type ComparedPlan = {
   limits: Limits
 }
 
-// Takes the plans as input, so a test can change a limit.
+// The paid plans that have no mark. Which are on sale is said in plan-prices.ts alone.
+export const plansWithoutMark: PlansOnSale = {
+  capstone_pro: !comingSoon.capstonePro,
+  studio_ai: !comingSoon.studioAi,
+}
+
+// Takes the plans as input, so a test can change a limit, and which of them have no mark:
+// the public website and the page Plan of a workspace each say so.
 export function comparePlans(
-  compared: Record<PlanKey, ComparedPlan> = plans
+  compared: Record<PlanKey, ComparedPlan> = plans,
+  withoutMark: PlansOnSale = plansWithoutMark
 ): Comparison<PlanKey> {
   const all = Object.values(compared)
 
@@ -205,7 +233,7 @@ export function comparePlans(
       key,
       name,
       shortName,
-      isComing: planWords[key].isComing,
+      isComing: key !== "academy_free" && !withoutMark[key],
     })),
     rows: [
       { name: "For", cells: all.map(({ key }) => planWords[key].isFor) },

@@ -1,5 +1,6 @@
 import { AppFrame } from "@/components/app-frame"
 import { YourProjects } from "@/components/your-projects"
+import { planPath } from "@/lib/plan-page"
 import { newProjectPath } from "@/lib/project-paths"
 import { myContext } from "@/lib/projects"
 import { enterWorkspace } from "@/lib/workspaces"
@@ -30,7 +31,13 @@ export default async function Page({
             workspace?.id === workspaceId ? undefined : workspace?.name,
         }))}
         start={
-          isStudent ? { href: newProjectPath(workspaceId), refused } : undefined
+          isStudent
+            ? {
+                href: newProjectPath(workspaceId),
+                refused,
+                plans: planPath(workspaceId),
+              }
+            : undefined
         }
       />
     </AppFrame>

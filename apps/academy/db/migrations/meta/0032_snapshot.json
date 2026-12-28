@@ -1,5 +1,5 @@
 {
-  "id": "5e03776c-8882-47e7-8f4a-946d27b03dcb",
+  "id": "00e5db5d-2c09-4878-93e9-5f3cfaf3aaec",
   "prevId": "070c6aa8-3c42-4bed-9c12-f53fd242c5c1",
   "version": "7",
   "dialect": "postgresql",
@@ -4704,7 +4704,7 @@
         },
         "project_invitations_title": {
           "name": "project_invitations_title",
-          "value": "CASE WHEN \"project_invitations\".\"kind\"::text IN ('supervisor', 'co_supervisor')\n        THEN \"project_invitations\".\"title\" IS NOT NULL AND char_length(\"project_invitations\".\"title\") BETWEEN 1 AND 120\n        ELSE \"project_invitations\".\"title\" IS NULL END"
+          "value": "CASE WHEN \"project_invitations\".\"kind\" = 'supervisor'\n        THEN \"project_invitations\".\"title\" IS NOT NULL AND char_length(\"project_invitations\".\"title\") BETWEEN 1 AND 120\n        ELSE \"project_invitations\".\"title\" IS NULL END"
         },
         "project_invitations_answered": {
           "name": "project_invitations_answered",
@@ -5240,7 +5240,13 @@
           "name": "project_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "bought": {
           "name": "bought",
@@ -5304,6 +5310,32 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "plan_before": {
+          "name": "plan_before",
+          "type": "workspace_plan",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plan_ends_on_before": {
+          "name": "plan_ends_on_before",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plan_after": {
+          "name": "plan_after",
+          "type": "workspace_plan",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plan_ends_on_after": {
+          "name": "plan_ends_on_after",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -5319,6 +5351,37 @@
           ],
           "isUnique": true,
           "where": "\"closing_payments\".\"ended_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "closing_payments_open_plan_unique": {
+          "name": "closing_payments_open_plan_unique",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"closing_payments\".\"settled_at\" IS NULL AND \"closing_payments\".\"ended_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "closing_payments_workspace_idx": {
+          "name": "closing_payments_workspace_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -5347,6 +5410,19 @@
           "tableTo": "projects",
           "columnsFrom": [
             "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "closing_payments_workspace_id_workspaces_id_fk": {
+          "name": "closing_payments_workspace_id_workspaces_id_fk",
+          "tableFrom": "closing_payments",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
           ],
           "columnsTo": [
             "id"
@@ -5398,6 +5474,18 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "closing_payments_one_owner": {
+          "name": "closing_payments_one_owner",
+          "value": "num_nonnulls(\"closing_payments\".\"project_id\", \"closing_payments\".\"workspace_id\") = 1"
+        },
+        "closing_payments_bought_by": {
+          "name": "closing_payments_bought_by",
+          "value": "(\"closing_payments\".\"project_id\" IS NOT NULL) = (\"closing_payments\".\"bought\"::text IN ('project', 'research_with_design'))"
+        },
+        "closing_payments_plan": {
+          "name": "closing_payments_plan",
+          "value": "CASE WHEN \"closing_payments\".\"workspace_id\" IS NOT NULL AND \"closing_payments\".\"settled_at\" IS NOT NULL\n        THEN \"closing_payments\".\"settled_how\"::text = 'paid'\n          AND num_nonnulls(\"closing_payments\".\"plan_before\", \"closing_payments\".\"plan_after\", \"closing_payments\".\"plan_ends_on_after\") = 3\n        ELSE num_nonnulls(\"closing_payments\".\"plan_before\", \"closing_payments\".\"plan_ends_on_before\", \"closing_payments\".\"plan_after\", \"closing_payments\".\"plan_ends_on_after\") = 0 END"
+        },
         "closing_payments_covered": {
           "name": "closing_payments_covered",
           "value": "CASE WHEN \"closing_payments\".\"covered_by\" IS NULL\n        THEN \"closing_payments\".\"settled_how\"::text IS DISTINCT FROM 'covered'\n        ELSE \"closing_payments\".\"covered_by\" <> \"closing_payments\".\"id\"\n          AND (\"closing_payments\".\"settled_how\" IS NULL OR \"closing_payments\".\"settled_how\"::text = 'covered') END"
@@ -9358,6 +9446,7 @@
         "closing_fee_asked",
         "closing_fee_paid",
         "closing_fee_refunded",
+        "plan_started",
         "refund_failed",
         "phase_submitted",
         "phase_sent_back",
@@ -9415,7 +9504,6 @@
         "CA",
         "TE",
         "SUP",
-        "CoSupervisor",
         "Observer",
         "Mentor",
         "IMHOGEN",
@@ -9441,7 +9529,9 @@
         "plan_changed",
         "own_limits_changed",
         "member_removed",
-        "review_minutes_changed"
+        "review_minutes_changed",
+        "purchase_started",
+        "purchase_changed"
       ]
     },
     "public.workspace_plan": {
@@ -9643,7 +9733,6 @@
       "values": [
         "student",
         "supervisor",
-        "co_supervisor",
         "observer",
         "mentor"
       ]
@@ -9684,7 +9773,11 @@
       "schema": "public",
       "values": [
         "project",
-        "research_with_design"
+        "research_with_design",
+        "capstone_pro_16",
+        "capstone_pro_32",
+        "studio_ai_16",
+        "studio_ai_32"
       ]
     },
     "public.closing_settlement": {

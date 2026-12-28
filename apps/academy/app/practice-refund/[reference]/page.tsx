@@ -23,7 +23,7 @@ export default async function Page({
 }) {
   const { reference } = await params
 
-  const { amount, currency, payer, projectName } = await orNotFound(
+  const { amount, currency, payer, ownerKind, ownerName } = await orNotFound(
     readPracticeRefund({ ctx: await myContext(), input: { reference } })
   )
 
@@ -36,8 +36,10 @@ export default async function Page({
         >
           <TableBox title="Refund">
             <FieldGrid>
-              <FieldItem label="Project">
-                <Line typed>{projectName}</Line>
+              <FieldItem
+                label={ownerKind === "project" ? "Project" : "Workspace"}
+              >
+                <Line typed>{ownerName}</Line>
               </FieldItem>
               <FieldItem label="To">
                 <Line typed>{payer}</Line>

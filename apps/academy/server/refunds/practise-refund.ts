@@ -7,6 +7,7 @@ import {
   closingRefunds,
   people,
   projects,
+  workspaces,
 } from "@/db/schema"
 import type { PracticeRefundResult } from "@/lib/closing-payment"
 import { paymentMode } from "@/server/payments/payment-mode"
@@ -41,6 +42,8 @@ export async function readPracticeRefund({
             payer: people.name,
             projectId: projects.id,
             projectName: projects.name,
+            workspaceId: workspaces.id,
+            workspaceName: workspaces.name,
           })
           .from(closingRefunds)
           .innerJoin(
@@ -52,7 +55,8 @@ export async function readPracticeRefund({
             closingPayments,
             eq(closingPayments.id, closingCharges.paymentId)
           )
-          .innerJoin(projects, eq(projects.id, closingPayments.projectId))
+          .leftJoin(projects, eq(projects.id, closingPayments.projectId))
+          .leftJoin(workspaces, eq(workspaces.id, closingPayments.workspaceId))
           .where(eq(closingRefunds.reference, reference))
       : []
 
@@ -60,7 +64,15 @@ export async function readPracticeRefund({
     throw voucherNotFound()
   }
 
-  return refund
+  return {
+    amount: refund.amount,
+    currency: refund.currency,
+    chargeReference: refund.chargeReference,
+    payer: refund.payer,
+    ownerKind: refund.projectId ? ("project" as const) : ("workspace" as const),
+    ownerId: refund.projectId ?? refund.workspaceId!,
+    ownerName: refund.projectName ?? refund.workspaceName!,
+  }
 }
 
 // What a button of the practice page does: the practice provider gives this answer about
@@ -73,8 +85,8 @@ export async function practiseRefund({
   ctx: ActionContext
   input: { reference: string; result: PracticeRefundResult }
   now?: Date
-}): Promise<{ projectId: string }> {
-  const { chargeReference, projectId } = await readPracticeRefund({
+}): Promise<{ ownerId: string }> {
+  const { chargeReference, ownerId } = await readPracticeRefund({
     ctx,
     input: { reference },
   })
@@ -91,5 +103,5 @@ export async function practiseRefund({
     chargeReference
   )
 
-  return { projectId }
+  return { ownerId }
 }

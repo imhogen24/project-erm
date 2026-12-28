@@ -16,6 +16,7 @@ import {
 } from "@/server/refunds/make-refund"
 import { markPaidBack } from "@/server/refunds/mark-paid-back"
 import { practiseRefund } from "@/server/refunds/practise-refund"
+import { refundPlan } from "@/server/refunds/refund-plan"
 import { takeVoucherBack } from "@/server/refunds/take-voucher-back"
 
 // Each checks on the server that the person is finance staff and not on the project.
@@ -35,6 +36,13 @@ export async function refundFeeAction(
   input: RefundFields
 ): Promise<SaveResult> {
   return runChange((ctx) => refundFee({ ctx, input: { ...input, paymentId } }))
+}
+
+export async function refundPlanAction(
+  paymentId: string,
+  input: RefundFields
+): Promise<SaveResult> {
+  return runChange((ctx) => refundPlan({ ctx, input: { ...input, paymentId } }))
 }
 
 export async function takeVoucherBackAction(
@@ -67,11 +75,11 @@ export async function practiseRefundAction(
   result: PracticeRefundResult
 ): Promise<SaveResult> {
   return runChange(async (ctx) => {
-    const { projectId } = await practiseRefund({
+    const { ownerId } = await practiseRefund({
       ctx,
       input: { reference, result: practiceResult.parse(result) },
     })
 
-    return { path: paymentPath(projectId) }
+    return { path: paymentPath(ownerId) }
   })
 }

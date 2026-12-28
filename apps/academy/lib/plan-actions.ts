@@ -9,6 +9,7 @@ import { runChange, type SaveResult } from "@/lib/run-change"
 import { requireSession } from "@/lib/session"
 import { checkCharge } from "@/server/closing-fee/check-charge"
 import { getDatabase } from "@/server/database"
+import { cancelPurchase } from "@/server/plans/cancel-purchase"
 import { changePurchase } from "@/server/plans/change-purchase"
 import { payPurchase } from "@/server/plans/pay-purchase"
 import { startPurchase } from "@/server/plans/start-purchase"
@@ -38,6 +39,15 @@ export async function changePurchaseAction(
 ): Promise<SaveResult> {
   return runChange((ctx) =>
     changePurchase({ ctx, input: { workspaceId, purchaseId, plan, choice } })
+  )
+}
+
+export async function cancelPurchaseAction(
+  workspaceId: string,
+  purchaseId: string
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    cancelPurchase({ ctx, input: { workspaceId, purchaseId } })
   )
 }
 

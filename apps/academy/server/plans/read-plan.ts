@@ -2,10 +2,13 @@ import type { ActionContext } from "@imhogen/engine/context"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { Reader } from "@imhogen/engine/permissions"
 
+import { and, asc, eq } from "drizzle-orm"
+
 import { plans } from "@/db/plans"
-import type { Workspace } from "@/db/schema"
+import { closingCharges, people, type Workspace } from "@/db/schema"
 import { closingFees, ghsText } from "@/lib/closing-fee"
 import { leftOf, paymentStateOf, pesewasText } from "@/lib/closing-payment"
+import { planEndNote } from "@/lib/plan-ending"
 import {
   lastDayOf,
   passName,
@@ -28,8 +31,44 @@ import { offerNow, planNow, soldPlans } from "./may-buy"
 import { openPurchaseOf } from "./purchase-rows"
 import { mayStartPurchase, studentsIn } from "./workspace-people"
 
-const usedText = (inUse: number, most: number | null) =>
-  most === null ? `${inUse}` : `${inUse} of ${most}`
+const usedText = (inUse: number, most: number | null, holder: string) =>
+  most === null
+    ? `${inUse}`
+    : inUse > most
+      ? `${inUse}, ${holder} allows ${most}`
+      : `${inUse} of ${most}`
+
+async function countedPayersOf(
+  database: Reader,
+  paymentId: string
+): Promise<string[]> {
+  const rows = await database
+    .select({
+      personId: closingCharges.personId,
+      name: people.name,
+      counted: closingCharges.counted,
+      countedBack: closingCharges.countedBack,
+    })
+    .from(closingCharges)
+    .innerJoin(people, eq(people.id, closingCharges.personId))
+    .where(
+      and(
+        eq(closingCharges.paymentId, paymentId),
+        eq(closingCharges.state, "paid")
+      )
+    )
+    .orderBy(asc(closingCharges.paidAt), asc(closingCharges.id))
+
+  const seen = new Map<string, string>()
+
+  for (const row of rows) {
+    if ((row.counted ?? 0) - row.countedBack > 0) {
+      seen.set(row.personId, row.name)
+    }
+  }
+
+  return [...seen.values()]
+}
 
 function offerOfPlan(plan: PaidPlan, now: OnPlan, day: string): PlanOffer {
   return {
@@ -81,6 +120,13 @@ async function readPurchase(
           how: payment.isSplit ? "split" : "one",
         },
       }),
+    ...(mayStart && {
+      mayCancel: {
+        payers:
+          counted > 0 ? await countedPayersOf(database, payment.id) : [],
+        ...(counted > 0 && { paid: pesewasText(counted) }),
+      },
+    }),
   }
 }
 
@@ -106,6 +152,16 @@ export async function readPlan({
   const onPlan = planNow(workspace, now)
   const limits = limitsOf(workspace)
 
+  const endNote = planEndNote(dayOf(now), {
+    plan: workspace.plan,
+    endsOn: workspace.planEndsOn,
+  })
+
+  const projectHolder =
+    workspace.ownLimits.activeProjects === undefined
+      ? plans[onPlan.plan].name
+      : "This workspace"
+
   const mayStart = await mayStartPurchase(database, {
     workspaceId,
     role,
@@ -128,9 +184,11 @@ export async function readPlan({
     ...(onPlan.plan !== "academy_free" && {
       until: onPlan.endsOn === null ? "No end date" : shownDay(onPlan.endsOn),
     }),
+    ...(endNote && { endNote }),
     activeProjects: usedText(
       await projectsInUse(database, workspace),
-      limits.activeProjects
+      limits.activeProjects,
+      projectHolder
     ),
     closingFee: limits.paysClosingFee
       ? `${ghsText(closingFees.project)} for each project`

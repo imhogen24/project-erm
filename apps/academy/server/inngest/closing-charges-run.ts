@@ -8,6 +8,7 @@ import {
   currentProvider,
   type PaymentProvider,
 } from "@/server/payments/provider"
+import { notifyEndingPlans } from "@/server/plans/notify-ending"
 import { askAboutRefunds } from "@/server/refunds/record-refund"
 
 import { inngest } from "./client"
@@ -60,11 +61,24 @@ export function createClosingChargesRun({
           ctx: { database: database(), transport },
         })
 
+        // Also runs while no payments can be taken.
+        const { planNotices, failed: planNoticesFailed } =
+          await notifyEndingPlans({
+            ...at,
+            ctx: { database: database(), transport },
+          })
+
         return {
           ...asked,
           ...refunds,
           reminded,
-          failed: [...asked.failed, ...refundsNotAsked, ...failed],
+          planNotices,
+          failed: [
+            ...asked.failed,
+            ...refundsNotAsked,
+            ...failed,
+            ...planNoticesFailed,
+          ],
         }
       } catch {
         // The error may quote a person's details, so none of it is kept.

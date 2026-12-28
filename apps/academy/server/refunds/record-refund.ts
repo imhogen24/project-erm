@@ -11,12 +11,17 @@ import {
   people,
   personCompanyRoles,
   projects,
+  workspaceLog,
+  workspaces,
 } from "@/db/schema"
 import { moneyText } from "@/lib/closing-payment"
 import { paymentPath } from "@/lib/finance-payments"
 import { broughtIn, givenBack } from "@/lib/refunds"
+import {
+  lockOwner,
+  type PaymentOwner,
+} from "@/server/closing-fee/payment-owner"
 import type { PaymentProvider, RefundFound } from "@/server/payments/provider"
-import { lockProject } from "@/server/projects/with-project"
 import { oneByOne } from "@/server/supervisors/one-by-one"
 
 import {
@@ -37,8 +42,8 @@ async function tellFinance(
   {
     charge,
     amount,
-    projectId,
-  }: { charge: ChargeWithRefunds; amount: number; projectId: string }
+    owner,
+  }: { charge: ChargeWithRefunds; amount: number; owner: PaymentOwner }
 ) {
   const staff = await transaction
     .select({ id: personCompanyRoles.personId })
@@ -50,18 +55,35 @@ async function tellFinance(
     .from(people)
     .where(eq(people.id, charge.personId))
 
-  const [project] = await transaction
-    .select({ name: projects.name, requestId: projects.requestId })
-    .from(projects)
-    .where(eq(projects.id, projectId))
+  if ("projectId" in owner) {
+    const [project] = await transaction
+      .select({ name: projects.name, requestId: projects.requestId })
+      .from(projects)
+      .where(eq(projects.id, owner.projectId))
+
+    await notify(transaction, {
+      personIds: staff.map(({ id }) => id),
+      kind: "refund_failed",
+      title: `The refund of ${moneyText(amount, charge.currency)} to ${payer!.name} failed`,
+      text: `${project!.requestId}, ${project!.name}`,
+      projectId: owner.projectId,
+      path: paymentPath(owner.projectId),
+    })
+
+    return
+  }
+
+  const [workspace] = await transaction
+    .select({ name: workspaces.name })
+    .from(workspaces)
+    .where(eq(workspaces.id, owner.workspaceId))
 
   await notify(transaction, {
     personIds: staff.map(({ id }) => id),
     kind: "refund_failed",
     title: `The refund of ${moneyText(amount, charge.currency)} to ${payer!.name} failed`,
-    text: `${project!.requestId}, ${project!.name}`,
-    projectId,
-    path: paymentPath(projectId),
+    text: workspace!.name,
+    path: paymentPath(owner.workspaceId),
   })
 }
 
@@ -77,10 +99,10 @@ export async function recordAnswer(
     now,
   }: { refundId: string; chargeId: string; found: RefundFound; now: Date }
 ): Promise<RefundState> {
-  const { projectId } = (await placeOfCharge(database, chargeId))!
+  const { owner } = (await placeOfCharge(database, chargeId))!
 
   return database.transaction(async (transaction) => {
-    await lockProject(transaction, projectId)
+    await lockOwner(transaction, owner)
 
     const charge = (await lockCharge(transaction, chargeId))!
     const refund = charge.refunds.find(({ id }) => id === refundId)!
@@ -117,28 +139,40 @@ export async function recordAnswer(
           : { state: "failed", finishedAt: now, errorCode: found.errorCode }
       )
       .where(eq(closingRefunds.id, refund.id))
-    await writeAudit(
-      transaction,
-      {
-        recordId: null,
-        projectId,
-        actor: systemActor,
-        action: "updated",
-        at: now,
-      },
-      [
+
+    if ("projectId" in owner) {
+      await writeAudit(
+        transaction,
         {
-          field: "closing_refund",
-          oldValue: { reference: refund.reference, state: refund.state },
-          newValue: { reference: refund.reference, state: found.state },
+          recordId: null,
+          projectId: owner.projectId,
+          actor: systemActor,
+          action: "updated",
+          at: now,
         },
-      ]
-    )
+        [
+          {
+            field: "closing_refund",
+            oldValue: { reference: refund.reference, state: refund.state },
+            newValue: { reference: refund.reference, state: found.state },
+          },
+        ]
+      )
+    } else {
+      await transaction.insert(workspaceLog).values({
+        workspaceId: owner.workspaceId,
+        actorId: systemActor,
+        action: "plan_refunded",
+        oldValue: { reference: refund.reference, state: refund.state },
+        newValue: { reference: refund.reference, state: found.state },
+        createdAt: now,
+      })
+    }
 
     if (found.state === "failed") {
       await tellFinance(transaction, {
         charge,
-        projectId,
+        owner,
         amount: refund.amount,
       })
     }

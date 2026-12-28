@@ -23,6 +23,7 @@ import { applyVoucher } from "@/server/vouchers/apply-voucher"
 import { createVoucher } from "@/server/vouchers/save-voucher"
 
 import { refundCharge, refundFee, retryRefund } from "./make-refund"
+import type { OpenedProjectPayment } from "@/lib/finance-payments"
 import { listPayments, openPayment } from "./read-payments"
 
 export const CODE = "K7QW4MZT9RXA"
@@ -319,8 +320,12 @@ export function createRefundWorld() {
   const rowOf = async (actor: string, projectId: string) =>
     (await list(actor)).find((row) => row.projectId === projectId)
 
+  // SAFETY: this helper is only called with project IDs from createClosingFeeWorld.
   const openAs = (actor: string, projectId: string) =>
-    openPayment({ ctx: ctx(actor), input: { projectId } })
+    openPayment({
+      ctx: ctx(actor),
+      input: { projectId },
+    }) as Promise<OpenedProjectPayment>
 
   return {
     ...world,

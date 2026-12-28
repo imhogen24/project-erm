@@ -137,12 +137,14 @@ async function prepareLastPhaseInReview({
   by = team.kwaku,
   skipped = [],
   isFeeSettled = true,
+  submittedAt = NOW,
 }: {
   projectId?: string
   track?: ServiceTrack
   by?: string
   skipped?: readonly Workbook[]
   isFeeSettled?: boolean
+  submittedAt?: Date
 } = {}): Promise<{ workbook: Workbook; submissionId: string }> {
   const { phases } = routes[track]
   const last = phases.at(-1)!.workbook
@@ -169,7 +171,7 @@ async function prepareLastPhaseInReview({
       projectId,
       workbook: last,
       submittedBy: by,
-      submittedAt: NOW,
+      submittedAt,
       checkResults: [],
       limitValues: {},
     })
@@ -728,6 +730,7 @@ describe("the closing fee check", () => {
 
       const { workbook, submissionId } = await prepareLastPhaseInReview({
         isFeeSettled: false,
+        submittedAt: new Date(),
       })
 
       const run = approvePhase({

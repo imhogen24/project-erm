@@ -121,10 +121,16 @@ export const refundMessages = {
   notThrough:
     "The refund did not go through. Try again, or pay it back by hand.",
   onlyWhole: "The fee is settled now. Only the whole fee can be refunded.",
+  onlyWholePlan:
+    "This plan is paid already. Only the whole plan can be refunded.",
+  laterFirst: "Refund the later purchase first.",
+  planNotPaid: "This plan is not paid yet.",
   notWithMoney: "This fee was not settled with money.",
   notWithVoucher: "This fee was not settled with a voucher.",
   ownProject:
     "You are on this project, so someone else in finance must do this.",
+  ownWorkspace:
+    "You are a member of this workspace, so someone else in finance must do this.",
   off: "Refunds cannot be sent now. Try again later.",
   how: "Choose how it was paid back.",
   reference: "Enter the reference.",

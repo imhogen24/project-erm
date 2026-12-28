@@ -22,12 +22,16 @@ import {
 import { myContext, orNotFound } from "@/lib/projects"
 import { listPayments } from "@/server/refunds/read-payments"
 
-// Every project with a payment of its closing fee, for IMHOGEN's finance staff. Anyone
-// else gets the 404.
+// Every project or workspace with a payment, for IMHOGEN's finance staff. Anyone else
+// gets the 404.
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[]; state?: string | string[] }>
+  searchParams: Promise<{
+    q?: string | string[]
+    state?: string | string[]
+    for?: string | string[]
+  }>
 }) {
   const query = paymentsQuery(await searchParams)
 
@@ -35,13 +39,14 @@ export default async function Page({
     listPayments({ ctx: await myContext(), input: query })
   )
 
-  const isNarrowed = query.search !== "" || query.state !== "all"
+  const isNarrowed =
+    query.search !== "" || query.state !== "all" || query.forWhat !== "all"
 
   return (
     <AppFrame current={PAYMENTS_PATH}>
       <PageSheet title="Payments" toolbar={<PaymentFilters query={query} />}>
         <div className="@container relative flex flex-col gap-6">
-          <TableBox title="Closing fees">
+          <TableBox title="Payments">
             {payments.length === 0 ? (
               <EmptyState
                 size="inline"
@@ -52,7 +57,7 @@ export default async function Page({
               />
             ) : (
               <DataTable
-                label="Closing fees"
+                label="Payments"
                 columns={[
                   "Project",
                   "Bought",
@@ -72,46 +77,49 @@ export default async function Page({
                   "short",
                 ])}
               >
-                {payments.map((payment) => (
-                  <DataRow
-                    key={payment.projectId}
-                    className="link-tile relative"
-                  >
-                    <DataCell label="Project">
-                      <Link
-                        href={paymentPath(payment.projectId)}
-                        className="stretched-link font-medium [overflow-wrap:anywhere]"
-                      >
-                        {payment.title}
-                      </Link>
-                      <Line quiet>{payment.requestId}</Line>
-                    </DataCell>
-                    <DataCell label="Bought">
-                      <Line>{payment.bought}</Line>
-                    </DataCell>
-                    <DataCell label="Paid with">
-                      <Line>{payment.paidWith}</Line>
-                    </DataCell>
-                    <DataCell label="Fee">
-                      <span className="whitespace-nowrap">{payment.fee}</span>
-                    </DataCell>
-                    <DataCell label="Received">
-                      <span className="whitespace-nowrap">
-                        {payment.received}
-                      </span>
-                    </DataCell>
-                    <DataCell label="To refund">
-                      <span className="whitespace-nowrap">
-                        {payment.toRefund ?? "-"}
-                      </span>
-                    </DataCell>
-                    <DataCell label="State">
-                      <span className="status-chip w-fit whitespace-nowrap">
-                        {financeStateNames[payment.state]}
-                      </span>
-                    </DataCell>
-                  </DataRow>
-                ))}
+                {payments.map((payment) => {
+                  const id = payment.projectId ?? payment.workspaceId!
+
+                  return (
+                    <DataRow key={id} className="link-tile relative">
+                      <DataCell label="Project">
+                        <Link
+                          href={paymentPath(id)}
+                          className="stretched-link font-medium [overflow-wrap:anywhere]"
+                        >
+                          {payment.title}
+                        </Link>
+                        {payment.requestId && (
+                          <Line quiet>{payment.requestId}</Line>
+                        )}
+                      </DataCell>
+                      <DataCell label="Bought">
+                        <Line>{payment.bought}</Line>
+                      </DataCell>
+                      <DataCell label="Paid with">
+                        <Line>{payment.paidWith}</Line>
+                      </DataCell>
+                      <DataCell label="Fee">
+                        <span className="whitespace-nowrap">{payment.fee}</span>
+                      </DataCell>
+                      <DataCell label="Received">
+                        <span className="whitespace-nowrap">
+                          {payment.received}
+                        </span>
+                      </DataCell>
+                      <DataCell label="To refund">
+                        <span className="whitespace-nowrap">
+                          {payment.toRefund ?? "-"}
+                        </span>
+                      </DataCell>
+                      <DataCell label="State">
+                        <span className="status-chip w-fit whitespace-nowrap">
+                          {financeStateNames[payment.state]}
+                        </span>
+                      </DataCell>
+                    </DataRow>
+                  )
+                })}
               </DataTable>
             )}
           </TableBox>

@@ -98,13 +98,16 @@ async function findOrCreateWorkspace(
     .where(and(eq(workspaces.name, name), eq(workspaces.createdBy, owner)))
     .limit(1)
 
-  return (
-    existing ??
-    (await createWorkspace({
-      ctx: { database, actor: owner },
-      input: { name },
-    }))
-  )
+  if (existing) {
+    return { id: existing.id, isNew: false }
+  }
+
+  const created = await createWorkspace({
+    ctx: { database, actor: owner },
+    input: { name },
+  })
+
+  return { id: created.id, isNew: true }
 }
 
 // Puts the test accounts, their workspaces and every sample project into a local
@@ -144,16 +147,16 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     for (const { name, plan, owner, members } of all.workspaces) {
       const ownerId = await idOf(database, owner.email)
 
-      const { id: workspaceId } = await findOrCreateWorkspace(
+      const { id: workspaceId, isNew } = await findOrCreateWorkspace(
         database,
         ownerId,
         name
       )
 
-      made.push({ name, workspaceId, plan, ownerId, members })
+      made.push({ name, workspaceId, plan, ownerId, members, isNew })
     }
 
-    for (const { workspaceId, plan, ownerId, members } of made) {
+    for (const { workspaceId, plan, ownerId, members, isNew } of made) {
       for (const member of members) {
         await addWorkspaceMember({
           ctx: { database, actor: ownerId },
@@ -161,10 +164,12 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
         })
       }
 
-      await setWorkspacePlan({
-        ctx: { database, actor: systemActor },
-        input: { workspaceId, plan, endsOn: null },
-      })
+      if (isNew) {
+        await setWorkspacePlan({
+          ctx: { database, actor: systemActor },
+          input: { workspaceId, plan, endsOn: null },
+        })
+      }
     }
 
     const id = (email: string) => idOf(database, email)

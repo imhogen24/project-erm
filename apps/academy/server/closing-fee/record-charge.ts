@@ -7,9 +7,7 @@ import type { ChargeState } from "@/db/closing-lists"
 import {
   closingCharges,
   closingPayments,
-  projectDetails,
   projects,
-  workspaces,
   type ClosingCharge,
   type ClosingPayment,
 } from "@/db/schema"
@@ -17,7 +15,7 @@ import { countArrival, CURRENCY, leftOf } from "@/lib/closing-payment"
 import type { Found, PaymentProvider } from "@/server/payments/provider"
 import { mayStillBuy } from "@/server/plans/may-buy"
 import { settlePlan } from "@/server/plans/settle-plan"
-import { limitsOf } from "@/server/workspaces/check-limit"
+import { closingFeeStatus } from "@/server/workspaces/closing-fee"
 
 import {
   isOfPlan,
@@ -58,32 +56,24 @@ type Standing = {
 
 async function standingOfProject(
   transaction: Transaction,
-  payment: ProjectPayment
+  payment: ProjectPayment,
+  now: Date
 ): Promise<Standing> {
-  const [standing] = await transaction
-    .select({
-      project: projects,
-      unlockedAt: projectDetails.cleanCopyUnlockedAt,
-      plan: workspaces.plan,
-      planEndsOn: workspaces.planEndsOn,
-      ownLimits: workspaces.ownLimits,
-    })
+  const [project] = await transaction
+    .select()
     .from(projects)
-    .innerJoin(projectDetails, eq(projectDetails.projectId, projects.id))
-    .innerJoin(workspaces, eq(workspaces.id, projectDetails.workspaceId))
     .where(eq(projects.id, payment.projectId))
 
-  const { project, unlockedAt, ...plan } = standing!
+  const { answer } = await closingFeeStatus(transaction, payment.projectId, {
+    now,
+  })
 
   return {
-    isOwed:
-      unlockedAt === null &&
-      mayStillPay(project) &&
-      limitsOf(plan).paysClosingFee,
+    isOwed: mayStillPay(project!) && answer === "owed",
     settle: (by) =>
       settleFee(transaction, {
         ...by,
-        project,
+        project: project!,
         paymentId: payment.id,
         how: "paid",
       }),
@@ -96,7 +86,7 @@ async function standingOf(
   now: Date
 ): Promise<Standing> {
   if (isOfProject(payment)) {
-    return standingOfProject(transaction, payment)
+    return standingOfProject(transaction, payment, now)
   }
 
   if (isOfPlan(payment)) {

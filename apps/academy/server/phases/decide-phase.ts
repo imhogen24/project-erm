@@ -30,8 +30,11 @@ import { endSilence } from "@/server/supervisors/replacements"
 import { hasTestPlan } from "@/server/test-plan/plan-state"
 import { clearPlanWaiting } from "@/server/test-plan/tell-plan"
 import { clearTakenBack } from "@/server/thesis/tell-thesis"
-import { owesClosingFee, unlockCleanCopy } from "@/server/workspaces/clean-copy"
-import { CLOSING_FEE_CHECK_ON } from "@/server/workspaces/closing-fee"
+import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
+import {
+  CLOSING_FEE_CHECK_ON,
+  closingFeeStatus,
+} from "@/server/workspaces/closing-fee"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { movePhase } from "./change-phases"
@@ -304,7 +307,12 @@ async function approve(
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase
     const isFinal = isLast(project.serviceTrack, workbook)
-    const before = await changeFacts(transaction, project, { checkClosingFee })
+
+    const before = await changeFacts(transaction, project, {
+      checkClosingFee,
+      now,
+    })
+
     const result = resultInReview(submission, work)
     const pass = asked && readPass(submission, work, result, asked)
     // The tests that still fail, which readPass found all in order.
@@ -328,7 +336,14 @@ async function approve(
 
     await assertNotHeld(transaction, project, workbook, "approve", {
       checkClosingFee,
+      now,
     })
+
+    // Ask before movePhase takes the phase out of review, so an in-time submission on a
+    // plan that has ended since still unlocks the clean copy.
+    const feeBeforeMove = isFinal
+      ? await closingFeeStatus(transaction, projectId, { now })
+      : undefined
 
     const change = await changeInWork(transaction, { projectId, workbook })
 
@@ -400,7 +415,7 @@ async function approve(
 
     if (
       routes[project.serviceTrack].phases.at(-1)!.workbook === workbook &&
-      !(await owesClosingFee(transaction, projectId))
+      feeBeforeMove?.answer !== "owed"
     ) {
       await unlockCleanCopy(transaction, projectId, now)
     }

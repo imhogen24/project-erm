@@ -232,6 +232,13 @@
       "when": 1798478941793,
       "tag": "0032_plan_purchases",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798494132937,
+      "tag": "0033_plan_end_and_refunds",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { inArray, eq } from "drizzle-orm"
+import { notify } from "@imhogen/engine/notifications/notifications"
+import { eq, inArray } from "drizzle-orm"
 
 import {
   closingCharges,
@@ -8,12 +9,14 @@ import {
   type ClosingRefund,
 } from "@/db/schema"
 import { moneyText } from "@/lib/closing-payment"
+import { planPath } from "@/lib/plan-page"
 import { closingFeePath, PROJECTS_PATH } from "@/lib/project-paths"
 import { refundMessages } from "@/lib/refunds"
 import { linkTo, sendQueued } from "@/server/email/queued-email"
 import { closingRefundSent } from "@/server/email/templates/closing-refund"
 import type { PaymentProvider, RefundFound } from "@/server/payments/provider"
 import { PaymentProviderError } from "@/server/payments/provider-error"
+import { membersOf } from "@/server/plans/workspace-people"
 import {
   studentsOn,
   type ProjectPerson,
@@ -30,7 +33,9 @@ type Sent = {
   payer: ProjectPerson
 }
 
-type Project = { id: string; name: string }
+export type RefundTarget =
+  | { kind: "project"; project: { id: string; name: string } }
+  | { kind: "workspace"; workspace: { id: string; name: string } }
 
 // Asks the provider once. While it does not answer, nobody knows whether the money was
 // sent, so the refund stays on its way until the hourly job has looked it up.
@@ -55,15 +60,22 @@ async function ask(
 }
 
 // One email to each person whose money goes back, with all of it together.
-async function emailPayers(ctx: ActionContext, project: Project, sent: Sent[]) {
-  const team = await studentsOn(ctx.database, project.id)
+async function emailPayers(
+  ctx: ActionContext,
+  target: RefundTarget,
+  sent: Sent[]
+) {
+  const memberIds =
+    target.kind === "project"
+      ? (await studentsOn(ctx.database, target.project.id)).map(({ id }) => id)
+      : await membersOf(ctx.database, target.workspace.id)
+
   const payers = new Map(sent.map(({ payer }) => [payer.id, payer]))
 
   await sendQueued(
     ctx,
     [...payers.values()].map((payer) => {
       const own = sent.filter((each) => each.payer.id === payer.id)
-
       const currencies = [...new Set(own.map(({ currency }) => currency))]
 
       const amount = currencies
@@ -79,20 +91,40 @@ async function emailPayers(ctx: ActionContext, project: Project, sent: Sent[]) {
         )
         .join(" and ")
 
-      // Someone who left the team cannot open the project.
-      const isOnTeam = team.some(({ id }) => id === payer.id)
+      const hasAccess = memberIds.includes(payer.id)
+
+      if (target.kind === "project") {
+        return emailAbout(
+          target.project.id,
+          payer,
+          "closing_fee_refunded",
+          own[0]!.refund.id,
+          () =>
+            closingRefundSent({
+              amount,
+              name: payer.name,
+              project: target.project.name,
+              link: linkTo(
+                hasAccess ? closingFeePath(target.project.id) : PROJECTS_PATH
+              ),
+            })
+        )
+      }
 
       return emailAbout(
-        project.id,
+        undefined,
         payer,
-        "closing_fee_refunded",
+        "plan_refunded",
         own[0]!.refund.id,
         () =>
           closingRefundSent({
             amount,
             name: payer.name,
-            project: project.name,
-            link: linkTo(isOnTeam ? closingFeePath(project.id) : PROJECTS_PATH),
+            project: target.workspace.name,
+            forWhat: `the plan of ${target.workspace.name}`,
+            link: linkTo(
+              hasAccess ? planPath(target.workspace.id) : PROJECTS_PATH
+            ),
           })
       )
     })
@@ -101,19 +133,19 @@ async function emailPayers(ctx: ActionContext, project: Project, sent: Sent[]) {
 
 // Sends refunds that are saved, and tells the people they are about. Never inside a
 // transaction: it calls the provider. It is refused when the provider refused one, which
-// is saved as failed by then. `isWhole` is for a fee that was refunded whole, of which
-// the team has its own line in the bell.
+// is saved as failed by then. `isWhole` is for a fee or a plan that was refunded whole,
+// of which the team has its own line in the bell.
 export async function sendRefunds(
   ctx: ActionContext,
   {
     provider,
-    project,
+    target,
     refundIds,
     isWhole = false,
     now,
   }: {
     provider: PaymentProvider
-    project: Project
+    target: RefundTarget
     refundIds: string[]
     isWhole?: boolean
     now: Date
@@ -156,20 +188,36 @@ export async function sendRefunds(
   if (!isWhole) {
     await database.transaction(async (transaction) => {
       for (const { refund, currency, payer } of underWay) {
-        await tellPeople(
-          { transaction, actor, projectId: project.id },
-          {
-            to: await studentsOn(transaction, project.id),
-            kind: "closing_fee_refunded",
-            title: `${moneyText(refund.amount, currency)} of the closing fee of ${project.name} is on its way back to ${payer.name}`,
-            path: closingFeePath(project.id),
-          }
-        )
+        if (target.kind === "project") {
+          await tellPeople(
+            { transaction, actor, projectId: target.project.id },
+            {
+              to: await studentsOn(transaction, target.project.id),
+              kind: "closing_fee_refunded",
+              title: `${moneyText(refund.amount, currency)} of the closing fee of ${target.project.name} is on its way back to ${payer.name}`,
+              path: closingFeePath(target.project.id),
+            }
+          )
+        } else {
+          const recipients = [
+            ...new Set([
+              ...(await membersOf(transaction, target.workspace.id)),
+              payer.id,
+            ]),
+          ].filter((id) => id !== actor)
+
+          await notify(transaction, {
+            personIds: recipients,
+            kind: "plan_refunded",
+            title: `${moneyText(refund.amount, currency)} paid for ${target.workspace.name} is on its way back to ${payer.name}`,
+            path: planPath(target.workspace.id),
+          })
+        }
       }
     })
   }
 
-  await emailPayers(ctx, project, underWay)
+  await emailPayers(ctx, target, underWay)
 
   if (underWay.length < answered.length) {
     throw refuse(refundMessages.notThrough)

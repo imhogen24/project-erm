@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { compareFacts } from "./carried-changes"
+import { carriedRows, compareFacts } from "./carried-changes"
 import type { CarriedFact } from "./carried-result"
 
 const length: CarriedFact = {
@@ -59,6 +59,36 @@ describe("the carried facts beside those of today", () => {
   it("end with one that is new, which was not carried", () => {
     expect(compareFacts([duty], [length, duty])).toEqual({
       rows: [DUTY, { key: "length", label: "Length", now: "1800 mm" }],
+      hasChanged: true,
+    })
+  })
+
+  const takt = (value: number): CarriedFact => ({
+    key: "takt",
+    label: "Takt time",
+    value,
+    unit: "min",
+  })
+
+  it("show a number with two decimals at most", () => {
+    expect(carriedRows([takt(33.333333)])).toEqual([
+      { key: "takt", label: "Takt time", value: "33.33 min" },
+    ])
+    expect(compareFacts([takt(33.333333)], [takt(25)]).rows).toMatchObject([
+      { value: "33.33 min", now: "25 min" },
+    ])
+  })
+
+  it("notice a change that two decimals do not show", () => {
+    expect(compareFacts([takt(33.333333)], [takt(33.334)])).toEqual({
+      rows: [
+        {
+          key: "takt",
+          label: "Takt time",
+          value: "33.333333 min",
+          now: "33.334 min",
+        },
+      ],
       hasChanged: true,
     })
   })

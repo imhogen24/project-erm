@@ -22,6 +22,8 @@ export * from "./failed-tests"
 
 export * from "./changes"
 
+export * from "./settled-mentions"
+
 export * from "./thesis-reviews"
 
 export * from "./links"

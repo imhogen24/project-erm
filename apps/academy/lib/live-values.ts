@@ -51,6 +51,12 @@ import { reviewTotals } from "@/lib/process-review"
 import { stepProblems, stepTotals } from "@/lib/process-steps"
 import { startingLimits } from "@/lib/project-limits"
 import {
+  charterProblems,
+  charterValues,
+  resultProblems,
+  resultValues,
+} from "@/lib/simulation"
+import {
   requirementTotals,
   specificationProblems,
   specificationTotals,
@@ -91,6 +97,7 @@ import {
   ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   DATA_REPORT,
@@ -119,6 +126,7 @@ import {
   TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
 import { equipmentProblems } from "@/workbooks/03D/equipment"
 
@@ -214,6 +222,11 @@ const works = new Map<string, Work>([
       problems: cadDfmaProblems,
       reads: [PRELIM_LAYOUT],
     },
+  ],
+  [VV_CHARTER, { totals: charterValues, problems: charterProblems }],
+  [
+    FEA_RESULTS,
+    { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],

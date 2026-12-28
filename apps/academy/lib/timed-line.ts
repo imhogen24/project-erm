@@ -26,8 +26,8 @@ import {
   type LimitsNow,
 } from "@/lib/project-limits"
 import { CAPACITY_BASIS, TIME_STUDY } from "@/lib/tool-id"
-import { YES } from "@/workbooks/03A/columns"
 import { limitationColumns, trialKeys } from "@/workbooks/03B/columns"
+import { YES } from "@/workbooks/process-parts"
 
 // The line of a project as the first two screens of 03B hold it, worked out. The screens
 // read each other here, so what was typed for a station that was removed is in no number.

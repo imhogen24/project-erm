@@ -112,12 +112,15 @@ const FEASIBILITY = ["04E-P5.1", "04E-P5.2", "04E-P5.3", "04E-P5.4"].map(
 
 const PARTS = ["02E-P6.1", "02E-P6.2", "02E-P6.3"].map((id) => ["02E", id])
 
+const PROTOTYPE = ["02F-P6.1", "02F-P6.2", "02F-P6.3"].map((id) => ["02F", id])
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
   ...LAYOUT,
   ...SIMULATION,
   ...PARTS,
+  ...PROTOTYPE,
   ...MAP_PROCESS,
   ...CAPACITY,
   ...NEW_LINE,
@@ -135,7 +138,7 @@ const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -151,6 +154,7 @@ describe("the registered screens", () => {
       "02C",
       "02D",
       "02E",
+      "02F",
       "03A",
       "03B",
       "03C",
@@ -216,9 +220,6 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["02F", "02F-P6.1"],
-        ["02F", "02F-P6.2"],
-        ["02F", "02F-P6.3"],
         ...thesisOf("02G"),
         ...thesisOf("03H"),
         ["04F", "04F-P6.1"],

@@ -138,6 +138,8 @@ describe("the sample in its sixth phase", () => {
         undefined,
         "Not passed: TST-01, TST-02, TST-03, TST-04, TST-05 and 1 more.",
       ],
+      ["G-6.9", "0 open", undefined, undefined],
+      ["G-6.10", "None", undefined, undefined],
     ])
 
     const { worked } = (await readShownScreen({

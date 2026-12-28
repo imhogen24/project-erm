@@ -11,6 +11,7 @@ import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
 import {
   CLEARED,
   CLOSED,
+  FAIL,
   HOLD,
   LEAST,
   MINOR,
@@ -63,7 +64,11 @@ export function deviationsOf(payload: JsonObject | undefined): Deviation[] {
   })
 }
 
-export type SafetyCheck = { id: string; isCleared: boolean }
+export type SafetyCheck = {
+  id: string
+  isCleared: boolean
+  isFailed: boolean
+}
 
 export function safetyChecksOf(payload: JsonObject | undefined): SafetyCheck[] {
   const finished = finishedRows(safetyTable, payload)
@@ -71,6 +76,7 @@ export function safetyChecksOf(payload: JsonObject | undefined): SafetyCheck[] {
   return tableOf(payload, safetyTable.key).map((row, index) => ({
     id: textIn(row, "id"),
     isCleared: finished[index]! && row.result === PASS,
+    isFailed: row.result === FAIL,
   }))
 }
 

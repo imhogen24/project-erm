@@ -174,7 +174,7 @@ export const failedPrototypeTests = (
 
 // Somebody who only reads gets no answers before the first save, and then the
 // specifications are only in what the screen copies from the first phase.
-const withSpecifications = (
+export const withSpecifications = (
   values: JsonObject,
   { records }: Pick<Around, "records">
 ): JsonObject =>

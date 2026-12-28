@@ -232,7 +232,8 @@ test("removing a planned test asks first and says when there are too few", async
     page.getByRole("button", { name: "Remove TST-05" })
   ).toBeFocused()
   await expect(page.getByText("Add at least 6 rows.")).toBeVisible()
-  await page.getByRole("button", { name: "Add row" }).press("Enter")
+  // The other one is under the change orders.
+  await page.getByRole("button", { name: "Add row" }).first().press("Enter")
   await expect(page.getByText("Add at least 6 rows.")).toHaveCount(0)
   // Its number is never given again.
   await expect(

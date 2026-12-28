@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
 import { projectCalendarDates } from "@/db/schema"
+import { gateOf } from "@/lib/gates"
 import { sampleTests, sampleTestsOfSheet } from "@/samples/prototype"
 import { explainTest } from "@/server/phases/explain-test"
 import { readPhase } from "@/server/phases/read-phase"
@@ -56,7 +57,7 @@ export async function makeFailedTest({
         )
       )
 
-    for (const item of ["REL-01", "REL-02"]) {
+    for (const { id: item } of gateOf("02F").releases) {
       await tickRelease({ ctx, input: { ...at, item, isChecked: true } })
     }
 

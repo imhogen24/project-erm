@@ -728,8 +728,10 @@ describe("the definitions", () => {
       ["G-6.5", false],
       ["G-6.6", false],
       ["G-6.7", false],
-      // Only the one over all tests.
+      // Only the one over all tests, and the one over the repairs of failed ones.
       ["G-6.8", true],
+      ["G-6.9", true],
+      ["G-6.10", false],
     ])
   })
 })
@@ -740,23 +742,45 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it.each([
-    ["production", []],
-    ["test", [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC]],
-  ])("(%s) the screens are %j", async (environment, screens) => {
-    vi.stubEnv("NODE_ENV", environment)
-    vi.resetModules()
+  it.each(["production", "test"])(
+    "(%s) the three screens, ten checks and five release rows are there",
+    async (environment) => {
+      vi.stubEnv("NODE_ENV", environment)
+      vi.resetModules()
 
-    const { allTools } = await import("@/workbooks")
-    const { workbookTools } = await import("@/server/workbook-tools")
-    const gates = await import("@/lib/gates")
+      const { allTools } = await import("@/workbooks")
+      const { workbookTools } = await import("@/server/workbook-tools")
+      const gates = await import("@/lib/gates")
+      const screens = [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC]
 
-    expect(
-      allTools.flatMap(({ id, workbook }) => (workbook === "02F" ? [id] : []))
-    ).toEqual(screens)
-    expect(workbookTools["02F"] ?? []).toEqual(screens)
-    expect(gates.gateOf("02F").checks).toHaveLength(
-      screens.length === 0 ? 0 : 8
-    )
-  })
+      expect(
+        allTools.flatMap(({ id, workbook }) => (workbook === "02F" ? [id] : []))
+      ).toEqual(screens)
+      expect(workbookTools["02F"]).toEqual(screens)
+
+      const { checks, releases, signsFor } = gates.gateOf("02F")
+
+      expect(checks.map(({ id }) => id)).toEqual(
+        Array.from({ length: 10 }, (_, index) => `G-6.${index + 1}`)
+      )
+      expect(
+        releases.map(({ id, deliverable, owner }) => [id, deliverable, owner])
+      ).toEqual([
+        ["REL-01", "Prototype Build Traveler & Material Certs", "TE"],
+        ["REL-02", "Assembly Deviation & Pre-Test Safety Audit", "TE"],
+        ["REL-03", "Functional Test Data & Trial Report", "TE"],
+        ["REL-04", "Updated Rev B CAD & Drawing Redline Pack", "CA"],
+        [
+          "REL-05",
+          "Prototype Evaluation Report (D187), ready for the supervisor",
+          "TE",
+        ],
+      ])
+      expect(signsFor).toEqual({
+        PL: "Build traveler, safety checks and evaluation report",
+        CA: "Deviations and Rev B drawings",
+        TE: "Tests against the specification, and trials",
+      })
+    }
+  )
 })

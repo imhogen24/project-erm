@@ -10,9 +10,13 @@ export * from "./person-profiles"
 
 export * from "./supervisors"
 
+export * from "./vouchers"
+
 export * from "./projects"
 
 export * from "./portfolios"
+
+export * from "./closing-payments"
 
 export * from "./phases"
 

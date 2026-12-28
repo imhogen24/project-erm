@@ -17,6 +17,7 @@ import { AppFrame } from "@/components/app-frame"
 import { AddContact, RemoveContact } from "@/components/groups/contact-dialogs"
 import { EditGroup } from "@/components/groups/group-forms"
 import { SupervisorList } from "@/components/groups/supervisor-list"
+import { ContactVouchers } from "@/components/vouchers/contact-vouchers"
 import type { GroupFields } from "@/lib/group-fields"
 import {
   ADD_CONTACT_ID,
@@ -117,6 +118,7 @@ export default async function Page({
         }
       >
         <div className="@container relative flex flex-col gap-6">
+          <ContactVouchers groupId={group.id} />
           <TableBox title="Contacts">
             {contacts.length === 0 ? (
               <EmptyState

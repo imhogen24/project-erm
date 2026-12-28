@@ -7,6 +7,7 @@ import {
   GaugeIcon,
   LinkSimpleIcon,
   ListChecksIcon,
+  ReceiptIcon,
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -28,6 +29,7 @@ const icons = {
   calendar: CalendarBlankIcon,
   limits: GaugeIcon,
   linked: LinkSimpleIcon,
+  "closing-fee": ReceiptIcon,
   portfolio: BriefcaseIcon,
 } satisfies Record<ProjectLink["key"], Icon>
 

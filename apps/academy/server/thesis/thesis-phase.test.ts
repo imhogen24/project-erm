@@ -7,6 +7,7 @@ import { countReviews, listReviews } from "@/server/phases/read-reviews"
 import { refused, type Team } from "@/server/phases/testing"
 import { at, DONE } from "@/server/phases/testing-marks"
 import { silenceFor } from "@/server/supervisors/phase-waits"
+import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 
 import { createThesisWorld, PUGH } from "./testing-review"
 
@@ -75,6 +76,10 @@ async function signAll() {
   await world.sign(team, team.abena, "CA", { workbook: "02G" })
 }
 
+// The final approval waits for the closing fee.
+const settleFee = () =>
+  database.transaction((transaction) => unlockCleanCopy(transaction, team.id))
+
 const submit = (now = at(50)) =>
   refused(world.submit(team, team.kwaku, now, "02G"))
 
@@ -121,6 +126,7 @@ describe("the checks of the last phase", () => {
     // A signature is there for each row of the last phase.
     expect(await signed()).toHaveLength(3)
     expect(await submit()).toBe(DONE)
+    await settleFee()
 
     // Submitting locks the chapters as they were approved.
     expect(await stands("CH-04")).toEqual(["ready", "approved"])
@@ -142,6 +148,7 @@ describe("the checks of the last phase", () => {
     expect(await submit()).toBe("This phase cannot be submitted yet.")
     await world.closePoint()
     expect(await submit()).toBe(DONE)
+    await settleFee()
 
     await database.execute(
       "UPDATE chapter_reviews SET content_hash = 'x' WHERE tool_id = '02G-CH-05'"

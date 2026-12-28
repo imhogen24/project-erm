@@ -6,7 +6,7 @@ import { pgEnum } from "drizzle-orm/pg-core"
 
 // The student team, the supervisor who approves each step, an observer who
 // only reads, an association's mentor, who reads and comments on a project of that association,
-// and IMHOGEN's own staff.
+// IMHOGEN's own staff, and its finance staff, who look after vouchers.
 export const roles = [
   "PL",
   "DE",
@@ -17,6 +17,7 @@ export const roles = [
   "Observer",
   "Mentor",
   "IMHOGEN",
+  "Finance",
 ] as const
 
 export type Role = (typeof roles)[number]
@@ -66,6 +67,8 @@ export const notificationKinds = [
   "portfolio_ready",
   "portfolio_shared",
   "portfolio_private",
+  // Nothing is left of the closing fee (server/closing-fee/settle-fee.ts).
+  "closing_fee_paid",
   "phase_submitted",
   "phase_sent_back",
   "phase_approved",

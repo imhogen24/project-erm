@@ -1,0 +1,29 @@
+// The lists behind a closing payment. Screens and the database read the same lists, so
+// this file has no database code.
+
+// What a payment can be for, and how it was settled. A payment keeps the amount it was
+// started with, so a later price changes nothing about it.
+export const closingPurchases = ["project"] as const
+
+export type ClosingPurchase = (typeof closingPurchases)[number]
+
+export const closingSettlements = ["paid"] as const
+
+export type ClosingSettlement = (typeof closingSettlements)[number]
+
+// Where one try to pay stands. An open one has its payment page and no answer yet, or
+// was left. A waiting one is on its way, such as Mobile Money that waits for approval.
+// Only a paid one is final: money may still arrive for a failed or an expired one.
+export const chargeStates = [
+  "open",
+  "waiting",
+  "failed",
+  "expired",
+  "paid",
+] as const
+
+export type ChargeState = (typeof chargeStates)[number]
+
+export const paymentMethods = ["mobile_money", "card"] as const
+
+export type PaymentMethod = (typeof paymentMethods)[number]

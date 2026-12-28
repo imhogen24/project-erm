@@ -12,10 +12,12 @@ import { StandardsButton } from "@/components/standards/standards-button"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
+import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
+import { listFinanceLinks } from "@/lib/my-vouchers"
 import { routes } from "@/lib/project-routes"
 import {
   countMyInvitations,
@@ -49,22 +51,26 @@ export async function AppFrame({
     session,
     workspaces,
     supervisorLinks,
+    financeLinks,
     projects,
     invitations,
     reviews,
     inbox,
     phases,
     origin,
+    closingFee,
   ] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
     listSupervisorLinks(),
+    listFinanceLinks(),
     listAllMyProjects(),
     countMyInvitations(),
     countMyReviews(),
     readMyInbox(),
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
+    project && closingFeeLink(project),
   ])
 
   // Read by the menus and by the command menu.
@@ -74,6 +80,7 @@ export async function AppFrame({
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
     workspaces,
     supervisorLinks,
+    financeLinks,
     isOnProject: projects.length > 0,
     inbox: inbox.length,
     invitations,
@@ -87,6 +94,7 @@ export async function AppFrame({
       pages: projectLinks(project.project.id, {
         hasLinked:
           origin !== undefined || hasLinkedPage(project.project.serviceTrack),
+        hasClosingFee: closingFee?.isThere,
         isFinished: project.project.status === "completed",
       }),
     }

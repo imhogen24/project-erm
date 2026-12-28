@@ -91,6 +91,26 @@ describe.each([
       ),
     change: "action = 'group_added'",
   },
+  {
+    table: "voucher_history",
+    add: async () => {
+      const group = await insert(
+        "INSERT INTO supervisor_groups (kind, university, department, email_domains, created_by) VALUES ('department', 'KNUST', 'Mechanical', '{uni.example}', $1)",
+        [person]
+      )
+
+      const voucher = await insert(
+        "INSERT INTO vouchers (dialog_id, code, group_id, teams, amount_pesewas, payment_reference, paid_on, last_day, created_by) VALUES (gen_random_uuid(), 'K7QW4MZT9RXA', $1, 10, 150000, 'BANK-1', '2027-01-12', '2027-08-31', $2)",
+        [group, person]
+      )
+
+      return insert(
+        "INSERT INTO voucher_history (voucher_id, actor_id, action) VALUES ($1, $2, 'created')",
+        [voucher, person]
+      )
+    },
+    change: "action = 'stopped'",
+  },
 ])("a line in $table", ({ table, add, change }) => {
   it("cannot be changed", async () => {
     const id = await add()

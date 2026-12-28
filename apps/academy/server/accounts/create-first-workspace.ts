@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm"
 
 import { people, type Workspace } from "@/db/schema"
 import { workspaceDetails, type WorkspaceDetails } from "@/lib/account-details"
-import { isStaff } from "@/server/staff/is-staff"
+import { isAnyStaff } from "@/server/staff/is-staff"
 import { groupsOf } from "@/server/supervisors/groups-of"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { listWorkspacesOf } from "@/server/workspaces/list-workspaces-of"
@@ -15,7 +15,7 @@ import { isSetUp } from "./is-set-up"
 // Makes the workspace of someone who set up their account without one, such as
 // a contact who was removed since. Someone in a workspace already gets the one
 // they joined first, so sent twice, even at the same moment, it makes one.
-// Returns nothing for a contact or IMHOGEN's staff, who need none.
+// Returns nothing for a contact, IMHOGEN's staff or finance staff, who need none.
 export async function createFirstWorkspace({
   ctx: { database, actor },
   input,
@@ -52,7 +52,7 @@ export async function createFirstWorkspace({
 
     const isContact = (await groupsOf(transaction, actor)).length > 0
 
-    return isContact || (await isStaff(transaction, actor))
+    return isContact || (await isAnyStaff(transaction, actor))
       ? undefined
       : createWorkspace({ ctx, input: { name: parsed.data.workspaceName } })
   })

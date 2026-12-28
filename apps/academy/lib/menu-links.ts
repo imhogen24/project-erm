@@ -1,6 +1,7 @@
 import type { SupervisorLink } from "@/lib/my-groups"
 import {
   calendarPath,
+  closingFeePath,
   formPath,
   INBOX_PATH,
   INVITATIONS_PATH,
@@ -29,6 +30,9 @@ export type WorkLink = {
 
 export type WorkspaceLink = { id: string; href: string; label: string }
 
+// A page of IMHOGEN's finance staff.
+export type FinanceLink = { href: string; label: string }
+
 export type AppLinks = {
   // Where Your projects leads.
   home: string
@@ -36,6 +40,7 @@ export type AppLinks = {
   // In the foot of every menu, for someone on a project.
   inbox?: { href: string; label: string; count: number }
   supervisors: SupervisorLink[]
+  finance: FinanceLink[]
   workspaces: WorkspaceLink[]
 }
 
@@ -44,6 +49,7 @@ export function appLinks({
   home,
   workspaces,
   supervisorLinks,
+  financeLinks = [],
   isOnProject,
   inbox,
   invitations,
@@ -52,6 +58,8 @@ export function appLinks({
   home: string
   workspaces: readonly { workspace: { id: string; name: string } }[]
   supervisorLinks: SupervisorLink[]
+  // None for someone who is not finance staff.
+  financeLinks?: FinanceLink[]
   // Whether they hold a role on any project.
   isOnProject: boolean
   // How many things wait in their inbox.
@@ -61,10 +69,12 @@ export function appLinks({
   // Whether they supervise any project, and how many phases wait for them.
   reviews: { supervises: boolean; waiting: number }
 }): AppLinks {
-  // Whoever confirms supervisors and has no workspace gets it with their first
-  // project.
+  // Whoever confirms supervisors or is finance staff, and has no workspace, gets it
+  // with their first project.
   const hasProjects =
-    workspaces.length > 0 || supervisorLinks.length === 0 || isOnProject
+    workspaces.length > 0 ||
+    (supervisorLinks.length === 0 && financeLinks.length === 0) ||
+    isOnProject
 
   const work: WorkLink[] = []
 
@@ -97,6 +107,7 @@ export function appLinks({
       inbox: { href: INBOX_PATH, label: "Inbox", count: inbox },
     }),
     supervisors: supervisorLinks,
+    finance: financeLinks,
     // Only someone in more than one has the group.
     workspaces:
       workspaces.length > 1
@@ -118,20 +129,23 @@ export type ProjectLink = {
     | "calendar"
     | "limits"
     | "linked"
+    | "closing-fee"
     | "portfolio"
   href: string
   label: string
 }
 
 // The pages of a project. `hasLinked` is whether it was started from another project,
-// or its route gives results that can start one. `isFinished` is whether it has its final
+// or its route gives results that can start one. `hasClosingFee` is whether this person
+// may open that page now (lib/closing-fee-page.ts). `isFinished` is whether it has its final
 // approval, and so a portfolio.
 export const projectLinks = (
   projectId: string,
   {
     hasLinked,
+    hasClosingFee = false,
     isFinished = false,
-  }: { hasLinked: boolean; isFinished?: boolean }
+  }: { hasLinked: boolean; hasClosingFee?: boolean; isFinished?: boolean }
 ): ProjectLink[] => [
   { key: "overview", href: projectPath(projectId), label: "Overview" },
   { key: "work", href: workPath(projectId), label: "Work" },
@@ -145,6 +159,15 @@ export const projectLinks = (
           key: "linked" as const,
           href: linkedPath(projectId),
           label: "Linked projects",
+        },
+      ]
+    : []),
+  ...(hasClosingFee
+    ? [
+        {
+          key: "closing-fee" as const,
+          href: closingFeePath(projectId),
+          label: "Closing fee",
         },
       ]
     : []),

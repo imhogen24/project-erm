@@ -383,5 +383,14 @@ describe("the links of the menus", () => {
     expect(
       projectLinks(ID, { hasLinked: true, isFinished: true }).at(-1)?.label
     ).toBe("Portfolio")
+    expect(
+      projectLinks(ID, {
+        hasLinked: true,
+        hasClosingFee: true,
+        isFinished: true,
+      })
+        .slice(-4)
+        .map(({ label }) => label)
+    ).toEqual(["Limits", "Linked projects", "Closing fee", "Portfolio"])
   })
 })

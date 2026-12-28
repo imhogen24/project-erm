@@ -21,6 +21,8 @@ export type PortfolioView = Pick<
   isLeader: boolean
   // A student or the confirmed supervisor: stops sharing, and shows their own name.
   isOnPage: boolean
+  // Their name is shown, so they may hide it, also as a supervisor no longer confirmed.
+  mayHideName: boolean
   // What the leader may pick.
   offered: OfferedPicture[]
 }
@@ -66,6 +68,7 @@ export async function readPortfolio({
           projectId,
           personId: actor,
         }))),
+    mayHideName: me?.hasAgreed ?? false,
     offered: isLeader ? await offeredPictures(database, project) : [],
   }
 }

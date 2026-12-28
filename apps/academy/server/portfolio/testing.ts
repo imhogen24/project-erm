@@ -1,3 +1,4 @@
+import { addComment } from "@imhogen/engine/comments/comments"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { and, eq } from "drizzle-orm"
 
@@ -199,6 +200,22 @@ export function createPortfolioWorld() {
     const cover = await draw(team.id, team.kwaku)
 
     await write(team.id, DESIGN_BRIEF, { contextDiagram: asDrawing(diagram) })
+
+    // While it may still be written: a finished project takes no comments.
+    const [brief] = await database
+      .select({ id: toolRecords.id })
+      .from(toolRecords)
+      .where(
+        and(
+          eq(toolRecords.projectId, team.id),
+          eq(toolRecords.toolId, DESIGN_BRIEF)
+        )
+      )
+
+    await addComment({
+      ctx: ctx(team.lecturer),
+      input: { recordId: brief!.id, body: SECRETS.comment },
+    })
 
     return {
       ...team,

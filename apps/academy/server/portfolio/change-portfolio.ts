@@ -25,13 +25,17 @@ type InPortfolio = InProject & { portfolio: Portfolio }
 
 // The gate for the few changes of a finished project that are about its portfolio page.
 // On any other project it answers as if there were no such page, as there is none.
-// `by` is who may: the leader alone, or any student and the confirmed supervisor.
+// `by` is who may: the leader alone, any student and the confirmed supervisor ("team"), or
+// any student and whoever has the supervisor's role ("named"). The last is only for taking
+// one's own name off: the page names a supervisor by role and agreement, so they may hide
+// it also when they no longer count as confirmed, such as when a student has their phone
+// number.
 export async function changePortfolio(
   {
     ctx,
     projectId,
     by,
-  }: { ctx: ActionContext; projectId: string; by: "leader" | "team" },
+  }: { ctx: ActionContext; projectId: string; by: "leader" | "team" | "named" },
   change: (inside: InPortfolio) => Promise<void>
 ): Promise<void> {
   await changeProject(
@@ -55,12 +59,14 @@ export async function changePortfolio(
         throw notTheLeader()
       }
 
-      if (by === "team" && !roles.some(isStudentRole)) {
+      if (by !== "leader" && !roles.some(isStudentRole)) {
         if (!roles.includes("SUP")) {
           throw notOnThePage()
         }
 
-        await assertSupervises(inside)
+        if (by === "team") {
+          await assertSupervises(inside)
+        }
       }
 
       await change({ ...inside, portfolio })

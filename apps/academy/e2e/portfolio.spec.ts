@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm"
 import {
   files,
   people,
+  personProfiles,
   personProjectRoles,
   phaseSubmissions,
   portfolioPictures,
@@ -170,6 +171,28 @@ async function openPortfolio(page: Page, email: string, path: string) {
   ).toBeVisible({ timeout: 30_000 })
 }
 
+// Notes, at the moment a dialog closes, whether the page behind it has `text` yet.
+const watchClosing = (page: Page, text: string) =>
+  page.evaluate((wanted) => {
+    const observer = new MutationObserver(() => {
+      const open = document.querySelector('[role="dialog"][data-state="open"]')
+
+      if (!open) {
+        observer.disconnect()
+        document.body.dataset.shownAtClose = String(
+          document.querySelector("main")?.textContent.includes(wanted)
+        )
+      }
+    })
+
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-state"],
+    })
+  }, text)
+
 const visitor = async (browser: Browser) =>
   (await browser.newContext()).newPage()
 
@@ -219,8 +242,15 @@ test("the leader fills and shares the page, a student is named and hides again, 
   await expect(
     dialog(page).getByText("Use at most 1,000 characters.")
   ).toHaveCount(0)
+  // The page is read again before the dialog closes, or the next one would open with the
+  // revision of before this save, and be refused.
+  await watchClosing(page, "A guard <b>stops</b> the drum.")
   await button(page, "Save").click()
   await expect(dialog(page)).toHaveCount(0)
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-shown-at-close",
+    "true"
+  )
   await expect(button(page, "Edit about the project")).toBeFocused()
 
   // Two rows with everything wrong, corrected in a hurry.
@@ -454,6 +484,38 @@ test("the leader fills and shares the page, a student is named and hides again, 
       )
     })
   ).toBe(2)
+})
+
+test("a supervisor hides their name after a student got their phone number", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, member, supervisor } = await makeFinished()
+
+  await openPortfolio(page, supervisor.email, project.path)
+  await button(page, "Show my name").click()
+  await question(page).getByRole("button", { name: "Show my name" }).click()
+  await expect(button(page, "Hide my name")).toBeFocused()
+
+  await withDatabase(async (database) => {
+    const [profile] = await database
+      .select({ phone: personProfiles.phone })
+      .from(personProfiles)
+      .where(eq(personProfiles.personId, supervisor.id))
+
+    await database
+      .update(personProfiles)
+      .set({ phone: profile!.phone })
+      .where(eq(personProfiles.personId, member.id))
+  })
+  await page.reload()
+
+  // It goes with its column, as they may not show it again.
+  await button(page, "Hide my name").click()
+  await expect(button(page, "Hide my name")).toHaveCount(0)
+  await expect(button(page, "Show my name")).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "View page" })).toBeFocused()
 })
 
 test("there is no Portfolio before the final approval, whose question fits a phone, and then the bell asks about the name", async ({

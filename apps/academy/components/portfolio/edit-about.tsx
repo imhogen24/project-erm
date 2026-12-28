@@ -15,6 +15,8 @@ import { ReasonField } from "@/components/projects/reason-field"
 import { aboutFields, type AboutFields } from "@/lib/portfolio"
 import { saveAboutAction } from "@/lib/portfolio-actions"
 
+import { useShownSave } from "./use-shown-save"
+
 type Props = {
   projectId: string
   revision: number
@@ -30,6 +32,7 @@ function AboutForm({
 }: Props & { save: SaveForm }) {
   // The page this text was read from, also when it is read again behind the dialog.
   const [seen] = useState(revision)
+  const untilShown = useShownSave()
 
   const { control, formState, handleSubmit, setError } = useForm<AboutFields>({
     resolver: zodResolver(aboutFields, undefined, { raw: true }),
@@ -38,7 +41,7 @@ function AboutForm({
 
   const submit = handleSubmit((values) =>
     save(
-      () => saveAboutAction(projectId, seen, values),
+      () => untilShown(() => saveAboutAction(projectId, seen, values)),
       ({ about }) => about?.[0] && setError("about", { message: about[0] })
     )
   )

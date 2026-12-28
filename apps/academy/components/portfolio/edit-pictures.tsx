@@ -42,6 +42,8 @@ import {
 } from "@/lib/portfolio"
 import { savePicturesAction } from "@/lib/portfolio-actions"
 
+import { useShownSave } from "./use-shown-save"
+
 export type PictureOption = { fileId: string; name: string; src: string }
 
 type Props = {
@@ -72,6 +74,7 @@ function PicturesForm({
 }: Props & { save: SaveForm }) {
   // The page these were read from, also when it is read again behind the dialog.
   const [seen] = useState(revision)
+  const untilShown = useShownSave()
   const [tooMany, setTooMany] = useState<string>()
   const [moved, setMoved] = useState("")
   const box = useRef<HTMLDivElement>(null)
@@ -148,7 +151,7 @@ function PicturesForm({
     setTooMany(undefined)
 
     return save(
-      () => savePicturesAction(projectId, seen, values),
+      () => untilShown(() => savePicturesAction(projectId, seen, values)),
       ({ pictures: whole, ...errors }) => {
         setTooMany(whole?.[0])
 

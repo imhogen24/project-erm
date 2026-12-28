@@ -93,6 +93,17 @@ export function OwnName({
     }
   }, [isShown])
 
+  // A supervisor who is no longer confirmed may hide their name and not show it again, so
+  // the button goes with its column.
+  useEffect(
+    () => () => {
+      if (hasHidden.current) {
+        focusFirstOf([SHOW_NAME_ID, VIEW_PAGE_ID])
+      }
+    },
+    []
+  )
+
   async function hide() {
     setMessage(undefined)
     setIsHiding(true)

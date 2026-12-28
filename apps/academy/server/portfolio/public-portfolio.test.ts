@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises"
 
+import { recordComments } from "@imhogen/engine/db/schema"
 import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   files,
+  personProfiles,
   personProjectRoles,
   phaseSubmissions,
   portfolioPictures,
@@ -12,6 +14,7 @@ import {
   supervisorGroups,
 } from "@/db/schema"
 import { refused } from "@/server/phases/testing"
+import { notConfirmedYet } from "@/server/projects/project-errors"
 
 import { saveAbout, savePictures } from "./edit-portfolio"
 import { hideMyName, showMyName } from "./portfolio-names"
@@ -20,6 +23,7 @@ import {
   readPublicPortfolio,
   wayBackTo,
 } from "./public-portfolio"
+import { readPortfolio } from "./read-portfolio"
 import { sharePortfolio, stopSharing } from "./share-portfolio"
 import { createPortfolioWorld, SECRETS, type FinishedTeam } from "./testing"
 
@@ -160,6 +164,39 @@ describe("the team on the page", () => {
     expect((await page()).supervisor).toBeUndefined()
   })
 
+  it("lets a supervisor hide their name after a student got the same phone number", async () => {
+    await sharePortfolio(by(team.kwaku))
+    await showMyName(by(team.lecturer))
+
+    const student = await world.addPerson("Adjoa", "adjoa@x.example", "student")
+
+    const [lecturer] = await database
+      .select({ phone: personProfiles.phone })
+      .from(personProfiles)
+      .where(eq(personProfiles.personId, team.lecturer))
+
+    await database
+      .update(personProfiles)
+      .set({ phone: lecturer!.phone })
+      .where(eq(personProfiles.personId, student))
+
+    const theirs = () => readPortfolio(by(team.lecturer))
+
+    // No longer confirmed, so nothing else of the team's is theirs.
+    expect(await theirs()).toMatchObject({ isOnPage: false, mayHideName: true })
+    expect(await refused(stopSharing(by(team.lecturer)))).toBe(
+      notConfirmedYet().message
+    )
+    expect((await page()).supervisor).toBeDefined()
+
+    await hideMyName(by(team.lecturer))
+    expect((await page()).supervisor).toBeUndefined()
+    expect(await theirs()).toMatchObject({ mayHideName: false })
+    expect(await refused(showMyName(by(team.lecturer)))).toBe(
+      notConfirmedYet().message
+    )
+  })
+
   it("is of 1 student when there is one", async () => {
     for (const personId of [team.esi, team.abena]) {
       await database
@@ -234,10 +271,26 @@ describe("what the page says", () => {
 describe("the result of a phase", () => {
   it("is Approved with its day, Thesis only with its day, or Skipped, and nothing of why", async () => {
     await begin({ thesisOnly: "02D", skipped: ["02E", "02F"] })
-    await database
-      .update(phaseSubmissions)
-      .set({ comment: null })
-      .where(eq(phaseSubmissions.projectId, team.id))
+    // Sent back once before it was approved, with what the supervisor wrote.
+    await database.insert(phaseSubmissions).values({
+      projectId: team.id,
+      workbook: "02D",
+      submittedBy: team.kwaku,
+      submittedAt: new Date("2026-12-08T09:00:00Z"),
+      checkResults: [],
+      limitValues: {},
+      decision: "sent_back",
+      comment: SECRETS.comment,
+      decidedBy: team.lecturer,
+      decidedAt: new Date("2026-12-08T10:00:00Z"),
+    })
+    // The one on a screen, which the project had before it was finished.
+    expect(
+      await database.$count(
+        recordComments,
+        eq(recordComments.body, SECRETS.comment)
+      )
+    ).toBe(1)
     await sharePortfolio(by(team.kwaku))
 
     const { phases } = await page()

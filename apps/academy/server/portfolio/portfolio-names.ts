@@ -48,14 +48,15 @@ export async function showMyName({
   )
 }
 
-// They take it off again, at any time. Nobody is told.
+// They take it off again, at any time, also a supervisor who is no longer confirmed.
+// Nobody is told.
 export async function hideMyName({
   ctx,
   input: { projectId },
   now = new Date(),
 }: OwnName): Promise<void> {
   await changePortfolio(
-    { ctx, projectId, by: "team" },
+    { ctx, projectId, by: "named" },
     async ({ transaction, actor }) => {
       const removed = await transaction
         .delete(portfolioNames)

@@ -68,8 +68,11 @@ function Part({
 function NamesBox({
   projectId,
   people,
-  isOnPage,
-}: Pick<PortfolioView, "people" | "isOnPage"> & { projectId: string }) {
+  mayChangeName,
+}: Pick<PortfolioView, "people"> & {
+  projectId: string
+  mayChangeName: boolean
+}) {
   return (
     <TableBox title="Names on the page">
       <DataTable
@@ -78,13 +81,13 @@ function NamesBox({
           "Name",
           "Role",
           "On the page",
-          ...(isOnPage ? ["Change"] : []),
+          ...(mayChangeName ? ["Change"] : []),
         ]}
         widths={widthsOf([
           "text",
           "long",
           "standard",
-          ...(isOnPage ? (["standard"] as const) : []),
+          ...(mayChangeName ? (["standard"] as const) : []),
         ])}
       >
         {people.map((person) => (
@@ -100,7 +103,7 @@ function NamesBox({
                 {person.hasAgreed ? "Name shown" : "Name not shown"}
               </span>
             </DataCell>
-            {isOnPage && (
+            {mayChangeName && (
               <DataCell
                 label="Change"
                 className={person.isMe ? undefined : "@max-xl:hidden"}
@@ -140,6 +143,7 @@ export default async function Page({
     people,
     isLeader,
     isOnPage,
+    mayHideName,
     offered,
   } = await orNotFound(
     readPortfolio({ ctx: await myContext(), input: { projectId } })
@@ -190,7 +194,11 @@ export default async function Page({
               </div>
             </TableBox>
           )}
-          <NamesBox projectId={projectId} people={people} isOnPage={isOnPage} />
+          <NamesBox
+            projectId={projectId}
+            people={people}
+            mayChangeName={isOnPage || mayHideName}
+          />
           <TableBox title="What the page shows">
             <Part
               title="About the project"

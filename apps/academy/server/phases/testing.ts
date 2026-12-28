@@ -199,7 +199,7 @@ export function createReviewWorld() {
     )
 
   // The phase of the parts list open and filled in, as if those before it were
-  // approved, with P4's hotspots, both 02E screens and both limits.
+  // approved, with P4's hotspots, all 02E screens, its release list and both limits.
   async function openParts(team: Team, bom = MASTER_BOM_SAMPLE) {
     await database
       .insert(projectPhases)
@@ -234,6 +234,7 @@ export function createReviewWorld() {
       await save(team, team.kwaku, toolId, values)
     }
 
+    await tickAll(team, team.kwaku, "02E")
     await setLimit(team, "budget_cap", "4200")
     await setLimit(team, "max_dry_mass", "65")
   }

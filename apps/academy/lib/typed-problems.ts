@@ -17,9 +17,9 @@ import type {
 
 import { tableOf } from "@/lib/gate"
 import { problemsIn, type Around } from "@/lib/live-values"
-import { isWritten } from "@/lib/written-row"
+import { isRowStarted } from "@/lib/started-rows"
 
-// For a grid: what is wrong with a concept says so once something was answered
+// What is wrong in a grid as it is typed: what is wrong with a concept says so once something was answered
 // for it, with a row once something was written there, and with the whole grid once
 // anything was. The app's own words for a cell come first.
 function gridProblems(
@@ -72,7 +72,7 @@ export function typedProblems(
             [
               field.key,
               tableOf(values, field.key).map((row, index) =>
-                isWritten(field, row, index)
+                isRowStarted(field, row, index)
               ),
             ] as const,
           ]

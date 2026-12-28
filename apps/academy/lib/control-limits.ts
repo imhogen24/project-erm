@@ -4,7 +4,7 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { numberOf, textOf } from "@/lib/cell-values"
 import { tableOf } from "@/lib/gate"
-import { isWritten } from "@/lib/written-row"
+import { isRowStarted } from "@/lib/started-rows"
 import {
   BPCS,
   INTERLOCKS,
@@ -122,7 +122,7 @@ export function controlLimitsValues(payload: JsonObject): JsonObject {
 
   return {
     [VARIABLES]: all.map(({ isDefined }, index) => ({
-      defined: !isWritten(variables.field, rows[index]!, index)
+      defined: !isRowStarted(variables.field, rows[index]!, index)
         ? "-"
         : isDefined
           ? YES

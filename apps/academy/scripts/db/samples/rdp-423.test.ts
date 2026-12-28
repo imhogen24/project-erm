@@ -7,7 +7,7 @@ import {
   testDatabaseUrl,
 } from "@/db/testing"
 import "@/lib/tools"
-import { ASSY_TREE, MASTER_BOM } from "@/lib/tool-id"
+import { ASSY_TREE, EDDMS_QA, MASTER_BOM } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
 import { withSamples } from "../all-samples"
@@ -43,7 +43,7 @@ const phases = () =>
   )
 
 describe("the sample in its fifth phase", () => {
-  it("has four phases approved by the lecturer, and the fifth open with all five checks passing", async () => {
+  it("has four phases approved by the lecturer, and the fifth open with one drawing, one redline and two papers to go", async () => {
     expect(await phases()).toEqual([
       { workbook: "02A", state: "approved" },
       { workbook: "02B", state: "approved" },
@@ -58,7 +58,7 @@ describe("the sample in its fifth phase", () => {
        WHERE request_id = $1`
     )
 
-    const { screens, checks } = await readPhase({
+    const { screens, checks, releases, signOffs } = await readPhase({
       ctx: { database, actor: project!.actor },
       input: { projectId: project!.id, workbook: "02E" },
     })
@@ -66,6 +66,7 @@ describe("the sample in its fifth phase", () => {
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       [MASTER_BOM, 0],
       [ASSY_TREE, 0],
+      [EDDMS_QA, 0],
     ])
     expect(
       checks.map(({ id, found, note, problem }) => [id, found, note, problem])
@@ -75,7 +76,17 @@ describe("the sample in its fifth phase", () => {
       ["G-5.3", "57.6 kg", "7.4 below the limit", undefined],
       ["G-5.4", "3 of 3", undefined, undefined],
       ["G-5.5", "15 of 15 nodes, 18 of 18 parts", undefined, undefined],
+      ["G-5.6", "7 of 8", undefined, "Not ready: DWG-07."],
+      ["G-5.7", "5 of 6, 1 open", undefined, "Not closed: QA-05."],
     ])
+    expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
+      ["REL-01", false],
+      ["REL-02", true],
+      ["REL-03", false],
+      ["REL-04", true],
+      ["REL-05", true],
+    ])
+    expect(signOffs.filter(({ date }) => date)).toEqual([])
   })
 
   it("is led by one student who holds all five roles", async () => {
@@ -97,6 +108,11 @@ describe("the sample in its fifth phase", () => {
         `SELECT tool_id, payload, tool_records.updated_at FROM tool_records
          JOIN projects ON projects.id = project_id
          WHERE request_id = $1 ORDER BY tool_id`
+      ),
+      await one(
+        `SELECT workbook, item, is_checked, revision FROM phase_releases
+         JOIN projects ON projects.id = project_id
+         WHERE request_id = $1 ORDER BY workbook, item`
       ),
       await one(
         `SELECT workbook, decision FROM phase_submissions

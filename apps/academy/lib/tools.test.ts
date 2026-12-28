@@ -77,6 +77,11 @@ const EQUIPMENT = ["03D-P4.1", "03D-P4.2", "03D-P4.3", "03D-P4.4"].map((id) => [
   id,
 ])
 
+const CONTROLS = ["03E-P5.1", "03E-P5.2", "03E-P5.3", "03E-P5.4"].map((id) => [
+  "03E",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -111,6 +116,7 @@ const BUILT = [
   ...CAPACITY,
   ...NEW_LINE,
   ...EQUIPMENT,
+  ...CONTROLS,
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
@@ -141,6 +147,7 @@ describe("the registered screens", () => {
       "03B",
       "03C",
       "03D",
+      "03E",
       "04A",
       "04B",
       "04C",
@@ -191,6 +198,8 @@ describe("the registered screens", () => {
     expect(allGates["03C"]!.releases).toHaveLength(4)
     expect(allGates["03D"]!.checks).toHaveLength(8)
     expect(allGates["03D"]!.releases).toHaveLength(4)
+    expect(allGates["03E"]!.checks).toHaveLength(8)
+    expect(allGates["03E"]!.releases).toHaveLength(4)
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
@@ -199,8 +208,6 @@ describe("the registered screens", () => {
         ...BUILT,
         ["02F", "S6"],
         ...thesisOf("02G"),
-        ["03E", "03E-P5.1"],
-        ["03E", "03E-P5.2"],
         ...thesisOf("03H"),
         ["04E", "04E-P5.1"],
         ["04E", "04E-P5.2"],

@@ -60,34 +60,35 @@ describe("the sample that decides how its line is controlled", () => {
       input: { projectId: project!.id, workbook: "03E" },
     })
 
-    expect(screens).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ toolId: "03E-P5.1", wrong: 0 }),
-        expect.objectContaining({ toolId: "03E-P5.2", wrong: 0 }),
-      ])
-    )
-
-    // Later screens of the phase add their own.
-    expect(
-      checks
-        .filter(({ id }) => /^CHK-0[1-6]$/.test(id))
-        .map(({ found, problem }) => [found, problem])
-    ).toEqual([
-      ["8 of 8", undefined],
-      ["5 of 5", undefined],
-      ["12 of 12, 8 of 8 variables measured", undefined],
-      ["2 sheets, 10 of 10 machines", undefined],
-      [
-        "4 do not match",
-        "Named, but not in the index: IT-401 (INT-03), HS-002 (INT-04), HS-003 (INT-04), HS-004 (INT-04).",
-      ],
-      ["12 active, 40 spare", undefined],
+    expect(screens).toEqual([
+      expect.objectContaining({ toolId: "03E-P5.1", wrong: 0 }),
+      expect.objectContaining({ toolId: "03E-P5.2", wrong: 0 }),
+      expect.objectContaining({ toolId: "03E-P5.3", wrong: 0 }),
+      expect.objectContaining({ toolId: "03E-P5.4", wrong: 0 }),
     ])
-    expect(
-      releases
-        .filter(({ id }) => /^REL-0[1-3]$/.test(id))
-        .map(({ isChecked }) => isChecked)
-    ).toEqual([true, true, true])
+
+    expect(checks.map(({ id, found, problem }) => [id, found, problem])).toEqual(
+      [
+        ["CHK-01", "8 of 8", undefined],
+        ["CHK-02", "5 of 5", undefined],
+        ["CHK-03", "12 of 12, 8 of 8 variables measured", undefined],
+        ["CHK-04", "2 sheets, 10 of 10 machines", undefined],
+        [
+          "CHK-05",
+          "4 do not match",
+          "Named, but not in the index: IT-401 (INT-03, HAZ-03), HS-002 (INT-04), HS-003 (INT-04), HS-004 (INT-04).",
+        ],
+        ["CHK-06", "12 active, 40 spare", undefined],
+        ["CHK-07", "0 left, 8 of 8 closed", undefined],
+        ["CHK-08", "6 of 6 verified, 5 of 5 hazards covered", undefined],
+      ]
+    )
+    expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
+      ["REL-01", true],
+      ["REL-02", true],
+      ["REL-03", true],
+      ["REL-04", true],
+    ])
     expect(
       await rowsFor(
         `SELECT role FROM phase_signatures

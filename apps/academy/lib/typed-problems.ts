@@ -21,7 +21,9 @@ import { isRowStarted } from "@/lib/started-rows"
 
 // What is wrong in a grid as it is typed: what is wrong with a concept says so once something was answered
 // for it, with a row once something was written there, and with the whole grid once
-// anything was. The app's own words for a cell come first.
+// anything was. A grid whose rows come from a table on the same screen already knows
+// when a row asks for answers, so the app's own cell messages show even before that
+// column has any value yet. The app's own words for a cell come first.
 function gridProblems(
   field: ItemGridField,
   values: JsonObject,
@@ -32,15 +34,17 @@ function gridProblems(
   const { rows: from } = field
 
   const isShort = "added" in from && rows.length < from.added.least
+  const fromOwnTable = "from" in from && from.from.tool === undefined
 
-  return [...ofApp, ...itemGridProblems(field, values)].filter(
-    ({ row, column = "", message }) => {
+  const keep =
+    (fromApp: boolean) =>
+    ({ row, column = "", message }: FieldError) => {
       const item = items.find(
         ({ id }) => column === id || column.startsWith(`${id} `)
       )
 
       if (item) {
-        return hasAnswers(value, item.id)
+        return (fromApp && fromOwnTable) || hasAnswers(value, item.id)
       }
 
       if (row !== undefined) {
@@ -52,7 +56,11 @@ function gridProblems(
         (isShort && message === tooFewRows({ leastRows: from.added.least }))
       )
     }
-  )
+
+  return [
+    ...ofApp.filter(keep(true)),
+    ...itemGridProblems(field, values).filter(keep(false)),
+  ]
 }
 
 // What a screen says is wrong as it is typed: what the server would refuse in its

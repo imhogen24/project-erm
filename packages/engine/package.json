@@ -13,6 +13,7 @@
     "./system": "./src/system/system.ts",
     "./numbering": "./src/numbering/counters.ts",
     "./numbering/sequences": "./src/numbering/sequences.ts",
+    "./calendar": "./src/calendar/calendar-file.ts",
     "./auth/*": "./src/auth/*.ts",
     "./email": "./src/email/send.ts",
     "./files/*": "./src/files/*.ts",

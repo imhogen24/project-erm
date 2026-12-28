@@ -379,6 +379,30 @@ const limits = {
     startsOn: null,
     tracks: ["AC-RD"],
   },
+  min_trial_runs: {
+    name: "Minimum trial runs",
+    rule: "at_least",
+    startsOn: 5,
+    range: { from: 3, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  max_open_poc_issues: {
+    name: "Maximum open issues",
+    rule: "at_most",
+    startsOn: 0,
+    range: { from: 0, to: 10 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  target_exit_trl: {
+    name: "Target exit TRL",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 3, to: 4 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
   sensitivity_shift: {
     name: "Sensitivity shift",
     unit: "%",
@@ -503,11 +527,10 @@ export function limitFieldsOf(key: string) {
       .pipe(
         z
           .number(wrong)
-          .positive(wrong)
           .refine(
             (value) =>
               (!isWhole || Number.isInteger(value)) &&
-              (!range || (value >= range.from && value <= range.to)),
+              (range ? value >= range.from && value <= range.to : value > 0),
             wrong
           )
       ),

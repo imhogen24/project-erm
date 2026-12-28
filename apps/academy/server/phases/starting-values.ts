@@ -1,6 +1,7 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { inheritedValues } from "@imhogen/engine/records/inherited"
+import { firstFree, liveOptionsOf } from "@imhogen/engine/records/options-from"
 import { eq } from "drizzle-orm"
 
 import { projectDetails } from "@/db/schema"
@@ -8,7 +9,12 @@ import { startingCycles } from "@/lib/cycle-plan"
 import { startFromResult } from "@/lib/start-from-result"
 import { originOf } from "@/server/linked/read-origin"
 import { readCalendars } from "@/server/projects/read-calendar"
-import { CYCLE_PLAN, DESIGN_BRIEF, SITE_UTILITY_BALANCE } from "@/lib/tool-id"
+import {
+  CYCLE_PLAN,
+  DESIGN_BRIEF,
+  SITE_UTILITY_BALANCE,
+  TRIAL_LOG,
+} from "@/lib/tool-id"
 import { DEFAULT_POWER_FACTOR } from "@/lib/utility-balance"
 
 type Screen = { projectId: string; toolId: string }
@@ -34,6 +40,12 @@ async function startOf(
 
   if (toolId === SITE_UTILITY_BALANCE) {
     return { powerFactor: DEFAULT_POWER_FACTOR }
+  }
+
+  if (toolId === TRIAL_LOG) {
+    return firstFree(
+      await liveOptionsOf(ctx.database, projectId, TRIAL_LOG, null)
+    )
   }
 
   return {}

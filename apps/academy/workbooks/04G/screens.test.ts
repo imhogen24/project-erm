@@ -64,7 +64,7 @@ const trials = (given: Given = {}) =>
 const missing = (given: Given) => trialClearance(work(given).records).missing
 
 describe("the gate of 04G", () => {
-  it("passes the sheet's sample, and none of its checks may still fail", () => {
+  it("passes the sheet's sample, and only CHK-08, CHK-10 and CHK-12 may still fail", () => {
     const { checks, releases } = gateOf("04G")
 
     expect(
@@ -80,12 +80,22 @@ describe("the gate of 04G", () => {
       ["CHK-04", "8 of 8 items", undefined],
       ["CHK-05", "GHS 11,800", undefined],
       ["CHK-06", "6 of 6", undefined],
+      ["CHK-07", "6 of 6", undefined],
+      ["CHK-08", "6 of 6", undefined],
+      ["CHK-09", "0 open", undefined],
+      ["CHK-10", "0 open", undefined],
+      ["CHK-11", "5 of 5", undefined],
+      ["CHK-12", "5 of 5", undefined],
     ])
-    expect(checks.flatMap(({ mayStillFail }) => mayStillFail ?? [])).toEqual([])
+    expect(
+      checks.filter(({ mayStillFail }) => mayStillFail).map(({ id }) => id)
+    ).toEqual(["CHK-08", "CHK-10", "CHK-12"])
     expect(releases.map(({ id, owner }) => [id, owner])).toEqual([
       ["REL-01", "DE"],
       ["REL-02", "DE"],
       ["REL-03", "TE"],
+      ["REL-04", "TE"],
+      ["REL-05", "DE"],
     ])
   })
 
@@ -101,6 +111,12 @@ describe("the gate of 04G", () => {
       "Only 0 of 8 items are complete.",
       "The PoC budget is not set. Ask your supervisor to set it.",
       "Only 0 of 6 inspections are complete.",
+      "Only 0 of 5 trials.",
+      "Only 0 of 5 trials.",
+      undefined,
+      undefined,
+      "Only 0 of 5 capabilities are complete.",
+      "Only 0 of 5 capabilities.",
     ])
   })
 

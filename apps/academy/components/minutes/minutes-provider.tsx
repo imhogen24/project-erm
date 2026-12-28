@@ -15,17 +15,22 @@ import { MinutesPanel } from "@/components/minutes/minutes-panel"
 
 type Minutes = {
   open: () => void
+  openOne: (minutesId: string) => void
   // The project whose page is open. A page nobody may see names none.
   setHere: (projectId: string | undefined) => void
 }
 
 const MinutesContext = createContext<Minutes>({
   open: () => undefined,
+  openOne: () => undefined,
   setHere: () => undefined,
 })
 
 // Opens the panel Meeting minutes, from any component of a project's page.
 export const useOpenMinutes = () => useContext(MinutesContext).open
+
+// Opens the panel on one set of minutes, by its ID. The way back leads to the list.
+export const useOpenOneMinutes = () => useContext(MinutesContext).openOne
 
 const PARAM = "minutes"
 
@@ -102,23 +107,27 @@ export function MinutesProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const minutes = useMemo(
-    () => ({
-      open: () => {
-        setIsOpen(true)
-        writeAddress(openId)
-      },
-      setHere,
-    }),
-    [openId]
-  )
-
   const show = useCallback(
     (id: string | undefined) => {
       setLast({ projectId, id })
       writeAddress(id)
     },
     [projectId]
+  )
+
+  const minutes = useMemo(
+    () => ({
+      open: () => {
+        setIsOpen(true)
+        writeAddress(openId)
+      },
+      openOne: (id: string) => {
+        setIsOpen(true)
+        show(id)
+      },
+      setHere,
+    }),
+    [openId, show]
   )
 
   return (

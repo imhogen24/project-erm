@@ -97,5 +97,17 @@ export const recordPdfPath = (recordId: string, version?: number) =>
 export const recordDataPath = (recordId: string, version?: number) =>
   `/api/records/${recordId}/data${version === undefined ? "" : `?version=${version}`}`
 
+// Where Export PDF of a screen leads, as it is now or in an earlier version of its
+// phase. Its page and the command menu both ask here, so both give the same file.
+export const screenPdfPath = ({
+  recordId,
+  version,
+}: {
+  projectId: string
+  toolId: string
+  recordId: string
+  version?: number
+}) => recordPdfPath(recordId, version)
+
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

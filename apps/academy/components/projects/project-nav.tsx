@@ -1,3 +1,4 @@
+import type { Icon } from "@phosphor-icons/react"
 import {
   ArrowLeftIcon,
   CalendarBlankIcon,
@@ -14,16 +15,19 @@ import { Fragment } from "react"
 import { NavLink } from "@imhogen/ui/components/nav-link"
 import { ProjectTree } from "@imhogen/ui/components/project-tree"
 import { MinutesButton } from "@/components/minutes/minutes-button"
+import type { ProjectLink } from "@/lib/menu-links"
 import type { PhaseTree } from "@/lib/phase-tree"
-import {
-  calendarPath,
-  formPath,
-  limitsPath,
-  linkedPath,
-  projectPath,
-  teamPath,
-  workPath,
-} from "@/lib/project-paths"
+import { projectPath } from "@/lib/project-paths"
+
+const icons = {
+  overview: SquaresFourIcon,
+  work: ListChecksIcon,
+  form: ClipboardTextIcon,
+  team: UsersThreeIcon,
+  calendar: CalendarBlankIcon,
+  limits: GaugeIcon,
+  linked: LinkSimpleIcon,
+} satisfies Record<ProjectLink["key"], Icon>
 
 // The menu inside a project, the same in the sidebar and in the phone's menu:
 // the way back, the project's card, its pages, then its phases as folders with
@@ -35,7 +39,7 @@ export function ProjectNav({
   back,
   current,
   phases,
-  hasLinked,
+  pages,
 }: {
   projectId: string
   title: string
@@ -46,38 +50,8 @@ export function ProjectNav({
   // The open page's address.
   current?: string
   phases: PhaseTree
-  // Whether it was started from another project, or its route gives results that can
-  // start one.
-  hasLinked: boolean
+  pages: ProjectLink[]
 }) {
-  const overview = projectPath(projectId)
-
-  const pages = [
-    { href: overview, label: "Overview", Icon: SquaresFourIcon },
-    { href: workPath(projectId), label: "Work", Icon: ListChecksIcon },
-    {
-      href: formPath(projectId),
-      label: "Project form",
-      Icon: ClipboardTextIcon,
-    },
-    { href: teamPath(projectId), label: "Team", Icon: UsersThreeIcon },
-    {
-      href: calendarPath(projectId),
-      label: "Calendar",
-      Icon: CalendarBlankIcon,
-    },
-    { href: limitsPath(projectId), label: "Limits", Icon: GaugeIcon },
-    ...(hasLinked
-      ? [
-          {
-            href: linkedPath(projectId),
-            label: "Linked projects",
-            Icon: LinkSimpleIcon,
-          },
-        ]
-      : []),
-  ]
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="nav-section border-b pb-3">
@@ -90,24 +64,32 @@ export function ProjectNav({
         </NavLink>
       </div>
       <div className="nav-section border-b pb-3">
-        <Link href={overview} title={title} className="project-card mt-0">
+        <Link
+          href={projectPath(projectId)}
+          title={title}
+          className="project-card mt-0"
+        >
           <span className="option-mark">{mark}</span>
           <span className="project-card-name">{title}</span>
         </Link>
       </div>
       <div className="nav-section border-b pb-3">
-        {pages.map(({ href, label, Icon }) => (
-          <Fragment key={href}>
-            <NavLink
-              href={href}
-              icon={<Icon aria-hidden className="nav-icon" />}
-              active={href === current}
-            >
-              {label}
-            </NavLink>
-            {href === limitsPath(projectId) && <MinutesButton />}
-          </Fragment>
-        ))}
+        {pages.map(({ key, href, label }) => {
+          const PageIcon = icons[key]
+
+          return (
+            <Fragment key={key}>
+              <NavLink
+                href={href}
+                icon={<PageIcon aria-hidden className="nav-icon" />}
+                active={href === current}
+              >
+                {label}
+              </NavLink>
+              {key === "limits" && <MinutesButton />}
+            </Fragment>
+          )
+        })}
       </div>
       <div className="nav-section pb-0">
         <p className="nav-group-title">Phases</p>

@@ -11,6 +11,7 @@ import {
   CONSTR_REQS,
   CONSTRAINT_REPORT,
   CRITERIA_AND_WEIGHTS,
+  CONTROL_LIMITS,
   CYCLE_PLAN,
   DATA_REPORT,
   DEFINITIVE_SPEC,
@@ -144,6 +145,7 @@ const chapterIds = (workbook: Workbook) =>
 const unfinished: ToolIds = {
   "02F": ["S6"],
   "02G": chapterIds("02G"),
+  "03E": [CONTROL_LIMITS],
   "03H": chapterIds("03H"),
   "04E": ["S4"],
   "04F": ["S5"],

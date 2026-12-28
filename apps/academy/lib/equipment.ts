@@ -4,6 +4,7 @@ import { ownRowOptions, repeatedValues } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
+import { numberOf, textOf } from "@/lib/cell-values"
 import type { SeasonalCase } from "@/lib/energy-balance"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf } from "@/lib/gate"
@@ -19,8 +20,6 @@ import {
   isNotApplicable,
   MACHINE,
   NEEDS_ONE,
-  numberOf,
-  textOf,
   UNITS,
 } from "@/workbooks/03D/equipment"
 import { datasheetsTable, scheduleTable } from "@/workbooks/03D/tables"

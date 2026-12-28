@@ -3,7 +3,8 @@ import { isUsed } from "@imhogen/engine/fields/used-cells"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
-import { machinesOf } from "@/lib/equipment"
+import { numberOf, textOf } from "@/lib/cell-values"
+import { EQUIPMENT, machinesOf } from "@/lib/equipment"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf, type GateWork } from "@/lib/gate"
 import { flowText, moistureText } from "@/lib/mass-balance"
@@ -19,7 +20,6 @@ import {
   SITE_UTILITY_BALANCE,
   UTILITY_INFRA_CIVIL,
 } from "@/lib/tool-id"
-import { EQUIPMENT, numberOf, textOf } from "@/workbooks/03D/equipment"
 import {
   CIVIL_TIES,
   civilTiesTable,
@@ -160,14 +160,15 @@ export type UtilityConsumer = {
 export type DemandTotals = {
   installedKw: number
   runningKw: number
-  apparentKva: number
+  // Unknown while the power factor is missing or out of range.
+  apparentKva: number | undefined
   water: number
   air: number
   thermal: number
 }
 
 export type AdequacyRow = {
-  peak: number
+  peak: number | undefined
   supply: number | null
   spare: number | undefined
   utilization: number | undefined
@@ -246,11 +247,14 @@ function consumerFrom(
   }
 }
 
-function adequacyOf(peak: number, supply: number | null): AdequacyRow {
-  if (supply === null) {
+function adequacyOf(
+  peak: number | undefined,
+  supply: number | null
+): AdequacyRow {
+  if (supply === null || peak === undefined) {
     return {
       peak,
-      supply: null,
+      supply,
       spare: undefined,
       utilization: undefined,
       result: NOTHING,
@@ -335,7 +339,7 @@ export function utilityBalanceOf(
   const running: DemandTotals = {
     installedKw: rounded(rawInstalled),
     runningKw: rounded(rawRunning),
-    apparentKva: rounded(rawApparent),
+    apparentKva: powerFactor === undefined ? undefined : rounded(rawApparent),
     water: rounded(rawWater),
     air: rounded(rawAir),
     thermal: rounded(rawThermal),
@@ -344,7 +348,10 @@ export function utilityBalanceOf(
   const peak: DemandTotals = {
     installedKw: running.installedKw,
     runningKw: rounded(rawRunning * peakStartupFactor),
-    apparentKva: rounded(rawApparent * peakStartupFactor),
+    apparentKva:
+      powerFactor === undefined
+        ? undefined
+        : rounded(rawApparent * peakStartupFactor),
     water: rounded(rawWater * peakStartupFactor),
     air: rounded(rawAir * peakStartupFactor),
     thermal: rounded(rawThermal * peakStartupFactor),
@@ -361,6 +368,22 @@ export function utilityBalanceOf(
     power: adequacyOf(peak.apparentKva, limits.site_power_supply),
     water: adequacyOf(peak.water, limits.site_water_supply),
   }
+}
+
+export type FactorProblem = { problem?: string }
+
+// Why the apparent power is unknown, for the checks that need it.
+export function powerFactorProblem({
+  rawPowerFactor,
+  powerFactor,
+}: Pick<UtilityBalance, "rawPowerFactor" | "powerFactor">): FactorProblem {
+  if (rawPowerFactor === undefined) {
+    return { problem: "The plant power factor is not filled in." }
+  }
+
+  return powerFactor === undefined
+    ? { problem: "The plant power factor must be from 0.5 to 1." }
+    : {}
 }
 
 const shownAmount = (value: number | undefined) =>
@@ -412,7 +435,7 @@ export function utilityBalanceValues(
     demand: label,
     installedKw: flowText(totals.installedKw),
     runningKw: flowText(totals.runningKw),
-    apparentKva: flowText(totals.apparentKva),
+    apparentKva: shownAmount(totals.apparentKva),
     water: flowText(totals.water),
     air: flowText(totals.air),
     thermal: flowText(totals.thermal),
@@ -424,11 +447,10 @@ export function utilityBalanceValues(
     check: AdequacyRow
   ): JsonObject => ({
     utility,
-    peakDemand: flowText(check.peak),
+    peakDemand: shownAmount(check.peak),
     unit,
     siteSupply: check.supply === null ? NOT_SET : flowText(check.supply),
-    spareMargin:
-      check.spare === undefined ? NOTHING : flowText(check.spare),
+    spareMargin: shownAmount(check.spare),
     utilization:
       check.utilization === undefined
         ? NOTHING
@@ -522,9 +544,17 @@ export function infraRowsOf(
   const generatorSizeFactor =
     limits.generator_size_factor ?? limitOf("generator_size_factor").startsOn!
 
-  const neededByKind: Record<Exclude<InfraKind, typeof OTHER_KIND>, number> = {
+  const { apparentKva } = balance.peak
+
+  const neededByKind: Record<
+    Exclude<InfraKind, typeof OTHER_KIND>,
+    number | undefined
+  > = {
     [WATER_TANK]: rounded(balance.peak.water * waterStorageTime),
-    [GENERATOR]: rounded(balance.peak.apparentKva * generatorSizeFactor),
+    [GENERATOR]:
+      apparentKva === undefined
+        ? undefined
+        : rounded(apparentKva * generatorSizeFactor),
     [COMPRESSOR]: rounded(balance.peak.air),
     [WATER_FILTER]: rounded(balance.peak.water),
   }

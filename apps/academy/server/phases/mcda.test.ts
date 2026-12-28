@@ -205,7 +205,15 @@ describe("P4.3 and P4.4 while 04D is open", () => {
     })
 
     expect(limits.find(({ key }) => key === "sensitivity_shift")).toMatchObject(
-      { value: 10, usedIn: ["P4 Compare technologies"] }
+      {
+        value: 10,
+        usedIn: [
+          {
+            phase: "P4 Compare technologies",
+            checks: ["CHK-04 The winner holds when the weights change"],
+          },
+        ],
+      }
     )
 
     await world.setLimit(team, "sensitivity_shift", "15")

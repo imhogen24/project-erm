@@ -29,6 +29,9 @@ import {
   materialsTable,
 } from "@/workbooks/02D/tables"
 
+// The hotspots of P4.3, for the workbooks that read them.
+export const HOTSPOTS = hotspotsTable.key
+
 // The sums and rules of V&V Charter & BCs (02D-P4.1) and FEA Results & Opt (02D-P4.3):
 // on the page as it is typed, on the server, in the checks of the phase and in later
 // phases. All are pure functions of the saved answers and the project's limits.

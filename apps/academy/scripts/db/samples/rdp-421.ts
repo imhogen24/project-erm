@@ -1,10 +1,4 @@
-import { createFakeTransport } from "@imhogen/engine/email"
-import { rolesOn } from "@imhogen/engine/permissions"
-import { and, eq } from "drizzle-orm"
-
 import type { Database } from "@/db"
-import { phaseReleases, phaseSubmissions } from "@/db/schema"
-import type { Workbook } from "@/db/workbook-list"
 import type { SigningRole } from "@/lib/phase-signers"
 import {
   CAD_CLASH_DFMA,
@@ -16,14 +10,9 @@ import {
   PRELIM_LAYOUT,
   VV_CHARTER,
 } from "@/lib/tool-id"
-import { approvePhase } from "@/server/phases/decide-phase"
-import { readPhase } from "@/server/phases/read-phase"
-import { phasesOf } from "@/server/phases/read-phases"
-import { signPhase, tickRelease } from "@/server/phases/sign-phase"
-import { submitPhase } from "@/server/phases/submit-phase"
-import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { sampleChoiceSettled } from "@/samples/concept-choice"
+import { handInPhases, type HandedPhase } from "../hand-in-phases"
 import {
   atKnust,
   firstPhase,
@@ -38,15 +27,10 @@ import {
   sampleDefinitiveSpecSettled,
   samplePrelimLayout,
 } from "../seed-layout-rest"
-import { startScreens } from "../seed-reviews"
 import { fillScreens } from "../seed-screens"
 import { sampleMeshParity } from "../seed-mesh-parity"
 import { sampleCharter, sampleResults } from "../seed-simulation"
-import {
-  sampleProject,
-  workingDaysBefore,
-  type IdOf,
-} from "../seed-supervisors"
+import type { IdOf } from "../seed-supervisors"
 import type { Sample } from "./sample"
 
 // A project in its fourth phase, whose two screens are filled in from the sheet 02D. Its
@@ -65,20 +49,11 @@ const by = esiBoadu
 
 type Records = Parameters<typeof fillScreens>[1]["records"]
 
-type Handed = {
-  workbook: Workbook
-  roles: SigningRole[]
-  records: Records
-  // Working days before the seed.
-  submitted: number
-  approved: number
-}
-
 const conceptSigners: SigningRole[] = ["PL", "DE", "AN"]
 
 const FIRST = { submitted: 15, approved: 13 } as const
 
-const handed: Handed[] = [
+const handed: HandedPhase[] = [
   {
     workbook: "02B",
     roles: conceptSigners,
@@ -130,156 +105,26 @@ const simulation: Records = [
 
 const checkedReleases = ["REL-01", "REL-02", "REL-03", "REL-05"] as const
 
-// Hands in the second and the third phase and has them approved, as the app does it,
-// then fills in the fourth. Each step runs only on what the one before it left, so a
-// seed that stopped halfway goes on, and what somebody changed by hand stays.
+// Hands in the second and the third phase and has them approved, then fills in the
+// fourth, with REL-04 left on No and nobody signed.
 async function reachSimulation(database: Database, idOf: IdOf): Promise<void> {
-  const project = await sampleProject(database, requestId)
-
-  if (project?.status !== "active" || project.serviceTrack !== "AC-PD") {
-    return
-  }
-
-  const projectId = project.id
-  const today = new Date()
-
-  // Seeding never sends a real email.
-  const as = async ({ email }: SeedPerson) => ({
-    database,
-    actor: await idOf(email),
-    transport: createFakeTransport(),
+  const reached = await handInPhases(database, idOf, {
+    requestId,
+    serviceTrack: "AC-PD",
+    leader: esiBoadu,
+    supervisor: mensahBonsu,
+    phases: handed,
   })
 
-  const team = await as(esiBoadu)
-  const lecturer = await as(mensahBonsu)
-  const held = await rolesOn(database, team.actor, projectId)
+  if (reached) {
+    const { projectId, tickOnce } = reached
 
-  if (
-    !handed.every(({ roles }) => roles.every((role) => held.includes(role))) ||
-    !(await isConfirmedSupervisor(database, {
-      projectId,
-      personId: lecturer.actor,
-    }))
-  ) {
-    return
-  }
-
-  const stateOf = async (workbook: Workbook) =>
-    (await phasesOf(database, projectId)).find(
-      (phase) => phase.workbook === workbook
-    )?.state
-
-  const submissionsOf = (workbook: Workbook) =>
-    database
-      .select({ id: phaseSubmissions.id })
-      .from(phaseSubmissions)
-      .where(
-        and(
-          eq(phaseSubmissions.projectId, projectId),
-          eq(phaseSubmissions.workbook, workbook)
-        )
-      )
-
-  // Answers whether the phase is approved.
-  async function hand({
-    workbook,
-    roles,
-    records,
-    submitted,
-    approved,
-  }: Handed): Promise<boolean> {
-    const at = { projectId, workbook }
-    const now = workingDaysBefore(submitted, today)
-
-    if (
-      (await stateOf(workbook)) === "open" &&
-      (await submissionsOf(workbook)).length === 0
-    ) {
-      await fillScreens(database, { projectId, requestId, records }, idOf)
-      await startScreens(database, at, submitted, today)
-
-      const view = () => readPhase({ ctx: team, input: at, now })
-
-      for (const { id: item, isChecked } of (await view()).releases) {
-        if (!isChecked) {
-          await tickRelease({
-            ctx: team,
-            input: { ...at, item, isChecked: true },
-            now,
-          })
-        }
-      }
-
-      // Somebody changed an answer or a limit by hand.
-      if (!(await view()).isComplete) {
-        return false
-      }
-
-      for (const role of roles) {
-        const { version, signOffs } = await view()
-
-        if (signOffs.some(({ key, date }) => key === role && !date)) {
-          await signPhase({
-            ctx: team,
-            input: { ...at, role, version, comment: "" },
-            now,
-          })
-        }
-      }
-
-      await submitPhase({ ctx: team, input: at, now })
-    }
-
-    const { waitingId } = await readPhase({ ctx: lecturer, input: at })
-
-    // Only the submission the seed made. A later one is somebody's own.
-    if (waitingId && (await submissionsOf(workbook)).length === 1) {
-      await approvePhase({
-        ctx: lecturer,
-        input: { ...at, submissionId: waitingId },
-        now: workingDaysBefore(approved, today),
-      })
-    }
-
-    return (await stateOf(workbook)) === "approved"
-  }
-
-  for (const phase of handed) {
-    if ((await stateOf(phase.workbook)) === undefined || !(await hand(phase))) {
-      return
-    }
-  }
-
-  await fillScreens(
-    database,
-    { projectId, requestId, records: simulation },
-    idOf
-  )
-
-  // Tick REL-01, REL-02, REL-03 and REL-05 once when P4 has no release answers yet,
-  // leaving REL-04 on No and nobody signed. Seeding twice changes nothing.
-  if ((await stateOf("02D")) === "open") {
-    const existing = await database
-      .select({ item: phaseReleases.item })
-      .from(phaseReleases)
-      .where(
-        and(
-          eq(phaseReleases.projectId, projectId),
-          eq(phaseReleases.workbook, "02D")
-        )
-      )
-
-    if (existing.length === 0) {
-      const now = workingDaysBefore(1, today)
-
-      for (const item of checkedReleases) {
-        await tickRelease({
-          ctx: team,
-          input: { projectId, workbook: "02D", item, isChecked: true },
-          now,
-        })
-      }
-    }
+    await fillScreens(
+      database,
+      { projectId, requestId, records: simulation },
+      idOf
+    )
+    await tickOnce("02D", checkedReleases)
   }
 }
 

@@ -1,7 +1,7 @@
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 
+import { HOTSPOTS } from "@/lib/simulation"
 import { FEA_RESULTS, MASTER_BOM } from "@/lib/tool-id"
-import { hotspotsTable } from "@/workbooks/02D/tables"
 
 import { assyLevels, LEAST, makeBuyOptions, NO, TOP_PARENT, YES } from "./lists"
 
@@ -130,7 +130,7 @@ export const changesTable: TableField = {
       optionsFrom: [
         {
           tool: FEA_RESULTS,
-          field: hotspotsTable.key,
+          field: HOTSPOTS,
           column: "id",
           describedBy: "hotspot",
         },

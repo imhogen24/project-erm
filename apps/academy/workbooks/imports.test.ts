@@ -8,8 +8,12 @@ const folders = readdirSync(import.meta.dirname, { withFileTypes: true })
   .map(({ name }) => name)
 
 describe("the folder of a workbook", () => {
+  it("is found", () => {
+    expect(folders).toEqual(expect.arrayContaining(["03D", "03E", "04D"]))
+  })
+
   // What two workbooks need is beside the folders, such as unit-operations.ts.
-  it.each(["03C", "03D", "04D"])("%s imports no other workbook", (folder) => {
+  it.each(folders)("%s imports no other workbook", (folder) => {
     const others = folders.filter((each) => each !== folder).join("|")
 
     const other = new RegExp(
@@ -28,7 +32,6 @@ describe("the folder of a workbook", () => {
         ).map((each) => `${file}: ${each}`)
       )
 
-    expect(folders).toContain(folder)
     expect(found).toEqual([])
   })
 })

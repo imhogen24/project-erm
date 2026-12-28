@@ -42,7 +42,7 @@ describe("the limits of a project", () => {
       limits.map(({ name, value, usedIn, lastChanged }) => [
         name,
         value,
-        usedIn,
+        usedIn.map(({ phase }) => phase),
         lastChanged,
       ])
     ).toEqual([
@@ -111,7 +111,16 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: 0.5,
         lastChanged: undefined,
-        usedIn: ["P3 Flow, mass and energy"],
+        usedIn: [
+          {
+            phase: "P3 Flow, mass and energy",
+            checks: [
+              "CHK-03 Mass balance closed",
+              "CHK-04 Streams match the design basis",
+              "CHK-05 Energy balance closed",
+            ],
+          },
+        ],
       },
       {
         key: "seasonal_margin",
@@ -123,7 +132,14 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: 15,
         lastChanged: undefined,
-        usedIn: ["P3 Flow, mass and energy"],
+        usedIn: [
+          {
+            phase: "P3 Flow, mass and energy",
+            checks: [
+              "CHK-07 Peak case carries the seasonal margin",
+            ],
+          },
+        ],
       },
       {
         key: "site_power_supply",
@@ -134,7 +150,14 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: null,
         lastChanged: undefined,
-        usedIn: ["P4 Equipment and utilities"],
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-05 Peak power within the site supply",
+            ],
+          },
+        ],
       },
       {
         key: "site_water_supply",
@@ -145,7 +168,14 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: null,
         lastChanged: undefined,
-        usedIn: ["P4 Equipment and utilities"],
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-06 Peak water within the site supply",
+            ],
+          },
+        ],
       },
       {
         key: "peak_startup_factor",
@@ -156,7 +186,16 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: 1.15,
         lastChanged: undefined,
-        usedIn: ["P4 Equipment and utilities"],
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-05 Peak power within the site supply",
+              "CHK-06 Peak water within the site supply",
+              "CHK-07 Utility infrastructure locked and big enough",
+            ],
+          },
+        ],
       },
       {
         key: "water_storage_time",
@@ -168,7 +207,14 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: 6,
         lastChanged: undefined,
-        usedIn: ["P4 Equipment and utilities"],
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-07 Utility infrastructure locked and big enough",
+            ],
+          },
+        ],
       },
       {
         key: "generator_size_factor",
@@ -179,7 +225,14 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: 1.25,
         lastChanged: undefined,
-        usedIn: ["P4 Equipment and utilities"],
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-07 Utility infrastructure locked and big enough",
+            ],
+          },
+        ],
       },
     ])
   })

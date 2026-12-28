@@ -87,6 +87,8 @@ const DAYS_AGO = {
   [LITERATURE]: { submitted: 5, approved: 3 },
 } as const
 
+type PhaseAt = { projectId: string; workbook: Workbook }
+
 const literatureScreens = [
   { by, toolId: SEARCH_STRATEGY, values: sampleSearch },
   { by, toolId: SOURCE_SCREENING, values: sampleScreening },
@@ -183,10 +185,7 @@ async function reachBenchmark(database: Database, idOf: IdOf): Promise<void> {
   }
 
   async function passPhase(workbook: keyof typeof signers) {
-    const at: { projectId: string; workbook: Workbook } = {
-      projectId,
-      workbook,
-    }
+    const at: PhaseAt = { projectId, workbook }
     const daysAgo = DAYS_AGO[workbook]
     const view = () => readPhase({ ctx: team, input: at })
 

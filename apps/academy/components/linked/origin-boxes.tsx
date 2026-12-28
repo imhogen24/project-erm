@@ -29,7 +29,9 @@ export function OriginBoxes({
         <FieldGrid>
           <FieldItem label="Project">
             {source.path ? (
-              <LineLink href={source.path}>{source.title}</LineLink>
+              <LineLink typed href={source.path}>
+                {source.title}
+              </LineLink>
             ) : (
               <Line typed>{source.title}</Line>
             )}

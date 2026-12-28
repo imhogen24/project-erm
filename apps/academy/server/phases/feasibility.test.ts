@@ -200,14 +200,18 @@ describe("P5.1 to P5.3 while 04E is open", () => {
       input: { projectId: team.id },
     })
 
-    for (const [key, value] of [
-      ["min_feasibility_requirements", 6],
-      ["min_subsystems", 5],
-      ["capex_ceiling", 265_000],
+    for (const [key, value, check] of [
+      [
+        "min_feasibility_requirements",
+        6,
+        "CHK-01 Requirements and approaches complete",
+      ],
+      ["min_subsystems", 5, "CHK-02 Subsystems and gaps complete"],
+      ["capex_ceiling", 265_000, "CHK-03 Costs and readiness complete"],
     ] as const) {
       expect(limits.find((limit) => limit.key === key)).toMatchObject({
         value,
-        usedIn: ["P5 Feasibility"],
+        usedIn: [{ phase: "P5 Feasibility", checks: [check] }],
       })
     }
 

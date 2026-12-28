@@ -111,7 +111,7 @@ const costsComplete: GateCheck = {
   screen: TRADE_STUDY_AND_SUPPLY,
   alsoScreens: [REQS_AND_CONSTRAINTS],
   // The ceiling stops nothing here. P5.3 shows each approach against it, so the Limits
-  // page names this phase.
+  // page names this phase and this check.
   limits: ["capex_ceiling"],
   needed: () =>
     `The target capacity, the fuel cost of every approach and at least ${readiness.least} readiness rows, all complete`,

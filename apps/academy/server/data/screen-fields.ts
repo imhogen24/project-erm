@@ -213,11 +213,12 @@ function described(each: Field | Column): DataField[] {
 
       const ownColumns = [...each.before, ...each.after]
 
-      const own = ownColumns.map((column) => ({
-        key: column.key,
-        label: column.label,
-        type: column.type,
-      }))
+      // One the app works out is only in `worked_out`, as text, as such a cell is.
+      const own = ownColumns.map((column) =>
+        column.type === "worked"
+          ? text(column.key, column.label)
+          : { key: column.key, label: column.label, type: column.type }
+      )
 
       // A last row, whose values are only in `worked_out`, as text.
       const footOf = (foot: (typeof each.foot)[number]): DataField => ({

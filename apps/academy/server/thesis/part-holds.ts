@@ -109,7 +109,7 @@ function gridHolds(field: ItemGridField, values: JsonObject): JsonObject {
     items: sources.items.map(({ id, name }) => ({ id, name })),
     rows: sources.rows.map(({ id, texts }) => ({
       ...("from" in field.rows && { texts }),
-      own: value.own[id] ?? {},
+      own: { ...value.own[id], ...worked.own?.[id] },
       cells: sources.items.map((item) => ({
         held: value.cells[item.id]?.[id] ?? {},
         worked: worked.cells[item.id]?.[id] ?? {},

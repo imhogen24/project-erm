@@ -78,3 +78,35 @@ describe("a grid with one cell for each item", () => {
     ])
   })
 })
+
+describe("a column of the rows that the app works out", () => {
+  it("prints what is worked out, and never an answer that was sent", () => {
+    const [table] = itemGridSections(
+      {
+        ...field,
+        before: [
+          { key: "weight", label: "Weight", type: "worked", required: false },
+        ],
+        after: [],
+        foot: [],
+      },
+      {
+        layouts: [{ id: "L1", name: "Long" }],
+        scores: {
+          own: { "1": { weight: "90%" } },
+          cells: { L1: { "1": { score: 4 } } },
+        },
+        scoresWorked: {
+          own: { "1": { weight: "25.0%" } },
+          cells: {},
+          foot: {},
+        },
+      }
+    )
+
+    expect(table).toMatchObject({
+      columns: ["No.", "Criterion", "Weight", "L1 Long"],
+      rows: [["1", "Safety", "25.0%", "4"]],
+    })
+  })
+})

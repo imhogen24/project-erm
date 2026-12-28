@@ -398,10 +398,12 @@ export function itemGridProblems<Value>(
   ]
 }
 
-// What the app works out in a grid, as text. `cells` by item, row and cell; `foot` by
+// What the app works out in a grid, as text. `own` by row and column, for the row's own
+// columns that are `worked`; `cells` by item, row and cell; `foot` by
 // its row: the value of each of the item's cells, or one for all of them under
 // ACROSS, and that of the row's own cells.
 export type ItemGridWorked = {
+  own?: Record<string, Record<string, string>>
   cells: Record<string, Record<string, Record<string, string>>>
   foot: Record<
     string,
@@ -419,6 +421,7 @@ const texts = z.record(z.string(), z.string())
 
 const worked = z
   .object({
+    own: z.record(z.string(), texts).optional().catch(undefined),
     cells: z
       .record(z.string(), z.record(z.string(), texts))
       .catch({})
@@ -443,6 +446,24 @@ export const workedKeyOf = ({ key }: Pick<Field, "key">) => `${key}Worked`
 export const itemGridWorkedOf = (
   value: JsonValue | undefined
 ): ItemGridWorked => worked.parse(value)
+
+// Whether the app has a result in a grid nobody answers: one with only `worked` cells.
+// "-" is what it says while it has none. A row's own column, such as a weight, stands
+// there before anything is worked out, so it is no result.
+export function isGridWorkedOut(
+  { cells }: Pick<ItemGridField, "cells">,
+  value: JsonValue | undefined
+): boolean {
+  const byItem = Object.values(itemGridWorkedOf(value).cells)
+
+  return (
+    cells.every(({ type }) => type === "worked") &&
+    byItem
+      .flatMap((rows) => Object.values(rows))
+      .flatMap((held) => Object.values(held))
+      .some((text) => text.trim() !== "" && text !== "-")
+  )
+}
 
 // The grids of a tool.
 export const itemGridsOf = (fields: readonly Field[]): ItemGridField[] =>

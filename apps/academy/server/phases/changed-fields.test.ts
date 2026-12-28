@@ -6,8 +6,10 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest"
 
 import { answersNow, changedFields } from "./changed-fields"
 import {
+  DEFINITIVE_SPEC,
   DESIGN_BRIEF,
   LIFE_PHASE_ANALYSIS,
+  MASTER_BOM,
   PLAN_AND_STRATEGY,
 } from "@/lib/tool-id"
 
@@ -16,7 +18,7 @@ import {
   partsWith,
   partsWithQuantity,
   BRIEF,
-  S2,
+  MASTER_BOM_SAMPLE,
   type Team,
 } from "./testing"
 
@@ -59,18 +61,24 @@ describe("what changed since a version", () => {
     ],
     [
       "a quantity in a table",
-      "S2",
-      S2,
-      { ...S2, ...partsWithQuantity("Pillow Block", 3) },
+      MASTER_BOM,
+      MASTER_BOM_SAMPLE,
+      { ...MASTER_BOM_SAMPLE, ...partsWithQuantity("Pillow Block", 3) },
       ["Parts"],
     ],
-    ["a row more", "S2", S2, { ...S2, ...partsWith(10) }, ["Parts"]],
+    [
+      "a row more",
+      MASTER_BOM,
+      MASTER_BOM_SAMPLE,
+      { ...MASTER_BOM_SAMPLE, ...partsWith(10) },
+      ["Parts"],
+    ],
     ["the same values", DESIGN_BRIEF, BRIEF, structuredClone(BRIEF), []],
     [
       "the same table",
-      "S2",
-      S2,
-      { ...S2, ...partsWithQuantity("Pillow Block", 4) },
+      MASTER_BOM,
+      MASTER_BOM_SAMPLE,
+      { ...MASTER_BOM_SAMPLE, ...partsWithQuantity("Pillow Block", 4) },
       [],
     ],
     [
@@ -80,7 +88,13 @@ describe("what changed since a version", () => {
       { ...BRIEF, primaryObjective: "Other", problemStatement: "Other" },
       ["Problem Statement", "Primary Objective"],
     ],
-    ["an answer taken away", "S2", S2, { ...S2, evidence: [] }, ["Evidence"]],
+    [
+      "an answer taken away",
+      MASTER_BOM,
+      MASTER_BOM_SAMPLE,
+      { ...MASTER_BOM_SAMPLE, changes: [] },
+      ["Simulation changes in the parts list"],
+    ],
     [
       "an empty answer, however it is stored",
       DESIGN_BRIEF,
@@ -90,14 +104,14 @@ describe("what changed since a version", () => {
     ],
     [
       "a number stored as text, and a total worked out again",
-      "S2",
-      { parts: [{ name: "Frame", quantity: 4, totalCost: 340 }] },
+      DEFINITIVE_SPEC,
+      { parts: [{ name: "Frame", quantity: 4, lineTotal: 340 }] },
       { parts: [{ name: "Frame", quantity: "4" }] },
       [],
     ],
     [
       "rows in another order",
-      "S2",
+      MASTER_BOM,
       { parts: [{ name: "Frame" }, { name: "Belt" }] },
       { parts: [{ name: "Belt" }, { name: "Frame" }] },
       ["Parts"],

@@ -1,6 +1,8 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
+import { assyTreeProblems, assyTreeValues } from "@/lib/assembly-tree"
+import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
 import {
   choiceProblems,
   choiceValues,
@@ -112,6 +114,7 @@ import { wrongOptions } from "@/workbooks/04D/tables"
 import { tradeoffProblems } from "@/workbooks/04D/tradeoff-table"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
+  ASSY_TREE,
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
@@ -138,6 +141,7 @@ import {
   INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
+  MASTER_BOM,
   MASTER_SPEC,
   MATH_GROUPS,
   MEB_SUMMARY,
@@ -278,6 +282,15 @@ const works = new Map<string, Work>([
   [
     FEA_RESULTS,
     { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },
+  ],
+  [MASTER_BOM, { totals: masterBomValues, problems: masterBomProblems }],
+  [
+    ASSY_TREE,
+    {
+      totals: assyTreeValues,
+      problems: assyTreeProblems,
+      reads: [MASTER_BOM],
+    },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],

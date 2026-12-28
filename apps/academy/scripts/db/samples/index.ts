@@ -11,6 +11,7 @@ import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
 import { partsListSample } from "./rdp-423"
 import { prototypeSample } from "./rdp-437"
+import { closingSample } from "./rdp-445"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
 import { feasibilitySample } from "./rdp-435"
@@ -32,6 +33,7 @@ export const samples: Sample[] = [
   simulationSample, // RDP-421
   partsListSample, // RDP-423
   prototypeSample, // RDP-437
+  closingSample, // RDP-445
   literatureReview, // RDP-428
   benchmarkSample, // RDP-433
   feasibilitySample, // RDP-435

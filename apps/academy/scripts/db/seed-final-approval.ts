@@ -16,7 +16,7 @@ import {
   type JsonObject,
 } from "@/db/schema"
 import type { SigningRole } from "@/lib/phase-signers"
-import { toolIdOf } from "@/lib/tool-id"
+import { PARITY_INDEX, toolIdOf } from "@/lib/tool-id"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase } from "@/server/phases/sign-phase"
@@ -28,6 +28,8 @@ import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor
 import { readChapterReview } from "@/server/thesis/read-review"
 import { approveChapter, handOverChapter } from "@/server/thesis/review-chapter"
 
+import { handInPhases } from "./hand-in-phases"
+import { completeProductPhases, sampleParityValues } from "./peeler-answers"
 import {
   FINISHED_PROJECT,
   FOOT_PEDAL_PROJECT,
@@ -44,10 +46,8 @@ import {
   daysSince,
   phaseStateOf,
   phaseSubmissionsOf,
-  seedFirstTwoProductPhases,
 } from "./seed-product-phases"
 import { addCalendar, agreeFirstCalendar } from "./seed-projects"
-import { passEarlier } from "./seed-research"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
@@ -123,6 +123,7 @@ function shortChapters(machine: string) {
         {
           heading: "Embodiment and calculations",
           text: "Shaft torque, bearing life and guard clearance calculations meet the required safety factors.",
+          approved: "02C-P5a.3-4:calculations",
         },
       ],
       pages: 5,
@@ -132,6 +133,7 @@ function shortChapters(machine: string) {
         {
           heading: "FEA verification",
           text: "Mesh-converged frame and shaft analyses confirm peak stress stays below allowable yield.",
+          approved: "02D-P4.3:results",
         },
       ],
       pages: 5,
@@ -141,6 +143,7 @@ function shortChapters(machine: string) {
         {
           heading: "CAD tree and parts list",
           text: "The assembly tree, costed bill of materials and 2D drawing pack stay within the budget and mass limits.",
+          approved: "02E-P6.1:parts",
         },
       ],
       pages: 5,
@@ -150,6 +153,7 @@ function shortChapters(machine: string) {
         {
           heading: "Prototype build and tests",
           text: "The fabricated unit passed safety checks, throughput runs and washdown inspection.",
+          approved: "02F-P6.3:tests",
         },
       ],
       pages: 5,
@@ -175,7 +179,14 @@ function shortChapters(machine: string) {
   ]
 }
 
-const P6_APPROVED = "2026-12-10"
+const GRATER_DAYS = {
+  "02A": [daysSince("2026-09-30"), daysSince("2026-10-01")],
+  "02B": [daysSince("2026-10-15"), daysSince("2026-10-16")],
+  "02C": [daysSince("2026-11-05"), daysSince("2026-11-06")],
+  "02D": [daysSince("2026-11-18"), daysSince("2026-11-19")],
+  "02E": [daysSince("2026-12-01"), daysSince("2026-12-02")],
+  "02F": [daysSince("2026-12-09"), daysSince("2026-12-10")],
+} as const
 
 const P7_SUBMITTED = "2026-12-18"
 
@@ -248,24 +259,18 @@ async function advanceProject(
     return
   }
 
-  if (
-    !(await seedFirstTwoProductPhases(database, idOf, {
-      projectId,
-      requestId,
-      leader: portfolioLead,
-      team: leader,
-      lecturer,
-    }))
-  ) {
-    return
-  }
+  const reached = await handInPhases(database, idOf, {
+    requestId,
+    name,
+    serviceTrack: "AC-PD",
+    leader: portfolioLead,
+    team: [portfolioMember],
+    supervisor: mensahBonsu,
+    phases: completeProductPhases(portfolioLead, GRATER_DAYS),
+  })
 
-  if ((await phaseStateOf(database, projectId, "02G")) === undefined) {
-    await passEarlier(database, projectId, lecturer.actor, {
-      track: "AC-PD",
-      phase: "02G",
-      approvedDaysAgo: daysSince(P6_APPROVED),
-    })
+  if (!reached) {
+    return
   }
 
   const at = { projectId, workbook: "02G" as const }
@@ -277,7 +282,18 @@ async function advanceProject(
   ) {
     await fillScreens(
       database,
-      { projectId, requestId, records: shortChapters(name) },
+      {
+        projectId,
+        requestId,
+        records: [
+          {
+            by: portfolioLead,
+            toolId: PARITY_INDEX,
+            values: sampleParityValues({ all: true }),
+          },
+          ...shortChapters(name),
+        ],
+      },
       idOf
     )
     await startScreens(database, at, daysSince(P7_SUBMITTED), new Date())

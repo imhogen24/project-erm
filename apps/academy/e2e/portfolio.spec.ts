@@ -16,6 +16,7 @@ import { signPhase } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { approveChapters } from "@/server/phases/testing-thesis"
 import { saveScreen } from "@/server/phases/save-screen"
+import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
 import { settleClosingFee } from "./support/closing-fee"
 import {
@@ -28,12 +29,21 @@ import {
 import { expect, test, type Browser, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
 
-const CHAPTERS = Object.fromEntries(
-  Array.from({ length: 10 }, (_, index) => [
-    `CH-${String(index + 1).padStart(2, "0")}`,
-    { sections: [{ heading: "Summary", text: "It works." }], pages: 3 },
-  ])
-)
+const CHAPTERS = {
+  "P7.1": {
+    audits: AUDIT_ROWS.map((row) => ({
+      ...row,
+      check: "Pass",
+      explanation: "",
+    })),
+  },
+  ...Object.fromEntries(
+    Array.from({ length: 10 }, (_, index) => [
+      `CH-${String(index + 1).padStart(2, "0")}`,
+      { sections: [{ heading: "Summary", text: "It works." }], pages: 3 },
+    ])
+  ),
+}
 
 // A project with its final approval, of a leader and another student, with two pictures
 // that may be picked: a cover and one in a section.

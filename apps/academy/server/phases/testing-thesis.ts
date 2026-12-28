@@ -1,7 +1,10 @@
 import type { Database } from "@/db"
 import { chapterReviews, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { passingParityAnswers } from "@/lib/parity-index"
 import { isChapter } from "@/lib/thesis"
+import { PARITY_INDEX } from "@/lib/tool-id"
+import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredTo } from "@/server/thesis/offered-work"
 import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
 
@@ -60,9 +63,25 @@ export async function submitThesis(
     at: Date
   }
 ): Promise<void> {
-  const chapters = (await neededScreensOf(database, of)).filter(({ toolId }) =>
-    isChapter(toolId)
-  )
+  const needed = await neededScreensOf(database, of)
+
+  if (needed.some(({ toolId }) => toolId === PARITY_INDEX)) {
+    const approvedWork = await approvedWorkForLastPhase(database, {
+      id: of.projectId,
+      serviceTrack: of.track,
+    })
+
+    await database.insert(toolRecords).values({
+      projectId: of.projectId,
+      toolId: PARITY_INDEX,
+      state: "submitted",
+      payload: passingParityAnswers(approvedWork),
+      submittedBy: by,
+      submittedAt: at,
+    })
+  }
+
+  const chapters = needed.filter(({ toolId }) => isChapter(toolId))
 
   for (const { toolId } of chapters) {
     const offered = await offeredTo(database, of.projectId, toolId)

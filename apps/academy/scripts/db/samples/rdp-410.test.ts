@@ -7,6 +7,7 @@ import {
   personProjectRoles,
   phaseSubmissions,
   projectLimits,
+  projectPhases,
   projects,
 } from "@/db/schema"
 import {
@@ -88,11 +89,14 @@ it("seeds both projects of Grater Portfolio Team 2026 in order, once", async () 
       .from(personProjectRoles)
       .where(eq(personProjectRoles.projectId, project.id))
 
-    expect(
-      adjoaRoles
-        .map(({ role }) => role)
-        .toSorted()
-    ).toEqual(["AN", "CA", "DE", "PL", "SUP", "TE"])
+    expect(adjoaRoles.map(({ role }) => role).toSorted()).toEqual([
+      "AN",
+      "CA",
+      "DE",
+      "PL",
+      "SUP",
+      "TE",
+    ])
 
     const limits = await database
       .select({ limit: projectLimits.limit, value: projectLimits.value })
@@ -100,7 +104,20 @@ it("seeds both projects of Grater Portfolio Team 2026 in order, once", async () 
       .where(eq(projectLimits.projectId, project.id))
       .orderBy(asc(projectLimits.limit))
 
-    expect(limits.map(({ value }) => Number(value))).toEqual([4200, 65])
+    expect(limits.map(({ value }) => Number(value))).toEqual([4200, 65, 4500])
+
+    const earlier = await database
+      .select({ workbook: projectPhases.workbook, state: projectPhases.state })
+      .from(projectPhases)
+      .where(eq(projectPhases.projectId, project.id))
+      .orderBy(asc(projectPhases.workbook))
+
+    expect(earlier.filter(({ workbook }) => workbook !== "02G")).toEqual(
+      (["02A", "02B", "02C", "02D", "02E", "02F"] as const).map((workbook) => ({
+        workbook,
+        state: "approved",
+      }))
+    )
 
     const reviews = await database
       .select({ decision: chapterReviews.decision })
@@ -144,7 +161,8 @@ it("seeds both projects of Grater Portfolio Team 2026 in order, once", async () 
 
   expect(
     queue.waiting.some(
-      ({ project: { id }, phase }) => id === waiting!.id && phase.workbook === "02G"
+      ({ project: { id }, phase }) =>
+        id === waiting!.id && phase.workbook === "02G"
     )
   ).toBe(true)
 

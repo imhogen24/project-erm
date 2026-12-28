@@ -11,9 +11,10 @@ import {
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
+import { passingParityAnswers } from "@/lib/parity-index"
 import type { FeedbackFields } from "@/lib/thesis-feedback"
 import type { SupervisorReview } from "@/lib/thesis-review"
-import { BELIEVE_AND_PUGH } from "@/lib/tool-id"
+import { BELIEVE_AND_PUGH, PARITY_INDEX } from "@/lib/tool-id"
 import type { Team } from "@/server/phases/testing"
 import { at, createMarkWorld } from "@/server/phases/testing-marks"
 import { NOW } from "@/server/projects/testing"
@@ -24,6 +25,7 @@ import {
   closeFeedback,
   logFeedback,
 } from "./feedback"
+import { approvedWorkForLastPhase } from "./last-phase-approved"
 import { readChapterReview, readThesisReview } from "./read-review"
 import {
   approveChapter,
@@ -95,6 +97,15 @@ export function createThesisWorld() {
       ...more,
     })
   }
+
+  // P7.1 with all its checks passed, on the approved work as it is now.
+  const settleIndex = async () =>
+    world.save(
+      PARITY_INDEX,
+      passingParityAnswers(
+        await approvedWorkForLastPhase(database, { id: team.id })
+      )
+    )
 
   // The matrix that a chapter picks, with another word in its first row.
   async function changeMatrix() {
@@ -320,6 +331,7 @@ export function createThesisWorld() {
     changeMatrix,
     changeP2,
     write,
+    settleIndex,
     page,
     box,
     stands,

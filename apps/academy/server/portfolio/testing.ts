@@ -96,12 +96,10 @@ export function createPortfolioWorld() {
       .where(at)
   }
 
-  // The last phase in review. `thesisOnly` was approved with such a pass, and the
-  // phases in `skipped` were left out by it.
+  // The last phase in review. `thesisOnly` was approved with such a pass.
   async function almostFinished({
     thesisOnly,
-    skipped = [],
-  }: { thesisOnly?: Workbook; skipped?: readonly Workbook[] } = {}): Promise<
+  }: { thesisOnly?: Workbook } = {}): Promise<
     FinishedTeam & { submissionId: string }
   > {
     const team = await world.begin()
@@ -125,12 +123,7 @@ export function createPortfolioWorld() {
     const last = phases.at(-1)!.workbook
 
     for (const { workbook } of phases.slice(1)) {
-      const state: PhaseState =
-        workbook === last
-          ? "in_review"
-          : skipped.includes(workbook)
-            ? "skipped"
-            : "approved"
+      const state: PhaseState = workbook === last ? "in_review" : "approved"
 
       const now = { state, approvedAt: state === "approved" ? NOW : null }
 
@@ -245,9 +238,14 @@ export function createPortfolioWorld() {
       now: FINISHED_AT,
     })
 
-  async function finished(
-    how: Parameters<typeof almostFinished>[0] = {}
-  ): Promise<FinishedTeam> {
+  // The phases in `skipped` were left out by the pass. A product design project skips
+  // none, and its final approval needs all six, so they are marked after it.
+  async function finished({
+    skipped = [],
+    ...how
+  }: Parameters<typeof almostFinished>[0] & {
+    skipped?: readonly Workbook[]
+  } = {}): Promise<FinishedTeam> {
     const team = await almostFinished(how)
 
     // Its closing fee is settled.
@@ -255,7 +253,20 @@ export function createPortfolioWorld() {
       unlockCleanCopy(transaction, team.id)
     )
     await approveLast(team)
+
+    for (const workbook of skipped) {
+      await database
+        .update(projectPhases)
+        .set({ state: "skipped", approvedAt: null })
+        .where(
+          and(
+            eq(projectPhases.projectId, team.id),
+            eq(projectPhases.workbook, workbook)
+          )
+        )
+    }
     // After the approval, whose review was of the chapters without it.
+
     await write(team.id, "02G-CH-01", { cover: asDrawing(team.cover) })
 
     return team

@@ -121,6 +121,11 @@ export const HAZOP_MATRIX = toolIdOf("03E", "P5.3")
 
 export const SAFETY_CLOSURE = toolIdOf("03E", "P5.4")
 
+// The screens of 03F.
+export const SPACE_SLP = toolIdOf("03F", "P6.1")
+
+export const LAYOUT_TRADE_OFF = toolIdOf("03F", "P6.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

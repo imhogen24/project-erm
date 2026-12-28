@@ -253,6 +253,23 @@ describe("the limits of a project", () => {
           },
         ],
       },
+      {
+        key: "min_maintenance_clearance",
+        name: "Minimum maintenance clearance",
+        unit: "m",
+        rule: "at_least",
+        startsOn: 1.2,
+        range: { from: 0.5, to: 5 },
+        tracks: ["AC-PR-A", "AC-PR-B"],
+        value: 1.2,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P6 Layout and simulation",
+            checks: ["CHK-01 Every zone has room for maintenance"],
+          },
+        ],
+      },
     ])
   })
 

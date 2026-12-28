@@ -825,7 +825,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-012>/phases/04E",
     expect:
-      'P5 Feasibility, In review. The box Result is first: "Not enough evidence" and "Insufficient Evidence to Conclude", which opens S4 Feasibility result. The buttons are Send back, Open thesis only and Approve. Open thesis on the empty dialog says "Say what has run out." and "Say why, so the team knows."; each goes as soon as it is right. With Budget and a reason it leads to Phases to review. Then P5 says "Approved, thesis only" with Decision, Used up, Why, Decided and Linked projects Blocked; P6 and P7 say Skipped, P8 is Open, and the project page has the chip Thesis only. Kwesi finds "P5 is approved for the thesis only. P8 is open" with the reason in the bell. After a reset, Approve on the same phase opens P6 instead, and nothing is skipped. As student.lead@university.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+      'P5 Feasibility, In review. The box Result is first: "Not enough evidence" and "Insufficient Evidence to Conclude", which opens P5.4 Risk & Go-No-Go. The buttons are Send back, Open thesis only and Approve. Open thesis on the empty dialog says "Say what has run out." and "Say why, so the team knows."; each goes as soon as it is right. With Budget and a reason it leads to Phases to review. Then P5 says "Approved, thesis only" with Decision, Used up, Why, Decided and Linked projects Blocked; P6 and P7 say Skipped, P8 is Open, and the project page has the chip Thesis only. Kwesi finds "P5 is approved for the thesis only. P8 is open" with the reason in the bell. After a reset, Approve on the same phase opens P6 instead, and nothing is skipped. As student.lead@university.example the address says "Page not found". Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
   },
   {
     screen: "A thesis-only pass, as the team reads it (RDP-385)",
@@ -846,7 +846,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-013>/phases/04E",
     expect:
-      'Request a change to S4 Feasibility result and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. Set the Feasibility Verdict to Feasible: the box Result goes. Set the three release rows to Yes, sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
+      'Request a change to P5.1, P5.3 and P5.4 and approve it as supervisor.cl3@university.example: P5 says "Open for a change", and Linked projects is still Blocked. As the supervisor, set CAPEX ceiling to 265000 on Limits. As Kwesi, set REQ-02, REQ-04 and REQ-05 to Met on P5.1, set OPS-02 and OPS-03 to Verified on P5.3, and set Feasibility Verdict to Feasible on P5.4: the box Result goes. Set the four release rows to Yes, sign three times and submit, and approve it as the supervisor. P6 opens, P7 says "Not open yet", the chip Thesis only is gone, and the bell says "P5 is approved again. P6 is open. This project can feed a linked project again". P8 stays Open, with "P6 is not approved yet." and "P7 is not approved yet." above its boxes. Set to Not Currently Feasible instead, the supervisor has no Approve, only Send back and Open thesis only. Reset the database afterwards.',
   },
   {
     screen: "Failed tests, explained by the team (RDP-386)",
@@ -893,9 +893,9 @@ const screens: Preview[] = [
   {
     screen: "Export PDF after a thesis-only pass (RDP-387)",
     loginAs: KWESI,
-    path: "/projects/<the id of IGA-2026-013>/tools/S4",
+    path: "/projects/<the id of IGA-2026-013>/tools/04E-P5.4",
     expect:
-      'S4 Feasibility result. The PDF says "Approved, thesis only, version 1".',
+      'P5.4 Risk & Go-No-Go. The PDF says "Approved, thesis only, version 1".',
   },
   {
     screen: "Export data of an approved screen (RDP-388)",

@@ -120,8 +120,10 @@ import {
   tradeValues,
 } from "@/workbooks/04E/feasibility"
 import { approachProblems } from "@/workbooks/04E/requirement-tables"
+import { riskProblems } from "@/workbooks/04E/risk-tables"
 import { subsystemProblems } from "@/workbooks/04E/subsystem-tables"
 import { tradeProblems } from "@/workbooks/04E/trade-tables"
+import { riskAndDecisionValues } from "@/workbooks/04E/verdict-points"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -168,6 +170,7 @@ import {
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SEARCH_STRATEGY,
   SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
@@ -526,6 +529,18 @@ const works = new Map<string, Work>([
       totals: tradeValues,
       problems: tradeProblems,
       reads: [REQS_AND_CONSTRAINTS],
+    },
+  ],
+  [
+    RISK_AND_GO_NO_GO,
+    {
+      totals: riskAndDecisionValues,
+      problems: riskProblems,
+      reads: [
+        REQS_AND_CONSTRAINTS,
+        SUBSYSTEMS_AND_TRL,
+        TRADE_STUDY_AND_SUPPLY,
+      ],
     },
   ],
 ])

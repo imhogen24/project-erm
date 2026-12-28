@@ -158,7 +158,7 @@ describe("a result of research, which becomes a new line", () => {
       result: "not_feasible",
       resultFound: {
         found: "Not Currently Feasible",
-        screen: { toolId: "S4", name: "Feasibility result" },
+        screen: { toolId: "04E-P5.4", name: "Risk & Go-No-Go" },
       },
       isThesisOnly: true,
       thesisOnlyReason: "The numbers are clear. Write it up.",

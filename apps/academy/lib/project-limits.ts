@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours"
+  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours" | "years"
   rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -269,6 +269,21 @@ const limits = {
     unit: "GHS",
     rule: "at_most",
     startsOn: null,
+    tracks: ["AC-RD"],
+  },
+  min_average_trl: {
+    name: "Minimum average TRL",
+    rule: "at_least",
+    startsOn: 4.5,
+    range: { from: 1, to: 9 },
+    tracks: ["AC-RD"],
+  },
+  max_payback_years: {
+    name: "Maximum payback",
+    unit: "years",
+    rule: "at_most",
+    startsOn: 2,
+    range: { from: 0.1, to: 30 },
     tracks: ["AC-RD"],
   },
   sensitivity_shift: {

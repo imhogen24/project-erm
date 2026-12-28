@@ -47,7 +47,9 @@ const chapter = (number: number) => `04H-CH-${String(number).padStart(2, "0")}`
 
 // CH-06 is about the phase that has an approved screen, so it picks a part of it.
 const complete = (number: number): JsonObject => ({
-  sections: [{ ...section(), ...(number === 6 && { approved: "S4:verdict" }) }],
+  sections: [
+    { ...section(), ...(number === 6 && { approved: "04E-P5.4:verdict" }) },
+  ],
 })
 
 const write = (

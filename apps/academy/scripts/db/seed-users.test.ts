@@ -1809,7 +1809,7 @@ describe("seed", () => {
       input: {
         ...phase,
         reason: "The gas was measured again.",
-        screens: ["S4"],
+        screens: ["04E-P5.4"],
         affectedIds: "",
       },
     })

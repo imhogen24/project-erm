@@ -49,7 +49,7 @@ registerTool(
         key: "basis",
         label: "Basis",
         type: "longText",
-        inherited: { tool: "S4", field: "basis" },
+        inherited: { tool: "04E-P5.4", field: "basis" },
       },
     ],
   })
@@ -83,7 +83,7 @@ describe("marks on a skipped phase", () => {
         changedIn: { phase: { number: 5 }, version: 3 },
         changes: [
           {
-            label: "Basis for the verdict",
+            label: "Justification / Mandatory Exit Conditions",
             values: { was: BASIS, now: NEW_BASIS },
           },
         ],

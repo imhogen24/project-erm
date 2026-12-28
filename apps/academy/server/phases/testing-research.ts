@@ -6,7 +6,9 @@ import type { Workbook } from "@/db/workbook-list"
 import { tableOf } from "@/lib/gate"
 import type { ThesisOnlyFields } from "@/lib/phase-fields"
 import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
+import { RISK_AND_GO_NO_GO } from "@/lib/tool-id"
 import { feasibilityAnswers } from "@/scripts/db/seed-feasibility"
+import { limitsNow } from "@/server/limits/read-limits"
 
 import { openThesisOnly } from "./decide-phase"
 import { createReviewWorld, type Team } from "./testing"
@@ -14,6 +16,8 @@ import { at } from "./testing-marks"
 import { submitThesis } from "./testing-thesis"
 
 export const FEASIBLE = "Feasible"
+
+export const CONDITIONALLY_FEASIBLE = "Conditionally Feasible"
 
 export const NOT_FEASIBLE = "Not Currently Feasible"
 
@@ -85,6 +89,13 @@ export function createResearchWorld() {
   // Fills in every screen of the fifth phase to go with the verdict. A row that is there
   // keeps its ID.
   async function say(verdict: string, basis = BASIS) {
+    if (
+      (verdict === FEASIBLE || verdict === CONDITIONALLY_FEASIBLE) &&
+      (await limitsNow(database, team.id)).capex_ceiling === null
+    ) {
+      await world.setLimit(team, "capex_ceiling", "265000")
+    }
+
     const saved = new Set(
       (await world.records(team)).map(({ toolId }) => toolId)
     )
@@ -174,7 +185,7 @@ export function createResearchWorld() {
   async function reopen(minutes: number, workbook: "04E" | "04F" = "04E") {
     await world.ask(team, team.kwaku, {
       workbook,
-      screens: [workbook === "04E" ? "S4" : "S5"],
+      screens: [workbook === "04E" ? RISK_AND_GO_NO_GO : "S5"],
       now: at(minutes),
     })
     await world.reopen(team, team.lecturer, at(minutes + 1))

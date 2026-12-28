@@ -19,6 +19,7 @@ import {
   toolRecords,
   type Role,
 } from "@/db/schema"
+import { approvedScreensRead } from "@/lib/live-values"
 import { phaseOfRoute, routes } from "@/lib/project-routes"
 import { screenData, type DataField, type ScreenData } from "@/lib/screen-data"
 import {
@@ -642,8 +643,29 @@ describe("every registered screen", () => {
 
           await database
             .update(toolRecords)
-            .set({ payload: { [from.field]: [{ [from.keyedBy]: "x" }] } })
+            .set({
+              payload: { [from.field]: [{ [from.keyedBy]: "x" }] },
+              // The last phase reads only what was approved.
+              ...(approvedScreensRead(toolId).includes(from.tool) && {
+                state: "locked",
+              }),
+            })
             .where(eq(toolRecords.id, source.id))
+
+          if (approvedScreensRead(toolId).includes(from.tool)) {
+            await database
+              .update(projectPhases)
+              .set({ state: "approved", approvedAt: NOW })
+              .where(
+                and(
+                  eq(projectPhases.projectId, team.id),
+                  eq(
+                    projectPhases.workbook,
+                    phaseOfRoute(track, getTool(from.tool)!.workbook)!.workbook
+                  )
+                )
+              )
+          }
         }
       }
 

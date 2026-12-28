@@ -57,6 +57,8 @@ const limits: LimitsNow = {
   min_maintenance_clearance: 1.2,
   simulation_error_limit: 5,
   target_throughput: 1000,
+  min_twi_steps: 8,
+  min_walkthrough_reviews: 1,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -469,7 +471,7 @@ describe("the checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("03G")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("04G")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -746,6 +748,14 @@ describe("the limits", () => {
       ],
       ["Simulation error limit", "%", "at_most", 5, { from: 0.1, to: 5 }],
       ["Target throughput", "kg/hr", "at_least", null, undefined],
+      ["Minimum TWI steps", undefined, "at_least", 8, { from: 1, to: 50 }],
+      [
+        "Minimum walkthrough reviews",
+        undefined,
+        "at_least",
+        1,
+        { from: 1, to: 50 },
+      ],
     ])
   })
 

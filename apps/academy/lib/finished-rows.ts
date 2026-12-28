@@ -70,7 +70,7 @@ function isAnswered(
 }
 
 // For each row of a table, whether every required cell — and every cell with
-// `usedWhen` that the row uses — holds a valid answer. Its ID is no answer: a row
+// `usedWhen` that the row uses, unless it may stay empty — holds a valid answer. Its ID is no answer: a row
 // with an ID and nothing else is not finished. Meant for a table of texts, numbers,
 // amounts, percentages, dates, drawings and lists whose options are its own, another
 // table's of the same record, another row of the same table (`optionsFromKeptRows`), or
@@ -83,7 +83,9 @@ export function finishedRows(
 
   const asked = columns.filter(
     ({ required, usedWhen, numbered, systemFilled }) =>
-      (required || usedWhen !== undefined) && !numbered && !systemFilled
+      (required || (usedWhen !== undefined && !usedWhen.mayStayEmpty)) &&
+      !numbered &&
+      !systemFilled
   )
 
   const rows = tableOf(payload, table.key)

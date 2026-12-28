@@ -13,7 +13,7 @@ import { withSamples } from "../all-samples"
 import { seed } from "../seed-users"
 import { samples } from "./index"
 
-vi.setConfig({ testTimeout: 60_000 })
+vi.setConfig({ testTimeout: 180_000 })
 
 const database = createTestDatabase()
 

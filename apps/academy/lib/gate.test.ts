@@ -39,6 +39,8 @@ const limits: LimitsNow = {
   min_first_mode: 30,
   mesh_change_limit: 5,
   hand_calc_difference_limit: 5,
+  prototype_budget_cap: 4500,
+  max_build_hours: 50,
   target_pce: 35,
   min_process_steps: 8,
   target_oee: 65,
@@ -479,38 +481,34 @@ describe("the results of the sample screens", () => {
 })
 
 describe("the checks and the failed tests of the sample prototype", () => {
-  const work = (safety: string[], tests: JsonObject[]) => ({
-    records: {
-      S6: { safety: safety.map((result) => ({ result })), tests },
-    },
+  const work = (tests: JsonObject[]) => ({
+    records: { S6: { tests } },
     limits,
   })
+
+  const ofTests = gateOf("02F").checks.filter(({ screen }) => screen === "S6")
 
   const all = (result: string) =>
     Array.from({ length: 6 }, (): JsonObject => ({ result }))
 
   const found = (given: ReturnType<typeof work>) =>
-    gateOf("02F").checks.map(({ run }) => run(given))
+    ofTests.map(({ run }) => run(given))
 
   it("count what passed, naming the rest", () => {
-    expect(found(work(Array<string>(5).fill("Pass"), all("Pass")))).toEqual([
-      { found: "5 of 5" },
-      { found: "6 of 6" },
-    ])
-    expect(
-      found(work(["Pass", "Fail", "Pending", "Pass", "Pass"], all("Not run")))
-    ).toEqual([
-      { found: "3 of 5", problem: "Not passed: FIT-02, FIT-03." },
+    expect(found(work(all("Pass")))).toEqual([{ found: "6 of 6" }])
+    expect(found(work(all("Not run")))).toEqual([
       {
         found: "0 of 6",
         problem:
           "Not passed: TST-01, TST-02, TST-03, TST-04, TST-05 and 1 more.",
       },
     ])
-    expect(gateOf("02F").checks.map((check) => check.mayStillFail)).toEqual([
-      undefined,
-      true,
-    ])
+    // Never one of the kit, the build or the safety.
+    expect(
+      gateOf("02F").checks.flatMap(({ id, mayStillFail }) =>
+        mayStillFail ? [id] : []
+      )
+    ).toEqual(["C-2"])
   })
 
   it("list those that failed or were not run, and none that is not answered", () => {
@@ -524,7 +522,7 @@ describe("the checks and the failed tests of the sample prototype", () => {
     ]
 
     expect(
-      gateOf("02F").failedTests!(work([], tests)).map(({ id, kind, found }) => [
+      gateOf("02F").failedTests!(work(tests)).map(({ id, kind, found }) => [
         id,
         kind,
         found,
@@ -722,7 +720,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these five, and of the route not built yet none", () => {
+  it("of product design are these, and of the route not built yet none", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -738,6 +736,8 @@ describe("the limits", () => {
       ["Minimum first natural frequency", "Hz", "at_least", 30],
       ["Mesh change limit", "%", "below", 5],
       ["Hand calculation difference limit", "%", "at_most", 5],
+      ["Prototype budget cap", "GHS", "at_most", null],
+      ["Maximum build hours", "h", "at_most", 50],
     ])
 
     expect(

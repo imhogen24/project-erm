@@ -625,6 +625,23 @@
     color: var(--muted-foreground);
   }
 
+  /* What a worked-out result means (`tones`), filled as a toned pick list is. */
+  .system-value[data-tone] {
+    width: fit-content;
+    min-height: 0;
+    margin-block: 0.5rem;
+    border-radius: var(--radius-control);
+    padding: 0.25rem var(--badge-padding);
+  }
+
+  .system-value[data-tone="good"] {
+    background: var(--chip-open);
+  }
+
+  .system-value[data-tone="bad"] {
+    background: color-mix(in oklab, var(--destructive) 22%, transparent);
+  }
+
   /* A filled, rounded area on a grid box. No outline: the fill sets it apart. */
   .tile {
     border-radius: var(--radius-control);

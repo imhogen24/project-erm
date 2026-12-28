@@ -5,21 +5,6 @@ import type { TestKind } from "@/db/project-lists"
 
 export const PROTOTYPE_TESTS = "S6"
 
-export const PASS = "Pass"
-
-export const FAIL = "Fail"
-
-export const PENDING = "Pending"
-
-// From tab P6.2.
-export const safetyChecks = [
-  { fitId: "FIT-01", item: "Belt & Drum Guard Probe Check" },
-  { fitId: "FIT-02", item: "E-Stop & Earth Continuity (LOTO)" },
-  { fitId: "FIT-03", item: "Peeling & Grating Drum Concentricity" },
-  { fitId: "FIT-04", item: "V-Belt Tension & Pulley Alignment" },
-  { fitId: "FIT-05", item: "Benchtop Anti-Vibration Feet Seating" },
-] as const
-
 type TestRow = { testId: string; metric: string; kind: TestKind; limit: string }
 
 // From tab P6.3.

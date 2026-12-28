@@ -853,14 +853,14 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-016, from its tile>/phases/02F",
     expect:
-      'P6 Prototype and tests, Open, target date 14 Dec 2026. C-1 passed with 5 of 5, and C-2 failed with "Not passed: TST-06." Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, <= 0.20 mm / 0 leak, Minor drip @ lip, both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+      'P6 Prototype and tests, Open, target date 14 Dec 2026. G-6.1 to G-6.6 passed, and C-2 failed with "Not passed: TST-06." Under Checks, the box Failed tests: "Thesis-only pass possible from 14 Dec 2026", then TST-06 20-Hr Washdown & Hopper Seal, Performance, <= 0.20 mm / 0 leak, Minor drip @ lip, both texts and Explain. Submit for review is off, and so is Submit for a thesis-only pass until PL, CA and TE have signed. Then it asks "Submit P6 Prototype and tests for a thesis-only pass?", and the page says In review with the box Result, "Tests still fail" and "1 failed, 0 not run". As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
   },
   {
-    screen: "Safety checks and tests, the sample screen (RDP-386)",
+    screen: "Tests, the sample screen (RDP-386)",
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-016>/tools/S6",
     expect:
-      'Two tables with fixed rows: five safety checks with Pass, Fail or Pending, and six tests with Measured Result and Pass, Fail or Not run. First sign the phase. FIT-02 on Fail: C-1 fails, both submit buttons are off and the signatures say "Changed since signed". TST-04 on Fail: its row under Failed tests says "Must pass" in red twice and has no Explain. TST-01 on Not run: its row says "Not run" and "Missing" twice, and Explain with nothing typed says "Say why it failed, or why it was not run." and "Say what should be done next." Reset the database afterwards.',
+      'One table with fixed rows: six tests with Measured Result and Pass, Fail or Not run. First sign the phase. On P6.2, FIT-02 on Fail: G-6.6 fails, both submit buttons are off and the signatures say "Changed since signed". TST-04 on Fail: its row under Failed tests says "Must pass" in red twice and has no Explain. TST-01 on Not run: its row says "Not run" and "Missing" twice, and Explain with nothing typed says "Say why it failed, or why it was not run." and "Say what should be done next." Reset the database afterwards.',
   },
   {
     screen: "Open only the thesis after failed tests (RDP-386)",

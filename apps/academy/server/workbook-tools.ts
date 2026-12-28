@@ -5,6 +5,7 @@ import {
   ASSY_TREE,
   EDDMS_QA,
   BELIEVE_AND_PUGH,
+  BUILD_SAFETY,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
@@ -46,6 +47,7 @@ import {
   PLAN_AND_STRATEGY,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
+  PROTO_KIT,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
@@ -147,7 +149,7 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02F": ["S6"],
+  "02F": [PROTO_KIT, BUILD_SAFETY, "S6"],
   "02G": chapterIds("02G"),
   "03E": [CONTROL_LIMITS, INSTRUMENT_PID],
   "03H": chapterIds("03H"),

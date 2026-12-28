@@ -1,3 +1,4 @@
+import { systemActor } from "@imhogen/engine/system"
 import { and, eq } from "drizzle-orm"
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest"
 
@@ -582,6 +583,81 @@ describe("the hourly job", () => {
     expect(await world.record(reference, after(100))).toBe("paid")
     expect(await world.chargeOf(reference)).toMatchObject({ counted: FEE })
     expect(await world.unlockedAt(team.id)).toEqual(after(100))
+  })
+
+  it("asks a last time about a charge that failed, also when nobody asked for days", async () => {
+    const team = await world.begun()
+    const paid = await world.open(team, team.esi)
+    const failed = await world.open(team, team.kwaku)
+    const declined = { state: "failed", errorCode: "Declined" } as const
+
+    world.provider().answer(paid, declined)
+    world.provider().answer(failed, declined)
+    expect(await ask(after(1))).toEqual({ paid: 0, expired: 0, failed: [] })
+    expect(await world.chargeOf(paid)).toMatchObject({ state: "failed" })
+
+    // Paid on the same page just before the 72 hours were over, and nobody said so.
+    world.provider().pay(paid)
+    expect(await ask(after(72.5))).toEqual({ paid: 1, expired: 1, failed: [] })
+    expect(await world.chargeOf(paid)).toMatchObject({ state: "paid" })
+    expect(await world.chargeOf(failed)).toMatchObject({
+      state: "expired",
+      errorCode: "Declined",
+    })
+
+    const asked = world.provider().lookedUp.length
+
+    await ask(after(80))
+    expect(world.provider().lookedUp).toHaveLength(asked)
+  })
+
+  it("writes down each change of a charge once, by its ID and never its reference", async () => {
+    const team = await world.begun()
+    const reference = await world.open(team, team.esi)
+    const { id } = await world.chargeOf(reference)
+
+    const lines = async () =>
+      (
+        await database
+          .select()
+          .from(auditLog)
+          .where(eq(auditLog.field, `closing_charge ${id}`))
+          .orderBy(auditLog.createdAt)
+      ).map(({ projectId, actorId, oldValue, newValue }) => ({
+        isOfTeam: projectId === team.id,
+        by: actorId === systemActor ? "the app" : actorId,
+        oldValue,
+        newValue,
+      }))
+
+    world
+      .provider()
+      .answer(reference, { state: "failed", errorCode: "Declined" })
+    await ask(after(1))
+    // The same answer changes nothing.
+    await ask(after(2))
+    expect(await lines()).toEqual([
+      {
+        isOfTeam: true,
+        by: "the app",
+        oldValue: "open",
+        newValue: "failed, Declined",
+      },
+    ])
+
+    world.provider().pay(reference)
+    await ask(after(3))
+
+    const [, money, ...more] = await lines()
+
+    expect(more).toEqual([])
+    expect(money).toEqual({
+      isOfTeam: true,
+      by: team.esi,
+      oldValue: "failed, Declined",
+      newValue: `paid, counted ${FEE}, too much 0, GHS, mobile_money`,
+    })
+    expect(JSON.stringify(await lines())).not.toContain(reference)
   })
 
   it("records what nobody told Academy, and one that fails stops no other", async () => {

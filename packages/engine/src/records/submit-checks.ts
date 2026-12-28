@@ -2,14 +2,21 @@ import { z } from "zod"
 
 import type { JsonObject } from "../db/schema"
 import type { Transaction } from "../audit/audit"
+import { withoutUnneededCells } from "../fields/unneeded-rows"
 import { tools } from "../tools/registry"
 import { withoutInherited } from "./inherited"
 import { unmetSubmitRules } from "./filled-on-lock"
 import { rowsNotNeeded } from "./not-needed"
 import { unmetOptionsFrom } from "./options-from"
 import { signOffsDue, withoutSignatures } from "./signatures"
-import { ValidationError, assertValid, type FieldError } from "./validate"
+import {
+  ValidationError,
+  validateAgainst,
+  validateRecord,
+  type FieldError,
+} from "./validate"
 import { recordHooks } from "./hooks"
+import { toolOnProject } from "./unneeded-rows"
 import type { ToolRecord } from "./record"
 
 const rowObject = z.record(z.string(), z.json())
@@ -69,18 +76,30 @@ export async function submitChecks(
   saved: ToolRecord,
   problems?: FieldError[]
 ) {
-  const payload = await recordHooks().answersToSubmit?.(transaction, saved)
-  const current = payload ? { ...saved, payload } : saved
+  const answers =
+    (await recordHooks().answersToSubmit?.(transaction, saved)) ?? saved.payload
+
+  const tool = await toolOnProject(transaction, saved)
+
+  const current = {
+    ...saved,
+    payload: tool ? withoutUnneededCells(tool, answers) : answers,
+  }
+
   const written = withoutInherited(current.toolId, current.payload)
 
-  assertValid(
+  const typed = withoutSystemValues(
     current.toolId,
-    withoutSystemValues(
-      current.toolId,
-      withoutSignatures(current.toolId, written)
-    ),
-    { forSubmit: true }
+    withoutSignatures(current.toolId, written)
   )
+
+  const checked = tool
+    ? validateAgainst(tool, typed, { forSubmit: true })
+    : validateRecord(current.toolId, typed, { forSubmit: true })
+
+  if (!checked.ok) {
+    throw new ValidationError(checked.errors)
+  }
 
   // What submitting works out, such as D3.7's variance, is what the
   // submit rules read beside the answers.

@@ -550,6 +550,7 @@ describe("the order of the phases", () => {
           "03C",
           "03D",
           "03E",
+          "03F",
           "04A",
           "04B",
           "04C",
@@ -613,7 +614,7 @@ describe("the order of the phases", () => {
       const last = routes[track].phases.at(-1)!
 
       expect((await world.bellOf(team.kwaku)).at(-1)).toMatchObject({
-        title: `P${last.number} is approved`,
+        title: `P${last.number} is approved. The project is finished`,
       })
     }
   )

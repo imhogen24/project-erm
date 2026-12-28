@@ -143,7 +143,7 @@ describe("when", () => {
 })
 
 describe("where the phase stands", () => {
-  const project = { isActive: true, track: "AC-PD" } as const
+  const project = { status: "active", track: "AC-PD" } as const
 
   it("is open for the setup until the first phase has opened", () => {
     expect(standingOf({ ...project, phases: [] }, null)).toBe("open")
@@ -173,7 +173,10 @@ describe("where the phase stands", () => {
     ] as const
 
     expect(standingOf({ ...project, phases }, "02A")).toBe("finalApproval")
-    expect(standingOf({ ...project, phases, isActive: false }, "02A")).toBe(
+    expect(standingOf({ ...project, phases: [], status: "completed" }, "02A")).toBe(
+      "finalApproval"
+    )
+    expect(standingOf({ ...project, phases, status: "closed" }, "02A")).toBe(
       "projectClosed"
     )
   })

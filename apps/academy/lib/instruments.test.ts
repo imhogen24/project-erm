@@ -25,7 +25,7 @@ import {
   completeInstruments,
   sampleInstruments,
 } from "@/scripts/db/seed-instruments"
-import { unfinishedGate } from "@/workbooks/03E/gate"
+import { gate } from "@/workbooks/03E/gate"
 import { instrumentPid } from "@/workbooks/03E/instrument-pid"
 import {
   CHANNELS,
@@ -94,7 +94,7 @@ const check = (
   payload?: JsonObject,
   { p51 = controls, limits = startingLimits } = {}
 ) =>
-  unfinishedGate.checks
+  gate.checks
     .find((each) => each.id === id)!
     .run({
       records: {
@@ -555,23 +555,21 @@ describe("the definition", () => {
   })
 })
 
-describe("until the phase is finished", () => {
+describe("once the phase is finished", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()
   })
 
-  it.each([
-    ["production", false],
-    ["test", true],
-  ])("the screen is in %s: %s", async (environment, isThere) => {
-    vi.resetModules()
-    vi.stubEnv("NODE_ENV", environment)
+  it.each(["production", "test"] as const)(
+    "the screen is in %s",
+    async (environment) => {
+      vi.resetModules()
+      vi.stubEnv("NODE_ENV", environment)
 
-    const now = await import("@/lib/tools")
+      const now = await import("@/lib/tools")
 
-    expect(now.registeredTools.some(({ id }) => id === "03E-P5.2")).toBe(
-      isThere
-    )
-  })
+      expect(now.registeredTools.some(({ id }) => id === "03E-P5.2")).toBe(true)
+    }
+  )
 })

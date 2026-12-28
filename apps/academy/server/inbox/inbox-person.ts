@@ -115,7 +115,7 @@ export const shownProject = ({
 // What the rules of minutes ask of a project and of a person (lib/minutes/steps.ts).
 // The inbox has only projects under way.
 export const nowOf = ({ track, phases }: InboxProject): ProjectNow => ({
-  isActive: true,
+  status: "active",
   track,
   phases,
 })

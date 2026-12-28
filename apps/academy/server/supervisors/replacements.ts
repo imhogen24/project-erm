@@ -423,6 +423,7 @@ const endingActions = {
   supervisor_answered: "replacement_ended",
   supervisor_asked: "replacement_ended",
   project_closed: "replacement_ended",
+  project_finished: "replacement_ended",
 } as const satisfies Record<ReplacementEnding, LogLine["action"]>
 
 // Ends an open replacement with nobody new. What waits in the bell of contacts and

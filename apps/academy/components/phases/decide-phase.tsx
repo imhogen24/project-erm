@@ -77,14 +77,15 @@ function ApproveForm({
   projectId,
   workbook,
   submissionId,
+  isFinal,
   save,
-}: Props & { save: SaveForm }) {
+}: Props & { isFinal: boolean; save: SaveForm }) {
   const { formState, handleSubmit } = useForm()
 
   return (
     <DialogForm
       busy={formState.isSubmitting}
-      button="Approve"
+      button={isFinal ? "Give final approval" : "Approve"}
       busyButton="Approving…"
       onSubmit={handleSubmit(() =>
         save(
@@ -174,12 +175,14 @@ function ThesisOnlyForm({
 export function DecidePhase({
   title,
   mayApprove,
+  isFinal = false,
   thesisOnly,
   isBlockedByMinutes = false,
   ...props
 }: Props & {
   title: string
   mayApprove: boolean
+  isFinal?: boolean
   // Left out without a bad result.
   thesisOnly?: { asksUsedUp: boolean }
   // True while required review minutes are missing: both approval buttons are off,
@@ -222,11 +225,26 @@ export function DecidePhase({
       )}
       {mayApprove && (
         <FormDialog
-          title={`Approve ${title}?`}
+          title={
+            isFinal
+              ? `Give ${title} its final approval?`
+              : `Approve ${title}?`
+          }
+          description={
+            isFinal
+              ? "This finishes the project. Nothing in it can be changed afterwards."
+              : undefined
+          }
           onClose={onClose}
-          trigger={<Button disabled={isBlockedByMinutes}>Approve</Button>}
+          trigger={
+            <Button disabled={isBlockedByMinutes}>
+              {isFinal ? "Give final approval" : "Approve"}
+            </Button>
+          }
         >
-          {(save) => <ApproveForm {...props} save={saving(save)} />}
+          {(save) => (
+            <ApproveForm {...props} isFinal={isFinal} save={saving(save)} />
+          )}
         </FormDialog>
       )}
     </>

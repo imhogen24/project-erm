@@ -105,13 +105,15 @@ export type ReplacementAsker = (typeof replacementAskers)[number]
 
 // Why a replacement ended with nobody new: the asker withdrew it, the contact or
 // IMHOGEN refused it, the supervisor decided the phase that waited, their own
-// request took its place, or the project closed.
+// request took its place, the project closed, or the project received its final
+// approval.
 export const replacementEndings = [
   "withdrawn",
   "refused",
   "supervisor_answered",
   "supervisor_asked",
   "project_closed",
+  "project_finished",
 ] as const
 
 export type ReplacementEnding = (typeof replacementEndings)[number]

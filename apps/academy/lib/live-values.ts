@@ -28,8 +28,13 @@ import {
   studyTotals,
 } from "@/lib/capacity-screens"
 import { constraintTotals } from "@/lib/constraint-summary"
-import { controlLimitsProblems, controlLimitsValues } from "@/lib/control-limits"
+import {
+  controlLimitsProblems,
+  controlLimitsValues,
+} from "@/lib/control-limits"
+import { hazopProblems, hazopValues } from "@/lib/hazop"
 import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
+import { safetyClosureValues } from "@/lib/safety-summary"
 import {
   constraintProblems,
   taktProblems,
@@ -49,6 +54,7 @@ import {
   energyBalanceValues,
 } from "@/lib/energy-balance"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
+import { layoutProblems, layoutValues } from "@/lib/layout-trade-off"
 import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
 import { mebSummaryValues } from "@/lib/meb-summary"
 import {
@@ -76,6 +82,7 @@ import {
   resultProblems,
   resultValues,
 } from "@/lib/simulation"
+import { spaceProblems, spaceValues } from "@/lib/space-slp"
 import {
   requirementTotals,
   specificationProblems,
@@ -155,11 +162,13 @@ import {
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  HAZOP_MATRIX,
   DATA_REPORT,
   FIELD_LOG,
   INSTRUMENT_LOG,
   INSTRUMENT_PID,
   INVESTIGATION_PLAN,
+  LAYOUT_TRADE_OFF,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
   MASTER_BOM,
@@ -179,10 +188,12 @@ import {
   RESEARCH_BRIEF,
   REQS_AND_CONSTRAINTS,
   RISK_AND_GO_NO_GO,
+  SAFETY_CLOSURE,
   SEARCH_STRATEGY,
   SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
   SOURCE_SCREENING,
+  SPACE_SLP,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SUBSYSTEMS_AND_TRL,
@@ -444,8 +455,21 @@ const works = new Map<string, Work>([
       totals: instrumentPidValues,
       problems: (values) => instrumentPidProblems(values),
       // Itself, for the machines it holds and never shows.
-      reads: [INSTRUMENT_PID, CONTROL_LIMITS],
+      reads: [INSTRUMENT_PID, CONTROL_LIMITS, HAZOP_MATRIX, SAFETY_CLOSURE],
     },
+  ],
+  [HAZOP_MATRIX, { totals: hazopValues, problems: hazopProblems }],
+  [
+    SAFETY_CLOSURE,
+    {
+      totals: safetyClosureValues,
+      reads: [CONTROL_LIMITS, INSTRUMENT_PID, HAZOP_MATRIX],
+    },
+  ],
+  [SPACE_SLP, { totals: spaceValues, problems: spaceProblems }],
+  [
+    LAYOUT_TRADE_OFF,
+    { totals: layoutValues, problems: layoutProblems, reads: [SPACE_SLP] },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
@@ -562,11 +586,7 @@ const works = new Map<string, Work>([
     {
       totals: riskAndDecisionValues,
       problems: riskProblems,
-      reads: [
-        REQS_AND_CONSTRAINTS,
-        SUBSYSTEMS_AND_TRL,
-        TRADE_STUDY_AND_SUPPLY,
-      ],
+      reads: [REQS_AND_CONSTRAINTS, SUBSYSTEMS_AND_TRL, TRADE_STUDY_AND_SUPPLY],
     },
   ],
   [DOE_PLAN, { totals: doePlanValues, problems: doePlanProblems }],

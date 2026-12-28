@@ -17,6 +17,7 @@ import { CloseProject } from "@/components/projects/close-project"
 import { PhaseStateLine } from "@/components/phases/phase-chip"
 import { StateChip } from "@/components/projects/state-chip"
 import { THESIS_ONLY } from "@/lib/phase-results"
+import { dayOf } from "@/lib/project-calendar"
 import {
   calendarPath,
   formPath,
@@ -33,6 +34,7 @@ import { phaseStatesOf } from "@/server/phases/phase-states"
 import { openMarksOf } from "@/server/phases/read-marks"
 import { thesisOnlyPassesOf } from "@/server/phases/read-road"
 import { calendarsOf, datesOf } from "@/server/projects/calendar-rows"
+import { finalApprovalOf } from "@/server/projects/finish-project"
 import { stateOf } from "@/server/projects/list-projects"
 import { projectSetup } from "@/server/projects/project-setup"
 import { isActive } from "@/server/projects/with-project"
@@ -70,7 +72,7 @@ export default async function Page({
 
   const { database } = await myContext()
 
-  const [setup, dates, states, marks, road, workspaces, origin] =
+  const [setup, dates, states, marks, road, workspaces, origin, finalApproval] =
     await Promise.all([
       projectSetup(database, projectId),
       agreedDates(projectId),
@@ -79,6 +81,7 @@ export default async function Page({
       thesisOnlyPassesOf(database, project),
       listMyWorkspaces(),
       originOfProject(projectId),
+      finalApprovalOf(database, project),
     ])
 
   const stateOfPhase = (workbook: string) =>
@@ -121,6 +124,12 @@ export default async function Page({
               </span>
             )}
             <StateChip state={stateOf(project, details)} />
+            {finalApproval && (
+              <span>
+                Final approval {shownDay(dayOf(finalApproval.at))},{" "}
+                {finalApproval.by}
+              </span>
+            )}
             {road.passes.length > 0 && (
               <span className="status-chip w-fit">{THESIS_ONLY}</span>
             )}

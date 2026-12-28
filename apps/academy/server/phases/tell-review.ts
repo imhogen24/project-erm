@@ -145,6 +145,7 @@ export function tellApproved(
     phase,
     submission,
     next,
+    isFinal = false,
     isAgain,
     thesisOnlyReason,
     mayFeedAgain,
@@ -152,6 +153,8 @@ export function tellApproved(
   }: Told & {
     // The phase that opened with it.
     next?: Phase
+    // Whether this was the last phase of the route, finishing the project.
+    isFinal?: boolean
     // After an approved change.
     isAgain: boolean
     // The supervisor's, for a thesis-only pass.
@@ -174,6 +177,7 @@ export function tellApproved(
 
   const follows = [
     ...(next ? [`${phaseCode(next)} is open`] : []),
+    ...(isFinal ? ["The project is finished"] : []),
     ...(mayFeedAgain ? ["This project can feed a linked project again"] : []),
   ]
 

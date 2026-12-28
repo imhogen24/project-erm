@@ -46,7 +46,11 @@ import { equipmentSchedule } from "./03D/equipment-schedule"
 import { siteUtilityBalance } from "./03D/site-utility-balance"
 import { utilityInfraCivil } from "./03D/utility-infra-civil"
 import { controlLimits } from "./03E/control-limits"
+import { hazopMatrix } from "./03E/hazop-matrix"
 import { instrumentPid } from "./03E/instrument-pid"
+import { safetyClosure } from "./03E/safety-closure"
+import { layoutTradeOff } from "./03F/layout-trade-off"
+import { spaceSlp } from "./03F/space-slp"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -116,6 +120,10 @@ const built: ToolDefinition[] = [
   equipmentDatasheets,
   siteUtilityBalance,
   utilityInfraCivil,
+  controlLimits,
+  instrumentPid,
+  hazopMatrix,
+  safetyClosure,
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -148,8 +156,8 @@ const unfinished: ToolDefinition[] = [
   buildSafety,
   prototypeTests,
   ...thesisOf("02G"),
-  controlLimits,
-  instrumentPid,
+  spaceSlp,
+  layoutTradeOff,
   ...thesisOf("03H"),
   doePlan,
   hypothesisResult,

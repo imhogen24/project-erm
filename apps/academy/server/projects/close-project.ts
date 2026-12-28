@@ -2,22 +2,17 @@ import type { ActionContext } from "@imhogen/engine/context"
 import { setProjectStatus } from "@imhogen/engine/projects/projects"
 import { and, eq } from "drizzle-orm"
 
-import { projectInvitations, supervisorRequests } from "@/db/schema"
+import { supervisorRequests } from "@/db/schema"
 import { closeFields, type CloseFields } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
 import { withdrawChangesOnClosing } from "@/server/phases/ask-change"
 import { clearSubmitted, clearWaiting } from "@/server/phases/tell-review"
-import {
-  endReplacement,
-  openReplacementOf,
-} from "@/server/supervisors/replacements"
 import { lockRequest } from "@/server/supervisors/request-rows"
 import { withdrawLocked } from "@/server/supervisors/withdraw-request"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
-import { clearInvitationLines } from "./clear-invitation-lines"
-import { rolesOfInvitation } from "./invitation-roles"
-import { everyoneOn, logAccess } from "./project-people"
+import { endWaitingOnProject } from "./end-waiting"
+import { everyoneOn } from "./project-people"
 import { tellPeople } from "./tell-people"
 import { changeProject } from "./with-project"
 
@@ -63,37 +58,12 @@ export async function closeProject({
         }
       }
 
-      const withdrawn = await transaction
-        .update(projectInvitations)
-        .set({ status: "withdrawn", answeredBy: actor, answeredAt: now })
-        .where(
-          and(
-            eq(projectInvitations.projectId, projectId),
-            eq(projectInvitations.status, "pending")
-          )
-        )
-        .returning()
-
-      for (const invitation of withdrawn) {
-        await logAccess(transaction, {
-          actor,
-          action: "invite_withdrawn",
-          email: invitation.email,
-          projectId,
-          roles: rolesOfInvitation(invitation),
-        })
-        await clearInvitationLines(transaction, invitation)
-      }
-
-      const replacement = await openReplacementOf(transaction, projectId)
-
-      if (replacement) {
-        await endReplacement(transaction, replacement, {
-          actor,
-          ending: "project_closed",
-          now,
-        })
-      }
+      await endWaitingOnProject(transaction, {
+        projectId,
+        actor,
+        ending: "project_closed",
+        now,
+      })
 
       // A phase in review keeps its state and waits for nobody any more.
       await clearSubmitted(transaction, { projectId })

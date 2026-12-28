@@ -2,7 +2,7 @@ import { roleAllows, rolesOn, type Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { projects } from "@/db/schema"
-import { refusals } from "@/lib/screen-refusals"
+import { notActiveRefusal, refusals } from "@/lib/screen-refusals"
 import { isLeftOutChapter } from "@/server/thesis/left-out"
 
 import { phaseOfTool } from "./read-phases"
@@ -35,7 +35,7 @@ export async function writeRefusal(
   const [project] = await (hold ? query.for("key share") : query)
 
   if (project?.status !== "active") {
-    return refusals.projectClosed
+    return notActiveRefusal(project?.status)
   }
 
   const phase = await phaseOfTool(database, projectId, toolId, { hold })

@@ -1,5 +1,5 @@
 {
-  "id": "0505f7a5-6ae7-486d-a151-5c7e2c937bf9",
+  "id": "864d4f13-5530-4db3-ac6b-68acbcf0433a",
   "prevId": "a2db6ecb-f75e-4385-a0e5-e896a3ca0053",
   "version": "7",
   "dialect": "postgresql",
@@ -7293,201 +7293,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.test_plan_reviews": {
-      "name": "test_plan_reviews",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "workbook": {
-          "name": "workbook",
-          "type": "workbook",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_hash": {
-          "name": "content_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_at": {
-          "name": "asked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "decision": {
-          "name": "decision",
-          "type": "test_plan_decision",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "comment": {
-          "name": "comment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_by": {
-          "name": "decided_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "replaced_at": {
-          "name": "replaced_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "test_plan_reviews_number_unique": {
-          "name": "test_plan_reviews_number_unique",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "test_plan_reviews_waiting_unique": {
-          "name": "test_plan_reviews_waiting_unique",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"test_plan_reviews\".\"decision\" IS NULL AND \"test_plan_reviews\".\"replaced_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "test_plan_reviews_project_id_projects_id_fk": {
-          "name": "test_plan_reviews_project_id_projects_id_fk",
-          "tableFrom": "test_plan_reviews",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "test_plan_reviews_asked_by_people_id_fk": {
-          "name": "test_plan_reviews_asked_by_people_id_fk",
-          "tableFrom": "test_plan_reviews",
-          "tableTo": "people",
-          "columnsFrom": [
-            "asked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "test_plan_reviews_decided_by_people_id_fk": {
-          "name": "test_plan_reviews_decided_by_people_id_fk",
-          "tableFrom": "test_plan_reviews",
-          "tableTo": "people",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "test_plan_reviews_decided": {
-          "name": "test_plan_reviews_decided",
-          "value": "(\"test_plan_reviews\".\"decision\" IS NULL) = (\"test_plan_reviews\".\"decided_at\" IS NULL)\n        AND (\"test_plan_reviews\".\"decided_by\" IS NULL) = (\"test_plan_reviews\".\"decided_at\" IS NULL)"
-        },
-        "test_plan_reviews_not_own": {
-          "name": "test_plan_reviews_not_own",
-          "value": "\"test_plan_reviews\".\"decided_by\" IS NULL OR \"test_plan_reviews\".\"decided_by\" <> \"test_plan_reviews\".\"asked_by\""
-        },
-        "test_plan_reviews_comment": {
-          "name": "test_plan_reviews_comment",
-          "value": "CASE WHEN \"test_plan_reviews\".\"decision\" = 'changes'\n        THEN \"test_plan_reviews\".\"comment\" IS NOT NULL AND char_length(\"test_plan_reviews\".\"comment\") BETWEEN 1 AND 2000\n        ELSE \"test_plan_reviews\".\"comment\" IS NULL END"
-        },
-        "test_plan_reviews_replaced": {
-          "name": "test_plan_reviews_replaced",
-          "value": "\"test_plan_reviews\".\"replaced_at\" IS NULL OR \"test_plan_reviews\".\"decision\" IS NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.project_links": {
       "name": "project_links",
       "schema": "",
@@ -7759,6 +7564,7 @@
         "route_changed",
         "leader_changed",
         "project_closed",
+        "project_completed",
         "phase_submitted",
         "phase_sent_back",
         "phase_approved",
@@ -7779,9 +7585,6 @@
         "feedback_answered",
         "feedback_asked_again",
         "feedback_closed",
-        "test_plan_waiting",
-        "test_plan_approved",
-        "test_plan_changes",
         "limit_changed",
         "review_minutes_changed",
         "supervisor_replaced",
@@ -7914,7 +7717,8 @@
         "refused",
         "supervisor_answered",
         "supervisor_asked",
-        "project_closed"
+        "project_closed",
+        "project_finished"
       ]
     },
     "public.replacement_reason": {
@@ -8203,14 +8007,6 @@
       "values": [
         "supervisor",
         "panel"
-      ]
-    },
-    "public.test_plan_decision": {
-      "name": "test_plan_decision",
-      "schema": "public",
-      "values": [
-        "approved",
-        "changes"
       ]
     }
   },

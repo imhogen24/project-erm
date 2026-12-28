@@ -6,6 +6,7 @@ import { Controller, useForm } from "react-hook-form"
 import { controlClass } from "@imhogen/ui/components/field-control"
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Input } from "@imhogen/ui/components/ui/input"
+import { headingOf } from "@imhogen/ui/lib/headings"
 import {
   DialogField,
   DialogForm,
@@ -97,11 +98,13 @@ function LimitForm({
 
 // The supervisor's button in a limit's row.
 export function ChangeLimit({ name, ...props }: Props & { name: string }) {
+  const label = headingOf(`Change ${name}`)
+
   return (
     <FormDialog
-      title={`Change ${name.toLowerCase()}`}
+      title={label}
       trigger={
-        <Button variant="secondary" aria-label={`Change ${name.toLowerCase()}`}>
+        <Button variant="secondary" aria-label={label}>
           Change
         </Button>
       }

@@ -305,7 +305,7 @@ export async function workOf(
     workbook,
   })
 
-  const records = isOpened
+  const saved = isOpened
     ? await recordsOf(transaction, { projectId, track, workbook }, { hold })
     : []
 
@@ -322,7 +322,13 @@ export async function workOf(
   const limits = keptLimits ?? (await limitsNow(transaction, projectId))
 
   // A draft counts with what it copies from an earlier phase, as it is there now.
-  const answers = Object.fromEntries(await answersNow(transaction, records))
+  const answers = Object.fromEntries(await answersNow(transaction, saved))
+
+  const records = saved.map((record) => ({
+    ...record,
+    payload: answers[record.toolId] ?? record.payload,
+  }))
+
   const around: Around = { records: answers, limits }
   const judged: ScreenWork[] = []
 

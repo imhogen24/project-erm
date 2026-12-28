@@ -562,11 +562,15 @@ export function TableEditor({
     </>
   )
 
-  // Options of a multiple-select column that no row has picked, shown for
-  // information only (the column's `showUnpicked` label), such as P4.5a's
-  // "Functions not in any organ".
+  // Options of a multiple-select or ID-pick column that no row has picked,
+  // shown for information only (the column's `showUnpicked` label), such as
+  // P4.5a's "Functions not in any organ" or P4.2's "Cases with no mesh study".
   const unpicked = columns.flatMap((column) => {
-    if (column.type !== "select" || !column.showUnpicked || !column.multiple) {
+    if (
+      column.type !== "select" ||
+      !column.showUnpicked ||
+      (!column.multiple && !column.storesId)
+    ) {
       return []
     }
 
@@ -576,7 +580,11 @@ export function TableEditor({
       described ? idOfOption(option) : option
 
     const picked = new Set(
-      rows.flatMap((row) => picksOf(textOf(row[column.key]) ?? ""))
+      rows.flatMap((row) => {
+        const raw = textOf(row[column.key]) ?? ""
+
+        return column.multiple ? picksOf(raw) : raw ? [raw.trim()] : []
+      })
     )
 
     const left = column.options.filter((option) => !picked.has(valueOf(option)))

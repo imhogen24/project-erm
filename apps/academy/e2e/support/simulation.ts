@@ -1,15 +1,18 @@
 import { and, eq } from "drizzle-orm"
 
-import { projectPhases } from "@/db/schema"
+import { personProjectRoles, phaseReleases, projectPhases } from "@/db/schema"
 import {
   CONSTR_REQS,
   DEFINITIVE_SPEC,
   FEA_RESULTS,
+  MATH_GROUPS,
+  MESH_PARITY,
   VV_CHARTER,
 } from "@/lib/tool-id"
 import { atKnust } from "@/scripts/db/seed-data"
-import { sampleConstrReqs } from "@/scripts/db/seed-layout"
+import { sampleConstrReqs, sampleMathGroups } from "@/scripts/db/seed-layout"
 import { sampleDefinitiveSpec } from "@/scripts/db/seed-layout-rest"
+import { sampleMeshParity } from "@/scripts/db/seed-mesh-parity"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleCharter, sampleResults } from "@/scripts/db/seed-simulation"
 
@@ -23,6 +26,17 @@ export async function makeSimulationPhase({ isFilled = true } = {}) {
   const now = new Date()
 
   await putPhaseIn(project.id, "approved")
+
+  // Give the leader DE and AN too so one student can sign every P4 role.
+  await withDatabase((database) =>
+    database
+      .insert(personProjectRoles)
+      .values([
+        { projectId: project.id, personId: leader.id, role: "DE" },
+        { projectId: project.id, personId: leader.id, role: "AN" },
+      ])
+      .onConflictDoNothing()
+  )
 
   // Open while its screens are filled in.
   await withDatabase((database) =>
@@ -38,6 +52,7 @@ export async function makeSimulationPhase({ isFilled = true } = {}) {
     ])
   )
   await saveAs(leader, project.id, CONSTR_REQS, sampleConstrReqs)
+  await saveAs(leader, project.id, MATH_GROUPS, sampleMathGroups)
   await saveAs(leader, project.id, DEFINITIVE_SPEC, sampleDefinitiveSpec)
 
   await withDatabase(async (database) => {
@@ -73,6 +88,12 @@ export async function makeSimulationPhase({ isFilled = true } = {}) {
           { by, toolId: VV_CHARTER, values: sampleCharter },
           {
             by,
+            toolId: MESH_PARITY,
+            values: sampleMeshParity,
+            drawings: [{ field: "meshCanvas", picture: "mesh-density" }],
+          },
+          {
+            by,
             toolId: FEA_RESULTS,
             values: sampleResults,
             drawings: [{ field: "contourPlots", picture: "fea-contours" }],
@@ -80,6 +101,17 @@ export async function makeSimulationPhase({ isFilled = true } = {}) {
         ],
       },
       async () => leader.id
+    )
+
+    await database.insert(phaseReleases).values(
+      (["REL-01", "REL-02", "REL-03", "REL-05"] as const).map((item) => ({
+        projectId: project.id,
+        workbook: "02D" as const,
+        item,
+        isChecked: true,
+        changedBy: leader.id,
+        changedAt: now,
+      }))
     )
   })
 

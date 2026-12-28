@@ -1,5 +1,11 @@
 import { factorText } from "@/lib/calculations"
 import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
+import {
+  largestOf,
+  meshStates,
+  parityStates,
+  percentText,
+} from "@/lib/mesh-parity"
 import { MOST_NAMED, namedProblem } from "@/lib/named-problem"
 import {
   limitOf,
@@ -19,7 +25,7 @@ import {
   passedText,
   type CaseResult,
 } from "@/lib/simulation"
-import { FEA_RESULTS, VV_CHARTER } from "@/lib/tool-id"
+import { FEA_RESULTS, MESH_PARITY, VV_CHARTER } from "@/lib/tool-id"
 
 import { LEAST } from "./lists"
 
@@ -92,6 +98,65 @@ const loadCasesReady: GateCheck = {
   },
 }
 
+const meshConverged: GateCheck = {
+  id: "G-4.3",
+  check: "Mesh converged",
+  screen: MESH_PARITY,
+  alsoScreens: [VV_CHARTER],
+  limits: ["mesh_change_limit"],
+  needed: (limits) =>
+    `At least ${LEAST.mesh}, each complete and delta below ${limitText("mesh_change_limit", limits)}`,
+  run: (work) => {
+    const rows = meshStates(work)
+    const largest = largestOf(rows.map(({ delta }) => delta))
+    const converged = rows.filter(({ converged: ok }) => ok).length
+
+    return {
+      found: `${converged} of ${rows.length}${largest === undefined ? "" : `, largest delta ${percentText(largest)}`}`,
+      ...allProblems(
+        tooFew(rows.length, LEAST.mesh, "mesh studies"),
+        namedProblem(
+          "Refine the mesh",
+          idsOf(rows.filter(({ passed }) => passed === false))
+        ),
+        namedProblem(
+          "Not complete",
+          idsOf(rows.filter(({ isComplete }) => !isComplete))
+        )
+      ),
+    }
+  },
+}
+
+const parityPassed: GateCheck = {
+  id: "G-4.4",
+  check: "Simulation agrees with hand calculations",
+  screen: MESH_PARITY,
+  limits: ["hand_calc_difference_limit"],
+  needed: (limits) =>
+    `At least ${LEAST.parity}, each complete and variance at most ${limitText("hand_calc_difference_limit", limits)}`,
+  run: (work) => {
+    const rows = parityStates(work)
+    const largest = largestOf(rows.map(({ variance }) => variance))
+    const agreed = rows.filter(({ agreed: ok }) => ok).length
+
+    return {
+      found: `${agreed} of ${rows.length}${largest === undefined ? "" : `, largest variance ${percentText(largest)}`}`,
+      ...allProblems(
+        tooFew(rows.length, LEAST.parity, "parity checks"),
+        namedProblem(
+          `More than ${limitText("hand_calc_difference_limit", work.limits)} apart`,
+          idsOf(rows.filter(({ passed }) => passed === false))
+        ),
+        namedProblem(
+          "Not complete",
+          idsOf(rows.filter(({ isComplete }) => !isComplete))
+        )
+      ),
+    }
+  },
+}
+
 // What is wrong with the first five that fail, and how many more there are.
 function failedCases(cases: readonly CaseResult[]): { problem?: string } {
   const failed = cases.filter(({ passed }) => passed === false)
@@ -156,11 +221,46 @@ const hotspotsClosed: GateCheck = {
   },
 }
 
-// The gate AG-4 at the end of P4, from the tab AG-4 Gate Sign-Off of 02D. For
-// development and tests, until Mesh & Parity (P4.2) is built with G-4.3 and G-4.4, the
-// release list and what each role signs for.
-export const unfinishedGate: Gate = {
-  checks: [materialsLocked, loadCasesReady, resultsPass, hotspotsClosed],
-  releases: [],
-  signsFor: {},
+// The gate AG-4 at the end of P4, from the tab AG-4 Gate Sign-Off of 02D.
+export const gate: Gate = {
+  checks: [
+    materialsLocked,
+    loadCasesReady,
+    meshConverged,
+    parityPassed,
+    resultsPass,
+    hotspotsClosed,
+  ],
+  releases: [
+    {
+      id: "REL-01",
+      deliverable: "P4.1 ASME V&V 10 Charter & BCs",
+      owner: "AN",
+    },
+    {
+      id: "REL-02",
+      deliverable: "P4.2 Mesh Convergence & Parity Log",
+      owner: "AN",
+    },
+    {
+      id: "REL-03",
+      deliverable: "Solved FEA, Modal & Thermal Archive",
+      owner: "AN",
+    },
+    {
+      id: "REL-04",
+      deliverable: "Hotspot Optimization Dossier",
+      owner: "DE / AN",
+    },
+    {
+      id: "REL-05",
+      deliverable: "Solver Limitations & CAD Sync Notice to P5",
+      owner: "DE / AN",
+    },
+  ],
+  signsFor: {
+    PL: "The phase is complete",
+    DE: "Hotspot changes in the CAD, and the loads",
+    AN: "Mesh, parity and limits",
+  },
 }

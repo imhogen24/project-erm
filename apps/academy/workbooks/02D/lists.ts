@@ -9,6 +9,10 @@ export const PASS = "Pass"
 
 export const FAIL = "Fail"
 
+export const REFINE_MESH = "Refine mesh"
+
+export const INVESTIGATE = "Investigate"
+
 // What a cell the app works out says while there is nothing to say.
 export const NOTHING = "-"
 
@@ -37,4 +41,10 @@ export const OPEN = "Open"
 export const reRunStatuses = [CLOSED, PENDING, OPEN] as const
 
 // The fewest rows of each table.
-export const LEAST = { materials: 6, cases: 6, hotspots: 3 } as const
+export const LEAST = {
+  materials: 6,
+  cases: 6,
+  mesh: 5,
+  parity: 5,
+  hotspots: 3,
+} as const

@@ -735,6 +735,7 @@ describe("the menu", () => {
         "Simulation",
         [
           ["V&V Charter & BCs", false],
+          ["Mesh & Parity", false],
           ["FEA Results & Opt", false],
         ],
       ],

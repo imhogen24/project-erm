@@ -35,6 +35,8 @@ const limits: LimitsNow = {
   min_safety_factor: 2,
   min_believe_score: 0.8,
   min_first_mode: 30,
+  mesh_change_limit: 5,
+  hand_calc_difference_limit: 5,
   target_pce: 35,
   min_process_steps: 8,
   target_oee: 65,
@@ -649,6 +651,7 @@ describe("in production", () => {
       "02A",
       "02B",
       "02C",
+      "02D",
       "03A",
       "03B",
       "03C",
@@ -693,6 +696,8 @@ describe("the limits", () => {
       ["Minimum safety factor", undefined, "at_least", 2],
       ["Minimum Believe score", undefined, "at_least", 0.8],
       ["Minimum first natural frequency", "Hz", "at_least", 30],
+      ["Mesh change limit", "%", "below", 5],
+      ["Hand calculation difference limit", "%", "at_most", 5],
     ])
 
     expect(

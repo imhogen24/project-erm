@@ -30,6 +30,7 @@ import { buildSafety } from "./02F/build-safety"
 import { protoKit } from "./02F/proto-kit"
 import { testVsSpec } from "./02F/test-vs-spec"
 import { parityIndex } from "./02G/parity-index"
+import { portfolioLock } from "./02G/portfolio-lock"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
@@ -53,6 +54,9 @@ import { safetyClosure } from "./03E/safety-closure"
 import { desSimulation } from "./03F/des-simulation"
 import { layoutTradeOff } from "./03F/layout-trade-off"
 import { spaceSlp } from "./03F/space-slp"
+import { paramsAndSafety } from "./03G/params-and-safety"
+import { scopeAndTwi } from "./03G/scope-and-twi"
+import { sopRelease } from "./03G/sop-release"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -79,6 +83,9 @@ import { doePlan } from "./04F/doe-plan"
 import { preTest } from "./04F/pre-test"
 import { rawTestData } from "./04F/raw-test-data"
 import { chapterTool } from "./thesis-chapter"
+
+const thesisOf = (workbook: "02G" | "03H" | "04H") =>
+  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
 
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
@@ -111,6 +118,9 @@ const built: ToolDefinition[] = [
   protoKit,
   buildSafety,
   testVsSpec,
+  parityIndex,
+  portfolioLock,
+  ...thesisOf("02G"),
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
@@ -134,6 +144,9 @@ const built: ToolDefinition[] = [
   spaceSlp,
   layoutTradeOff,
   desSimulation,
+  scopeAndTwi,
+  paramsAndSafety,
+  sopRelease,
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -161,13 +174,8 @@ const built: ToolDefinition[] = [
   analysisAndNcr,
 ]
 
-const thesisOf = (workbook: "02G" | "03H" | "04H") =>
-  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
-
 // The screens of a workbook that still misses some.
 const unfinished: ToolDefinition[] = [
-  parityIndex,
-  ...thesisOf("02G"),
   ...thesisOf("03H"),
   ...thesisOf("04H"),
 ]

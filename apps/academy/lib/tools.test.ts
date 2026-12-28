@@ -84,6 +84,11 @@ const CONTROLS = ["03E-P5.1", "03E-P5.2", "03E-P5.3", "03E-P5.4"].map((id) => [
 
 const ARRANGED = ["03F-P6.1", "03F-P6.2", "03F-P6.3"].map((id) => ["03F", id])
 
+const STANDARD_WORK = ["03G-P7.1", "03G-P7.2", "03G-P7.3"].map((id) => [
+  "03G",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -118,6 +123,11 @@ const EXPERIMENTS = ["04F-P6.1", "04F-P6.2", "04F-P6.3", "04F-P6.4"].map(
   (id) => ["04F", id]
 )
 
+const thesisOf = (workbook: Workbook) =>
+  chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
+
+const CLOSING = [["02G", "02G-P7.1"], ["02G", "02G-P7.3"], ...thesisOf("02G")]
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
@@ -125,12 +135,14 @@ const BUILT = [
   ...SIMULATION,
   ...PARTS,
   ...PROTOTYPE,
+  ...CLOSING,
   ...MAP_PROCESS,
   ...CAPACITY,
   ...NEW_LINE,
   ...EQUIPMENT,
   ...CONTROLS,
   ...ARRANGED,
+  ...STANDARD_WORK,
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
@@ -139,17 +151,15 @@ const BUILT = [
   ...EXPERIMENTS,
 ]
 
-const thesisOf = (workbook: Workbook) =>
-  chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
-
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 03A, 03B, 03C, 04A, 04B, 04C, 04D, 04E and 04F in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 04A, 04B, 04C, 04D, 04E and 04F in production, with their rights, and no sample or thesis of another route", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
-    expect(registered.some(([, id]) => id!.includes("CH-"))).toBe(false)
-    expect(registered.some(([workbook]) => workbook === "02G")).toBe(false)
+    expect(
+      registered.some(([workbook]) => workbook === "03H" || workbook === "04H")
+    ).toBe(false)
     expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
@@ -161,12 +171,14 @@ describe("the registered screens", () => {
       "02D",
       "02E",
       "02F",
+      "02G",
       "03A",
       "03B",
       "03C",
       "03D",
       "03E",
       "03F",
+      "03G",
       "04A",
       "04B",
       "04C",
@@ -227,8 +239,6 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["02G", "02G-P7.1"],
-        ...thesisOf("02G"),
         ...thesisOf("03H"),
         ...thesisOf("04H"),
       ])

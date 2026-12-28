@@ -13,13 +13,12 @@ import {
   supervisorGroups,
   supervisorRequests,
   workspaces,
-  type JsonObject,
 } from "@/db/schema"
 import type { SigningRole } from "@/lib/phase-signers"
 import { PARITY_INDEX, toolIdOf } from "@/lib/tool-id"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
-import { signPhase } from "@/server/phases/sign-phase"
+import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { changeRoles } from "@/server/projects/change-people"
 import { whyNoNewProject } from "@/server/projects/create-project"
@@ -40,6 +39,7 @@ import {
 } from "./samples/rdp-410"
 import { mensahBonsu, seededGroups } from "./seed-data"
 import { seedPaidFee } from "./seed-paid-fee"
+import { lockScreen } from "./lock-answers"
 import { seedPortfolio } from "./seed-portfolio"
 import {
   at9,
@@ -51,133 +51,7 @@ import { addCalendar, agreeFirstCalendar } from "./seed-projects"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
-
-const CHAPTER_IDS = [
-  "CH-01",
-  "CH-02",
-  "CH-03",
-  "CH-04",
-  "CH-05",
-  "CH-06",
-  "CH-07",
-  "CH-08",
-  "CH-09",
-  "CH-10",
-] as const
-
-const chapter = (id: (typeof CHAPTER_IDS)[number], values: JsonObject) => ({
-  by: portfolioLead,
-  toolId: toolIdOf("02G", id),
-  values,
-})
-
-// Ten short chapters so P7 passes T-1 and T-2. CH-03 and CH-04 pick approved
-// work from P1 and P2.
-function shortChapters(machine: string) {
-  return [
-    chapter("CH-01", {
-      sections: [
-        {
-          heading: "Project overview",
-          text: `${machine} — final-year mechanical engineering capstone thesis at KNUST.`,
-        },
-      ],
-      pages: 2,
-    }),
-    chapter("CH-02", {
-      sections: [
-        {
-          heading: "Abstract",
-          text: `Small processors grate cassava by hand or with unguarded drums. This project designed and verified ${machine.toLowerCase()} for safe, single-operator throughput.`,
-        },
-      ],
-      pages: 2,
-    }),
-    chapter("CH-03", {
-      sections: [
-        {
-          heading: "Master specification",
-          text: "The design brief and master specification set measurable targets for throughput, safety guarding and washdown.",
-          approved: "02A-P1.6:specifications",
-        },
-        {
-          heading: "System boundary",
-          text: "The system boundary runs from root feed at the hopper to grated pulp discharge.",
-          approved: "02A-P1.1:contextDiagram",
-        },
-      ],
-      pages: 6,
-    }),
-    chapter("CH-04", {
-      sections: [
-        {
-          heading: "Concept selection",
-          text: "Both the Believe score and the weighted Pugh matrix selected the enclosed drum concept.",
-          approved: "02B-P4.3:pugh",
-        },
-      ],
-      pages: 6,
-    }),
-    chapter("CH-05", {
-      sections: [
-        {
-          heading: "Embodiment and calculations",
-          text: "Shaft torque, bearing life and guard clearance calculations meet the required safety factors.",
-          approved: "02C-P5a.3-4:calculations",
-        },
-      ],
-      pages: 5,
-    }),
-    chapter("CH-06", {
-      sections: [
-        {
-          heading: "FEA verification",
-          text: "Mesh-converged frame and shaft analyses confirm peak stress stays below allowable yield.",
-          approved: "02D-P4.3:results",
-        },
-      ],
-      pages: 5,
-    }),
-    chapter("CH-07", {
-      sections: [
-        {
-          heading: "CAD tree and parts list",
-          text: "The assembly tree, costed bill of materials and 2D drawing pack stay within the budget and mass limits.",
-          approved: "02E-P6.1:parts",
-        },
-      ],
-      pages: 5,
-    }),
-    chapter("CH-08", {
-      sections: [
-        {
-          heading: "Prototype build and tests",
-          text: "The fabricated unit passed safety checks, throughput runs and washdown inspection.",
-          approved: "02F-P6.3:tests",
-        },
-      ],
-      pages: 5,
-    }),
-    chapter("CH-09", {
-      sections: [
-        {
-          heading: "Conclusions and next steps",
-          text: "Every specification target was met within budget. Field durability over one harvest season is recommended next.",
-        },
-      ],
-      pages: 3,
-    }),
-    chapter("CH-10", {
-      sections: [
-        {
-          heading: "References and appendix",
-          text: "Applicable ISO safety and engineering drawing standards and raw test logs are archived in the project records.",
-        },
-      ],
-      pages: 3,
-    }),
-  ]
-}
+import { CHAPTER_IDS, shortChapters } from "./short-chapters"
 
 const GRATER_DAYS = {
   "02A": [daysSince("2026-09-30"), daysSince("2026-10-01")],
@@ -291,7 +165,8 @@ async function advanceProject(
             toolId: PARITY_INDEX,
             values: sampleParityValues({ all: true }),
           },
-          ...shortChapters(name),
+          lockScreen(portfolioLead, "cassava-grater-defence"),
+          ...shortChapters(portfolioLead, name),
         ],
       },
       idOf
@@ -329,6 +204,16 @@ async function advanceProject(
           now: at9("2026-12-17"),
         })
       }
+    }
+
+    const { releases } = await readPhase({ ctx: leader, input: at })
+
+    for (const { id: item } of releases) {
+      await tickRelease({
+        ctx: leader,
+        input: { ...at, item, isChecked: true },
+        now: submittedAt,
+      })
     }
 
     const signerFor = (role: SigningRole) =>

@@ -39,6 +39,26 @@ const text = (value: number | undefined) =>
 const known = (values: (number | undefined)[]) =>
   values.filter((value) => value !== undefined)
 
+// What the plan has for a phase of the route, by its number: "CATK1: 24 h", or
+// "CATK4, with P5: 44 h" for a cycle that holds two phases. Nothing without hours.
+export function plannedHours(
+  payload: JsonObject | undefined,
+  phase: number
+): string | undefined {
+  const at = cycles.findIndex(({ phases }) => phases.some((of) => of === phase))
+  const planned = cycles[at]
+  const hours = rowsOf(payload)[at]?.hours
+
+  if (!planned || hours === undefined) {
+    return undefined
+  }
+
+  const [name] = planned.cycle.split(" ")
+  const others = planned.phases.filter((of) => of !== phase)
+
+  return `${[name, ...others.map((of) => `with P${of}`)].join(", ")}: ${hours} h`
+}
+
 // The totals under the table, each empty while nothing it is made of is typed.
 export function planTotals(payload: JsonObject) {
   const rows = rowsOf(payload)

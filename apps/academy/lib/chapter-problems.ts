@@ -66,6 +66,10 @@ export const sectionsOf = (payload: JsonObject | undefined): Section[] =>
 export const coverOf = (payload: JsonObject | undefined) =>
   picture.parse(payload?.cover ?? undefined)
 
+// The picture beside the cover (`secondPicture` in workbooks/thesis-chapter.ts).
+export const besideCoverOf = (payload: JsonObject | undefined) =>
+  picture.parse(payload?.secondPicture ?? undefined)
+
 // The codes of the files the appendix attaches.
 export const filesOf = (payload: JsonObject | undefined): string[] =>
   picksOf(text.parse(payload?.[FILES_FIELD]))

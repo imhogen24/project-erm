@@ -37,8 +37,8 @@ export const comingSoon = {
   dataDownload: false,
   screenPdf: false,
   // The report that is put together from the approved chapters.
-  thesis: true,
-  portfolio: true,
+  thesis: false,
+  portfolio: false,
   // Paying the closing fee, and what that unlocks.
   closingPayment: true,
 } satisfies Record<string, boolean>

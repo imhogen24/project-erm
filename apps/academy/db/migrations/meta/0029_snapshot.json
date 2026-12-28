@@ -1,5 +1,5 @@
 {
-  "id": "75c2bdb5-7f2b-44fc-aae6-cb2fa282013d",
+  "id": "c85335c0-0f61-45ff-b526-4bd0804d7079",
   "prevId": "6ae2198c-5570-41c4-a44a-2520115ca9f3",
   "version": "7",
   "dialect": "postgresql",
@@ -5225,19 +5225,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "is_split": {
-          "name": "is_split",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "covered_by": {
-          "name": "covered_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "started_by": {
           "name": "started_by",
           "type": "uuid",
@@ -5286,22 +5273,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "closing_payments_covered_by_unique": {
-          "name": "closing_payments_covered_by_unique",
-          "columns": [
-            {
-              "expression": "covered_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"closing_payments\".\"ended_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -5311,19 +5282,6 @@
           "tableTo": "projects",
           "columnsFrom": [
             "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "closing_payments_covered_by_closing_payments_id_fk": {
-          "name": "closing_payments_covered_by_closing_payments_id_fk",
-          "tableFrom": "closing_payments",
-          "tableTo": "closing_payments",
-          "columnsFrom": [
-            "covered_by"
           ],
           "columnsTo": [
             "id"
@@ -5349,10 +5307,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "closing_payments_covered": {
-          "name": "closing_payments_covered",
-          "value": "CASE WHEN \"closing_payments\".\"covered_by\" IS NULL\n        THEN \"closing_payments\".\"settled_how\"::text IS DISTINCT FROM 'covered'\n        ELSE \"closing_payments\".\"covered_by\" <> \"closing_payments\".\"id\"\n          AND (\"closing_payments\".\"settled_how\" IS NULL OR \"closing_payments\".\"settled_how\"::text = 'covered') END"
-        },
         "closing_payments_amount": {
           "name": "closing_payments_amount",
           "value": "\"closing_payments\".\"amount\" > 0"
@@ -5368,19 +5322,12 @@
       },
       "isRLSEnabled": false
     },
-    "public.closing_share_asks": {
-      "name": "closing_share_asks",
+    "public.template_consents": {
+      "name": "template_consents",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "payment_id": {
-          "name": "payment_id",
+        "project_id": {
+          "name": "project_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -5391,54 +5338,31 @@
           "primaryKey": false,
           "notNull": true
         },
-        "asked_at": {
-          "name": "asked_at",
+        "agreed_at": {
+          "name": "agreed_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
-        },
-        "reminded_at": {
-          "name": "reminded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
-      "indexes": {
-        "closing_share_asks_waiting_idx": {
-          "name": "closing_share_asks_waiting_idx",
-          "columns": [
-            {
-              "expression": "asked_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"closing_share_asks\".\"reminded_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
-        "closing_share_asks_payment_id_closing_payments_id_fk": {
-          "name": "closing_share_asks_payment_id_closing_payments_id_fk",
-          "tableFrom": "closing_share_asks",
-          "tableTo": "closing_payments",
+        "template_consents_project_id_portfolios_project_id_fk": {
+          "name": "template_consents_project_id_portfolios_project_id_fk",
+          "tableFrom": "template_consents",
+          "tableTo": "portfolios",
           "columnsFrom": [
-            "payment_id"
+            "project_id"
           ],
           "columnsTo": [
-            "id"
+            "project_id"
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "closing_share_asks_person_id_people_id_fk": {
-          "name": "closing_share_asks_person_id_people_id_fk",
-          "tableFrom": "closing_share_asks",
+        "template_consents_person_id_people_id_fk": {
+          "name": "template_consents_person_id_people_id_fk",
+          "tableFrom": "template_consents",
           "tableTo": "people",
           "columnsFrom": [
             "person_id"
@@ -5450,22 +5374,21 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "closing_share_asks_person_unique": {
-          "name": "closing_share_asks_person_unique",
-          "nullsNotDistinct": false,
+      "compositePrimaryKeys": {
+        "template_consents_project_id_person_id_pk": {
+          "name": "template_consents_project_id_person_id_pk",
           "columns": [
-            "payment_id",
+            "project_id",
             "person_id"
           ]
         }
       },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "closing_share_asks_not_system": {
-          "name": "closing_share_asks_not_system",
-          "value": "\"closing_share_asks\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
+        "template_consents_not_system": {
+          "name": "template_consents_not_system",
+          "value": "\"template_consents\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
         }
       },
       "isRLSEnabled": false
@@ -8846,7 +8769,6 @@
         "portfolio_ready",
         "portfolio_shared",
         "portfolio_private",
-        "closing_fee_asked",
         "closing_fee_paid",
         "phase_submitted",
         "phase_sent_back",
@@ -9168,16 +9090,14 @@
       "name": "closing_purchase",
       "schema": "public",
       "values": [
-        "project",
-        "research_with_design"
+        "project"
       ]
     },
     "public.closing_settlement": {
       "name": "closing_settlement",
       "schema": "public",
       "values": [
-        "paid",
-        "covered"
+        "paid"
       ]
     },
     "public.payment_method": {

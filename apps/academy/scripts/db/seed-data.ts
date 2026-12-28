@@ -1032,6 +1032,8 @@ export type SeedScreens = {
       cell?: { row: number; column: string }
       picture: string
     }[]
+    // Its uploaded PDFs, by the name of the file in public/seed-files.
+    pdfs?: { field: string; name: string }[]
   }[]
   comment?: {
     toolId: string

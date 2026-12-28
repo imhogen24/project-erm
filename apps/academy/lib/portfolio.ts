@@ -69,3 +69,11 @@ export const shownResultNames = {
 // "Team of 2 students".
 export const teamOf = (students: number) =>
   `Team of ${students} ${students === 1 ? "student" : "students"}`
+
+// How many students let IMHOGEN reuse the work as a template.
+export type TemplateReuse = {
+  agreed: number
+  students: number
+  // The reader's own choice. Undefined for anyone but a student.
+  mine?: boolean
+}

@@ -221,6 +221,11 @@ export function deliverablesOf(
   })
 }
 
+// G-7.1, which the closing checklist of P7.3 says too.
+export const areAllPhasesVerified = (
+  approvedWork: LastPhaseApproved | undefined
+) => deliverablesOf(approvedWork).every(({ isVerified }) => isVerified)
+
 // ---- 2. Specifications and how each is shown to be met ----
 
 export type SpecState =
@@ -907,6 +912,14 @@ export function auditRowsOf(
 }
 
 // ---- Live values & wrong answers for 02G-P7.1 ----
+
+// The totals that change when a phase is reopened or approved again, also with the same
+// data.
+export const parityStanding: readonly string[] = [
+  deliverablesTable.key,
+  "phasesVerified",
+  "parity",
+]
 
 export function parityValues(
   values: JsonObject,

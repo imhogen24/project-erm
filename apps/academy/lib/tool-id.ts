@@ -81,6 +81,8 @@ export const TEST_VS_SPEC = toolIdOf("02F", "P6.3")
 // The screens of 02G.
 export const PARITY_INDEX = toolIdOf("02G", "P7.1")
 
+export const PORTFOLIO_LOCK = toolIdOf("02G", "P7.3")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
@@ -132,6 +134,13 @@ export const SPACE_SLP = toolIdOf("03F", "P6.1")
 export const LAYOUT_TRADE_OFF = toolIdOf("03F", "P6.2")
 
 export const DES_SIMULATION = toolIdOf("03F", "P6.3")
+
+// The screens of 03G.
+export const SCOPE_AND_TWI = toolIdOf("03G", "P7.1")
+
+export const PARAMS_AND_SAFETY = toolIdOf("03G", "P7.2")
+
+export const SOP_RELEASE = toolIdOf("03G", "P7.3")
 
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")

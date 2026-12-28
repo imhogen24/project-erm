@@ -21,6 +21,9 @@ const notOnThePage = () =>
     "Only the students and the supervisor can do this."
   )
 
+const onlyStudents = () =>
+  new EngineError("FORBIDDEN", "Only the students can do this.")
+
 type InPortfolio = InProject & { portfolio: Portfolio }
 
 // The gate for the few changes of a finished project that are about its portfolio page.
@@ -29,13 +32,17 @@ type InPortfolio = InProject & { portfolio: Portfolio }
 // any student and whoever has the supervisor's role ("named"). The last is only for taking
 // one's own name off: the page names a supervisor by role and agreement, so they may hide
 // it also when they no longer count as confirmed, such as when a student has their phone
-// number.
+// number. Reuse as a template is for the students alone ("student").
 export async function changePortfolio(
   {
     ctx,
     projectId,
     by,
-  }: { ctx: ActionContext; projectId: string; by: "leader" | "team" | "named" },
+  }: {
+    ctx: ActionContext
+    projectId: string
+    by: "leader" | "team" | "named" | "student"
+  },
   change: (inside: InPortfolio) => Promise<void>
 ): Promise<void> {
   await changeProject(
@@ -60,6 +67,10 @@ export async function changePortfolio(
       }
 
       if (by !== "leader" && !roles.some(isStudentRole)) {
+        if (by === "student") {
+          throw onlyStudents()
+        }
+
         if (!roles.includes("SUP")) {
           throw notOnThePage()
         }

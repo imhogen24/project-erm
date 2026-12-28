@@ -5,6 +5,7 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { getTool } from "@imhogen/engine/tools/registry"
 
 import {
+  besideCoverOf,
   coverOf,
   filesOf,
   pagesOf,
@@ -73,6 +74,7 @@ export type ThesisChapter = ListedChapter & {
   // Everything the team answered in it.
   answers?: JsonObject
   cover?: DrawingValue
+  besideCover?: DrawingValue
   sections: (Section & { approved: ResolvedPart[] })[]
   // The files the appendix attaches.
   files: ResolvedFile[]
@@ -157,6 +159,7 @@ export async function thesisChaptersOf(
       answers: record?.payload,
       isStarted: record !== undefined,
       cover: coverOf(record?.payload),
+      besideCover: besideCoverOf(record?.payload),
       sections: sectionsOf(record?.payload).map((section) => ({
         ...section,
         approved: resolved(section.picks, work, ({ parts }) => parts),

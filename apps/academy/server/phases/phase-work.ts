@@ -39,7 +39,12 @@ import { withFollowedRows } from "@/lib/followed-rows"
 import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
-import { approvedScreensRead, problemsIn, type Around } from "@/lib/live-values"
+import {
+  approvedScreensRead,
+  approvedWorkShown,
+  problemsIn,
+  type Around,
+} from "@/lib/live-values"
 import { checksOf, namedIn, type NamedScreen } from "@/lib/phase-checks"
 import type { LimitsNow } from "@/lib/project-limits"
 import { isLastWorkbook } from "@/lib/project-routes"
@@ -49,6 +54,7 @@ import { limitsNow } from "@/server/limits/read-limits"
 import { testPlanFor } from "@/server/test-plan/plan-state"
 import { leftOutChapters } from "@/server/thesis/left-out"
 import { approvedWorkOf } from "@/server/thesis/approved-work"
+import { hashOf } from "@/server/thesis/chapter-content"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredFrom } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
@@ -267,12 +273,13 @@ type Answer = { item: string; isChecked: boolean; revision: number }
 
 // Made of the saved version of each record and of each answer to the release
 // list, of the team's texts about failed tests, and in the last phase of what each chapter
-// holds, approved work of other phases included. Saving the same values changes none.
+// holds and what its screens show, approved work of other phases included. Saving the
+// same values changes none.
 function versionOf(
   records: readonly ToolRecord[],
   answers: readonly Answer[],
   explanations: readonly { testId: string; revision: number }[],
-  chapters: readonly string[]
+  contents: readonly string[]
 ) {
   const parts = [
     ...records.map(({ id, updatedAt }) => `${id} ${updatedAt.toISOString()}`),
@@ -280,7 +287,7 @@ function versionOf(
       ({ item, isChecked, revision }) => `${item} ${isChecked} ${revision}`
     ),
     ...explanations.map(({ testId, revision }) => `test ${testId} ${revision}`),
-    ...chapters,
+    ...contents,
   ]
 
   return createHash("sha256").update(parts.toSorted().join("\n")).digest("hex")
@@ -425,6 +432,16 @@ export async function workOf(
           contents: [],
         }
 
+  // Approved work that a screen shows ends the signatures when it changes, as the picks
+  // of a chapter do.
+  const shown = !approvedWork
+    ? []
+    : screens.flatMap(({ toolId }) => {
+        const values = approvedWorkShown(toolId, answers[toolId] ?? {}, around)
+
+        return values ? [`${toolId} ${hashOf(values)}`] : []
+      })
+
   const checks = checksOf(workbook, answers, limits, screens, {
     thesis: thesis?.summary,
     approvedWork,
@@ -471,7 +488,10 @@ export async function workOf(
     releases,
     limits,
     result: resultOf(workbook, records, screens),
-    version: versionOf(records, stored, explanations, thesis?.contents ?? []),
+    version: versionOf(records, stored, explanations, [
+      ...(thesis?.contents ?? []),
+      ...shown,
+    ]),
     isComplete: isFilledIn && allPass(checks),
     tests,
     passRefusal: passRefusal({

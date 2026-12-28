@@ -896,7 +896,10 @@ function countedRows(table: TableField, value: JsonObject[string]) {
 // At submit, a required column must be answered in every row of its table.
 function unansweredCells(table: TableField, value: JsonObject[string]) {
   const required = table.columns.filter(
-    (column) => (column.required || column.usedWhen) && column.type !== "list"
+    (column) =>
+      (column.required ||
+        (column.usedWhen && !column.usedWhen.mayStayEmpty)) &&
+      column.type !== "list"
   )
 
   const first = table.columns[0]!.key

@@ -42,6 +42,8 @@ export type ApprovedPhaseWork = {
 export type LastPhaseApproved = {
   phases: readonly ApprovedPhaseWork[]
   records: Readonly<Record<string, JsonObject | undefined>>
+  // Whether the project has its final approval.
+  isFinished?: boolean
 }
 
 // What a check reads: the phase's records by their screen's ID, with nothing for

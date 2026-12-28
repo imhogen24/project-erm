@@ -41,6 +41,8 @@ import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
+import { dataReport } from "./04B/data-report"
+import { fieldLog } from "./04B/field-log"
 import { instrumentLog } from "./04B/instrument-log"
 import { investigationPlan } from "./04B/investigation-plan"
 import { sourceLog } from "./04B/source-log"
@@ -86,6 +88,11 @@ const built: ToolDefinition[] = [
   stakeholderContext,
   researchAims,
   researchBrief,
+  investigationPlan,
+  sourceLog,
+  instrumentLog,
+  fieldLog,
+  dataReport,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -100,9 +107,6 @@ const unfinished: ToolDefinition[] = [
   ...thesisOf("02G"),
   equipmentList,
   ...thesisOf("03H"),
-  investigationPlan,
-  sourceLog,
-  instrumentLog,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

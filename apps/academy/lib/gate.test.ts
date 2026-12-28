@@ -45,6 +45,7 @@ const limits: LimitsNow = {
   min_stakeholders: 4,
   min_research_questions: 4,
   min_calibrated_instruments: 4,
+  min_field_readings: 6,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -646,6 +647,7 @@ describe("in production", () => {
       "03B",
       "03C",
       "04A",
+      "04B",
     ] as const) {
       const { checks, releases } = inProduction(workbook)
 
@@ -656,7 +658,7 @@ describe("in production", () => {
     expect(inProduction("03C").checks).toHaveLength(7)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "04B", "04E", "04F"] as const) {
+    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

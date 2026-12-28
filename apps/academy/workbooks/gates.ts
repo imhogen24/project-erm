@@ -14,7 +14,7 @@ import { gate as gate03B } from "./03B/gate"
 import { gate as gate03C } from "./03C/gate"
 import { unfinishedGate as unfinishedGate03H } from "./03H/gate"
 import { gate as gate04A } from "./04A/gate"
-import { unfinishedGate as unfinishedGate04B } from "./04B/gate"
+import { gate as gate04B } from "./04B/gate"
 import { unfinishedGate as unfinishedGate04E } from "./04E/gate"
 import { unfinishedGate as unfinishedGate04F } from "./04F/gate"
 import { unfinishedGate as unfinishedGate04H } from "./04H/gate"
@@ -30,6 +30,7 @@ const built: GatesByWorkbook = {
   "03B": gate03B,
   "03C": gate03C,
   "04A": gate04A,
+  "04B": gate04B,
 }
 
 // With the checks and the release list of a workbook that still misses screens,
@@ -40,7 +41,6 @@ const unfinished: GatesByWorkbook = {
   "02E": unfinishedGate02E,
   "02F": unfinishedGate02F,
   "02G": unfinishedGate02G,
-  "04B": unfinishedGate04B,
   "03H": unfinishedGate03H,
   "04E": unfinishedGate04E,
   "04F": unfinishedGate04F,

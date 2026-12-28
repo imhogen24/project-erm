@@ -95,8 +95,9 @@ export async function readApprovalSetting(
 
 // Switches whether every project in this project's workspace requires finished review
 // minutes before a phase can be approved. The confirmed supervisor can switch it on or
-// off; a student who owns the workspace can only switch it on. Lock order: project
-// first (changeProject), then workspace.
+// off; a student who owns the workspace can only switch it on. Lock order, the same as an
+// approval's: project (changeProject), then the supervisor's department and request, then
+// workspace. In another order the two can wait for each other.
 export async function changeReviewMinutesSetting({
   ctx,
   input: { projectId, required, reason },
@@ -109,16 +110,6 @@ export async function changeReviewMinutesSetting({
   await changeProject({ ctx, projectId }, async (inside) => {
     const { transaction, actor, details, roles } = inside
 
-    const [workspace] = await transaction
-      .select()
-      .from(workspaces)
-      .where(eq(workspaces.id, details.workspaceId))
-      .for("no key update")
-
-    if (!workspace) {
-      throw new EngineError("NOT_FOUND", "Page not found")
-    }
-
     const isStudent = roles.some(isStudentRole)
 
     const isConfirmedSup =
@@ -128,6 +119,16 @@ export async function changeReviewMinutesSetting({
         projectId,
         personId: actor,
       }))
+
+    const [workspace] = await transaction
+      .select()
+      .from(workspaces)
+      .where(eq(workspaces.id, details.workspaceId))
+      .for("no key update")
+
+    if (!workspace) {
+      throw new EngineError("NOT_FOUND", "Page not found")
+    }
 
     if (!isConfirmedSup) {
       if (!required && isStudent) {

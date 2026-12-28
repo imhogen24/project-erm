@@ -23,16 +23,16 @@ import {
 import { readPhase } from "@/server/phases/read-phase"
 
 import { withSamples } from "./all-samples"
-import { seed } from "./seed-users"
+import { seed as seedWith } from "./seed-users"
 
-// Each test seeds, and seeding takes long.
-vi.setConfig({ testTimeout: 60_000 })
+// Each test seeds a whole database, which is slow on a machine that runs other
+// tests beside it.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
+
+// The first samples alone, so a new sample never makes these tests slower.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 const database = createTestDatabase()
-
-// The projects read here are not samples of their own file. Without those, this does
-// not get slower with each new one.
-const base = withSamples([])
 
 beforeEach(async () => {
   await resetTestData(database)
@@ -59,7 +59,7 @@ async function sample() {
 
 describe("the sample of the first research phase", () => {
   it("is filled in and ready to sign, by Ama alone", async () => {
-    await seed(testDatabaseUrl(), base)
+    await seed(testDatabaseUrl())
 
     const { project, ama } = await sample()
 
@@ -113,7 +113,7 @@ describe("the sample of the first research phase", () => {
   it.each(["IGA-2026-012", "IGA-2026-013"])(
     "says nothing was checked in the first phase of %s, approved without answers",
     async (requestId) => {
-      await seed(testDatabaseUrl(), base)
+      await seed(testDatabaseUrl())
 
       const [project] = await database
         .select({ id: projects.id })
@@ -147,11 +147,11 @@ describe("the sample of the first research phase", () => {
         .where(eq(toolRecords.projectId, (await sample()).project.id))
         .orderBy(toolRecords.toolId)
 
-    await seed(testDatabaseUrl(), base)
+    await seed(testDatabaseUrl())
 
     const first = await records()
 
-    await seed(testDatabaseUrl(), base)
+    await seed(testDatabaseUrl())
 
     expect(first).toHaveLength(4)
     expect(await records()).toEqual(first)

@@ -13,8 +13,13 @@ import { StandardsPanel } from "@/components/standards/standards-panel"
 
 const OpenStandards = createContext<() => void>(() => undefined)
 
+const OpenStandard = createContext<(key: string) => void>(() => undefined)
+
 // Opens the panel Standards and methods, from any component of a signed-in page.
 export const useOpenStandards = () => useContext(OpenStandards)
+
+// Opens the panel on one entry, by its key. The way back leads to the list.
+export const useOpenStandard = () => useContext(OpenStandard)
 
 // The page that is open. What a list on it is searched by is left out: that is sent a
 // moment after the last key, on the same page.
@@ -31,6 +36,7 @@ function addressOf(path: string, search: { toString: () => string }) {
 // reload.
 export function StandardsProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [openKey, setOpenKey] = useState<string>()
   const address = addressOf(usePathname(), useSearchParams())
   const [seen, setSeen] = useState(address)
 
@@ -43,10 +49,20 @@ export function StandardsProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback(() => setIsOpen(true), [])
 
+  const openOne = useCallback((key: string) => {
+    setOpenKey(key)
+    setIsOpen(true)
+  }, [])
+
   return (
     <OpenStandards.Provider value={open}>
-      {children}
-      <StandardsPanel isOpen={isOpen} onOpenChange={setIsOpen} />
+      <OpenStandard.Provider value={openOne}>{children}</OpenStandard.Provider>
+      <StandardsPanel
+        isOpen={isOpen}
+        openKey={openKey}
+        onOpenChange={setIsOpen}
+        onOpenKey={setOpenKey}
+      />
     </OpenStandards.Provider>
   )
 }

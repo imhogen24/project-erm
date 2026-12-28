@@ -49,8 +49,10 @@ import { fieldLog } from "./04B/field-log"
 import { instrumentLog } from "./04B/instrument-log"
 import { investigationPlan } from "./04B/investigation-plan"
 import { sourceLog } from "./04B/source-log"
+import { evidenceAndPriorArt } from "./04C/evidence-and-prior-art"
 import { searchStrategy } from "./04C/search-strategy"
 import { sourceScreening } from "./04C/source-screening"
+import { synthesisAndGaps } from "./04C/synthesis-and-gaps"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -102,6 +104,10 @@ const built: ToolDefinition[] = [
   instrumentLog,
   fieldLog,
   dataReport,
+  searchStrategy,
+  sourceScreening,
+  evidenceAndPriorArt,
+  synthesisAndGaps,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -115,8 +121,6 @@ const unfinished: ToolDefinition[] = [
   prototypeTests,
   ...thesisOf("02G"),
   ...thesisOf("03H"),
-  searchStrategy,
-  sourceScreening,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

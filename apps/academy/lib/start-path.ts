@@ -12,5 +12,10 @@ export function backPathOf(
     workspaces.find(({ workspace }) => workspace.id === projectWorkspaceId) ??
     workspaces[0]
 
-  return back ? workspacePath(back.workspace.id) : PROJECTS_PATH
+  return homePathOf(back?.workspace.id)
 }
+
+// Where Your projects leads outside a project: the workspace that is open or the first
+// one, or, without any, the page of someone in none.
+export const homePathOf = (workspaceId: string | undefined): string =>
+  workspaceId === undefined ? PROJECTS_PATH : workspacePath(workspaceId)

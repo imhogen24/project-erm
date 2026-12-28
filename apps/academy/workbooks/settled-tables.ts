@@ -8,6 +8,7 @@ import { finishedRows } from "@/lib/finished-rows"
 import { tableOf, type GateCheck, type GateWork } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import type { LimitKey, LimitsNow } from "@/lib/project-limits"
+import { phaseTitle, routes } from "@/lib/project-routes"
 import { roleTitle } from "@/lib/role-names"
 
 // Tables whose rows must each be settled, as data: their columns, their least number of
@@ -81,6 +82,30 @@ export const rolePick = (key: string, label: string): Column => ({
   ),
   required: true,
 })
+
+// One or more later phases of the research route, from `from` to P7, each named in
+// full in the list.
+export function laterPhase(
+  key: string,
+  label: string,
+  { from = 2, multiple = true }: { from?: number; multiple?: boolean } = {}
+): Column {
+  const phases = routes["AC-RD"].phases.filter(
+    ({ number }) => number >= from && number <= 7
+  )
+
+  return {
+    key,
+    label,
+    type: "select",
+    ...(multiple && { multiple: true }),
+    options: phases.map(({ number }) => `P${number}`),
+    optionNames: Object.fromEntries(
+      phases.map((phase) => [`P${phase.number}`, phaseTitle(phase)])
+    ),
+    required: true,
+  }
+}
 
 // A cell the app fills in on each row (lib/live-values.ts).
 export const workedOut = (key: string, label: string) => ({

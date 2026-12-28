@@ -2,8 +2,16 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
-import { RESEARCH_AIMS, SEARCH_STRATEGY, SOURCE_SCREENING } from "@/lib/tool-id"
+import { files } from "@/db/schema"
+import {
+  EVIDENCE_AND_PRIOR_ART,
+  RESEARCH_AIMS,
+  SEARCH_STRATEGY,
+  SOURCE_SCREENING,
+  SYNTHESIS_AND_GAPS,
+} from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
+import { sampleEvidence, sampleSynthesis } from "@/scripts/db/seed-evidence"
 import { sampleScreening, sampleSearch } from "@/scripts/db/seed-literature"
 import { screenDataOf } from "@/server/data/screen-data"
 import { readLimits } from "@/server/limits/read-limits"
@@ -29,8 +37,29 @@ const started = world.once(async (): Promise<Team> => {
   const made = await world.started()
 
   await approvePhase(made, "04B", 5)
+
+  const [diagram] = await database
+    .insert(files)
+    .values({
+      storage: "seed",
+      key: "prisma-flow--test.png",
+      name: "prisma-flow.png",
+      size: 1000,
+      contentType: "image/png",
+      uploadedBy: made.kwaku,
+      projectId: made.id,
+    })
+    .returning({ id: files.id })
+
+  const picture = `file:${diagram!.id}`
+
   await world.save(made, made.kwaku, SEARCH_STRATEGY, sampleSearch)
   await world.save(made, made.kwaku, SOURCE_SCREENING, sampleScreening)
+  await world.save(made, made.kwaku, EVIDENCE_AND_PRIOR_ART, {
+    ...sampleEvidence,
+    prismaDiagram: { scene: picture, image: picture },
+  })
+  await world.save(made, made.kwaku, SYNTHESIS_AND_GAPS, sampleSynthesis)
 
   return made
 })
@@ -99,20 +128,30 @@ afterAll(async () => {
 })
 
 describe("the literature review while it is open", () => {
-  it("has its two screens in order, with nothing missing and every check passed", async () => {
+  it("has its four screens in order, with nothing missing and every check passed", async () => {
     const { state, screens, checks, releases } = await view()
 
     expect(state).toBe("open")
     expect(screens).toMatchObject([
       { toolId: SEARCH_STRATEGY, wrong: 0 },
       { toolId: SOURCE_SCREENING, wrong: 0 },
+      { toolId: EVIDENCE_AND_PRIOR_ART, wrong: 0 },
+      { toolId: SYNTHESIS_AND_GAPS, wrong: 0 },
     ])
     expect(checks.map(({ id, problem }) => [id, problem])).toEqual([
       ["CHK-01", undefined],
       ["CHK-02", undefined],
       ["CHK-03", undefined],
+      ["CHK-04", undefined],
+      ["CHK-05", undefined],
+      ["CHK-06", undefined],
     ])
-    expect(releases.map(({ id }) => id)).toEqual(["REL-01", "REL-02"])
+    expect(releases.map(({ id }) => id)).toEqual([
+      "REL-01",
+      "REL-02",
+      "REL-03",
+      "REL-04",
+    ])
   })
 
   it("offers the questions and objectives of the first phase", async () => {
@@ -135,8 +174,17 @@ describe("the literature review while it is open", () => {
     expect(await wrong()).toEqual([
       [SEARCH_STRATEGY, 1],
       [SOURCE_SCREENING, 1],
+      [EVIDENCE_AND_PRIOR_ART, 0],
+      [SYNTHESIS_AND_GAPS, 0],
     ])
-    expect(await problems()).toEqual([undefined, undefined, undefined])
+    expect(await problems()).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
     expect(await isRefused()).toBe(true)
   })
 
@@ -150,6 +198,8 @@ describe("the literature review while it is open", () => {
     expect(await wrong()).toEqual([
       [SEARCH_STRATEGY, 0],
       [SOURCE_SCREENING, 0],
+      [EVIDENCE_AND_PRIOR_ART, 0],
+      [SYNTHESIS_AND_GAPS, 0],
     ])
     expect(await isRefused()).toBe(true)
     expect((await view()).state).toBe("open")
@@ -173,6 +223,8 @@ describe("the literature review while it is open", () => {
     expect(await wrong()).toEqual([
       [SEARCH_STRATEGY, 2],
       [SOURCE_SCREENING, 2],
+      [EVIDENCE_AND_PRIOR_ART, 1],
+      [SYNTHESIS_AND_GAPS, 0],
     ])
   })
 
@@ -268,7 +320,7 @@ describe("the literature review once it is approved", () => {
   const usedIn = (marks: Awaited<ReturnType<typeof changeAims>>) =>
     marks.flatMap((mark) => mark.usedIn.map(({ toolId }) => toolId))
 
-  it("is marked when a picked question changes, on both screens", async () => {
+  it("is marked when a picked question changes, on all three screens that pick it", async () => {
     await approvePhase(team, "04C", 10)
 
     expect(
@@ -277,7 +329,7 @@ describe("the literature review once it is approved", () => {
           question: "How does air velocity change the drying time?",
         })
       ).toSorted()
-    ).toEqual([SEARCH_STRATEGY, SOURCE_SCREENING])
+    ).toEqual([SEARCH_STRATEGY, SOURCE_SCREENING, EVIDENCE_AND_PRIOR_ART])
   })
 
   it("is marked when a picked objective changes, on the first screen", async () => {
@@ -307,7 +359,14 @@ describe("the literature review once it is approved", () => {
 
     const kept = { target: "8", compliance: "Pass", unaccounted: "0" }
 
-    expect(await problems()).toEqual([undefined, undefined, undefined])
+    expect(await problems()).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
     expect(await fourth()).toMatchObject(kept)
 
     await world.ask(team, team.kwaku, {

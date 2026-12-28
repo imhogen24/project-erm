@@ -1,10 +1,8 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import type { Column } from "@imhogen/engine/tools/define-tool"
-
-import { phaseTitle, routes } from "@/lib/project-routes"
 
 import {
   keptId,
+  laterPhase,
   list,
   longText,
   NO,
@@ -47,24 +45,6 @@ export const problems = register({
     list("severity", "Severity", LEVELS),
     list("status", "Status", ["Verified", OPEN], OPEN),
   ],
-})
-
-// P2 to P7: a gap is closed after this phase and before the thesis.
-const laterPhases = routes["AC-RD"].phases.filter(
-  ({ number }) => number >= 2 && number <= 7
-)
-
-// One or more of those phases, each named in full in the list.
-export const laterPhase = (key: string, label: string): Column => ({
-  key,
-  label,
-  type: "select",
-  multiple: true,
-  options: laterPhases.map(({ number }) => `P${number}`),
-  optionNames: Object.fromEntries(
-    laterPhases.map((phase) => [`P${phase.number}`, phaseTitle(phase)])
-  ),
-  required: true,
 })
 
 export const gaps = register({

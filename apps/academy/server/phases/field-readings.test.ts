@@ -4,11 +4,13 @@ import { z } from "zod"
 
 import {
   DATA_REPORT,
+  EVIDENCE_AND_PRIOR_ART,
   FIELD_LOG,
   INSTRUMENT_LOG,
   SEARCH_STRATEGY,
   SOURCE_LOG,
   SOURCE_SCREENING,
+  SYNTHESIS_AND_GAPS,
 } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
 
@@ -207,7 +209,12 @@ describe("the end of the phase", () => {
     expect((await view()).state).toBe("approved")
     expect(await world.view(team, team.kwaku, "04C")).toMatchObject({
       state: "open",
-      screens: [{ toolId: SEARCH_STRATEGY }, { toolId: SOURCE_SCREENING }],
+      screens: [
+        { toolId: SEARCH_STRATEGY },
+        { toolId: SOURCE_SCREENING },
+        { toolId: EVIDENCE_AND_PRIOR_ART },
+        { toolId: SYNTHESIS_AND_GAPS },
+      ],
     })
   })
 

@@ -87,6 +87,10 @@ const INVESTIGATE = [
   "04B-P2.5",
 ].map((id) => ["04B", id])
 
+const LITERATURE = ["04C-P3.1", "04C-P3.2", "04C-P3.3", "04C-P3.4"].map(
+  (id) => ["04C", id]
+)
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
@@ -97,13 +101,14 @@ const BUILT = [
   ...EQUIPMENT,
   ...RESEARCH,
   ...INVESTIGATE,
+  ...LITERATURE,
 ]
 
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 03A, 03B, 03C, 04A and 04B in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 03A, 03B, 03C, 04A, 04B and 04C in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -123,6 +128,7 @@ describe("the registered screens", () => {
       "03D",
       "04A",
       "04B",
+      "04C",
     ])
     expect(allGates["04B"]?.checks.map(({ id }) => id)).toEqual([
       "CHK-01",
@@ -131,6 +137,15 @@ describe("the registered screens", () => {
       "CHK-04",
       "CHK-05",
     ])
+    expect(allGates["04C"]?.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+      "CHK-06",
+    ])
+    expect(allGates["04C"]!.releases).toHaveLength(4)
     expect(allGates["03C"]!.checks).toHaveLength(7)
     expect(allGates["03C"]!.releases).toHaveLength(4)
     expect(allGates["03D"]!.checks).toHaveLength(8)
@@ -147,8 +162,6 @@ describe("the registered screens", () => {
         ["02F", "S6"],
         ...thesisOf("02G"),
         ...thesisOf("03H"),
-        ["04C", "04C-P3.1"],
-        ["04C", "04C-P3.2"],
         ["04E", "S4"],
         ["04F", "S5"],
         ...thesisOf("04H"),

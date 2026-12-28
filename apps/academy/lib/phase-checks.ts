@@ -26,9 +26,13 @@ export function checksOf(
   records: GateWork["records"],
   limits: LimitsNow,
   screens: readonly NamedScreen[],
-  { thesis, testPlan }: Pick<GateWork, "thesis" | "testPlan"> = {}
+  {
+    thesis,
+    approvedWork,
+    testPlan,
+  }: Pick<GateWork, "thesis" | "approvedWork" | "testPlan"> = {}
 ): CheckResult[] {
-  const work: GateWork = { records, limits, thesis, testPlan }
+  const work: GateWork = { records, limits, thesis, approvedWork, testPlan }
   const named = (toolId: string) => namedIn(screens, toolId)
 
   return gateOf(workbook).checks.map((each) => ({

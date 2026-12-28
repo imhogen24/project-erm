@@ -19,10 +19,11 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { passingParityAnswers } from "@/lib/parity-index"
 import { changeMessages } from "@/lib/phase-changes"
 import { routes } from "@/lib/project-routes"
 import { isUploadRefusal, refusals } from "@/lib/screen-refusals"
-import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import { DESIGN_BRIEF, MASTER_SPEC, PARITY_INDEX } from "@/lib/tool-id"
 import { sampleTestedSpec, sampleTestsOfSheet } from "@/samples/prototype"
 import { seededPrototype } from "@/scripts/db/seed-data"
 import { changeLimit } from "@/server/limits/change-limit"
@@ -65,6 +66,7 @@ import {
 import { followUpWaits } from "@/server/supervisors/follow-up-waits"
 import { replaceSupervisor } from "@/server/supervisors/replace-supervisor"
 import { logFeedback } from "@/server/thesis/feedback"
+import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { handOverChapter } from "@/server/thesis/review-chapter"
 import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 
@@ -506,6 +508,18 @@ describe("the closing fee check", () => {
     await database
       .insert(personProjectRoles)
       .values({ personId: team.abena, projectId: team.id, role: "CA" })
+
+    // The first phase has specifications, which the team explains.
+    await saveScreen({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        toolId: PARITY_INDEX,
+        values: passingParityAnswers(
+          await approvedWorkForLastPhase(database, { id: team.id })
+        ),
+      },
+    })
 
     // Team writes all 10 chapters, approves them, signs and submits even with switch on.
     for (const id of [

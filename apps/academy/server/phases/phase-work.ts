@@ -39,7 +39,7 @@ import { withFollowedRows } from "@/lib/followed-rows"
 import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
-import { problemsIn, type Around } from "@/lib/live-values"
+import { approvedScreensRead, problemsIn, type Around } from "@/lib/live-values"
 import { checksOf, namedIn, type NamedScreen } from "@/lib/phase-checks"
 import type { LimitsNow } from "@/lib/project-limits"
 import { isLastWorkbook } from "@/lib/project-routes"
@@ -49,6 +49,7 @@ import { limitsNow } from "@/server/limits/read-limits"
 import { testPlanFor } from "@/server/test-plan/plan-state"
 import { leftOutChapters } from "@/server/thesis/left-out"
 import { approvedWorkOf } from "@/server/thesis/approved-work"
+import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredFrom } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
@@ -221,7 +222,12 @@ export async function wrongAnswers(
   const record = tool
     ? {
         ...saved,
-        payload: withFollowedRows(tool, saved.payload, around.records),
+        payload: withFollowedRows(
+          tool,
+          saved.payload,
+          around.records,
+          around.approvedWork?.records
+        ),
       }
     : saved
 
@@ -232,8 +238,8 @@ export async function wrongAnswers(
     await assertSubmittable(
       transaction,
       record,
-      // Its hook would read the approved work again for each chapter.
-      isChapter(record.toolId)
+      // Its hook would read the approved work again for each chapter or last-phase screen.
+      isChapter(record.toolId) || approvedScreensRead(record.toolId).length > 0
         ? problemsIn(record.toolId, record.payload, around)
         : undefined
     )
@@ -360,7 +366,22 @@ export async function workOf(
   }))
 
   const plan = await testPlanFor(transaction, { projectId, workbook }, answers)
-  const around: Around = { records: answers, limits, ...plan }
+
+  const approvedWork =
+    isLastWorkbook(workbook) && isOpened
+      ? await approvedWorkForLastPhase(transaction, {
+          id: projectId,
+          serviceTrack: track,
+        })
+      : undefined
+
+  const around: Around = {
+    records: answers,
+    limits,
+    ...(approvedWork && { approvedWork }),
+    ...plan,
+  }
+
   const judged: ScreenWork[] = []
 
   // Read once for all the chapters of a thesis.
@@ -406,6 +427,7 @@ export async function workOf(
 
   const checks = checksOf(workbook, answers, limits, screens, {
     thesis: thesis?.summary,
+    approvedWork,
     ...plan,
   })
 

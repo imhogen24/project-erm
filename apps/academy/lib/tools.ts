@@ -29,9 +29,12 @@ defineRecordHooks({
       return payload
     }
 
-    const { records } = await aroundScreen(database, { projectId, toolId })
+    const { records, approvedWork } = await aroundScreen(database, {
+      projectId,
+      toolId,
+    })
 
-    return withFollowedRows(tool, payload, records)
+    return withFollowedRows(tool, payload, records, approvedWork?.records)
   },
   submitProblems: async (
     database,

@@ -51,6 +51,7 @@ import {
   NORMALIZED_MCDA,
   ORGANS,
   PARITY_INDEX,
+  PORTFOLIO_LOCK,
   PLAN_AND_STRATEGY,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
@@ -81,6 +82,11 @@ import {
 } from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
+
+// The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
+// `built` with its own screens.
+const chapterIds = (workbook: Workbook) =>
+  chaptersOf(workbook).map(({ toolId }) => toolId)
 
 // The IDs of each finished workbook's screens, in the order the menu lists them.
 // Who may do what with them (app-definition.ts) is made from this. A workbook is
@@ -115,6 +121,7 @@ const built: ToolIds = {
   "02D": [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
   "02E": [MASTER_BOM, ASSY_TREE, EDDMS_QA],
   "02F": [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
+  "02G": [PARITY_INDEX, PORTFOLIO_LOCK, ...chapterIds("02G")],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -159,17 +166,11 @@ const built: ToolIds = {
   ],
 }
 
-// The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
-// `built` with its own screens.
-const chapterIds = (workbook: Workbook) =>
-  chaptersOf(workbook).map(({ toolId }) => toolId)
-
 // In development and tests only: the screens of a workbook that still misses
 // some, and S5, a small sample that shows the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02G": [PARITY_INDEX, ...chapterIds("02G")],
   "03H": chapterIds("03H"),
   "04F": [DOE_PLAN, PRE_TEST, RAW_TEST_DATA, "S5"],
   "04H": chapterIds("04H"),

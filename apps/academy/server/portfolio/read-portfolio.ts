@@ -2,6 +2,7 @@ import type { ActionContext } from "@imhogen/engine/context"
 import { eq } from "drizzle-orm"
 
 import { portfolios, type Portfolio } from "@/db/schema"
+import type { TemplateReuse } from "@/lib/portfolio"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -10,6 +11,7 @@ import { isFinished } from "./change-portfolio"
 import { picturesOnPage } from "./edit-portfolio"
 import { offeredPictures, type OfferedPicture } from "./offered-pictures"
 import { peopleOfPage, type PagePerson } from "./portfolio-names"
+import { templateReuseOf } from "./template-reuse"
 
 export type PortfolioView = Pick<
   Portfolio,
@@ -23,6 +25,7 @@ export type PortfolioView = Pick<
   isOnPage: boolean
   // Their name is shown, so they may hide it, also as a supervisor no longer confirmed.
   mayHideName: boolean
+  reuse: TemplateReuse
   // What the leader may pick.
   offered: OfferedPicture[]
 }
@@ -69,6 +72,11 @@ export async function readPortfolio({
           personId: actor,
         }))),
     mayHideName: me?.hasAgreed ?? false,
+    reuse: await templateReuseOf(database, {
+      projectId,
+      people,
+      reader: actor,
+    }),
     offered: isLeader ? await offeredPictures(database, project) : [],
   }
 }

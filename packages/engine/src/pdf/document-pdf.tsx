@@ -18,6 +18,7 @@ import {
   type OpenedFile,
   type PageSize,
 } from "./attached-files"
+import { widthForHeight } from "./picture-check"
 import { muted, paperOf, spaced, type Look, type Paper } from "./paper"
 import type { Section } from "./record-document"
 import {
@@ -57,13 +58,19 @@ export type Block =
 
 export type Part = { heading: string; blocks: Block[] }
 
+export type TitlePicture = Extract<Section, { kind: "drawing" }> & {
+  // A line under it.
+  under?: string
+}
+
 export type TitleSheet = {
   title: string
   facts: { label: string; lines: string[] }[]
   // Where the work stands, in bold.
   state: string
-  // Fitted to what the page has left.
-  picture?: Extract<Section, { kind: "drawing" }>
+  // One or two, fitted to what the page has left. Two stand side by side, as tall as
+  // each other.
+  pictures?: readonly [TitlePicture, TitlePicture?]
 }
 
 export type DocumentContent = {
@@ -134,6 +141,13 @@ const styles = {
   sheetTitle: { fontSize: 26, lineHeight: "32pt", marginTop: 60 },
   sheetState: { ...spaced(12), marginTop: 20 },
   sheetPicture: { marginTop: 20 },
+  sheetPair: {
+    marginTop: 20,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 16,
+  },
+  sheetUnder: { marginTop: 6, textAlign: "center" },
   title: { fontSize: TITLE, lineHeight: "24pt", marginBottom: 6 },
   heading: { ...spaced(HEADING), marginTop: 2, marginBottom: 6 },
   group: { marginBottom: 12 },
@@ -452,16 +466,125 @@ function Sheet({
 
 const picturePlace = "picture"
 
+// The room of the line under a picture, which takes two lines where it is narrow.
+const UNDER = 36
+
+// How wide for its height a picture is that cannot be drawn, which has words in its place.
+const UNREADABLE_RATIO = 4 / 3
+
+// The least room of one of two pictures, so no word of the line under it breaks.
+const LEAST_COLUMN = 100
+
+// How tall two pictures can both be: together as wide as the page, unless that is taller
+// than what is left.
+function pairHeight(
+  [one, other]: readonly [number, number],
+  width: number,
+  left: number
+) {
+  const both = width / (one + other)
+  const narrow = Math.min(one, other)
+
+  return Math.min(
+    left,
+    both * narrow < LEAST_COLUMN
+      ? (width - LEAST_COLUMN) / Math.max(one, other)
+      : both
+  )
+}
+
+function TitlePictures({
+  paper,
+  pictures,
+  room,
+}: {
+  paper: Shared
+  pictures: readonly TitlePicture[]
+  room: number
+}) {
+  const ratios = pictures.map(({ png }) =>
+    png ? widthForHeight(png) : UNREADABLE_RATIO
+  )
+
+  const [one, other] = ratios
+  const left = pictures.some(({ under }) => under) ? room - UNDER : room
+
+  const isPair = one !== undefined && other !== undefined
+
+  const height = isPair
+    ? pairHeight([one, other], paper.width - styles.sheetPair.gap, left)
+    : left
+
+  const drawn = pictures.map(({ png, under }, index) => {
+    const width = isPair
+      ? Math.max(LEAST_COLUMN, height * ratios[index]!)
+      : paper.width
+
+    return {
+      width,
+      picture: png ? (
+        // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image takes no alt text
+        <Image
+          style={{
+            ...(!isPair && styles.sheetPicture),
+            width: isPair ? width : "100%",
+            height,
+            objectFit: "contain",
+          }}
+          src={{ data: png, format: "png" }}
+        />
+      ) : (
+        <Text style={[paper.styles.text, isPair ? {} : styles.sheetPicture]}>
+          {paper.look.unreadable}
+        </Text>
+      ),
+      line: under ? (
+        <Text style={[paper.styles.headCell, styles.sheetUnder]}>
+          {paper.fit(under, width, CAPTION, true)}
+        </Text>
+      ) : null,
+    }
+  })
+
+  if (!isPair) {
+    return (
+      <>
+        {drawn[0]?.picture}
+        {drawn[0]?.line}
+      </>
+    )
+  }
+
+  return (
+    <View style={styles.sheetPair} wrap={false}>
+      {drawn.map(({ width, picture, line }, index) => (
+        <View key={index} style={{ width }}>
+          {picture}
+          {line}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+const picturesOf = ({ pictures }: TitleSheet): TitlePicture[] =>
+  (pictures ?? []).flatMap((picture) =>
+    picture && picture.image !== undefined ? [picture] : []
+  )
+
 function TitlePage({
   paper,
-  sheet: { title, facts, state, picture },
+  sheet,
   room,
 }: {
   paper: Shared
   sheet: TitleSheet
-  // How tall the picture may be. While it is not known, there is none.
+  // How tall the pictures may be. While it is not known, there are none.
   room?: number
 }) {
+  const { title, facts, state } = sheet
+  const pictures = picturesOf(sheet)
+
   return (
     <>
       <Text style={[paper.styles.headCell, styles.sheetTitle]}>
@@ -485,24 +608,9 @@ function TitlePage({
         {paper.fit(state, paper.width, 12, true)}
       </Text>
       <View style={{ height: 0 }} {...{ place: picturePlace }} />
-      {picture?.image !== undefined &&
-        room !== undefined &&
-        (picture.png ? (
-          // eslint-disable-next-line jsx-a11y/alt-text -- a PDF image takes no alt text
-          <Image
-            style={{
-              ...styles.sheetPicture,
-              width: "100%",
-              height: room,
-              objectFit: "contain",
-            }}
-            src={{ data: picture.png, format: "png" }}
-          />
-        ) : (
-          <Text style={[paper.styles.text, styles.sheetPicture]}>
-            {paper.look.unreadable}
-          </Text>
-        ))}
+      {pictures.length > 0 && room !== undefined && (
+        <TitlePictures paper={paper} pictures={pictures} room={room} />
+      )}
     </>
   )
 }
@@ -751,15 +859,14 @@ async function drawDocument(
 ) {
   const { portrait } = papers
 
+  const [first, second] = titleSheet ? picturesOf(titleSheet).map(drawable) : []
+
   const sheet = titleSheet && {
     ...titleSheet,
-    picture:
-      titleSheet.picture?.png && isDrawn(titleSheet.picture)
-        ? titleSheet.picture
-        : titleSheet.picture && { ...titleSheet.picture, png: undefined },
+    pictures: first && ([first, second] as const),
   }
 
-  const room = sheet?.picture && (await pictureRoom(portrait, sheet))
+  const room = sheet?.pictures && (await pictureRoom(portrait, sheet))
   const grouped = parts.map(groupsOf)
   const settled: Settled[] = []
 
@@ -825,6 +932,10 @@ const isDrawn = (picture: Extract<Section, { kind: "drawing" }>) => {
 
   return kept.kind === "drawing" && kept.png !== undefined
 }
+
+// Without its bytes when they cannot be drawn, and then words are in its place.
+const drawable = (picture: TitlePicture): TitlePicture =>
+  picture.png && isDrawn(picture) ? picture : { ...picture, png: undefined }
 
 // How far the foot of a joined page is from its edge: outside the frame that a drawing
 // sheet has, so it stands on nothing.

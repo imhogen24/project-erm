@@ -5,7 +5,11 @@ import { dayOf } from "@/lib/project-calendar"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
-import { approveChapters } from "@/server/phases/testing-thesis"
+import {
+  approveChapters,
+  passingLockAnswers,
+  tickReleases,
+} from "@/server/phases/testing-thesis"
 import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
 import { asPerson, sidewaysScroll, signIn, withDatabase } from "./support/data"
@@ -20,6 +24,7 @@ const CHAPTERS = {
       explanation: "",
     })),
   },
+  "P7.3": passingLockAnswers,
   ...Object.fromEntries(
     [
       "CH-01",
@@ -54,6 +59,13 @@ async function makeSubmittedFinalPhase() {
         { projectId: project.id, personId: leader.id, role: "TE" },
       ])
       .onConflictDoNothing()
+
+    await tickReleases(database, {
+      projectId: project.id,
+      workbook: "02G",
+      by: leader.id,
+      at: new Date(),
+    })
 
     await approveChapters(database, {
       projectId: project.id,

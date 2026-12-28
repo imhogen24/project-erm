@@ -23,6 +23,7 @@ import {
   SharePortfolio,
   StopSharing,
 } from "@/components/portfolio/portfolio-buttons"
+import { TemplateReuseBox } from "@/components/portfolio/template-reuse"
 import { Line } from "@/components/table-line"
 import { dayOf } from "@/lib/project-calendar"
 import {
@@ -144,6 +145,7 @@ export default async function Page({
     isLeader,
     isOnPage,
     mayHideName,
+    reuse,
     offered,
   } = await orNotFound(
     readPortfolio({ ctx: await myContext(), input: { projectId } })
@@ -199,6 +201,7 @@ export default async function Page({
             people={people}
             mayChangeName={isOnPage || mayHideName}
           />
+          <TemplateReuseBox projectId={projectId} reuse={reuse} />
           <TableBox title="What the page shows">
             <Part
               title="About the project"

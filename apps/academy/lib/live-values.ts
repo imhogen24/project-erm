@@ -9,8 +9,10 @@ import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
 import {
   parityApprovedScreens,
   parityProblems,
+  parityStanding,
   parityValues,
 } from "@/lib/parity-index"
+import { lockProblems, lockStanding, lockValues } from "@/lib/portfolio-lock"
 import { protoKitProblems, protoKitValues } from "@/lib/proto-kit"
 import {
   choiceProblems,
@@ -218,6 +220,7 @@ import {
   TAKT_AND_TOC,
   TEST_VS_SPEC,
   PARITY_INDEX,
+  PORTFOLIO_LOCK,
   TECH_REGISTRY,
   TIME_STUDY,
   TRADE_STUDY_AND_SUPPLY,
@@ -261,6 +264,9 @@ type Work = {
   // Earlier screens this screen reads from their approved version in force, never from
   // a draft. Only for screens of a last phase.
   readsApproved?: readonly string[]
+  // The totals that only say where the project stands, not what its approved work holds.
+  // A signature on the last phase does not end when just these change.
+  standing?: readonly string[]
   // The key of its line with the winning concept. It is read from the approved second
   // phase as that is now, so an earlier version of the screen leaves the line out.
   winnerLine?: string
@@ -388,6 +394,16 @@ const works = new Map<string, Work>([
       totals: parityValues,
       problems: parityProblems,
       readsApproved: parityApprovedScreens,
+      standing: parityStanding,
+    },
+  ],
+  [
+    PORTFOLIO_LOCK,
+    {
+      totals: lockValues,
+      problems: lockProblems,
+      readsApproved: [CYCLE_PLAN],
+      standing: lockStanding,
     },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
@@ -667,6 +683,25 @@ export const screensRead = (toolId: string): readonly string[] =>
 
 export const approvedScreensRead = (toolId: string): readonly string[] =>
   works.get(toolId)?.readsApproved ?? []
+
+// What a screen of a last phase shows and judges of approved work, for the version a
+// signature counts for (versionOf in server/phases/phase-work.ts). Undefined for a
+// screen that reads none.
+export function approvedWorkShown(
+  toolId: string,
+  values: JsonObject,
+  around: Around
+): JsonObject | undefined {
+  const { totals, readsApproved, standing = [] } = works.get(toolId) ?? {}
+
+  return readsApproved && totals
+    ? Object.fromEntries(
+        Object.entries(totals(values, around)).filter(
+          ([key]) => !standing.includes(key)
+        )
+      )
+    : undefined
+}
 
 export const winnerLineOf = (toolId: string) => works.get(toolId)?.winnerLine
 

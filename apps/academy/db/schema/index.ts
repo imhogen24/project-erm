@@ -14,6 +14,8 @@ export * from "./projects"
 
 export * from "./portfolios"
 
+export * from "./template-consents"
+
 export * from "./phases"
 
 export * from "./minutes"

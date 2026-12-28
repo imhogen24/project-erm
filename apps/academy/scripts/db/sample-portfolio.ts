@@ -42,4 +42,11 @@ export const portfolioPreviews: Preview[] = [
     expect:
       "Page not found until the final approval of Cassava Grater with Foot Pedal is given. Then Portfolio is in the menu, Private and empty, with Show my name in the supervisor's own row, and the bell asks to choose about the name. Reset the database afterwards.",
   },
+  {
+    screen: "Reuse as a template (RDP-446)",
+    loginAs: "portfolio.member@university.example",
+    path: "/projects/<the id of IGA-2026-410, from its tile>/portfolio",
+    expect:
+      'After Names on the page, the box Reuse as a template says "1 of 2 students agreed" with Agree, which asks "Let IMHOGEN reuse this work?" and makes it 2 of 2. Take back makes it 1 of 2 with no question. As supervisor.cl3@university.example the box has no button. Reset the database afterwards.',
+  },
 ]

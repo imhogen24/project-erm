@@ -30,6 +30,7 @@ import { buildSafety } from "./02F/build-safety"
 import { protoKit } from "./02F/proto-kit"
 import { testVsSpec } from "./02F/test-vs-spec"
 import { parityIndex } from "./02G/parity-index"
+import { portfolioLock } from "./02G/portfolio-lock"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
 import { scopeAndSipoc } from "./03A/scope-and-sipoc"
@@ -80,6 +81,9 @@ import { rawTestData } from "./04F/raw-test-data"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
 
+const thesisOf = (workbook: "02G" | "03H" | "04H") =>
+  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
+
 // Every screen of every finished workbook, in the order the menu lists them. A
 // new one is added here, and its ID in server/workbook-tools.ts.
 const built: ToolDefinition[] = [
@@ -111,6 +115,9 @@ const built: ToolDefinition[] = [
   protoKit,
   buildSafety,
   testVsSpec,
+  parityIndex,
+  portfolioLock,
+  ...thesisOf("02G"),
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
@@ -157,13 +164,8 @@ const built: ToolDefinition[] = [
   riskAndGoNoGo,
 ]
 
-const thesisOf = (workbook: "02G" | "03H" | "04H") =>
-  chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
-
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  parityIndex,
-  ...thesisOf("02G"),
   ...thesisOf("03H"),
   doePlan,
   preTest,

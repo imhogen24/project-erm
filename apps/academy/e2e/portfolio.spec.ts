@@ -14,7 +14,11 @@ import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
-import { approveChapters } from "@/server/phases/testing-thesis"
+import {
+  approveChapters,
+  passingLockAnswers,
+  tickReleases,
+} from "@/server/phases/testing-thesis"
 import { saveScreen } from "@/server/phases/save-screen"
 import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
@@ -36,6 +40,7 @@ const CHAPTERS = {
       explanation: "",
     })),
   },
+  "P7.3": passingLockAnswers,
   ...Object.fromEntries(
     Array.from({ length: 10 }, (_, index) => [
       `CH-${String(index + 1).padStart(2, "0")}`,
@@ -120,6 +125,13 @@ async function makeFinished({ isFinished = true } = {}) {
         },
       })
     }
+
+    await tickReleases(database, {
+      projectId: project.id,
+      workbook: "02G",
+      by: leader.id,
+      at: new Date(),
+    })
 
     await approveChapters(database, {
       projectId: project.id,
@@ -580,4 +592,49 @@ test("there is no Portfolio before the final approval, whose question fits a pho
       `Choose whether your name is on the portfolio page of ${project.title}`
     )
   ).toBeVisible()
+})
+
+test("each student decides alone whether the work may be reused, and the box counts them", async ({
+  page,
+  browser,
+}) => {
+  test.slow()
+
+  const { project, leader, member, supervisor } = await makeFinished()
+
+  const reuse = (at: Page) =>
+    at.getByRole("region", { name: "Reuse as a template", exact: true })
+
+  // The leader agrees, with the keyboard alone.
+  await openPortfolio(page, leader.email, project.path)
+  await expect(reuse(page)).toContainText("0 of 2 students agreed")
+  await button(page, "Agree").press("Enter")
+  await expect(question(page)).toContainText("Let IMHOGEN reuse this work?")
+  await expect(question(page)).toContainText(
+    "Names and the data of a host company are removed first. Nothing is used until every student on the team agrees. You can take it back until a template is made."
+  )
+  await question(page).getByRole("button", { name: "Not now" }).press("Enter")
+  await expect(button(page, "Agree")).toBeFocused()
+  await button(page, "Agree").press("Enter")
+  await question(page).getByRole("button", { name: "Agree" }).press("Enter")
+  await expect(reuse(page)).toContainText("1 of 2 students agreed")
+  await expect(button(page, "Take back")).toBeFocused()
+
+  const theirs = await visitor(browser)
+
+  await openPortfolio(theirs, member.email, project.path)
+  await expect(reuse(theirs)).toContainText("1 of 2 students agreed")
+  await button(theirs, "Agree").click()
+  await question(theirs).getByRole("button", { name: "Agree" }).click()
+  await expect(reuse(theirs)).toContainText("2 of 2 students agreed")
+  await button(theirs, "Take back").click()
+  await expect(reuse(theirs)).toContainText("1 of 2 students agreed")
+  await expect(button(theirs, "Agree")).toBeFocused()
+
+  // The supervisor reads the count alone.
+  const lecturer = await visitor(browser)
+
+  await openPortfolio(lecturer, supervisor.email, project.path)
+  await expect(reuse(lecturer)).toContainText("1 of 2 students agreed")
+  await expect(reuse(lecturer).getByRole("button")).toHaveCount(0)
 })

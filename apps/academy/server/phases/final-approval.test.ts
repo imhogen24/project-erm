@@ -23,7 +23,12 @@ import { passingParityAnswers } from "@/lib/parity-index"
 import { changeMessages } from "@/lib/phase-changes"
 import { routes } from "@/lib/project-routes"
 import { isUploadRefusal, refusals } from "@/lib/screen-refusals"
-import { DESIGN_BRIEF, MASTER_SPEC, PARITY_INDEX } from "@/lib/tool-id"
+import {
+  DESIGN_BRIEF,
+  MASTER_SPEC,
+  PARITY_INDEX,
+  PORTFOLIO_LOCK,
+} from "@/lib/tool-id"
 import { sampleTestedSpec, sampleTestsOfSheet } from "@/samples/prototype"
 import { seededPrototype } from "@/scripts/db/seed-data"
 import { changeLimit } from "@/server/limits/change-limit"
@@ -72,7 +77,12 @@ import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 
 import { refused, type Team } from "./testing"
 import { at, createMarkWorld } from "./testing-marks"
-import { approveChapters, submitThesis } from "./testing-thesis"
+import {
+  approveChapters,
+  passingLockAnswers,
+  submitThesis,
+  tickReleases,
+} from "./testing-thesis"
 
 vi.setConfig({ testTimeout: 60_000 })
 
@@ -519,6 +529,21 @@ describe("the closing fee check", () => {
           await approvedWorkForLastPhase(database, { id: team.id })
         ),
       },
+    })
+
+    await saveScreen({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        toolId: PORTFOLIO_LOCK,
+        values: passingLockAnswers,
+      },
+    })
+    await tickReleases(database, {
+      projectId: team.id,
+      workbook: "02G",
+      by: team.kwaku,
+      at: NOW,
     })
 
     // Team writes all 10 chapters, approves them, signs and submits even with switch on.

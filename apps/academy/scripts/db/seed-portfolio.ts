@@ -7,6 +7,7 @@ import { saveAbout, savePictures } from "@/server/portfolio/edit-portfolio"
 import { offeredPictures } from "@/server/portfolio/offered-pictures"
 import { showMyName } from "@/server/portfolio/portfolio-names"
 import { sharePortfolio } from "@/server/portfolio/share-portfolio"
+import { agreeToReuse } from "@/server/portfolio/template-reuse"
 
 import { SAMPLE_PORTFOLIO } from "./sample-portfolio"
 import { at9 } from "./seed-product-phases"
@@ -79,6 +80,9 @@ export async function seedPortfolio(
     for (const person of [leader, lecturer]) {
       await showMyName({ ctx: as(person), input: { projectId }, now })
     }
+
+    // The other student has not, so the page says 1 of 2.
+    await agreeToReuse({ ctx: as(leader), input: { projectId }, now })
 
     await sharePortfolio({ ctx: as(leader), input: { projectId }, now })
   })

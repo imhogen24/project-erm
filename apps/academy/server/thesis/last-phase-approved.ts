@@ -11,21 +11,24 @@ import { answersInForce, wordsOf, type ProjectOnRoute } from "./approved-work"
 async function projectOf(
   database: Reader,
   project: { id: string; serviceTrack?: ServiceTrack }
-): Promise<ProjectOnRoute | undefined> {
-  if (project.serviceTrack !== undefined) {
-    return { id: project.id, serviceTrack: project.serviceTrack }
-  }
-
+): Promise<(ProjectOnRoute & { isFinished: boolean }) | undefined> {
   const [found] = await database
-    .select({ id: projects.id, serviceTrack: projects.serviceTrack })
+    .select({ serviceTrack: projects.serviceTrack, status: projects.status })
     .from(projects)
     .where(eq(projects.id, project.id))
 
-  return found
+  return (
+    found && {
+      id: project.id,
+      serviceTrack: project.serviceTrack ?? found.serviceTrack,
+      isFinished: found.status === "completed",
+    }
+  )
 }
 
 // The approved work of every earlier phase of a project, for a last phase's screens,
-// wrong-answer counts, checks, submission, PDF and export. Reads `answersInForce`
+// wrong-answer counts, checks, submission, PDF and export, and whether the project has
+// its final approval. Reads `answersInForce`
 // (the one place that reads approved work), never from a draft. When `screens` is
 // given, only those earlier screens' answers are included.
 export async function approvedWorkForLastPhase(
@@ -75,5 +78,5 @@ export async function approvedWorkForLastPhase(
           )
         )
 
-  return { phases, records }
+  return { phases, records, isFinished: found.isFinished }
 }

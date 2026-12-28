@@ -7,6 +7,7 @@ import {
   type DocumentContent,
   type FileAfter,
   type Part,
+  type TitlePicture,
   type TitleSheet,
 } from "@imhogen/engine/pdf/document-pdf"
 import type { Look } from "@imhogen/engine/pdf/paper"
@@ -73,6 +74,27 @@ export function stateLine(
   return `${standing.state === "in_review" ? "In review" : "Draft"}, ${dayIn(now)}`
 }
 
+// The cover and the picture beside it, each with its line. One of the two alone stands
+// where the cover does, with no line.
+function picturesOn({
+  cover,
+  besideCover,
+  secondPicture,
+}: ThesisChapter): Pick<TitleSheet, "pictures"> {
+  if (cover && besideCover && secondPicture) {
+    return {
+      pictures: [
+        { ...pictureOf(cover), under: secondPicture.coverCaption },
+        { ...pictureOf(besideCover), under: secondPicture.caption },
+      ],
+    }
+  }
+
+  const only = cover ?? besideCover
+
+  return only ? { pictures: [pictureOf(only)] } : {}
+}
+
 async function titleSheetOf(
   ctx: ActionContext,
   thesis: Thesis,
@@ -85,7 +107,8 @@ async function titleSheetOf(
   const joined = students.filter(({ isOnProject }) => isOnProject)
   const isLeader = ({ roles }: (typeof joined)[number]) => roles.includes("PL")
   const others = joined.filter((student) => !isLeader(student))
-  const cover = chapters.find((chapter) => chapter.cover)?.cover
+
+  const titled = chapters.find(({ cover, besideCover }) => cover ?? besideCover)
 
   const facts: [label: string, lines: string[]][] = [
     ["Kind of project", [academicLevelNames[details.academicLevel]]],
@@ -119,7 +142,7 @@ async function titleSheetOf(
       lines.length === 0 ? [] : [{ label, lines }]
     ),
     state: stateLine(thesis, now),
-    ...(cover && { picture: pictureOf(cover) }),
+    ...(titled && picturesOn(titled)),
   }
 }
 
@@ -178,6 +201,17 @@ async function fileAfter(
 
 type Read = (sections: readonly Section[]) => Promise<Section[]>
 
+async function withBytes(
+  picture: TitlePicture,
+  read: Read
+): Promise<TitlePicture> {
+  const [found] = await read([picture])
+
+  return found?.kind === "drawing"
+    ? { ...found, under: picture.under }
+    : picture
+}
+
 const withPictures = async (part: Part, read: Read): Promise<Part> => ({
   ...part,
   blocks: await Promise.all(
@@ -227,7 +261,12 @@ export async function thesisContent({
       ? await titleSheetOf(ctx, thesis, now)
       : undefined
 
-  const [picture] = sheet?.picture ? await read([sheet.picture]) : []
+  const [first, second] = await Promise.all(
+    (sheet?.pictures ?? []).flatMap((picture) =>
+      picture ? [withBytes(picture, read)] : []
+    )
+  )
+
   const attached: FileAfter[] = []
 
   for (const file of chapters.flatMap((chapter) => chapter.files)) {
@@ -245,7 +284,7 @@ export async function thesisContent({
       ...(sheet && {
         titleSheet: {
           ...sheet,
-          ...(picture?.kind === "drawing" && { picture }),
+          pictures: first && [first, second],
         },
       }),
       ...(!only && { contents: "Contents" }),

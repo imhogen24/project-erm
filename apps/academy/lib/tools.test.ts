@@ -114,6 +114,11 @@ const PARTS = ["02E-P6.1", "02E-P6.2", "02E-P6.3"].map((id) => ["02E", id])
 
 const PROTOTYPE = ["02F-P6.1", "02F-P6.2", "02F-P6.3"].map((id) => ["02F", id])
 
+const thesisOf = (workbook: Workbook) =>
+  chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
+
+const CLOSING = [["02G", "02G-P7.1"], ["02G", "02G-P7.3"], ...thesisOf("02G")]
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
@@ -121,6 +126,7 @@ const BUILT = [
   ...SIMULATION,
   ...PARTS,
   ...PROTOTYPE,
+  ...CLOSING,
   ...MAP_PROCESS,
   ...CAPACITY,
   ...NEW_LINE,
@@ -134,17 +140,15 @@ const BUILT = [
   ...FEASIBILITY,
 ]
 
-const thesisOf = (workbook: Workbook) =>
-  chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
-
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or thesis of another route", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
-    expect(registered.some(([, id]) => id!.includes("CH-"))).toBe(false)
-    expect(registered.some(([workbook]) => workbook === "02G")).toBe(false)
+    expect(
+      registered.some(([workbook]) => workbook === "03H" || workbook === "04H")
+    ).toBe(false)
     expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
@@ -156,6 +160,7 @@ describe("the registered screens", () => {
       "02D",
       "02E",
       "02F",
+      "02G",
       "03A",
       "03B",
       "03C",
@@ -221,8 +226,6 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["02G", "02G-P7.1"],
-        ...thesisOf("02G"),
         ...thesisOf("03H"),
         ["04F", "04F-P6.1"],
         ["04F", "04F-P6.2"],

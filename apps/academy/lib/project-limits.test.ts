@@ -25,6 +25,7 @@ describe("the limits of Improving a process", () => {
       ["Minimum process steps", "at_least", 8],
       ["Target OEE", "at_least", 65],
       ["Minimum workstations", "at_least", 5],
+      ["Minimum maintenance clearance", "at_least", 1.2],
     ])
     expect(withUnit(limitOf("target_pce"), 35)).toBe("35%")
     expect(withUnit(limitOf("min_process_steps"), 8)).toBe("8")

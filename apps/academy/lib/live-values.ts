@@ -54,6 +54,7 @@ import {
   energyBalanceValues,
 } from "@/lib/energy-balance"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
+import { layoutProblems, layoutValues } from "@/lib/layout-trade-off"
 import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
 import { mebSummaryValues } from "@/lib/meb-summary"
 import {
@@ -81,6 +82,7 @@ import {
   resultProblems,
   resultValues,
 } from "@/lib/simulation"
+import { spaceProblems, spaceValues } from "@/lib/space-slp"
 import {
   requirementTotals,
   specificationProblems,
@@ -164,6 +166,7 @@ import {
   INSTRUMENT_LOG,
   INSTRUMENT_PID,
   INVESTIGATION_PLAN,
+  LAYOUT_TRADE_OFF,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
   MASTER_BOM,
@@ -188,6 +191,7 @@ import {
   SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
   SOURCE_SCREENING,
+  SPACE_SLP,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SUBSYSTEMS_AND_TRL,
@@ -459,6 +463,11 @@ const works = new Map<string, Work>([
       totals: safetyClosureValues,
       reads: [CONTROL_LIMITS, INSTRUMENT_PID, HAZOP_MATRIX],
     },
+  ],
+  [SPACE_SLP, { totals: spaceValues, problems: spaceProblems }],
+  [
+    LAYOUT_TRADE_OFF,
+    { totals: layoutValues, problems: layoutProblems, reads: [SPACE_SLP] },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,

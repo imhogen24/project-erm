@@ -16,6 +16,8 @@ import {
   HAZOP_MATRIX,
   INSTRUMENT_PID,
   SAFETY_CLOSURE,
+  SPACE_SLP,
+  LAYOUT_TRADE_OFF,
   CYCLE_PLAN,
   DATA_REPORT,
   DEFINITIVE_SPEC,
@@ -161,6 +163,7 @@ const chapterIds = (workbook: Workbook) =>
 const unfinished: ToolIds = {
   "02F": [PROTO_KIT, BUILD_SAFETY, "S6"],
   "02G": chapterIds("02G"),
+  "03F": [SPACE_SLP, LAYOUT_TRADE_OFF],
   "03H": chapterIds("03H"),
   "04F": ["S5"],
   "04H": chapterIds("04H"),

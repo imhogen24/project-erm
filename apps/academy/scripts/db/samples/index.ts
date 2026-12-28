@@ -3,6 +3,7 @@ import { finalApprovalSample } from "./rdp-410"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
 import { controlledLine } from "./rdp-430"
+import { arrangedLine } from "./rdp-440"
 import { layoutSample } from "./rdp-397"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
@@ -23,6 +24,7 @@ export const samples: Sample[] = [
   returnedPeeler, // RDP-412
   sizedLine, // RDP-426
   controlledLine, // RDP-430
+  arrangedLine, // RDP-440
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
   partsListSample, // RDP-423

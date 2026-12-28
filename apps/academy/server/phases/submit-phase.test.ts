@@ -698,12 +698,12 @@ describe("submitting", () => {
     await database
       .insert(projectPhases)
       .values(
-        (["03C", "03D", "03E", "03F"] as const).map((workbook) => ({
+        (["03C", "03D", "03E", "03F", "03G"] as const).map((workbook) => ({
           projectId: id,
           workbook,
-          state: workbook === "03F" ? ("open" as const) : ("approved" as const),
+          state: workbook === "03G" ? ("open" as const) : ("approved" as const),
           openedAt: NOW,
-          approvedAt: workbook === "03F" ? null : NOW,
+          approvedAt: workbook === "03G" ? null : NOW,
         }))
       )
       .onConflictDoUpdate({
@@ -714,14 +714,14 @@ describe("submitting", () => {
     const line = { ...team, id }
     const NOT_READY = "The screens of this phase are not ready yet."
 
-    expect((await world.view(line, team.kwaku, "03F")).noScreens).toBe(
+    expect((await world.view(line, team.kwaku, "03G")).noScreens).toBe(
       NOT_READY
     )
-    expect(await refused(world.submit(line, team.kwaku, NOW, "03F"))).toBe(
+    expect(await refused(world.submit(line, team.kwaku, NOW, "03G"))).toBe(
       NOT_READY
     )
     expect(
-      await refused(world.sign(line, team.kwaku, "PL", { workbook: "03F" }))
+      await refused(world.sign(line, team.kwaku, "PL", { workbook: "03G" }))
     ).toBe(NOT_READY)
   })
 

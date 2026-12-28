@@ -53,6 +53,7 @@ const limits: LimitsNow = {
   water_storage_time: 6,
   generator_size_factor: 1.25,
   spare_plc_channels: 20,
+  min_maintenance_clearance: 1.2,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -462,7 +463,7 @@ describe("the checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("03F")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("03G")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -770,6 +771,13 @@ describe("the limits", () => {
         { from: 1, to: 3 },
       ],
       ["Spare PLC channels", "%", "at_least", 20, { from: 1, to: 100 }],
+      [
+        "Minimum maintenance clearance",
+        "m",
+        "at_least",
+        1.2,
+        { from: 0.5, to: 5 },
+      ],
     ])
   })
 

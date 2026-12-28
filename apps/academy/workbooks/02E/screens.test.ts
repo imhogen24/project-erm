@@ -317,6 +317,41 @@ describe("G-5.2 and G-5.3, the limits", () => {
     ).toBe("The parts weigh 65.1 kg, 0.1 kg over the maximum dry mass.")
   })
 
+  it.each([
+    [
+      13.81234,
+      "57.612 kg",
+      "7.388 kg left",
+      { found: "57.612 kg", note: "7.388 below the limit" },
+    ],
+    [
+      21.2004,
+      "65 kg",
+      "0.0004 kg over",
+      {
+        found: "65 kg",
+        problem: "The parts weigh 65 kg, 0.0004 kg over the maximum dry mass.",
+      },
+    ],
+    [
+      21.1996,
+      "65 kg",
+      "0.0004 kg left",
+      { found: "65 kg", note: "0.0004 below the limit" },
+    ],
+  ])(
+    "show a frame of %d kg with three decimals at most, and never 0 for a rest",
+    (unitMass, totalMass, massLeft, check) => {
+      const heavy = part("BOM-01", { unitMass })
+
+      expect(totals(MASTER_BOM, { bom: heavy })).toMatchObject({
+        totalMass,
+        massLeft,
+      })
+      expect(run("G-5.3", { bom: heavy })).toEqual(check)
+    }
+  )
+
   it("fail while they are not set", () => {
     expect(run("G-5.2", { limits: { budget_cap: null } }).problem).toBe(
       "The budget cap is not set. Ask your supervisor to set it."
@@ -511,6 +546,22 @@ describe("G-5.5, the assembly tree", () => {
     ).toMatch(/^14 of 15 nodes\. Not complete: ND-14\. In no node: BOM-14, /)
   })
 
+  it("counts no node on a tree nobody has written in, and one as soon as it is", () => {
+    const empty = { synced: "No", locked: "No" }
+    const nodes = Array.from({ length: 15 }, () => empty)
+
+    expect(totals(ASSY_TREE, { tree: { nodes } })).toMatchObject({
+      nodeCount: "0",
+      matchingCount: "0 of 0",
+      lockedCount: "0 of 0",
+    })
+    expect(
+      totals(ASSY_TREE, {
+        tree: { nodes: [{ ...empty, description: "Peeler" }, ...nodes] },
+      })
+    ).toMatchObject({ nodeCount: "1", matchingCount: "0 of 1" })
+  })
+
   it("says how many match, are locked, and which parts are held", () => {
     const less = node(
       "ND-13",
@@ -552,6 +603,13 @@ describe("what is wrong in a cell", () => {
   ])("of node %s with %j", (id, cells, column, message) => {
     expect(wrongNodes({ tree: node(id, cells) })).toEqual([
       [id, column, message],
+    ])
+  })
+
+  it("asks for the whole machine first when the first node is in a circle", () => {
+    expect(wrongNodes({ tree: node("ND-01", { parent: "ND-02" }) })).toEqual([
+      ["ND-01", "parent", NEED_ROOT],
+      ["ND-02", "parent", IN_CYCLE],
     ])
   })
 

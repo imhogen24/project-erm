@@ -4,6 +4,8 @@
 export const LEAST = {
   parts: 18,
   nodes: 15,
+  drawings: 8,
+  checks: 6,
 } as const
 
 export const assyLevels = ["L1", "L2", "L3", "L4"] as const

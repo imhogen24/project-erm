@@ -9,6 +9,7 @@ import { WHOLE_NUMBER } from "@/lib/definitive-spec"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf, type GateWork } from "@/lib/gate"
 import type { Around } from "@/lib/live-values"
+import { isRowStarted } from "@/lib/started-rows"
 import { ASSY_TREE, MASTER_BOM } from "@/lib/tool-id"
 import { MAX_LEVEL, NOTHING, TOP_PARENT, YES } from "@/workbooks/02E/lists"
 import { nodesTable, partsTable } from "@/workbooks/02E/tables"
@@ -64,6 +65,8 @@ export type TreeNodeState = {
   isSynced: boolean
   isLocked: boolean
   isReady: boolean
+  // Whether somebody wrote in the row. An untouched one is in no total.
+  isStarted: boolean
 }
 
 export type AssemblyTree = {
@@ -314,6 +317,7 @@ export function treeNodesOf(
       isSynced,
       isLocked,
       isReady: isComplete && isSynced && isLocked,
+      isStarted: isRowStarted(nodesTable, row),
     }
   })
 
@@ -343,6 +347,8 @@ export function assyTreeValues(
 ): JsonObject {
   const tree = treeNodesOf({ ...around.records, [ASSY_TREE]: payload })
 
+  const count = tree.nodes.filter(({ isStarted }) => isStarted).length
+
   const matching = tree.nodes.filter(
     ({ isComplete, isSynced }) => isComplete && isSynced
   ).length
@@ -353,9 +359,9 @@ export function assyTreeValues(
 
   return {
     nodes: tree.nodes.map(({ level }) => ({ level })),
-    nodeCount: String(tree.nodes.length),
-    matchingCount: `${matching} of ${tree.nodes.length}`,
-    lockedCount: `${locked} of ${tree.nodes.length}`,
+    nodeCount: String(count),
+    matchingCount: `${matching} of ${count}`,
+    lockedCount: `${locked} of ${count}`,
     partsInTree: `${tree.coveredParts.length} of ${tree.bomParts.length}`,
     outline: tree.outline,
   }
@@ -374,40 +380,24 @@ export function assyTreeProblems(
   const errors: FieldError[] = []
 
   tree.nodes.forEach((node, index) => {
-    let parentError = false
+    const parentMessage =
+      // Said before a circle: with no top node, that is what to correct first.
+      index === 0 && !tree.hasRoot
+        ? NEED_ROOT
+        : node.isExtraRoot
+          ? SECOND_ROOT
+          : node.inCycle
+            ? IN_CYCLE
+            : node.tooDeep
+              ? TOO_DEEP
+              : undefined
 
-    if (node.isExtraRoot) {
+    if (parentMessage) {
       errors.push({
         field: nodesTable.key,
         row: index,
         column: "parent",
-        message: SECOND_ROOT,
-      })
-      parentError = true
-    } else if (node.inCycle) {
-      errors.push({
-        field: nodesTable.key,
-        row: index,
-        column: "parent",
-        message: IN_CYCLE,
-      })
-      parentError = true
-    } else if (node.tooDeep) {
-      errors.push({
-        field: nodesTable.key,
-        row: index,
-        column: "parent",
-        message: TOO_DEEP,
-      })
-      parentError = true
-    }
-
-    if (index === 0 && !tree.hasRoot && !parentError) {
-      errors.push({
-        field: nodesTable.key,
-        row: 0,
-        column: "parent",
-        message: NEED_ROOT,
+        message: parentMessage,
       })
     }
 

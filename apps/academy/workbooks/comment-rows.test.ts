@@ -38,6 +38,7 @@ describe("comments on the rows of every screen", () => {
       "02D-P4.3": ["results", "hotspots"],
       "02E-P6.1": ["parts"],
       "02E-P6.2": ["nodes"],
+      "02E-P6.3": ["drawings", "redlines"],
       S6: ["safety", "tests"],
       "03A-P1.1": ["boundaries", "stakeholders", "sipoc"],
       "03A-P1.2": ["observations", "issues"],

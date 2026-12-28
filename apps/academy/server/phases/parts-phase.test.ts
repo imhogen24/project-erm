@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { personProjectRoles, toolRecords } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
-import { ASSY_TREE, FEA_RESULTS, MASTER_BOM } from "@/lib/tool-id"
+import { ASSY_TREE, EDDMS_QA, FEA_RESULTS, MASTER_BOM } from "@/lib/tool-id"
 import { samplePartsPhase } from "@/samples/parts"
 import { atKnust } from "@/scripts/db/seed-data"
 import { sampleConstrReqs, sampleMathGroups } from "@/scripts/db/seed-layout"
@@ -50,7 +50,7 @@ const by = {
 }
 
 // Three phases stood in for as approved would make no marks, so all of them are really
-// handed in. The fifth is open with both screens filled in.
+// handed in. The fifth is open with every screen filled in.
 const readyInP5 = world.once(async () => {
   const made = await world.setUp()
 
@@ -156,6 +156,7 @@ const inRow =
   })
 
 const handInParts = async (now = at(8)) => {
+  await world.tickAll(team, team.kwaku, P5)
   await world.sign(team, team.kwaku, "PL", { workbook: P5 })
   await world.sign(team, team.esi, "DE", { workbook: P5 })
   await world.sign(team, team.abena, "CA", { workbook: P5 })
@@ -216,6 +217,8 @@ describe("the fifth phase", () => {
       ["G-5.3", "57.6 kg", undefined],
       ["G-5.4", "3 of 3", undefined],
       ["G-5.5", "15 of 15 nodes, 18 of 18 parts", undefined],
+      ["G-5.6", "8 of 8", undefined],
+      ["G-5.7", "6 of 6, 0 open", undefined],
     ])
 
     const { worked } = await shown(MASTER_BOM)
@@ -295,6 +298,79 @@ describe("the fifth phase", () => {
     )
   })
 
+  it("counts the hotspots for somebody who only reads, before anything is saved", async () => {
+    const { id } = (await world.records(team)).find(
+      ({ toolId }) => toolId === MASTER_BOM
+    )!
+
+    // As if it was never saved: a voided record is read nowhere.
+    await database
+      .update(toolRecords)
+      .set({ state: "void" })
+      .where(eq(toolRecords.id, id))
+
+    const { worked } = (await readShownScreen({
+      ctx: ctx(team.lecturer),
+      input: { projectId: team.id, toolId: MASTER_BOM },
+    }))!
+
+    expect(worked.changesInPartsList).toBe("0 of 3")
+  })
+
+  it("keeps a check of a renamed drawing, and refuses a removed one or an open redline", async () => {
+    await edit(
+      EDDMS_QA,
+      inRow("drawings", "DWG-07", { title: "Guard, second issue" })
+    )
+    expect((await checkOf("G-5.7")).problem).toBeUndefined()
+
+    await edit(
+      EDDMS_QA,
+      inRow("redlines", "QA-05", { result: "Fail", status: "Pending Fix" })
+    )
+    expect((await checkOf("G-5.7")).problem).toBe("Not closed: QA-05.")
+    expect(await refused(handInParts())).not.toBe("it was not refused")
+    expect(await world.phaseState(team, P5)).toBe("open")
+
+    await edit(EDDMS_QA, (payload) => ({
+      ...payload,
+      drawings: tableOf(payload, "drawings").filter(
+        ({ id }) => id !== "DWG-07"
+      ),
+    }))
+    expect((await checkOf("G-5.6")).problem).toBe("7 of 8 drawings.")
+
+    const { screens } = await world.view(team, team.kwaku, P5)
+
+    // One row too few, and the pick in each of three checks.
+    expect(screens.find(({ toolId }) => toolId === EDDMS_QA)!.wrong).toBe(4)
+  })
+
+  it("is refused while the general assembly is not drawn, and opens the sixth once approved", async () => {
+    const [canvas] = await database
+      .select({ payload: toolRecords.payload })
+      .from(toolRecords)
+      .where(
+        and(
+          eq(toolRecords.projectId, team.id),
+          eq(toolRecords.toolId, EDDMS_QA)
+        )
+      )
+
+    await edit(EDDMS_QA, (payload) => ({ ...payload, generalAssembly: null }))
+    expect(await refused(handInParts())).not.toBe("it was not refused")
+    expect(await world.phaseState(team, P5)).toBe("open")
+
+    await edit(EDDMS_QA, (payload) => ({
+      ...payload,
+      generalAssembly: canvas!.payload.generalAssembly!,
+    }))
+    await handInParts()
+    await world.approve(team, team.lecturer, { workbook: P5, now: at(9) })
+    expect(await world.phaseState(team, P5)).toBe("approved")
+    expect(await world.phaseState(team, "02F")).toBe("open")
+  })
+
   it("saves a total over its limit, and refuses to submit it", async () => {
     await edit(MASTER_BOM, inRow("parts", "BOM-09", { unitCost: 840 }))
     expect((await checkOf("G-5.2")).problem).toBe(
@@ -314,7 +390,11 @@ describe("the fifth phase", () => {
         )
       )
 
-    expect(await wrong()).toEqual({ [MASTER_BOM]: 0, [ASSY_TREE]: 0 })
+    expect(await wrong()).toEqual({
+      [MASTER_BOM]: 0,
+      [ASSY_TREE]: 0,
+      [EDDMS_QA]: 0,
+    })
     expect((await checkOf("G-5.5")).problem).toBeUndefined()
 
     await edit(MASTER_BOM, (payload) => ({
@@ -337,7 +417,11 @@ describe("the fifth phase", () => {
     ).toContain("BOM-12")
 
     // The removed part is wrong where it was picked; one row too few is wrong as well.
-    expect(await wrong()).toEqual({ [MASTER_BOM]: 2, [ASSY_TREE]: 1 })
+    expect(await wrong()).toEqual({
+      [MASTER_BOM]: 2,
+      [ASSY_TREE]: 1,
+      [EDDMS_QA]: 0,
+    })
     expect((await checkOf("G-5.4")).problem).toBe(
       "Not in the parts list yet: OPT-03."
     )

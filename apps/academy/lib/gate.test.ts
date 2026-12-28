@@ -448,6 +448,8 @@ describe("the checks of 02E", () => {
         "G-5.5",
         "At least 15 nodes, each complete, matching and locked, and every part in the tree",
       ],
+      ["G-5.6", "At least 8 drawings, each complete and Ready for QA"],
+      ["G-5.7", "At least 6 checks, each closed, and every focus area checked"],
     ])
     expect(needed("02E", { ...limits, budget_cap: null })[1]![1]).toBe(
       "Not set"
@@ -688,6 +690,7 @@ describe("in production", () => {
       "02B",
       "02C",
       "02D",
+      "02E",
       "03A",
       "03B",
       "03C",
@@ -703,7 +706,7 @@ describe("in production", () => {
     expect(inProduction("03C").checks).toHaveLength(7)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
+    for (const workbook of ["02F", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],
@@ -751,7 +754,13 @@ describe("the limits", () => {
       ["Site water supply", "m³/hr", "at_most", null, undefined],
       ["Peak startup factor", undefined, "at_least", 1.15, { from: 1, to: 3 }],
       ["Water storage time", "hours", "at_least", 6, { from: 1, to: 72 }],
-      ["Generator size factor", undefined, "at_least", 1.25, { from: 1, to: 3 }],
+      [
+        "Generator size factor",
+        undefined,
+        "at_least",
+        1.25,
+        { from: 1, to: 3 },
+      ],
     ])
   })
 

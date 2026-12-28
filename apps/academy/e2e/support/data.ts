@@ -956,7 +956,8 @@ export async function makePartsPhase() {
   return made
 }
 
-// The same, with both 02E screens and both limits, signed and submitted.
+// The same, with every 02E screen, the release list and both limits, signed and
+// submitted.
 export async function makeSubmittedParts() {
   const made = await makePartsPhase()
   const { project, leader, supervisor } = made
@@ -989,6 +990,10 @@ export async function makeSubmittedParts() {
         ctx: asPerson(database, supervisor),
         input: { projectId: project.id, limit, value, reason: "Agreed" },
       })
+    }
+
+    for (const { id: item } of gateOf("02E").releases) {
+      await tickRelease({ ctx, input: { ...at, item, isChecked: true } })
     }
 
     for (const role of ["PL", "DE", "CA"] as const) {

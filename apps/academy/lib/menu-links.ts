@@ -6,6 +6,7 @@ import {
   INVITATIONS_PATH,
   limitsPath,
   linkedPath,
+  portfolioPath,
   projectPath,
   REVIEWS_PATH,
   teamPath,
@@ -109,16 +110,28 @@ export function appLinks({
 }
 
 export type ProjectLink = {
-  key: "overview" | "work" | "form" | "team" | "calendar" | "limits" | "linked"
+  key:
+    | "overview"
+    | "work"
+    | "form"
+    | "team"
+    | "calendar"
+    | "limits"
+    | "linked"
+    | "portfolio"
   href: string
   label: string
 }
 
 // The pages of a project. `hasLinked` is whether it was started from another project,
-// or its route gives results that can start one.
+// or its route gives results that can start one. `isFinished` is whether it has its final
+// approval, and so a portfolio.
 export const projectLinks = (
   projectId: string,
-  { hasLinked }: { hasLinked: boolean }
+  {
+    hasLinked,
+    isFinished = false,
+  }: { hasLinked: boolean; isFinished?: boolean }
 ): ProjectLink[] => [
   { key: "overview", href: projectPath(projectId), label: "Overview" },
   { key: "work", href: workPath(projectId), label: "Work" },
@@ -132,6 +145,15 @@ export const projectLinks = (
           key: "linked" as const,
           href: linkedPath(projectId),
           label: "Linked projects",
+        },
+      ]
+    : []),
+  ...(isFinished
+    ? [
+        {
+          key: "portfolio" as const,
+          href: portfolioPath(projectId),
+          label: "Portfolio",
         },
       ]
     : []),

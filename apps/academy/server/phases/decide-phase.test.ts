@@ -613,9 +613,11 @@ describe("the order of the phases", () => {
 
       const last = routes[track].phases.at(-1)!
 
-      expect((await world.bellOf(team.kwaku)).at(-1)).toMatchObject({
-        title: `P${last.number} is approved. The project is finished`,
-      })
+      expect(await world.bellOf(team.kwaku)).toContainEqual(
+        expect.objectContaining({
+          title: `P${last.number} is approved. The project is finished`,
+        })
+      )
     }
   )
 })

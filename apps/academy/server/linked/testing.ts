@@ -8,8 +8,12 @@ import type { ProjectForm } from "@/lib/project-fields"
 import { EQUIPMENT_DATASHEETS, EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
 import { atKnust } from "@/scripts/db/seed-data"
 import { linePhaseRecords } from "@/scripts/db/seed-energy-balance"
-import { equipmentPhaseRecords } from "@/scripts/db/seed-equipment"
+import {
+  equipmentPhaseRecords,
+  sampleSiteSupplyLimits,
+} from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
+import { changeLimit } from "@/server/limits/change-limit"
 import { createReviewWorld, withCell, type Team } from "@/server/phases/testing"
 import { changeRoles } from "@/server/projects/change-people"
 import { closeProject } from "@/server/projects/close-project"
@@ -75,9 +79,21 @@ export function createLinkedWorld() {
     return made
   })
 
-  // Every screen of P4 that has no record yet.
-  const fillList = (team: Team) =>
-    fillScreens(
+  // Sets the site power and water supply limits for P4.
+  async function setSiteSupplyLimits(team: Team) {
+    for (const entry of sampleSiteSupplyLimits) {
+      await changeLimit({
+        ctx: ctx(team.lecturer),
+        input: { projectId: team.id, ...entry },
+        now: NOW,
+      })
+    }
+  }
+
+  // Every screen of P4 that has no record yet, plus the two site supply limits.
+  async function fillList(team: Team) {
+    await setSiteSupplyLimits(team)
+    await fillScreens(
       database,
       {
         projectId: team.id,
@@ -86,6 +102,7 @@ export function createLinkedWorld() {
       },
       async () => team.kwaku
     )
+  }
 
   async function submitList(team: Team, now = NOW) {
     await world.tickAll(team, team.kwaku, "03D")
@@ -232,6 +249,7 @@ export function createLinkedWorld() {
     minutes,
     openLine,
     signFor,
+    setSiteSupplyLimits,
     fillList,
     submitList,
     approveList,

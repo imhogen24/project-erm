@@ -3,10 +3,11 @@ import { rolesOn } from "@imhogen/engine/permissions"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseReleases, phaseSubmissions } from "@/db/schema"
+import { phaseReleases, phaseSubmissions, projectLimits } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
+import { changeLimit } from "@/server/limits/change-limit"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { phasesOf } from "@/server/phases/read-phases"
@@ -16,7 +17,10 @@ import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor
 
 import { seededLine, type SeedPerson } from "./seed-data"
 import { linePhaseRecords } from "./seed-energy-balance"
-import { equipmentPhaseRecords } from "./seed-equipment"
+import {
+  equipmentPhaseRecords,
+  sampleSiteSupplyLimits,
+} from "./seed-equipment"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
@@ -159,6 +163,21 @@ export async function seedLine(
     (await stateOf("03D")) === "open" &&
     (await submissionsOf("03D")).length === 0
   ) {
+    const existingLimits = await database
+      .select({ limit: projectLimits.limit })
+      .from(projectLimits)
+      .where(eq(projectLimits.projectId, projectId))
+
+    for (const entry of sampleSiteSupplyLimits) {
+      if (!existingLimits.some((each) => each.limit === entry.limit)) {
+        await changeLimit({
+          ctx: supervises,
+          input: { projectId, ...entry },
+          now: workingDaysBefore(daysAgo.submitted, today),
+        })
+      }
+    }
+
     await fillScreens(
       database,
       { projectId, requestId, records: equipmentPhaseRecords(leader) },

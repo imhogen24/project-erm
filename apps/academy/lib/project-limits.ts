@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%" | "Hz"
+  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours"
   rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -122,6 +122,42 @@ const limits = {
     rule: "at_least",
     startsOn: 15,
     range: { from: 1, to: 100 },
+    tracks: ["AC-PR-B"],
+  },
+  site_power_supply: {
+    name: "Site power supply",
+    unit: "kVA",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PR-B"],
+  },
+  site_water_supply: {
+    name: "Site water supply",
+    unit: "m³/hr",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PR-B"],
+  },
+  peak_startup_factor: {
+    name: "Peak startup factor",
+    rule: "at_least",
+    startsOn: 1.15,
+    range: { from: 1, to: 3 },
+    tracks: ["AC-PR-B"],
+  },
+  water_storage_time: {
+    name: "Water storage time",
+    unit: "hours",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 1, to: 72 },
+    tracks: ["AC-PR-B"],
+  },
+  generator_size_factor: {
+    name: "Generator size factor",
+    rule: "at_least",
+    startsOn: 1.25,
+    range: { from: 1, to: 3 },
     tracks: ["AC-PR-B"],
   },
   min_problems: {

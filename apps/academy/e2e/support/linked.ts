@@ -146,7 +146,7 @@ export async function shortenPeeler({
     })
 
     // A change empties the release list.
-    for (const item of ["REL-01", "REL-02"]) {
+    for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
       await tickRelease({
         ctx: leads,
         input: { ...at, item, isChecked: true },

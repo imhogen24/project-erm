@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto"
 
 import type { Transaction } from "@imhogen/engine/audit"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
+import { inheritedValues } from "@imhogen/engine/records/inherited"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
@@ -283,7 +285,27 @@ export async function workOf(
   const limits = keptLimits ?? (await limitsNow(transaction, projectId))
 
   // A draft counts with what it copies from an earlier phase, as it is there now.
-  const answers = Object.fromEntries(await answersNow(transaction, saved))
+  // Once the phase is open, a screen with no record yet still has its inherited values
+  // (such as P4.1's unit operations from P3.1).
+  const answers: Record<string, JsonObject> = Object.fromEntries(
+    await answersNow(transaction, saved)
+  )
+
+  if (isOpened) {
+    for (const { toolId } of screens) {
+      if (answers[toolId] === undefined) {
+        const inherited = await inheritedValues(transaction, {
+          projectId,
+          toolId,
+          cycle: 1,
+        })
+
+        if (Object.keys(inherited).length > 0) {
+          answers[toolId] = inherited
+        }
+      }
+    }
+  }
 
   const records = saved.map((record) => ({
     ...record,

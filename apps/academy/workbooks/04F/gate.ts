@@ -1,18 +1,21 @@
 import type { Gate } from "@/lib/gate"
+import { ANALYSIS_AND_NCR } from "@/lib/tool-id"
 
+import { deviationsClosed, hypothesesJudged } from "./analysis-checks"
 import { planApproved, planComplete } from "./plan-checks"
 import { dataComplete, measuredExactly, testingCleared } from "./test-checks"
-import { HYPOTHESIS_RESULT, REFUTED } from "./verdicts"
+import { disprovedBy } from "./verdicts"
 
-// What is built of the gate RG-6, with the result of the sample screen, for development
-// and tests.
-export const unfinishedGate: Gate = {
+// The gate RG-6.
+export const gate: Gate = {
   checks: [
     planComplete,
     planApproved,
     testingCleared,
     measuredExactly,
     dataComplete,
+    hypothesesJudged,
+    deviationsClosed,
   ],
   releases: [
     {
@@ -30,10 +33,22 @@ export const unfinishedGate: Gate = {
       deliverable: "Verified Raw Experimental Dataset",
       owner: "TE",
     },
+    {
+      id: "REL-04",
+      deliverable: "Statistical Hypothesis & NCR Closure Log",
+      owner: "AN",
+    },
   ],
-  signsFor: {},
-  result: (records) =>
-    records[HYPOTHESIS_RESULT]?.verdict === REFUTED
-      ? { result: "disproved", found: REFUTED, screen: HYPOTHESIS_RESULT }
-      : undefined,
+  signsFor: {
+    DE: "DOE matrix and hypothesis trace",
+    AN: "Uncertainty and analysis",
+    TE: "Pre-test checks and raw data log",
+  },
+  result: (records) => {
+    const found = disprovedBy(records)
+
+    return found === undefined
+      ? undefined
+      : { result: "disproved", found, screen: ANALYSIS_AND_NCR }
+  },
 }

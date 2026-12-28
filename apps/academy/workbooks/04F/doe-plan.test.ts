@@ -630,7 +630,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("has neither the screen nor its checks and release row", async () => {
+  it("has the screen, with its checks and release row", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -638,10 +638,12 @@ describe("in production", () => {
     const { registeredTools } = await import("@/lib/tools")
     const { workbookTools } = await import("@/server/workbook-tools")
 
-    expect(registeredTools.map(({ id }) => id)).not.toContain(DOE_PLAN)
-    expect(workbookTools["04F"]).toBeUndefined()
-    expect(gateIn("04F").checks).toEqual([])
-    expect(gateIn("04F").releases).toEqual([])
+    expect(registeredTools.map(({ id }) => id)).toContain(DOE_PLAN)
+    expect(workbookTools["04F"]).toContain(DOE_PLAN)
+    expect(gateIn("04F").checks.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(["CHK-01", "CHK-02"])
+    )
+    expect(gateIn("04F").releases[0]!.id).toBe("REL-01")
   })
 })
 

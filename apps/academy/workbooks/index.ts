@@ -73,10 +73,10 @@ import { reqsAndConstraints } from "./04E/reqs-and-constraints"
 import { riskAndGoNoGo } from "./04E/risk-and-go-no-go"
 import { subsystemsAndTrl } from "./04E/subsystems-and-trl"
 import { tradeStudyAndSupply } from "./04E/trade-study"
+import { analysisAndNcr } from "./04F/analysis-and-ncr"
 import { doePlan } from "./04F/doe-plan"
 import { preTest } from "./04F/pre-test"
 import { rawTestData } from "./04F/raw-test-data"
-import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
 
 // Every screen of every finished workbook, in the order the menu lists them. A
@@ -154,19 +154,19 @@ const built: ToolDefinition[] = [
   subsystemsAndTrl,
   tradeStudyAndSupply,
   riskAndGoNoGo,
+  doePlan,
+  preTest,
+  rawTestData,
+  analysisAndNcr,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
   chaptersOf(workbook).map((chapter) => chapterTool(workbook, chapter))
 
-// The screens of a workbook that still misses some, and the samples.
+// The screens of a workbook that still misses some.
 const unfinished: ToolDefinition[] = [
   ...thesisOf("02G"),
   ...thesisOf("03H"),
-  doePlan,
-  preTest,
-  rawTestData,
-  hypothesisResult,
   ...thesisOf("04H"),
 ]
 

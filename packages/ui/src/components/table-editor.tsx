@@ -62,6 +62,7 @@ import { headingOf } from "@imhogen/ui/lib/headings"
 import { namedRows, rowKeyColumn } from "@imhogen/engine/fields/comment-rows"
 import { drawingOfSignature } from "@imhogen/engine/fields/on-site-signature"
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import { shownTime } from "@imhogen/engine/fields/shown-time"
 import {
   amountOf,
   countsDays,
@@ -1041,9 +1042,10 @@ export function TableEditor({
                             <BoldFirstWord
                               text={String(row[column.key] ?? "")}
                             />
+                          ) : lockedNow ? (
+                            lockedText(column, row[column.key]) || "-"
                           ) : (
-                            String(row[column.key] ?? "") ||
-                            (lockedNow ? "-" : "")
+                            String(row[column.key] ?? "")
                           )}
                         </span>
                         {commentButton(rowIndex, column)}
@@ -1751,6 +1753,12 @@ function shownText(column: Column, value: RawCell | undefined) {
   // A day reads as the date picker shows one, such as 21 Jun 2027.
   return column.type === "date" ? shownDay(text) : text
 }
+
+// The same for a cell that is locked for now, whose time reads as its box showed it.
+const lockedText = (column: Column, value: RawCell | undefined) =>
+  column.type === "time"
+    ? shownTime(textOf(value) ?? "")
+    : shownText(column, value)
 
 // A picture cell, such as D6.5.2a's Image, whose preview opens on a locked
 // record too.

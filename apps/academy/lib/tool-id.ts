@@ -183,3 +183,5 @@ export const DOE_PLAN = toolIdOf("04F", "P6.1")
 export const PRE_TEST = toolIdOf("04F", "P6.2")
 
 export const RAW_TEST_DATA = toolIdOf("04F", "P6.3")
+
+export const ANALYSIS_AND_NCR = toolIdOf("04F", "P6.4")

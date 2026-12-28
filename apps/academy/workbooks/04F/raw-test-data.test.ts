@@ -8,7 +8,12 @@ import { tableOf } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { liveValues } from "@/lib/live-values"
 import { rounded, startingLimits } from "@/lib/project-limits"
-import { PRE_TEST, RAW_TEST_DATA } from "@/lib/tool-id"
+import {
+  ANALYSIS_AND_NCR,
+  DOE_PLAN,
+  PRE_TEST,
+  RAW_TEST_DATA,
+} from "@/lib/tool-id"
 import "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleDoePlanSaved } from "@/scripts/db/seed-experiments"
@@ -430,7 +435,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("has neither the screens nor their checks and release rows", async () => {
+  it("has the four screens in their order, with the checks and the release rows", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -438,9 +443,52 @@ describe("in production", () => {
     const { registeredTools } = await import("@/lib/tools")
     const ids = registeredTools.map(({ id }) => id)
 
-    expect(ids).not.toContain(PRE_TEST)
-    expect(ids).not.toContain(RAW_TEST_DATA)
-    expect(gateIn("04F").checks).toEqual([])
-    expect(gateIn("04F").releases).toEqual([])
+    expect(ids.filter((id) => id.startsWith("04F"))).toEqual([
+      DOE_PLAN,
+      PRE_TEST,
+      RAW_TEST_DATA,
+      ANALYSIS_AND_NCR,
+    ])
+    expect(gateIn("04F").checks).toHaveLength(7)
+    expect(gateIn("04F").releases).toHaveLength(4)
+
+    // The approval of the plan and the bad result are there too.
+    const { records } = work({
+      data: withNumber(DATA, "measured", "VAR-02", "RUN-08", 12.3),
+    })
+
+    expect(
+      gateIn("04F")
+        .checks.find(({ id }) => id === "CHK-02")!
+        .run(work({ testPlan: "changed" })).problem
+    ).toBeDefined()
+    expect(gateIn("04F").result!(records)).toMatchObject({
+      result: "disproved",
+      found: "Refuted: EXP-01",
+    })
+  })
+})
+
+describe("a response that cannot be worked out", () => {
+  const wet = withNumber(DATA, "measured", "VAR-02", "RUN-03", 50)
+
+  const SAYS = "Water Evaporated cannot be worked out from these numbers."
+
+  it("says so at the status of its run, naming the first", () => {
+    expect(said(wet)).toEqual([["log", 2, "status", SAYS]])
+    expect(chk05(wet)[1]).toBe("Not complete yet: RUN-03.")
+    expect(said(run("RUN-03", { status: "Flagged", why: "Odd" }, wet))).toEqual(
+      [["log", 2, "status", SAYS]]
+    )
+  })
+
+  it("says nothing of an excluded run, nor while a number is missing", () => {
+    expect(said(excluded(["RUN-03"], wet))).toEqual([])
+    expect(
+      said(withNumber(wet, "measured", "VAR-04", "RUN-03")).filter(
+        ([, , column]) => column === "status"
+      )
+    ).toEqual([])
+    expect(said(DATA)).toEqual([])
   })
 })

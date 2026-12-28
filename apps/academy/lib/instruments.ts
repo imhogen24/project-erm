@@ -8,6 +8,7 @@ import { numberOf, textOf } from "@/lib/cell-values"
 import { controlVariablesOf, interlocksOf } from "@/lib/control-limits"
 import { finishedRows } from "@/lib/finished-rows"
 import { tableOf } from "@/lib/gate"
+import { safetyTagTexts } from "@/lib/hazop"
 import { listedTags, notTagsIn, tagOf, tagsIn } from "@/lib/instrument-tags"
 import type { Around } from "@/lib/live-values"
 import { isOffered } from "@/lib/mass-balance"
@@ -443,7 +444,12 @@ export function instrumentPidValues(
 
   const channels = channelRowsOf(payload, limits)
   const all = channelTotals(channels)
-  const orphans = savedOrphans(work, records[CONTROL_LIMITS])
+
+  const orphans = savedOrphans(
+    work,
+    records[CONTROL_LIMITS],
+    safetyTagTexts(records)
+  )
 
   // Nothing to compare until something is used and something is chosen.
   const hasSpare =

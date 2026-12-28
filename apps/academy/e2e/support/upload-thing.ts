@@ -8,12 +8,41 @@ import { addUpload } from "./data"
 // browser talks to it: /api/uploadthing hands out upload addresses, and the
 // upload itself answers with what Academy's callback returned. Each file is
 // saved in the database as the real callback saves it.
+export type StoredUpload = { body: Buffer; contentType: string }
+
+async function uploadedBytes(request: {
+  postDataBuffer(): Buffer | null
+  headers(): Record<string, string>
+}): Promise<Buffer> {
+  const raw = request.postDataBuffer() ?? Buffer.alloc(0)
+  const contentType = request.headers()["content-type"] ?? ""
+
+  if (contentType.startsWith("multipart/form-data")) {
+    const form = await new Response(new Uint8Array(raw), {
+      headers: { "content-type": contentType },
+    }).formData()
+
+    for (const entry of form.values()) {
+      if (entry instanceof Blob) {
+        return Buffer.from(await entry.arrayBuffer())
+      }
+    }
+  }
+
+  return raw
+}
+
 export async function standInForUploadThing(
   page: Page,
   personId: string,
   projectId: string
-) {
-  const saved = new Map<string, { id: string; name: string }>()
+): Promise<Map<string, StoredUpload>> {
+  const saved = new Map<
+    string,
+    { id: string; name: string; contentType: string }
+  >()
+
+  const uploaded = new Map<string, StoredUpload>()
 
   const cors = {
     "access-control-allow-origin": "*",
@@ -37,10 +66,14 @@ export async function standInForUploadThing(
     for (const { name, type } of files) {
       const key = `e2e-${randomUUID()}`
 
-      saved.set(
-        key,
-        await addUpload(personId, projectId, { key, name, contentType: type })
-      )
+      saved.set(key, {
+        ...(await addUpload(personId, projectId, {
+          key,
+          name,
+          contentType: type,
+        })),
+        contentType: type,
+      })
       presigned.push({ url: `https://ingest.e2e.test/${key}`, key })
     }
 
@@ -55,6 +88,14 @@ export async function standInForUploadThing(
     }
 
     const url = `https://e2e.ufs.sh/f/${key}`
+    const meta = saved.get(key)
+
+    if (meta) {
+      uploaded.set(meta.id, {
+        body: await uploadedBytes(route.request()),
+        contentType: meta.contentType,
+      })
+    }
 
     await route.fulfill({
       headers: cors,
@@ -63,8 +104,10 @@ export async function standInForUploadThing(
         ufsUrl: url,
         appUrl: url,
         fileHash: key,
-        serverData: saved.get(key),
+        serverData: meta ? { id: meta.id, name: meta.name } : undefined,
       },
     })
   })
+
+  return uploaded
 }

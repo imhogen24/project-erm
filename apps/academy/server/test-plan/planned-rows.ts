@@ -5,7 +5,12 @@ import { and, eq, ne } from "drizzle-orm"
 
 import { toolRecords } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
-import { ITEMS_WITH_DATA, RUNS, rowsWithData } from "@/lib/test-data"
+import {
+  gridsWithData,
+  ITEMS_WITH_DATA,
+  RUNS,
+  rowsWithData,
+} from "@/lib/test-data"
 import { DOE_PLAN, RAW_TEST_DATA } from "@/lib/tool-id"
 
 type Screen = { projectId: string; toolId: string }
@@ -119,16 +124,19 @@ export async function refuseRemovedRows(
 }
 
 // Refuses a save of P6.3 with new data for a run, a factor or a measure that a teammate
-// took off the plan meanwhile, so nothing typed is lost without a word.
+// took off the plan meanwhile, so nothing typed is lost without a word. The save drops
+// the answers of the two grids that the plan no longer has, so those are looked for in
+// what was sent.
 export async function refuseGoneRows(
   transaction: Transaction,
   { projectId }: Screen,
   before: JsonObject | undefined,
-  after: JsonObject
+  { sent, saved }: { sent: JsonObject; saved: JsonObject }
 ): Promise<void> {
   const plan = await payloadOf(transaction, projectId, DOE_PLAN)
   const held = rowsWithData(before)
-  const now = rowsWithData(after)
+  const kept = rowsWithData(saved)
+  const typed = gridsWithData(sent)
 
   const idsOf = (keys: readonly string[]) =>
     new Set(keys.flatMap((key) => tableOf(plan, key).map(({ id }) => id)))
@@ -140,8 +148,8 @@ export async function refuseGoneRows(
   ) => [...typed].find((id) => !had.has(id) && !planned.has(id))
 
   const gone =
-    goneFrom(now.runs, held.runs, idsOf([RUNS])) ??
-    goneFrom(now.items, held.items, idsOf(ITEMS_WITH_DATA))
+    goneFrom(kept.runs.union(typed.runs), held.runs, idsOf([RUNS])) ??
+    goneFrom(typed.items, held.items, idsOf(ITEMS_WITH_DATA))
 
   if (gone !== undefined) {
     throw new RecordNotEditableError(

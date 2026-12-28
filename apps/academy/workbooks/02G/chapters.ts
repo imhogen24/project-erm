@@ -11,6 +11,11 @@ export const chapters: readonly Chapter[] = [
     owners: ["PL"],
     kind: "front",
     hasCover: true,
+    secondPicture: {
+      label: "Photo of the prototype as built",
+      caption: "Prototype as built",
+      coverCaption: "Product",
+    },
   },
   {
     id: "CH-02",

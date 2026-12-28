@@ -444,6 +444,18 @@ describe("the text and the pictures", () => {
       ])
     )
 
+    const photo = await world.draw(team.id, team.kwaku)
+
+    await world.write(team.id, "02G-CH-01", {
+      secondPicture: world.asDrawing(photo),
+    })
+    expect(await offered()).toContainEqual(
+      expect.objectContaining({
+        fileId: photo.image,
+        name: expect.stringMatching(/^CH-01 .*: Prototype as built$/),
+      })
+    )
+
     const section = await world.draw(team.id, team.kwaku)
 
     await world.write(team.id, "02G-CH-05", {

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
+import type { ClosingPurchase } from "@/db/closing-lists"
 import { closingCharges, closingPayments, projects } from "@/db/schema"
 import { CURRENCY, feeOf } from "@/lib/closing-payment"
 import { settleFee } from "@/server/closing-fee/settle-fee"
@@ -15,7 +16,13 @@ export async function seedPaidFee(
     projectId,
     payer,
     paidAt,
-  }: { projectId: string; payer: string; paidAt: Date }
+    bought = "project",
+  }: {
+    projectId: string
+    payer: string
+    paidAt: Date
+    bought?: ClosingPurchase
+  }
 ): Promise<void> {
   await database.transaction(async (transaction) => {
     await lockProject(transaction, projectId)
@@ -35,13 +42,13 @@ export async function seedPaidFee(
       .from(projects)
       .where(eq(projects.id, projectId))
 
-    const amount = feeOf("project")
+    const amount = feeOf(bought)
 
     const [payment] = await transaction
       .insert(closingPayments)
       .values({
         projectId,
-        bought: "project",
+        bought,
         amount,
         startedBy: payer,
         startedAt: paidAt,

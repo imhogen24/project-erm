@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm"
 import type { ClosingSettlement } from "@/db/closing-lists"
 import { closingPayments } from "@/db/schema"
 import { closingFeePath } from "@/lib/project-paths"
+import { clearWaiting } from "@/server/phases/tell-review"
 import { studentsOn, supervisorOn } from "@/server/projects/project-people"
 import { tellPeople } from "@/server/projects/tell-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -59,6 +60,11 @@ export async function settleFee(
     },
     [{ field: "closing_fee", oldValue: "owed", newValue: how }]
   )
+
+  // Nobody is asked for a share any more.
+  await clearWaiting(transaction, ["closing_fee_asked"], {
+    projectId: project.id,
+  })
 
   const supervisor = await supervisorOn(transaction, project.id)
 

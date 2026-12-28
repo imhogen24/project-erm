@@ -9,6 +9,7 @@ import {
   portfolioNames,
   portfolioPictures,
   portfolios,
+  templateConsents,
   projectCalendars,
   projectDetails,
   projectInvitations,
@@ -102,6 +103,7 @@ it("shows the finished sample project to anyone at its fixed address, and a seco
       .select()
       .from(portfolioNames)
       .orderBy(asc(portfolioNames.personId)),
+    reuse: await database.select().from(templateConsents),
     lines: await database.$count(auditLog, eq(auditLog.projectId, project.id)),
     bells: await database.$count(
       notifications,
@@ -112,6 +114,8 @@ it("shows the finished sample project to anyone at its fixed address, and a seco
   const before = await snapshot()
 
   expect(before.portfolio).toHaveLength(1)
+  // Adjoa agreed to the reuse, and Kojo did not.
+  expect(before.reuse).toHaveLength(1)
 
   await seed(testDatabaseUrl(), all)
   expect(await snapshot()).toEqual(before)

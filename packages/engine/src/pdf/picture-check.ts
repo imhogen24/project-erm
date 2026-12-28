@@ -21,6 +21,10 @@ const channels = new Map([
   [6, 4],
 ])
 
+// How wide a whole PNG is for its height.
+export const widthForHeight = (png: Buffer) =>
+  png.readUInt32BE(16) / png.readUInt32BE(20)
+
 // Whether a whole PNG can be drawn. One that is cut short or damaged stops the PDF
 // from being made, and not where it could be caught, so it is looked through first.
 export function isDrawable(bytes: Buffer): boolean {

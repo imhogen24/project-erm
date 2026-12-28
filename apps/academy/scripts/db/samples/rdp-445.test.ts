@@ -15,9 +15,10 @@ import {
   testDatabaseUrl,
 } from "@/db/testing"
 import { tableOf } from "@/lib/gate"
-import { PARITY_INDEX } from "@/lib/tool-id"
+import { PARITY_INDEX, PORTFOLIO_LOCK } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 import { readShownScreen } from "@/server/phases/shown-screen"
+import { readThesisReview } from "@/server/thesis/read-review"
 import {
   EXPLAINED,
   PARITY_NOT_VERIFIED,
@@ -37,7 +38,7 @@ import {
   closingSample,
 } from "./rdp-445"
 
-vi.setConfig({ testTimeout: 60_000 })
+vi.setConfig({ testTimeout: 120_000 })
 
 const database = createTestDatabase()
 
@@ -196,6 +197,84 @@ it("seeds Cassava Peeler Ready to Close with P1 to P6 approved and P7.1 ready, o
   expect(
     page.screens.find(({ toolId }) => toolId === PARITY_INDEX)?.wrong
   ).toBe(1)
+
+  expect(
+    page.checks.slice(3).map(({ id, found, problem }) => [id, found, problem])
+  ).toEqual([
+    ["G-7.4", "6 of 6", undefined],
+    [
+      "T-1",
+      "6 / 10 approved",
+      "Not approved yet: CH-07, CH-08, CH-09 and CH-10.",
+    ],
+    ["T-2", "2 open", "Still open: FB-03 and FB-04."],
+  ])
+  expect(page.releases.map(({ isChecked }) => isChecked)).toEqual([
+    false,
+    false,
+    false,
+    false,
+    false,
+  ])
+  expect(page.signOffs.every(({ date }) => !date)).toBe(true)
+
+  const lock = await readShownScreen({
+    ctx: { database, actor: efua!.id },
+    input: { projectId, toolId: PORTFOLIO_LOCK },
+  })
+
+  expect(
+    tableOf(lock!.worked, "hours").map(({ variance, variancePercent }) => [
+      variance,
+      variancePercent,
+    ])
+  ).toEqual([
+    ["+1.5", "+12.5%"],
+    ["+1", "+7.1%"],
+    ["-0.5", "-2.8%"],
+    ["+3", "+18.8%"],
+    ["-0.5", "-3.3%"],
+    ["+2", "+10.5%"],
+  ])
+  expect(tableOf(lock!.worked, "hours")[4]!.planned).toBe(
+    "CATK4, with P4: 44 h"
+  )
+  expect(lock!.worked).toMatchObject({
+    estimatedHours: "94",
+    actualHours: "100.5",
+    varianceHours: "+6.5 h",
+    variancePercent: "+6.9%",
+    estimate: "Within 15%",
+  })
+  expect(
+    tableOf(lock!.worked, "checklist").map(({ status }) => status)
+  ).toEqual([
+    "Done",
+    "At final approval",
+    "At final approval",
+    "At final approval",
+    "Optional",
+  ])
+  // The slides are named by their file.
+  expect([...lock!.files.values()]).toContain("cassava-peeler-defence.pdf")
+
+  const { chapters, feedback } = await readThesisReview({
+    ctx: { database, actor: efua!.id },
+    input: { projectId },
+  })
+
+  expect(chapters.map(({ reviewed }) => reviewed.review)).toEqual([
+    ...Array.from({ length: 6 }, () => "approved"),
+    ...Array.from({ length: 4 }, () => "waiting"),
+  ])
+  expect(feedback.map(({ code, status }) => [code, status]).toSorted()).toEqual(
+    [
+      ["FB-01", "closed"],
+      ["FB-02", "closed"],
+      ["FB-03", "answered"],
+      ["FB-04", "open"],
+    ]
+  )
 
   // Seeding twice changes nothing.
   const before = shown!.values

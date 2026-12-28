@@ -3,11 +3,12 @@
 
 // What a payment can be for, and how it was settled. A payment keeps the amount it was
 // started with, so a later price changes nothing about it.
-export const closingPurchases = ["project"] as const
+export const closingPurchases = ["project", "research_with_design"] as const
 
 export type ClosingPurchase = (typeof closingPurchases)[number]
 
-export const closingSettlements = ["paid"] as const
+// A covered one was paid by the research project its own was started from.
+export const closingSettlements = ["paid", "covered"] as const
 
 export type ClosingSettlement = (typeof closingSettlements)[number]
 

@@ -344,6 +344,24 @@ describe("creating a voucher", () => {
     expect(await linesOf(first.id)).toHaveLength(1)
   })
 
+  it("is the same one when a colleague moved the last day before it was sent again", async () => {
+    const dialogId = randomUUID()
+    const first = await create({}, { dialogId })
+
+    await move(first.id, "2027-10-31")
+    await changeLastDay({
+      ctx: as(who.finance),
+      input: { voucherId: first.id, lastDay: "2027-12-31" },
+      now: new Date(LATER.getTime() + 60_000),
+    })
+
+    expect(await create({}, { dialogId })).toEqual(first)
+    // With the day it has now, the answers are not those of the first time.
+    await expect(
+      create({ lastDay: "2027-12-31" }, { dialogId })
+    ).rejects.toMatchObject({ code: "INVALID_STATE" })
+  })
+
   it("does not pass off the first as another with other answers", async () => {
     const dialogId = randomUUID()
 

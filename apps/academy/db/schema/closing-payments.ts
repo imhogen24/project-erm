@@ -1,6 +1,7 @@
 import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   index,
   integer,
@@ -8,8 +9,10 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core"
 
 import {
@@ -47,6 +50,13 @@ export const closingPayments = pgTable(
       .references(() => projects.id, { onDelete: "restrict" }),
     bought: closingPurchaseEnum().notNull(),
     amount: integer().notNull(),
+    // Whether each student is asked for a share. The shares are never stored.
+    isSplit: boolean("is_split").notNull().default(false),
+    // The research payment that paid for this project too, for a covered one.
+    coveredBy: uuid("covered_by").references(
+      (): AnyPgColumn => closingPayments.id,
+      { onDelete: "restrict" }
+    ),
     startedBy: uuid("started_by")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -59,6 +69,18 @@ export const closingPayments = pgTable(
     uniqueIndex("closing_payments_open_unique")
       .on(table.projectId)
       .where(sql`${table.endedAt} IS NULL`),
+    // A research payment covers one design project at a time.
+    uniqueIndex("closing_payments_covered_by_unique")
+      .on(table.coveredBy)
+      .where(sql`${table.endedAt} IS NULL`),
+    // As text: a value just added to a list cannot be used in the same migration.
+    check(
+      "closing_payments_covered",
+      sql`CASE WHEN ${table.coveredBy} IS NULL
+        THEN ${table.settledHow}::text IS DISTINCT FROM 'covered'
+        ELSE ${table.coveredBy} <> ${table.id}
+          AND (${table.settledHow} IS NULL OR ${table.settledHow}::text = 'covered') END`
+    ),
     check("closing_payments_amount", sql`${table.amount} > 0`),
     check(
       "closing_payments_settled",
@@ -128,3 +150,31 @@ export const closingCharges = pgTable(
 )
 
 export type ClosingCharge = typeof closingCharges.$inferSelect
+
+// When a student was asked for their share of a payment, and whether they were reminded.
+// A student who is asked again has a new line in place of the old one.
+export const closingShareAsks = pgTable(
+  "closing_share_asks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => closingPayments.id, { onDelete: "restrict" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "restrict" }),
+    askedAt: timeColumn("asked_at").notNull(),
+    remindedAt: timeColumn("reminded_at"),
+  },
+  (table) => [
+    unique("closing_share_asks_person_unique").on(
+      table.paymentId,
+      table.personId
+    ),
+    // What the hourly job reminds of.
+    index("closing_share_asks_waiting_idx")
+      .on(table.askedAt)
+      .where(sql`${table.remindedAt} IS NULL`),
+    check("closing_share_asks_not_system", notSystemPerson(table.personId)),
+  ]
+)

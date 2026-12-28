@@ -26,6 +26,8 @@ const ABENA = "cad.specialist@university.example"
 
 const AMA = "ops@imhogen.example"
 
+const FINANCE = "finance@imhogen.example"
+
 const KOFI = "association.contact@university.example"
 
 const SUPERVISOR = "supervisor.cl3@university.example"
@@ -161,6 +163,27 @@ const screens: Preview[] = [
     path: "/groups",
     expect:
       'Open Mechanical. It has the university and "Email domains: university.example" under it, Edit, and the Contacts box: Prof. Akua Sarpong, "Called the department office" under the name, Department contact, and the day over Ama Owusu. Add contact with a new email lists them with "Not signed up yet". student.lead@university.example is refused: "A student cannot be a department contact." The bin asks "Remove Prof. Akua Sarpong?" with Keep them and Remove. Removing them puts "Confirm a supervisor for Cassava Flour Line, 1,000 kg/hr" with "No contact" in the bell. Reset the database afterwards.',
+  },
+  {
+    screen: "Department vouchers (RDP-449)",
+    loginAs: FINANCE,
+    path: "/",
+    expect:
+      'Leads to Vouchers, the one link in the menu, under Finance. Two rows for Mechanical, KNUST: K7QW-4MZT-9RXA, 10 teams, GHS 1,500, Active, and HW3N-8TBC-6PYE, 12 teams, GHS 1,800, Stopped. Searching "k7qw 4mzt" leaves the first, and "nothing" says "No voucher matches" with Clear search. Create voucher: 9 teams says "A voucher is for at least 10 teams.", 10 shows GHS 1,500 before it is saved, and the new voucher\'s page opens with its code. /groups and any project say "Page not found". Check light, dark, the keyboard alone and 375px.',
+  },
+  {
+    screen: "One voucher (RDP-449)",
+    loginAs: FINANCE,
+    path: "/finance/vouchers",
+    expect:
+      'Open the row of K7QW-4MZT-9RXA. The code with Copy and Active are under the title, then the boxes Voucher (reference BANK-2026-1187, Each team GHS 150) and History with Created. Change last day adds "Last day changed from … to …". Stop voucher asks for a reason and adds "Stopped: …"; the page then says Stopped and has no buttons. Reset the database afterwards.',
+  },
+  {
+    screen: "A department's vouchers, for its contact (RDP-449)",
+    loginAs: AKUA,
+    path: "/",
+    expect:
+      'Open Mechanical in the menu. The box Vouchers, above Contacts, has one row: K7QW-4MZT-9RXA with Copy, 10 teams and the last day. The stopped voucher, an amount and a reference are not there. /finance/vouchers says "Page not found". As ops@imhogen.example the box is not on the page.',
   },
   {
     screen: "An association's contact, who is a student (RDP-368)",
@@ -839,7 +862,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-013>/phases/04F",
     expect:
-      'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. In the menu its screen is greyed. No button, no checks, no release list and no sign-off. /tools/S5 under the project leads back to the project.',
+      'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. In the menu its screens are greyed. No button, no checks, no release list and no sign-off. /tools/04F-P6.4 under the project leads back to the project.',
   },
   {
     screen: "From skipped to open again (RDP-385)",

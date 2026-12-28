@@ -62,18 +62,18 @@ describe("the state line after a bad result", () => {
     await world.submitP5(FEASIBLE)
     await world.approveAt(2)
     await world.test("Supported")
-    expect(await stateOf("S5")).toBe("Draft")
+    expect(await stateOf("04F-P6.4")).toBe("Draft")
 
-    const held = (await contentOf("S5")).sections
+    const held = (await contentOf("04F-P6.4")).sections
 
     await world.reopenAt(3)
     await world.submitP5(NOT_FEASIBLE, 5)
     await world.thesisOnly(6)
 
-    const skipped = await contentOf("S5")
+    const skipped = await contentOf("04F-P6.4")
 
     expect(skipped.state).toBe("Skipped")
-    expect(JSON.stringify(held)).toContain("Supported")
+    expect(JSON.stringify(held)).toContain("Idea supported")
     expect(skipped.sections).toEqual(held)
   })
 
@@ -90,6 +90,6 @@ describe("the state line after a bad result", () => {
     )
 
     expect(standing?.state).toBe("not_open")
-    expect(await stateOf("S5")).toBe("Not open yet")
+    expect(await stateOf("04F-P6.4")).toBe("Not open yet")
   })
 })

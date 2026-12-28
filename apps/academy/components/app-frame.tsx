@@ -17,6 +17,7 @@ import { commandSourceOf } from "@/lib/command-rows"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
+import { listFinanceLinks } from "@/lib/my-vouchers"
 import { routes } from "@/lib/project-routes"
 import {
   countMyInvitations,
@@ -50,6 +51,7 @@ export async function AppFrame({
     session,
     workspaces,
     supervisorLinks,
+    financeLinks,
     projects,
     invitations,
     reviews,
@@ -61,6 +63,7 @@ export async function AppFrame({
     requireSession(),
     listMyWorkspaces(),
     listSupervisorLinks(),
+    listFinanceLinks(),
     listAllMyProjects(),
     countMyInvitations(),
     countMyReviews(),
@@ -77,6 +80,7 @@ export async function AppFrame({
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
     workspaces,
     supervisorLinks,
+    financeLinks,
     isOnProject: projects.length > 0,
     inbox: inbox.length,
     invitations,

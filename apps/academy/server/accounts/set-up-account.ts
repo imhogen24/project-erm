@@ -8,6 +8,7 @@ import {
   asksWorkspace,
   type AccountDetails,
 } from "@/lib/account-details"
+import { isFinance } from "@/server/staff/is-staff"
 import { createWorkspace } from "@/server/workspaces/create-workspace"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
@@ -38,6 +39,11 @@ export async function setUpAccount({
       .from(people)
       .where(eq(people.id, actor))
       .for("no key update")
+
+    // They are never asked, and a student's account cannot be finance staff.
+    if (await isFinance(transaction, actor)) {
+      throw new EngineError("FORBIDDEN", "Finance staff need no set-up.")
+    }
 
     const setUp = await setUpOf(transaction, actor)
     const parsed = accountDetailsFor(setUp, input.persona).safeParse(input)

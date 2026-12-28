@@ -70,6 +70,8 @@ export type SeedPerson = {
   email: string
   // Holds the IMHOGEN role, so they are never asked to set up an account.
   isStaff?: boolean
+  // Holds the Finance role, and is not asked either.
+  isFinance?: boolean
   // Left out for someone who has not set up their account yet.
   details?: PersonDetails
 }
@@ -136,6 +138,13 @@ const ama: SeedPerson = {
   name: "Ama Owusu",
   email: "ops@imhogen.example",
   isStaff: true,
+}
+
+// IMHOGEN's finance staff, who look after the vouchers.
+export const finance: SeedPerson = {
+  name: "Efua Sackey",
+  email: "finance@imhogen.example",
+  isFinance: true,
 }
 
 const akua: SeedPerson = {
@@ -245,6 +254,7 @@ export const seededPeople: SeedPerson[] = [
   yaw,
   mensahBonsu,
   ama,
+  finance,
   akua,
   kofi,
   abena,

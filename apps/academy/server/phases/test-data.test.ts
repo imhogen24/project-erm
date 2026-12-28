@@ -1,11 +1,12 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { itemGridWorkedOf } from "@imhogen/engine/fields/item-grid"
+import { itemGridOf, itemGridWorkedOf } from "@imhogen/engine/fields/item-grid"
 import { and, eq } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { toolRecords } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import {
+  ANALYSIS_AND_NCR,
   DOE_PLAN,
   INSTRUMENT_LOG,
   PRE_TEST,
@@ -89,7 +90,7 @@ it("passes its three checks with the sample, and keeps what was typed", async ()
     [DOE_PLAN, 0],
     [PRE_TEST, 0],
     [RAW_TEST_DATA, 0],
-    ["S5", 0],
+    [ANALYSIS_AND_NCR, 0],
   ])
 
   const { worked } = await shown(RAW_TEST_DATA)
@@ -184,8 +185,8 @@ describe("the lock of the test data", () => {
   })
 
   it("counts a check that is saved at the same moment", async () => {
-    // Both saves hold the phase, so one waits for the other. Whichever is first, no data
-    // is taken after the hold.
+    // The save of the data holds the record of the checks before it reads them, so it waits
+    // for one that is being saved. Whichever is first, no data is taken after the hold.
     const [, typed] = await Promise.all([
       answerPre03("No"),
       refused(inRun("RUN-01", { ambient: 30 })),
@@ -237,6 +238,85 @@ describe("a planned row with test data", () => {
     expect(await refused(remove("runs", "RUN-03"))).toContain("RUN-03 has")
     await remove("runs", "RUN-04")
     await remove("measures", "VAR-03")
+  })
+})
+
+describe("a run that a teammate takes off the plan", () => {
+  // One run more than the plan that is approved, with the data of the others.
+  const withRun11 = (payload: JsonObject): JsonObject => ({
+    ...payload,
+    log: [...tableOf(payload, "log"), { id: "RUN-11", ambient: 29 }],
+  })
+
+  const GONE = "RUN-11 is no longer in the test plan. Reload the page."
+
+  const planned = async () =>
+    tableOf(
+      (await world.records(team)).find(({ toolId }) => toolId === DOE_PLAN)!
+        .payload,
+      "runs"
+    ).map(({ id }) => id)
+
+  const add = async () => {
+    await edit(DOE_PLAN, (payload) => {
+      const grid = itemGridOf(payload.levels)
+
+      return {
+        ...payload,
+        runs: [...tableOf(payload, "runs"), { replicates: 2 }],
+        levels: {
+          ...grid,
+          cells: Object.fromEntries(
+            Object.entries(grid.cells).map(([factor, byRun]) => [
+              factor,
+              { ...byRun, "#10": byRun["RUN-01"]! },
+            ])
+          ),
+        },
+      }
+    })
+    expect(await planned()).toContain("RUN-11")
+    await world.ask()
+    await world.approveIt()
+    expect(await world.stands()).toBe("approved")
+  }
+
+  const remove = () =>
+    edit(DOE_PLAN, (payload) => withoutRow(payload, "runs", "RUN-11"))
+
+  it("takes no data any more, though the plan is approved as it was before", async () => {
+    await add()
+    await remove()
+    expect(await world.stands()).toBe("approved")
+
+    const before = await dataNow()
+
+    expect(await refused(edit(RAW_TEST_DATA, withRun11))).toBe(GONE)
+    expect(await dataNow()).toEqual(before)
+    // The runs that are left are typed as always.
+    await inRun("RUN-01", { ambient: 30 })
+  })
+
+  it("keeps either the run or the refusal when both are saved at one moment", async () => {
+    await add()
+
+    const [removed, typed] = await Promise.all([
+      refused(remove()),
+      refused(edit(RAW_TEST_DATA, withRun11)),
+    ])
+
+    // Never both saved: that would leave data of a run that is gone.
+    expect([[removed, typed], (await planned()).includes("RUN-11")]).toEqual(
+      typed === GONE
+        ? [["it was not refused", GONE], false]
+        : [
+            [
+              "RUN-11 has test data. Keep it, and mark it Excluded on P6.3.",
+              "it was not refused",
+            ],
+            true,
+          ]
+    )
   })
 })
 

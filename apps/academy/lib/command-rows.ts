@@ -101,6 +101,7 @@ export function commandSourceOf({
         // An association's full name is its name.
         detail: title === label ? undefined : title,
       })),
+      ...links.finance,
       ...links.workspaces.map(({ href, label }) => ({
         href,
         label,

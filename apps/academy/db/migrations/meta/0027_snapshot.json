@@ -1,5 +1,5 @@
 {
-  "id": "a1f796b1-251f-4f43-92f9-169c9062b280",
+  "id": "a6642c9b-b555-4b4f-8ee3-3ae992066803",
   "prevId": "33c79d24-619c-4e5f-b03b-835ab419f34e",
   "version": "7",
   "dialect": "postgresql",
@@ -3668,6 +3668,313 @@
       },
       "isRLSEnabled": false
     },
+    "public.voucher_history": {
+      "name": "voucher_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "voucher_id": {
+          "name": "voucher_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "voucher_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "old_last_day": {
+          "name": "old_last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_last_day": {
+          "name": "new_last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "voucher_history_voucher_id_idx": {
+          "name": "voucher_history_voucher_id_idx",
+          "columns": [
+            {
+              "expression": "voucher_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "voucher_history_voucher_id_vouchers_id_fk": {
+          "name": "voucher_history_voucher_id_vouchers_id_fk",
+          "tableFrom": "voucher_history",
+          "tableTo": "vouchers",
+          "columnsFrom": [
+            "voucher_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "voucher_history_actor_id_people_id_fk": {
+          "name": "voucher_history_actor_id_people_id_fk",
+          "tableFrom": "voucher_history",
+          "tableTo": "people",
+          "columnsFrom": [
+            "actor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "voucher_history_fields": {
+          "name": "voucher_history_fields",
+          "value": "CASE \"voucher_history\".\"action\"\n        WHEN 'last_day_changed' THEN num_nonnulls(\"voucher_history\".\"old_last_day\", \"voucher_history\".\"new_last_day\") = 2 AND \"voucher_history\".\"reason\" IS NULL\n        WHEN 'stopped' THEN num_nonnulls(\"voucher_history\".\"old_last_day\", \"voucher_history\".\"new_last_day\") = 0 AND \"voucher_history\".\"reason\" IS NOT NULL\n        ELSE num_nonnulls(\"voucher_history\".\"old_last_day\", \"voucher_history\".\"new_last_day\", \"voucher_history\".\"reason\") = 0\n      END"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.vouchers": {
+      "name": "vouchers",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "dialog_id": {
+          "name": "dialog_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "teams": {
+          "name": "teams",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_pesewas": {
+          "name": "amount_pesewas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payment_reference": {
+          "name": "payment_reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "paid_on": {
+          "name": "paid_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_day": {
+          "name": "last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "stopped_by": {
+          "name": "stopped_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stopped_at": {
+          "name": "stopped_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "stop_reason": {
+          "name": "stop_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "vouchers_group_id_idx": {
+          "name": "vouchers_group_id_idx",
+          "columns": [
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "vouchers_group_id_supervisor_groups_id_fk": {
+          "name": "vouchers_group_id_supervisor_groups_id_fk",
+          "tableFrom": "vouchers",
+          "tableTo": "supervisor_groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "vouchers_created_by_people_id_fk": {
+          "name": "vouchers_created_by_people_id_fk",
+          "tableFrom": "vouchers",
+          "tableTo": "people",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "vouchers_stopped_by_people_id_fk": {
+          "name": "vouchers_stopped_by_people_id_fk",
+          "tableFrom": "vouchers",
+          "tableTo": "people",
+          "columnsFrom": [
+            "stopped_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vouchers_dialog_id_unique": {
+          "name": "vouchers_dialog_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "dialog_id"
+          ]
+        },
+        "vouchers_code_unique": {
+          "name": "vouchers_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "vouchers_teams": {
+          "name": "vouchers_teams",
+          "value": "\"vouchers\".\"teams\" >= 10"
+        },
+        "vouchers_amount": {
+          "name": "vouchers_amount",
+          "value": "\"vouchers\".\"amount_pesewas\" > 0"
+        },
+        "vouchers_code": {
+          "name": "vouchers_code",
+          "value": "\"vouchers\".\"code\" ~ '^[A-HJKMNP-Z2-9]{12}$'"
+        },
+        "vouchers_payment_reference": {
+          "name": "vouchers_payment_reference",
+          "value": "char_length(\"vouchers\".\"payment_reference\") BETWEEN 1 AND 100"
+        },
+        "vouchers_stopped": {
+          "name": "vouchers_stopped",
+          "value": "num_nonnulls(\"vouchers\".\"stopped_by\", \"vouchers\".\"stopped_at\", \"vouchers\".\"stop_reason\") IN (0, 3)\n        AND (\"vouchers\".\"stop_reason\" IS NULL OR char_length(\"vouchers\".\"stop_reason\") BETWEEN 1 AND 500)"
+        },
+        "vouchers_not_system": {
+          "name": "vouchers_not_system",
+          "value": "\"vouchers\".\"created_by\" <> '00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.project_calendar_dates": {
       "name": "project_calendar_dates",
       "schema": "",
@@ -4699,318 +5006,6 @@
         "portfolios_shared": {
           "name": "portfolios_shared",
           "value": "(\"portfolios\".\"shared_at\" IS NULL) = (\"portfolios\".\"shared_by\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.closing_charges": {
-      "name": "closing_charges",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "closing_charge_state",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'open'"
-        },
-        "counted": {
-          "name": "counted",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "too_much": {
-          "name": "too_much",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "method": {
-          "name": "method",
-          "type": "payment_method",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recorded_at": {
-          "name": "recorded_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "closing_charges_payment_idx": {
-          "name": "closing_charges_payment_idx",
-          "columns": [
-            {
-              "expression": "payment_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "closing_charges_unfinished_idx": {
-          "name": "closing_charges_unfinished_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"closing_charges\".\"state\" IN ('open', 'waiting', 'failed')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "closing_charges_payment_id_closing_payments_id_fk": {
-          "name": "closing_charges_payment_id_closing_payments_id_fk",
-          "tableFrom": "closing_charges",
-          "tableTo": "closing_payments",
-          "columnsFrom": [
-            "payment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "closing_charges_person_id_people_id_fk": {
-          "name": "closing_charges_person_id_people_id_fk",
-          "tableFrom": "closing_charges",
-          "tableTo": "people",
-          "columnsFrom": [
-            "person_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "closing_charges_reference_unique": {
-          "name": "closing_charges_reference_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "reference"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "closing_charges_amount": {
-          "name": "closing_charges_amount",
-          "value": "\"closing_charges\".\"amount\" > 0"
-        },
-        "closing_charges_paid": {
-          "name": "closing_charges_paid",
-          "value": "CASE WHEN \"closing_charges\".\"state\" = 'paid'\n        THEN \"closing_charges\".\"counted\" IS NOT NULL AND \"closing_charges\".\"too_much\" IS NOT NULL\n          AND \"closing_charges\".\"currency\" IS NOT NULL AND \"closing_charges\".\"paid_at\" IS NOT NULL\n          AND \"closing_charges\".\"recorded_at\" IS NOT NULL\n          AND \"closing_charges\".\"counted\" >= 0 AND \"closing_charges\".\"too_much\" >= 0\n          AND \"closing_charges\".\"counted\" + \"closing_charges\".\"too_much\" > 0\n        ELSE \"closing_charges\".\"counted\" IS NULL AND \"closing_charges\".\"too_much\" IS NULL\n          AND \"closing_charges\".\"currency\" IS NULL AND \"closing_charges\".\"paid_at\" IS NULL\n          AND \"closing_charges\".\"recorded_at\" IS NULL END"
-        },
-        "closing_charges_counts_cedis": {
-          "name": "closing_charges_counts_cedis",
-          "value": "\"closing_charges\".\"counted\" IS NULL OR \"closing_charges\".\"counted\" = 0 OR \"closing_charges\".\"currency\" = 'GHS'"
-        },
-        "closing_charges_not_system": {
-          "name": "closing_charges_not_system",
-          "value": "\"closing_charges\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.closing_payments": {
-      "name": "closing_payments",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bought": {
-          "name": "bought",
-          "type": "closing_purchase",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_by": {
-          "name": "started_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "settled_how": {
-          "name": "settled_how",
-          "type": "closing_settlement",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "settled_at": {
-          "name": "settled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ended_at": {
-          "name": "ended_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "closing_payments_open_unique": {
-          "name": "closing_payments_open_unique",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"closing_payments\".\"ended_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "closing_payments_project_id_projects_id_fk": {
-          "name": "closing_payments_project_id_projects_id_fk",
-          "tableFrom": "closing_payments",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "closing_payments_started_by_people_id_fk": {
-          "name": "closing_payments_started_by_people_id_fk",
-          "tableFrom": "closing_payments",
-          "tableTo": "people",
-          "columnsFrom": [
-            "started_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "closing_payments_amount": {
-          "name": "closing_payments_amount",
-          "value": "\"closing_payments\".\"amount\" > 0"
-        },
-        "closing_payments_settled": {
-          "name": "closing_payments_settled",
-          "value": "(\"closing_payments\".\"settled_at\" IS NULL) = (\"closing_payments\".\"settled_how\" IS NULL)"
-        },
-        "closing_payments_not_system": {
-          "name": "closing_payments_not_system",
-          "value": "\"closing_payments\".\"started_by\" <> '00000000-0000-4000-8000-000000000001'"
         }
       },
       "isRLSEnabled": false
@@ -8391,7 +8386,6 @@
         "portfolio_ready",
         "portfolio_shared",
         "portfolio_private",
-        "closing_fee_paid",
         "phase_submitted",
         "phase_sent_back",
         "phase_approved",
@@ -8450,7 +8444,8 @@
         "SUP",
         "Observer",
         "Mentor",
-        "IMHOGEN"
+        "IMHOGEN",
+        "Finance"
       ]
     },
     "public.service_track": {
@@ -8637,6 +8632,15 @@
         "independent"
       ]
     },
+    "public.voucher_action": {
+      "name": "voucher_action",
+      "schema": "public",
+      "values": [
+        "created",
+        "last_day_changed",
+        "stopped"
+      ]
+    },
     "public.academic_level": {
       "name": "academic_level",
       "schema": "public",
@@ -8685,39 +8689,6 @@
         "existing_process",
         "new_line",
         "research"
-      ]
-    },
-    "public.closing_charge_state": {
-      "name": "closing_charge_state",
-      "schema": "public",
-      "values": [
-        "open",
-        "waiting",
-        "failed",
-        "expired",
-        "paid"
-      ]
-    },
-    "public.closing_purchase": {
-      "name": "closing_purchase",
-      "schema": "public",
-      "values": [
-        "project"
-      ]
-    },
-    "public.closing_settlement": {
-      "name": "closing_settlement",
-      "schema": "public",
-      "values": [
-        "paid"
-      ]
-    },
-    "public.payment_method": {
-      "name": "payment_method",
-      "schema": "public",
-      "values": [
-        "mobile_money",
-        "card"
       ]
     },
     "public.phase_state": {

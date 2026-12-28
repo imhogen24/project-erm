@@ -63,7 +63,7 @@ async function asLeader() {
 }
 
 describe("the sample in its experiments", () => {
-  it("has five phases approved, the fifth as Conditionally Feasible, and its plan waits", async () => {
+  it("has five phases approved, the fifth as Conditionally Feasible, and its tests done with an approved plan", async () => {
     expect(await phases()).toEqual([
       ...["04A", "04B", "04C", "04D", "04E"].map((workbook) => ({
         workbook,
@@ -81,17 +81,29 @@ describe("the sample in its experiments", () => {
       found: "Conditionally Feasible, 5 of 5 points pass",
     })
 
-    const { checks, screens } = await read("04F")
+    const { checks, releases, screens } = await read("04F")
 
     expect(checks.map(({ found, problem }) => [found, problem])).toEqual([
       ["4 hypotheses, 10 runs, 22 replicates", undefined],
-      ["Waits for the supervisor", "The test plan waits for the supervisor."],
+      ["Approved", undefined],
+      ["5 of 5", undefined],
+      ["3.24%", undefined],
+      ["10 of 10 valid", undefined],
     ])
-    expect(screens.find(({ toolId }) => toolId === "04F-P6.1")).toMatchObject({
-      wrong: 0,
-      state: "draft",
-    })
-    expect(await reviews()).toMatchObject([{ decision: null }])
+    expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
+      ["REL-01", true],
+      ["REL-02", true],
+      ["REL-03", true],
+    ])
+
+    for (const id of ["04F-P6.1", "04F-P6.2", "04F-P6.3"]) {
+      expect(screens.find(({ toolId }) => toolId === id)).toMatchObject({
+        wrong: 0,
+        state: "draft",
+      })
+    }
+
+    expect(await reviews()).toMatchObject([{ decision: "approved" }])
   })
 
   it("has the ceiling its supervisor set, and the two limits of the plan", async () => {

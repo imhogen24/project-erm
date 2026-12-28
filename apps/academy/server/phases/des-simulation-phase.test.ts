@@ -3,7 +3,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Workbook } from "@/db/workbook-list"
 import { tableOf } from "@/lib/gate"
-import { DES_SIMULATION, PROCESS_SEQUENCE } from "@/lib/tool-id"
+import {
+  DES_SIMULATION,
+  DESIGN_BASIS,
+  PROCESS_SEQUENCE,
+  TIME_STUDY,
+} from "@/lib/tool-id"
 import { controlPhaseRecords } from "@/scripts/db/seed-controls"
 import { atKnust, type SeedScreens } from "@/scripts/db/seed-data"
 import {
@@ -281,6 +286,27 @@ describe("the simulation of an existing line", () => {
     expect(checks.every(({ problem }) => problem === undefined)).toBe(true)
   })
 
+  it("is marked when the batches of P2 change", async () => {
+    await reopen("03B", TIME_STUDY, 5)
+    await world.edit(team, team.kwaku, TIME_STUDY, (payload) =>
+      withCell(payload, "oee", 0, {
+        batchesRun: Number(tableOf(payload, "oee")[0]!.batchesRun) + 1,
+      })
+    )
+    await handIn(team, "03B", by(team.kwaku, "PL", "DE", "AN"), minutes(8))
+    await approve(team, "03B", minutes(9))
+
+    expect((await page()).marks.open.map(({ changes }) => changes)).toEqual([
+      [
+        expect.objectContaining({
+          field: "oee",
+          screen: expect.objectContaining({ toolId: TIME_STUDY }),
+          usedIn: [DES_SIMULATION],
+        }),
+      ],
+    ])
+  })
+
   it("keeps version 1 with its errors, limits and scenarios", async () => {
     await handIn(team, PHASE, signers(), minutes(5))
     await approve(team, PHASE, minutes(6))
@@ -398,7 +424,7 @@ describe("the simulation of a new line", () => {
 
     await changeRoles({
       ctx: ctx(line.kwaku),
-      input: { projectId: line.id, personId: line.esi, roles: ["AN", "CA"] },
+      input: { projectId: line.id, personId: line.esi, roles: ["DE", "AN", "CA"] },
     })
 
     const three = [
@@ -424,5 +450,34 @@ describe("the simulation of a new line", () => {
     await approve(line, PHASE, minutes(4))
     expect(await world.phaseState(line, PHASE)).toBe("approved")
     expect(await world.phaseState(line, "03G")).toBe("open")
+
+    await world.ask(line, line.kwaku, {
+      workbook: "03C",
+      screens: [DESIGN_BASIS],
+      now: minutes(5),
+    })
+    await world.reopen(line, line.lecturer, minutes(6))
+    await world.edit(line, line.kwaku, DESIGN_BASIS, (payload) =>
+      withCell(payload, "designBasis", 0, { note: "Weighed again in May" })
+    )
+    await handIn(
+      line,
+      "03C",
+      [...by(line.kwaku, "PL"), ...by(line.esi, "DE", "AN")],
+      minutes(7)
+    )
+    await approve(line, "03C", minutes(8))
+
+    const changes = (await page(line)).marks.open.flatMap(
+      (mark) => mark.changes
+    )
+
+    expect(changes).toContainEqual(
+      expect.objectContaining({
+        field: "designBasis",
+        screen: expect.objectContaining({ toolId: DESIGN_BASIS }),
+        usedIn: [DES_SIMULATION],
+      })
+    )
   })
 })

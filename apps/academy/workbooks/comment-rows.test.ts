@@ -95,6 +95,8 @@ describe("comments on the rows of every screen", () => {
         "runs",
         "levels",
       ],
+      "04F-P6.2": ["checks", "uncertainty"],
+      "04F-P6.3": ["log", "reached", "measured", "derived"],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.
       ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),

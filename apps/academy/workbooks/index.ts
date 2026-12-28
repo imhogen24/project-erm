@@ -75,6 +75,8 @@ import { riskAndGoNoGo } from "./04E/risk-and-go-no-go"
 import { subsystemsAndTrl } from "./04E/subsystems-and-trl"
 import { tradeStudyAndSupply } from "./04E/trade-study"
 import { doePlan } from "./04F/doe-plan"
+import { preTest } from "./04F/pre-test"
+import { rawTestData } from "./04F/raw-test-data"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
 
@@ -164,6 +166,8 @@ const unfinished: ToolDefinition[] = [
   ...thesisOf("02G"),
   ...thesisOf("03H"),
   doePlan,
+  preTest,
+  rawTestData,
   hypothesisResult,
   ...thesisOf("04H"),
 ]

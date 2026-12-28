@@ -182,3 +182,7 @@ export const RISK_AND_GO_NO_GO = toolIdOf("04E", "P5.4")
 
 // The screens of 04F.
 export const DOE_PLAN = toolIdOf("04F", "P6.1")
+
+export const PRE_TEST = toolIdOf("04F", "P6.2")
+
+export const RAW_TEST_DATA = toolIdOf("04F", "P6.3")

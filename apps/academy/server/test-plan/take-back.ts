@@ -3,6 +3,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { and, eq, isNull } from "drizzle-orm"
 
 import { testPlanReviews } from "@/db/schema"
+import { phaseWaits } from "@/server/supervisors/phase-waits"
 import { endSilence } from "@/server/supervisors/replacements"
 
 import { auditPlan } from "./audit-plan"
@@ -44,8 +45,8 @@ export async function takePlanBack(
 }
 
 // Called as P6.1 is saved, with its phase held: a change to what waits takes the request
-// back, and with it a "Does not answer", which has no wait behind it any more. A save of
-// the same answers does not.
+// back, and with it a "Does not answer" once nothing else waits for the supervisor: an
+// earlier phase that is in review still justifies it. A save of the same answers does not.
 export async function planEdited(
   by: TransactionContext,
   projectId: string,
@@ -62,7 +63,10 @@ export async function planEdited(
 
   const now = new Date()
 
-  if (await takePlanBack(by, projectId, now)) {
+  if (
+    (await takePlanBack(by, projectId, now)) &&
+    !(await phaseWaits(by.transaction, [projectId], now)).has(projectId)
+  ) {
     await endSilence(by, { projectId, now })
   }
 }

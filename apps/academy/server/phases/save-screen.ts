@@ -5,6 +5,7 @@ import { saveDraft } from "@imhogen/engine/records/save-draft"
 
 import { isChapter } from "@/lib/thesis"
 import { DOE_PLAN } from "@/lib/tool-id"
+import { planBefore, refuseRemovedRows } from "@/server/test-plan/planned-rows"
 import { planEdited } from "@/server/test-plan/take-back"
 import { chapterEdited } from "@/server/thesis/chapter-edited"
 
@@ -34,6 +35,7 @@ export async function saveScreen({
     }
 
     const before = await beforeSave(transaction, input)
+    const plan = await planBefore(transaction, input)
 
     const saved = await saveDraft({
       ctx: { database: transaction, actor },
@@ -47,6 +49,7 @@ export async function saveScreen({
     }
 
     if (input.toolId === DOE_PLAN) {
+      await refuseRemovedRows(transaction, input, plan, saved.payload)
       await planEdited({ transaction, actor }, input.projectId, saved.payload)
     }
 

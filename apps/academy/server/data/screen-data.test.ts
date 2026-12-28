@@ -711,7 +711,14 @@ describe("every registered screen", () => {
               (field) =>
                 field.type !== "diagram" &&
                 !field.systemFilled &&
-                !field.inherited
+                !field.inherited &&
+                // A grid the app works out whole.
+                !(
+                  field.type === "itemGrid" &&
+                  [...field.before, ...field.after, ...field.cells].every(
+                    ({ type }) => type === "worked"
+                  )
+                )
             )
             .map(({ key }) => key)
         )

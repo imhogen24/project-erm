@@ -9,6 +9,7 @@ import {
   changedLocks,
   hasLocks,
   holdsAnswer,
+  isGridLocked,
   lockedColumnsOf,
 } from "./locked-columns"
 
@@ -136,5 +137,158 @@ describe("columns that can be locked", () => {
     expect(() => toolWith([id, { ...result, systemFilled: true }])).toThrow(
       /plain cell/
     )
+  })
+})
+
+type GridGiven = Extract<Given[number], { type: "itemGrid" }>
+
+const gridTool = (
+  grid: Partial<GridGiven> = {},
+  fields: Given = [lock],
+  itself: Partial<Extract<Given[number], { type: "table" }>> = {}
+) =>
+  defineTool({
+    id: "T-LOCK",
+    name: "Locked grid",
+    workbook: "book1",
+    tier: "both",
+    fields: [
+      ...fields,
+      {
+        key: "log",
+        label: "Log",
+        type: "table",
+        required: false,
+        rowsFrom: { tool: "T-PLAN", field: "runs", keyedBy: "id" },
+        columns: [
+          { key: "id", label: "ID", type: "text", systemFilled: true },
+          result,
+        ],
+        ...itself,
+      },
+      {
+        key: "grid",
+        label: "Grid",
+        type: "itemGrid",
+        itemsFrom: {
+          tool: "T-PLAN",
+          field: "factors",
+          column: "id",
+          describedBy: "name",
+        },
+        itemName: "factor",
+        rowName: { one: "run", many: "runs" },
+        rows: {
+          from: {
+            tool: "T-PLAN",
+            field: "runs",
+            column: "id",
+            shows: [{ key: "id", label: "ID" }],
+          },
+        },
+        cells: [
+          {
+            key: "value",
+            label: "Value",
+            type: "number",
+            min: 0,
+            max: 10,
+            decimals: 2,
+          },
+        ],
+        lockedWhile: "lock",
+        ...grid,
+      },
+    ],
+  })
+
+describe("a grid that can be locked, and rows that follow another screen", () => {
+  const { fields: all } = gridTool()
+
+  const grid = (cells: JsonObject): JsonObject => ({ own: {}, cells })
+
+  const kept: JsonObject = {
+    log: [{ id: "R1", result: 1 }, { id: "R2" }],
+    grid: grid({
+      F1: { R1: { value: 1 }, R2: { value: 2 } },
+      F2: { R1: { value: 3 } },
+    }),
+  }
+
+  const broken = (after: JsonObject) =>
+    changedLocks(all, kept, { ...kept, ...after })
+
+  it("is locked while its field holds a reason", () => {
+    const field = all.find(({ type }) => type === "itemGrid")
+
+    if (field?.type !== "itemGrid") {
+      throw new Error("There is no grid")
+    }
+
+    expect(isGridLocked(field, { lock: "Not safe yet." })).toBe(true)
+    expect(isGridLocked(field, { lock: "" })).toBe(false)
+    expect(isGridLocked(field, {})).toBe(false)
+    expect(isGridLocked({}, { lock: "Not safe yet." })).toBe(false)
+    expect(hasLocks([field])).toBe(true)
+    expect(hasLocks([{ ...field, lockedWhile: undefined }])).toBe(false)
+  })
+
+  it("takes the same answers in any order, and an item or a row with none", () => {
+    expect(
+      broken({
+        grid: grid({
+          F2: { R1: { value: 3 }, R2: {} },
+          F1: { R2: { value: 2 }, R1: { value: 1 } },
+          F3: {},
+        }),
+        log: [{ id: "R2" }, { id: "R1", result: 1 }, { id: "R3" }],
+      })
+    ).toEqual([])
+    expect(changedLocks(all, {}, {})).toEqual([])
+  })
+
+  it("names its lock when an answer changed, came or went", () => {
+    const others: JsonObject[] = [
+      {
+        F1: { R1: { value: 1.5 }, R2: { value: 2 } },
+        F2: { R1: { value: 3 } },
+      },
+      { F1: { R1: { value: 1 }, R2: { value: 2 } } },
+      {
+        F1: { R1: { value: 1 }, R2: { value: 2 } },
+        F2: { R1: { value: 3 }, R2: { value: 0 } },
+      },
+      // Two runs changed places.
+      { F1: { R1: { value: 2 }, R2: { value: 1 } }, F2: { R1: { value: 3 } } },
+    ]
+
+    for (const cells of others) {
+      expect(broken({ grid: grid(cells) })).toEqual(["lock"])
+    }
+
+    expect(broken({ grid: null })).toEqual(["lock"])
+  })
+
+  it("compares the rows of the other screen by their ID there", () => {
+    expect(broken({ log: [{ id: "R1", result: 2 }] })).toEqual(["lock"])
+    expect(broken({ log: [{ id: "R2" }] })).toEqual(["lock"])
+    expect(broken({ log: [{ id: "R1", result: 1 }] })).toEqual([])
+  })
+
+  it("is refused without a hidden lock, with nothing to type, or with rows people add", () => {
+    expect(() => gridTool({}, [])).toThrow(/grid is locked by lock/)
+    expect(() =>
+      gridTool({ cells: [{ key: "value", label: "Value", type: "worked" }] })
+    ).toThrow(/nobody types anything/)
+    expect(() =>
+      gridTool({}, [lock], {
+        rowsFrom: {
+          tool: "T-PLAN",
+          field: "runs",
+          keyedBy: "id",
+          addRows: true,
+        },
+      })
+    ).toThrow(/keep their IDs/)
   })
 })

@@ -197,6 +197,13 @@ describe("an item grid", () => {
   })
 })
 
+it("may leave a number out where a grid is not required", () => {
+  const values = { layouts, scores: { own: {}, cells: {} } }
+
+  expect(itemGridProblems(field, values)).toHaveLength(2)
+  expect(itemGridProblems({ ...field, required: false }, values)).toEqual([])
+})
+
 describe("a grid the app works out", () => {
   const workedField: Pick<ItemGridField, "cells"> = {
     cells: [{ key: "score", label: "Score", type: "worked" }],

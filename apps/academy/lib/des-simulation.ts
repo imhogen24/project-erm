@@ -93,7 +93,7 @@ export type CalibrationRow = {
 export type Calibration = {
   rows: CalibrationRow[]
   largestError?: number
-  // Whether all four rows are on Pass. Until then no scenario proves anything.
+  // Whether all four rows are complete and on Pass. Until then no scenario proves anything.
   isCalibrated: boolean
 }
 
@@ -122,7 +122,7 @@ export function calibrationOf(payload: Payload, limits: LimitsNow): Calibration 
   return {
     rows,
     largestError: errors.length === 0 ? undefined : Math.max(...errors),
-    isCalibrated: rows.every(({ passes }) => passes),
+    isCalibrated: rows.every(({ passes, isComplete }) => passes && isComplete),
   }
 }
 

@@ -1215,6 +1215,8 @@ describe("seed", () => {
         "HQCF Cassava Flour Line is ready to start",
         "P3 is approved. P4 is open",
         "P4 is approved. P5 is open",
+        "Site power supply is now 120 kVA",
+        "Site water supply is now 6 m³/hr",
       ].map((title) => ({ name: "Efua Ansah", title, read_at: null })),
       ...[
         "Budget cap is now GHS 4,800",
@@ -1276,6 +1278,10 @@ describe("seed", () => {
         "P4 is approved. P5 is open",
         "P4 is approved. P5 is open",
         "P4 is open for a change",
+        "Site power supply is now 120 kVA",
+        "Site power supply is now 120 kVA",
+        "Site water supply is now 6 m³/hr",
+        "Site water supply is now 6 m³/hr",
         "You were added to Flour Line Machines 2026",
       ].map((title) => ({ name: "Mawuli Tetteh", title, read_at: null })),
       ...[

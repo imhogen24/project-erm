@@ -133,8 +133,7 @@ function factsOf(row: JsonObject, id: string): CarriedFact[] {
 
 // One result for each machine that cannot be bought: a product design project
 // designs it. A machine that needs several of its kind still gives one, for one of them.
-// For development and tests, until the workbook has all its screens.
-export const unfinishedResults: ResultsOf = ({ project, phase, records }) =>
+export const results: ResultsOf = ({ project, phase, records }) =>
   tableOf(records[EQUIPMENT_SCHEDULE], EQUIPMENT)
     .filter((machine) => machine.route === CUSTOM)
     .map((machine): CarriedResult => {

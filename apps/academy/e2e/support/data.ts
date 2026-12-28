@@ -45,7 +45,10 @@ import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { FEA_RESULTS, MASTER_BOM, MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
 import { linePhaseRecords } from "@/scripts/db/seed-energy-balance"
-import { equipmentPhaseRecords } from "@/scripts/db/seed-equipment"
+import {
+  equipmentPhaseRecords,
+  sampleSiteSupplyLimits,
+} from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   partWithDocument,
@@ -659,6 +662,13 @@ export async function makeApprovedLine() {
     const leads = asPerson(database, leader)
     const ctx = asPerson(database, supervisor)
 
+    for (const entry of sampleSiteSupplyLimits) {
+      await changeLimit({
+        ctx,
+        input: { projectId: project.id, ...entry },
+      })
+    }
+
     await fillScreens(
       database,
       {
@@ -669,7 +679,7 @@ export async function makeApprovedLine() {
       async () => leader.id
     )
 
-    for (const item of ["REL-01", "REL-02"]) {
+    for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
       await tickRelease({
         ctx: leads,
         input: { ...at, item, isChecked: true },

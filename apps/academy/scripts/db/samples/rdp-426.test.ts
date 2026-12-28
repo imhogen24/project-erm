@@ -59,9 +59,11 @@ describe("the sample that chooses its machines", () => {
       input: { projectId: project!.id, workbook: "03D" },
     })
 
+    expect(checks).toHaveLength(8)
     expect(checks.map(({ problem }) => problem)).toEqual(
       checks.map(() => undefined)
     )
+    expect(releases).toHaveLength(4)
     expect(releases.every(({ isChecked }) => isChecked)).toBe(true)
     expect(isComplete).toBe(true)
     expect(

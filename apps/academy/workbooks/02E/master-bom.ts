@@ -1,7 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
+import { HOTSPOTS } from "@/lib/simulation"
 import { FEA_RESULTS, MASTER_BOM } from "@/lib/tool-id"
-import { hotspotsTable } from "@/workbooks/02D/tables"
 
 import { lastNumber, total, totalInWords } from "../totals"
 import { changesTable, partsTable } from "./tables"
@@ -24,7 +24,7 @@ export const masterBom = defineTool({
       key: "hotspots",
       label: "Hotspots",
       type: "table",
-      inherited: { tool: FEA_RESULTS, field: hotspotsTable.key },
+      inherited: { tool: FEA_RESULTS, field: HOTSPOTS },
       hidden: true,
       columns: [{ key: "id", label: "Opt ID", type: "text" }],
     },

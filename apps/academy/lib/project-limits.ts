@@ -248,6 +248,14 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  sensitivity_shift: {
+    name: "Sensitivity shift",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 10,
+    range: { from: 1, to: 25 },
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits

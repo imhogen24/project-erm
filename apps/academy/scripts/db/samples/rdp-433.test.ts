@@ -71,10 +71,15 @@ describe("the sample in its comparison of technologies", () => {
     expect(checks.map(({ found, problem }) => [found, problem])).toEqual([
       ["4 of 4 boundaries, 6 of 6 criteria, weights 100.0%", undefined],
       ["5 of 5 options included, 30 of 30 values", undefined],
+      ["ALT-03 wins with 4.51", undefined],
+      ["Same winner in 3 of 3 scenarios", undefined],
+      ["4 of 4 gaps", undefined],
     ])
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
+      ["REL-03", true],
+      ["REL-04", true],
     ])
     expect(isComplete).toBe(true)
     expect(await signed()).toEqual([])

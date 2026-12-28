@@ -96,6 +96,11 @@ const LITERATURE = ["04C-P3.1", "04C-P3.2", "04C-P3.3", "04C-P3.4"].map(
   (id) => ["04C", id]
 )
 
+const COMPARE = ["04D-P4.1", "04D-P4.2", "04D-P4.3", "04D-P4.4"].map((id) => [
+  "04D",
+  id,
+])
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
@@ -108,13 +113,14 @@ const BUILT = [
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
+  ...COMPARE,
 ]
 
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 03A, 03B, 03C, 04A, 04B and 04C in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -136,6 +142,7 @@ describe("the registered screens", () => {
       "04A",
       "04B",
       "04C",
+      "04D",
     ])
     expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
       "G-4.1",
@@ -177,8 +184,6 @@ describe("the registered screens", () => {
         ["02F", "S6"],
         ...thesisOf("02G"),
         ...thesisOf("03H"),
-        ["04D", "04D-P4.1"],
-        ["04D", "04D-P4.2"],
         ["04E", "S4"],
         ["04F", "S5"],
         ...thesisOf("04H"),

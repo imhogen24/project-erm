@@ -105,7 +105,13 @@ import {
   criteriaValues,
   registryValues,
 } from "@/workbooks/04D/benchmark"
+import { mcdaValues } from "@/workbooks/04D/mcda"
+import {
+  scenarioProblems,
+  sensitivityValues,
+} from "@/workbooks/04D/sensitivity"
 import { wrongOptions } from "@/workbooks/04D/tables"
+import { tradeoffProblems } from "@/workbooks/04D/tradeoff-table"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -141,6 +147,7 @@ import {
   MEB_SUMMARY,
   MESH_PARITY,
   MORPH_MATRIX,
+  NORMALIZED_MCDA,
   ORGANS,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
@@ -149,6 +156,7 @@ import {
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   SEARCH_STRATEGY,
+  SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
   SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
@@ -454,6 +462,22 @@ const works = new Map<string, Work>([
       totals: registryValues,
       problems: wrongOptions,
       reads: [CRITERIA_AND_WEIGHTS],
+    },
+  ],
+  [
+    NORMALIZED_MCDA,
+    {
+      totals: mcdaValues,
+      problems: tradeoffProblems,
+      reads: [CRITERIA_AND_WEIGHTS, TECH_REGISTRY],
+    },
+  ],
+  [
+    SENSITIVITY_AND_GAPS,
+    {
+      totals: sensitivityValues,
+      problems: scenarioProblems,
+      reads: [CRITERIA_AND_WEIGHTS, TECH_REGISTRY],
     },
   ],
 ])

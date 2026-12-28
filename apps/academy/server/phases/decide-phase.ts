@@ -23,6 +23,12 @@ import { phasesToSkip } from "@/lib/phase-road"
 import { isLastWorkbook, routes } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
+import { LAYOUT } from "@/server/linked/layout-work"
+import { sourceIdOf } from "@/server/linked/links"
+import {
+  askForLateMachines,
+  sendFinishedMachine,
+} from "@/server/linked/send-machines"
 import { tellResultsReady } from "@/server/linked/tell-results"
 import { finishProject } from "@/server/projects/finish-project"
 import { changeProject, type InProject } from "@/server/projects/with-project"
@@ -295,9 +301,11 @@ async function approve(
 ): Promise<void> {
   const { projectId } = input
 
-  // The final approval changes the project itself, so it holds it fully from the start.
+  // The final approval changes the project itself, so it holds it fully from the start,
+  // after the project it was started from, which a finished machine writes to.
   const lock = isLastWorkbook(input.workbook) ? "update" : undefined
-  const gate = { ctx, projectId, lock } as const
+  const holdsFirst = lock && (await sourceIdOf(ctx.database, projectId))
+  const gate = { ctx, projectId, lock, holdsFirst } as const
 
   const emails = await changeProject(gate, async (inside) => {
     const { transaction, actor, project } = inside
@@ -471,7 +479,17 @@ async function approve(
       await finishProject(inside, { now })
     }
 
-    return emails
+    // Last, as the machine counts as finished only now.
+    const sent = isFinal
+      ? await sendFinishedMachine(inside, { now })
+      : workbook === LAYOUT
+        ? await askForLateMachines(inside, {
+            since: submission.submittedAt,
+            now,
+          })
+        : []
+
+    return [...emails, ...sent]
   })
 
   await sendQueued(ctx, emails)

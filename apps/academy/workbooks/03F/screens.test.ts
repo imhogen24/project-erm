@@ -12,7 +12,15 @@ import {
   TIME_STUDY,
 } from "@/lib/tool-id"
 
-const CHECKS = ["CHK-01", "CHK-02", "CHK-03", "CHK-04", "CHK-05", "CHK-06"]
+const CHECKS = [
+  "CHK-01",
+  "CHK-02",
+  "CHK-03",
+  "CHK-04",
+  "CHK-05",
+  "CHK-06",
+  "CHK-07",
+]
 
 describe("the gate of 03F", () => {
   it("is marked by every approved figure its simulation is compared on", () => {
@@ -100,7 +108,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("has the three screens, six checks and four release rows", async () => {
+  it("has the three screens, seven checks and four release rows", async () => {
     vi.stubEnv("NODE_ENV", "production")
     vi.resetModules()
 

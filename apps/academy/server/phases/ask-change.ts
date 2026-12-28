@@ -35,14 +35,17 @@ type Input = RequestChangeFields & { projectId: string; workbook: string }
 // Asks to change an approved phase, inside the caller's transaction. It does not
 // check who asks: the caller does. Returns the emails to send once that is saved.
 // The project is held first, so a caller that changes another project too decides
-// in which order the two are locked.
+// in which order the two are locked. With a `title`, for a request the app makes, the
+// bell and the email say that, and the supervisor gets them also as the one who asked.
 export async function askForChangeIn({
   ctx: { transaction, actor },
   input: { projectId, workbook, ...input },
+  title,
   now = new Date(),
 }: {
   ctx: { transaction: Transaction; actor: string }
   input: Input
+  title?: string
   now?: Date
 }): Promise<QueuedEmail[]> {
   await lockProject(transaction, projectId)
@@ -123,7 +126,7 @@ export async function askForChangeIn({
 
   return tellChangeAsked(
     { transaction, actor, project },
-    { phase, request: request! }
+    { phase, request: request!, title }
   )
 }
 

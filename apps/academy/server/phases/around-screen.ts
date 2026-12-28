@@ -27,6 +27,7 @@ import { approvedFigures } from "./approved-figures"
 import { approvedLine } from "./approved-line"
 import { approvedWinner } from "./approved-winner"
 import type { PhaseAnswers } from "./changed-fields"
+import { givenLists } from "./given-lists"
 
 // What the sums of a screen read beside its answers, as it is now. `limits` are those
 // its phase follows (limitsOfPhase). Left out, they are the project's now.
@@ -96,6 +97,7 @@ export async function aroundScreen(
       { projectId, workbook: getTool(toolId)?.workbook },
       { [DOE_PLAN]: await planOf(database, projectId, toolId, answers) }
     )),
+    ...(await givenLists(database, { projectId, toolIds: [toolId] })),
   }
 }
 
@@ -131,7 +133,8 @@ async function planOf(
 }
 
 // The same in an earlier version, only from what was kept of it. The caller adds where
-// its test plan stood then (testPlanFor).
+// its test plan stood then (testPlanFor), and what is known of the rows it kept
+// (givenLists).
 export const aroundThen = (
   toolId: string,
   limits: LimitValues,

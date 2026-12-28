@@ -13,6 +13,8 @@ import type {
 // issues that each add one then touch no line of each other.
 export type Sample = {
   project: SeedProject
+  // Another project of the same issue, numbered after the first, such as IGA-2026-454-2.
+  second?: SeedProject
   // Only people and workspaces that no other sample has.
   people?: SeedPerson[]
   workspaces?: SeedWorkspace[]

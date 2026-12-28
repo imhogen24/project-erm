@@ -161,7 +161,7 @@ const reopen = async (workbook: Workbook, toolId: string, minute: number) => {
 const signers = () => by(team.kwaku, "PL", "AN", "CA")
 
 describe("the simulation of an existing line", () => {
-  it("passes all six checks, and is approved to open P7", async () => {
+  it("passes all seven checks, and is approved to open P7", async () => {
     const { checks, screens } = await page()
 
     expect(
@@ -169,6 +169,7 @@ describe("the simulation of an existing line", () => {
     ).toEqual([
       ["CHK-05", "4 of 4, largest error 2.39%", undefined],
       ["CHK-06", "3 of 4 meet 1,000 kg/hr, best 1,210", undefined],
+      ["CHK-07", "None", undefined],
     ])
     expect(checks.every(({ problem }) => problem === undefined)).toBe(true)
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([

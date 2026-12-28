@@ -35,7 +35,7 @@ import {
   passRefusal,
   testPhases,
 } from "@/lib/failed-tests"
-import { withFollowedRows } from "@/lib/followed-rows"
+import { followsGiven, withFollowedRows } from "@/lib/followed-rows"
 import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
@@ -60,6 +60,7 @@ import { offeredFrom } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
 import { answersNow } from "./changed-fields"
+import { givenLists } from "./given-lists"
 import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
@@ -232,7 +233,8 @@ export async function wrongAnswers(
           tool,
           saved.payload,
           around.records,
-          around.approvedWork?.records
+          around.approvedWork?.records,
+          around.given
         ),
       }
     : saved
@@ -367,6 +369,28 @@ export async function workOf(
     }
   }
 
+  const lists = isOpened
+    ? await givenLists(transaction, {
+        projectId,
+        toolIds: screens.map(({ toolId }) => toolId),
+      })
+    : {}
+
+  // The checks see the rows of such a table as the screen shows them.
+  for (const [toolId, payload] of Object.entries(answers)) {
+    const tool = getTool(toolId)
+
+    if (lists.given && tool && followsGiven(tool)) {
+      answers[toolId] = withFollowedRows(
+        tool,
+        payload,
+        answers,
+        undefined,
+        lists.given
+      )
+    }
+  }
+
   const records = saved.map((record) => ({
     ...record,
     payload: answers[record.toolId] ?? record.payload,
@@ -387,6 +411,7 @@ export async function workOf(
     limits,
     ...(approvedWork && { approvedWork }),
     ...plan,
+    ...lists,
   }
 
   const judged: ScreenWork[] = []
@@ -446,6 +471,7 @@ export async function workOf(
     thesis: thesis?.summary,
     approvedWork,
     ...plan,
+    ...lists,
   })
 
   const gate = gateOf(workbook)

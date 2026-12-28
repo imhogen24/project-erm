@@ -16,6 +16,9 @@ export type OriginView = {
   facts: FactRow[]
   // Whether a fact is another one now.
   hasChanged: boolean
+  // Once a machine for a process project is finished: when it sent its size and parts back,
+  // or why it did not.
+  sentBack?: { at?: Date; refused?: string }
   // What became of the result in the source since, when that is anything.
   note?: string
 }

@@ -695,6 +695,8 @@ describe("every registered screen", () => {
       const seen = tool.fields.filter(
         (field) =>
           !field.hidden &&
+          // Nothing finished here, so the list such a table follows is empty.
+          !(field.type === "table" && field.leftOutWhenEmpty) &&
           (field.type !== "diagram" ||
             (field.kind === "chart" && field.worksFrom !== undefined)) &&
           field.type !== "instruction"

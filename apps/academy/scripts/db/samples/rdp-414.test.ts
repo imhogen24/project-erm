@@ -14,7 +14,9 @@ import {
 } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
+import { withSamples } from "../all-samples"
 import { seed } from "../seed-users"
+import { flourLine } from "./rdp-414"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 })
 
@@ -23,7 +25,7 @@ const database = createTestDatabase()
 beforeAll(async () => {
   await resetTestData(database)
   await restoreSystemPerson(database)
-  await seed(testDatabaseUrl())
+  await seed(testDatabaseUrl(), withSamples([flourLine]))
 })
 
 afterAll(async () => {
@@ -118,7 +120,7 @@ describe("IGA-2026-414, the cassava flour line", () => {
       [projectId]
     )
 
-    await seed(testDatabaseUrl())
+    await seed(testDatabaseUrl(), withSamples([flourLine]))
 
     const after = await database.pool.query(
       `SELECT tool_id, payload FROM tool_records

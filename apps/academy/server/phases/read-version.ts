@@ -22,6 +22,7 @@ import { projectNotFound } from "@/server/projects/project-errors"
 import { openProject } from "@/server/projects/with-project"
 
 import { aroundThen } from "./around-screen"
+import { givenLists } from "./given-lists"
 import {
   keptRecordsOf,
   keptTestsOf,
@@ -233,6 +234,11 @@ export async function readKeptScreen({
       Object.fromEntries(answers),
       version.approvedAt
     )),
+    ...(await givenLists(database, {
+      projectId,
+      toolIds: [toolId],
+      keepsRows: true,
+    })),
   }
 
   return {

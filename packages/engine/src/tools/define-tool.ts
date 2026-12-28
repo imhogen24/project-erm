@@ -1571,6 +1571,9 @@ const table = z
     // whatever its `field`, such as D7.7's deliveries. Each system cell takes the record's field of the same key,
     // and a pdfPreview column shows that record's PDF
     // (records/record-rows.ts).
+    // With `given`, the rows are a list the app gives beside the record,
+    // named by `field`, that no tool holds, such as the finished machines
+    // of Academy's 03F. The app says when a record follows it.
     rowsFrom: z
       .strictObject({
         tool: z.string().min(1).optional(),
@@ -1578,8 +1581,14 @@ const table = z
         keyedBy: fieldKey,
         addRows: z.boolean().optional(),
         records: z.literal(true).optional(),
+        given: z.literal(true).optional(),
       })
       .optional(),
+    // The table is no part of the tool while it has no rows, on screen, in
+    // the PDF and in an export: the app takes it out as it reads the record
+    // (`withoutEmptyTables` in fields/left-out-tables.ts). Only for rows the
+    // app gives, as nobody could add the first.
+    leftOutWhenEmpty: z.literal(true).optional(),
     // Read only, as `readOnly`, while the record's select `field` holds
     // `is`, such as D2.11's signature tracker, which signing in the app
     // fills; otherwise the form writes it.
@@ -3923,9 +3932,27 @@ const toolDefinition = z
         })
       }
 
+      if (own?.given && (own.tool || own.addRows || own.records)) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", fieldIndex, "rowsFrom", "given"],
+          message: "Rows the app gives come from no tool and are not added to",
+        })
+      }
+
+      if (field.leftOutWhenEmpty && (!own?.given || field.required)) {
+        context.addIssue({
+          code: "custom",
+          path: ["fields", fieldIndex, "leftOutWhenEmpty"],
+          message:
+            "Only a table of rows the app gives, which is not required, is left out",
+        })
+      }
+
       if (
         own &&
         !own.tool &&
+        !own.given &&
         (source?.type !== "table" || source.key === field.key)
       ) {
         context.addIssue({

@@ -28,7 +28,12 @@ export function ownRows(toolId: string, payload: JsonObject): JsonObject {
 
   return Object.fromEntries(
     fields.flatMap((field) => {
-      if (field.type !== "table" || !field.rowsFrom || field.rowsFrom.tool) {
+      if (
+        field.type !== "table" ||
+        !field.rowsFrom ||
+        field.rowsFrom.tool ||
+        field.rowsFrom.given
+      ) {
         return []
       }
 

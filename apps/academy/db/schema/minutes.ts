@@ -24,15 +24,14 @@ import {
   attendances,
   itemPriorities,
   itemStatuses,
-  minutesForms,
   minutesItemKinds,
   minutesStates,
   type SetSignOff,
 } from "../minutes-lists"
 
+import { meetings } from "./meetings"
+import { minutesFormEnum } from "./minutes-form"
 import { workbookEnum } from "./phases"
-
-export const minutesFormEnum = pgEnum("minutes_form", minutesForms)
 
 export const minutesStateEnum = pgEnum("minutes_state", minutesStates)
 
@@ -57,6 +56,12 @@ export const meetingMinutes = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),
     workbook: workbookEnum(),
+    // The planned meeting they are of (server/meetings/), set as they are made and never
+    // changed. Empty for minutes nobody planned. The meeting does not point back, so
+    // deleting a draft never needs it.
+    meetingId: uuid("meeting_id")
+      .unique()
+      .references(() => meetings.id, { onDelete: "restrict" }),
     form: minutesFormEnum().notNull(),
     state: minutesStateEnum().notNull().default("draft"),
     title: text().notNull(),

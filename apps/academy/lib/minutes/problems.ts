@@ -9,7 +9,7 @@ import { agendaMinutes, minutesIn, type Sums } from "./sums"
 // What is wrong with a set of minutes beyond its fields' own rules. It shows under the
 // field as it is typed, and the draft still saves.
 
-function isSecureAddress(text: string) {
+export function isSecureAddress(text: string) {
   return (
     /^https:\/\//i.test(text) &&
     URL.canParse(text) &&

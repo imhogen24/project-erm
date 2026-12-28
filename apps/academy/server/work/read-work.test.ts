@@ -7,8 +7,9 @@ import {
   projectPhases,
   toolRecords,
 } from "@/db/schema"
+import { leadingRoles } from "@/lib/leading-roles"
 import { cycleCounts, type WorkRow } from "@/lib/project-work"
-import { DESIGN_BRIEF, MASTER_SPEC } from "@/lib/tool-id"
+import { DESIGN_BRIEF, MASTER_SPEC, TEST_VS_SPEC } from "@/lib/tool-id"
 import { createFinalWorld } from "@/server/minutes/testing-final"
 import { refused, type Team } from "@/server/phases/testing"
 import { at } from "@/server/phases/testing-marks"
@@ -370,11 +371,24 @@ describe("whose work it is", () => {
   })
 
   it("is everyone's where nobody is named to lead, but for the supervisor", async () => {
-    const sample = async (actor: string) =>
-      (await read(actor)).rows.find(({ key }) => key === "S6")
+    const { "02F": leaders } = leadingRoles
 
-    expect(await sample(team.abena)).toMatchObject({ who: "-", isMine: true })
-    expect(await sample(team.lecturer)).toMatchObject({ isMine: false })
+    // Every screen of the route has somebody who leads it, so one is taken off here.
+    leadingRoles["02F"] = Object.fromEntries(
+      Object.entries(leaders!).filter(([number]) => number !== "P6.3")
+    )
+
+    const tests = async (actor: string) =>
+      by((await read(actor)).rows, TEST_VS_SPEC)
+
+    try {
+      expect(await tests(team.abena)).toMatchObject({ who: "-", isMine: true })
+      expect(await tests(team.lecturer)).toMatchObject({ isMine: false })
+    } finally {
+      leadingRoles["02F"] = leaders
+    }
+
+    expect(await tests(team.abena)).toMatchObject({ who: "TE, DE" })
   })
 })
 

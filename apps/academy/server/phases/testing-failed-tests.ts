@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { getApp } from "@imhogen/engine/app-definition"
 import { defineTool } from "@imhogen/engine/tools/define-tool"
+import { currentRecordId } from "@imhogen/engine/records/screen"
 import { getTool, registerTool } from "@imhogen/engine/tools/registry"
 import { and, eq, inArray } from "drizzle-orm"
 
@@ -18,9 +19,10 @@ import { tableOf, type Gate } from "@/lib/gate"
 import { allGates, gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
 import { routes } from "@/lib/project-routes"
-import { BUILD_SAFETY } from "@/lib/tool-id"
+import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
+import { samplePartsDrawing } from "@/samples/parts"
+import { sampleTests } from "@/samples/prototype"
 import { calendarsOf } from "@/server/projects/calendar-rows"
-import { sampleTests } from "@/scripts/db/sample-tests"
 
 import { approvePhase, openThesisOnly, sendBackPhase } from "./decide-phase"
 import { explainTest } from "./explain-test"
@@ -41,9 +43,11 @@ export const NEXT = "Add a food-grade gasket and repeat the 20-hour wash."
 
 export const REASON = "The semester ends. Write it up."
 
-// S6 with every test passed, but for those named here by their ID.
-export const results = (changed: Record<string, string> = {}) =>
-  sampleTests(changed)
+// P6.3 with every test passed, but for those named here by their ID.
+export const results = (changed: Record<string, string> = {}): JsonObject => ({
+  ...sampleTests(changed),
+  testPhotos: samplePartsDrawing,
+})
 
 // The test rig of 04G, until its own screens are built: one inspection and two trials.
 const RIG = "S9"
@@ -124,14 +128,14 @@ function addRig() {
 
     const { matrix } = getApp().access
 
-    Object.assign(matrix, { [RIG]: matrix.S6 })
+    Object.assign(matrix, { [RIG]: matrix[TEST_VS_SPEC] })
   }
 }
 
 const phasesOfTests = {
   "02F": {
     track: "AC-PD",
-    screen: "S6",
+    screen: TEST_VS_SPEC,
     roles: ["PL", "CA", "TE"],
     form: {},
   },
@@ -244,6 +248,7 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
 
     if (workbook === "02F") {
       await world.putPartsList(team)
+      await world.putSpecifications(team)
       await world.fillPrototype(team)
     }
 
@@ -258,8 +263,20 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
     return team
   }
 
-  const fill = (values: JsonObject) =>
-    world.save(team, team.kwaku, screen, values)
+  // Saves these answers over those that are there. Each row of the tests keeps the ID it
+  // was given, as on the page.
+  const fill = async (values: JsonObject) =>
+    (await currentRecordId(database, team.id, screen))
+      ? world.edit(team, team.kwaku, screen, (payload) => ({
+          ...values,
+          ...(values.tests !== undefined && {
+            tests: tableOf(values, "tests").map((row, index) => ({
+              ...row,
+              id: tableOf(payload, "tests")[index]!.id!,
+            })),
+          }),
+        }))
+      : world.save(team, team.kwaku, screen, values)
 
   async function tickAll(isChecked = true) {
     for (const { id: item } of gateOf(workbook).releases) {
@@ -323,14 +340,22 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
       now,
     })
 
-  // The result of a safety check of the build, such as FIT-02.
-  const judge = (id: string, result: string) =>
-    world.edit(team, team.kwaku, BUILD_SAFETY, (payload) => ({
+  // The result of a safety check of the build, such as FIT-02, or the status of a build
+  // step or a deviation.
+  const judge = (id: string, answer: string) => {
+    const [toolId, table, column] = id.startsWith("TRV-")
+      ? [PROTO_KIT, "steps", "status"]
+      : id.startsWith("DEV-")
+        ? [BUILD_SAFETY, "deviations", "status"]
+        : [BUILD_SAFETY, "checks", "result"]
+
+    return world.edit(team, team.kwaku, toolId, (payload) => ({
       ...payload,
-      checks: tableOf(payload, "checks").map((row) =>
-        row.id === id ? { ...row, result } : row
+      [table]: tableOf(payload, table).map((row) =>
+        row.id === id ? { ...row, [column]: answer } : row
       ),
     }))
+  }
 
   // The sheet's sample, signed by nobody.
   async function prepare(values: JsonObject, testIds = ["TST-06"]) {

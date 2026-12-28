@@ -56,9 +56,16 @@ export const POWER_ON_CLEARED = "Cleared for powered test"
 
 export const POWER_ON_HOLD = "Hold power-on"
 
+// What became of a test. The third, for one the team could not do, is NOT_RUN of
+// lib/failed-tests.ts.
+export const NOT_YET = "Not yet"
+
+export const RUN = "Run"
+
 // The fewest rows of each table. The log of deviations has none.
 export const LEAST = {
   kits: 6,
   steps: 6,
   checks: 5,
+  tests: 6,
 } as const

@@ -22,7 +22,12 @@ import {
   type LimitsNow,
 } from "@/lib/project-limits"
 import { FILES_FIRST } from "@/lib/proto-kit"
-import { BUILD_SAFETY, MASTER_BOM, PROTO_KIT } from "@/lib/tool-id"
+import {
+  BUILD_SAFETY,
+  MASTER_BOM,
+  PROTO_KIT,
+  TEST_VS_SPEC,
+} from "@/lib/tool-id"
 import { registeredTools } from "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
 import { samplePartsDrawing } from "@/samples/parts"
@@ -710,19 +715,22 @@ describe("the definitions", () => {
   })
 
   it("never excuse a check of the kit, the build or the safety", () => {
-    const { checks } = gateOf("02F")
-
-    const real = checks.filter(({ id }) => id.startsWith("G-6."))
-
-    expect(real.map(({ id }) => id)).toEqual([
-      "G-6.1",
-      "G-6.2",
-      "G-6.3",
-      "G-6.4",
-      "G-6.5",
-      "G-6.6",
+    expect(
+      gateOf("02F").checks.map(({ id, mayStillFail = false }) => [
+        id,
+        mayStillFail,
+      ])
+    ).toEqual([
+      ["G-6.1", false],
+      ["G-6.2", false],
+      ["G-6.3", false],
+      ["G-6.4", false],
+      ["G-6.5", false],
+      ["G-6.6", false],
+      ["G-6.7", false],
+      // Only the one over all tests.
+      ["G-6.8", true],
     ])
-    expect(real.some(({ mayStillFail }) => mayStillFail)).toBe(false)
   })
 })
 
@@ -734,7 +742,7 @@ describe("in production", () => {
 
   it.each([
     ["production", []],
-    ["test", [PROTO_KIT, BUILD_SAFETY]],
+    ["test", [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC]],
   ])("(%s) the screens are %j", async (environment, screens) => {
     vi.stubEnv("NODE_ENV", environment)
     vi.resetModules()
@@ -743,13 +751,12 @@ describe("in production", () => {
     const { workbookTools } = await import("@/server/workbook-tools")
     const gates = await import("@/lib/gates")
 
-    const ours = (ids: readonly string[]) =>
-      ids.filter((id) => id.startsWith("02F-"))
-
-    expect(ours(allTools.map(({ id }) => id))).toEqual(screens)
-    expect(ours(workbookTools["02F"] ?? [])).toEqual(screens)
     expect(
-      gates.gateOf("02F").checks.filter(({ id }) => id.startsWith("G-6."))
-    ).toHaveLength(screens.length === 0 ? 0 : 6)
+      allTools.flatMap(({ id, workbook }) => (workbook === "02F" ? [id] : []))
+    ).toEqual(screens)
+    expect(workbookTools["02F"] ?? []).toEqual(screens)
+    expect(gates.gateOf("02F").checks).toHaveLength(
+      screens.length === 0 ? 0 : 8
+    )
   })
 })

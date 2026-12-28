@@ -111,7 +111,7 @@ export const thesisSample: Sample = {
       loginAs: thesisLead.email,
       path: "/projects/<the id of IGA-2026-399>/tools/02G-CH-09",
       expect:
-        'Under the form, Limitations and future work with TST-06, "<= 0.20 mm / 0 leak", "Minor drip @ lip" and its two texts. From approved work offers the parts of P1 to P6. As research.lead@university.example, /tools/04H-CH-09 of IGA-2026-013 names P5 Feasibility with "The numbers are clear. Write it up.", and P6 and P7 as Skipped.',
+        'Under the form, Limitations and future work with TST-06, "At most 0 drops/min", "4 drops/min" and its two texts. From approved work offers the parts of P1 to P6. As research.lead@university.example, /tools/04H-CH-09 of IGA-2026-013 names P5 Feasibility with "The numbers are clear. Write it up.", and P6 and P7 as Skipped.',
     },
     {
       screen: "Export PDF of the whole thesis (RDP-402)",

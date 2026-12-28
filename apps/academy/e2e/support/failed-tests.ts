@@ -1,12 +1,11 @@
 import { and, eq } from "drizzle-orm"
 
 import { projectCalendarDates } from "@/db/schema"
+import { sampleTests, sampleTestsOfSheet } from "@/samples/prototype"
 import { explainTest } from "@/server/phases/explain-test"
 import { readPhase } from "@/server/phases/read-phase"
-import { saveScreen } from "@/server/phases/save-screen"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
-import { sampleTests, SHEET } from "@/scripts/db/sample-tests"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 import { changeRoles } from "@/server/projects/change-people"
 
@@ -29,7 +28,12 @@ export async function makeFailedTest({
   isExplained = true,
   isSubmitted = false,
 }: Asked = {}) {
-  const made = await makePrototype()
+  const made = await makePrototype({
+    tests: isExplained
+      ? sampleTestsOfSheet
+      : sampleTests({ "TST-01": "Fail", "TST-06": "Fail" }),
+  })
+
   const { project, leader } = made
   const projectId = project.id
   const at = { projectId, workbook: "02F" }
@@ -51,16 +55,6 @@ export async function makeFailedTest({
           eq(projectCalendarDates.phase, 6)
         )
       )
-    await saveScreen({
-      ctx,
-      input: {
-        projectId,
-        toolId: "S6",
-        values: sampleTests(
-          isExplained ? SHEET : { ...SHEET, "TST-01": "Fail" }
-        ),
-      },
-    })
 
     for (const item of ["REL-01", "REL-02"]) {
       await tickRelease({ ctx, input: { ...at, item, isChecked: true } })

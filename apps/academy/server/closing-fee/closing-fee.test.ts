@@ -493,6 +493,24 @@ describe("coming back from the payment page", () => {
     expect((await read(team, team.esi, reference)).lastTry).toBe("waiting")
   })
 
+  it("does not say so of one that failed before either, as it may have been paid since", async () => {
+    const team = await world.begun()
+    const reference = await world.open(team, team.esi)
+
+    world
+      .provider()
+      .answer(reference, { state: "failed", errorCode: "Declined" })
+    expect(await back(team, team.esi, reference)).toBe("failed")
+
+    world.provider().setDown(true)
+    expect(await back(team, team.esi, reference)).toBe("waiting")
+    expect((await read(team, team.esi, reference)).lastTry).toBe("waiting")
+
+    world.provider().setDown(false)
+    world.provider().pay(reference)
+    expect(await back(team, team.esi, reference)).toBe("paid")
+  })
+
   it("is not there for others, nor for a reference of another project", async () => {
     const team = await world.begun()
     const reference = await world.open(team, team.esi)
@@ -728,6 +746,21 @@ describe("who reads the page", () => {
     expect(await read(team, team.kwaku)).toMatchObject({
       state: "nothing",
       freeOf: line,
+      mayStart: false,
+      mayPay: false,
+    })
+  })
+
+  it("says that a project closed early owes nothing", async () => {
+    const team = await world.begun()
+
+    await closeProject({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id, reason: "The team changed its topic." },
+    })
+    expect(await read(team, team.kwaku)).toMatchObject({
+      state: "nothing",
+      freeOf: "This project is closed and owes no closing fee.",
       mayStart: false,
       mayPay: false,
     })

@@ -15,10 +15,16 @@ export const paymentMethodNames: Record<PaymentMethod, string> = {
 
 export const purchaseNames: Record<ClosingPurchase, string> = {
   project: "This project",
+  research_with_design: "This project and one linked design project",
+}
+
+const priceOf: Record<ClosingPurchase, number> = {
+  project: closingFees.project,
+  research_with_design: closingFees.researchWithDesign,
 }
 
 export const feeOf = (bought: ClosingPurchase): number =>
-  closingFees[bought] * PESEWAS_IN_A_CEDI
+  priceOf[bought] * PESEWAS_IN_A_CEDI
 
 // "GHS 200", or "GHS 37.50" when there are pesewas.
 export const pesewasText = (pesewas: number) =>
@@ -78,6 +84,13 @@ export const closingFeeMessages = {
   notStarted: "The Project Lead has not started the payment yet.",
   nothingOwed: "This project owes no closing fee.",
   studentsOnly: "Only a student on the team can pay.",
+  noShare: "You have no share left to pay.",
+  partPaid: "Part of the fee is paid already, so this cannot change.",
+  notChecked: "The earlier payments could not be checked. Try again.",
+  noLinkedDesign: "This project cannot start a linked design project.",
+  designUsed: "The paid design is already used by another project.",
+  noPaidDesign: "No research project has paid for this project.",
+  closedEarly: "This project is closed and owes no closing fee.",
 } as const
 
 export const tooMuchText = (tooMuch: string) =>

@@ -1,16 +1,19 @@
 import type { Database } from "@/db"
 import {
   chapterReviews,
+  phaseReleases,
   toolRecords,
   type JsonObject,
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import type { LastPhaseApproved } from "@/lib/gate"
+import { gateOf } from "@/lib/gates"
 import { passingParityAnswers } from "@/lib/parity-index"
-import { isChapter } from "@/lib/thesis"
 import { passingTagAnswers } from "@/lib/tag-parity"
-import { PARITY_INDEX, TAG_PARITY } from "@/lib/tool-id"
+import { chaptersOf, isChapter } from "@/lib/thesis"
+import { PARITY_INDEX, PORTFOLIO_LOCK, TAG_PARITY } from "@/lib/tool-id"
+import { sampleHours } from "@/scripts/db/lock-answers"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredTo } from "@/server/thesis/offered-work"
 import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
@@ -25,6 +28,42 @@ const passingAnswers = new Map<
   [PARITY_INDEX, passingParityAnswers],
   [TAG_PARITY, passingTagAnswers],
 ])
+
+// P7.3 with nothing wrong. No file stands behind its slides, which only a download asks
+// for.
+export const passingLockAnswers: JsonObject = {
+  slides: "file:00000000-0000-4000-8000-0000000007e3",
+  hours: sampleHours,
+}
+
+// Yes to the whole release list of a phase, as a student answers it.
+export async function tickReleases(
+  database: Database,
+  {
+    projectId,
+    workbook,
+    by,
+    at,
+  }: { projectId: string; workbook: Workbook; by: string; at: Date }
+): Promise<void> {
+  const { releases } = gateOf(workbook)
+
+  if (releases.length > 0) {
+    await database
+      .insert(phaseReleases)
+      .values(
+        releases.map(({ id: item }) => ({
+          projectId,
+          workbook,
+          item,
+          isChecked: true,
+          changedBy: by,
+          changedAt: at,
+        }))
+      )
+      .onConflictDoNothing()
+  }
+}
 
 // Approves every chapter as it is now, without the steps that lead there.
 export async function approveChapters(
@@ -63,8 +102,8 @@ export async function approveChapters(
   )
 }
 
-// Every chapter a project's thesis needs, complete, approved and submitted, for a last
-// phase that a test puts in review by hand. Nothing for any other phase.
+// Every screen a last phase needs, complete, approved and submitted, and its release list
+// answered, for one that a test puts in review by hand. Nothing for any other phase.
 export async function submitThesis(
   database: Database,
   {
@@ -101,6 +140,21 @@ export async function submitThesis(
       submittedBy: by,
       submittedAt: at,
     })
+  }
+
+  if (needed.some(({ toolId }) => toolId === PORTFOLIO_LOCK)) {
+    await database.insert(toolRecords).values({
+      projectId: of.projectId,
+      toolId: PORTFOLIO_LOCK,
+      state: "submitted",
+      payload: passingLockAnswers,
+      submittedBy: by,
+      submittedAt: at,
+    })
+  }
+
+  if (chaptersOf(of.workbook).length > 0) {
+    await tickReleases(database, { ...of, by, at })
   }
 
   const chapters = needed.filter(({ toolId }) => isChapter(toolId))

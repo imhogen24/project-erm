@@ -8,6 +8,7 @@ import {
   people,
   workspaces,
 } from "@/db/schema"
+import type { ClosingChoice, ClosingQuestions } from "@/lib/closing-choice"
 import {
   closingFeeMessages,
   CURRENCY,
@@ -21,6 +22,8 @@ import {
   type ChargeRow,
   type ClosingFeeState,
 } from "@/lib/closing-payment"
+import type { ShownShares } from "@/lib/closing-shares"
+import { hasPaidText, paidWith } from "@/lib/paid-design"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { openProject, type OpenedProject } from "@/server/projects/with-project"
@@ -29,7 +32,10 @@ import { planInForce } from "@/server/workspaces/check-limit"
 import { closingFeeOf } from "@/server/workspaces/closing-fee"
 
 import { hasLastPhase } from "./assert-owed"
+import { closingQuestionsOf } from "./closing-questions"
+import { coveredByOf, paidDesignOf } from "./paid-design"
 import { countedFor, mayStillPay, paymentOf } from "./payment-rows"
+import { readShares } from "./read-shares"
 
 type Reads = "everything" | "fee"
 
@@ -42,10 +48,23 @@ export type ClosingFeeView = {
   paid: string
   left: string
   settledAt: Date | null
+  // Set in place of the sums when another project's payment settled it.
+  isCovered: boolean
   // Left out for someone who only sees the fee.
   payments?: ChargeRow[]
+  // While the team splits a fee that is not settled.
+  shares?: ShownShares
+  // This person's own share, while it waits.
+  own?: string
   mayStart: boolean
   mayPay: boolean
+  // What was chosen, for a leader who may still change it.
+  mayChange?: ClosingChoice
+  // What the leader is asked when they start or change the payment.
+  questions?: ClosingQuestions
+  // That a research project has paid for this design, and who may use it.
+  paidDesign?: string
+  mayUseDesign: boolean
   // How the person's own last try to pay went, while there is something to say.
   lastTry?: "waiting" | "not_through"
 }
@@ -227,9 +246,35 @@ export async function readClosingFee({
   }
 
   const isOwed = answer === "owed"
-  const isFree = !isOwed && !payment?.settledAt
-  const isPayable = isOwed && mayStillPay(opened.project)
+  const isClosed = !mayStillPay(opened.project)
+  const isFree = (!isOwed || isClosed) && !payment?.settledAt
+  const isPayable = isOwed && !isClosed
   const isStudent = opened.roles.some(isStudentRole)
+
+  const mayStart = isPayable && opened.isLeader && !payment
+
+  const mayChange =
+    isPayable && opened.isLeader && payment !== undefined && sums.counted === 0
+
+  const questions =
+    mayStart || mayChange
+      ? await closingQuestionsOf(database, opened.project, payment?.bought)
+      : undefined
+
+  const split =
+    reads === "everything" && isPayable && payment?.isSplit
+      ? await readShares(database, payment, ctx.actor)
+      : undefined
+
+  const design =
+    reads === "everything" && isPayable
+      ? await paidDesignOf(database, opened.project)
+      : undefined
+
+  const hasDesign = design !== undefined && design.refused === undefined
+
+  const coveredBy =
+    payment?.coveredBy && (await coveredByOf(database, payment.coveredBy))
 
   return {
     state: isFree
@@ -238,9 +283,15 @@ export async function readClosingFee({
         ? "paid"
         : paymentStateOf(sums),
     ...(isFree && {
-      freeOf: await whyFree(database, opened.details.workspaceId),
+      freeOf:
+        isClosed && answer !== "nothing_owed"
+          ? closingFeeMessages.closedEarly
+          : await whyFree(database, opened.details.workspaceId),
     }),
-    isFor: purchaseNames[payment?.bought ?? "project"],
+    isFor: coveredBy
+      ? paidWith(coveredBy)
+      : purchaseNames[payment?.bought ?? "project"],
+    isCovered: Boolean(coveredBy),
     fee: pesewasText(sums.amount),
     paid: pesewasText(sums.counted),
     left: pesewasText(payment?.settledAt ? 0 : leftOf(sums)),
@@ -248,8 +299,20 @@ export async function readClosingFee({
     ...(reads === "everything" && {
       payments: await paymentsOf(database, projectId),
     }),
-    mayStart: isPayable && opened.isLeader && !payment,
+    ...split,
+    mayStart,
     mayPay: isPayable && isStudent && payment !== undefined,
+    ...(questions && { questions }),
+    ...(mayChange &&
+      questions &&
+      Object.keys(questions).length > 0 && {
+        mayChange: {
+          bought: payment.bought,
+          how: payment.isSplit ? "split" : "one",
+        },
+      }),
+    ...(hasDesign && { paidDesign: hasPaidText(design.requestId) }),
+    mayUseDesign: hasDesign && opened.isLeader,
     ...(reference !== undefined &&
       isPayable && {
         lastTry: await lastTryOf(ctx, { projectId, reference }),

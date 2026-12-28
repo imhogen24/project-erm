@@ -13,6 +13,7 @@ import {
   type ProjectInvitation,
 } from "@/db/schema"
 import { teamPath } from "@/lib/project-paths"
+import { askNewcomer } from "@/server/closing-fee/ask-shares"
 import { linkTo, sendQueued } from "@/server/email/queued-email"
 import { supervisorDeclined } from "@/server/email/templates/supervisor-declined"
 import { recheckSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -222,14 +223,15 @@ type Input = {
 }
 
 // Accepts an invitation, which gives the actor their role on the project. A
-// student also joins its workspace. A chosen supervisor completes the replacement.
+// student also joins its workspace, and is asked for a share of a closing fee that the
+// team splits. A chosen supervisor completes the replacement.
 // Returns the project, and whether a phase of it waits for the actor's review.
 export async function acceptInvitation({
   ctx,
   input: { invitationId },
   now = new Date(),
 }: Input): Promise<{ projectId: string; hasReview: boolean }> {
-  const { projectId, kind, isRefused } = await ctx.database.transaction(
+  const { projectId, kind, isRefused, emails } = await ctx.database.transaction(
     async (transaction) => {
       const answering = await lockMine(transaction, {
         actor: ctx.actor,
@@ -250,7 +252,12 @@ export async function acceptInvitation({
         invitation.kind === "supervisor" &&
         !(await passesStudentRule(answering))
       ) {
-        return { projectId: project.id, kind: invitation.kind, isRefused: true }
+        return {
+          projectId: project.id,
+          kind: invitation.kind,
+          isRefused: true,
+          emails: [],
+        }
       }
 
       const roles = rolesOfInvitation(invitation)
@@ -293,9 +300,19 @@ export async function acceptInvitation({
         )
       }
 
-      return { projectId: project.id, kind: invitation.kind, isRefused: false }
+      return {
+        projectId: project.id,
+        kind: invitation.kind,
+        isRefused: false,
+        emails:
+          invitation.kind === "student"
+            ? await askNewcomer(transaction, { project, personId: actor, now })
+            : [],
+      }
     }
   )
+
+  await sendQueued(ctx, emails)
 
   // Once it is saved: whoever joined may be the supervisor's match, or the
   // supervisor may have become a student meanwhile. For a supervisor who is a

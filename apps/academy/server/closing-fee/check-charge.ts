@@ -1,5 +1,5 @@
 import type { ActionContext } from "@imhogen/engine/context"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 
 import type { ChargeState } from "@/db/closing-lists"
 import { closingCharges, closingPayments } from "@/db/schema"
@@ -62,14 +62,20 @@ export async function checkCharge({
       throw error
     }
 
-    // Nobody knows yet whether it was paid, so nobody is told that it was not.
+    // Nobody knows yet whether it was paid, so nobody is told that it was not. That holds
+    // for a failed one too: a person may try again on the same payment page.
     await database
       .update(closingCharges)
       .set({ state: "waiting" })
       .where(
-        and(eq(closingCharges.id, charge.id), eq(closingCharges.state, "open"))
+        and(
+          eq(closingCharges.id, charge.id),
+          inArray(closingCharges.state, ["open", "failed"])
+        )
       )
 
-    return charge.state === "open" ? "waiting" : charge.state
+    return charge.state === "open" || charge.state === "failed"
+      ? "waiting"
+      : charge.state
   }
 }

@@ -67,6 +67,8 @@ export const notificationKinds = [
   "portfolio_ready",
   "portfolio_shared",
   "portfolio_private",
+  // A student's share of a closing fee the team splits (server/closing-fee/ask-shares.ts).
+  "closing_fee_asked",
   // Nothing is left of the closing fee (server/closing-fee/settle-fee.ts).
   "closing_fee_paid",
   "phase_submitted",

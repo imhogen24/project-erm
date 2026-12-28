@@ -22,11 +22,11 @@ const student = (name: string, email: string, phone: string): SeedPerson => ({
 
 export const feeLead = student("Afia Konadu", "fee.lead", "+233 24 447 4471")
 
-const kwabena = student("Kwabena Osei", "fee.second", "+233 24 447 4472")
+export const kwabena = student("Kwabena Osei", "fee.second", "+233 24 447 4472")
 
-const maame = student("Maame Asiedu", "fee.third", "+233 24 447 4473")
+export const maame = student("Maame Asiedu", "fee.third", "+233 24 447 4473")
 
-const kofi = student("Kofi Baah", "fee.fourth", "+233 24 447 4474")
+export const kofi = student("Kofi Baah", "fee.fourth", "+233 24 447 4474")
 
 const project: SeedProject = {
   requestId: CLOSING_FEE_PROJECT,
@@ -65,8 +65,8 @@ const project: SeedProject = {
 
 const path = "/projects/<the id of IGA-2026-447, from its tile>/closing-fee"
 
-// A team on Academy Free whose last phase has just opened, and nobody has started the
-// payment of its closing fee.
+// A team on Academy Free whose last phase has just opened. It splits its closing fee
+// between four, and two of them have paid their share.
 export const closingFeeSample: Sample = {
   people: [feeLead, kwabena, maame, kofi],
   workspaces: [
@@ -86,18 +86,18 @@ export const closingFeeSample: Sample = {
   },
   previews: [
     {
-      screen: "Closing fee, before the payment is started (RDP-447)",
+      screen: "The shares of the closing fee (RDP-447, RDP-448)",
       loginAs: feeLead.email,
       path,
       expect:
-        'Closing fee is in the menu after Limits, and the page of P7 says "The closing fee is not settled yet." with a link to it. The chip says Not paid, and Fee has GHS 200, Paid GHS 0 and Left to pay GHS 200. Payments says "No payments yet". Start payment asks "Start the payment of GHS 200?" and brings the button Pay all that is left, GHS 200, with the focus on it. Before that, fee.third@university.example sees no button. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-437, whose last phase has not opened. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'Closing fee is in the menu after Limits, and the page of P7 says "The closing fee is not settled yet." with a link to it. The chip says Part paid; Fee has For "This project", GHS 200, Paid GHS 100 and Left to pay GHS 100. Shares says "2 of 4 shares paid": Afia Konadu and Kwabena Osei GHS 50 Paid, Kofi Baah and Maame Asiedu GHS 50 Waiting. Pay all that is left, GHS 100 is the only button, as money has counted and this share is paid. As supervisor.cl3@university.example the page has the same tables and no button. As ops@imhogen.example the address says "Page not found", and so it does on IGA-2026-437, whose last phase has not opened. Check light, dark, the keyboard alone and 375px, where each row is a card.',
     },
     {
-      screen: "Paying the closing fee on the practice page (RDP-447)",
+      screen: "Paying a share on the practice page (RDP-447, RDP-448)",
       loginAs: maame.email,
       path,
       expect:
-        'Once fee.lead@university.example has started the payment, Pay all that is left, GHS 200 opens Practice payment with Pay, Fail and Leave it. After Fail the page says "The payment did not go through. Nothing was taken by Academy. Try again." and the button is still there. After Leave it, it says "We are checking your payment. This page updates when it arrives." After Pay the chip says Paid, Settled has the day, Payments has a row of Maame Asiedu, the bell of all four and of the supervisor says "The closing fee of Cassava Grater with Folding Stand is paid", and Export PDF on the page Thesis has no watermark. Reset the database afterwards.',
+        'Pay my share, GHS 50 opens Practice payment with Pay, Fail and Leave it. After Fail the page says "The payment did not go through. Nothing was taken by Academy. Try again." and the button is still there. After Leave it, it says "We are checking your payment. This page updates when it arrives." and the share reads Checking. After Pay it says 3 of 4 shares paid, and only Pay all that is left, GHS 50 is there. That settles the fee: the chip says Paid, Shares is gone, Settled has the day, Payments has two rows of Maame Asiedu, the bell of all four and of the supervisor says "The closing fee of Cassava Grater with Folding Stand is paid", and Export PDF on the page Thesis has no watermark. Reset the database afterwards.',
     },
     {
       screen: "Closing fee, as the supervisor reads it (RDP-447)",

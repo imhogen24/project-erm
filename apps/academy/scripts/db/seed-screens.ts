@@ -68,7 +68,7 @@ export async function fillScreens(
   }: { projectId: string } & Pick<Team, "requestId" | "records">,
   idOf: IdOf
 ): Promise<void> {
-  for (const { by, toolId, values, drawings = [] } of records) {
+  for (const { by, toolId, values, drawings = [], pdfs = [] } of records) {
     const actor = await idOf(by.email)
     const screen = { projectId, toolId }
 
@@ -78,14 +78,23 @@ export async function fillScreens(
       !(await writeRefusal(database, actor, screen))
     ) {
       const drawn: JsonObject = {}
+      // Each project has files of its own that open the same picture.
+      const copy = requestId.toLowerCase().replaceAll("-", "")
+
+      for (const { field, name } of pdfs) {
+        drawn[field] = await addFile(
+          database,
+          { actor, projectId, name, copy },
+          "pdf"
+        )
+      }
 
       for (const { field, cell, picture } of drawings) {
         const drawing = await addDrawing(database, {
           actor,
           projectId,
-          // Each project has files of its own that open the same picture.
           name: picture,
-          copy: requestId.toLowerCase().replaceAll("-", ""),
+          copy,
         })
 
         drawn[field] = cell
@@ -106,45 +115,53 @@ export async function fillScreens(
   }
 }
 
-// The two files of a sample drawing, which are kept with the app in
-// public/seed-files, so no storage is needed to open them.
-async function addDrawing(
-  database: Database,
-  {
-    actor,
-    projectId,
-    name,
-    copy,
-  }: { actor: string; projectId: string; name: string; copy: string }
-) {
-  const add = async (ending: "json" | "png", contentType: string) => {
-    const { size } = await stat(
-      path.join(process.cwd(), "public", "seed-files", `${name}.${ending}`)
-    )
-
-    // There already when its record was taken away by hand.
-    const [file] = await database
-      .insert(files)
-      .values({
-        storage: "seed",
-        key: `${name}--${copy}.${ending}`,
-        name: `${name}.${ending}`,
-        size,
-        contentType,
-        uploadedBy: actor,
-        projectId,
-      })
-      .onConflictDoUpdate({ target: files.key, set: { projectId } })
-      .returning({ id: files.id })
-
-    return `file:${file!.id}`
-  }
-
-  return {
-    scene: await add("json", "application/json"),
-    image: await add("png", "image/png"),
-  }
+const contentTypes = {
+  json: "application/json",
+  png: "image/png",
+  pdf: "application/pdf",
 }
+
+type SampleFile = {
+  actor: string
+  projectId: string
+  name: string
+  copy: string
+}
+
+// A sample file, which is kept with the app in public/seed-files, so no storage is needed
+// to open it.
+async function addFile(
+  database: Database,
+  { actor, projectId, name, copy }: SampleFile,
+  ending: keyof typeof contentTypes
+) {
+  const { size } = await stat(
+    path.join(process.cwd(), "public", "seed-files", `${name}.${ending}`)
+  )
+
+  // There already when its record was taken away by hand.
+  const [file] = await database
+    .insert(files)
+    .values({
+      storage: "seed",
+      key: `${name}--${copy}.${ending}`,
+      name: `${name}.${ending}`,
+      size,
+      contentType: contentTypes[ending],
+      uploadedBy: actor,
+      projectId,
+    })
+    .onConflictDoUpdate({ target: files.key, set: { projectId } })
+    .returning({ id: files.id })
+
+  return `file:${file!.id}`
+}
+
+// The two files of a sample drawing.
+const addDrawing = async (database: Database, file: SampleFile) => ({
+  scene: await addFile(database, file, "json"),
+  image: await addFile(database, file, "png"),
+})
 
 async function addThread(
   database: Database,

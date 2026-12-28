@@ -6,7 +6,13 @@ import type { JsonObject } from "@/db/schema"
 import { toolIdOf } from "@/lib/tool-id"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import { CLOSING_FEE_PROJECT, feeLead } from "./samples/rdp-447"
+import {
+  CLOSING_FEE_PROJECT,
+  feeLead,
+  kofi,
+  kwabena,
+  maame,
+} from "./samples/rdp-447"
 import { mensahBonsu } from "./seed-data"
 import {
   daysSince,
@@ -14,6 +20,7 @@ import {
   seedFirstTwoProductPhases,
 } from "./seed-product-phases"
 import { passEarlier } from "./seed-research"
+import { seedSplitFee } from "./seed-split-fee"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, type IdOf } from "./seed-supervisors"
 
@@ -47,7 +54,8 @@ const chapters = [
 ]
 
 // Brings Cassava Grater with Folding Stand to its last phase, as the two finished
-// graters are (seed-final-approval.ts), and stops there. Its closing fee is not started.
+// graters are (seed-final-approval.ts), and stops there. Its closing fee is split, and two
+// of the four have paid.
 // Safe to run again: what somebody changed by hand stays.
 export async function seedClosingFee(
   database: Database,
@@ -102,4 +110,15 @@ export async function seedClosingFee(
     { projectId, requestId: CLOSING_FEE_PROJECT, records: chapters },
     idOf
   )
+
+  const idsOf = (people: { email: string }[]) =>
+    Promise.all(people.map(({ email }) => idOf(email)))
+
+  await seedSplitFee(database, {
+    projectId,
+    startedAt: new Date("2026-12-14T10:00:00Z"),
+    remindedAt: new Date("2026-12-16T10:30:00Z"),
+    payers: await idsOf([feeLead, kwabena]),
+    others: await idsOf([maame, kofi]),
+  })
 }

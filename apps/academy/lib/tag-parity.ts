@@ -629,6 +629,14 @@ const neededAuditsOf = (values: JsonObject | undefined, work: Work) =>
 
 // ---- What the screen shows, and what is wrong with it ----
 
+// The totals that change when a phase is reopened or approved again, also with the same
+// data. They end no signature.
+export const tagParityStanding: readonly string[] = [
+  phaseIndexTable.key,
+  "phasesVerified",
+  "parity",
+]
+
 export function tagParityValues(
   values: JsonObject,
   { approvedWork }: Pick<GateWork, "approvedWork">

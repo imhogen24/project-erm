@@ -14,9 +14,13 @@ import type { Workbook } from "@/db/workbook-list"
 import { passingParityAnswers } from "@/lib/parity-index"
 import type { FeedbackFields } from "@/lib/thesis-feedback"
 import type { SupervisorReview } from "@/lib/thesis-review"
-import { BELIEVE_AND_PUGH, PARITY_INDEX } from "@/lib/tool-id"
+import { BELIEVE_AND_PUGH, PARITY_INDEX, PORTFOLIO_LOCK } from "@/lib/tool-id"
 import type { Team } from "@/server/phases/testing"
 import { at, createMarkWorld } from "@/server/phases/testing-marks"
+import {
+  passingLockAnswers,
+  tickReleases,
+} from "@/server/phases/testing-thesis"
 import { NOW } from "@/server/projects/testing"
 
 import {
@@ -98,14 +102,23 @@ export function createThesisWorld() {
     })
   }
 
-  // P7.1 with all its checks passed, on the approved work as it is now.
-  const settleIndex = async () =>
-    world.save(
+  // P7.1 and P7.3 with all their checks passed, on the approved work as it is now, and
+  // Yes to the release list.
+  const settleIndex = async () => {
+    await world.save(
       PARITY_INDEX,
       passingParityAnswers(
         await approvedWorkForLastPhase(database, { id: team.id })
       )
     )
+    await world.save(PORTFOLIO_LOCK, passingLockAnswers)
+    await tickReleases(database, {
+      projectId: team.id,
+      workbook: "02G",
+      by: team.kwaku,
+      at: NOW,
+    })
+  }
 
   // The matrix that a chapter picks, with another word in its first row.
   async function changeMatrix() {

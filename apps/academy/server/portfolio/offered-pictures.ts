@@ -85,20 +85,22 @@ export async function offeredPictures(
     ...work.flatMap(({ parts }) => parts.flatMap(picturesOf)),
     ...chapters
       .filter(({ leftOut }) => leftOut === undefined)
-      .flatMap(({ id, name, toolId, cover, sections }) =>
-        [
-          { picture: cover, of: "Cover" },
-          ...sections.map(({ picture, heading }, index) => ({
-            picture,
-            of: heading || `Section ${index + 1}`,
-          })),
-        ].flatMap(({ picture, of }) => {
-          const fileId = picture && fileIdOf(picture.image)
+      .flatMap(
+        ({ id, name, toolId, cover, besideCover, secondPicture, sections }) =>
+          [
+            { picture: cover, of: "Cover" },
+            { picture: besideCover, of: secondPicture?.caption ?? "" },
+            ...sections.map(({ picture, heading }, index) => ({
+              picture,
+              of: heading || `Section ${index + 1}`,
+            })),
+          ].flatMap(({ picture, of }) => {
+            const fileId = picture && fileIdOf(picture.image)
 
-          return fileId
-            ? [{ fileId, toolId, name: `${id} ${name}: ${of}` }]
-            : []
-        })
+            return fileId
+              ? [{ fileId, toolId, name: `${id} ${name}: ${of}` }]
+              : []
+          })
       ),
   ]
 

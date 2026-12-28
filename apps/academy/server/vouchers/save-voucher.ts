@@ -1,7 +1,7 @@
 import type { ActionContext } from "@imhogen/engine/context"
 import type { Transaction } from "@imhogen/engine/db"
 import { isUuid } from "@imhogen/engine/fields/is-uuid"
-import { and, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { z } from "zod"
 
 import {
@@ -127,12 +127,35 @@ export async function createVoucher({
         .where(eq(vouchers.dialogId, dialogId))
 
       if (made) {
-        return sameVoucher(made, { ...fields, createdBy: actor })
+        return sameVoucher(
+          { ...made, lastDay: await firstLastDayOf(transaction, made) },
+          { ...fields, createdBy: actor }
+        )
       }
     }
 
     throw new Error("No free voucher code was found.")
   })
+}
+
+// The last day a voucher was created with. Somebody may have moved it since.
+async function firstLastDayOf(
+  transaction: Transaction,
+  { id, lastDay }: Pick<Voucher, "id" | "lastDay">
+): Promise<string> {
+  const [first] = await transaction
+    .select({ lastDay: voucherHistory.oldLastDay })
+    .from(voucherHistory)
+    .where(
+      and(
+        eq(voucherHistory.voucherId, id),
+        eq(voucherHistory.action, "last_day_changed")
+      )
+    )
+    .orderBy(asc(voucherHistory.createdAt), asc(voucherHistory.id))
+    .limit(1)
+
+  return first?.lastDay ?? lastDay
 }
 
 // After a lost connection somebody may change an answer and press Create again. The

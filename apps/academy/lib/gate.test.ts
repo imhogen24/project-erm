@@ -79,6 +79,9 @@ const limits: LimitsNow = {
   min_average_trl: 4.5,
   max_payback_years: 2,
   max_poc_budget: 12_500,
+  min_trial_runs: 5,
+  max_open_poc_issues: 0,
+  target_exit_trl: 4,
   sensitivity_shift: 10,
 }
 

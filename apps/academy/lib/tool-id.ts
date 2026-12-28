@@ -209,3 +209,7 @@ export const PROOF_AND_BOUNDARY = toolIdOf("04G", "P7.1")
 export const RIG_AND_BOM = toolIdOf("04G", "P7.2")
 
 export const PRE_TRIAL = toolIdOf("04G", "P7.3")
+
+export const TRIAL_LOG = toolIdOf("04G", "P7.4")
+
+export const POC_EVAL = toolIdOf("04G", "P7.5")

@@ -26,6 +26,7 @@ import { benchmarkSample } from "./rdp-433"
 import { feasibilitySample } from "./rdp-435"
 import { experimentSample } from "./rdp-442"
 import { proofSample } from "./rdp-455"
+import { failedProofSample } from "./rdp-456"
 import type { Sample } from "./sample"
 
 // Every file in this folder, one line each. How to add one is in
@@ -58,5 +59,6 @@ export const samples: Sample[] = [
   feasibilitySample, // RDP-435
   experimentSample, // RDP-442
   proofSample, // RDP-455
+  failedProofSample, // RDP-456
   layoutSample, // RDP-397
 ]

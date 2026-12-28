@@ -271,7 +271,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/",
     expect:
-      'In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. New processing line or plant design can be picked only with Yes to R&D first: No reads "Not available yet" there. Existing workshop or factory process optimization with No shows Improving a process. Open scientific question or feasibility study first, or Yes, shows Research with its phases P1 to P8. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.',
+      "In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. New processing line or plant design with No shows New process line with its phases P3 to P8, and with Yes shows Research. Existing workshop or factory process optimization with No shows Improving a process. Open scientific question or feasibility study first, or Yes, shows Research with its phases P1 to P8. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.",
   },
   {
     screen: "A project (RDP-372)",
@@ -285,7 +285,7 @@ const screens: Preview[] = [
     loginAs: ABENA,
     path: "/projects/<the id of IGA-2026-002>/form",
     expect:
-      'New processing line or plant design is chosen though its route is not available yet, and a new title can be saved ("✓ Saved"). Changing the kind of team says "Withdraw the supervisor first, then change the kind of team." The first output and Save changes ask "Change the route to Product design?", with Keep it and Change route. On IGA-2026-001, where Abena does not lead, the form is plain text. Reset the database afterwards.',
+      'New processing line or plant design is chosen, and a new title can be saved ("✓ Saved"). Changing the kind of team says "Withdraw the supervisor first, then change the kind of team." The first output and Save changes ask "Change the route to Product design?", with Keep it and Change route. On IGA-2026-001, where Abena does not lead, the form is plain text. Reset the database afterwards.',
   },
   {
     screen: "The team (RDP-372)",
@@ -986,6 +986,27 @@ const screens: Preview[] = [
     path: "/projects/<the id of IGA-2026-020>/phases/03B",
     expect:
       "CHK-01 to CHK-05 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-05 on Yes, and nobody signed. As Akua, signing for PL, DE and AN and submitting lets the supervisor approve, which locks P2, opens P6 and lists ACT-02 Abrasive Drum Peeler on Linked projects (/projects/<id>/linked) ready to start as a Product design project. Reset the database afterwards.",
+  },
+  {
+    screen: "The command menu (RDP-425)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.1",
+    expect:
+      'Search is first in the menu, ruled off, with "Ctrl K" or "⌘K" at its end. Ctrl+K, Cmd+K or Search opens a dialog with the cursor in the search box: This screen with Export PDF and Export data, Actions, the screens of the phase that opened last, and Pages. "p1.6" and Enter opens P1.6 Master Design Spec, and "P16" finds it too; text typed right before is there after going back. With the connection cut it asks "Your latest changes are not saved yet. Leave anyway?", and Stay keeps the text and the cursor. "iso12100" opens the panel Standards and methods on ISO 12100, and its way back leads to the list. "bearing" finds Ad-Hoc Workshop Session — Bearing Housing Tolerance Check, Draft, which opens in the minutes panel. "pdf p1.1" downloads what Export PDF does. A screen of a phase that has not opened is greyed, "Not open yet", and cannot be picked. "zzzz" says "Nothing fits. Try other words." Escape gives the cursor back. While the minutes panel, the dialog of a text cell or the drawing canvas is open the keys do nothing. At 375px Menu has Search first, without the keys. Check light, dark and the keyboard alone.',
+  },
+  {
+    screen: "The command menu, for a supervisor (RDP-425)",
+    loginAs: SUPERVISOR,
+    path: "/reviews",
+    expect:
+      "Ctrl+K, then part of a team's project title or its ID, such as 2026-006, opens that project.",
+  },
+  {
+    screen: "The command menu, for IMHOGEN staff (RDP-425)",
+    loginAs: AMA,
+    path: "/supervisors",
+    expect:
+      "Ctrl+K has Open standards and methods, Waiting list, Teams and Departments and associations, no minutes and no screens. On /sign-in, /welcome and /demo there is no menu and no Search.",
   },
   {
     screen: "Standards and methods (RDP-390)",

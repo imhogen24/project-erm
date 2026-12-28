@@ -1,0 +1,127 @@
+import type { SupervisorLink } from "@/lib/my-groups"
+import {
+  calendarPath,
+  formPath,
+  INVITATIONS_PATH,
+  limitsPath,
+  linkedPath,
+  projectPath,
+  REVIEWS_PATH,
+  teamPath,
+} from "@/lib/project-paths"
+import { workspacePath } from "@/lib/workspace-path"
+
+// The links of the menus and when each shows. The sidebar, the phone's Menu and the
+// command menu all read them here, so a link added here is in all three. An icon is a
+// function, which a Server Component cannot pass on, so AppNav and ProjectNav keep one
+// for each `key`.
+
+export type WorkLink = {
+  key: "projects" | "reviews" | "invitations"
+  href: string
+  label: string
+  // How many wait behind it.
+  count?: number
+}
+
+export type WorkspaceLink = { id: string; href: string; label: string }
+
+export type AppLinks = {
+  // Where Your projects leads.
+  home: string
+  work: WorkLink[]
+  supervisors: SupervisorLink[]
+  workspaces: WorkspaceLink[]
+}
+
+// The links outside a project.
+export function appLinks({
+  home,
+  workspaces,
+  supervisorLinks,
+  isOnProject,
+  invitations,
+  reviews,
+}: {
+  home: string
+  workspaces: readonly { workspace: { id: string; name: string } }[]
+  supervisorLinks: SupervisorLink[]
+  // Whether they hold a role on any project.
+  isOnProject: boolean
+  // How many invitations wait for them.
+  invitations: number
+  // Whether they supervise any project, and how many phases wait for them.
+  reviews: { supervises: boolean; waiting: number }
+}): AppLinks {
+  // Whoever confirms supervisors and has no workspace gets it with their first
+  // project.
+  const hasProjects =
+    workspaces.length > 0 || supervisorLinks.length === 0 || isOnProject
+
+  const work: WorkLink[] = []
+
+  if (hasProjects) {
+    work.push({ key: "projects", href: home, label: "Your projects" })
+  }
+
+  if (reviews.supervises) {
+    work.push({
+      key: "reviews",
+      href: REVIEWS_PATH,
+      label: "Phases to review",
+      count: reviews.waiting,
+    })
+  }
+
+  if (invitations > 0) {
+    work.push({
+      key: "invitations",
+      href: INVITATIONS_PATH,
+      label: "Invitations",
+      count: invitations,
+    })
+  }
+
+  return {
+    home,
+    work,
+    supervisors: supervisorLinks,
+    // Only someone in more than one has the group.
+    workspaces:
+      workspaces.length > 1
+        ? workspaces.map(({ workspace: { id, name } }) => ({
+            id,
+            href: workspacePath(id),
+            label: name,
+          }))
+        : [],
+  }
+}
+
+export type ProjectLink = {
+  key: "overview" | "form" | "team" | "calendar" | "limits" | "linked"
+  href: string
+  label: string
+}
+
+// The pages of a project. `hasLinked` is whether it was started from another project,
+// or its route gives results that can start one.
+export const projectLinks = (
+  projectId: string,
+  { hasLinked }: { hasLinked: boolean }
+): ProjectLink[] => [
+  { key: "overview", href: projectPath(projectId), label: "Overview" },
+  { key: "form", href: formPath(projectId), label: "Project form" },
+  { key: "team", href: teamPath(projectId), label: "Team" },
+  { key: "calendar", href: calendarPath(projectId), label: "Calendar" },
+  { key: "limits", href: limitsPath(projectId), label: "Limits" },
+  ...(hasLinked
+    ? [
+        {
+          key: "linked" as const,
+          href: linkedPath(projectId),
+          label: "Linked projects",
+        },
+      ]
+    : []),
+]

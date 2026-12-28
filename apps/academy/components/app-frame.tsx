@@ -1,14 +1,18 @@
 import type { ReactNode } from "react"
 
+import { CommandMenuButton } from "@imhogen/ui/components/command-menu"
 import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
 import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { AppNav } from "@/components/app-nav"
+import { AcademyCommandMenu } from "@/components/command/academy-command-menu"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
+import { commandSourceOf } from "@/lib/command-rows"
+import { appLinks, projectLinks } from "@/lib/menu-links"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { routes } from "@/lib/project-routes"
 import {
@@ -21,7 +25,7 @@ import {
 import { hasLinkedPage } from "@/lib/results"
 import { requireSession } from "@/lib/session"
 import { loadPhaseTree } from "@/lib/phase-tree"
-import { backPathOf } from "@/lib/start-path"
+import { backPathOf, homePathOf } from "@/lib/start-path"
 import { listMyWorkspaces, type EnteredWorkspace } from "@/lib/workspaces"
 
 // What every signed-in page sits in: the sidebar on a wide screen, the top bar
@@ -59,35 +63,47 @@ export async function AppFrame({
     project && originOfProject(project.project.id),
   ])
 
-  const links =
-    project && phases ? (
-      <ProjectNav
-        projectId={project.project.id}
-        title={project.project.name}
-        mark={routes[project.project.serviceTrack].mark}
-        back={backPathOf(workspaces, project.details.workspaceId)}
-        current={current}
-        phases={phases}
-        hasLinked={
-          origin !== undefined || hasLinkedPage(project.project.serviceTrack)
-        }
-      />
-    ) : (
-      <AppNav
-        entered={entered}
-        current={current}
-        workspaces={workspaces}
-        supervisorLinks={supervisorLinks}
-        isOnProject={projects.length > 0}
-        invitations={invitations}
-        reviews={reviews}
-      />
-    )
+  // Read by the menus and by the command menu.
+  const links = appLinks({
+    home: project
+      ? backPathOf(workspaces, project.details.workspaceId)
+      : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
+    workspaces,
+    supervisorLinks,
+    isOnProject: projects.length > 0,
+    invitations,
+    reviews,
+  })
 
-  // The button stays in view while a long menu scrolls above it.
+  const inside = project &&
+    phases && {
+      project: project.project,
+      phases,
+      pages: projectLinks(project.project.id, {
+        hasLinked:
+          origin !== undefined || hasLinkedPage(project.project.serviceTrack),
+      }),
+    }
+
+  // The buttons stay in view while a long menu scrolls between them.
   const nav = (
     <>
-      {links}
+      <div className="nav-section shrink-0 border-b py-2">
+        <CommandMenuButton>Search</CommandMenuButton>
+      </div>
+      {inside ? (
+        <ProjectNav
+          projectId={inside.project.id}
+          title={inside.project.name}
+          mark={routes[inside.project.serviceTrack].mark}
+          back={links.home}
+          current={current}
+          phases={inside.phases}
+          pages={inside.pages}
+        />
+      ) : (
+        <AppNav entered={entered} current={current} links={links} />
+      )}
       <div className="nav-section shrink-0 border-t py-2">
         <StandardsButton />
       </div>
@@ -95,7 +111,7 @@ export async function AppFrame({
   )
 
   return (
-    <>
+    <AcademyCommandMenu source={commandSourceOf({ links, projects, inside })}>
       {project && <MinutesHere projectId={project.project.id} />}
       <MobileBarFrame
         logoAlt={authPage.name}
@@ -115,6 +131,6 @@ export async function AppFrame({
         </SidebarFrame>
         <main className="table-project table-home">{children}</main>
       </div>
-    </>
+    </AcademyCommandMenu>
   )
 }

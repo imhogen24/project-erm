@@ -344,7 +344,13 @@ export function FieldControl({
             {...shared}
             // What the answer means, such as Yes or Measured Fact.
             data-tone={"tones" in cell ? cell.tones?.[text] : undefined}
-            className={inputClassName}
+            // A long choice wraps and is never cut off, as on a phone. No padding once it
+            // is disabled, so a locked answer lines up with the texts beside it.
+            className={cn(
+              text !== "" &&
+                "h-auto min-h-(--control-height) whitespace-normal enabled:py-2",
+              inputClassName
+            )}
             title={initials ? text : cell.optionNames?.[text]}
           >
             {/* A pick of codes shows the code it holds, such as "M"; its

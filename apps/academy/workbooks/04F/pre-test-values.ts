@@ -12,6 +12,11 @@ import { isRowStarted } from "@/lib/started-rows"
 import { testPlanNames } from "@/lib/test-plan"
 import { PRE_TEST } from "@/lib/tool-id"
 
+import {
+  instrumentsIn,
+  notCalibrated,
+  uncalibratedOn,
+} from "../instrument-picks"
 import { rowStates, YES } from "../settled-tables"
 import { numberOf } from "./doe-tables"
 import {
@@ -26,12 +31,9 @@ import {
 import {
   checkStates,
   clearedText,
-  instrumentsIn,
-  notCalibrated,
   TESTING_CLEARED,
   TESTING_ON_HOLD,
   testingClearance,
-  uncalibratedOn,
 } from "./testing-clearance"
 
 // What the app works out on P6.2 and what is wrong in it, as it is typed and in the checks.

@@ -78,7 +78,7 @@ describe("the state line after a bad result", () => {
   })
 
   it("still gives a skipped screen that waits on the road again", async () => {
-    // P7 has no screens, so P6 stands in for a phase that waits: it was skipped, and
+    // P7 has not opened here, so P6 stands in for a phase that waits: it was skipped, and
     // the approval in force before it is an ordinary one again.
     await world.submitP5(FEASIBLE)
     await world.approveAt(2)

@@ -8,6 +8,7 @@ import type { ThesisOnlyFields } from "@/lib/phase-fields"
 import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
 import { ANALYSIS_AND_NCR, RISK_AND_GO_NO_GO } from "@/lib/tool-id"
 import { fillExperiments } from "@/scripts/db/seed-experiments"
+import { fillProof } from "@/scripts/db/seed-proof"
 import { feasibilityAnswers } from "@/scripts/db/seed-feasibility"
 import { limitsNow } from "@/server/limits/read-limits"
 
@@ -156,6 +157,17 @@ export function createResearchWorld() {
     await hand("04F", minutes)
   }
 
+  // Fills in the proof of concept, under the budget its supervisor sets, and hands it in.
+  async function submitP7(minutes: number) {
+    await world.setLimit(team, "max_poc_budget", "12500")
+    await fillProof({
+      database,
+      projectId: team.id,
+      save: (toolId, values) => world.save(team, team.kwaku, toolId, values),
+    })
+    await hand("04G", minutes)
+  }
+
   const waitingOf = async (workbook: Workbook) =>
     (await world.submissions(team)).findLast(
       (each) => each.workbook === workbook
@@ -208,7 +220,7 @@ export function createResearchWorld() {
     await approve(minutes + 3)
   }
 
-  // As if a phase was submitted: one without screens, or the last with its chapters.
+  // As if the last phase was submitted, with its chapters.
   async function putInReview(workbook: Workbook, minutes: number) {
     await putPhase(workbook, "in_review", minutes)
     await database.insert(phaseSubmissions).values({
@@ -254,6 +266,7 @@ export function createResearchWorld() {
     hand,
     submitP5,
     submitP6,
+    submitP7,
     thesisOnly,
     approveAt: approve,
     reopenAt: reopen,

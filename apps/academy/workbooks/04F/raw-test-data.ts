@@ -3,7 +3,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { RAW_TEST_DATA } from "@/lib/tool-id"
 
 import { totalInWords } from "../totals"
-import { registerCopy } from "./pre-test-tables"
+import { registerCopy } from "../instrument-picks"
 import {
   log,
   measured,

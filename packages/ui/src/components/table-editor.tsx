@@ -733,7 +733,7 @@ export function TableEditor({
             <div role="row">
               <div role="cell" className="px-4 py-4">
                 {shownOnly || (sourced && !addable) ? (
-                  <EmptyState size="inline" title="None" />
+                  <EmptyState size="inline" title={field.emptySays ?? "None"} />
                 ) : (
                   <EmptyState
                     size="inline"

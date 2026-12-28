@@ -1445,6 +1445,9 @@ const table = z
     // `systemFilled` and `readOnly` table of texts and choices without fixed
     // rows, such as Academy P3.2's plant and unit closure tables.
     compactReadOnly: z.literal(true).optional(),
+    // What a table nobody types in says while it has no rows, on the page and in the
+    // PDF, in place of "None" and "No rows", such as "No custom machines."
+    emptySays: z.string().min(1).optional(),
     // Sits beside the table just before it on a wide screen, and under it on
     // a narrow one, such as P1.3's two requirement guides.
     beside: z.boolean().optional(),

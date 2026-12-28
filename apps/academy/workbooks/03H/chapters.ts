@@ -11,6 +11,12 @@ export const chapters: readonly Chapter[] = [
     owners: ["PL"],
     kind: "front",
     hasCover: true,
+    // CANVAS-PR-802 of the sheet, whose first picture is the cover.
+    secondPicture: {
+      label: "Process flow sheet",
+      caption: "Process flow sheet",
+      coverCaption: "Plant layout",
+    },
   },
   {
     id: "CH-02",

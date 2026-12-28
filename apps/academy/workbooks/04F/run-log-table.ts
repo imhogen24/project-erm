@@ -4,7 +4,7 @@ import { DOE_PLAN } from "@/lib/tool-id"
 
 import { workedOut } from "../settled-tables"
 import { derived, factors, LEVEL, measures, runs } from "./doe-tables"
-import { instrumentPick } from "./pre-test-tables"
+import { instrumentPick } from "../instrument-picks"
 
 // The log of P6.3 and its three grids as data. They follow the plan of P6.1: a row for each
 // of its runs, and a column of a grid for each of its factors, measures or worked-out

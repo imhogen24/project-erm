@@ -1,9 +1,11 @@
 import type { JsonObject } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { PORTFOLIO_LOCK } from "@/lib/tool-id"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { openThesisOnly } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
+import { passingLockAnswers } from "@/server/phases/testing-thesis"
 import { lockProject } from "@/server/projects/with-project"
 
 import {
@@ -46,6 +48,28 @@ export async function makeThesis(chapters: Chapters = {}) {
   })
 
   return made
+}
+
+// P7.3 with nothing wrong, on a project that makeThesis made.
+export async function fillLock({
+  project,
+  leader,
+}: Pick<Awaited<ReturnType<typeof makeThesis>>, "project" | "leader">) {
+  const projectId = project.id
+
+  await withDatabase(async (database) =>
+    saveScreen({
+      ctx: asPerson(database, leader),
+      input: {
+        projectId,
+        toolId: PORTFOLIO_LOCK,
+        values: await passingLockAnswers(database, {
+          projectId,
+          by: leader.id,
+        }),
+      },
+    })
+  )
 }
 
 // Research that ended in its fifth phase, so that only the thesis is open.

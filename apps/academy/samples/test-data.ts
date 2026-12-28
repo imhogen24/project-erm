@@ -21,7 +21,7 @@ import {
 } from "@/scripts/db/seed-experiments"
 import { sampleInstruments } from "@/scripts/db/seed-investigation"
 
-import { REGISTER } from "@/workbooks/04F/pre-test-tables"
+import { REGISTER } from "@/workbooks/instrument-picks"
 
 // The sample answers of P6.2 to P6.4 as a save keeps them, for the tests of all three.
 

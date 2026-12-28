@@ -1,14 +1,13 @@
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
+import {
+  AT_APPROVAL,
+  closingChecklist,
+  DONE,
+  OPEN,
+  OPTIONAL,
+} from "../closing-tables"
 import { DELIVERABLE_PHASES } from "./parity-tables"
-
-export const DONE = "Done"
-
-export const OPEN = "Open"
-
-export const AT_APPROVAL = "At final approval"
-
-export const OPTIONAL = "Optional"
 
 // The closing checklist of the sheet. People tick it there, though three of its rows can
 // only happen with the final approval, so the app works out all five.
@@ -47,30 +46,12 @@ export const CHECKLIST_ROWS = [
   },
 ] as const
 
-export const checklistTable: TableField = {
-  key: "checklist",
-  label: "Closing checklist",
-  type: "table",
-  required: false,
-  readOnly: true,
-  fixedRows: CHECKLIST_ROWS.map((row) => ({ ...row })),
-  columns: [
-    { key: "id", label: "Check ID", type: "text" },
-    { key: "control", label: "Control", type: "text" },
-    { key: "means", label: "What it means", type: "text" },
-    { key: "owner", label: "Owner", type: "text" },
-    {
-      key: "status",
-      label: "Status",
-      type: "select",
-      options: [DONE, OPEN, AT_APPROVAL, OPTIONAL],
-      systemFilled: true,
-      wraps: true,
-      tones: { [DONE]: "good", [OPEN]: "bad" },
-      warnsOn: [OPEN],
-    },
-  ],
-}
+export const checklistTable = closingChecklist(CHECKLIST_ROWS, [
+  DONE,
+  OPEN,
+  AT_APPROVAL,
+  OPTIONAL,
+])
 
 export const DIFFICULTIES = ["Low", "Medium", "High"]
 

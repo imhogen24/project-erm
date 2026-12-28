@@ -2,7 +2,7 @@ import type { Database } from "@/db"
 import type { JsonObject } from "@/db/schema"
 import { PASS, PENDING } from "@/lib/phase-audit"
 import type { SigningRole } from "@/lib/phase-signers"
-import { TAG_PARITY } from "@/lib/tool-id"
+import { TAG_PARITY, toolIdOf, VAULT_LOCK } from "@/lib/tool-id"
 import { AUDITS, type AuditId } from "@/workbooks/03H/tag-tables"
 
 import { handInPhases, type HandedPhase } from "../hand-in-phases"
@@ -22,6 +22,7 @@ import {
   factoryLayoutRecords,
   sampleTargetThroughput,
 } from "../seed-factory-layout"
+import { seedLineClosing } from "../seed-line-closing"
 import { capacityRecords, mappingRecords } from "../seed-process-phases"
 import { fillScreens } from "../seed-screens"
 import { standardWorkRecords } from "../seed-standard-work"
@@ -30,7 +31,8 @@ import type { Sample } from "./sample"
 
 // Two process projects whose last phase is open, one for each route: a new line with four
 // of its five tag audits on Pass, and an improved line whose only audit nobody has
-// answered. Every earlier phase went through the app's own steps.
+// answered. The new line also has its hours, its chapters and one custom machine under way
+// (seed-line-closing.ts). Every earlier phase went through the app's own steps.
 
 export const NEW_LINE_PROJECT = "IGA-2026-452"
 
@@ -158,6 +160,12 @@ async function reachClosing(database: Database, idOf: IdOf): Promise<void> {
       },
       idOf
     )
+    await seedLineClosing(database, idOf, {
+      projectId: reached.projectId,
+      requestId: NEW_LINE_PROJECT,
+      leader: newLineLead,
+      supervisor: mensahBonsu,
+    })
   }
 
   await handInPhases(database, idOf, {
@@ -252,7 +260,7 @@ export const closingLines: Sample = {
       loginAs: newLineLead.email,
       path: `/projects/<the id of ${NEW_LINE_PROJECT}>/phases/03H`,
       expect:
-        'P8 Thesis and closing, Open. G-8.1 Passed ("5 of 5") and G-8.2 Failed ("4 of 5", "Not passed: QA-05."), before T-1 and T-2. Once QA-05 passes, so does G-8.2.',
+        'P8 Thesis and closing, Open. G-8.1 Passed ("5 of 5"), G-8.2 Failed ("4 of 5", "Not passed: QA-05."), G-8.3 Passed ("6 of 6"), then T-1 and T-2, both Failed. Release list: REL-01 to REL-03, all on No. Sign-off: PL "Tag parity, hours and thesis", DE "Process, equipment and work instructions", AN "Capacity or utilities, hazards and simulation", nobody signed. Once QA-05 passes, so does G-8.2.',
     },
     {
       screen: "Tag Parity & Index of an existing line (RDP-452)",
@@ -260,6 +268,34 @@ export const closingLines: Sample = {
       path: `/projects/<the id of ${IMPROVED_LINE_PROJECT}, from its tile>/tools/${TAG_PARITY}`,
       expect:
         'P3, P4 and P5 say Not needed, P1, P2, P6 and P7 Verified. QA-01 to QA-04 say Not needed under Needed? and QA result, with "-" in place of a list and a text box, and only QA-05 can be answered. Its one open point is CAL-01, as the baseline of the simulation is 860 and the approved output 533.33. On Pass with CAL-01 named, Audits passed says "1 of 1" and Parity "100% tag parity". Export PDF has "-" in the same cells. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "Portfolio & Vault Lock of a new line (RDP-453)",
+      loginAs: newLineLead.email,
+      path: `/projects/<the id of ${NEW_LINE_PROJECT}, from its tile>/tools/${VAULT_LOCK}`,
+      expect:
+        'P8.3 Portfolio & Vault Lock, between P8.1 and the folder Chapters. Closing checklist: ARC-03 Done, ARC-04 Optional, the other four At final approval. Custom machines: EQ-02 Linked with its project, EQ-05 and EQ-07 on the Waiting list. Hours and findings: P1 and P2 say "Not needed" with "-" in every cell, the other six rows are filled in. Totals: 101, 99.5, -1.5 h, -1.5% and "Within 10%". 40 as the actual hours of P6 says "Over 10%: review the effort", 0 says "Enter a number above 0." and an empty one makes G-8.3 on the phase page say "Not complete: P6." Export PDF has the same. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "Portfolio & Vault Lock of an existing line (RDP-453)",
+      loginAs: improvedLineLead.email,
+      path: `/projects/<the id of ${IMPROVED_LINE_PROJECT}, from its tile>/tools/${VAULT_LOCK}`,
+      expect:
+        'Nothing typed yet. P3, P4 and P5 say "Not needed", and Project setup, P1, P2, P6 and "P7 and P8" can be typed in. Custom machines has the Abrasive Drum Peeler from P2 on the Waiting list, so ARC-03 is Done.',
+    },
+    {
+      screen: "The two pictures of the thesis cover (RDP-453)",
+      loginAs: newLineLead.email,
+      path: `/projects/<the id of ${NEW_LINE_PROJECT}>/tools/${toolIdOf("03H", "CH-01")}`,
+      expect:
+        'Cover picture with the plant layout, then Process flow sheet with the flow diagram. Approved. Export PDF on the page Thesis shows them side by side on the title sheet, over "Plant layout" and "Process flow sheet". Another picture as the process flow sheet takes the approval back.',
+    },
+    {
+      screen: "Portfolio & Vault Lock, as the supervisor (RDP-453)",
+      loginAs: mensahBonsu.email,
+      path: `/projects/<the id of ${NEW_LINE_PROJECT}>/tools/${VAULT_LOCK}`,
+      expect:
+        'All of it as text, with nothing to type in but a comment, also on each row of the hours. As ops@imhogen.example the address says "Page not found".',
     },
     {
       screen: "Tag Parity & Index, as the supervisor (RDP-452)",

@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours" | "h" | "years"
+  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "m" | "hours" | "h" | "years"
   rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -181,6 +181,14 @@ const limits = {
     startsOn: 20,
     range: { from: 1, to: 100 },
     tracks: ["AC-PR-B"],
+  },
+  min_maintenance_clearance: {
+    name: "Minimum maintenance clearance",
+    unit: "m",
+    rule: "at_least",
+    startsOn: 1.2,
+    range: { from: 0.5, to: 5 },
+    tracks: ["AC-PR-A", "AC-PR-B"],
   },
   min_problems: {
     name: "Minimum problems",

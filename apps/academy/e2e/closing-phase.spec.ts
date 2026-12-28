@@ -6,6 +6,7 @@ import { CHAPTER_IDS, shortChapters } from "@/scripts/db/short-chapters"
 import { saveScreen } from "@/server/phases/save-screen"
 
 import { makeClosingProject } from "./support/closing"
+import { settleClosingFee } from "./support/closing-fee"
 import {
   asPerson,
   recordOf,
@@ -290,7 +291,8 @@ test("the last phase goes from its open points to a shared portfolio", async ({
   await button(page, "Submit for review").click()
   await expect(page.locator("#phase-state")).toContainText("In review")
 
-  // The final approval.
+  // The final approval, which waits for the closing fee.
+  await withDatabase((database) => settleClosingFee(database, project.id))
   await lecturer.goto(phase)
   await button(lecturer, "Give final approval").click()
   await dialog(lecturer)
@@ -301,7 +303,7 @@ test("the last phase goes from its open points to a shared portfolio", async ({
   )
   await theirs.close()
 
-  // Finished: the checklist says so, and nothing on a page speaks of a fee.
+  // Finished: the checklist says so, and no page asks for the fee, which is settled.
   await page.goto(lock)
 
   for (const id of ["ARC-01", "ARC-02", "ARC-03", "ARC-04"]) {
@@ -314,7 +316,7 @@ test("the last phase goes from its open points to a shared portfolio", async ({
   for (const path of [lock, phase, project.path, `${project.path}/thesis`]) {
     await page.goto(path)
     await expect(page.getByRole("heading").first()).toBeVisible()
-    await expect(page.locator("body")).not.toContainText(/closing fee/i)
+    await expect(page.locator("main")).not.toContainText(/closing fee/i)
   }
 
   // On a phone, in both themes, each row is a card and nothing scrolls sideways.

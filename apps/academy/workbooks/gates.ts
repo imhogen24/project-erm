@@ -15,6 +15,7 @@ import { gate as gate03C } from "./03C/gate"
 import { gate as gate03D } from "./03D/gate"
 import { gate as gate03E } from "./03E/gate"
 import { gate as gate03F } from "./03F/gate"
+import { gate as gate03G } from "./03G/gate"
 import { unfinishedGate as unfinishedGate03H } from "./03H/gate"
 import { gate as gate04A } from "./04A/gate"
 import { gate as gate04B } from "./04B/gate"
@@ -41,6 +42,7 @@ const built: GatesByWorkbook = {
   "03D": gate03D,
   "03E": gate03E,
   "03F": gate03F,
+  "03G": gate03G,
   "04A": gate04A,
   "04B": gate04B,
   "04C": gate04C,

@@ -38,6 +38,7 @@ import {
   waitingProject,
 } from "./samples/rdp-410"
 import { mensahBonsu, seededGroups } from "./seed-data"
+import { seedPaidFee } from "./seed-paid-fee"
 import { lockScreen } from "./lock-answers"
 import { seedPortfolio } from "./seed-portfolio"
 import {
@@ -62,6 +63,8 @@ const GRATER_DAYS = {
 } as const
 
 const P7_SUBMITTED = "2026-12-18"
+
+const FEE_PAID = "2026-12-17"
 
 const P7_APPROVED = "2026-12-21"
 
@@ -526,6 +529,12 @@ export async function seedFinalApproval(
   const member = await as(portfolioMember)
   const lecturer = await as(mensahBonsu)
 
+  // The final approval waits for the closing fee.
+  await seedPaidFee(database, {
+    projectId: first.id,
+    payer: leader.actor,
+    paidAt: at9(FEE_PAID),
+  })
   await advanceProject(database, idOf, {
     projectId: first.id,
     requestId: FINISHED_PROJECT,
@@ -553,6 +562,11 @@ export async function seedFinalApproval(
     return
   }
 
+  await seedPaidFee(database, {
+    projectId: secondId,
+    payer: member.actor,
+    paidAt: at9(FEE_PAID),
+  })
   await advanceProject(database, idOf, {
     projectId: secondId,
     requestId: FOOT_PEDAL_PROJECT,

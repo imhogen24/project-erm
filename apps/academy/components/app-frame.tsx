@@ -12,6 +12,7 @@ import { StandardsButton } from "@/components/standards/standards-button"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
+import { closingFeeLink } from "@/lib/closing-fee-page"
 import { commandSourceOf } from "@/lib/command-rows"
 import { appLinks, projectLinks } from "@/lib/menu-links"
 import { readMyInbox } from "@/lib/my-inbox"
@@ -57,6 +58,7 @@ export async function AppFrame({
     inbox,
     phases,
     origin,
+    closingFee,
   ] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
@@ -68,6 +70,7 @@ export async function AppFrame({
     readMyInbox(),
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
+    project && closingFeeLink(project),
   ])
 
   // Read by the menus and by the command menu.
@@ -91,6 +94,7 @@ export async function AppFrame({
       pages: projectLinks(project.project.id, {
         hasLinked:
           origin !== undefined || hasLinkedPage(project.project.serviceTrack),
+        hasClosingFee: closingFee?.isThere,
         isFinished: project.project.status === "completed",
       }),
     }

@@ -32,6 +32,7 @@ import {
 import { closeProject } from "@/server/projects/close-project"
 import { listMyProjects } from "@/server/projects/list-projects"
 import { NOW } from "@/server/projects/testing"
+import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
 import { sentBackReason } from "@imhogen/engine/records/sent-back-reason"
 
@@ -198,6 +199,10 @@ async function lastPhaseInReview() {
     by: team.kwaku,
     at: NOW,
   })
+  // Its closing fee is settled.
+  await database.transaction((transaction) =>
+    unlockCleanCopy(transaction, team.id)
+  )
 }
 
 const unread = async (kind: "phase_change_requested") =>

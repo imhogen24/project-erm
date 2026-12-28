@@ -2,15 +2,14 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { projectDetails, workspaces } from "@/db/schema"
+import { canTakePayments } from "@/server/payments/payment-mode"
 
 import { limitsOf } from "./check-limit"
 
-// The closing fee check before the final approval. Payments are not built yet,
-// so the switch stays off here. The payment stage settles the fee by unlocking
-// the clean copy (`unlockCleanCopy` in clean-copy.ts), then turns this switch
-// on. It is not an environment variable, so nobody can turn it on before
-// payments exist.
-export const CLOSING_FEE_CHECK_ON = false
+// The closing fee check before the final approval. The fee is asked for only while this
+// is on and payments can be taken (server/payments/payment-mode.ts), so no team is held
+// by a fee it cannot pay. It is not an environment variable: the key is.
+export const CLOSING_FEE_CHECK_ON = true
 
 export type ClosingFeeAnswer =
   | "not_asked"
@@ -26,7 +25,7 @@ export async function closingFeeOf(
   projectId: string,
   { checkOn = CLOSING_FEE_CHECK_ON }: { checkOn?: boolean } = {}
 ): Promise<ClosingFeeAnswer> {
-  if (!checkOn) {
+  if (!checkOn || !canTakePayments()) {
     return "not_asked"
   }
 

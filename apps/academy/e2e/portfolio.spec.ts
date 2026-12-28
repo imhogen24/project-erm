@@ -22,6 +22,7 @@ import {
 import { saveScreen } from "@/server/phases/save-screen"
 import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
+import { settleClosingFee } from "./support/closing-fee"
 import {
   asPerson,
   makePerson,
@@ -157,6 +158,7 @@ async function makeFinished({ isFinished = true } = {}) {
     }
 
     await submitPhase({ ctx: asPerson(database, leader), input: at })
+    await settleClosingFee(database, project.id)
 
     if (isFinished) {
       const { waitingId } = await readPhase({

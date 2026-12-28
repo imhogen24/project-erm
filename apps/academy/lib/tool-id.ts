@@ -135,6 +135,13 @@ export const LAYOUT_TRADE_OFF = toolIdOf("03F", "P6.2")
 
 export const DES_SIMULATION = toolIdOf("03F", "P6.3")
 
+// The screens of 03G.
+export const SCOPE_AND_TWI = toolIdOf("03G", "P7.1")
+
+export const PARAMS_AND_SAFETY = toolIdOf("03G", "P7.2")
+
+export const SOP_RELEASE = toolIdOf("03G", "P7.3")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

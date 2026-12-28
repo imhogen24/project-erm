@@ -84,6 +84,11 @@ const CONTROLS = ["03E-P5.1", "03E-P5.2", "03E-P5.3", "03E-P5.4"].map((id) => [
 
 const ARRANGED = ["03F-P6.1", "03F-P6.2", "03F-P6.3"].map((id) => ["03F", id])
 
+const STANDARD_WORK = ["03G-P7.1", "03G-P7.2", "03G-P7.3"].map((id) => [
+  "03G",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -137,6 +142,7 @@ const BUILT = [
   ...EQUIPMENT,
   ...CONTROLS,
   ...ARRANGED,
+  ...STANDARD_WORK,
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
@@ -172,6 +178,7 @@ describe("the registered screens", () => {
       "03D",
       "03E",
       "03F",
+      "03G",
       "04A",
       "04B",
       "04C",

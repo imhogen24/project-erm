@@ -31,6 +31,9 @@ const schema = z.object({
   INNGEST_EVENT_KEY: optional(z.string()),
   // Without it the app runs, and an upload is refused.
   UPLOADTHING_TOKEN: optional(z.string()),
+  // Paystack's secret key. What works with and without it is in
+  // server/payments/payment-mode.ts. A wrong one never stops the app from starting.
+  PAYSTACK_SECRET_KEY: optional(z.string()),
 })
 
 type Env = z.output<typeof schema>
@@ -87,6 +90,9 @@ export const env = {
   },
   get UPLOADTHING_TOKEN() {
     return read("UPLOADTHING_TOKEN")
+  },
+  get PAYSTACK_SECRET_KEY() {
+    return read("PAYSTACK_SECRET_KEY")
   },
 } satisfies Env
 

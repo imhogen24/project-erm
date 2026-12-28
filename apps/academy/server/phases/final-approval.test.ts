@@ -136,11 +136,13 @@ async function prepareLastPhaseInReview({
   track = "AC-PD",
   by = team.kwaku,
   skipped = [],
+  isFeeSettled = true,
 }: {
   projectId?: string
   track?: ServiceTrack
   by?: string
   skipped?: readonly Workbook[]
+  isFeeSettled?: boolean
 } = {}): Promise<{ workbook: Workbook; submissionId: string }> {
   const { phases } = routes[track]
   const last = phases.at(-1)!.workbook
@@ -154,6 +156,12 @@ async function prepareLastPhaseInReview({
   }
 
   await putPhase(projectId, last, "in_review")
+
+  if (isFeeSettled) {
+    await database.transaction((transaction) =>
+      unlockCleanCopy(transaction, projectId)
+    )
+  }
 
   const [submission] = await database
     .insert(phaseSubmissions)
@@ -491,11 +499,14 @@ describe("the closing fee check", () => {
   it("holds nothing while the switch is off on Academy Free", async () => {
     await world.setWorkspace(team.workspace, { plan: "academy_free" })
 
-    const { workbook, submissionId } = await prepareLastPhaseInReview()
+    const { workbook, submissionId } = await prepareLastPhaseInReview({
+      isFeeSettled: false,
+    })
 
     const view = await readPhase({
       ctx: ctx(team.lecturer),
       input: { projectId: team.id, workbook },
+      checkClosingFee: false,
     })
 
     expect(view.held).toEqual([])
@@ -503,6 +514,7 @@ describe("the closing fee check", () => {
     await approvePhase({
       ctx: ctx(team.lecturer),
       input: { projectId: team.id, workbook, submissionId },
+      checkClosingFee: false,
     })
     expect(await statusOf()).toBe("completed")
   })
@@ -710,7 +722,10 @@ describe("the closing fee check", () => {
     "with switch on, %s -> allowed=%s",
     async (_label, workspace, allowed) => {
       await world.setWorkspace(team.workspace, workspace)
-      const { workbook, submissionId } = await prepareLastPhaseInReview()
+
+      const { workbook, submissionId } = await prepareLastPhaseInReview({
+        isFeeSettled: false,
+      })
 
       const run = approvePhase({
         ctx: ctx(team.lecturer),
@@ -1645,6 +1660,9 @@ describe("linked projects from a finished vs closed project", () => {
       at: NOW,
     })
 
+    await linked.database.transaction((transaction) =>
+      unlockCleanCopy(transaction, line.id)
+    )
     await approvePhase({
       ctx: linked.ctx(line.lecturer),
       input: { projectId: line.id, workbook: "03H", submissionId: sub!.id },

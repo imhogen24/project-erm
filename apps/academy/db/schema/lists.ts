@@ -67,6 +67,8 @@ export const notificationKinds = [
   "portfolio_ready",
   "portfolio_shared",
   "portfolio_private",
+  // Nothing is left of the closing fee (server/closing-fee/settle-fee.ts).
+  "closing_fee_paid",
   "phase_submitted",
   "phase_sent_back",
   "phase_approved",

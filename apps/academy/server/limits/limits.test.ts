@@ -306,6 +306,26 @@ describe("the limits of a project", () => {
           },
         ],
       },
+      expect.objectContaining({
+        key: "min_twi_steps",
+        value: 8,
+        usedIn: [
+          {
+            phase: "P7 Standard work",
+            checks: ["CHK-02 Work steps complete with visuals"],
+          },
+        ],
+      }),
+      expect.objectContaining({
+        key: "min_walkthrough_reviews",
+        value: 1,
+        usedIn: [
+          {
+            phase: "P7 Standard work",
+            checks: ["CHK-05 Walkthrough corrections closed"],
+          },
+        ],
+      }),
     ])
   })
 

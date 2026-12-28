@@ -561,13 +561,16 @@ const columnRequired = {
     .optional(),
   // Used only in a row whose select `column` holds one of `is`, such as the
   // second number of a target "Between" two on Academy's design specification.
-  // Needed there at submit, as a `required` column is everywhere. In any other
+  // Needed there at submit, as a `required` column is everywhere, unless it
+  // `mayStayEmpty`, such as the lowest a setting may be on Academy's Params PPE & LOTO,
+  // which has only a highest. In any other
   // row the cell shows "-", or is left out of a card (`layout`), takes nothing and is
   // emptied (fields/used-cells.ts).
   usedWhen: z
     .strictObject({
       column: fieldKey,
       is: z.array(z.string().min(1)).min(1),
+      mayStayEmpty: z.literal(true).optional(),
     })
     .optional(),
   // The key of a hidden text field the app works out, which says why nobody may change

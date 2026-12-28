@@ -16,6 +16,8 @@ export * from "./projects"
 
 export * from "./portfolios"
 
+export * from "./closing-payments"
+
 export * from "./template-consents"
 
 export * from "./phases"

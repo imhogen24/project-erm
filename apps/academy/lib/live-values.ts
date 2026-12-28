@@ -96,6 +96,9 @@ import {
   resultValues,
 } from "@/lib/simulation"
 import { spaceProblems, spaceValues } from "@/lib/space-slp"
+import { releaseProblems, releaseValues } from "@/lib/sop-release"
+import { scopeProblems, scopeValues } from "@/lib/work-instructions"
+import { settingsProblems, settingsValues } from "@/lib/work-settings"
 import {
   requirementTotals,
   specificationProblems,
@@ -169,6 +172,9 @@ import {
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
   DES_SIMULATION,
+  SCOPE_AND_TWI,
+  PARAMS_AND_SAFETY,
+  SOP_RELEASE,
   DESIGN_BASIS,
   DOE_PLAN,
   ENERGY_BALANCE,
@@ -539,6 +545,24 @@ const works = new Map<string, Work>([
       totals: simulationValues,
       problems: simulationProblems,
       approvedFigures: true,
+    },
+  ],
+  [SCOPE_AND_TWI, { totals: scopeValues, problems: scopeProblems }],
+  [
+    PARAMS_AND_SAFETY,
+    {
+      totals: settingsValues,
+      problems: settingsProblems,
+      // Itself, for what it holds of P5 and never shows.
+      reads: [PARAMS_AND_SAFETY, SCOPE_AND_TWI],
+    },
+  ],
+  [
+    SOP_RELEASE,
+    {
+      totals: releaseValues,
+      problems: releaseProblems,
+      reads: [SCOPE_AND_TWI, PARAMS_AND_SAFETY],
     },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [

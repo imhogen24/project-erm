@@ -1,4 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { newRow } from "@imhogen/engine/fields/fixed-rows"
 import { sourcedRows } from "@imhogen/engine/records/sourced-rows"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { z } from "zod"
@@ -26,11 +27,11 @@ export function withFollowedRows(
   approved?: GateWork["records"]
 ): JsonObject {
   const followed = fields.flatMap((field): [string, JsonObject[]][] => {
-    const from = field.type === "table" ? field.rowsFrom : undefined
-
-    if (!from?.tool) {
+    if (field.type !== "table" || !field.rowsFrom?.tool) {
       return []
     }
+
+    const from = { ...field.rowsFrom, tool: field.rowsFrom.tool }
 
     const { keyedBy } = from
     const isKeyed = (row: JsonObject) => id.safeParse(row[keyedBy]).success
@@ -48,7 +49,15 @@ export function withFollowedRows(
 
     const typed = tableOf(values, field.key).filter(isKeyed)
 
-    return [[field.key, sourcedRows(rows, typed, keyedBy)]]
+    // As a row somebody adds does, each starts on its columns' starting options.
+    const starts = newRow(field)
+
+    return [
+      [
+        field.key,
+        sourcedRows(rows, typed, keyedBy).map((row) => ({ ...starts, ...row })),
+      ],
+    ]
   })
 
   return { ...values, ...Object.fromEntries(followed) }

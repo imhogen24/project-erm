@@ -12,6 +12,7 @@ import { sampleHours } from "@/scripts/db/lock-answers"
 import { NOW } from "@/server/projects/testing"
 import { contentOf, hashOf } from "@/server/thesis/chapter-content"
 import { createThesisWorld, PUGH } from "@/server/thesis/testing-review"
+import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 
 import { openMarksOf } from "./read-marks"
 import { readShownScreen } from "./shown-screen"
@@ -80,6 +81,10 @@ async function signAll() {
 
 const submit = () => refused(world.submit(team, team.kwaku, at(50), "02G"))
 
+// The final approval waits for the closing fee.
+const settleFee = () =>
+  database.transaction((transaction) => unlockCleanCopy(transaction, team.id))
+
 const approve = () =>
   refused(world.approve(team, team.lecturer, { ...P7, now: at(51) }))
 
@@ -142,6 +147,7 @@ describe("the closing phase", () => {
       "Assembly tree, parts list and drawings",
     ])
     expect(await submit()).toBe(DONE)
+    await settleFee()
     expect(await approve()).toBe(DONE)
     expect(await statuses()).toEqual([
       "Done",
@@ -189,6 +195,7 @@ describe("the closing phase", () => {
     expect((await statuses())[0]).toBe("Done")
     await signAll()
     expect(await submit()).toBe(DONE)
+    await settleFee()
     expect(await approve()).toBe(DONE)
     expect(await statuses()).toEqual([
       "Done",

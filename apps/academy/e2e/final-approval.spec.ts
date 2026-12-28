@@ -12,6 +12,7 @@ import {
 } from "@/server/phases/testing-thesis"
 import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
+import { settleClosingFee } from "./support/closing-fee"
 import { asPerson, sidewaysScroll, signIn, withDatabase } from "./support/data"
 import { expect, test, type Page } from "./support/test"
 import { makeThesis } from "./support/thesis"
@@ -85,6 +86,7 @@ async function makeSubmittedFinalPhase() {
     }
 
     await submitPhase({ ctx, input: at })
+    await settleClosingFee(database, project.id)
   })
 
   return made
@@ -100,7 +102,7 @@ test("the supervisor gives final approval with the keyboard, Overview updates, a
 
   const { project, leader, supervisor } = await makeSubmittedFinalPhase()
 
-  // Supervisor sees Give final approval on P7 and no mention of closing fee.
+  // Supervisor sees Give final approval on P7, and nothing holds it back.
   await signIn(page, supervisor.email)
   await page.goto(`${project.path}/phases/02G`)
   await expect(
@@ -113,7 +115,7 @@ test("the supervisor gives final approval with the keyboard, Overview updates, a
   })
 
   await expect(giveButton).toBeVisible()
-  await expect(page.locator("body")).not.toContainText(/closing fee/i)
+  await expect(page.locator("main")).not.toContainText(/closing fee/i)
 
   // Open and confirm with the keyboard alone.
   await giveButton.focus()
@@ -247,7 +249,7 @@ test("the supervisor gives final approval with the keyboard, Overview updates, a
     await expect(
       studentPage.getByRole("button", { name: "Export PDF" })
     ).toBeVisible()
-    await expect(studentPage.locator("body")).not.toContainText(/closing fee/i)
+    await expect(studentPage.locator("main")).not.toContainText(/closing fee/i)
   } finally {
     await studentContext.close()
   }

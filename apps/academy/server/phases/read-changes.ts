@@ -62,7 +62,8 @@ export async function changeFacts(
   { id, serviceTrack }: Pick<Project, "id" | "serviceTrack">,
   {
     checkClosingFee = CLOSING_FEE_CHECK_ON,
-  }: { checkClosingFee?: boolean } = {}
+    now,
+  }: { checkClosingFee?: boolean; now?: Date } = {}
 ) {
   return {
     track: serviceTrack,
@@ -71,7 +72,7 @@ export async function changeFacts(
     openMarks: await openMarksOf(database, id),
     approvals: await approvalsInForce(database, [id]),
     closingFeeOwed:
-      (await closingFeeOf(database, id, { checkOn: checkClosingFee })) ===
+      (await closingFeeOf(database, id, { checkOn: checkClosingFee, now })) ===
       "owed",
   }
 }
@@ -83,7 +84,7 @@ export async function assertNotHeld(
   project: Pick<Project, "id" | "serviceTrack">,
   workbook: Workbook,
   step: "submit" | "approve",
-  options?: { checkClosingFee?: boolean }
+  options?: { checkClosingFee?: boolean; now?: Date }
 ): Promise<void> {
   const held = heldBy(
     await changeFacts(transaction, project, options),

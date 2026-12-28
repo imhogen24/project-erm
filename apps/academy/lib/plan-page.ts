@@ -4,6 +4,7 @@ import type { PlanKey } from "@/db/plans"
 import { payingWays } from "@/lib/closing-choice"
 import type { ChargeRow, LastTry, PaymentState } from "@/lib/closing-payment"
 import type { ShownShares } from "@/lib/closing-shares"
+import type { PlanEndNote } from "@/lib/plan-ending"
 import type { Offer } from "@/lib/plan-passes"
 import {
   passLengths,
@@ -33,10 +34,14 @@ export const planPath = (
 export const planChargePath = (workspaceId: string, reference: string) =>
   `${planPath(workspaceId)}/charges/${encodeURIComponent(reference)}`
 
+// Takes the focus once a purchase is cancelled and its box goes.
+export const PLAN_BOX_ID = "plan-box"
+
 export const planMessages = {
   chooseOne: "Choose one.",
   partPaid: "Part of the price is paid already, so this cannot change.",
   paidAlready: "This plan is paid already.",
+  cancelledAlready: "This purchase was cancelled already.",
   startedAlready: "A purchase was started already.",
   cannotBuy: "This plan cannot be bought now.",
   mayNotStart: "Only the workspace's owner or a Project Lead can do this.",
@@ -94,12 +99,21 @@ export type PurchaseView = {
   mayPay: boolean
   // What was chosen, for someone who may still change it.
   mayChange?: PlanChoice
+  // Present for whoever may cancel the purchase while it is not settled.
+  mayCancel?: {
+    // Names of distinct people whose money counted towards this purchase.
+    payers: string[]
+    // Total counted so far, when > 0.
+    paid?: string
+  }
 }
 
 export type PlanView = {
   inForce: PlanKey
   // Undefined on Academy Free.
   until?: string
+  // Shown from 14 days before the last day, and after it until a new plan is bought.
+  endNote?: PlanEndNote
   activeProjects: string
   closingFee: string
   // The plans that can be bought here and now, whoever reads the page.

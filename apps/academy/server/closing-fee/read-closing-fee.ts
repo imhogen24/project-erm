@@ -3,6 +3,7 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import type { Reader } from "@imhogen/engine/permissions"
 import { and, desc, eq, sql } from "drizzle-orm"
 
+import { plans, type PlanKey } from "@/db/plans"
 import {
   closingCharges,
   closingPayments,
@@ -40,8 +41,10 @@ import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { withRefunds } from "@/server/refunds/refund-rows"
 import { voucherOfPayment } from "@/server/vouchers/voucher-uses"
-import { planInForce } from "@/server/workspaces/check-limit"
-import { closingFeeOf } from "@/server/workspaces/closing-fee"
+import {
+  closingFeeOf,
+  closingFeeStatus,
+} from "@/server/workspaces/closing-fee"
 
 import { hasLastPhase } from "./assert-owed"
 import { closingQuestionsOf } from "./closing-questions"
@@ -146,17 +149,18 @@ export async function closingFeeLinkOf(
   }
 }
 
-async function whyFree(database: Reader, workspaceId: string): Promise<string> {
+async function whyFree(
+  database: Reader,
+  { workspaceId, plan }: { workspaceId: string; plan?: PlanKey }
+): Promise<string> {
+  if (plan) {
+    return `${plans[plan].name} includes the closing fee.`
+  }
+
   const [workspace] = await database
-    .select()
+    .select({ ownLimits: workspaces.ownLimits })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId))
-
-  const plan = planInForce(workspace!)
-
-  if (!plan.limits.paysClosingFee) {
-    return `${plan.name} includes the closing fee.`
-  }
 
   return workspace!.ownLimits.paysClosingFee === false
     ? "No closing fee for this workspace."
@@ -302,6 +306,7 @@ export async function readClosingFee({
   }
 
   const { answer, reads } = there
+  const feeStatus = await closingFeeStatus(database, projectId)
   const payment = await paymentOf(database, projectId)
 
   const sums = {
@@ -359,7 +364,10 @@ export async function readClosingFee({
       freeOf:
         isClosed && answer !== "nothing_owed"
           ? closingFeeMessages.closedEarly
-          : await whyFree(database, opened.details.workspaceId),
+          : await whyFree(database, {
+              workspaceId: opened.details.workspaceId,
+              plan: feeStatus.plan,
+            }),
     }),
     isFor: coveredBy
       ? paidWith(coveredBy)

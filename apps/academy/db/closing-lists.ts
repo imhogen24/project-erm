@@ -57,3 +57,9 @@ export type RefundState = (typeof refundStates)[number]
 export const handPayments = ["mobile_money", "bank_transfer", "cash"] as const
 
 export type HandPayment = (typeof handPayments)[number]
+
+// Which message was sent about a paid plan ending: 14 to 4 days before, 3 to 0 days
+// before, and 1 to 7 days after.
+export const planNoticeKinds = ["first", "second", "ended"] as const
+
+export type PlanNoticeKind = (typeof planNoticeKinds)[number]

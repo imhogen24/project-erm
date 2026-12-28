@@ -2,7 +2,7 @@ import { writeAudit } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import { eq } from "drizzle-orm"
 
-import { closingRefunds } from "@/db/schema"
+import { closingRefunds, workspaceLog } from "@/db/schema"
 import { moneyText } from "@/lib/closing-payment"
 import { dayOf } from "@/lib/project-calendar"
 import {
@@ -13,7 +13,7 @@ import {
 import { requireFinance } from "@/server/vouchers/read-vouchers"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
-import { changeAsFinance } from "./in-finance"
+import { changeOwnerAsFinance } from "./in-finance"
 import { lockFailed, placeOfRefund } from "./make-refund"
 
 // Notes that finance staff paid the money of a failed refund back outside Academy.
@@ -30,9 +30,9 @@ export async function markPaidBack({
 
   const place = await placeOfRefund(ctx, refundId)
 
-  await changeAsFinance(
+  await changeOwnerAsFinance(
     { ctx, ...place },
-    async ({ transaction, actor, project }) => {
+    async ({ transaction, actor, owner }) => {
       const parsed = paidBackFields(() => dayOf(now)).safeParse(input)
 
       if (!parsed.success) {
@@ -53,24 +53,38 @@ export async function markPaidBack({
           handBy: actor,
         })
         .where(eq(closingRefunds.id, refundId))
-      await writeAudit(
-        transaction,
-        {
-          recordId: null,
-          projectId: project.id,
-          actor,
-          action: "updated",
-          reason: failed.reason,
-          at: now,
-        },
-        [
+
+      const summary = `${moneyText(failed.amount, charge.currency)} of ${charge.reference} paid back by hand, ${handPaymentNames[how]}, ${reference}`
+
+      if ("projectId" in owner) {
+        await writeAudit(
+          transaction,
           {
-            field: "closing_refund",
-            oldValue: "failed",
-            newValue: `${moneyText(failed.amount, charge.currency)} of ${charge.reference} paid back by hand, ${handPaymentNames[how]}, ${reference}`,
+            recordId: null,
+            projectId: owner.projectId,
+            actor,
+            action: "updated",
+            reason: failed.reason,
+            at: now,
           },
-        ]
-      )
+          [
+            {
+              field: "closing_refund",
+              oldValue: "failed",
+              newValue: summary,
+            },
+          ]
+        )
+      } else {
+        await transaction.insert(workspaceLog).values({
+          workspaceId: owner.workspaceId,
+          actorId: actor,
+          action: "plan_refunded",
+          oldValue: "failed",
+          newValue: { summary, reason: failed.reason },
+          createdAt: now,
+        })
+      }
     }
   )
 }

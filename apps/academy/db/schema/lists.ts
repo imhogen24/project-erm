@@ -79,6 +79,10 @@ export const notificationKinds = [
   "closing_fee_refunded",
   // A plan was paid in full, and the workspace is on it (server/plans/settle-plan.ts).
   "plan_started",
+  // A paid plan is about to end, has ended, or was cancelled or refunded.
+  "plan_ending",
+  "plan_ended",
+  "plan_refunded",
   // For finance staff: a refund did not arrive (server/refunds/record-refund.ts).
   "refund_failed",
   "phase_submitted",

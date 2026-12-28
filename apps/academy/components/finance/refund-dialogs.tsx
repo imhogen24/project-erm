@@ -26,6 +26,7 @@ import {
   markPaidBackAction,
   refundChargeAction,
   refundFeeAction,
+  refundPlanAction,
   retryRefundAction,
   takeVoucherBackAction,
 } from "@/lib/refund-actions"
@@ -138,6 +139,25 @@ export function RefundWhole({ whole }: { whole: WholeRefund }) {
         button="Take the voucher back"
         trigger={<Button variant="destructive">Take the voucher back</Button>}
         run={(values) => takeVoucherBackAction(paymentId, values)}
+      />
+    )
+  }
+
+  if (whole.kind === "plan") {
+    const { amount, payers, planAfter } = whole
+
+    const to =
+      payers.length === 1
+        ? `It goes back to ${payers[0]}, the way it was paid.`
+        : `It goes back to the ${payers.length} people who paid.`
+
+    return (
+      <TakeBack
+        title={`Refund the plan, ${amount}?`}
+        line={`${to} The workspace goes back to ${planAfter}.`}
+        button="Refund the plan"
+        trigger={<Button variant="destructive">Refund the plan</Button>}
+        run={(values) => refundPlanAction(paymentId, values)}
       />
     )
   }

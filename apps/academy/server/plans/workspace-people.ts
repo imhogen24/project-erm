@@ -44,6 +44,44 @@ export const membersOf = async (
       .where(isMember(workspaceId))
   ).map(({ id }) => id)
 
+// The owner of the workspace and each Project Lead of an active project in it, once per
+// person even when someone is both.
+export async function planManagersOf(
+  database: Reader,
+  workspaceId: string
+): Promise<ProjectPerson[]> {
+  const [owners, leaders] = await Promise.all([
+    database
+      .select({ id: people.id, name: people.name, email: people.email })
+      .from(workspaceMembers)
+      .innerJoin(people, eq(people.id, workspaceMembers.personId))
+      .where(isMember(workspaceId, eq(workspaceMembers.role, "owner")))
+      .orderBy(asc(people.id)),
+    database
+      .select({ id: people.id, name: people.name, email: people.email })
+      .from(personProjectRoles)
+      .innerJoin(people, eq(people.id, personProjectRoles.personId))
+      .innerJoin(projects, eq(projects.id, personProjectRoles.projectId))
+      .innerJoin(projectDetails, eq(projectDetails.projectId, projects.id))
+      .where(
+        and(
+          eq(personProjectRoles.role, "PL"),
+          eq(projects.status, "active"),
+          eq(projectDetails.workspaceId, workspaceId)
+        )
+      )
+      .orderBy(asc(people.id)),
+  ])
+
+  const seen = new Map<string, ProjectPerson>()
+
+  for (const person of [...owners, ...leaders]) {
+    seen.set(person.id, person)
+  }
+
+  return [...seen.values()]
+}
+
 // Whether a member may start and change a purchase: the owner of the workspace, or the
 // leader of an active project in it, as the owner may have left the team.
 export async function mayStartPurchase(

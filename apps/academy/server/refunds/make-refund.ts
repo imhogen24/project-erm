@@ -4,7 +4,12 @@ import { isUuid } from "@imhogen/engine/fields/is-uuid"
 import { eq } from "drizzle-orm"
 import { randomBytes } from "node:crypto"
 
-import { closingCharges, closingPayments, closingRefunds } from "@/db/schema"
+import {
+  closingCharges,
+  closingPayments,
+  closingRefunds,
+  workspaceLog,
+} from "@/db/schema"
 import { moneyText } from "@/lib/closing-payment"
 import {
   broughtIn,
@@ -19,6 +24,7 @@ import {
   type RefundFields,
 } from "@/lib/refunds"
 import { rememberAsk } from "@/server/closing-fee/ask-shares"
+import type { PaymentOwner } from "@/server/closing-fee/payment-owner"
 import {
   currentProvider,
   type PaymentProvider,
@@ -27,7 +33,7 @@ import { requireFinance } from "@/server/vouchers/read-vouchers"
 import { voucherNotFound } from "@/server/vouchers/voucher-errors"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
-import { changeAsFinance, refuse } from "./in-finance"
+import { changeAsFinance, changeOwnerAsFinance, refuse } from "./in-finance"
 import {
   lockCharge,
   lockCharges,
@@ -56,7 +62,9 @@ export function reasonIn(input: RefundFields): string {
   return parsed.data.reason
 }
 
-function sending(provider: PaymentProvider | undefined): PaymentProvider {
+export function sending(
+  provider: PaymentProvider | undefined
+): PaymentProvider {
   if (!provider) {
     throw refuse(refundMessages.off)
   }
@@ -67,22 +75,25 @@ function sending(provider: PaymentProvider | undefined): PaymentProvider {
 // Saves a refund before the provider is asked, with the charge locked. No amount comes
 // from the browser. However it was worked out, the refunds that hold never add up to
 // more than the charge brought in.
-async function saveRefund(
+export async function saveRefund(
   transaction: Transaction,
   {
     charge,
     amount,
     reason,
-    projectId,
+    owner,
     actor,
     now,
+    logWorkspace = true,
   }: {
     charge: ChargeWithRefunds
     amount: number
     reason: string
-    projectId: string
+    owner: PaymentOwner
     actor: string
     now: Date
+    // refundPlan writes one workspace_log line for the whole plan refund.
+    logWorkspace?: boolean
   }
 ): Promise<string> {
   if (
@@ -112,30 +123,44 @@ async function saveRefund(
     })
     .returning({ id: closingRefunds.id })
 
-  await writeAudit(
-    transaction,
-    {
-      recordId: null,
-      projectId,
-      actor,
-      action: "updated",
-      reason,
-      at: now,
-    },
-    [
+  const summary = `${moneyText(amount, charge.currency)} of ${charge.reference}`
+
+  if ("projectId" in owner) {
+    await writeAudit(
+      transaction,
       {
-        field: "closing_refund",
-        oldValue: null,
-        newValue: `${moneyText(amount, charge.currency)} of ${charge.reference}`,
+        recordId: null,
+        projectId: owner.projectId,
+        actor,
+        action: "updated",
+        reason,
+        at: now,
       },
-    ]
-  )
+      [
+        {
+          field: "closing_refund",
+          oldValue: null,
+          newValue: summary,
+        },
+      ]
+    )
+  } else if (logWorkspace) {
+    await transaction.insert(workspaceLog).values({
+      workspaceId: owner.workspaceId,
+      actorId: actor,
+      action: "plan_refunded",
+      oldValue: null,
+      newValue: { charge: summary, reason },
+      createdAt: now,
+    })
+  }
 
   return refund!.id
 }
 
-// Gives back what may go back of one charge: what was paid too much, and of a fee that is
-// not settled also what counted, which then counts no more.
+// Gives back what may go back of one charge: what was paid too much, and of a fee or plan
+// purchase that is not settled also what counted, which then counts no more. Changes no
+// plan.
 export async function refundCharge({
   ctx,
   input: { chargeId, ...input },
@@ -152,9 +177,9 @@ export async function refundCharge({
     throw notThere()
   }
 
-  const { project, refundId } = await changeAsFinance(
+  const { target, refundId } = await changeOwnerAsFinance(
     { ctx, ...place },
-    async ({ transaction, actor, project, payment }) => {
+    async ({ transaction, actor, owner, target, payment }) => {
       const reason = reasonIn(input)
 
       sending(provider)
@@ -174,7 +199,11 @@ export async function refundCharge({
         !isOnItsWay(charge.refunds) &&
         givenBack(charge.refunds) === 0
       ) {
-        throw refuse(refundMessages.onlyWhole)
+        throw refuse(
+          "workspaceId" in owner
+            ? refundMessages.onlyWholePlan
+            : refundMessages.onlyWhole
+        )
       }
 
       const refundId = await saveRefund(transaction, {
@@ -183,7 +212,7 @@ export async function refundCharge({
         reason,
         actor,
         now,
-        projectId: project.id,
+        owner,
       })
 
       // They have a share again, and two days before they are reminded of it.
@@ -195,13 +224,13 @@ export async function refundCharge({
         })
       }
 
-      return { project, refundId }
+      return { target, refundId }
     }
   )
 
   await sendRefunds(ctx, {
     provider: sending(provider),
-    project,
+    target,
     refundIds: [refundId],
     now,
   })
@@ -254,7 +283,7 @@ export async function refundFee({
               charge,
               amount,
               reason,
-              projectId,
+              owner: { projectId },
               actor,
               now,
             })
@@ -270,7 +299,7 @@ export async function refundFee({
 
   await sendRefunds(ctx, {
     provider: sending(provider),
-    project,
+    target: { kind: "project", project },
     refundIds,
     isWhole: true,
     now,
@@ -347,22 +376,22 @@ export async function retryRefund({
 
   const place = await placeOfRefund(ctx, refundId)
 
-  const { project, again } = await changeAsFinance(
+  const { target, again } = await changeOwnerAsFinance(
     { ctx, ...place },
-    async ({ transaction, actor, project }) => {
+    async ({ transaction, actor, owner, target }) => {
       sending(provider)
 
       const { charge, failed } = await lockFailed(transaction, refundId)
 
       return {
-        project,
+        target,
         again: await saveRefund(transaction, {
           charge,
           actor,
           now,
+          owner,
           amount: failed.amount,
           reason: failed.reason,
-          projectId: project.id,
         }),
       }
     }
@@ -370,7 +399,7 @@ export async function retryRefund({
 
   await sendRefunds(ctx, {
     provider: sending(provider),
-    project,
+    target,
     refundIds: [again],
     now,
   })

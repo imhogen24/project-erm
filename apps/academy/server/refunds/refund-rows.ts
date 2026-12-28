@@ -85,13 +85,22 @@ export async function lockCharge(
   return charge
 }
 
-// The project and the payment a charge belongs to. Neither ever changes, so it can be
-// read before the locks. Undefined for a charge of a plan, which no project paid.
-export async function placeOfCharge(database: Reader, chargeId: string) {
+import {
+  ownerOf,
+  type PaymentOwner,
+} from "@/server/closing-fee/payment-owner"
+
+// The owner (project or workspace) and the payment a charge belongs to. Neither ever
+// changes, so it can be read before the locks.
+export async function placeOfCharge(
+  database: Reader,
+  chargeId: string
+): Promise<{ paymentId: string; owner: PaymentOwner } | undefined> {
   const [place] = await database
     .select({
       paymentId: closingPayments.id,
       projectId: closingPayments.projectId,
+      workspaceId: closingPayments.workspaceId,
     })
     .from(closingCharges)
     .innerJoin(
@@ -100,5 +109,7 @@ export async function placeOfCharge(database: Reader, chargeId: string) {
     )
     .where(eq(closingCharges.id, chargeId))
 
-  return place?.projectId ? { ...place, projectId: place.projectId } : undefined
+  return place
+    ? { paymentId: place.paymentId, owner: ownerOf(place) }
+    : undefined
 }

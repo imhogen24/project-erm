@@ -1,5 +1,5 @@
 {
-  "id": "48cb7bf8-9567-4d78-b5f8-fd8fe6c805c1",
+  "id": "b414d673-d28a-4321-ba82-ce5e52eb26ec",
   "prevId": "b35d359c-9640-4090-a936-e5280374271e",
   "version": "7",
   "dialect": "postgresql",
@@ -5996,6 +5996,67 @@
       },
       "isRLSEnabled": false
     },
+    "public.plan_end_notices": {
+      "name": "plan_end_notices",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "plan_notice_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "plan_end_notices_workspace_id_workspaces_id_fk": {
+          "name": "plan_end_notices_workspace_id_workspaces_id_fk",
+          "tableFrom": "plan_end_notices",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "plan_end_notices_workspace_id_ends_on_kind_pk": {
+          "name": "plan_end_notices_workspace_id_ends_on_kind_pk",
+          "columns": [
+            "workspace_id",
+            "ends_on",
+            "kind"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.template_consents": {
       "name": "template_consents",
       "schema": "",
@@ -7561,9 +7622,9 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "project_limits_zero_or_more": {
-          "name": "project_limits_zero_or_more",
-          "value": "\"project_limits\".\"value\" >= 0"
+        "project_limits_above_zero": {
+          "name": "project_limits_above_zero",
+          "value": "\"project_limits\".\"value\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -9447,6 +9508,9 @@
         "closing_fee_paid",
         "closing_fee_refunded",
         "plan_started",
+        "plan_ending",
+        "plan_ended",
+        "plan_refunded",
         "refund_failed",
         "phase_submitted",
         "phase_sent_back",
@@ -9533,7 +9597,9 @@
         "member_removed",
         "review_minutes_changed",
         "purchase_started",
-        "purchase_changed"
+        "purchase_changed",
+        "purchase_cancelled",
+        "plan_refunded"
       ]
     },
     "public.workspace_plan": {
@@ -9817,6 +9883,15 @@
         "refunded",
         "failed",
         "by_hand"
+      ]
+    },
+    "public.plan_notice_kind": {
+      "name": "plan_notice_kind",
+      "schema": "public",
+      "values": [
+        "first",
+        "second",
+        "ended"
       ]
     },
     "public.phase_state": {

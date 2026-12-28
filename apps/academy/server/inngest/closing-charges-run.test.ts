@@ -53,6 +53,7 @@ describe("closing-charges-run", () => {
       refunded: 0,
       refundsFailed: 0,
       reminded: 0,
+      planNotices: 0,
       failed: [],
     })
   })

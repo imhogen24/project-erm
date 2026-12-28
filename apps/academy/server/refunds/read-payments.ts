@@ -56,8 +56,12 @@ import type { Project } from "@/server/projects/with-project"
 import { requireFinance } from "@/server/vouchers/read-vouchers"
 import { voucherNotFound } from "@/server/vouchers/voucher-errors"
 import { voucherOfPayment } from "@/server/vouchers/voucher-uses"
-import { limitsOf } from "@/server/workspaces/check-limit"
+import { closingFeeStatus } from "@/server/workspaces/closing-fee"
 
+import {
+  listWorkspacePaymentRows,
+  openWorkspacePayment,
+} from "./read-workspace-payments"
 import { withRefunds, type ChargeWithRefunds } from "./refund-rows"
 
 type PaidCharge = ChargeWithRefunds & { payer: { name: string; email: string } }
@@ -122,7 +126,7 @@ async function moneyOf(
 
   const found = new Map<string, ProjectMoney>()
 
-  for (const { payment, project, details, workspace } of rows) {
+  for (const { payment, project, details } of rows) {
     // Every row is of a project, which the type does not know.
     if (!isOfProject(payment)) {
       continue
@@ -134,8 +138,7 @@ async function moneyOf(
       groupName: details.groupName,
       owes:
         mayStillPay(project) &&
-        details.cleanCopyUnlockedAt === null &&
-        limitsOf(workspace).paysClosingFee,
+        (await closingFeeStatus(database, project.id)).answer === "owed",
       payments: [],
     }
 
@@ -249,65 +252,82 @@ const lastChange = ({ payments }: ProjectMoney) =>
     )
   )
 
-// The projects that have a payment, the last changed first, for finance staff.
+// The projects and workspaces that have a payment, the last changed first, for finance
+// staff.
 export async function listPayments({
   ctx: { database, actor },
-  input: { search, state },
+  input: { search, state, forWhat = "all" },
+  now = new Date(),
 }: {
   ctx: ActionContext
-  input: PaymentsQuery
+  input: Omit<PaymentsQuery, "forWhat"> & {
+    forWhat?: PaymentsQuery["forWhat"]
+  }
+  now?: Date
 }): Promise<PaymentRow[]> {
   await requireFinance(database, actor)
 
-  return (await moneyOf(database))
-    .filter(({ project, payments }) =>
-      holdsEveryWord(
-        [
-          project.requestId,
-          project.name,
-          ...payments.flatMap(({ charges }) =>
-            charges.flatMap(({ payer, reference, refunds }) => [
-              payer.name,
-              payer.email,
-              reference,
-              ...refunds.flatMap((refund) => [
-                refund.reference,
-                refund.handReference ?? "",
-              ]),
-            ])
-          ),
-        ].join(" "),
-        search
-      )
-    )
+  const projectRows: { row: PaymentRow; changedAt: number; id: string }[] =
+    forWhat === "plans"
+      ? []
+      : (await moneyOf(database))
+          .filter(({ project, payments }) =>
+            holdsEveryWord(
+              [
+                project.requestId,
+                project.name,
+                ...payments.flatMap(({ charges }) =>
+                  charges.flatMap(({ payer, reference, refunds }) => [
+                    payer.name,
+                    payer.email,
+                    reference,
+                    ...refunds.flatMap((refund) => [
+                      refund.reference,
+                      refund.handReference ?? "",
+                    ]),
+                  ])
+                ),
+              ].join(" "),
+              search
+            )
+          )
+          .map((money) => {
+            const { project, payments } = money
+            const payment = payments[0]!
+            const toRefund = toRefundText(money)
+
+            return {
+              id: project.id,
+              changedAt: lastChange(money),
+              row: {
+                projectId: project.id,
+                requestId: project.requestId,
+                title: project.name,
+                bought: boughtNames[payment.bought],
+                paidWith: paidWithText(payment),
+                fee: pesewasText(payment.amount),
+                received: receivedText(payment.charges),
+                ...(toRefund && { toRefund }),
+                state: stateOf(money),
+              },
+            }
+          })
+
+  const workspaceRows =
+    forWhat === "projects"
+      ? []
+      : await listWorkspacePaymentRows(database, { search, now })
+
+  return [...projectRows, ...workspaceRows]
     .toSorted(
       (one, other) =>
-        lastChange(other) - lastChange(one) ||
-        one.project.id.localeCompare(other.project.id)
+        other.changedAt - one.changedAt || one.id.localeCompare(other.id)
     )
-    .map((money) => {
-      const { project, payments } = money
-      const payment = payments[0]!
-      const toRefund = toRefundText(money)
-
-      return {
-        projectId: project.id,
-        requestId: project.requestId,
-        title: project.name,
-        bought: boughtNames[payment.bought],
-        paidWith: paidWithText(payment),
-        fee: pesewasText(payment.amount),
-        received: receivedText(payment.charges),
-        ...(toRefund && { toRefund }),
-        state: stateOf(money),
-      }
-    })
-    .filter(
-      (row) =>
-        state === "all" ||
-        (state === "to_refund"
-          ? row.toRefund !== undefined
-          : row.state === state)
+    .flatMap(({ row }) =>
+      state === "all" ||
+      (state === "to_refund" ? row.toRefund !== undefined : row.state === state)
+        ? [row]
+        : []
     )
 }
 
@@ -588,20 +608,36 @@ function wholeOf(
   }
 }
 
-// Everything finance staff read of one project's closing fee.
+// Everything finance staff read of one project's closing fee or one workspace's plans.
 export async function openPayment({
   ctx: { database, actor },
   input: { projectId },
+  now = new Date(),
 }: {
   ctx: ActionContext
   input: { projectId: string }
+  now?: Date
 }): Promise<OpenedPayment> {
   await requireFinance(database, actor)
 
   // The id comes from the address, so it can be any text.
-  const [money] = isUuid(projectId) ? await moneyOf(database, projectId) : []
+  if (!isUuid(projectId)) {
+    throw voucherNotFound()
+  }
+
+  const [money] = await moneyOf(database, projectId)
 
   if (!money) {
+    const workspace = await openWorkspacePayment(database, {
+      actor,
+      workspaceId: projectId,
+      now,
+    })
+
+    if (workspace) {
+      return workspace
+    }
+
     throw voucherNotFound()
   }
 

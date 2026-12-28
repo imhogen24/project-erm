@@ -10,6 +10,7 @@ import { withLive } from "@imhogen/engine/fields/with-live"
 import { sectionsOf } from "@imhogen/engine/pdf/record-document"
 import { renderRecord } from "@imhogen/engine/pdf/record-pdf"
 import { withoutLastNumbers } from "@imhogen/engine/records/kept-ids"
+import { gridSourcesFrom } from "@imhogen/engine/records/item-grids"
 import { validateRecord } from "@imhogen/engine/records/validate"
 import {
   brokenIdPicks,
@@ -28,9 +29,15 @@ import {
   limitsOfRoute,
 } from "@/lib/project-limits"
 import { AT_LEAST } from "@/lib/spec-lists"
-import { POC_EVAL, TRIAL_LOG } from "@/lib/tool-id"
+import {
+  DOE_PLAN,
+  POC_EVAL,
+  PROOF_AND_BOUNDARY,
+  TRIAL_LOG,
+} from "@/lib/tool-id"
 import { registeredTools } from "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
+import { doePlan } from "@/workbooks/04F/doe-plan"
 import {
   EVAL,
   FAILED_EVAL,
@@ -55,6 +62,7 @@ import {
   inputsSet,
   MAJOR,
   MINOR,
+  NOT_YET,
   readingsGrid,
   VALUE,
 } from "./trial-tables"
@@ -317,29 +325,6 @@ describe("P7.4 Trial Execution Log calculations and chart", () => {
       message: TYPE_MEASURED,
     })
 
-    // Also surfaces via typedProblems even when no trial has a reading for DEM-01 yet.
-    let allDem01Empty = TRIALS
-
-    for (const id of [
-      "TRL-01",
-      "TRL-02",
-      "TRL-03",
-      "TRL-04",
-      "TRL-05",
-      "TRL-06",
-    ]) {
-      allDem01Empty = withReading("DEM-01", id, undefined, allDem01Empty)
-    }
-
-    expect(
-      typedProblems(TRIAL_LOG, allDem01Empty, trialLog, work())
-    ).toContainEqual({
-      field: readingsGrid.key,
-      row: 0,
-      column: gridCellKey("DEM-01", VALUE),
-      message: TYPE_MEASURED,
-    })
-
     // Reading for a criterion the trial is not checked against.
     const extra = withReading("DEM-05", "TRL-04", 35)
 
@@ -401,6 +386,115 @@ describe("P7.4 Trial Execution Log calculations and chart", () => {
       column: "status",
       message: RETEST_FIRST,
     })
+  })
+
+  it("shows missing readings and inputs in typedProblems even while grid columns are empty, and keeps Not yet and new P6.1 quiet", async () => {
+    const shownTrialLog = {
+      ...trialLog,
+      fields: await gridSourcesFrom(trialLog.fields, async (id) =>
+        id === PROOF_AND_BOUNDARY ? PROOF : {}
+      ),
+    }
+
+    const trialIds = [
+      "TRL-01",
+      "TRL-02",
+      "TRL-03",
+      "TRL-04",
+      "TRL-05",
+      "TRL-06",
+    ]
+
+    // Empty DEM-01 column across every trial.
+    let noDem01 = TRIALS
+
+    for (const id of trialIds) {
+      noDem01 = withReading("DEM-01", id, undefined, noDem01)
+    }
+
+    expect(
+      typedProblems(TRIAL_LOG, noDem01, shownTrialLog, work())
+    ).toContainEqual({
+      field: readingsGrid.key,
+      row: 0,
+      column: gridCellKey("DEM-01", VALUE),
+      message: TYPE_MEASURED,
+    })
+
+    // Empty INP-01 column across every trial.
+    let noInp01 = TRIALS
+
+    for (const id of trialIds) {
+      noInp01 = withInput("INP-01", id, undefined, noInp01)
+    }
+
+    expect(
+      typedProblems(TRIAL_LOG, noInp01, shownTrialLog, work())
+    ).toContainEqual({
+      field: inputsSet.key,
+      row: 0,
+      column: gridCellKey("INP-01", VALUE),
+      message: TYPE_SET,
+    })
+
+    // Both grids wholly empty on Run trials.
+    const emptyGrids: JsonObject = {
+      ...TRIALS,
+      readings: {},
+      inputsSet: {},
+    }
+
+    const emptyProblems = typedProblems(
+      TRIAL_LOG,
+      emptyGrids,
+      shownTrialLog,
+      work()
+    )
+
+    expect(emptyProblems).toContainEqual({
+      field: readingsGrid.key,
+      row: 0,
+      column: gridCellKey("DEM-01", VALUE),
+      message: TYPE_MEASURED,
+    })
+    expect(emptyProblems).toContainEqual({
+      field: inputsSet.key,
+      row: 0,
+      column: gridCellKey("INP-01", VALUE),
+      message: TYPE_SET,
+    })
+
+    // A trial on Not yet shows no missing reading or input errors.
+    const notYetOnly: JsonObject = {
+      ...emptyGrids,
+      trials: tableOf(TRIALS, "trials").map((row) => ({
+        ...row,
+        ran: NOT_YET,
+        trialDate: "",
+      })),
+    }
+
+    expect(
+      typedProblems(TRIAL_LOG, notYetOnly, shownTrialLog, work()).filter(
+        ({ field }) => field === readingsGrid.key || field === inputsSet.key
+      )
+    ).toEqual([])
+
+    // 04F-P6.1 (whose levels grid also follows a table of its own screen) stays quiet when new.
+    const newDoe: JsonObject = {
+      factors: [{ id: "FAC-01" }, { id: "FAC-02" }, { id: "FAC-03" }],
+      measures: [{ id: "MSR-01" }, { id: "MSR-02" }, { id: "MSR-03" }],
+      hypotheses: [
+        { id: "HYP-01" },
+        { id: "HYP-02" },
+        { id: "HYP-03" },
+        { id: "HYP-04" },
+      ],
+      runs: [{ id: "RUN-01" }],
+      levels: {},
+    }
+
+    expect(typedProblems(DOE_PLAN, newDoe, doePlan)).toEqual([])
   })
 
   it("classifies failed and not-run trials as Safety or Performance and formats needed/found", () => {
@@ -484,7 +578,8 @@ describe("P7.5 PoC Eval & RG-7", () => {
       {
         outcome:
           "6 of 6 inspections cleared, 6 of 6 trials passed, open issues 0",
-        target: expect.any(String),
+        target:
+          "At least 6 inspections cleared, every trial passed (at least 5), at most 0 open issues",
         status: "Passed",
       },
       {
@@ -493,6 +588,15 @@ describe("P7.5 PoC Eval & RG-7", () => {
         status: "Passed",
       },
     ])
+
+    const stricter = evalValues(
+      EVAL,
+      work({ minTrials: 8, maxOpenIssues: 2 })
+    )
+
+    expect(tableOf(stricter, "summary")[2]?.target).toBe(
+      "At least 6 inspections cleared, every trial passed (at least 8), at most 2 open issues"
+    )
   })
 
   it("refuses Achieved TRL 5, non-integer/zero TRL, and TRL 4 with a failed trial under Shown By", () => {

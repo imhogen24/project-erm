@@ -34,7 +34,7 @@ function gridProblems(
   const { rows: from } = field
 
   const isShort = "added" in from && rows.length < from.added.least
-  const fromOwnTable = "table" in from
+  const fromOwnTable = "from" in from && from.from.tool === undefined
 
   const keep =
     (fromApp: boolean) =>

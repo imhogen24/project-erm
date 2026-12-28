@@ -93,7 +93,7 @@ export function evalValues(payload: JsonObject, around: GateWork): JsonObject {
       },
       {
         outcome: `${inspectionsCleared} inspections cleared, ${trialsPassedText} trials passed, open issues ${openIssues}`,
-        target: `At least ${inspections.least} inspections cleared, ${minTrials} trials passed, at most ${maxOpen} open issues`,
+        target: `At least ${inspections.least} inspections cleared, every trial passed (at least ${minTrials}), at most ${maxOpen} open issues`,
         status: statusOf(
           work,
           inspectionPassed,

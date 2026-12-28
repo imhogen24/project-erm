@@ -16,6 +16,11 @@ import { withCopiedLists } from "@/lib/copied-lists"
 import { withFollowedRows } from "@/lib/followed-rows"
 import { withLimitedRows } from "@/lib/limited-rows"
 import type { Around } from "@/lib/live-values"
+import {
+  unneededRowsOf,
+  withoutUnneededCells,
+  withUnneededRows,
+} from "@/lib/needed-rows"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import { limitsOfPhase } from "@/server/limits/limits-of-phase"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -36,7 +41,7 @@ type Shown = {
   project: Project
   phase: Phase
   // Its definition, with the rows its pick lists offer: the words behind each picked
-  // ID are among them.
+  // ID are among them. A fixed row the project's route does not need is marked in it.
   tool: ToolDefinition
   // The saved answers and what comes from other screens, each signature with a name. A
   // table that follows another screen has its rows, also before anything is saved.
@@ -81,14 +86,20 @@ async function shownOf(
     around,
   }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
-  const copied = withCopiedLists(listed, getTool(listed.id)!, saved)
+  const copied = withUnneededRows(
+    withCopiedLists(listed, getTool(listed.id)!, saved),
+    unneededRowsOf(listed.id, project.serviceTrack)
+  )
 
-  const values = withFollowedRows(
+  const values = withoutUnneededCells(
     copied,
-    saved,
-    around.records,
-    around.approvedWork?.records,
-    around.given
+    withFollowedRows(
+      copied,
+      saved,
+      around.records,
+      around.approvedWork?.records,
+      around.given
+    )
   )
 
   const tool = withoutEmptyTables(copied, values)

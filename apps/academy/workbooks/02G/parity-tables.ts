@@ -1,6 +1,15 @@
 import type { TableField } from "@imhogen/engine/tools/define-tool"
 
 import type { Workbook } from "@/db/workbook-list"
+import {
+  BEING_CHANGED,
+  CHANGE_TO_CHECK,
+  FAIL,
+  PASS,
+  PENDING,
+  VERIFIED,
+  VERIFIED_THESIS_ONLY,
+} from "@/lib/phase-audit"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import { MASTER_SPEC } from "@/lib/tool-id"
 
@@ -8,13 +17,17 @@ import { MASTER_SPEC } from "@/lib/tool-id"
 // lib/parity-index.ts can import its tables and constants without loading the app
 // definition.
 
-export const VERIFIED = "Verified"
-
-export const VERIFIED_THESIS_ONLY = "Verified, thesis only"
-
-export const CHANGE_TO_CHECK = "Change to check"
-
-export const BEING_CHANGED = "Being changed"
+export {
+  BEING_CHANGED,
+  CHANGE_TO_CHECK,
+  FAIL,
+  NONE,
+  PARITY_NOT_VERIFIED,
+  PASS,
+  PENDING,
+  VERIFIED,
+  VERIFIED_THESIS_ONLY,
+} from "@/lib/phase-audit"
 
 export const SHOWN = "Shown"
 
@@ -24,17 +37,7 @@ export const NOT_MET = "Not met"
 
 export const TO_EXPLAIN = "To explain"
 
-export const PENDING = "Pending"
-
-export const PASS = "Pass"
-
-export const FAIL = "Fail"
-
-export const NONE = "None"
-
 export const PARITY_VERIFIED = "100% parity verified"
-
-export const PARITY_NOT_VERIFIED = "Not verified yet"
 
 export const DELIVERABLE_PHASES: readonly {
   workbook: Workbook

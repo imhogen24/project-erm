@@ -56,6 +56,10 @@ export const chargePath = (projectId: string, reference: string) =>
 export const practicePaymentPath = (reference: string) =>
   `/practice-payment/${encodeURIComponent(reference)}`
 
+// The same for a refund, for finance staff.
+export const practiceRefundPath = (reference: string) =>
+  `/practice-refund/${encodeURIComponent(reference)}`
+
 // Where Paystack sends its messages. It needs no session (server/auth/protect.ts).
 export const PAYMENT_MESSAGES_PATH = "/api/webhooks/payments"
 

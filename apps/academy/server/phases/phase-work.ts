@@ -40,7 +40,7 @@ import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
 import {
-  approvedScreensRead,
+  readsApprovedWork,
   approvedWorkShown,
   problemsIn,
   type Around,
@@ -247,7 +247,7 @@ export async function wrongAnswers(
       transaction,
       record,
       // Its hook would read the approved work again for each chapter or last-phase screen.
-      isChapter(record.toolId) || approvedScreensRead(record.toolId).length > 0
+      isChapter(record.toolId) || readsApprovedWork(record.toolId)
         ? problemsIn(record.toolId, record.payload, around)
         : undefined
     )

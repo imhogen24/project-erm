@@ -1445,6 +1445,9 @@ const table = z
     // `systemFilled` and `readOnly` table of texts and choices without fixed
     // rows, such as Academy P3.2's plant and unit closure tables.
     compactReadOnly: z.literal(true).optional(),
+    // What a table nobody types in says while it has no rows, on the page and in the
+    // PDF, in place of "None" and "No rows", such as "No custom machines."
+    emptySays: z.string().min(1).optional(),
     // Sits beside the table just before it on a wide screen, and under it on
     // a narrow one, such as P1.3's two requirement guides.
     beside: z.boolean().optional(),
@@ -1550,6 +1553,12 @@ const table = z
         })
       )
       .optional(),
+    // Fixed rows this project does not need, each by its place (0 for the first). Never
+    // written in a tool's own definition: the app's hook `unneededRows` says which they
+    // are, and the definition a project is shown and checked by has them
+    // (fields/unneeded-rows.ts). What a person would type in such a row shows "-", is
+    // emptied by every save and is never asked for.
+    unneededRows: z.array(z.number().int().min(0)).optional(),
     // Rows read from another tool's table each time the record is shown,
     // one per row of the `tool`'s locked `field`, in its order, such as
     // D3.2's schedule from D3.1's. There is no Add row or Remove. Only the

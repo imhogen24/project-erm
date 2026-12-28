@@ -4,6 +4,8 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest"
 import {
   closingCharges,
   closingPayments,
+  closingShareAsks,
+  emailLog,
   notifications,
   people,
   projects,
@@ -58,20 +60,39 @@ async function feeOf(requestId: string, email: string) {
   })
 }
 
-it("has a project whose last phase is open and whose payment nobody started", async () => {
+it("has a fee split between four, and two of them have paid", async () => {
   expect(
     await feeOf(CLOSING_FEE_PROJECT, "fee.lead@university.example")
   ).toMatchObject({
-    state: "not_paid",
-    left: "GHS 200",
-    payments: [],
-    mayStart: true,
+    state: "part_paid",
+    paid: "GHS 100",
+    left: "GHS 100",
+    shares: {
+      heading: "2 of 4 shares paid",
+      rows: [
+        { student: "Afia Konadu", share: "GHS 50", state: "paid" },
+        { student: "Kofi Baah", share: "GHS 50", state: "waiting" },
+        { student: "Kwabena Osei", share: "GHS 50", state: "paid" },
+        { student: "Maame Asiedu", share: "GHS 50", state: "waiting" },
+      ],
+    },
+    mayStart: false,
+    // Nothing of what Afia paid a second time counts.
+    payments: [
+      {
+        paidBy: "Afia Konadu",
+        amount: "GHS 50",
+        tooMuch: "GHS 50 paid too much. IMHOGEN will refund it.",
+      },
+      { paidBy: "Kwabena Osei", amount: "GHS 50" },
+      { paidBy: "Afia Konadu", amount: "GHS 50" },
+    ],
   })
 
-  for (const student of ["second", "third", "fourth"]) {
+  for (const student of ["third", "fourth"]) {
     expect(
       await feeOf(CLOSING_FEE_PROJECT, `fee.${student}@university.example`)
-    ).toMatchObject({ mayStart: false, mayPay: false })
+    ).toMatchObject({ own: "GHS 50", mayPay: true })
   }
 })
 
@@ -99,6 +120,11 @@ it("changes nothing when it is seeded again", async () => {
       .select()
       .from(closingCharges)
       .orderBy(asc(closingCharges.id)),
+    asks: await database
+      .select()
+      .from(closingShareAsks)
+      .orderBy(asc(closingShareAsks.id)),
+    emails: (await database.select().from(emailLog)).length,
     told: (await database.select().from(notifications)).length,
   })
 

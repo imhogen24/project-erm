@@ -2,6 +2,8 @@ import { EngineError } from "@imhogen/engine/errors"
 
 import { plans, type Limit, type Limits, type Plan } from "@/db/plans"
 import type { Workspace } from "@/db/schema"
+import { planOn } from "@/lib/plan-passes"
+import { dayOf } from "@/lib/project-calendar"
 
 type OnPlan = Pick<Workspace, "plan" | "planEndsOn" | "ownLimits">
 
@@ -38,13 +40,11 @@ const featureNames: Record<Feature, string> = {
 
 // The stored plan until its end date has passed, then Academy Free. The end
 // date itself still counts. Today is read in UTC, which is Ghana's time.
-export function planInForce(
-  workspace: Pick<Workspace, "plan" | "planEndsOn">
-): Plan {
-  const today = new Date().toISOString().slice(0, 10)
-  const hasEnded = workspace.planEndsOn !== null && workspace.planEndsOn < today
-
-  return hasEnded ? plans.academy_free : plans[workspace.plan]
+export function planInForce({
+  plan,
+  planEndsOn,
+}: Pick<Workspace, "plan" | "planEndsOn">): Plan {
+  return plans[planOn(dayOf(new Date()), { plan, endsOn: planEndsOn }).plan]
 }
 
 // Every limit of a workspace: its own value where it has one, which stays when

@@ -26,6 +26,7 @@ import {
   shownScore,
 } from "../fields/score-grid"
 import { shownFields } from "../fields/skippable"
+import { isUnneededCell } from "../fields/unneeded-rows"
 import { cellLabel, isUsed } from "../fields/used-cells"
 import { itemGridSections } from "./item-grid-sections"
 import type {
@@ -78,6 +79,8 @@ export type Section =
       title: string
       columns: string[]
       rows: string[][]
+      // What it says without rows. Left out, it says "No rows".
+      emptySays?: string
       total?: string[]
       // Whether each column sets the first word of its cells in bold, such
       // as P3b.1's function names; left out when none does.
@@ -492,7 +495,10 @@ function cellText(
 
   const fixed = fixedValue(field, index, column.key)
 
-  if (fixed === undefined && !isUsed(column, row)) {
+  if (
+    fixed === undefined &&
+    (!isUsed(column, row) || isUnneededCell(field, index, column))
+  ) {
     return UNUSED
   }
 
@@ -737,6 +743,10 @@ function tableSection(
         cellText(field, column, each, index, names, fills, previews)
       )
     ),
+  }
+
+  if (field.emptySays !== undefined) {
+    section.emptySays = field.emptySays
   }
 
   if (field.subtotal !== undefined) {

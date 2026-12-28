@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import robots from "@/app/robots"
 import sitemap from "@/app/sitemap"
 import { reportPages } from "@/components/website/report-pages"
+import { PlansTable } from "@/components/website/plans-table"
 import { Website } from "@/components/website/website"
 import { env } from "@/env"
 import { roleNames } from "@/lib/role-names"
@@ -31,6 +32,28 @@ function expectNoCodes(words: string) {
   expect(codes).toEqual(["PL", "DE", "AN", "CA", "TE", "SUP"])
   expect(words.match(new RegExp(`\\b(${codes.join("|")})\\b`, "g"))).toBeNull()
 }
+
+describe("the plans on sale", () => {
+  const drawn = (onSale?: Parameters<typeof PlansTable>[0]["onSale"]) =>
+    renderToStaticMarkup(<PlansTable onSale={onSale} />)
+
+  it("have a button to sign up and no mark, and the others the reverse", () => {
+    const sold = drawn({ capstone_pro: true, studio_ai: false })
+
+    expect(sold).toMatch(
+      /href="\/sign-up\?as=student"[^>]*>Choose Capstone Pro</
+    )
+    expect(sold).toContain('aria-label="Capstone Pro"')
+    expect(sold).not.toContain("Choose Studio AI")
+    expect(sold).toContain('aria-label="Studio AI, Coming soon"')
+  })
+
+  it("are none yet", () => {
+    expect(drawn()).not.toContain("Choose ")
+    expect(drawn()).toContain('aria-label="Capstone Pro, Coming soon"')
+    expect(drawn()).toContain('aria-label="Studio AI, Coming soon"')
+  })
+})
 
 describe("the public website", () => {
   it("draws without the database, with no form", async () => {
@@ -65,7 +88,10 @@ describe("the public website", () => {
     )
 
     expect(new Set(prices)).toEqual(
-      new Set(["200", "320", "150", "50", "80", "37.50"])
+      new Set(
+        // The closing fee, then the plans for 16 and for 32 weeks.
+        "200 320 150 50 80 37.50 400 700 800 1,400".split(" ")
+      )
     )
   })
 

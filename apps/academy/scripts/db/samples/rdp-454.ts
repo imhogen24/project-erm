@@ -108,7 +108,7 @@ export const finishedPeelerLine: Sample = {
     problemStatement:
       "A cassava flour line near Kintampo needs a drum peeler that nobody sells. The peeler was designed, built and tested in a project of its own. Lay the line out around the machine as it was built, and not as it was first guessed.",
   }),
-  second: lineOf({
+  alsoProject: lineOf({
     requestId: APPROVED_LINE,
     name: "Cassava Flour Line with an Approved Layout",
     workspace: APPROVED_WORKSPACE,

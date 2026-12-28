@@ -31,9 +31,33 @@ export type Found =
   // Nobody paid on its page yet, or the provider does not know it.
   | { state: "left" }
 
+export type RefundAsked = {
+  // The charge the money came with, and Academy's own name for this refund.
+  chargeReference: string
+  reference: string
+  // In the smallest unit of the currency.
+  amount: number
+  currency: string
+}
+
+export type RefundFound =
+  | { state: "waiting" }
+  | { state: "refunded"; refundedAt: Date }
+  // Also one the provider refused to make.
+  | { state: "failed"; errorCode: string }
+
 export type PaymentProvider = {
   openPage: (asked: PageAsked) => Promise<{ url: string }>
   lookUp: (reference: string) => Promise<Found>
+  // Sends money back to whoever paid it. It throws when nobody knows whether it was
+  // sent: never ask again for the same refund then, but look it up.
+  refund: (asked: RefundAsked) => Promise<RefundFound>
+  // The refunds of a charge that Academy asked for since that moment, by Academy's own
+  // names for them.
+  lookUpRefunds: (asked: {
+    chargeReference: string
+    since: Date
+  }) => Promise<Map<string, RefundFound>>
 }
 
 export function providerOf(mode: PaymentMode): PaymentProvider | undefined {

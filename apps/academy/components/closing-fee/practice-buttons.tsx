@@ -6,7 +6,11 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { FieldError } from "@imhogen/ui/components/ui/field"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import { practiseAction } from "@/lib/closing-fee-actions"
-import type { PracticeResult } from "@/lib/closing-payment"
+import type {
+  PracticeRefundResult,
+  PracticeResult,
+} from "@/lib/closing-payment"
+import { practiseRefundAction } from "@/lib/refund-actions"
 import type { SaveResult } from "@/lib/run-change"
 
 const buttons = [
@@ -20,11 +24,44 @@ const buttons = [
   variant: string
 }[]
 
-export function PracticeButtons({ reference }: { reference: string }) {
+const refundButtons = [
+  { result: "arrive", label: "Money arrives", variant: "default" },
+  { result: "fail", label: "Refund fails", variant: "secondary" },
+] as const satisfies {
+  result: PracticeRefundResult
+  label: string
+  variant: string
+}[]
+
+export const PracticeButtons = ({ reference }: { reference: string }) => (
+  <Answers
+    buttons={buttons}
+    answer={(result) => practiseAction(reference, result)}
+  />
+)
+
+export const PracticeRefundButtons = ({ reference }: { reference: string }) => (
+  <Answers
+    buttons={refundButtons}
+    answer={(result) => practiseRefundAction(reference, result)}
+  />
+)
+
+function Answers<Result extends string>({
+  buttons,
+  answer: send,
+}: {
+  buttons: readonly {
+    result: Result
+    label: string
+    variant: "default" | "secondary" | "outline"
+  }[]
+  answer: (result: Result) => Promise<SaveResult>
+}) {
   const [isBusy, setIsBusy] = useState(false)
   const [message, setMessage] = useState<string>()
 
-  async function press(result: PracticeResult) {
+  async function press(result: Result) {
     if (isBusy) {
       return
     }
@@ -32,9 +69,11 @@ export function PracticeButtons({ reference }: { reference: string }) {
     setIsBusy(true)
     setMessage(undefined)
 
-    const answer = await practiseAction(reference, result).catch(
-      (): SaveResult => ({ status: "refused", message: NOT_SAVED, errors: {} })
-    )
+    const answer = await send(result).catch((): SaveResult => ({
+      status: "refused",
+      message: NOT_SAVED,
+      errors: {},
+    }))
 
     if (answer.status === "saved" && answer.path) {
       window.location.assign(answer.path)

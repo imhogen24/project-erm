@@ -102,6 +102,9 @@ export function createThesisWorld() {
     })
   }
 
+  const lockAnswers = () =>
+    passingLockAnswers(database, { projectId: team.id, by: team.kwaku })
+
   // P7.1 and P7.3 with all their checks passed, on the approved work as it is now, and
   // Yes to the release list.
   const settleIndex = async () => {
@@ -111,7 +114,7 @@ export function createThesisWorld() {
         await approvedWorkForLastPhase(database, { id: team.id })
       )
     )
-    await world.save(PORTFOLIO_LOCK, passingLockAnswers)
+    await world.save(PORTFOLIO_LOCK, await lockAnswers())
     await tickReleases(database, {
       projectId: team.id,
       workbook: "02G",
@@ -344,6 +347,7 @@ export function createThesisWorld() {
     changeMatrix,
     changeP2,
     write,
+    lockAnswers,
     settleIndex,
     page,
     box,

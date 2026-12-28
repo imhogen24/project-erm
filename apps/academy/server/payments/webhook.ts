@@ -3,16 +3,24 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { recordCharge } from "@/server/closing-fee/record-charge"
+import { recordRefundsOf } from "@/server/refunds/record-refund"
 
 import type { PaymentMode } from "./payment-mode"
 import { providerOf, type PaymentProvider } from "./provider"
 
 const SIGNATURE = /^[0-9a-f]{128}$/
 
-const eventSchema = z.object({
-  event: z.literal("charge.success"),
-  data: z.object({ reference: z.string() }),
-})
+const eventSchema = z.union([
+  z.object({
+    event: z.literal("charge.success"),
+    data: z.object({ reference: z.string() }),
+  }),
+  z.object({
+    event: z.enum(["refund.processed", "refund.failed"]),
+    // The reference of the charge the money came with.
+    data: z.object({ transaction_reference: z.string() }),
+  }),
+])
 
 const answer = (status: number) => new Response(null, { status })
 
@@ -69,7 +77,17 @@ export async function answerPaymentMessage(
   }
 
   try {
-    await recordCharge({ database: database(), provider }, event.data.reference)
+    if (event.event === "charge.success") {
+      await recordCharge(
+        { database: database(), provider },
+        event.data.reference
+      )
+    } else {
+      await recordRefundsOf(
+        { database: database(), provider },
+        event.data.transaction_reference
+      )
+    }
 
     return answer(200)
   } catch (error) {

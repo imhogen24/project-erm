@@ -1,16 +1,25 @@
 import type { Database } from "@/db"
 import {
   chapterReviews,
+  files,
   phaseReleases,
   toolRecords,
   type JsonObject,
   type ServiceTrack,
 } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import type { LastPhaseApproved } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { passingParityAnswers } from "@/lib/parity-index"
+import { passingTagAnswers } from "@/lib/tag-parity"
 import { chaptersOf, isChapter } from "@/lib/thesis"
-import { PARITY_INDEX, PORTFOLIO_LOCK } from "@/lib/tool-id"
+import {
+  PARITY_INDEX,
+  PORTFOLIO_LOCK,
+  TAG_PARITY,
+  VAULT_LOCK,
+} from "@/lib/tool-id"
+import { passingVaultAnswers } from "@/lib/vault-lock"
 import { sampleHours } from "@/scripts/db/lock-answers"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredTo } from "@/server/thesis/offered-work"
@@ -18,11 +27,36 @@ import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
 
 import { neededScreensOf } from "./phase-work"
 
-// P7.3 with nothing wrong. No file stands behind its slides, which only a download asks
-// for.
-export const passingLockAnswers: JsonObject = {
-  slides: "file:00000000-0000-4000-8000-0000000007e3",
-  hours: sampleHours,
+// The screens of a last phase that read the earlier ones, with all their checks passed.
+const passingAnswers = new Map<
+  string,
+  (approvedWork: LastPhaseApproved) => JsonObject
+>([
+  [PARITY_INDEX, passingParityAnswers],
+  [TAG_PARITY, passingTagAnswers],
+  [VAULT_LOCK, passingVaultAnswers],
+])
+
+// P7.3 with nothing wrong. Its slides are a PDF of the project, as the save asks for, with
+// no content behind it.
+export async function passingLockAnswers(
+  database: Database,
+  { projectId, by }: { projectId: string; by: string }
+): Promise<JsonObject> {
+  const [slides] = await database
+    .insert(files)
+    .values({
+      storage: "seed",
+      key: `defence-slides--${crypto.randomUUID()}.pdf`,
+      name: "defence-slides.pdf",
+      size: 2048,
+      contentType: "application/pdf",
+      uploadedBy: by,
+      projectId,
+    })
+    .returning({ id: files.id })
+
+  return { slides: `file:${slides!.id}`, hours: sampleHours }
 }
 
 // Yes to the whole release list of a phase, as a student answers it.
@@ -109,7 +143,13 @@ export async function submitThesis(
 ): Promise<void> {
   const needed = await neededScreensOf(database, of)
 
-  if (needed.some(({ toolId }) => toolId === PARITY_INDEX)) {
+  for (const { toolId } of needed) {
+    const answersFor = passingAnswers.get(toolId)
+
+    if (!answersFor) {
+      continue
+    }
+
     const approvedWork = await approvedWorkForLastPhase(database, {
       id: of.projectId,
       serviceTrack: of.track,
@@ -117,9 +157,9 @@ export async function submitThesis(
 
     await database.insert(toolRecords).values({
       projectId: of.projectId,
-      toolId: PARITY_INDEX,
+      toolId,
       state: "submitted",
-      payload: passingParityAnswers(approvedWork),
+      payload: answersFor(approvedWork),
       submittedBy: by,
       submittedAt: at,
     })
@@ -130,7 +170,10 @@ export async function submitThesis(
       projectId: of.projectId,
       toolId: PORTFOLIO_LOCK,
       state: "submitted",
-      payload: passingLockAnswers,
+      payload: await passingLockAnswers(database, {
+        projectId: of.projectId,
+        by,
+      }),
       submittedBy: by,
       submittedAt: at,
     })

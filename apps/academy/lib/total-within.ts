@@ -19,6 +19,9 @@ export const MASS_NOT_SET =
 export const PROTOTYPE_BUDGET_NOT_SET =
   "The prototype budget cap is not set. Ask your supervisor to set it."
 
+export const POC_BUDGET_NOT_SET =
+  "The PoC budget is not set. Ask your supervisor to set it."
+
 export const BUILD_HOURS_NOT_SET =
   "The maximum build hours are not set. Ask your supervisor to set them."
 

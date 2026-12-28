@@ -4,10 +4,11 @@ import { and, eq, isNull } from "drizzle-orm"
 import type { ClosingSettlement } from "@/db/closing-lists"
 import { closingPayments } from "@/db/schema"
 import { closingFeePath } from "@/lib/project-paths"
-import { studentsOn, supervisorOn } from "@/server/projects/project-people"
+import { clearWaiting } from "@/server/phases/tell-review"
 import { tellPeople } from "@/server/projects/tell-people"
-import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
+
+import { whoHears } from "./who-hears"
 
 // Settles the closing fee inside the caller's transaction, which holds the project
 // (lockProject): the thesis loses its watermark, and every student and the confirmed
@@ -60,22 +61,15 @@ export async function settleFee(
     [{ field: "closing_fee", oldValue: "owed", newValue: how }]
   )
 
-  const supervisor = await supervisorOn(transaction, project.id)
-
-  const isConfirmed =
-    supervisor !== undefined &&
-    (await isConfirmedSupervisor(transaction, {
-      projectId: project.id,
-      personId: supervisor.id,
-    }))
+  // Nobody is asked for a share any more.
+  await clearWaiting(transaction, ["closing_fee_asked"], {
+    projectId: project.id,
+  })
 
   await tellPeople(
     { transaction, actor, projectId: project.id },
     {
-      to: [
-        ...(await studentsOn(transaction, project.id)),
-        ...(isConfirmed ? [supervisor] : []),
-      ],
+      to: await whoHears(transaction, project.id),
       actorToo: true,
       kind: "closing_fee_paid",
       title: `The closing fee of ${project.name} is paid`,

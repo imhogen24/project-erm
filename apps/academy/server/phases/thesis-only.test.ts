@@ -690,7 +690,7 @@ describe("a phase in between that is open", () => {
     await world.approveAt(32, "04F")
     expect((await states())["04G"]).toBe("open")
     expect((await page("04H")).held).toEqual([held[1]])
-    await world.putInReview("04G", 33)
+    await world.submitP7(33)
     await world.approveAt(34, "04G")
     expect((await page("04H")).held).toEqual([])
     // It opened no second time.

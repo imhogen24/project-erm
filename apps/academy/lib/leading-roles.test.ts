@@ -29,6 +29,7 @@ describe("the leading roles", () => {
       "03A",
       "03B",
       "03C",
+      "03H",
       "04A",
       "04B",
       "04C",

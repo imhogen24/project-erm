@@ -241,6 +241,25 @@ describe("a planned row with test data", () => {
   })
 })
 
+describe("a factor or a measure that is not in the plan", () => {
+  it.each([
+    ["reached", "FAC-09"],
+    ["measured", "VAR-09"],
+  ])("takes no data under %s", async (table, id) => {
+    const before = await dataNow()
+
+    // RUN-01 has data already, so only the factor or the measure is new.
+    expect(
+      await refused(
+        edit(RAW_TEST_DATA, (payload) =>
+          withNumber(payload, table, id, "RUN-01", 12)
+        )
+      )
+    ).toBe(`${id} is no longer in the test plan. Reload the page.`)
+    expect(await dataNow()).toEqual(before)
+  })
+})
+
 describe("a run that a teammate takes off the plan", () => {
   // One run more than the plan that is approved, with the data of the others.
   const withRun11 = (payload: JsonObject): JsonObject => ({

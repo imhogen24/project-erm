@@ -1,4 +1,5 @@
-import { readdirSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
+import path from "node:path"
 
 import { afterAll, describe, expect, it, vi } from "vitest"
 
@@ -31,6 +32,19 @@ describe("the samples with a file of their own", () => {
       .map((number) => `IGA-2026-${number.padStart(3, "0")}`)
 
     expect(ids.toSorted()).toEqual(files.toSorted())
+  })
+
+  // Or that test takes longer with every new sample, until it runs out of time.
+  it("are each seeded alone by their own test", () => {
+    const seedsAll = readdirSync(import.meta.dirname)
+      .filter((file) => /^rdp-\d+\.test\.ts$/.test(file))
+      .filter((file) =>
+        /\bseed\(testDatabaseUrl\(\)\)|\bwithSamples\(\)/.test(
+          readFileSync(path.join(import.meta.dirname, file), "utf8")
+        )
+      )
+
+    expect(seedsAll).toEqual([])
   })
 
   it("share no ID, no account and no screen to check with another", () => {

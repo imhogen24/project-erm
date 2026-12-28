@@ -44,12 +44,20 @@ import { hazopProblems, hazopValues } from "@/lib/hazop"
 import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
 import { safetyClosureValues } from "@/lib/safety-summary"
 import {
+  tagParityApprovedScreens,
+  tagParityProblems,
+  tagParityStanding,
+  tagParityValues,
+} from "@/lib/tag-parity"
+import { vaultProblems, vaultStanding, vaultValues } from "@/lib/vault-lock"
+import {
   constraintProblems,
   taktProblems,
   taktTotals,
 } from "@/lib/toc-analysis"
 import { cadDfmaProblems, cadDfmaValues } from "@/lib/cad-dfma"
 import { chapterProblems } from "@/lib/chapter-problems"
+import type { CustomMachine } from "@/lib/custom-machines"
 import { mathProblems, mathValues } from "@/lib/calculations"
 import { planTotals, weekProblems } from "@/lib/cycle-plan"
 import {
@@ -155,6 +163,12 @@ import { doePlanProblems, doePlanValues } from "@/workbooks/04F/doe-values"
 import { analysisProblems } from "@/workbooks/04F/ncr-table"
 import { preTestProblems, preTestValues } from "@/workbooks/04F/pre-test-values"
 import { rawDataProblems, rawDataValues } from "@/workbooks/04F/raw-data-values"
+import {
+  preTrialProblems,
+  preTrialValues,
+} from "@/workbooks/04G/pre-trial-values"
+import { proofProblems, proofValues } from "@/workbooks/04G/proof-values"
+import { rigProblems, rigValues } from "@/workbooks/04G/rig-values"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ANALYSIS_AND_NCR,
@@ -207,6 +221,9 @@ import {
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   PRE_TEST,
+  PRE_TRIAL,
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
   PROTO_KIT,
   RAW_TEST_DATA,
   SCOPE_AND_SIPOC,
@@ -226,6 +243,8 @@ import {
   SUBSYSTEMS_AND_TRL,
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
+  TAG_PARITY,
+  VAULT_LOCK,
   TAKT_AND_TOC,
   TEST_VS_SPEC,
   PARITY_INDEX,
@@ -254,6 +273,9 @@ export type Around = GateWork & {
   // The numbers of the approved earlier phases that a simulation is compared on. Only for
   // a screen with `approvedFigures`, and never in an earlier version of it.
   approved?: ApprovedFigures
+  // What became of each custom machine, as that is today. Only for a screen with
+  // `customMachines`.
+  customMachines?: readonly CustomMachine[]
 } & {
   // The approved work a chapter of the thesis may pick. Left out where nobody read it,
   // and then nothing is said about its picks.
@@ -271,7 +293,8 @@ type Work = {
   // phase and never shows.
   reads?: readonly string[]
   // Earlier screens this screen reads from their approved version in force, never from
-  // a draft. Only for screens of a last phase.
+  // a draft. Only for screens of a last phase. An empty list still gives the phases of
+  // the route, and whether the project is finished.
   readsApproved?: readonly string[]
   // The totals that only say where the project stands, not what its approved work holds.
   // A signature on the last phase does not end when just these change.
@@ -283,6 +306,8 @@ type Work = {
   peakLine?: string
   // Whether it shows the approved figures of the earlier phases, as those are now.
   approvedFigures?: true
+  // Whether it shows the project's custom machines.
+  customMachines?: true
 }
 
 const works = new Map<string, Work>([
@@ -413,6 +438,25 @@ const works = new Map<string, Work>([
       problems: lockProblems,
       readsApproved: [CYCLE_PLAN],
       standing: lockStanding,
+    },
+  ],
+  [
+    TAG_PARITY,
+    {
+      totals: tagParityValues,
+      problems: tagParityProblems,
+      readsApproved: tagParityApprovedScreens,
+      standing: tagParityStanding,
+    },
+  ],
+  [
+    VAULT_LOCK,
+    {
+      totals: vaultValues,
+      problems: vaultProblems,
+      readsApproved: [],
+      standing: vaultStanding,
+      customMachines: true,
     },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
@@ -709,6 +753,24 @@ const works = new Map<string, Work>([
       reads: [DOE_PLAN, PRE_TEST, RAW_TEST_DATA],
     },
   ],
+  [PROOF_AND_BOUNDARY, { totals: proofValues, problems: proofProblems }],
+  [
+    RIG_AND_BOM,
+    {
+      totals: rigValues,
+      problems: rigProblems,
+      reads: [PROOF_AND_BOUNDARY],
+    },
+  ],
+  [
+    PRE_TRIAL,
+    {
+      totals: preTrialValues,
+      problems: preTrialProblems,
+      // Itself, for the instruments it holds and never shows, as P6.2 does.
+      reads: [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)
@@ -718,6 +780,9 @@ export const screensRead = (toolId: string): readonly string[] =>
 
 export const approvedScreensRead = (toolId: string): readonly string[] =>
   works.get(toolId)?.readsApproved ?? []
+
+export const readsApprovedWork = (toolId: string) =>
+  works.get(toolId)?.readsApproved !== undefined
 
 // What a screen of a last phase shows and judges of approved work, for the version a
 // signature counts for (versionOf in server/phases/phase-work.ts). Undefined for a
@@ -744,6 +809,9 @@ export const peakLineOf = (toolId: string) => works.get(toolId)?.peakLine
 
 export const showsApprovedFigures = (toolId: string) =>
   works.get(toolId)?.approvedFigures === true
+
+export const showsCustomMachines = (toolId: string) =>
+  works.get(toolId)?.customMachines === true
 
 export const liveValues = (
   toolId: string,

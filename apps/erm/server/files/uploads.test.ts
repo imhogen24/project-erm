@@ -51,6 +51,26 @@ describe("recordUpload", () => {
     })
   })
 
+  it.each([
+    ["pdf", "Manual.PDF", "application/pdf"],
+    ["", "manual.pdf", "application/pdf"],
+    ["pdf", "manual.exe", "pdf"],
+    ["image/png", "manual.pdf", "image/png"],
+  ])("keeps the type %j of %s as %s", async (contentType, name, kept) => {
+    const { id } = await recordUpload(database, await addClient("Kwaku"), {
+      ...upload,
+      name,
+      contentType,
+    })
+
+    const { rows } = await database.pool.query(
+      "SELECT content_type FROM files WHERE id = $1",
+      [id]
+    )
+
+    expect(rows).toEqual([{ content_type: kept }])
+  })
+
   it("returns the same file when the storage reports an upload twice", async () => {
     const client = await addClient("Kwaku")
     const first = await recordUpload(database, client, upload)

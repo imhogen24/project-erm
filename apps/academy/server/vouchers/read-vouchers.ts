@@ -6,6 +6,7 @@ import { and, desc, eq, gte, isNull } from "drizzle-orm"
 
 import {
   people,
+  projects,
   supervisorGroups,
   voucherHistory,
   vouchers,
@@ -24,6 +25,7 @@ import { isFinance } from "@/server/staff/is-staff"
 import { groupFor } from "@/server/supervisors/read-groups"
 
 import { voucherNotFound } from "./voucher-errors"
+import { teamsOf, usesOf, type VoucherTeam } from "./voucher-uses"
 
 // Only finance staff see every voucher, and only they change one. Anyone else is
 // answered as if there were nothing here.
@@ -36,7 +38,7 @@ export async function requireFinance(database: Reader, actor: string) {
 export type ListedVoucher = Pick<
   Voucher,
   "id" | "code" | "teams" | "amountPesewas" | "lastDay"
-> & { department: string; state: VoucherState }
+> & { department: string; used: number; state: VoucherState }
 
 // Every voucher, newest first, or those whose department, university or code fits
 // `search`.
@@ -57,6 +59,11 @@ export async function listVouchers({
     .innerJoin(supervisorGroups, eq(supervisorGroups.id, vouchers.groupId))
     .orderBy(desc(vouchers.createdAt), desc(vouchers.id))
 
+  const uses = await usesOf(
+    database,
+    rows.map(({ voucher }) => voucher.id)
+  )
+
   const code = readCode(search)
 
   return rows
@@ -72,15 +79,20 @@ export async function listVouchers({
         matching([option], search).found.length > 0
       )
     })
-    .map(({ voucher, group }) => ({
-      id: voucher.id,
-      code: voucher.code,
-      teams: voucher.teams,
-      amountPesewas: voucher.amountPesewas,
-      lastDay: voucher.lastDay,
-      department: groupShortName(group),
-      state: voucherState(voucher, dayOf(now)),
-    }))
+    .map(({ voucher, group }) => {
+      const used = uses.get(voucher.id) ?? 0
+
+      return {
+        used,
+        id: voucher.id,
+        code: voucher.code,
+        teams: voucher.teams,
+        amountPesewas: voucher.amountPesewas,
+        lastDay: voucher.lastDay,
+        department: groupShortName(group),
+        state: voucherState({ ...voucher, used }, dayOf(now)),
+      }
+    })
 }
 
 export type DepartmentOption = { id: string; name: string; university: string }
@@ -117,6 +129,9 @@ export type OpenedVoucher = Voucher & {
   department: string
   state: VoucherState
   createdByName: string
+  // The projects that use it, and how many they are.
+  projects: VoucherTeam[]
+  used: number
   // Newest first.
   history: HistoryLine[]
 }
@@ -162,27 +177,37 @@ export async function openVoucher({
       reason: voucherHistory.reason,
       createdAt: voucherHistory.createdAt,
       who: people.name,
+      requestId: projects.requestId,
     })
     .from(voucherHistory)
+    .leftJoin(projects, eq(projects.id, voucherHistory.projectId))
     .innerJoin(people, eq(people.id, voucherHistory.actorId))
     .where(eq(voucherHistory.voucherId, voucherId))
     .orderBy(desc(voucherHistory.createdAt), desc(voucherHistory.id))
 
   const { voucher } = found
+  const teams = await teamsOf(database, voucherId)
+  const used = (await usesOf(database, [voucherId])).get(voucherId) ?? 0
 
   return {
     ...voucher,
     history,
+    used,
+    projects: teams,
     department: groupShortName(found.group),
-    state: voucherState(voucher, dayOf(now)),
+    state: voucherState({ ...voucher, used }, dayOf(now)),
     createdByName: found.createdByName,
   }
 }
 
-export type ContactVoucher = Pick<Voucher, "id" | "code" | "teams" | "lastDay">
+export type ContactVoucher = Pick<
+  Voucher,
+  "id" | "code" | "teams" | "lastDay"
+> & { used: number }
 
-// The active vouchers of a group, newest first, for its contact, who hands the code to
-// the teams. IMHOGEN's staff open the same page and get none; anyone else is answered
+// The vouchers of a group that are neither stopped nor expired, newest first, for its
+// contact, who hands the code to the teams. One that is used up stays, so the contact
+// knows why its code no longer works. IMHOGEN's staff open the same page and get none; anyone else is answered
 // as if the group did not exist. What was paid is never in the answer.
 export async function listContactVouchers({
   ctx: { database, actor },
@@ -199,7 +224,7 @@ export async function listContactVouchers({
     return []
   }
 
-  return database
+  const active = await database
     .select({
       id: vouchers.id,
       code: vouchers.code,
@@ -210,10 +235,19 @@ export async function listContactVouchers({
     .where(
       and(
         eq(vouchers.groupId, groupId),
-        // Active, as `voucherState` says it.
         isNull(vouchers.stoppedAt),
         gte(vouchers.lastDay, dayOf(now))
       )
     )
     .orderBy(desc(vouchers.createdAt), desc(vouchers.id))
+
+  const uses = await usesOf(
+    database,
+    active.map(({ id }) => id)
+  )
+
+  return active.map((voucher) => ({
+    ...voucher,
+    used: uses.get(voucher.id) ?? 0,
+  }))
 }

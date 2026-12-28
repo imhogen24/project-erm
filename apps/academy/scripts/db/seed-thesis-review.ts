@@ -30,7 +30,7 @@ const reviews: ReviewedChapter[] = [
   { toolId: chapter("CH-04"), handedOver: 2 },
 ]
 
-type Point = {
+export type FeedbackPoint = {
   saidBy: FeedbackSource
   comment: string
   chapters: string[]
@@ -41,7 +41,7 @@ type Point = {
 }
 
 // The four points of the sheet, tab P7.2 of 02G.
-const points: Point[] = [
+const points: readonly FeedbackPoint[] = [
   {
     saidBy: "supervisor",
     comment:
@@ -98,10 +98,13 @@ export async function seedThesisReview(
     team,
     lecturer,
     reviewed = reviews,
+    feedback = points,
   }: {
     team: ActionContext
     lecturer: ActionContext
     reviewed?: readonly ReviewedChapter[]
+    // By default those of the product design sheet.
+    feedback?: readonly FeedbackPoint[]
   }
 ): Promise<void> {
   const today = new Date()
@@ -140,7 +143,7 @@ export async function seedThesisReview(
     return
   }
 
-  for (const { logged, answered, closed, ...said } of points) {
+  for (const { logged, answered, closed, ...said } of feedback) {
     await logFeedback({
       ctx: lecturer,
       input: { projectId, ...said, targetDate: "" },

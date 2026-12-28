@@ -1,4 +1,5 @@
-import type { Transaction } from "@imhogen/engine/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
+import { systemActor } from "@imhogen/engine/system"
 import { eq } from "drizzle-orm"
 
 import type { Database } from "@imhogen/engine/db"
@@ -14,9 +15,18 @@ import {
 } from "@/db/schema"
 import { countArrival, CURRENCY, leftOf } from "@/lib/closing-payment"
 import type { Found, PaymentProvider } from "@/server/payments/provider"
-import { lockProject } from "@/server/projects/with-project"
+import { mayStillBuy } from "@/server/plans/may-buy"
+import { settlePlan } from "@/server/plans/settle-plan"
 import { limitsOf } from "@/server/workspaces/check-limit"
 
+import {
+  isOfPlan,
+  isOfProject,
+  lockOwner,
+  ownerOf,
+  type PaymentOwner,
+  type ProjectPayment,
+} from "./payment-owner"
 import { ASKED_FOR_MS, countedFor, mayStillPay } from "./payment-rows"
 import { settleFee } from "./settle-fee"
 
@@ -24,10 +34,10 @@ type Paid = Extract<Found, { state: "paid" }>
 
 async function chargeOf(
   transaction: Transaction,
-  { chargeId, projectId }: { chargeId: string; projectId: string }
+  { chargeId, owner }: { chargeId: string; owner: PaymentOwner }
 ) {
-  // The project first, then the charge, as every change of a project is locked.
-  await lockProject(transaction, projectId)
+  // The project or the workspace first, then the charge, as every change of one is locked.
+  await lockOwner(transaction, owner)
 
   const [charge] = await transaction
     .select()
@@ -38,12 +48,18 @@ async function chargeOf(
   return charge!
 }
 
-// What is left for money to count towards, or null when it counts nothing: the payment
-// ended, the project was closed early, or it owes no fee now.
-async function leftFor(
+// Whether money for this payment counts, besides that it has neither ended nor is settled,
+// and what settles it once nothing is left. A project was not closed early and owes a fee
+// now; a workspace may still buy the plan.
+type Standing = {
+  isOwed: boolean
+  settle: (by: { actor: string; now: Date }) => Promise<void>
+}
+
+async function standingOfProject(
   transaction: Transaction,
-  payment: ClosingPayment
-): Promise<{ project: { id: string; name: string }; left: number | null }> {
+  payment: ProjectPayment
+): Promise<Standing> {
   const [standing] = await transaction
     .select({
       project: projects,
@@ -59,22 +75,100 @@ async function leftFor(
 
   const { project, unlockedAt, ...plan } = standing!
 
-  const counts =
-    payment.endedAt === null &&
-    payment.settledAt === null &&
-    unlockedAt === null &&
-    mayStillPay(project) &&
-    limitsOf(plan).paysClosingFee
-
   return {
-    project,
-    left: counts
-      ? leftOf({
-          amount: payment.amount,
-          counted: await countedFor(transaction, payment.id),
-        })
-      : null,
+    isOwed:
+      unlockedAt === null &&
+      mayStillPay(project) &&
+      limitsOf(plan).paysClosingFee,
+    settle: (by) =>
+      settleFee(transaction, {
+        ...by,
+        project,
+        paymentId: payment.id,
+        how: "paid",
+      }),
   }
+}
+
+async function standingOf(
+  transaction: Transaction,
+  payment: ClosingPayment,
+  now: Date
+): Promise<Standing> {
+  if (isOfProject(payment)) {
+    return standingOfProject(transaction, payment)
+  }
+
+  if (isOfPlan(payment)) {
+    return {
+      isOwed: await mayStillBuy(transaction, payment, now),
+      settle: (by) => settlePlan(transaction, { ...by, payment }),
+    }
+  }
+
+  throw new Error(`Payment ${payment.id} belongs to nobody.`)
+}
+
+// What a charge says in the audit log: its state, and the money or the reason with it.
+// Amounts are in pesewas.
+const chargeText = ({
+  state,
+  counted,
+  tooMuch,
+  currency,
+  method,
+  errorCode,
+}: Pick<ClosingCharge, "state"> & Partial<ClosingCharge>) =>
+  [
+    state,
+    ...(state === "paid"
+      ? [
+          `counted ${counted ?? 0}`,
+          `too much ${tooMuch ?? 0}`,
+          currency ?? "",
+          method ?? "",
+        ]
+      : [errorCode ?? ""]),
+  ]
+    .filter(Boolean)
+    .join(", ")
+
+// The audit line of a charge that changed, by its ID and never its reference, which
+// opens its payment page. An answer that changes nothing writes none. The audit log is of
+// projects, so a purchase has none there: the charge itself keeps what it brought in.
+async function auditCharge(
+  transaction: Transaction,
+  {
+    charge,
+    after,
+    owner,
+    actor,
+    now,
+  }: {
+    charge: ClosingCharge
+    after: Pick<ClosingCharge, "state"> & Partial<ClosingCharge>
+    owner: PaymentOwner
+    actor: string
+    now: Date
+  }
+): Promise<void> {
+  const [oldValue, newValue] = [charge, after].map(chargeText)
+
+  if (oldValue === newValue || !("projectId" in owner)) {
+    return
+  }
+
+  await writeAudit(
+    transaction,
+    {
+      recordId: null,
+      projectId: owner.projectId,
+      actor,
+      action: "updated",
+      at: now,
+    },
+    [{ field: `closing_charge ${charge.id}`, oldValue, newValue }]
+  )
 }
 
 async function recordMoney(
@@ -89,7 +183,15 @@ async function recordMoney(
     .where(eq(closingPayments.id, charge.paymentId))
 
   const isAsAsked = paid.currency === CURRENCY && paid.amount === charge.amount
-  const { project, left } = await leftFor(transaction, payment!)
+  const { isOwed, settle } = await standingOf(transaction, payment!, now)
+
+  const left =
+    isOwed && payment!.endedAt === null && payment!.settledAt === null
+      ? leftOf({
+          amount: payment!.amount,
+          counted: await countedFor(transaction, payment!.id),
+        })
+      : null
 
   const { counted, tooMuch } = countArrival({
     left: isAsAsked ? left : null,
@@ -102,45 +204,51 @@ async function recordMoney(
     )
   }
 
+  const after = {
+    state: "paid" as const,
+    counted,
+    tooMuch,
+    currency: paid.currency,
+    method: paid.method,
+    errorCode: null,
+    paidAt: paid.paidAt,
+    recordedAt: now,
+  }
+
   await transaction
     .update(closingCharges)
-    .set({
-      state: "paid",
-      counted,
-      tooMuch,
-      currency: paid.currency,
-      method: paid.method,
-      errorCode: null,
-      paidAt: paid.paidAt,
-      recordedAt: now,
-    })
+    .set(after)
     .where(eq(closingCharges.id, charge.id))
 
+  await auditCharge(transaction, {
+    charge,
+    after,
+    owner: ownerOf(payment!),
+    actor: charge.personId,
+    now,
+  })
+
   if (left !== null && counted > 0 && counted === left) {
-    await settleFee(transaction, {
-      paymentId: charge.paymentId,
-      how: "paid",
-      project,
-      actor: charge.personId,
-      now,
-    })
+    await settle({ actor: charge.personId, now })
   }
 }
 
 // Where a charge that brought in nothing stands after this answer.
 function stateAfter(
   charge: ClosingCharge,
-  found: Exclude<Found, Paid>,
+  found: Found,
   now: Date
 ): ChargeState {
-  if (found.state === "failed") {
-    return "failed"
-  }
-
   const age = now.getTime() - charge.createdAt.getTime()
 
+  // The last look, whatever it says: also one that failed is not asked about again.
   if (age >= ASKED_FOR_MS) {
     return "expired"
+  }
+
+  // Money that is none, such as an amount of 0, did not go through either.
+  if (found.state === "failed" || found.state === "paid") {
+    return "failed"
   }
 
   // One that failed on its page and was left there has still failed.
@@ -155,8 +263,8 @@ function stateAfter(
 // the payment page, the provider's message and the hourly job all call it. It believes
 // none of them, asks the provider about the reference, and uses that answer. One that is
 // recorded stays as it is, so the same message can arrive ten times. Money is recorded
-// whatever the project's status is. Undefined for a reference Academy never made.
-// It throws while the provider does not answer.
+// whatever the project's status is, and for a closing fee and a plan alike. Undefined for a
+// reference Academy never made. It throws while the provider does not answer.
 export async function recordCharge(
   {
     database,
@@ -170,6 +278,7 @@ export async function recordCharge(
       chargeId: closingCharges.id,
       state: closingCharges.state,
       projectId: closingPayments.projectId,
+      workspaceId: closingPayments.workspaceId,
     })
     .from(closingCharges)
     .innerJoin(
@@ -182,11 +291,16 @@ export async function recordCharge(
     return known?.state
   }
 
+  const owner = ownerOf(known)
+
   // Before the transaction: a slow answer must hold no lock.
   const found = await provider.lookUp(reference)
 
   return database.transaction(async (transaction) => {
-    const charge = await chargeOf(transaction, known)
+    const charge = await chargeOf(transaction, {
+      owner,
+      chargeId: known.chargeId,
+    })
 
     if (charge.state === "paid") {
       return charge.state
@@ -198,16 +312,26 @@ export async function recordCharge(
       return "paid"
     }
 
-    const state =
-      found.state === "paid" ? "failed" : stateAfter(charge, found, now)
+    const after = {
+      state: stateAfter(charge, found, now),
+      errorCode: found.state === "failed" ? found.errorCode : charge.errorCode,
+    }
 
     await transaction
       .update(closingCharges)
-      .set({
-        state,
-        ...(found.state === "failed" && { errorCode: found.errorCode }),
-      })
+      .set(after)
       .where(eq(closingCharges.id, charge.id))
+
+    // By the app: nobody but the provider said so.
+    await auditCharge(transaction, {
+      charge,
+      after,
+      owner,
+      actor: systemActor,
+      now,
+    })
+
+    const { state } = after
 
     return state
   })

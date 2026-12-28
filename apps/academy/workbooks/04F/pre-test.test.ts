@@ -16,7 +16,7 @@ import "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
 
 import { preTest } from "./pre-test"
-import { REGISTER } from "./pre-test-tables"
+import { REGISTER } from "../instrument-picks"
 import { preTestValues, uncertaintiesOf } from "./pre-test-values"
 import { checkStates, testingClearance } from "./testing-clearance"
 import { PRE, without, withoutRow, withRow, work } from "@/samples/test-data"

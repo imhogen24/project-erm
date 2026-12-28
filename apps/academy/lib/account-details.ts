@@ -88,6 +88,11 @@ export const asksWorkspace = (
   persona: string
 ): boolean => !isContact && !(isInvited && persona === "lecturer")
 
+// Whether the form asks which plan to buy: only a student who gets a workspace and came by
+// themselves. Somebody who was invited came for another team's project.
+export const asksPlan = (setUp: SetUp, persona: string): boolean =>
+  persona === "student" && !setUp.isInvited && asksWorkspace(setUp, persona)
+
 // The form as this person fills it in. A name sent for a workspace that is not
 // asked for is not looked at, and a department's contact is never a student.
 export function accountDetailsFor(setUp: SetUp, persona: string) {

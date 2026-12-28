@@ -1,6 +1,7 @@
 import type { Column, TableField } from "../tools/define-tool"
 
 import { isKept } from "./kept-ids"
+import { isUnneededCell } from "./unneeded-rows"
 
 // The number of the row at `rowIndex` in a column `numbered` from a number,
 // such as "2.3" for the third row from 2, by the row alone, "3", for `true`
@@ -79,10 +80,16 @@ export function newRow(field: TableField): Record<string, string> {
 }
 
 // The rows a table always starts with before anything is saved: its fixed
-// rows, each with its other columns' starting options.
+// rows, each with its other columns' starting options. A row the project does not need
+// starts on none.
 export function startingFixedRows(field: TableField): Record<string, string>[] {
-  return (field.fixedRows ?? []).map((fixed) => ({
-    ...newRow(field),
+  return (field.fixedRows ?? []).map((fixed, index) => ({
+    ...newRow({
+      ...field,
+      columns: field.columns.filter(
+        (column) => !isUnneededCell(field, index, column)
+      ),
+    }),
     ...fixed,
   }))
 }

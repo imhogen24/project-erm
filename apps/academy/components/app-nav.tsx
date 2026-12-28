@@ -1,8 +1,10 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
   BuildingsIcon,
+  CardsThreeIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
+  MoneyIcon,
   SealCheckIcon,
   TicketIcon,
   UserListIcon,
@@ -13,6 +15,7 @@ import Link from "next/link"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { PAYMENTS_PATH } from "@/lib/finance-payments"
 import type { AppLinks, WorkLink } from "@/lib/menu-links"
 import type { SupervisorLink } from "@/lib/my-groups"
 import type { EnteredWorkspace } from "@/lib/workspaces"
@@ -39,6 +42,7 @@ const workIcons = {
   projects: FolderSimpleIcon,
   reviews: SealCheckIcon,
   invitations: EnvelopeSimpleIcon,
+  plan: CardsThreeIcon,
 } satisfies Record<WorkLink["key"], Icon>
 
 // What the count after a link is of.
@@ -46,6 +50,7 @@ const counted = {
   projects: undefined,
   reviews: { one: "phase to review", many: "phases to review" },
   invitations: { one: "invitation to answer", many: "invitations to answer" },
+  plan: undefined,
 } satisfies Record<WorkLink["key"], { one: string; many: string } | undefined>
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open
@@ -131,7 +136,13 @@ export function AppNav({
             <NavLink
               key={href}
               href={href}
-              icon={<TicketIcon aria-hidden className="nav-icon" />}
+              icon={
+                href === PAYMENTS_PATH ? (
+                  <MoneyIcon aria-hidden className="nav-icon" />
+                ) : (
+                  <TicketIcon aria-hidden className="nav-icon" />
+                )
+              }
               active={href === current}
             >
               {label}

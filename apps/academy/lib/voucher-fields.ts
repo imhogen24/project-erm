@@ -1,3 +1,4 @@
+import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { z } from "zod"
 
 import { requiredText } from "@/lib/account-details"
@@ -20,7 +21,17 @@ export const voucherMessages = {
   lastDayPassed: "Pick a day after today.",
   lastDayTooFar: "Pick a day within two years.",
   reason: "Write a reason.",
+  code: "Type the voucher code.",
+  // The same for no such code, another department's and a stopped one, so nobody learns
+  // whether a code exists.
+  doesNotWork:
+    "This code does not work for this project. Check it with your department contact.",
+  usedUp: "All teams of this voucher are used. Ask your department contact.",
+  partPaid: "Part of the fee is paid already. Pay what is left.",
 }
+
+export const ranOutText = (lastDay: string) =>
+  `This voucher ran out on ${shownDay(lastDay)}.`
 
 type Today = () => string
 
@@ -85,3 +96,9 @@ export const stopVoucherFields = z.object({
 })
 
 export type StopVoucherFields = z.input<typeof stopVoucherFields>
+
+export const voucherCodeFields = z.object({
+  code: requiredText(voucherMessages.code, 100),
+})
+
+export type VoucherCodeFields = z.input<typeof voucherCodeFields>

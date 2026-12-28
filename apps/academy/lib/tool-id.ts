@@ -142,6 +142,11 @@ export const PARAMS_AND_SAFETY = toolIdOf("03G", "P7.2")
 
 export const SOP_RELEASE = toolIdOf("03G", "P7.3")
 
+// The screens of 03H.
+export const TAG_PARITY = toolIdOf("03H", "P8.1")
+
+export const VAULT_LOCK = toolIdOf("03H", "P8.3")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 
@@ -197,3 +202,10 @@ export const PRE_TEST = toolIdOf("04F", "P6.2")
 export const RAW_TEST_DATA = toolIdOf("04F", "P6.3")
 
 export const ANALYSIS_AND_NCR = toolIdOf("04F", "P6.4")
+
+// The screens of 04G.
+export const PROOF_AND_BOUNDARY = toolIdOf("04G", "P7.1")
+
+export const RIG_AND_BOM = toolIdOf("04G", "P7.2")
+
+export const PRE_TRIAL = toolIdOf("04G", "P7.3")

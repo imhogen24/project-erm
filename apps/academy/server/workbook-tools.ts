@@ -34,6 +34,7 @@ import {
   SENSITIVITY_AND_GAPS,
   SITE_UTILITY_BALANCE,
   UTILITY_INFRA_CIVIL,
+  VAULT_LOCK,
   FIELD_LOG,
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
@@ -57,6 +58,9 @@ import {
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   PRE_TEST,
+  PRE_TRIAL,
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
   PROTO_KIT,
   RAW_TEST_DATA,
   PROBLEM_FILTER,
@@ -76,6 +80,7 @@ import {
   SUBSYSTEMS_AND_TRL,
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
+  TAG_PARITY,
   TAKT_AND_TOC,
   TEST_VS_SPEC,
   TECH_REGISTRY,
@@ -143,6 +148,7 @@ const built: ToolIds = {
   "03E": [CONTROL_LIMITS, INSTRUMENT_PID, HAZOP_MATRIX, SAFETY_CLOSURE],
   "03F": [SPACE_SLP, LAYOUT_TRADE_OFF, DES_SIMULATION],
   "03G": [SCOPE_AND_TWI, PARAMS_AND_SAFETY, SOP_RELEASE],
+  "03H": [TAG_PARITY, VAULT_LOCK, ...chapterIds("03H")],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
   "04B": [
     INVESTIGATION_PLAN,
@@ -176,7 +182,7 @@ const built: ToolIds = {
 // some. Finishing a workbook moves its screens to `built` and deletes its samples, here
 // and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "03H": chapterIds("03H"),
+  "04G": [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
   "04H": chapterIds("04H"),
 }
 

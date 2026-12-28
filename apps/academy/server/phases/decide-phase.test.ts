@@ -519,7 +519,7 @@ describe("the order of the phases", () => {
         .entries()) {
         expect(await opened()).toEqual(expected.slice(0, index + 1))
 
-        // As if submitted: most of these phases have no screens built yet.
+        // As if submitted: the screens of most of these phases are not filled in.
         await database.insert(phaseSubmissions).values({
           projectId: id,
           workbook,
@@ -558,6 +558,7 @@ describe("the order of the phases", () => {
           "04D",
           "04E",
           "04F",
+          "04G",
         ].includes(workbook)
 
         if (hasScreens) {

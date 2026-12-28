@@ -10,15 +10,25 @@ import { judge, NOTHING } from "@/lib/concept-choice"
 import { NOT_RUN } from "@/lib/failed-tests"
 import {
   tableOf,
-  type ApprovedPhaseWork,
   type GateCheck,
   type GateUse,
   type GateWork,
   type LastPhaseApproved,
 } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
+import {
+  auditProblems,
+  hasAnswers,
+  joinSentences,
+  judgedAudit,
+  keptLimitsOf,
+  phaseStatusOf,
+  type AuditFindings,
+  type JudgedAudit,
+  type PhaseStatus,
+} from "@/lib/phase-audit"
 import { simulationChangesOf } from "@/lib/parts-list"
-import { rounded, startingLimits, type LimitsNow } from "@/lib/project-limits"
+import { rounded } from "@/lib/project-limits"
 import { textIn } from "@/lib/proto-kit"
 import { prototypeTestsOf } from "@/lib/prototype-tests"
 import { targetIn, targetText } from "@/lib/spec-targets"
@@ -48,21 +58,15 @@ import { FAIL as TEST_FAIL, PASS as TEST_PASS } from "@/workbooks/02F/lists"
 import { testsTable } from "@/workbooks/02F/test-table"
 import {
   AUDIT_ROWS,
-  BEING_CHANGED,
-  CHANGE_TO_CHECK,
   DELIVERABLE_PHASES,
   EXPLAINED,
-  FAIL,
   NONE,
   NOT_MET,
   PARITY_NOT_VERIFIED,
   PARITY_VERIFIED,
   PASS,
-  PENDING,
   SHOWN,
   TO_EXPLAIN,
-  VERIFIED,
-  VERIFIED_THESIS_ONLY,
   auditsTable,
   deliverablesTable,
   specificationsTable,
@@ -74,12 +78,15 @@ import {
 // rules, and the three gate checks (G-7.1, G-7.2, G-7.3). The page, the checks,
 // submission, PDF and export all call these with the approved work in force.
 
+export {
+  REPAIR_LINK_FIRST,
+  SAY_WHAT_MUST_BE_DONE,
+  auditResultOf,
+  mentionsId,
+  phaseStatusOf,
+} from "@/lib/phase-audit"
+
 export const EXPLAIN_SPEC = "Say how this specification is shown to be met."
-
-export const REPAIR_LINK_FIRST =
-  "A link is broken. Change the phase that holds it first."
-
-export const SAY_WHAT_MUST_BE_DONE = "Say what must be done."
 
 // Every earlier screen that 02G-P7.1 reads from its approved version in force.
 export const parityApprovedScreens: readonly string[] = [
@@ -139,37 +146,10 @@ export const parityUses: readonly GateUse[] = (
   ] as const
 ).map(([tool, field]) => ({ screen: PARITY_INDEX, tool, field }))
 
-const hasAnswers = (payload: JsonObject | undefined): payload is JsonObject =>
-  payload !== undefined && Object.keys(payload).length > 0
-
-const limitsOf = (
-  approvedWork: LastPhaseApproved | undefined,
-  workbook: Workbook
-): LimitsNow =>
-  approvedWork?.phases.find((phase) => phase.workbook === workbook)?.limits ??
-  startingLimits
-
 const sameNumber = (a: number | undefined, b: number | undefined) =>
   a === b || (a !== undefined && b !== undefined && rounded(a) === rounded(b))
 
-// An ID counts in an explanation only as a whole word: MM-10 is not MM-1.
-export function mentionsId(text: string, id: string): boolean {
-  if (id === "" || text === "") {
-    return false
-  }
-
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-
-  return new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`).test(text)
-}
-
 // ---- 1. Deliverables index ----
-
-export type PhaseStatus =
-  | typeof VERIFIED
-  | typeof VERIFIED_THESIS_ONLY
-  | typeof CHANGE_TO_CHECK
-  | typeof BEING_CHANGED
 
 export type DeliverableRow = {
   workbook: Workbook
@@ -177,31 +157,6 @@ export type DeliverableRow = {
   version: string
   status: PhaseStatus
   isVerified: boolean
-}
-
-export type PhaseStanding = { status: PhaseStatus; isVerified: boolean }
-
-export function phaseStatusOf(
-  phase:
-    | Pick<ApprovedPhaseWork, "state" | "isThesisOnly" | "hasOpenMark">
-    | undefined
-): PhaseStanding {
-  if (
-    !phase ||
-    (phase.state !== "approved" && phase.state !== "approved_thesis_only")
-  ) {
-    return { status: BEING_CHANGED, isVerified: false }
-  }
-
-  if (phase.hasOpenMark) {
-    return { status: CHANGE_TO_CHECK, isVerified: false }
-  }
-
-  if (phase.isThesisOnly || phase.state === "approved_thesis_only") {
-    return { status: VERIFIED_THESIS_ONLY, isVerified: true }
-  }
-
-  return { status: VERIFIED, isVerified: true }
 }
 
 export function deliverablesOf(
@@ -277,7 +232,7 @@ function designChecksBySpec(
 
   const results = dfmaResultsOf(cad, {
     records: { [PRELIM_LAYOUT]: approvedWork?.records[PRELIM_LAYOUT] },
-    limits: limitsOf(approvedWork, "02C"),
+    limits: keptLimitsOf(approvedWork, "02C"),
   })
 
   return results.map((each, index) => ({
@@ -362,28 +317,7 @@ export function specificationRowsOf(
 
 // ---- 3. Cross-phase audit (QA-01 to QA-05) ----
 
-export type AuditOutcome = typeof PASS | typeof PENDING | typeof FAIL
-
-type AuditFindings = {
-  brokenCount: number
-  brokenLinks: string
-  openPointIds: string[]
-  openPoints: string
-}
-
-export type AuditRow = AuditFindings & {
-  id: AuditId
-  check: string
-  explanation: string
-  missingOpenPoints: string[]
-  result: AuditOutcome
-}
-
-const joinSentences = (sentences: readonly (string | undefined)[]) => {
-  const present = sentences.filter((each): each is string => Boolean(each))
-
-  return present.length > 0 ? present.join(" ") : NONE
-}
+export type AuditRow = JudgedAudit & { id: AuditId }
 
 function sameSpecTarget(current: JsonObject, kept: JsonObject): boolean {
   const now = targetIn(current)
@@ -418,7 +352,7 @@ function auditQa01(approvedWork: LastPhaseApproved | undefined): AuditFindings {
 
   const { winner } = judge({
     records,
-    limits: limitsOf(approvedWork, "02B"),
+    limits: keptLimitsOf(approvedWork, "02B"),
   })
 
   if (!winner) {
@@ -855,30 +789,6 @@ const findingsByAudit: Record<
   "QA-05": auditQa05,
 }
 
-export function auditResultOf({
-  brokenCount,
-  check,
-  missingOpenPoints,
-}: {
-  brokenCount: number
-  check: string
-  missingOpenPoints: readonly string[]
-}): AuditOutcome {
-  if (brokenCount > 0) {
-    return FAIL
-  }
-
-  if (check === FAIL) {
-    return FAIL
-  }
-
-  if (check !== PASS) {
-    return PENDING
-  }
-
-  return missingOpenPoints.length > 0 ? PENDING : PASS
-}
-
 export function auditRowsOf(
   values: JsonObject | undefined,
   approvedWork: LastPhaseApproved | undefined
@@ -888,24 +798,11 @@ export function auditRowsOf(
   return AUDIT_ROWS.map(({ id }) => {
     const row = saved.find((each) => textIn(each, "id") === id)
 
-    const check = textIn(row, "check")
-    const explanation = textIn(row, "explanation")
-    const findings = findingsByAudit[id](approvedWork)
-
-    const missingOpenPoints = findings.openPointIds.filter(
-      (point) => !mentionsId(explanation, point)
-    )
-
     return {
       id,
-      check,
-      explanation,
-      ...findings,
-      missingOpenPoints,
-      result: auditResultOf({
-        brokenCount: findings.brokenCount,
-        check,
-        missingOpenPoints,
+      ...judgedAudit(findingsByAudit[id](approvedWork), {
+        check: textIn(row, "check"),
+        explanation: textIn(row, "explanation"),
       }),
     }
   })
@@ -992,42 +889,8 @@ export function parityProblems(
           ]
         : []
     ),
-    ...audits.flatMap(
-      ({ check, explanation, brokenCount, missingOpenPoints }, row) => {
-        const errors: FieldError[] = []
-
-        if (check === PASS && brokenCount > 0) {
-          errors.push({
-            field: auditsTable.key,
-            row,
-            column: "check",
-            message: REPAIR_LINK_FIRST,
-          })
-        }
-
-        if (check === PASS && missingOpenPoints.length > 0) {
-          errors.push({
-            field: auditsTable.key,
-            row,
-            column: "explanation",
-            message: namedProblem(
-              "Say something about each open point by its ID",
-              missingOpenPoints
-            ).problem!,
-          })
-        }
-
-        if (check === FAIL && explanation === "") {
-          errors.push({
-            field: auditsTable.key,
-            row,
-            column: "explanation",
-            message: SAY_WHAT_MUST_BE_DONE,
-          })
-        }
-
-        return errors
-      }
+    ...audits.flatMap((audit, row) =>
+      auditProblems(audit, { field: auditsTable.key, row })
     ),
   ]
 }

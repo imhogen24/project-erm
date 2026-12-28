@@ -6,6 +6,7 @@ import { requireSession } from "@/lib/session"
 import { env } from "@/env"
 import { getDatabase } from "@/server/database"
 import { InvalidInviteInputError, createInvite } from "@/server/invites/invites"
+import { TeamRuleError } from "@/server/staff/team-rules"
 import { PermissionDeniedError } from "@imhogen/engine/permissions"
 
 const input = z.object({
@@ -50,7 +51,8 @@ export async function createInviteAction(
   } catch (error) {
     if (
       error instanceof PermissionDeniedError ||
-      error instanceof InvalidInviteInputError
+      error instanceof InvalidInviteInputError ||
+      error instanceof TeamRuleError
     ) {
       return { status: "error", message: error.message }
     }

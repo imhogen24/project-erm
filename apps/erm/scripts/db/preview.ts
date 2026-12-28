@@ -132,6 +132,7 @@ import {
   OVERDUE_HALTED_PROJECT,
   PAPER_SIGNED_PROJECT,
   NEEDS_TEAM,
+  BROKEN_TEAM_PROJECT,
   TRIGGER_APPROVED_PROJECT,
   TRIGGER_WAITING_PROJECT,
   currentToolFor,
@@ -1758,7 +1759,13 @@ export const previews: Preview[] = [
     screen: "Projects that need a team (IT/Admin)",
     loginAs: "IT/Admin",
     path: () => "/admin/team",
-    expect: `${NEEDS_TEAM} is the one running project with nobody on it. Open it to assign people: one of each role is free to take it, since the test projects take up nobody's workload slot. Assign staff in the sidebar has an orange count of 1.`,
+    expect: `${NEEDS_TEAM} is the one running project with nobody on it. Open it to assign people: one of each role is free to take it, since the test projects take up nobody's workload slot. Assign staff in the sidebar has an orange count of 1. Below it, Other running projects lists every other active or on-hold project with Open team, and ${BROKEN_TEAM_PROJECT} shows both orange chips: More than one Lead Engineer and PM is also Lead Engineer.`,
+  },
+  {
+    screen: "Team conflict and stuck D1.11 approval (F019)",
+    loginAs: "IT/Admin",
+    path: () => "/admin/team",
+    expect: `Under Other running projects, open ${BROKEN_TEAM_PROJECT}: Lead engineer shows "2 assigned" in orange with both ${staffWith("PM").name} and ${staffWith("LE").name} and no pick list. On D1.11 of that project, ${loginFor("PM")} (${staffWith("PM").name}) sees "You submitted this, and nobody else on this project can approve it. Ask IT/Admin to change the team." beside Withdraw, and another reader such as ${loginFor("LE")} or ${loginFor("IT/Admin")} sees "Only ${staffWith("PM").name} can approve this, and they submitted it. Ask IT/Admin to change the team." Removing ${staffWith("PM").name} from Lead engineer lets ${loginFor("PM")} withdraw D1.11 (clearing its signature), ${loginFor("LE")} sign and submit it, and ${loginFor("PM")} approve it.`,
   },
   {
     screen: "Every project as IT/Admin",

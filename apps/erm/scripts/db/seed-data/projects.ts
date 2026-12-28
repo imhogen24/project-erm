@@ -55,6 +55,9 @@ export type SeedProject = {
   site: string
   client: Client
   team: Team
+  // Extra project roles written directly by the seed, e.g. a live-style
+  // project that already breaks the team rule.
+  extraRoles?: readonly { handle: string; role: Role }[]
   request: Tier1Request | Tier3Request
 }
 
@@ -356,6 +359,24 @@ const needsTeam = tier1Stage(
   "Cocoa roasting and cooling line",
   "Roast 1.5 tonnes of cocoa beans an hour and cool them."
 )
+
+// A project that already breaks the team rule: Ama Owusu is PM and LE, Kojo
+// Antwi is a second LE, and D1.11 was submitted by Ama Owusu.
+export const BROKEN_TEAM_PROJECT = `${DEV_PROJECT}Cassava drying line · Team conflict`
+
+const brokenTeam: SeedProject = {
+  ...tier1Stage(
+    BROKEN_TEAM_PROJECT,
+    "active",
+    "2026-10-21T09:00:00Z",
+    "Takoradi",
+    client,
+    "everyone",
+    "Cassava grating and flash drying line",
+    "Grate and flash-dry 2 tonnes of cassava root an hour."
+  ),
+  extraRoles: [{ handle: "pm", role: "LE" }],
+}
 
 // For testing every tool built: one project per tier with every tool built
 // locked, and one with every tool open at once
@@ -2311,6 +2332,7 @@ export const projects: readonly SeedProject[] = [
   ...toolProjects.map((each) => each.project),
   ...testProjects.map((each) => each.project),
   needsTeam,
+  brokenTeam,
   ...stageProjects,
   acceptedAsIs,
   paperSigned,

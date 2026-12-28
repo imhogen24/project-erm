@@ -83,12 +83,14 @@ import { planValues } from "@/workbooks/04B/plan-tables"
 import { readingProblems, readingValues } from "@/workbooks/04B/reading-table"
 import { sourceValues } from "@/workbooks/04B/source-tables"
 import { summaryValues } from "@/workbooks/04B/phase-summary"
+import { evidenceValues } from "@/workbooks/04C/evidence-tables"
 import {
   screeningProblems,
   screeningValues,
   searchValues,
 } from "@/workbooks/04C/record-counts"
 import { searchProblems } from "@/workbooks/04C/search-tables"
+import { synthesisValues as literatureSynthesisValues } from "@/workbooks/04C/synthesis-tables"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   BELIEVE_AND_PUGH,
@@ -104,6 +106,7 @@ import {
   ENV_REG_REQS,
   EQUIPMENT_DATASHEETS,
   EQUIPMENT_SCHEDULE,
+  EVIDENCE_AND_PRIOR_ART,
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
@@ -129,6 +132,7 @@ import {
   SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
+  SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
   TIME_STUDY,
@@ -369,6 +373,20 @@ const works = new Map<string, Work>([
       totals: screeningValues,
       problems: screeningProblems,
       reads: [SEARCH_STRATEGY],
+    },
+  ],
+  [
+    EVIDENCE_AND_PRIOR_ART,
+    {
+      totals: evidenceValues,
+      reads: [SOURCE_SCREENING],
+    },
+  ],
+  [
+    SYNTHESIS_AND_GAPS,
+    {
+      totals: literatureSynthesisValues,
+      reads: [SOURCE_SCREENING, EVIDENCE_AND_PRIOR_ART],
     },
   ],
 ])

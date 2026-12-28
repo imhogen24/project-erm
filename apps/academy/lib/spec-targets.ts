@@ -14,6 +14,9 @@ import {
 // What a specification asks for, in words, and whether a measured number reaches it.
 // How a target is stored is in docs/ACADEMY_STUDIOS/_.md.
 
+// What the second number of Between says when it is not above the first.
+export const MORE_THAN_FIRST = "This must be more than the first number."
+
 const number = z.number().optional().catch(undefined)
 
 const words = z.string().optional().catch(undefined)

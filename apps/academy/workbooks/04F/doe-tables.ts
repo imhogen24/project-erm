@@ -5,6 +5,7 @@ import { z } from "zod"
 import { tableOf } from "@/lib/gate"
 import { rounded } from "@/lib/project-limits"
 import { AT_LEAST, AT_MOST, BETWEEN } from "@/lib/spec-lists"
+import { MORE_THAN_FIRST } from "@/lib/spec-targets"
 import { RESEARCH_AIMS, SUBSYSTEMS_AND_TRL } from "@/lib/tool-id"
 
 import {
@@ -50,8 +51,6 @@ export const IF_REFUTED = {
   disproves: "Disproves the idea",
   changes: "Changes the design",
 } as const
-
-export const MORE_THAN_FIRST = "This must be more than the first number."
 
 type Wrong = { column: string; message: string }
 

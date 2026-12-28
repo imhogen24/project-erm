@@ -4,10 +4,11 @@ import { createFakeTransport } from "@imhogen/engine/email"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
 import { columns } from "@imhogen/engine/records/record"
 import { ValidationError } from "@imhogen/engine/records/validate"
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
+  defenceFeedback,
   people,
   phaseMarks,
   projects,
@@ -46,7 +47,9 @@ import {
   SITE_UTILITY_BALANCE,
   TAG_PARITY,
   UTILITY_INFRA_CIVIL,
+  VAULT_LOCK,
 } from "@/lib/tool-id"
+import { passingVaultAnswers } from "@/lib/vault-lock"
 import { withSamples } from "@/scripts/db/all-samples"
 import {
   closingLines,
@@ -377,9 +380,20 @@ describe("P8.1 of a new line", () => {
 })
 
 describe("saving and submitting", () => {
-  // Every chapter the thesis needs, complete and approved.
-  async function writeThesis({ id, track, leader }: Project) {
-    const { screens } = await lastPhase({ id, track, leader })
+  // Everything else the phase needs: the hours, every chapter complete and approved, and
+  // no open feedback.
+  async function writeThesis(project: Project) {
+    const { id, track, leader } = project
+    const { screens } = await lastPhase(project)
+    const work = await approvedWorkForLastPhase(database, { id })
+
+    await save(project, passingVaultAnswers(work), VAULT_LOCK)
+    await database
+      .update(defenceFeedback)
+      .set({ closedAt: new Date(), closedBy: made.supervisor })
+      .where(
+        and(eq(defenceFeedback.projectId, id), isNull(defenceFeedback.closedAt))
+      )
 
     const needed = chaptersOf("03H").filter(({ toolId }) =>
       screens.some((each) => each.toolId === toolId)
@@ -388,22 +402,19 @@ describe("saving and submitting", () => {
     for (const { toolId } of needed) {
       const offered = await offeredTo(database, id, toolId)
 
-      await saveScreen({
-        ctx: ctx(leader),
-        input: {
-          projectId: id,
-          toolId,
-          values: {
-            sections: [
-              {
-                heading: "Summary",
-                text: "It works.",
-                ...(offered?.needsPart && { approved: offered.parts[0] }),
-              },
-            ],
-          },
+      await save(
+        project,
+        {
+          sections: [
+            {
+              heading: "Summary",
+              text: "It works.",
+              ...(offered?.needsPart && { approved: offered.parts[0] }),
+            },
+          ],
         },
-      })
+        toolId
+      )
     }
 
     await approveChapters(database, {

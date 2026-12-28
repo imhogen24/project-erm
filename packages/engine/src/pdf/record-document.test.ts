@@ -508,6 +508,37 @@ const stages = {
   ],
 } as const
 
+describe("a table without rows", () => {
+  it("says what its definition says of it, and otherwise nothing of its own", () => {
+    const sectionWith = (emptySays?: string) =>
+      sectionsOf(
+        defineTool({
+          id: "D9.8",
+          name: "Machines",
+          workbook: "wb02",
+          fields: [
+            {
+              key: "machines",
+              label: "Machines",
+              type: "table",
+              readOnly: true,
+              systemFilled: true,
+              ...(emptySays && { emptySays }),
+              columns: [{ key: "name", label: "Name", type: "text" }],
+            },
+          ],
+        }),
+        {}
+      )[0]
+
+    expect(sectionWith("No machines.")).toMatchObject({
+      rows: [],
+      emptySays: "No machines.",
+    })
+    expect(sectionWith()).not.toHaveProperty("emptySays")
+  })
+})
+
 describe("every type of field", () => {
   it.each([...fieldTypes])("has its place in the PDF: %s", (type) => {
     // SAFETY: a type with no sample yet fails on the next line.

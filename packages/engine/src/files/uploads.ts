@@ -13,6 +13,16 @@ export type Upload = {
   contentType: string
 }
 
+const PDF = "application/pdf"
+
+// The type a file is kept with. A browser may give a PDF no type, and the storage then
+// reports none, or "pdf", the name of its own kind.
+function typeOf({ name, contentType }: Upload): string {
+  const isUntyped = contentType === "" || contentType === "pdf"
+
+  return isUntyped && name.toLowerCase().endsWith(".pdf") ? PDF : contentType
+}
+
 // Saves a finished upload. The storage may report the same upload twice, so
 // a key already saved returns the same file.
 // A file staff attach to a record belongs to its project from the start; a
@@ -30,6 +40,7 @@ export async function recordUpload(
       uploadedBy: personId,
       projectId: projectId ?? null,
       ...upload,
+      contentType: typeOf(upload),
     })
     .onConflictDoNothing({ target: files.key })
     .returning({ id: files.id, name: files.name })

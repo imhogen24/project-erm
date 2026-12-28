@@ -1,10 +1,20 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { differenceText } from "@imhogen/engine/fields/computed-columns"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import { z } from "zod"
 
-import { ABOVE_ZERO } from "@/lib/calculations"
+import {
+  estimateWithin,
+  hoursIn,
+  hoursProblems,
+  isCompared,
+  overText,
+  totalsOfHours,
+  varianceOf,
+  withinText,
+  type ComparedHours,
+  type Hours,
+} from "@/lib/closing-hours"
 import { plannedHours } from "@/lib/cycle-plan"
 import {
   tableOf,
@@ -15,19 +25,21 @@ import {
 } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import { areAllPhasesVerified } from "@/lib/parity-index"
-import { rounded } from "@/lib/project-limits"
 import { CYCLE_PLAN, PORTFOLIO_LOCK } from "@/lib/tool-id"
 import {
-  AT_APPROVAL,
   CHECKLIST_ROWS,
   DIFFICULTIES,
-  DONE,
-  OPEN,
-  OPTIONAL,
   checklistTable,
   hoursTable,
 } from "@/workbooks/02G/lock-tables"
 import { DELIVERABLE_PHASES } from "@/workbooks/02G/parity-tables"
+import {
+  AT_APPROVAL,
+  DONE,
+  OPEN,
+  OPTIONAL,
+  type ChecklistStatus,
+} from "@/workbooks/closing-tables"
 
 // The sums and rules of 02G-P7.3, for its page as it is typed, the server and the checks
 // of its phase.
@@ -40,16 +52,13 @@ const NOTHING = "-"
 // file. A link does not stay with the project.
 export const NOT_A_PDF = "Upload a PDF file."
 
-export const WITHIN = "Within 15%"
-
-export const OVER = "Over 15%: review the effort"
-
 const MOST_VARIANCE = 15
 
-// ---- 1. The closing checklist ----
+export const WITHIN = withinText(MOST_VARIANCE)
 
-export type ChecklistStatus =
-  typeof DONE | typeof OPEN | typeof AT_APPROVAL | typeof OPTIONAL
+export const OVER = overText(MOST_VARIANCE)
+
+// ---- 1. The closing checklist ----
 
 const text = z.string().catch("")
 
@@ -81,76 +90,20 @@ export function checklistOf(
 
 // ---- 2. The hours of each phase ----
 
-const number = z.number().optional().catch(undefined)
-
-const aboveZero = z.number().positive().optional().catch(undefined)
-
-type Hours = { estimated?: number; actual?: number }
-
-type Compared = { estimated: number; actual: number }
-
-const isCompared = (hours: Hours): hours is Compared =>
-  hours.estimated !== undefined && hours.actual !== undefined
+export { varianceOf }
 
 const hoursOf = (values: JsonObject | undefined): Hours[] => {
   const rows = tableOf(values, hoursTable.key)
 
-  return DELIVERABLE_PHASES.map((_, index) => ({
-    estimated: aboveZero.parse(rows[index]?.estimated),
-    actual: aboveZero.parse(rows[index]?.actual),
-  }))
+  return DELIVERABLE_PHASES.map((_, index) => hoursIn(rows[index]))
 }
-
-const percentOf = ({ estimated, actual }: Compared) =>
-  rounded(((actual - estimated) / estimated) * 100)
-
-function percentText(hours: Compared) {
-  const shown = Number(percentOf(hours).toFixed(1))
-
-  return shown === 0 ? "0%" : `${shown > 0 ? "+" : ""}${shown.toFixed(1)}%`
-}
-
-// Actual less estimated, "+1.5" and "+12.5%", each "-" while one of the two is missing.
-export const varianceOf = (hours: Hours) =>
-  isCompared(hours)
-    ? {
-        variance: differenceText(hours.actual, hours.estimated, true),
-        variancePercent: percentText(hours),
-      }
-    : { variance: NOTHING, variancePercent: NOTHING }
 
 // For information. It stops nothing.
-export const estimateOf = (hours: Compared) =>
-  Math.abs(percentOf(hours)) <= MOST_VARIANCE ? WITHIN : OVER
+export const estimateOf = (hours: ComparedHours) =>
+  estimateWithin(hours, MOST_VARIANCE)
 
-const sumOf = (values: (number | undefined)[]) => {
-  const known = values.filter((value) => value !== undefined)
-
-  return known.length === 0
-    ? undefined
-    : rounded(known.reduce((total, each) => total + each, 0))
-}
-
-// The total compares only once every row has both numbers.
-export function hoursTotals(values: JsonObject | undefined) {
-  const rows = hoursOf(values)
-
-  const hours = {
-    estimated: sumOf(rows.map(({ estimated }) => estimated)),
-    actual: sumOf(rows.map(({ actual }) => actual)),
-  }
-
-  const isWhole = rows.every(isCompared) && isCompared(hours)
-  const { variance, variancePercent } = varianceOf(isWhole ? hours : {})
-
-  return {
-    estimatedHours: hours.estimated?.toString() ?? "",
-    actualHours: hours.actual?.toString() ?? "",
-    varianceHours: isWhole ? `${variance} h` : NOTHING,
-    variancePercent,
-    estimate: isWhole ? estimateOf(hours) : NOTHING,
-  }
-}
+export const hoursTotals = (values: JsonObject | undefined) =>
+  totalsOfHours(hoursOf(values), MOST_VARIANCE)
 
 // ---- Live values and wrong answers ----
 
@@ -183,13 +136,7 @@ export function lockProblems(values: JsonObject): FieldError[] {
       ? [{ field: "slides", message: NOT_A_PDF }]
       : []),
     ...tableOf(values, hoursTable.key).flatMap((cells, row) =>
-      ["estimated", "actual"].flatMap((column) => {
-        const typed = number.parse(cells[column])
-
-        return typed === undefined || typed > 0
-          ? []
-          : [{ field: hoursTable.key, row, column, message: ABOVE_ZERO }]
-      })
+      hoursProblems(cells, { field: hoursTable.key, row })
     ),
   ]
 }

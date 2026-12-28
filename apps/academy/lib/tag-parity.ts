@@ -20,7 +20,7 @@ import {
   type LastPhaseApproved,
 } from "@/lib/gate"
 import { hazardsOf, HIGH_RISK_FROM, safetyLayersOf } from "@/lib/hazop"
-import { tagsIn } from "@/lib/instrument-tags"
+import { tagOf, tagsIn } from "@/lib/instrument-tags"
 import { instrumentsOf, pidSheetsOf } from "@/lib/instruments"
 import { namedProblem } from "@/lib/named-problem"
 import { isNeededOn } from "@/lib/needed-rows"
@@ -498,7 +498,8 @@ function instructionsAndControls(work: Work) {
     ({ id, variable, instruments }) => ({
       id,
       names: variable ? [variable] : [],
-      instruments,
+      // P5.2 takes a tag in small letters, and P7.2 keeps the pick as it was typed.
+      instruments: instruments.map((name) => tagOf(name) ?? name),
     })
   )
 

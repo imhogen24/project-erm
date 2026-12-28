@@ -476,6 +476,25 @@ async function passPlan(
   }
 }
 
+// Keeps the rows of earlier phases that a phase picks, for a project whose earlier phases
+// were approved with no records.
+export async function keepPicked(
+  database: ActionContext["database"],
+  projectId: string,
+  screens: readonly { toolId: string; values: JsonObject }[]
+): Promise<void> {
+  for (const { toolId, values } of screens) {
+    if (!(await currentRecordId(database, projectId, toolId))) {
+      await database.insert(toolRecords).values({
+        projectId,
+        toolId,
+        state: "locked",
+        payload: withGivenIds(toolId, undefined, values),
+      })
+    }
+  }
+}
+
 // Fills in the open phase of a project for an outcome, with an approved plan. Of a
 // project whose earlier phases were approved with no records, it keeps the rows that the
 // screens pick. A plan that is there stays as it is.
@@ -498,16 +517,7 @@ export async function fillExperiments({
   const has = async (toolId: string) =>
     Boolean(await currentRecordId(database, projectId, toolId))
 
-  for (const { toolId, values } of pickedFrom) {
-    if (!(await has(toolId))) {
-      await database.insert(toolRecords).values({
-        projectId,
-        toolId,
-        state: "locked",
-        payload: withGivenIds(toolId, undefined, values),
-      })
-    }
-  }
+  await keepPicked(database, projectId, pickedFrom)
 
   for (const { toolId, values } of experimentAnswers(outcome)) {
     if (!(await has(toolId))) {

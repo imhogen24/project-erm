@@ -3,6 +3,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { tableOf, type GateWork } from "@/lib/gate"
 import { DOE_PLAN, INSTRUMENT_LOG, PRE_TEST } from "@/lib/tool-id"
 
+import { REGISTER } from "../instrument-picks"
 import {
   keptId,
   list,
@@ -17,7 +18,7 @@ import {
   type RowState,
 } from "../settled-tables"
 import { runs, textOf } from "./doe-tables"
-import { checks, REGISTER } from "./pre-test-tables"
+import { checks } from "./pre-test-tables"
 
 // The log of what did not go as planned on P6.4 (non-conformances), the question over it,
 // and what is wrong between the two.

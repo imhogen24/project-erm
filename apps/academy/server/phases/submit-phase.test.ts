@@ -6,8 +6,17 @@ import {
   unsafeSubmitGroupIn,
 } from "@imhogen/engine/records/record-group"
 import { createRecord } from "@imhogen/engine/records/create-record"
+import * as registry from "@imhogen/engine/tools/registry"
 import { and, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  afterAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest"
 
 import {
   personProjectRoles,
@@ -692,6 +701,16 @@ describe("submitting", () => {
   })
 
   it("is refused in a phase with no screens built, and so is signing", async () => {
+    // Every phase has screens, so one of them loses its own for this test.
+    const all = registry.tools.listTools()
+
+    const listed = vi
+      .spyOn(registry, "listTools")
+      .mockImplementation(() =>
+        all.filter(({ workbook }) => workbook !== "04G")
+      )
+
+    onTestFinished(() => listed.mockRestore())
     await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
     const id = await world.start(team.kwaku, team.workspace, {

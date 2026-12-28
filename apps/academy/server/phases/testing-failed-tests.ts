@@ -22,6 +22,7 @@ import { routes } from "@/lib/project-routes"
 import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
 import { samplePartsDrawing } from "@/samples/parts"
 import { sampleTests } from "@/samples/prototype"
+import { fillProof } from "@/scripts/db/seed-proof"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 
 import { approvePhase, openThesisOnly, sendBackPhase } from "./decide-phase"
@@ -49,7 +50,8 @@ export const results = (changed: Record<string, string> = {}): JsonObject => ({
   testPhotos: samplePartsDrawing,
 })
 
-// The test rig of 04G, until its own screens are built: one inspection and two trials.
+// Stands in for the trials of 04G, until their own screen is built, beside the screens
+// that are: one inspection and one trial.
 const RIG = "S9"
 
 export const rigGate: Gate = {
@@ -250,6 +252,14 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
       await world.putPartsList(team)
       await world.putSpecifications(team)
       await world.fillPrototype(team)
+    }
+
+    if (workbook === "04G") {
+      await fillProof({
+        database,
+        projectId: team.id,
+        save: (toolId, values) => world.save(team, team.kwaku, toolId, values),
+      })
     }
 
     await world.quiet()

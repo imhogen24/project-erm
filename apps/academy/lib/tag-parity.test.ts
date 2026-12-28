@@ -371,6 +371,30 @@ describe("a broken link of a new line", () => {
     expect(found.result).toBe(FAIL)
   })
 
+  it("is no tag typed in small letters in P5.2 and picked so in P7.2", () => {
+    const typed = withRows(
+      withRows(line, INSTRUMENT_PID, "instruments", (rows) =>
+        rows.map((row) =>
+          row.tag === "IT-201" ? { ...row, tag: "it-201" } : row
+        )
+      ),
+      PARAMS_AND_SAFETY,
+      "parameters",
+      changed("PRM-02", { instruments: "it-201" })
+    )
+
+    expect(broken(typed, "QA-05")).toBe(NONE)
+    // The same pick of an instrument that was removed is still one.
+    expect(
+      broken(
+        withRows(typed, INSTRUMENT_PID, "instruments", (rows) =>
+          rows.filter(({ tag }) => tag !== "it-201")
+        ),
+        "QA-05"
+      )
+    ).toBe("Gone: IT-201, named by PRM-02.")
+  })
+
   it.each([
     ["unit", { unit: "K" }, true],
     ["target", { target: 141 }, true],

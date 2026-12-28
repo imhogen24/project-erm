@@ -71,6 +71,7 @@ describe("comments on the rows of every screen", () => {
       "03G-P7.2": ["parameters", "safety"],
       "03G-P7.3": ["corrections", "release"],
       "03H-P8.1": ["audits"],
+      "03H-P8.3": ["hours"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],
@@ -103,6 +104,9 @@ describe("comments on the rows of every screen", () => {
       "04F-P6.2": ["checks", "uncertainty"],
       "04F-P6.3": ["log", "reached", "measured", "derived"],
       "04F-P6.4": ["ncrs"],
+      "04G-P7.1": ["boundaries", "criteria"],
+      "04G-P7.2": ["architecture", "parts"],
+      "04G-P7.3": ["inspections"],
       // The sections of a chapter can be moved, so they are known only by their place.
       ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),
     })

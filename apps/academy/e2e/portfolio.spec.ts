@@ -14,11 +14,7 @@ import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
-import {
-  approveChapters,
-  passingLockAnswers,
-  tickReleases,
-} from "@/server/phases/testing-thesis"
+import { approveChapters, tickReleases } from "@/server/phases/testing-thesis"
 import { saveScreen } from "@/server/phases/save-screen"
 import { AUDIT_ROWS } from "@/workbooks/02G/parity-tables"
 
@@ -31,7 +27,7 @@ import {
   withDatabase,
 } from "./support/data"
 import { expect, test, type Browser, type Page } from "./support/test"
-import { makeThesis } from "./support/thesis"
+import { fillLock, makeThesis } from "./support/thesis"
 
 const CHAPTERS = {
   "P7.1": {
@@ -41,7 +37,6 @@ const CHAPTERS = {
       explanation: "",
     })),
   },
-  "P7.3": passingLockAnswers,
   ...Object.fromEntries(
     Array.from({ length: 10 }, (_, index) => [
       `CH-${String(index + 1).padStart(2, "0")}`,
@@ -54,6 +49,9 @@ const CHAPTERS = {
 // that may be picked: a cover and one in a section.
 async function makeFinished({ isFinished = true } = {}) {
   const made = await makeThesis(CHAPTERS)
+
+  await fillLock(made)
+
   const { project, leader, supervisor } = made
   const member = await makePerson("Kojo Asare")
   const at = { projectId: project.id, workbook: "02G" as const }

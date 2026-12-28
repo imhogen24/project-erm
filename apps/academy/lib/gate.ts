@@ -7,6 +7,7 @@ import { testPhases } from "@/lib/failed-tests"
 import type { SigningRole } from "@/lib/phase-signers"
 import { isLimitKey, type LimitKey, type LimitsNow } from "@/lib/project-limits"
 import { comesBefore, isLastWorkbook } from "@/lib/project-routes"
+import type { TestPlanState } from "@/lib/test-plan"
 
 // What the supervisor said of the thesis: each needed chapter and each point of feedback,
 // by its ID as people see it.
@@ -26,6 +27,8 @@ export type GateWork = {
   limits: LimitsNow
   // Only in a last phase.
   thesis?: ThesisSummary
+  // Where the test plan stands with the supervisor. Only in 04F.
+  testPlan?: TestPlanState
 }
 
 export type GateCheck = {

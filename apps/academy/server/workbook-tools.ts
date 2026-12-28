@@ -19,6 +19,7 @@ import {
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
   DESIGN_BRIEF,
+  DOE_PLAN,
   ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_DATASHEETS,
@@ -160,7 +161,7 @@ const unfinished: ToolIds = {
   "02G": chapterIds("02G"),
   "03E": [CONTROL_LIMITS, INSTRUMENT_PID],
   "03H": chapterIds("03H"),
-  "04F": ["S5"],
+  "04F": [DOE_PLAN, "S5"],
   "04H": chapterIds("04H"),
 }
 

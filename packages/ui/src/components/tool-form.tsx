@@ -85,7 +85,7 @@ import {
 import { isSystemCell, isWarningText } from "@imhogen/engine/fields/used-cells"
 import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
-import type { GivenIds } from "@imhogen/ui/lib/kept-rows"
+import { withFollowedIds, type GivenIds } from "@imhogen/ui/lib/kept-rows"
 import { cn } from "@imhogen/ui/lib/utils"
 import {
   amountOf,
@@ -119,6 +119,7 @@ import type {
 import type {
   Column,
   Field as ToolField,
+  ItemGridField,
   TableField,
   ToolDefinition,
 } from "@imhogen/engine/tools/define-tool"
@@ -129,7 +130,8 @@ import {
   itemGridsOf,
   itemGridToSave,
   itemGridWorkedOf,
-  withItemIds,
+  itemsFollow,
+  rowsFollow,
   workedKeyOf,
   type ItemGridValue,
 } from "@imhogen/engine/fields/item-grid"
@@ -722,6 +724,30 @@ const pickHeld =
       .flatMap(({ ids }) => [...ids])
       .find(([id, as]) => as === picked && isWaiting(id))?.[0]
 
+// A grid's answers under the IDs that are shown of the rows they follow, and back again
+// under those the form holds.
+const asShown = (
+  grid: ItemGridField,
+  value: ItemGridValue,
+  shown: IdsShown
+): ItemGridValue =>
+  [...shown].reduce(
+    (named, [table, { ids }]) =>
+      withFollowedIds(grid, table, named, (id) => ids.get(id)),
+    value
+  )
+
+const asHeld = (
+  grid: ItemGridField,
+  value: ItemGridValue,
+  shown: IdsShown
+): ItemGridValue =>
+  [...shown].reduce((named, [table, { ids }]) => {
+    const held = new Map([...ids].map(([id, as]) => [as, id]))
+
+    return withFollowedIds(grid, table, named, (id) => held.get(id))
+  }, value)
+
 // The tables a grid or a pick of the same record follows, and those grids and picks, with
 // the IDs that are shown in place of the stand-ins of new rows.
 function withShownIds(
@@ -741,13 +767,11 @@ function withShownIds(
     }),
   ])
 
-  const grids = itemGridsOf(tool.fields).flatMap(({ key, itemsFrom }) => {
-    const rows = itemsFrom.tool ? undefined : shown.get(itemsFrom.field)
-
-    return rows && typed[key]
-      ? [[key, withItemIds(itemGridOf(typed[key]), (id) => rows.ids.get(id))]]
+  const grids = itemGridsOf(tool.fields).flatMap((grid) =>
+    typed[grid.key]
+      ? [[grid.key, asShown(grid, itemGridOf(typed[grid.key]), shown)]]
       : []
-  })
+  )
 
   const named: JsonObject = Object.fromEntries([...tables, ...grids])
 
@@ -921,7 +945,7 @@ export function ToolForm({
         ({ table }) =>
           pickedFrom.includes(table) ||
           itemGridsOf(tool.fields).some(
-            ({ itemsFrom }) => !itemsFrom.tool && itemsFrom.field === table
+            (grid) => itemsFollow(grid, table) || rowsFollow(grid, table)
           )
       )
       .map((column) => {
@@ -1003,12 +1027,15 @@ export function ToolForm({
         )
 
         // What was answered for the row meanwhile is found by its ID from now on.
-        for (const { key, itemsFrom } of itemGridsOf(tool.fields)) {
-          if (!itemsFrom.tool && itemsFrom.field === table) {
+        for (const grid of itemGridsOf(tool.fields)) {
+          if (itemsFollow(grid, table) || rowsFollow(grid, table)) {
             form.setValue(
-              key,
-              withItemIds(itemGridOf(form.getValues(key)), (id) =>
-                given.get(id)
+              grid.key,
+              withFollowedIds(
+                grid,
+                table,
+                itemGridOf(form.getValues(grid.key)),
+                (id) => given.get(id)
               )
             )
           }
@@ -1548,12 +1575,6 @@ export function ToolForm({
     // An item grid follows the rows of this record as they are typed, and those of
     // other tools as the page read them.
     if (field.type === "itemGrid") {
-      const ids = field.itemsFrom.tool
-        ? undefined
-        : idsShown.get(field.itemsFrom.field)?.ids
-
-      const held = new Map([...(ids ?? [])].map(([id, shown]) => [shown, id]))
-
       return (
         <Controller
           key={field.key}
@@ -1564,9 +1585,7 @@ export function ToolForm({
               field={field}
               idPrefix={idPrefix}
               title={title}
-              value={withItemIds(itemGridOf(control.value), (id) =>
-                ids?.get(id)
-              )}
+              value={asShown(field, itemGridOf(control.value), idsShown)}
               sources={gridSourcesOf(field, {
                 ...named,
                 [field.key]: control.value,
@@ -1576,7 +1595,7 @@ export function ToolForm({
               readOnly={shut(field.key)}
               errors={errors.filter((error) => error.field === field.key)}
               onChange={(next) =>
-                control.onChange(withItemIds(next, (id) => held.get(id)))
+                control.onChange(asHeld(field, next, idsShown))
               }
             />
           )}

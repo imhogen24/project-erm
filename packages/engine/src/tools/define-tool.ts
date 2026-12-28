@@ -1065,8 +1065,8 @@ const gridCell = z.discriminatedUnion("type", [
 // A grid whose columns follow a list of items, such as the concepts of Academy's 02B:
 // one group of `cells` for each. The items are the rows of a table (`itemsFrom`) of
 // another tool, or of this one when it names none, each known by its kept ID. The
-// rows are fixed texts, the rows of another tool's table, whose `options` list a pick
-// is taken from, or rows people add and remove, at least `least`. A row may have cells
+// rows are fixed texts, the rows of a table by the same rule (`from`), whose `options`
+// list a pick is taken from, or rows people add and remove, at least `least`. A row may have cells
 // of its own `before` and `after` the items, which the app works out where they are
 // `worked`. Under them are the `foot` rows, whose values the app works out: one for
 // each cell, or one `across` the item's cells.
@@ -1100,7 +1100,7 @@ const itemGrid = z
       z.strictObject({ fixed: distinctTexts }),
       z.strictObject({
         from: z.strictObject({
-          tool: z.string().min(1),
+          tool: z.string().min(1).optional(),
           field: fieldKey,
           column: fieldKey,
           shows: z
@@ -4657,14 +4657,10 @@ function workedOutProblems(fields: FieldOutput[]): string[] {
   })
 }
 
-// The items of a grid that are rows of the same record are known by a kept ID.
+// The items and the rows of a grid that are rows of the same record are known by a
+// kept ID.
 function itemGridProblems(fields: FieldOutput[]): string[] {
-  return fields.flatMap((field) => {
-    if (field.type !== "itemGrid" || field.itemsFrom.tool !== undefined) {
-      return []
-    }
-
-    const { field: key, column, describedBy } = field.itemsFrom
+  const keepsIds = (key: string, column: string, shown: readonly string[]) => {
     const table = fields.find((each) => each.key === key)
 
     const id =
@@ -4672,13 +4668,43 @@ function itemGridProblems(fields: FieldOutput[]): string[] {
         ? table.columns.find((each) => each.key === column)?.numbered
         : undefined
 
-    return table?.type === "table" &&
+    return (
+      table?.type === "table" &&
       id instanceof Object &&
       "keptIn" in id &&
       id.keptIn !== undefined &&
-      table.columns.some((each) => each.key === describedBy)
-      ? []
-      : [`${field.key} takes its items from a table of the tool that keeps IDs`]
+      shown.every((each) => table.columns.some(({ key }) => key === each))
+    )
+  }
+
+  return fields.flatMap((field) => {
+    if (field.type !== "itemGrid") {
+      return []
+    }
+
+    const { itemsFrom: items, rows } = field
+
+    const from =
+      "from" in rows && rows.from.tool === undefined ? rows.from : undefined
+
+    return [
+      ...(items.tool !== undefined ||
+      keepsIds(items.field, items.column, [items.describedBy])
+        ? []
+        : [
+            `${field.key} takes its items from a table of the tool that keeps IDs`,
+          ]),
+      ...(!from ||
+      keepsIds(
+        from.field,
+        from.column,
+        from.shows.map(({ key }) => key)
+      )
+        ? []
+        : [
+            `${field.key} takes its rows from a table of the tool that keeps IDs`,
+          ]),
+    ]
   })
 }
 

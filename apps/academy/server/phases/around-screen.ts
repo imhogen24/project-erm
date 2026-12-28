@@ -2,6 +2,7 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { Reader } from "@imhogen/engine/permissions"
 import { inheritedValues, readPayload } from "@imhogen/engine/records/inherited"
 import { columns } from "@imhogen/engine/records/record"
+import { getTool } from "@imhogen/engine/tools/registry"
 import { and, eq, inArray, ne } from "drizzle-orm"
 
 import type { LimitValues } from "@/db/project-lists"
@@ -15,7 +16,9 @@ import {
   type Around,
 } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
+import { DOE_PLAN } from "@/lib/tool-id"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
+import { hasTestPlan, testPlanFor } from "@/server/test-plan/plan-state"
 
 import { approvedLine } from "./approved-line"
 import { approvedWinner } from "./approved-winner"
@@ -72,10 +75,47 @@ export async function aroundScreen(
     }),
     limits: limits ?? (await limitsNow(database, projectId)),
     records: Object.fromEntries(answers),
+    ...(await testPlanFor(
+      database,
+      { projectId, workbook: getTool(toolId)?.workbook },
+      { [DOE_PLAN]: await planOf(database, projectId, toolId, answers) }
+    )),
   }
 }
 
-// The same in an earlier version, only from what was kept of it.
+// The answers of the test plan, for a screen of its phase, which may not read them.
+async function planOf(
+  database: Reader,
+  projectId: string,
+  toolId: string,
+  answers: readonly [string, JsonObject][]
+): Promise<JsonObject | undefined> {
+  if (!hasTestPlan(getTool(toolId)?.workbook)) {
+    return undefined
+  }
+
+  const read = answers.find(([each]) => each === DOE_PLAN)
+
+  if (read) {
+    return read[1]
+  }
+
+  const [record] = await database
+    .select({ payload: toolRecords.payload })
+    .from(toolRecords)
+    .where(
+      and(
+        eq(toolRecords.projectId, projectId),
+        eq(toolRecords.toolId, DOE_PLAN),
+        ne(toolRecords.state, "void")
+      )
+    )
+
+  return record?.payload
+}
+
+// The same in an earlier version, only from what was kept of it. The caller adds where
+// its test plan stood then (testPlanFor).
 export const aroundThen = (
   toolId: string,
   limits: LimitValues,

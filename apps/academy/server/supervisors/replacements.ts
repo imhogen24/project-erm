@@ -462,8 +462,8 @@ export async function endReplacement(
 }
 
 // Ends a "Does not answer" that waits: the supervisor answered. Call it in the
-// transaction where a phase is approved or sent back, or an approved version is put
-// back while the phase is in review. A request with another reason stays, and so
+// transaction where a phase is approved or sent back, a test plan is decided, or an
+// approved version is put back while the phase is in review. A request with another reason stays, and so
 // does a replacement for which somebody must be chosen.
 export async function endSilence(
   { transaction, actor }: TransactionContext,

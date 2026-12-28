@@ -26,6 +26,8 @@ import { sendQueued } from "@/server/email/queued-email"
 import { tellResultsReady } from "@/server/linked/tell-results"
 import { changeProject, type InProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
+import { hasTestPlan } from "@/server/test-plan/plan-state"
+import { clearPlanWaiting } from "@/server/test-plan/tell-plan"
 import { clearTakenBack } from "@/server/thesis/tell-thesis"
 import { owesClosingFee, unlockCleanCopy } from "@/server/workspaces/clean-copy"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
@@ -401,6 +403,11 @@ async function approve(
         now,
         reason: pass?.reason,
       })
+
+      // Its plan waits for nobody while the phase is put away.
+      if (hasTestPlan(skipped)) {
+        await clearPlanWaiting(transaction, projectId)
+      }
     }
 
     const opened = await openNext(inside, { workbook, now })

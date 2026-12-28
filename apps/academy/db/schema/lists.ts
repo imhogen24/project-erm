@@ -85,6 +85,11 @@ export const notificationKinds = [
   "feedback_answered",
   "feedback_asked_again",
   "feedback_closed",
+  // The test plan of P6.1 (server/test-plan/tell-plan.ts): it waits for the supervisor,
+  // was approved, or needs changes.
+  "test_plan_waiting",
+  "test_plan_approved",
+  "test_plan_changes",
   "limit_changed",
   "review_minutes_changed",
   "supervisor_replaced",

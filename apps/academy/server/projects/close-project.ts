@@ -100,7 +100,12 @@ export async function closeProject({
       // Nor does an answer about data that changed, or anything of the thesis.
       await clearWaiting(
         transaction,
-        ["phase_mark_answered", "chapter_handed_over", "feedback_answered"],
+        [
+          "phase_mark_answered",
+          "chapter_handed_over",
+          "feedback_answered",
+          "test_plan_waiting",
+        ],
         { projectId }
       )
       await withdrawChangesOnClosing(transaction, { projectId, actor, now })

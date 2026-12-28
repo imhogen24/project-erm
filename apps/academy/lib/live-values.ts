@@ -127,6 +127,7 @@ import { riskProblems } from "@/workbooks/04E/risk-tables"
 import { subsystemProblems } from "@/workbooks/04E/subsystem-tables"
 import { tradeProblems } from "@/workbooks/04E/trade-tables"
 import { riskAndDecisionValues } from "@/workbooks/04E/verdict-points"
+import { doePlanProblems, doePlanValues } from "@/workbooks/04F/doe-values"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -143,6 +144,7 @@ import {
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
+  DOE_PLAN,
   ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_DATASHEETS,
@@ -567,6 +569,7 @@ const works = new Map<string, Work>([
       ],
     },
   ],
+  [DOE_PLAN, { totals: doePlanValues, problems: doePlanProblems }],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

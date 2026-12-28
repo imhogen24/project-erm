@@ -68,6 +68,7 @@ import { reqsAndConstraints } from "./04E/reqs-and-constraints"
 import { riskAndGoNoGo } from "./04E/risk-and-go-no-go"
 import { subsystemsAndTrl } from "./04E/subsystems-and-trl"
 import { tradeStudyAndSupply } from "./04E/trade-study"
+import { doePlan } from "./04F/doe-plan"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
 
@@ -150,6 +151,7 @@ const unfinished: ToolDefinition[] = [
   controlLimits,
   instrumentPid,
   ...thesisOf("03H"),
+  doePlan,
   hypothesisResult,
   ...thesisOf("04H"),
 ]

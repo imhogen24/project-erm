@@ -34,7 +34,9 @@ async function withSources(
         ? gridItemsIn(field, await read(itemsFrom.tool))
         : [],
       rows:
-        "from" in rows ? gridRowsIn(rows.from, await read(rows.from.tool)) : [],
+        "from" in rows && rows.from.tool
+          ? gridRowsIn(rows.from, await read(rows.from.tool))
+          : [],
     },
   }
 }
@@ -125,9 +127,12 @@ export async function withoutGoneAnswers(
         : undefined,
       rows:
         "from" in rows
-          ? await idsFrom(rows.from.tool, (payload) =>
-              gridRowsIn(rows.from, payload)
-            )
+          ? // Those of its own table went as the rows got their IDs (kept-ids.ts).
+            rows.from.tool
+            ? await idsFrom(rows.from.tool, (payload) =>
+                gridRowsIn(rows.from, payload)
+              )
+            : undefined
           : "added" in rows
             ? value.rows
             : undefined,

@@ -308,6 +308,22 @@ const limits = {
     range: { from: 0.1, to: 30 },
     tracks: ["AC-RD"],
   },
+  min_doe_runs: {
+    name: "Minimum DOE runs",
+    rule: "at_least",
+    startsOn: 8,
+    range: { from: 4, to: 200 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_replicates: {
+    name: "Minimum replicates per run",
+    rule: "at_least",
+    startsOn: 2,
+    range: { from: 1, to: 20 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
   sensitivity_shift: {
     name: "Sensitivity shift",
     unit: "%",

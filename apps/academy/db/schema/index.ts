@@ -26,4 +26,6 @@ export * from "./settled-mentions"
 
 export * from "./thesis-reviews"
 
+export * from "./test-plan-reviews"
+
 export * from "./links"

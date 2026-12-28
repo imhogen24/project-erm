@@ -46,6 +46,7 @@ import { isLastWorkbook } from "@/lib/project-routes"
 import { isChapter } from "@/lib/thesis"
 import { shownToolId } from "@/lib/tool-id"
 import { limitsNow } from "@/server/limits/read-limits"
+import { testPlanFor } from "@/server/test-plan/plan-state"
 import { leftOutChapters } from "@/server/thesis/left-out"
 import { approvedWorkOf } from "@/server/thesis/approved-work"
 import { offeredFrom } from "@/server/thesis/offered-work"
@@ -402,7 +403,10 @@ export async function workOf(
           contents: [],
         }
 
-  const checks = checksOf(workbook, answers, limits, screens, thesis?.summary)
+  const checks = checksOf(workbook, answers, limits, screens, {
+    thesis: thesis?.summary,
+    ...(await testPlanFor(transaction, { projectId, workbook }, answers)),
+  })
 
   const gate = gateOf(workbook)
 

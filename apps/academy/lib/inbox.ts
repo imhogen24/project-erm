@@ -25,6 +25,7 @@ export const kindShows = {
   checked_mark: "changes",
   phase: "review",
   thesis: "review",
+  test_plan: "review",
   minutes: "review",
   mention: "mentions",
   task: "tasks",

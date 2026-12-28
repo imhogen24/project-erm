@@ -163,3 +163,6 @@ export const SUBSYSTEMS_AND_TRL = toolIdOf("04E", "P5.2")
 export const TRADE_STUDY_AND_SUPPLY = toolIdOf("04E", "P5.3")
 
 export const RISK_AND_GO_NO_GO = toolIdOf("04E", "P5.4")
+
+// The screens of 04F.
+export const DOE_PLAN = toolIdOf("04F", "P6.1")

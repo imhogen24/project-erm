@@ -5,11 +5,13 @@ import {
   phaseReleases,
   phaseSignatures,
   phaseTestExplanations,
+  testPlanReviews,
   projectPhases,
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
+import { clearPlanWaiting } from "@/server/test-plan/tell-plan"
 
 import { releaseField, signatureField, signatureValue } from "./signature-audit"
 
@@ -231,6 +233,10 @@ export async function takeAwayPhases(
   await transaction
     .delete(phaseTestExplanations)
     .where(eq(phaseTestExplanations.projectId, projectId))
+  await transaction
+    .delete(testPlanReviews)
+    .where(eq(testPlanReviews.projectId, projectId))
+  await clearPlanWaiting(transaction, projectId)
 
   const taken = await transaction
     .delete(projectPhases)

@@ -1,7 +1,8 @@
 import type { InboxRow } from "@/lib/inbox"
 import { phaseCode } from "@/lib/phase-changes"
-import { phasePath, thesisPath } from "@/lib/project-paths"
+import { phasePath, thesisPath, toolPath } from "@/lib/project-paths"
 import { phaseOfRoute } from "@/lib/project-routes"
+import { DOE_PLAN } from "@/lib/tool-id"
 import { waitingRowsOf } from "@/server/phases/read-reviews"
 import { targetDatesOf } from "@/server/projects/calendar-rows"
 
@@ -22,7 +23,7 @@ export async function waitingReviews({
     return []
   }
 
-  const [{ phases, changes, marks, theses }, dates] = await Promise.all([
+  const [{ phases, changes, marks, plans, theses }, dates] = await Promise.all([
     waitingRowsOf(database, confirms, supervised),
     targetDatesOf(database, supervised),
   ])
@@ -69,6 +70,15 @@ export async function waitingReviews({
       project: shownProject(row.project),
       from: row.answeredBy,
       since: row.answeredAt!,
+    })),
+    ...plans.map((row): InboxRow => ({
+      id: `plan-${row.id}`,
+      kind: "test_plan",
+      what: "Review the test plan",
+      path: toolPath(row.project.id, DOE_PLAN),
+      project: shownProject(row.project),
+      from: row.askedBy,
+      since: row.askedAt,
     })),
     ...theses.map((row): InboxRow => ({
       id: `thesis-${row.project.id}`,

@@ -17,12 +17,14 @@ import { gateOf } from "@/lib/gates"
 import { resultName } from "@/lib/phase-results"
 import type { SupervisorsDecision } from "@/lib/phase-state"
 import { dayOf } from "@/lib/project-calendar"
+import type { WaitingPlan } from "@/lib/test-plan"
 import { phaseOfRoute, type Phase } from "@/lib/project-routes"
 import type { WaitingThesis } from "@/lib/thesis-shown"
 import { waitedText } from "@/lib/working-days"
 import { targetDateOf } from "@/server/projects/calendar-rows"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import { waitingPlansOf } from "@/server/test-plan/waiting-plans"
 import {
   countWaitingTheses,
   handedTheses,
@@ -250,6 +252,13 @@ const thesesFor = async (
 ): Promise<HandedThesis[]> =>
   whereConfirmed(confirms, await handedTheses(database, supervised))
 
+// The test plans that wait for this supervisor, each inside its open phase.
+const plansFor = async (
+  database: Reader,
+  confirms: Confirms,
+  supervised: string[]
+) => whereConfirmed(confirms, await waitingPlansOf(database, supervised))
+
 // Everything that waits for this supervisor, as it is stored: what /reviews lists, and
 // the inbox beside it.
 export async function waitingRowsOf(
@@ -257,20 +266,21 @@ export async function waitingRowsOf(
   confirms: Confirms,
   supervised: string[]
 ) {
-  const [phases, changes, marks, theses] = await Promise.all([
+  const [phases, changes, marks, plans, theses] = await Promise.all([
     waitingFor(database, confirms, supervised),
     changesFor(database, confirms, supervised),
     marksFor(database, confirms, supervised),
+    plansFor(database, confirms, supervised),
     thesesFor(database, confirms, supervised).then((handed) =>
       waitingTheses(database, handed)
     ),
   ])
 
-  return { phases, changes, marks, theses }
+  return { phases, changes, marks, plans, theses }
 }
 
 // Whether the person supervises any project, and how many phases, change requests,
-// answers about changed data and theses wait for them: what the menu shows.
+// answers about changed data, test plans and theses wait for them: what the menu shows.
 export async function countReviews({
   ctx: { database, actor },
 }: {
@@ -279,10 +289,11 @@ export async function countReviews({
   const supervised = await supervisedBy(database, actor)
   const confirms = confirmsFor(database, actor)
 
-  const [phases, changes, marks, theses] = await Promise.all([
+  const [phases, changes, marks, plans, theses] = await Promise.all([
     waitingFor(database, confirms, supervised),
     changesFor(database, confirms, supervised),
     marksFor(database, confirms, supervised),
+    plansFor(database, confirms, supervised),
     thesesFor(database, confirms, supervised).then((handed) =>
       countWaitingTheses(database, handed)
     ),
@@ -290,7 +301,8 @@ export async function countReviews({
 
   return {
     supervises: supervised.length > 0,
-    waiting: phases.length + changes.length + marks.length + theses,
+    waiting:
+      phases.length + changes.length + marks.length + plans.length + theses,
   }
 }
 
@@ -402,7 +414,7 @@ const withPhase = <
   ...row
 }: Row) => ({ ...row, project: of, phase: phaseOfRoute(track, workbook)! })
 
-// Every phase, change request and answer about changed data that waits for a
+// Every phase, change request, answer about changed data and test plan that waits for a
 // supervisor and what was decided last, from all their teams. Refused, as a page that is not there, for whoever
 // supervises none.
 export async function listReviews({
@@ -415,6 +427,7 @@ export async function listReviews({
   waiting: WaitingReview[]
   changes: WaitingChange[]
   marks: WaitingMark[]
+  plans: WaitingPlan[]
   theses: (WaitingThesis & { waited: string })[]
   decided: DecidedReview[]
 }> {
@@ -428,6 +441,7 @@ export async function listReviews({
     phases: waiting,
     changes,
     marks,
+    plans,
     theses,
   } = await waitingRowsOf(database, confirmsFor(database, actor), supervised)
 
@@ -463,6 +477,9 @@ export async function listReviews({
       answeredAt: row.answeredAt!,
       waited: waitedText(row.answeredAt!, now),
     })),
+    plans: plans
+      .map(withPhase)
+      .map((row) => ({ ...row, waited: waitedText(row.askedAt, now) })),
     theses: theses.map((row) => ({
       ...row,
       waited: waitedText(row.since, now),

@@ -8,6 +8,7 @@ import type { LimitKey, LimitsNow } from "@/lib/project-limits"
 import {
   CAPACITY_BASIS,
   CRITERIA_AND_WEIGHTS,
+  DOE_PLAN,
   EVIDENCE_AND_PRIOR_ART,
   FIELD_LOG,
   INSTRUMENT_LOG,
@@ -30,9 +31,13 @@ import { sources } from "@/workbooks/04C/source-table"
 import { alternatives, criteria } from "@/workbooks/04D/tables"
 import { requirements } from "@/workbooks/04E/requirement-tables"
 import { subsystems } from "@/workbooks/04E/subsystem-tables"
+import { runs } from "@/workbooks/04F/doe-tables"
 import type { RegisterTable } from "@/workbooks/settled-tables"
 
-const limitsOfRows = ({ field, limit }: RegisterTable) =>
+const limitsOfRows = ({
+  field,
+  limit,
+}: Pick<RegisterTable, "field" | "limit">) =>
   limit ? { [field.key]: limit } : {}
 
 // The tables whose least number of rows is a limit of the project, by their screen
@@ -52,6 +57,7 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [TECH_REGISTRY, limitsOfRows(alternatives)],
   [REQS_AND_CONSTRAINTS, limitsOfRows(requirements)],
   [SUBSYSTEMS_AND_TRL, limitsOfRows(subsystems)],
+  [DOE_PLAN, limitsOfRows(runs)],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

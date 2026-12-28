@@ -94,6 +94,8 @@ describe("what a signed-out person can open in Academy", () => {
       "/api/webhooks",
       "/api/webhooks/payments/more",
       "/practice-payment/some-reference",
+      "/practice-refund/some-reference",
+      "/finance/payments",
       "/projects/some-id/closing-fee/charges/some-reference",
     ]) {
       expect(await sentTo(path)).toBe("/sign-in")

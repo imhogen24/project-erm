@@ -3,6 +3,7 @@ import {
   BuildingsIcon,
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
+  MoneyIcon,
   SealCheckIcon,
   TicketIcon,
   UserListIcon,
@@ -13,6 +14,7 @@ import Link from "next/link"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import { PAYMENTS_PATH } from "@/lib/finance-payments"
 import type { AppLinks, WorkLink } from "@/lib/menu-links"
 import type { SupervisorLink } from "@/lib/my-groups"
 import type { EnteredWorkspace } from "@/lib/workspaces"
@@ -131,7 +133,13 @@ export function AppNav({
             <NavLink
               key={href}
               href={href}
-              icon={<TicketIcon aria-hidden className="nav-icon" />}
+              icon={
+                href === PAYMENTS_PATH ? (
+                  <MoneyIcon aria-hidden className="nav-icon" />
+                ) : (
+                  <TicketIcon aria-hidden className="nav-icon" />
+                )
+              }
               active={href === current}
             >
               {label}

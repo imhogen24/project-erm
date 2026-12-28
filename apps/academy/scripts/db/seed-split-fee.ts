@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { desc, eq, inArray } from "drizzle-orm"
 
 import type { Database } from "@/db"
 import { closingCharges, closingPayments, closingShareAsks } from "@/db/schema"
@@ -20,6 +20,7 @@ export async function seedSplitFee(
     remindedAt,
     payers,
     others,
+    paidTwice,
   }: {
     projectId: string
     startedAt: Date
@@ -27,6 +28,8 @@ export async function seedSplitFee(
     // The leader first.
     payers: string[]
     others: string[]
+    // Who paid a share once more. Its amount came back wrong, so none of it counts.
+    paidTwice?: string
   }
 ): Promise<void> {
   await database.transaction(async (transaction) => {
@@ -94,4 +97,53 @@ export async function seedSplitFee(
       })
     )
   })
+
+  if (paidTwice) {
+    await seedSecondShare(database, { projectId, personId: paidTwice })
+  }
+}
+
+// The first share of a sample's fee, paid once more a day after the last one. The page
+// had asked for all that was left, and its amount came back wrong, so none of it counts. A
+// sample that was seeded before it had this gets it too.
+async function seedSecondShare(
+  database: Database,
+  { projectId, personId }: { projectId: string; personId: string }
+) {
+  const shares = await database
+    .select()
+    .from(closingCharges)
+    .where(
+      inArray(closingCharges.reference, [
+        `sample-${projectId}-1`,
+        `sample-${projectId}-2`,
+      ])
+    )
+    .orderBy(desc(closingCharges.createdAt))
+
+  const [last] = shares
+
+  if (!last) {
+    return
+  }
+
+  const paidAt = new Date(last.createdAt.getTime() + DAY_MS)
+
+  await database
+    .insert(closingCharges)
+    .values({
+      personId,
+      paidAt,
+      paymentId: last.paymentId,
+      amount: feeOf("project") - last.amount * shares.length,
+      reference: `sample-${projectId}-twice`,
+      state: "paid",
+      counted: 0,
+      tooMuch: last.amount,
+      currency: CURRENCY,
+      method: "mobile_money",
+      createdAt: paidAt,
+      recordedAt: paidAt,
+    })
+    .onConflictDoNothing({ target: closingCharges.reference })
 }

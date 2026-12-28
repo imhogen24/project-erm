@@ -64,6 +64,11 @@ export const closingPayments = pgTable(
     settledHow: closingSettlementEnum("settled_how"),
     settledAt: timeColumn("settled_at"),
     endedAt: timeColumn("ended_at"),
+    // Who took a settled fee back, by a refund of all of it or of its voucher. Null on a
+    // payment that ended in any other way.
+    takenBackBy: uuid("taken_back_by").references(() => people.id, {
+      onDelete: "restrict",
+    }),
   },
   (table) => [
     uniqueIndex("closing_payments_open_unique")
@@ -85,6 +90,10 @@ export const closingPayments = pgTable(
     check(
       "closing_payments_settled",
       sql`(${table.settledAt} IS NULL) = (${table.settledHow} IS NULL)`
+    ),
+    check(
+      "closing_payments_taken_back",
+      sql`${table.takenBackBy} IS NULL OR num_nonnulls(${table.settledAt}, ${table.endedAt}) = 2`
     ),
     check("closing_payments_not_system", notSystemPerson(table.startedBy)),
   ]
@@ -112,6 +121,8 @@ export const closingCharges = pgTable(
     state: closingChargeStateEnum().notNull().default("open"),
     counted: integer(),
     tooMuch: integer("too_much"),
+    // What of `counted` no longer counts, as it was given back. The rest is what counts.
+    countedBack: integer("counted_back").notNull().default(0),
     // Of the money that arrived. Anything but GHS counts nothing.
     currency: text(),
     method: paymentMethodEnum(),
@@ -144,6 +155,10 @@ export const closingCharges = pgTable(
     check(
       "closing_charges_counts_cedis",
       sql`${table.counted} IS NULL OR ${table.counted} = 0 OR ${table.currency} = 'GHS'`
+    ),
+    check(
+      "closing_charges_counted_back",
+      sql`${table.countedBack} BETWEEN 0 AND coalesce(${table.counted}, 0)`
     ),
     check("closing_charges_not_system", notSystemPerson(table.personId)),
   ]

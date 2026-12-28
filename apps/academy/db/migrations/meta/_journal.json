@@ -218,6 +218,13 @@
       "when": 1798474082431,
       "tag": "0030_closing_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798475775918,
+      "tag": "0031_closing_refunds",
+      "breakpoints": true
     }
   ]
 }

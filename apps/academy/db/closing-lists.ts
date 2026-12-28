@@ -7,8 +7,9 @@ export const closingPurchases = ["project", "research_with_design"] as const
 
 export type ClosingPurchase = (typeof closingPurchases)[number]
 
-// A covered one was paid by the research project its own was started from.
-export const closingSettlements = ["paid", "covered"] as const
+// A covered one was paid by the research project its own was started from. A department
+// had paid for the one that used its voucher.
+export const closingSettlements = ["paid", "covered", "voucher"] as const
 
 export type ClosingSettlement = (typeof closingSettlements)[number]
 
@@ -28,3 +29,18 @@ export type ChargeState = (typeof chargeStates)[number]
 export const paymentMethods = ["mobile_money", "card"] as const
 
 export type PaymentMethod = (typeof paymentMethods)[number]
+
+// Where money that goes back stands. A failed refund never arrived; finance staff can try
+// again, which makes a new one, or pay it back by hand outside Academy.
+export const refundStates = [
+  "on_its_way",
+  "refunded",
+  "failed",
+  "by_hand",
+] as const
+
+export type RefundState = (typeof refundStates)[number]
+
+export const handPayments = ["mobile_money", "bank_transfer", "cash"] as const
+
+export type HandPayment = (typeof handPayments)[number]

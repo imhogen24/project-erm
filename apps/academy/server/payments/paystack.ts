@@ -3,12 +3,18 @@ import { z } from "zod"
 import { paymentMethods, type PaymentMethod } from "@/db/closing-lists"
 import type { JsonObject } from "@/db/schema"
 
-import type { Found, PageAsked, PaymentProvider } from "./provider"
+import type {
+  Found,
+  PageAsked,
+  PaymentProvider,
+  RefundAsked,
+  RefundFound,
+} from "./provider"
 import { PaymentProviderError } from "./provider-error"
 
 // Paystack's API as its own specification has it
-// (https://github.com/PaystackOSS/openapi): "Initialize a transaction" and "Verify a
-// transaction". Amounts are in the smallest unit of the currency.
+// (https://github.com/PaystackOSS/openapi): "Initialize a transaction", "Verify a
+// transaction", "Create Refund" and "List Refunds". Amounts are in the smallest unit of the currency.
 const API = "https://api.paystack.co"
 
 const TIME_LIMIT_MS = 10_000
@@ -32,6 +38,34 @@ const foundSchema = z.object({
     gateway_response: z.string().nullish(),
   }),
 })
+
+// Paystack gives a refund no name of the caller's own, so Academy's is its note.
+const refundSchema = z.object({
+  status: z.string(),
+  merchant_note: z.string().nullish(),
+  refunded_at: z.string().nullish(),
+})
+
+const refundsSchema = z.object({ data: z.array(refundSchema) })
+
+const REFUNDS_ON_A_PAGE = 100
+
+// More than Academy could make while one refund is on its way.
+const MOST_REFUND_PAGES = 50
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// "pending", "processing" and whatever else is under way. So is "needs-attention", which
+// somebody finishes in Paystack's own dashboard: one sent again would pay twice.
+const readRefund = ({
+  status,
+  refunded_at,
+}: z.output<typeof refundSchema>): RefundFound =>
+  status === "processed"
+    ? { state: "refunded", refundedAt: dayPaid(refunded_at) }
+    : status === "failed"
+      ? { state: "failed", errorCode: status }
+      : { state: "waiting" }
 
 const NOT_FOUND = "transaction_not_found"
 
@@ -179,6 +213,66 @@ export function createPaystack({
       }
 
       return readFound(answer.text, reference)
+    },
+
+    async refund({
+      chargeReference,
+      reference,
+      amount,
+      currency,
+    }: RefundAsked) {
+      const answer = await ask("/refund", {
+        transaction: chargeReference,
+        amount,
+        currency,
+        merchant_note: reference,
+      })
+
+      if (answer.isFine) {
+        return { state: "waiting" }
+      }
+
+      // Paystack's own trouble says nothing of whether the money was sent.
+      if (answer.status >= 500 || answer.status === 408) {
+        throw new PaymentProviderError(refusedWith(answer))
+      }
+
+      return { state: "failed", errorCode: refusedWith(answer) }
+    },
+
+    async lookUpRefunds({ since }) {
+      const found = new Map<string, RefundFound>()
+      // A day earlier, as the two clocks may differ.
+      const from = new Date(since.getTime() - DAY_MS).toISOString()
+
+      for (let page = 1; page <= MOST_REFUND_PAGES; page += 1) {
+        const answer = await ask(
+          `/refund?${new URLSearchParams({ from, page: String(page), perPage: String(REFUNDS_ON_A_PAGE) })}`
+        )
+
+        const read = answer.isFine
+          ? readAs(refundsSchema, answer.text)
+          : undefined
+
+        if (!read) {
+          throw new PaymentProviderError(
+            answer.isFine ? "unreadable_answer" : refusedWith(answer)
+          )
+        }
+
+        for (const refund of read.data) {
+          if (refund.merchant_note) {
+            found.set(refund.merchant_note, readRefund(refund))
+          }
+        }
+
+        if (read.data.length < REFUNDS_ON_A_PAGE) {
+          return found
+        }
+      }
+
+      // One that is not found counts as never sent, so every page must be read.
+      throw new PaymentProviderError("too_many_refunds")
     },
   }
 }

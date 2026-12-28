@@ -1,4 +1,4 @@
-import { notSystemPerson, people } from "@imhogen/engine/db/schema"
+import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
 import { sql } from "drizzle-orm"
 import {
   check,
@@ -86,16 +86,23 @@ export const voucherHistory = pgTable(
     // Only for a changed last day.
     oldLastDay: date("old_last_day"),
     newLastDay: date("new_last_day"),
-    // Only for a stop.
+    // Only for a stop, and for a use that was taken back.
     reason: text(),
+    // Only for a use, and one that was taken back: the project that used it.
+    projectId: uuid("project_id").references(() => projects.id, {
+      onDelete: "restrict",
+    }),
     createdAt: timeColumn("created_at").notNull().defaultNow(),
   },
   (table) => [
     check(
       "voucher_history_fields",
-      sql`CASE ${table.action}
+      // As text: a value just added to a list cannot be used in the same migration.
+      sql`(${table.projectId} IS NOT NULL) = (${table.action}::text IN ('used', 'taken_back'))
+        AND CASE ${table.action}::text
         WHEN 'last_day_changed' THEN num_nonnulls(${table.oldLastDay}, ${table.newLastDay}) = 2 AND ${table.reason} IS NULL
         WHEN 'stopped' THEN num_nonnulls(${table.oldLastDay}, ${table.newLastDay}) = 0 AND ${table.reason} IS NOT NULL
+        WHEN 'taken_back' THEN num_nonnulls(${table.oldLastDay}, ${table.newLastDay}) = 0 AND ${table.reason} IS NOT NULL
         ELSE num_nonnulls(${table.oldLastDay}, ${table.newLastDay}, ${table.reason}) = 0
       END`
     ),

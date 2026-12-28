@@ -123,6 +123,7 @@ describe("Academy's lists", () => {
       "minutes_final",
       "minutes_approved",
       "minutes_corrected",
+      "email_sent",
       "commented",
       "comment_replied",
       "mentioned",

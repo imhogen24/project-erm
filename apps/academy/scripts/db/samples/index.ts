@@ -14,6 +14,7 @@ import { closingLines } from "./rdp-452"
 import { finishedPeelerLine } from "./rdp-454"
 import { layoutSample } from "./rdp-397"
 import { checkedSlicer } from "./rdp-462"
+import { emailsSample } from "./rdp-466"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
@@ -40,6 +41,7 @@ export const samples: Sample[] = [
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
   checkedSlicer, // RDP-462
+  emailsSample, // RDP-466
   sizedLine, // RDP-426
   controlledLine, // RDP-430
   arrangedLine, // RDP-440

@@ -143,6 +143,8 @@ export const notificationKinds = [
   "minutes_final",
   "minutes_approved",
   "minutes_corrected",
+  // An official email went out (server/project-emails/send-email.ts).
+  "email_sent",
   // The engine's own, about a comment on a screen
   // (packages/engine/src/notifications/raise.ts).
   "commented",

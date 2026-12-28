@@ -27,6 +27,7 @@ import {
   type EnteredProject,
 } from "@/lib/projects"
 import { hasLinkedPage } from "@/lib/results"
+import { emailsLink } from "@/lib/project-emails/link"
 import { requireSession } from "@/lib/session"
 import { loadPhaseTree } from "@/lib/phase-tree"
 import { backPathOf, homePathOf } from "@/lib/start-path"
@@ -59,6 +60,7 @@ export async function AppFrame({
     phases,
     origin,
     closingFee,
+    hasEmails,
   ] = await Promise.all([
     requireSession(),
     listMyWorkspaces(),
@@ -71,6 +73,7 @@ export async function AppFrame({
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
     project && closingFeeLink(project),
+    project && emailsLink(project),
   ])
 
   // Read by the menus and by the command menu.
@@ -96,6 +99,7 @@ export async function AppFrame({
         hasLinked:
           origin !== undefined || hasLinkedPage(project.project.serviceTrack),
         hasClosingFee: closingFee?.isThere,
+        hasEmails,
         isFinished: project.project.status === "completed",
       }),
     }

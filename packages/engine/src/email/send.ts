@@ -13,6 +13,8 @@ export type EmailMessage = {
   to: string
   // Copied openly. Left out when there are none.
   cc?: string[]
+  // Where a reply goes. Left out, it goes to the sender's address.
+  replyTo?: string
   subject: string
   text: string
   html: string

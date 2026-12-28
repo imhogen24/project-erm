@@ -61,6 +61,7 @@ export async function aroundScreen(
       await inheritedValues(database, { projectId, toolId, cycle: 1 }),
     ])
   }
+
   const winner =
     winnerLineOf(toolId) && (await approvedWinner(database, projectId))
 

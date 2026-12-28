@@ -80,8 +80,7 @@ const cellBase = {
   internalOnly: z.boolean().optional(),
   // Kept by the system for its own steps, such as which version of an invite
   // went, and never shown in the form or the PDF. Only a system-filled or
-  // inherited field can be hidden.
-  // is kept this way. A table cell ignores it.
+  // inherited field is kept this way. A table cell ignores it.
   hidden: z.boolean().optional(),
   // Shown, and asked for at submit, only while `onlyWhen` holds: the
   // project has a locked record of the `locked` tool, such as D2.10's

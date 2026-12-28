@@ -163,6 +163,26 @@ describe("mesh delta and verdict", () => {
       meshLimit: "Below 2%",
     })
   })
+
+  it("shows - for Result while a node count is missing, keeps delta, and fails G-4.3 as Not complete", () => {
+    for (const missing of ["mediumNodes", "fineNodes"] as const) {
+      const mesh = changed(meshPayload, "meshStudy", "MSH-01", {
+        [missing]: null,
+      })
+
+      expect(shownIn("meshStudy", "MSH-01", { mesh })).toEqual({
+        delta: "1.996%",
+        result: NOTHING,
+      })
+      expect(totals({ mesh })).toMatchObject({
+        meshesConverged: "4 of 5",
+      })
+      expect(run("G-4.3", { mesh })).toEqual({
+        found: "4 of 5, largest delta 2.783%",
+        problem: "Not complete: MSH-01.",
+      })
+    }
+  })
 })
 
 describe("parity variance and verdict", () => {

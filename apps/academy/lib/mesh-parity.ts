@@ -131,7 +131,11 @@ export function meshStates({ records, limits }: MeshParityWork): MeshState[] {
     const mediumStress = above0(row.mediumStress)
     const fineStress = above0(row.fineStress)
     const delta = meshDeltaOf(mediumStress, fineStress)
-    const passed = meshPasses(delta, limit)
+
+    const passed =
+      mediumNodes !== undefined && fineNodes !== undefined
+        ? meshPasses(delta, limit)
+        : undefined
 
     const nodesValid =
       isWholeAbove0(mediumNodes) &&

@@ -13,7 +13,13 @@ import { gateOf } from "@/lib/gates"
 import { passingParityAnswers } from "@/lib/parity-index"
 import { passingTagAnswers } from "@/lib/tag-parity"
 import { chaptersOf, isChapter } from "@/lib/thesis"
-import { PARITY_INDEX, PORTFOLIO_LOCK, TAG_PARITY } from "@/lib/tool-id"
+import {
+  PARITY_INDEX,
+  PORTFOLIO_LOCK,
+  TAG_PARITY,
+  VAULT_LOCK,
+} from "@/lib/tool-id"
+import { passingVaultAnswers } from "@/lib/vault-lock"
 import { sampleHours } from "@/scripts/db/lock-answers"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 import { offeredTo } from "@/server/thesis/offered-work"
@@ -21,13 +27,14 @@ import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
 
 import { neededScreensOf } from "./phase-work"
 
-// The screen of a last phase that compares the earlier ones, with all its checks passed.
+// The screens of a last phase that read the earlier ones, with all their checks passed.
 const passingAnswers = new Map<
   string,
   (approvedWork: LastPhaseApproved) => JsonObject
 >([
   [PARITY_INDEX, passingParityAnswers],
   [TAG_PARITY, passingTagAnswers],
+  [VAULT_LOCK, passingVaultAnswers],
 ])
 
 // P7.3 with nothing wrong. Its slides are a PDF of the project, as the save asks for, with

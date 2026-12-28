@@ -79,6 +79,8 @@ export type Section =
       title: string
       columns: string[]
       rows: string[][]
+      // What it says without rows. Left out, it says "No rows".
+      emptySays?: string
       total?: string[]
       // Whether each column sets the first word of its cells in bold, such
       // as P3b.1's function names; left out when none does.
@@ -741,6 +743,10 @@ function tableSection(
         cellText(field, column, each, index, names, fills, previews)
       )
     ),
+  }
+
+  if (field.emptySays !== undefined) {
+    section.emptySays = field.emptySays
   }
 
   if (field.subtotal !== undefined) {

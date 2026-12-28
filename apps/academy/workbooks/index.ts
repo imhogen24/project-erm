@@ -58,6 +58,7 @@ import { paramsAndSafety } from "./03G/params-and-safety"
 import { scopeAndTwi } from "./03G/scope-and-twi"
 import { sopRelease } from "./03G/sop-release"
 import { tagParity } from "./03H/tag-parity"
+import { vaultLock } from "./03H/vault-lock"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -151,6 +152,9 @@ const built: ToolDefinition[] = [
   scopeAndTwi,
   paramsAndSafety,
   sopRelease,
+  tagParity,
+  vaultLock,
+  ...thesisOf("03H"),
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -180,8 +184,6 @@ const built: ToolDefinition[] = [
 
 // The screens of a workbook that still misses some.
 const unfinished: ToolDefinition[] = [
-  tagParity,
-  ...thesisOf("03H"),
   proofAndBoundary,
   rigAndBom,
   preTrial,

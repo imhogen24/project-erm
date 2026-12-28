@@ -128,6 +128,12 @@ const thesisOf = (workbook: Workbook) =>
 
 const CLOSING = [["02G", "02G-P7.1"], ["02G", "02G-P7.3"], ...thesisOf("02G")]
 
+const CLOSING_LINE = [
+  ["03H", "03H-P8.1"],
+  ["03H", "03H-P8.3"],
+  ...thesisOf("03H"),
+]
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
@@ -143,6 +149,7 @@ const BUILT = [
   ...CONTROLS,
   ...ARRANGED,
   ...STANDARD_WORK,
+  ...CLOSING_LINE,
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
@@ -152,14 +159,12 @@ const BUILT = [
 ]
 
 describe("the registered screens", () => {
-  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 04A, 04B, 04C, 04D, 04E and 04F in production, with their rights, and no sample or thesis of another route", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 02F, 02G, 03A, 03B, 03C, 03H, 04A, 04B, 04C, 04D, 04E and 04F in production, with their rights, and no sample or thesis of another route", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
     expect(listed).toEqual(registered)
-    expect(
-      registered.some(([workbook]) => workbook === "03H" || workbook === "04H")
-    ).toBe(false)
+    expect(registered.some(([workbook]) => workbook === "04H")).toBe(false)
     expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
@@ -179,6 +184,7 @@ describe("the registered screens", () => {
       "03E",
       "03F",
       "03G",
+      "03H",
       "04A",
       "04B",
       "04C",
@@ -239,8 +245,6 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["03H", "03H-P8.1"],
-        ...thesisOf("03H"),
         ["04G", "04G-P7.1"],
         ["04G", "04G-P7.2"],
         ["04G", "04G-P7.3"],

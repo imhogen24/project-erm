@@ -6,20 +6,24 @@ import { getTool } from "@imhogen/engine/tools/registry"
 import { and, eq, inArray, ne } from "drizzle-orm"
 
 import type { LimitValues } from "@/db/project-lists"
-import { toolRecords } from "@/db/schema"
+import { projects, toolRecords } from "@/db/schema"
 import { NOTHING, titleOf } from "@/lib/concept-choice"
+import { customMachinesOf } from "@/lib/custom-machines"
 import { peakText } from "@/lib/equipment"
 import {
   approvedScreensRead,
   peakLineOf,
+  readsApprovedWork,
   screensRead,
   showsApprovedFigures,
+  showsCustomMachines,
   winnerLineOf,
   type Around,
 } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { DOE_PLAN } from "@/lib/tool-id"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
+import { resultsOfProject } from "@/server/linked/project-results"
 import { hasTestPlan, testPlanFor } from "@/server/test-plan/plan-state"
 import { approvedWorkForLastPhase } from "@/server/thesis/last-phase-approved"
 
@@ -72,8 +76,6 @@ export async function aroundScreen(
   const winner =
     winnerLineOf(toolId) && (await approvedWinner(database, projectId))
 
-  const approvedReads = approvedScreensRead(toolId)
-
   return {
     ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
     ...(peakLineOf(toolId) && {
@@ -82,12 +84,15 @@ export async function aroundScreen(
     ...(showsApprovedFigures(toolId) && {
       approved: await approvedFigures(database, projectId),
     }),
-    ...(approvedReads.length > 0 && {
+    ...(readsApprovedWork(toolId) && {
       approvedWork: await approvedWorkForLastPhase(
         database,
         { id: projectId },
-        approvedReads
+        approvedScreensRead(toolId)
       ),
+    }),
+    ...(showsCustomMachines(toolId) && {
+      customMachines: await customMachinesIn(database, projectId),
     }),
     limits: limits ?? (await limitsNow(database, projectId)),
     records: Object.fromEntries(answers),
@@ -97,6 +102,22 @@ export async function aroundScreen(
       { [DOE_PLAN]: await planOf(database, projectId, toolId, answers) }
     )),
   }
+}
+
+// Read each time, as a machine can be started or closed at any moment.
+async function customMachinesIn(database: Reader, projectId: string) {
+  const [project] = await database
+    .select({
+      id: projects.id,
+      name: projects.name,
+      serviceTrack: projects.serviceTrack,
+    })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+
+  return customMachinesOf(
+    project ? await resultsOfProject(database, project) : []
+  )
 }
 
 // The answers of the test plan, for a screen of its phase, which may not read them.

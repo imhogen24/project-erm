@@ -2,7 +2,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { PORTFOLIO_LOCK } from "@/lib/tool-id"
 
-import { total, totalInWords } from "../totals"
+import { hoursTotalFields } from "../closing-tables"
 import { checklistTable, hoursTable } from "./lock-tables"
 
 // P7.3: what is ready for closing, the slides of the defence, and the hours the team
@@ -22,10 +22,6 @@ export const portfolioLock = defineTool({
       required: true,
     },
     hoursTable,
-    total("estimatedHours", "Estimated hours"),
-    total("actualHours", "Actual hours"),
-    totalInWords("varianceHours", "Variance"),
-    totalInWords("variancePercent", "Variance (%)"),
-    totalInWords("estimate", "Estimate"),
+    ...hoursTotalFields,
   ],
 })

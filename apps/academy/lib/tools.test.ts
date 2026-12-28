@@ -156,6 +156,7 @@ describe("the registered screens", () => {
     expect(listed).toEqual(registered)
     expect(registered.some(([, id]) => id!.includes("CH-"))).toBe(false)
     expect(registered.some(([workbook]) => workbook === "02G")).toBe(false)
+    expect(registered.some(([workbook]) => workbook === "03H")).toBe(false)
     expect(Object.keys(matrix)).toEqual(BUILT.map(([, id]) => id))
 
     const { allGates } = await import("@/workbooks/gates")
@@ -236,6 +237,7 @@ describe("the registered screens", () => {
         ...BUILT,
         ["02G", "02G-P7.1"],
         ...thesisOf("02G"),
+        ["03H", "03H-P8.1"],
         ...thesisOf("03H"),
         ...thesisOf("04H"),
       ])

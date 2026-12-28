@@ -18,7 +18,13 @@ export function withSamples(samples = ownFiles) {
       ...seededWorkspaces,
       ...samples.flatMap(({ workspaces = [] }) => workspaces),
     ],
-    projects: [...seededProjects, ...samples.map(({ project }) => project)],
+    projects: [
+      ...seededProjects,
+      ...samples.flatMap(({ project, alsoProject }) => [
+        project,
+        ...(alsoProject ? [alsoProject] : []),
+      ]),
+    ],
     screens: [
       ...seededScreens,
       ...samples.flatMap(({ screens = [] }) => screens),

@@ -1,4 +1,5 @@
-import type { Transaction } from "@imhogen/engine/audit"
+import { writeAudit, type Transaction } from "@imhogen/engine/audit"
+import { systemActor } from "@imhogen/engine/system"
 import { eq } from "drizzle-orm"
 
 import type { Database } from "@imhogen/engine/db"
@@ -77,6 +78,61 @@ async function leftFor(
   }
 }
 
+// What a charge says in the audit log: its state, and the money or the reason with it.
+// Amounts are in pesewas.
+const chargeText = ({
+  state,
+  counted,
+  tooMuch,
+  currency,
+  method,
+  errorCode,
+}: Pick<ClosingCharge, "state"> & Partial<ClosingCharge>) =>
+  [
+    state,
+    ...(state === "paid"
+      ? [
+          `counted ${counted ?? 0}`,
+          `too much ${tooMuch ?? 0}`,
+          currency ?? "",
+          method ?? "",
+        ]
+      : [errorCode ?? ""]),
+  ]
+    .filter(Boolean)
+    .join(", ")
+
+// The audit line of a charge that changed, by its ID and never its reference, which
+// opens its payment page. An answer that changes nothing writes none.
+async function auditCharge(
+  transaction: Transaction,
+  {
+    charge,
+    after,
+    projectId,
+    actor,
+    now,
+  }: {
+    charge: ClosingCharge
+    after: Pick<ClosingCharge, "state"> & Partial<ClosingCharge>
+    projectId: string
+    actor: string
+    now: Date
+  }
+): Promise<void> {
+  const [oldValue, newValue] = [charge, after].map(chargeText)
+
+  if (oldValue === newValue) {
+    return
+  }
+
+  await writeAudit(
+    transaction,
+    { recordId: null, projectId, actor, action: "updated", at: now },
+    [{ field: `closing_charge ${charge.id}`, oldValue, newValue }]
+  )
+}
+
 async function recordMoney(
   transaction: Transaction,
   charge: ClosingCharge,
@@ -102,19 +158,29 @@ async function recordMoney(
     )
   }
 
+  const after = {
+    state: "paid" as const,
+    counted,
+    tooMuch,
+    currency: paid.currency,
+    method: paid.method,
+    errorCode: null,
+    paidAt: paid.paidAt,
+    recordedAt: now,
+  }
+
   await transaction
     .update(closingCharges)
-    .set({
-      state: "paid",
-      counted,
-      tooMuch,
-      currency: paid.currency,
-      method: paid.method,
-      errorCode: null,
-      paidAt: paid.paidAt,
-      recordedAt: now,
-    })
+    .set(after)
     .where(eq(closingCharges.id, charge.id))
+
+  await auditCharge(transaction, {
+    charge,
+    after,
+    projectId: project.id,
+    actor: charge.personId,
+    now,
+  })
 
   if (left !== null && counted > 0 && counted === left) {
     await settleFee(transaction, {
@@ -130,17 +196,19 @@ async function recordMoney(
 // Where a charge that brought in nothing stands after this answer.
 function stateAfter(
   charge: ClosingCharge,
-  found: Exclude<Found, Paid>,
+  found: Found,
   now: Date
 ): ChargeState {
-  if (found.state === "failed") {
-    return "failed"
-  }
-
   const age = now.getTime() - charge.createdAt.getTime()
 
+  // The last look, whatever it says: also one that failed is not asked about again.
   if (age >= ASKED_FOR_MS) {
     return "expired"
+  }
+
+  // Money that is none, such as an amount of 0, did not go through either.
+  if (found.state === "failed" || found.state === "paid") {
+    return "failed"
   }
 
   // One that failed on its page and was left there has still failed.
@@ -198,16 +266,26 @@ export async function recordCharge(
       return "paid"
     }
 
-    const state =
-      found.state === "paid" ? "failed" : stateAfter(charge, found, now)
+    const after = {
+      state: stateAfter(charge, found, now),
+      errorCode: found.state === "failed" ? found.errorCode : charge.errorCode,
+    }
 
     await transaction
       .update(closingCharges)
-      .set({
-        state,
-        ...(found.state === "failed" && { errorCode: found.errorCode }),
-      })
+      .set(after)
       .where(eq(closingCharges.id, charge.id))
+
+    // By the app: nobody but the provider said so.
+    await auditCharge(transaction, {
+      charge,
+      after,
+      projectId: known.projectId,
+      actor: systemActor,
+      now,
+    })
+
+    const { state } = after
 
     return state
   })

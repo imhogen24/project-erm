@@ -75,6 +75,7 @@ import {
   SUBSYSTEMS_AND_TRL,
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
+  TAG_PARITY,
   TAKT_AND_TOC,
   TEST_VS_SPEC,
   TECH_REGISTRY,
@@ -175,7 +176,7 @@ const chapterIds = (workbook: Workbook) =>
 // and in workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "02G": [PARITY_INDEX, ...chapterIds("02G")],
-  "03H": chapterIds("03H"),
+  "03H": [TAG_PARITY, ...chapterIds("03H")],
   "04H": chapterIds("04H"),
 }
 

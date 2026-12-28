@@ -42,6 +42,11 @@ import { hazopProblems, hazopValues } from "@/lib/hazop"
 import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
 import { safetyClosureValues } from "@/lib/safety-summary"
 import {
+  tagParityApprovedScreens,
+  tagParityProblems,
+  tagParityValues,
+} from "@/lib/tag-parity"
+import {
   constraintProblems,
   taktProblems,
   taktTotals,
@@ -224,6 +229,7 @@ import {
   SUBSYSTEMS_AND_TRL,
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
+  TAG_PARITY,
   TAKT_AND_TOC,
   TEST_VS_SPEC,
   PARITY_INDEX,
@@ -397,6 +403,14 @@ const works = new Map<string, Work>([
       totals: parityValues,
       problems: parityProblems,
       readsApproved: parityApprovedScreens,
+    },
+  ],
+  [
+    TAG_PARITY,
+    {
+      totals: tagParityValues,
+      problems: tagParityProblems,
+      readsApproved: tagParityApprovedScreens,
     },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],

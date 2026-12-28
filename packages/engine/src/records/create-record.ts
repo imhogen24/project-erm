@@ -16,6 +16,7 @@ import {
   withoutLastNumbers,
   withoutUnusedCells,
 } from "./kept-ids"
+import { withNeededCells } from "./unneeded-rows"
 import { issuedValues } from "./issued"
 import { raisedValues } from "./raised"
 import { assertValid } from "./validate"
@@ -140,7 +141,11 @@ export async function createRecordIn({
       transaction,
       input.projectId,
       input.toolId,
-      withoutUnusedCells(input.toolId, checked)
+      await withNeededCells(
+        transaction,
+        input,
+        withoutUnusedCells(input.toolId, checked)
+      )
     )
   )
 

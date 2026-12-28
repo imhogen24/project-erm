@@ -15,6 +15,7 @@ import {
   withoutLastNumbers,
   withoutUnusedCells,
 } from "./kept-ids"
+import { withNeededCells } from "./unneeded-rows"
 import { withoutGoneAnswers } from "./item-grids"
 import { datedKeys, datedOnSave } from "./dated-on-save"
 import {
@@ -81,12 +82,16 @@ export async function writeDraft(
   const next = withGivenIds(
     current.toolId,
     current.payload,
-    withoutUnusedCells(
-      current.toolId,
-      withFrozenRows(current.toolId, current.payload, {
-        ...kept,
-        ...datedOnSave(current.toolId, current.payload, kept),
-      })
+    await withNeededCells(
+      transaction,
+      current,
+      withoutUnusedCells(
+        current.toolId,
+        withFrozenRows(current.toolId, current.payload, {
+          ...kept,
+          ...datedOnSave(current.toolId, current.payload, kept),
+        })
+      )
     )
   )
 

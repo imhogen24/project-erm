@@ -26,6 +26,7 @@ import {
   shownScore,
 } from "../fields/score-grid"
 import { shownFields } from "../fields/skippable"
+import { isUnneededCell } from "../fields/unneeded-rows"
 import { cellLabel, isUsed } from "../fields/used-cells"
 import { itemGridSections } from "./item-grid-sections"
 import type {
@@ -492,7 +493,10 @@ function cellText(
 
   const fixed = fixedValue(field, index, column.key)
 
-  if (fixed === undefined && !isUsed(column, row)) {
+  if (
+    fixed === undefined &&
+    (!isUsed(column, row) || isUnneededCell(field, index, column))
+  ) {
     return UNUSED
   }
 

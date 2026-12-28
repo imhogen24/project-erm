@@ -41,7 +41,7 @@ export async function askAboutCharges({
     .from(closingCharges)
     .where(
       and(
-        unfinished(now),
+        unfinished,
         lt(closingCharges.createdAt, new Date(now.getTime() - ASK_AFTER_MS))
       )
     )

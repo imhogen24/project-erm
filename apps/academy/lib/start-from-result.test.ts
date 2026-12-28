@@ -15,13 +15,13 @@ import {
   SYSTEM_REQS,
 } from "@/lib/tool-id"
 import { sampleDatasheets, sampleSchedule } from "@/scripts/db/seed-equipment"
-import { unfinishedResults } from "@/workbooks/03D/results"
+import { results as equipmentResults } from "@/workbooks/03D/results"
 
 import { startFromResult } from "./start-from-result"
 
 const CODE = "IGA-2026-016"
 
-const results = unfinishedResults({
+const results = equipmentResults({
   project: "Gari Processing Line",
   phase: routes["AC-PR-B"].phases.find(({ workbook }) => workbook === "03D")!,
   records: {

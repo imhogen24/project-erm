@@ -8,7 +8,7 @@ import { EQUIPMENT_DATASHEETS, EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
 import { sampleDatasheets, sampleSchedule } from "@/scripts/db/seed-equipment"
 
 import { CUSTOM } from "./equipment"
-import { unfinishedResults } from "./results"
+import { results } from "./results"
 
 const phase = routes["AC-PR-B"].phases.find(
   ({ workbook }) => workbook === "03D"
@@ -23,7 +23,7 @@ const sheet = tableOf(sampleSchedule, "equipment").map((row, index) => ({
 const sheets = tableOf(sampleDatasheets, "datasheets")
 
 const resultsOf = (equipment: JsonObject[], datasheets = sheets) =>
-  unfinishedResults({
+  results({
     project: "HQCF Cassava Flour Line",
     phase,
     records: {
@@ -58,7 +58,7 @@ describe("the results of the machines and their datasheets", () => {
 
   it("are none for a screen nobody started", () => {
     expect(
-      unfinishedResults({ project: "A line", phase, records: {} })
+      results({ project: "A line", phase, records: {} })
     ).toEqual([])
   })
 
@@ -261,23 +261,34 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("neither screen of 03D nor its results are there, and only 03B has results", async () => {
+  it("includes all four screens, eight checks, and results of 03D, and opens Linked projects on AC-PR-B", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
     const { registeredTools } = await import("@/lib/tools")
     const { allResults } = await import("@/workbooks/results")
     const { hasLinkedPage } = await import("@/lib/results")
-
     const { allGates } = await import("@/workbooks/gates")
 
     expect(
-      registeredTools.filter(({ workbook }) => workbook === "03D")
-    ).toEqual([])
-    expect(allGates).not.toHaveProperty("03D")
-    expect(Object.keys(allResults)).toEqual(["03B"])
-    expect(hasLinkedPage("AC-PR-B")).toBe(false)
+      registeredTools
+        .filter(({ workbook }) => workbook === "03D")
+        .map(({ id }) => id)
+    ).toEqual(["03D-P4.1", "03D-P4.2", "03D-P4.3", "03D-P4.4"])
+    expect(allGates["03D"]?.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+      "CHK-06",
+      "CHK-07",
+      "CHK-08",
+    ])
+    expect(Object.keys(allResults)).toEqual(["03B", "03D"])
+    expect(hasLinkedPage("AC-PR-B")).toBe(true)
     expect(hasLinkedPage("AC-PR-A")).toBe(true)
+    expect(hasLinkedPage("AC-PD")).toBe(false)
   })
 
   it("while in development a new line has it, and a product design has not", async () => {

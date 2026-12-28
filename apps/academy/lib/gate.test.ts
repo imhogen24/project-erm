@@ -43,6 +43,11 @@ const limits: LimitsNow = {
   min_workstations: 5,
   balance_closure_limit: 0.5,
   seasonal_margin: 15,
+  site_power_supply: 120,
+  site_water_supply: 6,
+  peak_startup_factor: 1.15,
+  water_storage_time: 6,
+  generator_size_factor: 1.25,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -711,6 +716,11 @@ describe("the limits", () => {
     ).toEqual([
       ["Balance closure limit", "%", "at_most", 0.5, { from: 0.1, to: 5 }],
       ["Seasonal margin", "%", "at_least", 15, { from: 1, to: 100 }],
+      ["Site power supply", "kVA", "at_most", null, undefined],
+      ["Site water supply", "m³/hr", "at_most", null, undefined],
+      ["Peak startup factor", undefined, "at_least", 1.15, { from: 1, to: 3 }],
+      ["Water storage time", "hours", "at_least", 6, { from: 1, to: 72 }],
+      ["Generator size factor", undefined, "at_least", 1.25, { from: 1, to: 3 }],
     ])
   })
 

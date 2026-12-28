@@ -109,12 +109,17 @@ describe("the phase with the sample", () => {
     expect(screens).toMatchObject([
       { toolId: EQUIPMENT_SCHEDULE, wrong: 0 },
       { toolId: EQUIPMENT_DATASHEETS, wrong: 0 },
+      { toolId: "03D-P4.3", wrong: 0 },
+      { toolId: "03D-P4.4", wrong: 0 },
     ])
-    expect(checks.map(({ found, problem }) => [found, problem])).toEqual([
+    expect(
+      checks.slice(0, 3).map(({ found, problem }) => [found, problem])
+    ).toEqual([
       ["10 machines, 7 bought, 3 custom, 60.2 kW installed", undefined],
       ["5 of 5", undefined],
       ["6 of 6 complete, 3 of 3 custom machines", undefined],
     ])
+    expect(checks.every(({ problem }) => problem === undefined)).toBe(true)
     expect(isComplete).toBe(true)
   })
 
@@ -145,7 +150,12 @@ describe("the phase with the sample", () => {
 
     const { screens, isComplete } = await page()
 
-    expect(screens).toMatchObject([{ wrong: 2 }, { wrong: 3 }])
+    expect(screens).toMatchObject([
+      { wrong: 2 },
+      { wrong: 3 },
+      { wrong: 0 },
+      { wrong: 0 },
+    ])
     expect(isComplete).toBe(false)
   })
 
@@ -181,8 +191,13 @@ describe("the phase with the sample", () => {
       name: "-",
       complete: "No",
     })
-    expect((await page()).screens).toMatchObject([{ wrong: 0 }, { wrong: 1 }])
-    expect(await problems()).toEqual([
+    expect((await page()).screens).toMatchObject([
+      { wrong: 0 },
+      { wrong: 1 },
+      { wrong: 0 },
+      { wrong: 1 },
+    ])
+    expect((await problems()).slice(0, 3)).toEqual([
       undefined,
       "No machine for: UOP-02.",
       "Not complete: DSH-02. No datasheet for any machine of: UOP-02.",
@@ -278,11 +293,7 @@ describe("a change of P3", () => {
         ],
       },
     ])
-    expect(checks.map(({ problem }) => problem)).toEqual([
-      undefined,
-      undefined,
-      undefined,
-    ])
+    expect(checks.every(({ problem }) => problem === undefined)).toBe(true)
     expect((await unitsOffered())[4]).toBe(
       "UOP-05: 500-DRY: Pneumatic Flash Dryer"
     )
@@ -316,7 +327,7 @@ describe("a change of P3", () => {
 
     const wrong = async () => (await page()).screens.map((each) => each.wrong)
 
-    expect(await wrong()).toEqual([0, 0])
+    expect(await wrong()).toEqual([0, 0, 0, 0])
 
     await reopenFlow()
     await edit(DESIGN_BASIS, (payload) => ({
@@ -337,7 +348,7 @@ describe("a change of P3", () => {
       ],
     }))
 
-    expect(await wrong()).toEqual([0, 0])
+    expect(await wrong()).toEqual([0, 0, 0, 0])
 
     // The other screens of P3 name the new unit in place of the removed one.
     for (const toolId of [MASS_BALANCE, ENERGY_BALANCE]) {
@@ -345,7 +356,7 @@ describe("a change of P3", () => {
     }
 
     await approveFlow()
-    expect(await wrong()).toEqual([0, 0])
+    expect(await wrong()).toEqual([0, 0, 0, 0])
 
     // Open again, it is judged by the units of today, and UOP-05 is gone.
     await world.ask(team, team.kwaku, {

@@ -14,6 +14,7 @@ import {
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  UTILITY_INFRA_CIVIL,
 } from "@/lib/tool-id"
 import { startingValues } from "@/server/phases/starting-values"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
@@ -206,6 +207,12 @@ describe("whether the source has changed since", () => {
       // The pump does its work, and takes over its datasheet.
       async () => {
         await world.editDatasheet(line, "EQ-02", { machine: "EQ-04" })
+        await world.edit(line, line.kwaku, UTILITY_INFRA_CIVIL, (payload) => ({
+          ...payload,
+          civilTies: tableOf(payload, "civilTies").map((row) =>
+            row.id === "CIV-02" ? { ...row, equipment: "EQ-01" } : row
+          ),
+        }))
 
         return world.edit(line, line.kwaku, EQUIPMENT_SCHEDULE, (payload) => ({
           ...payload,

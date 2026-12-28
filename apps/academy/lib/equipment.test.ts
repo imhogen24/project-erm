@@ -11,7 +11,7 @@ import { sampleDatasheets, sampleSchedule } from "@/scripts/db/seed-equipment"
 import { equipmentDatasheets } from "@/workbooks/03D/equipment-datasheets"
 import { equipmentSchedule } from "@/workbooks/03D/equipment-schedule"
 import { BUY, CUSTOM } from "@/workbooks/03D/equipment"
-import { unfinishedGate } from "@/workbooks/03D/gate"
+import { gate } from "@/workbooks/03D/gate"
 
 import {
   datasheetValues,
@@ -67,7 +67,7 @@ const cellOf = (values: JsonObject, table: string, id: string, key: string) =>
   tableOf(values, table).find((row) => row.id === id)?.[key]
 
 const run = (id: string, records: ReturnType<typeof recordsOf>) => {
-  const check: GateCheck = unfinishedGate.checks.find((each) => each.id === id)!
+  const check: GateCheck = gate.checks.find((each) => each.id === id)!
 
   return check.run({ records, limits: startingLimits })
 }
@@ -511,7 +511,7 @@ describe("the checks", () => {
     const none = { records: {}, limits: startingLimits }
 
     expect(
-      unfinishedGate.checks.map((check) => check.run(none).problem)
+      gate.checks.slice(0, 3).map((check) => check.run(none).problem)
     ).toEqual([
       "Only 0 of 8 machines.",
       "No unit operations to cover.",

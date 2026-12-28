@@ -39,6 +39,8 @@ import { massBalance } from "./03C/mass-balance"
 import { mebSummary } from "./03C/meb-summary"
 import { equipmentDatasheets } from "./03D/equipment-datasheets"
 import { equipmentSchedule } from "./03D/equipment-schedule"
+import { siteUtilityBalance } from "./03D/site-utility-balance"
+import { utilityInfraCivil } from "./03D/utility-infra-civil"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -95,6 +97,10 @@ const built: ToolDefinition[] = [
   massBalance,
   energyBalance,
   mebSummary,
+  equipmentSchedule,
+  equipmentDatasheets,
+  siteUtilityBalance,
+  utilityInfraCivil,
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -118,8 +124,6 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  equipmentSchedule,
-  equipmentDatasheets,
   ...thesisOf("03H"),
   criteriaAndWeights,
   techRegistry,

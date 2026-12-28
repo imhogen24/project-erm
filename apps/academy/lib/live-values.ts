@@ -50,6 +50,12 @@ import {
   scheduleProblems,
   scheduleValues,
 } from "@/lib/equipment"
+import {
+  utilityBalanceProblems,
+  utilityBalanceValues,
+  utilityInfraProblems,
+  utilityInfraValues,
+} from "@/lib/utility-balance"
 import type { GateWork } from "@/lib/gate"
 import { meshParityProblems, meshParityValues } from "@/lib/mesh-parity"
 import { prelimLayoutProblems, prelimLayoutValues } from "@/lib/prelim-layout"
@@ -115,6 +121,8 @@ import {
   EQUIPMENT_DATASHEETS,
   EQUIPMENT_SCHEDULE,
   EVIDENCE_AND_PRIOR_ART,
+  SITE_UTILITY_BALANCE,
+  UTILITY_INFRA_CIVIL,
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
@@ -343,6 +351,22 @@ const works = new Map<string, Work>([
       totals: datasheetValues,
       problems: datasheetProblems,
       reads: [EQUIPMENT_SCHEDULE],
+    },
+  ],
+  [
+    SITE_UTILITY_BALANCE,
+    {
+      totals: utilityBalanceValues,
+      problems: (values) => utilityBalanceProblems(values),
+      reads: [EQUIPMENT_SCHEDULE],
+    },
+  ],
+  [
+    UTILITY_INFRA_CIVIL,
+    {
+      totals: utilityInfraValues,
+      problems: (values) => utilityInfraProblems(values),
+      reads: [EQUIPMENT_SCHEDULE, SITE_UTILITY_BALANCE],
     },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [

@@ -1,5 +1,6 @@
 import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { ToolRecord } from "@imhogen/engine/records/record"
 import { and, eq } from "drizzle-orm"
 
@@ -56,13 +57,15 @@ export async function planGaps(
 }
 
 // The box Test plan above the sheet of P6.1. The caller has shown the screen, so its
-// phase has opened.
+// phase has opened. A page passes the answers it shows as `shown`: the box is about those,
+// also when somebody saved since, so nobody decides a plan they did not see. Left out, it
+// is about the saved ones.
 export async function readTestPlan({
   ctx: { database, actor },
-  input: { projectId },
+  input: { projectId, shown },
 }: {
   ctx: ActionContext
-  input: { projectId: string }
+  input: { projectId: string; shown?: { payload: JsonObject | undefined } }
 }): Promise<TestPlanBox> {
   return database.transaction(
     async (transaction) => {
@@ -83,11 +86,9 @@ export async function readTestPlan({
 
       const record = await planRecordOf(transaction, project)
 
-      const { state, row } = await testPlanNow(
-        transaction,
-        projectId,
-        record?.payload
-      )
+      const payload = shown ? shown.payload : record?.payload
+
+      const { state, row } = await testPlanNow(transaction, projectId, payload)
 
       const mayAct = isActive(project) && phase?.state === "open"
 
@@ -116,7 +117,7 @@ export async function readTestPlan({
         by: person?.name,
         at: (state === "waiting" ? row?.askedAt : row?.decidedAt) ?? undefined,
         comment: row?.comment ?? undefined,
-        hash: planHashOf(record?.payload),
+        hash: planHashOf(payload),
         isComplete: gaps !== undefined && !gaps.problem && gaps.wrong === 0,
         may: {
           ask: mayAsk,

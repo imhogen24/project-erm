@@ -229,7 +229,8 @@ const pickedFrom = [
   { toolId: SUBSYSTEMS_AND_TRL, values: sampleSubsystems },
 ]
 
-// Has the plan approved through the app's own steps, unless it is or waits already.
+// Has the plan approved through the app's own steps: asks unless it waits already, and
+// does nothing for one that is approved.
 async function passPlan(
   projectId: string,
   {
@@ -240,8 +241,13 @@ async function passPlan(
 ) {
   const read = () => readTestPlan({ ctx: team, input: { projectId } })
 
-  if ((await read()).state !== "approved") {
+  const { state } = await read()
+
+  if (state !== "waiting" && state !== "approved") {
     await askForPlanApproval({ ctx: team, input: { projectId }, now })
+  }
+
+  if (state !== "approved") {
     await approvePlan({
       ctx: lecturer,
       input: { projectId, hash: (await read()).hash! },

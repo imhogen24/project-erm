@@ -155,7 +155,11 @@ export default async function Page({
 
   const testPlan =
     toolId === DOE_PLAN
-      ? await readTestPlan({ ctx, input: { projectId } })
+      ? await readTestPlan({
+          ctx,
+          // The hash a decision is sent with is of the sheet under the box.
+          input: { projectId, shown: { payload: record?.payload } },
+        })
       : undefined
 
   const comments =
@@ -187,7 +191,10 @@ export default async function Page({
           {record || can.write ? (
             <AcademyRecordApp around={shown.around}>
               <RecordForm
-                key="now"
+                // Whoever only reads gets a new sheet once the record changed, as
+                // the form keeps the answers it began with. For a student it stays,
+                // so a save never takes away what they are typing.
+                key={can.write ? "now" : record?.updatedAt.toISOString()}
                 tool={tool}
                 projectId={projectId}
                 cycle={cycle}

@@ -34,6 +34,13 @@ const keeps = (projectId: string, text: RegExp) =>
     )
     .toMatch(text)
 
+const targetOn = (page: Page) =>
+  page
+    .getByRole("table", { name: "Experimental hypotheses", exact: true })
+    .getByRole("row")
+    .filter({ hasText: "EXP-01" })
+    .getByLabel(/^Target/)
+
 const button = (page: Page, name: string) =>
   box(page).getByRole("button", { name, exact: true })
 
@@ -140,11 +147,7 @@ test("a plan is asked for, sent back, asked for again and approved", async ({
   await signIn(page, leader.email)
   await page.goto(planOf(project))
 
-  const target = page
-    .getByRole("table", { name: "Experimental hypotheses", exact: true })
-    .getByRole("row")
-    .filter({ hasText: "EXP-01" })
-    .getByLabel(/^Target/)
+  const target = targetOn(page)
 
   // Off while the form holds what is not saved, and on again after the save.
   await expect(box(page)).toContainText("Not approved yet")
@@ -202,6 +205,8 @@ test("a plan is asked for, sent back, asked for again and approved", async ({
 
   // The page of the supervisor shows a plan that changed meanwhile.
   await theirs.reload()
+
+  await expect(targetOn(theirs)).toHaveValue("11.5")
   await target.fill("11")
   await expect(box(page)).not.toContainText("Waits for the supervisor", {
     timeout: 15_000,
@@ -216,7 +221,10 @@ test("a plan is asked for, sent back, asked for again and approved", async ({
     theirs.getByText("The plan changed. Reload the page.")
   ).toBeVisible()
 
-  await theirs.reload()
+  // Closing the dialog reads the page again: the sheet shows the plan that is decided
+  // next, with no reload.
+  await theirs.keyboard.press("Escape")
+  await expect(targetOn(theirs)).toHaveValue("11")
   await button(theirs, "Approve test plan").press("Enter")
   await answer(theirs, "Approve test plan").press("Enter")
   await expect(box(theirs)).toContainText("Approved")

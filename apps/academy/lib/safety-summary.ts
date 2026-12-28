@@ -1,10 +1,11 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
+import { textOf } from "@/lib/cell-values"
 import type { GateCheck, GateWork } from "@/lib/gate"
 import { tableOf } from "@/lib/gate"
 import {
   hazardsOf,
-  HIGH_RISK_FROM,
+  hazopValues,
   safetyLayersOf,
   uncoveredHazardsOf,
 } from "@/lib/hazop"
@@ -25,7 +26,6 @@ import {
 import { interlocksVerified, limitsDefined } from "@/workbooks/03E/gate"
 import { hazopClosed, safetyLayersVerified } from "@/workbooks/03E/hazop-checks"
 import {
-  CLOSED,
   layersTable,
   NOT_YET,
   PASSED,
@@ -90,11 +90,8 @@ export function safetyClosureValues(
     allChannels.active > 0 &&
     channels.some(({ chosen }) => chosen !== undefined)
 
-  const highLeft = hazards.filter(
-    ({ resRisk }) => resRisk !== undefined && resRisk >= HIGH_RISK_FROM
-  ).length
-
-  const notClosed = hazards.filter(({ status }) => status !== CLOSED).length
+  // The very totals P5.3 shows, which leave out a row nobody has written in.
+  const { resHighCritical, notClosed } = hazopValues(p53 ?? {})
 
   return {
     pidSyncedCount,
@@ -113,7 +110,7 @@ export function safetyClosureValues(
         ),
       },
       {
-        outcome: `High or critical left: ${highLeft}, not closed: ${notClosed}`,
+        outcome: `High or critical left: ${textOf(resHighCritical)}, not closed: ${textOf(notClosed)}`,
         status: allPass([hazopClosed], work),
       },
       {

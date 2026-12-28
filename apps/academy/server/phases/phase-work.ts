@@ -359,7 +359,8 @@ export async function workOf(
     payload: answers[record.toolId] ?? record.payload,
   }))
 
-  const around: Around = { records: answers, limits }
+  const plan = await testPlanFor(transaction, { projectId, workbook }, answers)
+  const around: Around = { records: answers, limits, ...plan }
   const judged: ScreenWork[] = []
 
   // Read once for all the chapters of a thesis.
@@ -405,7 +406,7 @@ export async function workOf(
 
   const checks = checksOf(workbook, answers, limits, screens, {
     thesis: thesis?.summary,
-    ...(await testPlanFor(transaction, { projectId, workbook }, answers)),
+    ...plan,
   })
 
   const gate = gateOf(workbook)

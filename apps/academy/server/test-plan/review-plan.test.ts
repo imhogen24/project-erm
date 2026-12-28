@@ -365,6 +365,32 @@ describe("a supervisor who does not answer", () => {
   // The supervisor accepted, and the plan was sent, on Thursday 10 December 2026.
   const later = (days: number) => at(days * 24 * 60)
 
+  const say = (now: Date) =>
+    askForReplacement({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        reason: "no_answer",
+        details: "Three emails, no reply",
+        name: "",
+        email: "",
+      },
+      now,
+    })
+
+  it("is no longer said once an edit takes the plan back", async () => {
+    await ask()
+    await say(later(7))
+
+    // The same answers saved again take nothing back.
+    await target(12)
+    expect(await openReplacementOf(database, team.id)).toBeDefined()
+
+    await target(11)
+    expect(await waits(later(8))).toEqual([])
+    expect(await openReplacementOf(database, team.id)).toBeUndefined()
+  })
+
   it("may be said once a plan waited 5 working days, and deciding ends it", async () => {
     await ask()
 
@@ -374,19 +400,6 @@ describe("a supervisor who does not answer", () => {
     expect(await silenceFor(database, team.id, later(7))).toMatchObject({
       days: 5,
     })
-
-    const say = (now: Date) =>
-      askForReplacement({
-        ctx: ctx(team.kwaku),
-        input: {
-          projectId: team.id,
-          reason: "no_answer",
-          details: "Three emails, no reply",
-          name: "",
-          email: "",
-        },
-        now,
-      })
 
     await say(later(7))
     expect(await openReplacementOf(database, team.id)).toBeDefined()

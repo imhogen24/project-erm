@@ -117,7 +117,8 @@ function NumberCell({
 
   const box = (
     <Input
-      inputMode="decimal"
+      // The number keys of an iPhone have no minus.
+      inputMode={bounds.min < 0 ? "text" : "decimal"}
       autoComplete="off"
       aria-label={label}
       aria-required

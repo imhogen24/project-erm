@@ -134,6 +134,9 @@ describe("HAZOP and safety closure in phase 5", () => {
   })
 
   it("saves with a high residual risk or unclosed hazard, but blocks submission", async () => {
+    await world.tickAll(team, team.kwaku, PHASE)
+    expect((await page()).isComplete).toBe(true)
+
     await edit(HAZOP_MATRIX, (payload) =>
       withCell(payload, HAZARDS, 4, { resL: "3" })
     )
@@ -158,6 +161,9 @@ describe("HAZOP and safety closure in phase 5", () => {
   })
 
   it("tracks uncovered hazards and broken tag picks on P5.4", async () => {
+    await world.tickAll(team, team.kwaku, PHASE)
+    expect((await page()).isComplete).toBe(true)
+
     await edit(SAFETY_CLOSURE, (payload) =>
       withCell(payload, SIS_LAYERS, 5, { status: PENDING })
     )
@@ -168,6 +174,10 @@ describe("HAZOP and safety closure in phase 5", () => {
     expect(await problemOf("CHK-08")).toBe(
       "Not verified: SIS-06. No verified safety layer: HAZ-03, HAZ-08."
     )
+    expect((await page()).isComplete).toBe(false)
+    expect(
+      await refused(world.submit(team, team.kwaku, world.minutes(1), PHASE))
+    ).toBe("This phase cannot be submitted yet.")
 
     await edit(SAFETY_CLOSURE, (payload) =>
       withCell(payload, SIS_LAYERS, 5, { status: "Verified" })

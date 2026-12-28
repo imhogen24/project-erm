@@ -43,7 +43,8 @@ afterAll(async () => {
   await database.pool.end()
 })
 
-// The name of the rule that refused it, or nothing.
+// The name of the rule that refused it, or nothing for a row that was saved. Any other
+// failure is thrown.
 const review = (values: Partial<typeof testPlanReviews.$inferInsert> = {}) =>
   database
     .insert(testPlanReviews)
@@ -58,12 +59,23 @@ const review = (values: Partial<typeof testPlanReviews.$inferInsert> = {}) =>
     })
     .then(
       () => undefined,
-      ({ cause }: { cause?: { constraint?: string } }) => cause?.constraint
+      (error: { cause?: { constraint?: string } }) => {
+        if (!error.cause?.constraint) {
+          throw error
+        }
+
+        return error.cause.constraint
+      }
     )
 
 const decided = () => ({ decidedBy: supervisor, decidedAt: NOW })
 
 describe("a review of a test plan", () => {
+  it("is not taken for saved when it fails for another reason", async () => {
+    // Not an ID, which no rule with a name refuses.
+    await expect(review({ projectId: "none" })).rejects.toThrow()
+  })
+
   it("has a person and a time for every decision", async () => {
     const RULE = "test_plan_reviews_decided"
 

@@ -18,7 +18,6 @@ import { openMarksOf } from "./read-marks"
 import { readShownScreen } from "./shown-screen"
 import { refused, type Team } from "./testing"
 import { at, DONE, withRate } from "./testing-marks"
-import { passingLockAnswers } from "./testing-thesis"
 
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 })
 
@@ -104,6 +103,7 @@ describe("the closing phase", () => {
   it("cannot be submitted without slides, hours or the release list, and finishes the project", async () => {
     await complete()
 
+    const answers = await world.lockAnswers()
     const save = (values: JsonObject) => world.save(PORTFOLIO_LOCK, values)
 
     const wrongOf = async () =>
@@ -118,7 +118,7 @@ describe("the closing phase", () => {
     expect((await page()).isComplete).toBe(false)
 
     await save({
-      ...passingLockAnswers,
+      ...answers,
       hours: sampleHours.map(({ actual, ...row }, index) =>
         index === 5 ? row : { ...row, actual }
       ),
@@ -128,7 +128,7 @@ describe("the closing phase", () => {
     ).toMatchObject({ found: "5 of 6", problem: "Not complete: P6." })
     expect(await submit()).toBe("This phase cannot be submitted yet.")
 
-    await save(passingLockAnswers)
+    await save(answers)
     expect(await statuses()).toEqual([
       "Done",
       "At final approval",
@@ -209,7 +209,7 @@ describe("the closing phase", () => {
 
 describe("the plan of P2.2", () => {
   it("marks the last phase when it changes, and shows its new hours once approved again", async () => {
-    await world.save(PORTFOLIO_LOCK, passingLockAnswers)
+    await world.save(PORTFOLIO_LOCK, await world.lockAnswers())
     expect(await plannedOf(0)).toBe("CATK1: 24 h")
     expect(await plannedOf(4)).toBe("CATK4, with P4: 44 h")
 

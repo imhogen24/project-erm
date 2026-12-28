@@ -1,6 +1,7 @@
 import type { Database } from "@/db"
 import {
   chapterReviews,
+  files,
   phaseReleases,
   toolRecords,
   type JsonObject,
@@ -18,11 +19,26 @@ import { reviewedChaptersOf } from "@/server/thesis/reviewed-chapters"
 
 import { neededScreensOf } from "./phase-work"
 
-// P7.3 with nothing wrong. No file stands behind its slides, which only a download asks
-// for.
-export const passingLockAnswers: JsonObject = {
-  slides: "file:00000000-0000-4000-8000-0000000007e3",
-  hours: sampleHours,
+// P7.3 with nothing wrong. Its slides are a PDF of the project, as the save asks for, with
+// no content behind it.
+export async function passingLockAnswers(
+  database: Database,
+  { projectId, by }: { projectId: string; by: string }
+): Promise<JsonObject> {
+  const [slides] = await database
+    .insert(files)
+    .values({
+      storage: "seed",
+      key: `defence-slides--${crypto.randomUUID()}.pdf`,
+      name: "defence-slides.pdf",
+      size: 2048,
+      contentType: "application/pdf",
+      uploadedBy: by,
+      projectId,
+    })
+    .returning({ id: files.id })
+
+  return { slides: `file:${slides!.id}`, hours: sampleHours }
 }
 
 // Yes to the whole release list of a phase, as a student answers it.
@@ -130,7 +146,10 @@ export async function submitThesis(
       projectId: of.projectId,
       toolId: PORTFOLIO_LOCK,
       state: "submitted",
-      payload: passingLockAnswers,
+      payload: await passingLockAnswers(database, {
+        projectId: of.projectId,
+        by,
+      }),
       submittedBy: by,
       submittedAt: at,
     })

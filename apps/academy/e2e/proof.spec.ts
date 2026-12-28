@@ -187,6 +187,33 @@ test("an inspection on hold, or an instrument out of its calibration, holds the 
   await expect(total(page, "Trials")).toHaveText("Cleared for trials")
 })
 
+test("the longest inspection domain is read in full, also on a phone", async ({
+  page,
+}) => {
+  const { project, leader } = await makeProof()
+
+  await signIn(page, leader.email)
+
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(toolOf(project, PRE_TRIAL))
+
+    const chosen = row(page, INSPECTIONS, "INSP-02")
+      .getByRole("combobox", { name: /^Inspection Domain/ })
+      .locator('[data-slot="select-value"]')
+
+    await expect(chosen).toHaveText("High-Temperature Insulation & Guarding")
+    expect(
+      await chosen.evaluate(
+        (value) =>
+          value.scrollWidth <= value.clientWidth &&
+          value.scrollHeight <= value.clientHeight
+      )
+    ).toBe(true)
+    expect(await sidewaysScroll(page)).toBe(0)
+  }
+})
+
 test("the supervisor reads the three screens and changes nothing, also on a phone", async ({
   page,
 }) => {

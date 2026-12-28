@@ -548,7 +548,10 @@ describe("the closing fee check", () => {
       input: {
         projectId: team.id,
         toolId: PORTFOLIO_LOCK,
-        values: passingLockAnswers,
+        values: await passingLockAnswers(database, {
+          projectId: team.id,
+          by: team.kwaku,
+        }),
       },
     })
     await tickReleases(database, {

@@ -7,6 +7,7 @@ import {
   restoreSystemPerson,
 } from "@/db/testing"
 import { packageStart } from "@/server/documentation/technical-data-package"
+import { recordUpload } from "@imhogen/engine/files/uploads"
 import { listNotifications } from "@imhogen/engine/notifications/notifications"
 import { previewStates } from "@/server/pdf/previews"
 import { getRecord } from "@imhogen/engine/records/get-record"
@@ -313,6 +314,28 @@ describe("D10.3 Final Technical Data Package Manifest", () => {
     expect((await saveWith(await addFile("application/pdf"))).state).toBe(
       "submitted"
     )
+  })
+
+  it("takes a PDF that the browser gave no type", async () => {
+    const { id } = await recordUpload(
+      database,
+      ae,
+      {
+        key: `key-${crypto.randomUUID()}`,
+        name: "manual.pdf",
+        size: 2048,
+        contentType: "pdf",
+      },
+      projectId
+    )
+
+    const saved = await submitD103({
+      deliverables: rows((row, index) =>
+        index === 3 ? { ...row, file: `file:${id}` } : row
+      ),
+    })
+
+    expect(saved.state).toBe("submitted")
   })
 
   it("goes to the LE, then the HE, whose signature locks it", async () => {

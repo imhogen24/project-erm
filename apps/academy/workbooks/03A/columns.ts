@@ -1,19 +1,19 @@
-import type { ToolInput } from "@imhogen/engine/tools/define-tool"
-
-import { roleTitle, teamRoles } from "@/lib/role-names"
 import { PROCESS_SEQUENCE, SCOPE_AND_SIPOC } from "@/lib/tool-id"
+import {
+  keptId,
+  longText,
+  pick,
+  pickStudents,
+  text,
+  YES,
+  type ColumnInput,
+} from "@/workbooks/process-parts"
 
 // The rows and columns of 03A. The screens are made of them, and the counts under
 // the tables and the gate read the same ones (lib/process-map.ts), so a row counts
 // by the rules it is submitted by.
 
-type TableInput = Extract<ToolInput["fields"][number], { type: "table" }>
-
-export type ColumnInput = TableInput["columns"][number]
-
 export const CONFIRMED = "Confirmed"
-
-export const YES = "Yes"
 
 export const HIGH = "High"
 
@@ -40,11 +40,6 @@ export const OPEN = "Open"
 
 export const CLOSED = "Closed"
 
-// How a screen's check came out, in the baseline.
-export const PASSED = "Passed"
-
-export const FAILED = "Failed"
-
 const SOURCE = "Project form"
 
 export const boundaryRows = [
@@ -53,62 +48,6 @@ export const boundaryRows = [
   { id: "BND-03", parameter: "Assessment Objective", source: SOURCE },
   { id: "BND-04", parameter: "Excluded Areas", source: SOURCE },
 ]
-
-// The students. No student may record a supervisor's check, so SUP is not offered.
-const students = ["PL", ...teamRoles] as const
-
-export const text = (key: string, label: string): ColumnInput => ({
-  key,
-  label,
-  type: "text",
-  required: true,
-})
-
-export const longText = (key: string, label: string): ColumnInput => ({
-  key,
-  label,
-  type: "longText",
-  required: true,
-})
-
-export const pick = (
-  key: string,
-  label: string,
-  options: string[],
-  startsAs?: string
-): ColumnInput => ({
-  key,
-  label,
-  type: "select",
-  options,
-  required: true,
-  ...(startsAs && { startsAs }),
-})
-
-// An ID the server gives a row, which never changes or comes back.
-export const keptId = (
-  label: string,
-  prefix: string,
-  keptIn: string
-): ColumnInput => ({
-  key: "id",
-  label,
-  type: "text",
-  numbered: { prefix, digits: 2, keptIn },
-})
-
-// One or more students, each named in full in the list.
-export const pickStudents = (key: string, label: string): ColumnInput => ({
-  key,
-  label,
-  type: "select",
-  multiple: true,
-  options: [...students],
-  optionNames: Object.fromEntries(
-    students.map((role) => [role, roleTitle(role)])
-  ),
-  required: true,
-})
 
 // A time of 0 is an answer. One below it is refused in lib/process-steps.ts.
 const minutes = (key: string, label: string): ColumnInput => ({

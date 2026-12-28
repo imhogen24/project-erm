@@ -130,33 +130,37 @@ export async function waitingTheses(
   database: Reader,
   handed: readonly HandedThesis[]
 ): Promise<WaitingThesis[]> {
-  const found: WaitingThesis[] = []
+  const read = await Promise.all(
+    handed.map(async (thesis): Promise<WaitingThesis[]> => {
+      const { project, toolIds, answers } = thesis
 
-  for (const thesis of handed) {
-    const { project, toolIds, answers } = thesis
+      const chapters =
+        toolIds.length === 0
+          ? []
+          : await chaptersWaiting(database, thesis, toolIds)
 
-    const chapters =
-      toolIds.length === 0
+      const times = [...chapters, ...answers].map(({ at }) => at.getTime())
+
+      return times.length === 0
         ? []
-        : await chaptersWaiting(database, thesis, toolIds)
-
-    const times = [...chapters, ...answers].map(({ at }) => at.getTime())
-
-    if (times.length > 0) {
-      found.push({
-        project,
-        chapters: chapters.map((each) => each.id),
-        answers: answers.map((each) => each.id),
-        since: new Date(Math.min(...times)),
-      })
-    }
-  }
-
-  return found.toSorted(
-    (one, other) =>
-      one.since.getTime() - other.since.getTime() ||
-      one.project.code.localeCompare(other.project.code)
+        : [
+            {
+              project,
+              chapters: chapters.map((each) => each.id),
+              answers: answers.map((each) => each.id),
+              since: new Date(Math.min(...times)),
+            },
+          ]
+    })
   )
+
+  return read
+    .flat()
+    .toSorted(
+      (one, other) =>
+        one.since.getTime() - other.since.getTime() ||
+        one.project.code.localeCompare(other.project.code)
+    )
 }
 
 async function hasWaiting(

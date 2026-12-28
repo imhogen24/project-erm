@@ -62,8 +62,14 @@ describe("the limits of a project", () => {
         ["P3 Layout and calculations", "P5 Parts list and drawings"],
         undefined,
       ],
-      ["Minimum safety factor", 2, ["P3 Layout and calculations"], undefined],
+      [
+        "Minimum safety factor",
+        2,
+        ["P3 Layout and calculations", "P4 Simulation"],
+        undefined,
+      ],
       ["Minimum Believe score", 0.8, ["P2 Concepts"], undefined],
+      ["Minimum first natural frequency", 30, ["P4 Simulation"], undefined],
     ])
     expect(await stored()).toEqual([])
     expect((await read(team.lecturer)).mayChange).toBe(true)

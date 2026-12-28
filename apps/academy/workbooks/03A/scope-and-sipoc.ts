@@ -1,6 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { SCOPE_AND_SIPOC } from "@/lib/tool-id"
+import { count, growingTable, lastGiven } from "@/workbooks/process-parts"
 
 import {
   boundaryColumns,
@@ -10,7 +11,6 @@ import {
   sipocColumns,
   stakeholderColumns,
 } from "./columns"
-import { count, growingTable, lastGiven } from "./tables"
 
 // P1.1: where the studied process starts and ends, who knows about it, and its
 // main stages from supplier to customer.

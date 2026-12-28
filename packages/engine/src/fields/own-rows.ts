@@ -59,9 +59,12 @@ const sourcesOf = (column: Column): readonly DescribedSource[] =>
 
 // The field with the record's own rows, as `values` holds them now, before the
 // options its columns have from other tools. The same field when it lists none.
+// `shown` is the same with the IDs that new rows show before their first save: a
+// single pick (`storesId`) offers those rows too (`ownIdPicksOf`).
 export function withOwnRows<Of extends Field, Value>(
   field: Of,
-  values: Values<Value>
+  values: Values<Value>,
+  shown: Values<Value> = values
 ): Of {
   if (
     field.type !== "table" ||
@@ -77,13 +80,63 @@ export function withOwnRows<Of extends Field, Value>(
         ? {
             ...column,
             options: [
-              ...ownRowOptions(sourcesOf(column), values),
+              ...ownRowOptions(
+                sourcesOf(column),
+                column.storesId ? shown : values
+              ),
               ...column.options,
             ],
           }
         : column
     ),
   }
+}
+
+// A column with a single pick of the rows of other tables of the same record, held
+// by their ID alone (`storesId`), such as the material of a load case.
+export type OwnIdPick = {
+  table: string
+  column: string
+  of: readonly string[]
+}
+
+export const ownIdPicksOf = (fields: readonly Field[]): OwnIdPick[] =>
+  fields.flatMap((field) =>
+    field.type !== "table"
+      ? []
+      : field.columns.flatMap((column) => {
+          const of = sourcesOf(column)
+            .filter(isOwn)
+            .map((source) => source.field)
+
+          return column.type === "select" && column.storesId && of.length > 0
+            ? [{ table: field.key, column: column.key, of }]
+            : []
+        })
+  )
+
+// The rows of a table with each such pick as `idOf` gives it. A pick of a row that was
+// added and not saved yet holds the row's stand-in, so it stays with that row whatever
+// ID the save gives it. A pick `idOf` answers nothing for stays as it is.
+export function withPickedIds<Cell>(
+  picks: readonly OwnIdPick[],
+  table: string,
+  rows: readonly Readonly<Record<string, Cell>>[],
+  idOf: (held: string) => string | undefined
+): Record<string, Cell | string>[] {
+  const columns = picks.filter((pick) => pick.table === table)
+
+  return rows.map((row) => ({
+    ...row,
+    ...Object.fromEntries(
+      columns.flatMap(({ column }) => {
+        const held = text.parse(row[column])
+        const id = held === "" ? undefined : idOf(held)
+
+        return id === undefined ? [] : [[column, id]]
+      })
+    ),
+  }))
 }
 
 export const NOT_AN_OPTION = "is not one of the options"

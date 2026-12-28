@@ -34,6 +34,7 @@ const limits: LimitsNow = {
   max_dry_mass: 65,
   min_safety_factor: 2,
   min_believe_score: 0.8,
+  min_first_mode: 30,
   target_pce: 35,
   min_process_steps: 8,
   target_oee: 65,
@@ -44,6 +45,7 @@ const limits: LimitsNow = {
   min_stakeholders: 4,
   min_research_questions: 4,
   min_calibrated_instruments: 4,
+  min_field_readings: 6,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -409,7 +411,7 @@ describe("the sample checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("02D")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("03E")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -645,6 +647,7 @@ describe("in production", () => {
       "03B",
       "03C",
       "04A",
+      "04B",
     ] as const) {
       const { checks, releases } = inProduction(workbook)
 
@@ -655,7 +658,7 @@ describe("in production", () => {
     expect(inProduction("03C").checks).toHaveLength(7)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02E", "02F", "04B", "04E", "04F"] as const) {
+    for (const workbook of ["02E", "02F", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],
@@ -670,7 +673,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these four, and of the route not built yet none", () => {
+  it("of product design are these five, and of the route not built yet none", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -683,6 +686,7 @@ describe("the limits", () => {
       ["Maximum dry mass", "kg", "at_most", null],
       ["Minimum safety factor", undefined, "at_least", 2],
       ["Minimum Believe score", undefined, "at_least", 0.8],
+      ["Minimum first natural frequency", "Hz", "at_least", 30],
     ])
 
     expect(

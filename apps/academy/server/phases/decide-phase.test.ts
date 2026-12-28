@@ -541,6 +541,7 @@ describe("the order of the phases", () => {
         const hasScreens = [
           "02A",
           "02B",
+          "02D",
           "02E",
           "02F",
           "02C",

@@ -1,9 +1,9 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { PROCESS_SEQUENCE } from "@/lib/tool-id"
+import { count, lastGiven } from "@/workbooks/process-parts"
 
 import { FIRST_STEPS, stepColumns } from "./columns"
-import { count, lastGiven } from "./tables"
 
 const EFFICIENCY = "Process cycle efficiency"
 

@@ -57,6 +57,12 @@ import { reviewTotals } from "@/lib/process-review"
 import { stepProblems, stepTotals } from "@/lib/process-steps"
 import { startingLimits } from "@/lib/project-limits"
 import {
+  charterProblems,
+  charterValues,
+  resultProblems,
+  resultValues,
+} from "@/lib/simulation"
+import {
   requirementTotals,
   specificationProblems,
   specificationTotals,
@@ -69,8 +75,14 @@ import {
   instrumentProblems,
   instrumentValues,
 } from "@/workbooks/04B/instrument-table"
+import {
+  parameterProblems,
+  parameterValues,
+} from "@/workbooks/04B/parameter-table"
 import { planValues } from "@/workbooks/04B/plan-tables"
+import { readingProblems, readingValues } from "@/workbooks/04B/reading-table"
 import { sourceValues } from "@/workbooks/04B/source-tables"
+import { summaryValues } from "@/workbooks/04B/phase-summary"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   BELIEVE_AND_PUGH,
@@ -86,8 +98,11 @@ import {
   ENV_REG_REQS,
   EQUIPMENT_DATASHEETS,
   EQUIPMENT_SCHEDULE,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  DATA_REPORT,
+  FIELD_LOG,
   INSTRUMENT_LOG,
   INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
@@ -110,6 +125,7 @@ import {
   TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
 
 // What Academy works out of a screen beyond its tables' own cells, as it is
@@ -211,6 +227,11 @@ const works = new Map<string, Work>([
       problems: cadDfmaProblems,
       reads: [PRELIM_LAYOUT],
     },
+  ],
+  [VV_CHARTER, { totals: charterValues, problems: charterProblems }],
+  [
+    FEA_RESULTS,
+    { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },
   ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
@@ -314,6 +335,25 @@ const works = new Map<string, Work>([
   [INVESTIGATION_PLAN, { totals: planValues, reads: [INSTRUMENT_LOG] }],
   [SOURCE_LOG, { totals: sourceValues }],
   [INSTRUMENT_LOG, { totals: instrumentValues, problems: instrumentProblems }],
+  [
+    FIELD_LOG,
+    {
+      totals: readingValues,
+      problems: readingProblems,
+      reads: [INSTRUMENT_LOG],
+    },
+  ],
+  [
+    DATA_REPORT,
+    {
+      totals: (values, around) => ({
+        ...parameterValues(values, around),
+        ...summaryValues(values, around),
+      }),
+      problems: parameterProblems,
+      reads: [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG, FIELD_LOG],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

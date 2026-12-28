@@ -5,6 +5,7 @@ import { hasUnfinished } from "@/server/workbook-tools"
 import { gate as gate02A } from "./02A/gate"
 import { gate as gate02B } from "./02B/gate"
 import { gate as gate02C } from "./02C/gate"
+import { unfinishedGate as unfinishedGate02D } from "./02D/gate"
 import { unfinishedGate as unfinishedGate02E } from "./02E/gate"
 import { unfinishedGate as unfinishedGate02F } from "./02F/gate"
 import { unfinishedGate as unfinishedGate02G } from "./02G/gate"
@@ -14,7 +15,7 @@ import { gate as gate03C } from "./03C/gate"
 import { unfinishedGate as unfinishedGate03D } from "./03D/gate"
 import { unfinishedGate as unfinishedGate03H } from "./03H/gate"
 import { gate as gate04A } from "./04A/gate"
-import { unfinishedGate as unfinishedGate04B } from "./04B/gate"
+import { gate as gate04B } from "./04B/gate"
 import { unfinishedGate as unfinishedGate04E } from "./04E/gate"
 import { unfinishedGate as unfinishedGate04F } from "./04F/gate"
 import { unfinishedGate as unfinishedGate04H } from "./04H/gate"
@@ -30,16 +31,17 @@ const built: GatesByWorkbook = {
   "03B": gate03B,
   "03C": gate03C,
   "04A": gate04A,
+  "04B": gate04B,
 }
 
 // With the checks and the release list of a workbook that still misses screens,
 // for development and tests only. The stage that finishes it moves them to its
 // gate.
 const unfinished: GatesByWorkbook = {
+  "02D": unfinishedGate02D,
   "02E": unfinishedGate02E,
   "02F": unfinishedGate02F,
   "02G": unfinishedGate02G,
-  "04B": unfinishedGate04B,
   "03D": unfinishedGate03D,
   "03H": unfinishedGate03H,
   "04E": unfinishedGate04E,

@@ -24,12 +24,10 @@ import { putVersionBack } from "@/server/phases/put-back"
 import { readPhase } from "@/server/phases/read-phase"
 import { phasesOf } from "@/server/phases/read-phases"
 import { refused, type Team } from "@/server/phases/testing"
-import {
-  createTestsWorld,
-  results,
-} from "@/server/phases/testing-failed-tests"
+import { createTestsWorld, results } from "@/server/phases/testing-failed-tests"
 import { closeProject } from "@/server/projects/close-project"
 import { NOW } from "@/server/projects/testing"
+import { holdConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 vi.setConfig({ testTimeout: 60_000 })
 
@@ -134,7 +132,13 @@ describe("the workspace setting on Limits", () => {
     )
 
     // Confirmed supervisor switches it off.
-    await toggle(team.lecturer, false, "Not required for this cohort.", team.id, AFTER(1))
+    await toggle(
+      team.lecturer,
+      false,
+      "Not required for this cohort.",
+      team.id,
+      AFTER(1)
+    )
 
     expect((await limits(team.kwaku)).approval).toMatchObject({
       required: false,
@@ -415,6 +419,39 @@ describe("holding phase approval until review minutes are finished", () => {
     })
   })
 
+  it("finishes beside the supervisor's own switch-on from another project", async () => {
+    await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
+
+    const other = await world.start(team.kwaku, team.workspace, {
+      title: "Grater",
+    })
+
+    await world.makeReady(other, team.kwaku, team.lecturer)
+    await world.submitted(team)
+    const submissionId = await world.waitingOf(team, "02A")
+
+    let change: Promise<string | undefined> | undefined
+
+    await database.transaction(async (transaction) => {
+      // The approval has the department, and the workspace not yet.
+      await holdConfirmedSupervisor(transaction, {
+        projectId: team.id,
+        personId: team.lecturer,
+      })
+      change = refused(toggle(team.lecturer, true, "Agreed.", other))
+      // Long enough for the switch to reach the department.
+      await new Promise((done) => setTimeout(done, 500))
+      await approvePhase({
+        ctx: { ...ctx(team.lecturer), database: transaction },
+        input: { projectId: team.id, workbook: "02A", submissionId },
+      })
+    })
+
+    expect(await change).toBe("it was not refused")
+    expect((await phase(team.lecturer)).state).toBe("approved")
+    expect((await limits(team.lecturer)).approval.required).toBe(true)
+  })
+
   it("applies immediately when switched on during review, and does not add the box to an already-approved phase", async () => {
     await world.submitted(team)
     const submissionId = await world.waitingOf(team, "02A")
@@ -576,15 +613,13 @@ describe("holding phase approval until review minutes are finished", () => {
 
     // Put 02G in review directly in test setup by approving 02A and opening 02G as
     // in_review (simulating the final phase ready for defense).
-    await database
-      .insert(projectPhases)
-      .values({
-        projectId: team.id,
-        workbook: "02G",
-        state: "open",
-        openedAt: NOW,
-        version: 1,
-      })
+    await database.insert(projectPhases).values({
+      projectId: team.id,
+      workbook: "02G",
+      state: "open",
+      openedAt: NOW,
+      version: 1,
+    })
 
     expect((await phase(team.lecturer, "02G")).reviewMinutes).toMatchObject({
       needed: "MIN_SUPERVISOR_DEFENSE",

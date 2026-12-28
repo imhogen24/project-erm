@@ -1,6 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { GEMBA_AND_ISSUES } from "@/lib/tool-id"
+import { count, growingTable, lastGiven } from "@/workbooks/process-parts"
 
 import {
   issueColumns,
@@ -8,7 +9,6 @@ import {
   LEAST_OBSERVATIONS,
   observationColumns,
 } from "./columns"
-import { count, growingTable, lastGiven } from "./tables"
 
 // P1.2: what the team saw where the work is done, and the known problems.
 export const gembaAndIssues = defineTool({

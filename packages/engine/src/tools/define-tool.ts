@@ -3,6 +3,7 @@ import { z } from "zod"
 import { getApp, isAppRole, isAppTier, isAppTrack } from "../app/app-definition"
 import type { AppRole, AppServiceTrack, AppTier } from "../register"
 
+import { isKept } from "../fields/kept-ids"
 import { chartProblem, chartParts } from "./chart-definition"
 import { placeholdersIn } from "./placeholders"
 
@@ -1269,8 +1270,9 @@ const column = z.discriminatedUnion("type", [
         z.array(describedSource).min(1),
       ])
       .optional(),
-    // For a single pick of rows from another screen (`optionsFrom` as a list
-    // of described sources), store only the row's kept ID, such as "UOP-04",
+    // For a single pick of rows from another screen, or from another table of the
+    // same one (`optionsFrom` as a list of described sources), store only the row's
+    // kept ID, such as "UOP-04",
     // instead of "UOP-04: name", so renaming the row changes no pick. Only
     // allowed when every source table keeps its IDs.
     storesId: z.literal(true).optional(),
@@ -2581,7 +2583,6 @@ const table = z
       if (
         entry.multiple ||
         !Array.isArray(entry.optionsFrom) ||
-        entry.optionsFrom.some((source) => source.tool === undefined) ||
         entry.optionsFromRows ||
         entry.optionsFromKeptRows ||
         entry.optionsFromPeople
@@ -2590,7 +2591,7 @@ const table = z
           code: "custom",
           path: ["columns", index, "storesId"],
           message:
-            "storesId is only for a single pick of rows from another screen",
+            "storesId is only for a single pick of rows from another table",
         })
       }
     })
@@ -4578,12 +4579,24 @@ function keptNumberProblems(fields: FieldOutput[]): string[] {
 
             const table = fields.find((each) => each.key === source.field)
 
+            const ids =
+              table?.type === "table"
+                ? table.columns.find((each) => each.key === source.column)
+                : undefined
+
+            // One pick holds the ID alone, so the rows must keep theirs.
+            const isOnePick =
+              column.type === "select" &&
+              column.storesId === true &&
+              ids !== undefined &&
+              isKept(ids)
+
             return (
               source.prefix !== undefined ||
               source.unique !== undefined ||
               (index > 0 && sources[index - 1]?.tool !== undefined) ||
               column.type !== "select" ||
-              !column.multiple ||
+              !(column.multiple || isOnePick) ||
               table?.type !== "table" ||
               table.key === field.key ||
               ![source.column, source.describedBy].every((key) =>
@@ -4600,7 +4613,7 @@ function keptNumberProblems(fields: FieldOutput[]): string[] {
               : []),
             ...(isOwnWrong
               ? [
-                  `${field.key}.${column.key} lists another table of the tool first, by its columns, for several picks`,
+                  `${field.key}.${column.key} lists another table of the tool first, by its columns, for several picks or for one that stores the ID its row keeps`,
                 ]
               : []),
           ]

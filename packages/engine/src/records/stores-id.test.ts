@@ -91,7 +91,7 @@ const picker = (sourceTool: string) =>
   })
 
 describe("storesId single pick from another screen", () => {
-  it("allows storesId only for a single pick from another screen's described rows", () => {
+  it("allows storesId only for a single pick from described rows", () => {
     expect(() => picker("SRC-1")).not.toThrow()
 
     expect(() =>

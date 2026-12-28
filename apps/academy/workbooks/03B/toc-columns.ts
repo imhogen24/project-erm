@@ -11,7 +11,7 @@ import {
   text,
   YES,
   type ColumnInput,
-} from "@/workbooks/03A/columns"
+} from "@/workbooks/process-parts"
 
 // The columns and lists of P2.3 and P2.4 in 03B. The screens, live values, checks and
 // linked-project results all read the same constants (lib/toc-analysis.ts,

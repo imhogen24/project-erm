@@ -21,6 +21,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { namedRows } from "@imhogen/engine/fields/comment-rows"
 import { itemGridsOf } from "@imhogen/engine/fields/item-grid"
 import { keptColumnsOf } from "@imhogen/engine/fields/kept-ids"
+import { ownIdPicksOf } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
@@ -295,6 +296,7 @@ export function RecordForm({
     save,
     kept: keptColumnsOf(tool.fields),
     grids: itemGridsOf(tool.fields),
+    picks: ownIdPicksOf(tool.fields),
     onSaved: () => {
       if (signedRows || commentedRowsChanged()) {
         router.refresh()

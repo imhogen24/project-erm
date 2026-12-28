@@ -155,6 +155,13 @@
       "when": 1798403617193,
       "tag": "0021_review_minutes_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798407096547,
+      "tag": "0022_settled_mentions",
+      "breakpoints": true
     }
   ]
 }

@@ -105,8 +105,18 @@ export function typedProblems(
   const ofApp = problemsIn(toolId, values, around)
   const own = ofApp.filter((problem) => !inGrid(problem))
 
+  // The app's own words for a cell come first, as in a grid.
+  const isSaid = ({ field, row, column }: FieldError) =>
+    own.some(
+      (each) =>
+        row !== undefined &&
+        each.field === field &&
+        each.row === row &&
+        each.column === column
+    )
+
   const found = [
-    ...tableProblems(fields, values),
+    ...tableProblems(fields, values).filter((problem) => !isSaid(problem)),
     ...own.filter(
       ({ field, row }) =>
         row !== undefined || (tables.get(field)?.includes(true) ?? true)

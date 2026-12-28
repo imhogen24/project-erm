@@ -1,7 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { CAPACITY_BASIS, TIME_STUDY } from "@/lib/tool-id"
-import { count, growingTable, lastGiven } from "@/workbooks/03A/tables"
+import { count, growingTable, lastGiven } from "@/workbooks/process-parts"
 
 import {
   LEAST_LIMITATIONS,

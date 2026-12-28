@@ -338,22 +338,15 @@ const withScreen = (
 
 const sixDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 })
 
-// A cycle beside the takt time, with two decimals. Two that only then look the same
-// have all six the status goes by: the chart draws what the cells say, and a cycle just
-// over the takt time is over it there too.
-export function besideTakt(
-  cycle: number | undefined,
-  takt: number | undefined
-) {
-  const texts = { cycle: amountText(cycle), takt: amountText(takt) }
+// Whether a cycle and the takt time look the same with two decimals and are not.
+const looksLikeTakt = (cycle: number | undefined, takt: number | undefined) =>
+  cycle !== undefined &&
+  takt !== undefined &&
+  amountText(cycle) === amountText(takt) &&
+  rounded(cycle) !== rounded(takt)
 
-  return cycle !== undefined &&
-    takt !== undefined &&
-    texts.cycle === texts.takt &&
-    rounded(cycle) !== rounded(takt)
-    ? { cycle: sixDecimals.format(cycle), takt: sixDecimals.format(takt) }
-    : texts
-}
+const longText = (value: number | undefined) =>
+  value === undefined ? NOTHING : sixDecimals.format(value)
 
 // What P2.3 shows as it is typed.
 export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
@@ -374,6 +367,13 @@ export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
         .join(", ")
     : NOTHING
 
+  // Two that look the same with two decimals have all six the status goes by, so the
+  // chart, which draws what the cells say, has a cycle just over the takt time over it
+  // too. The takt time is written alike in every row, as it is the chart's one limit.
+  const taktText = stations.some(({ cycle }) => looksLikeTakt(cycle, takt.takt))
+    ? longText(takt.takt)
+    : amountText(takt.takt)
+
   return {
     takt: tableOf(values, "takt").map(({ id }): JsonObject => {
       const stationId = text.parse(id)
@@ -383,7 +383,10 @@ export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
       return station
         ? {
             station: station.name,
-            ...besideTakt(station.cycle, takt.takt),
+            cycle: looksLikeTakt(station.cycle, takt.takt)
+              ? longText(station.cycle)
+              : amountText(station.cycle),
+            takt: taktText,
             utilization: utilizationText(priority?.utilization),
             status: priority?.status ?? NOTHING,
             priority: priority?.priority ?? NOTHING,

@@ -28,14 +28,18 @@ function giveFocusBack() {
 // Everything it was left with is kept here, as its content goes when it closes.
 export function StandardsPanel({
   isOpen,
+  openKey,
   onOpenChange,
+  onOpenKey,
 }: {
   isOpen: boolean
+  // The entry that is open. Left out, the list is.
+  openKey: string | undefined
   onOpenChange: (isOpen: boolean) => void
+  onOpenKey: (key: string | undefined) => void
 }) {
   const [search, setSearch] = useState("")
   const [show, setShow] = useState<Show>("All")
-  const [openKey, setOpenKey] = useState<string>()
   // The entry just left for the list, whose row takes the focus.
   const [leftKey, setLeftKey] = useState<string>()
   const scrollRef = useRef(0)
@@ -61,7 +65,7 @@ export function StandardsPanel({
             entry={entry}
             onBack={() => {
               setLeftKey(entry.key)
-              setOpenKey(undefined)
+              onOpenKey(undefined)
             }}
           />
         ) : (
@@ -73,7 +77,7 @@ export function StandardsPanel({
             scrollRef={scrollRef}
             onSearch={setSearch}
             onShow={setShow}
-            onOpen={setOpenKey}
+            onOpen={onOpenKey}
           />
         )}
       </SheetContent>

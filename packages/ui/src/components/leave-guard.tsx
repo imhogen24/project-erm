@@ -149,6 +149,10 @@ export function LeaveQuestion({
   onStay: () => void
   onLeave: () => void
 }) {
+  // Where the focus was, which has it again after Stay.
+  const from = useRef<Element | null>(null)
+  const isLeaving = useRef(false)
+
   return (
     <AlertDialog
       open={open}
@@ -158,7 +162,22 @@ export function LeaveQuestion({
         }
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent
+        onOpenAutoFocus={() => {
+          from.current = document.activeElement
+          isLeaving.current = false
+        }}
+        onCloseAutoFocus={(event) => {
+          if (
+            !isLeaving.current &&
+            from.current instanceof HTMLElement &&
+            from.current.isConnected
+          ) {
+            event.preventDefault()
+            from.current.focus({ preventScroll: true })
+          }
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>
             Your latest changes are not saved yet. Leave anyway?
@@ -166,7 +185,14 @@ export function LeaveQuestion({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Stay</AlertDialogCancel>
-          <AlertDialogAction onClick={onLeave}>Leave</AlertDialogAction>
+          <AlertDialogAction
+            onClick={() => {
+              isLeaving.current = true
+              onLeave()
+            }}
+          >
+            Leave
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -220,15 +220,17 @@ describe("P2.3 Takt vs Cycle & TOC", () => {
       takt: "33.333333",
       status: "Bottleneck (over takt)",
     })
+    // Every row has the same takt time, so the chart has one limit.
     expect(tableOf(totals, "takt")[0]).toMatchObject({
       cycle: "16",
-      takt: "33.33",
+      takt: "33.333333",
     })
 
     const [chart] = chartsIn(
       sectionsOf(taktAndToc, withLive(tocSample, totals))
     )
 
+    expect(chart!.limit).toMatchObject({ number: 33.333333 })
     expect(
       chart!.points
         .filter(({ values }) => values.some((value) => value?.isWrong))

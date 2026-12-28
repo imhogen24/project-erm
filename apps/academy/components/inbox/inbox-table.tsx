@@ -70,7 +70,12 @@ function DoneButton({
         Done
       </Button>
       {message && (
-        <FieldError id={errorId} role="alert" className="text-sm">
+        // It breaks between its words, so it never widens the kept column over Due.
+        <FieldError
+          id={errorId}
+          role="alert"
+          className="w-min min-w-full text-sm"
+        >
           {message}
         </FieldError>
       )}
@@ -82,7 +87,7 @@ type Task = Extract<InboxAction, { type: "status" }>
 
 function StatusList({
   id,
-  task: { status, projectId, minutesId, rowId },
+  task,
   what,
   onLeave,
 }: {
@@ -91,17 +96,17 @@ function StatusList({
   what: string
   onLeave: () => void
 }) {
-  // What was picked, or what somebody else set meanwhile, until the page is read again.
-  const [now, setNow] = useState<{
-    read: Task["status"]
-    status: Task["status"]
-  }>()
+  const { status, projectId, minutesId, rowId } = task
+
+  // What was picked, or what somebody else set meanwhile. Reading the page again gives a
+  // new task, also when its status is the one it had, and that one counts.
+  const [now, setNow] = useState<{ read: Task; status: Task["status"] }>()
 
   return (
     <SavingSelect
       id={id}
       label={`Status of ${what}`}
-      value={now?.read === status ? now.status : status}
+      value={now?.read === task ? now.status : status}
       options={itemStatuses}
       save={async (value, seen) => {
         const result = await setTaskStatusAction({
@@ -120,7 +125,7 @@ function StatusList({
 
         return result
       }}
-      onSaved={(value) => setNow({ read: status, status: value })}
+      onSaved={(value) => setNow({ read: task, status: value })}
     />
   )
 }
@@ -139,7 +144,7 @@ function Row({
       <DataCell label="SN">
         <span className="tabular-nums">{number}</span>
       </DataCell>
-      <DataCell label="What" className="@xl:min-w-44">
+      <DataCell label="What" className="@xl:min-w-40">
         <Link
           href={path}
           className="w-fit [overflow-wrap:anywhere] underline underline-offset-4"

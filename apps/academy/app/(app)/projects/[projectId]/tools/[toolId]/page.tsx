@@ -21,7 +21,7 @@ import { VersionNote } from "@/components/tools/version-note"
 import {
   projectPath,
   recordDataPath,
-  recordPdfPath,
+  screenPdfPath,
   toolPath,
   versionPath,
 } from "@/lib/project-paths"
@@ -82,7 +82,14 @@ export default async function Page({
     iteration: control?.iteration,
     control: controlFacts(control),
     // Nothing to download until someone started it.
-    exportHref: recordId && recordPdfPath(recordId, shown.version?.number),
+    exportHref:
+      recordId &&
+      screenPdfPath({
+        projectId,
+        toolId,
+        recordId,
+        version: shown.version?.number,
+      }),
     dataHref: recordId && recordDataPath(recordId, shown.version?.number),
   }
 

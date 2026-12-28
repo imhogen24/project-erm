@@ -7,7 +7,8 @@ import {
   FeedbackTotalsBox,
 } from "@/components/thesis/feedback-box"
 import { ChaptersBox, ThesisTotalsBox } from "@/components/thesis/thesis-boxes"
-import { projectPath, thesisPath } from "@/lib/project-paths"
+import { ThesisDownload } from "@/components/thesis/thesis-download"
+import { projectPath, thesisPath, thesisPdfPath } from "@/lib/project-paths"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 // The tools and the app definition, before the chapters are read.
 import "@/lib/tools"
@@ -36,6 +37,12 @@ export default async function Page({
           </BackLink>
         }
         title="Thesis"
+        actions={
+          // As the PDF itself: there is one once a chapter that is not left out is started.
+          chapters.some(
+            ({ isStarted, leftOut }) => isStarted && leftOut === undefined
+          ) && <ThesisDownload href={thesisPdfPath(projectId)} />
+        }
         below={
           <PhaseStateLine state={standing.state} version={standing.version} />
         }

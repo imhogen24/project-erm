@@ -117,6 +117,7 @@
         "@react-pdf/renderer": "catalog:",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
+        "pdf-lib": "catalog:",
         "resend": "catalog:",
         "uploadthing": "catalog:",
         "zod": "catalog:",

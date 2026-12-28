@@ -1,4 +1,6 @@
 import type { Workbook } from "@/db/workbook-list"
+import { isChapter } from "@/lib/thesis"
+import { shownToolId } from "@/lib/tool-id"
 import { workspacePath } from "@/lib/workspace-path"
 
 // The addresses of a project's pages. They are not under a workspace, because a
@@ -44,6 +46,10 @@ export const feedbackRowId = (feedbackId: string) => `feedback-${feedbackId}`
 
 export const feedbackPath = (projectId: string, feedbackId: string) =>
   `${thesisPath(projectId)}#${feedbackRowId(feedbackId)}`
+
+// Where the thesis downloads as one PDF, or one chapter of it, such as "CH-04".
+export const thesisPdfPath = (projectId: string, chapter?: string) =>
+  `/api/projects/${projectId}/thesis/pdf${chapter === undefined ? "" : `?chapter=${chapter}`}`
 
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
@@ -98,8 +104,11 @@ export const recordDataPath = (recordId: string, version?: number) =>
   `/api/records/${recordId}/data${version === undefined ? "" : `?version=${version}`}`
 
 // Where Export PDF of a screen leads, as it is now or in an earlier version of its
-// phase. Its page and the command menu both ask here, so both give the same file.
+// phase. Its page and the command menu both ask here, so both give the same file. A
+// chapter is given as it stands in the thesis, and an earlier version as any screen is.
 export const screenPdfPath = ({
+  projectId,
+  toolId,
   recordId,
   version,
 }: {
@@ -107,7 +116,10 @@ export const screenPdfPath = ({
   toolId: string
   recordId: string
   version?: number
-}) => recordPdfPath(recordId, version)
+}) =>
+  isChapter(toolId) && version === undefined
+    ? thesisPdfPath(projectId, shownToolId(toolId))
+    : recordPdfPath(recordId, version)
 
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

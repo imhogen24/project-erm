@@ -32,6 +32,10 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
 // The first samples alone, so a new sample never makes these tests slower.
 const seed = (url: string) => seedWith(url, withSamples([]))
 
+// Each test seeds every sample, which takes longer with each sample added. One that ran
+// out of time went on seeding into the next test's empty tables.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
+
 const database = createTestDatabase()
 
 beforeEach(async () => {

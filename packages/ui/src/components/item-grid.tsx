@@ -122,7 +122,7 @@ function NumberCell({
       className={cn(
         controlClass,
         "w-full min-w-16 tabular-nums",
-        isLong(bounds) ? "md:w-32" : "md:w-20",
+        isLong(bounds) ? "md:w-40" : "md:w-20",
         isPercent && "min-w-24 pr-9 md:w-24"
       )}
       onChange={(event) => {

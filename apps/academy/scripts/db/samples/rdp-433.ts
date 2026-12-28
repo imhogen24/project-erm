@@ -183,7 +183,10 @@ async function reachBenchmark(database: Database, idOf: IdOf): Promise<void> {
   }
 
   async function passPhase(workbook: keyof typeof signers) {
-    const at = { projectId, workbook }
+    const at: { projectId: string; workbook: Workbook } = {
+      projectId,
+      workbook,
+    }
     const daysAgo = DAYS_AGO[workbook]
     const view = () => readPhase({ ctx: team, input: at })
 

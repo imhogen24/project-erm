@@ -13,7 +13,7 @@ import {
   signIn,
   withDatabase,
 } from "./support/data"
-import { expect, test, type Page } from "./support/test"
+import { expect, test, type Locator, type Page } from "./support/test"
 
 // A research project in its fourth phase, with the sheet's sample on both screens.
 async function makeComparison() {
@@ -63,6 +63,10 @@ const valueOf = (page: Page, option: string, criterion: string) =>
     name: `${option} Value, ${criterion}`,
     exact: true,
   })
+
+// How much of what is typed in a box is out of its sight.
+const cutOff = (box: Locator) =>
+  box.evaluate((input) => input.scrollWidth - input.clientWidth)
 
 const total = (page: Page, name: string) =>
   page.getByRole("status", { name, exact: true })
@@ -207,6 +211,15 @@ test("registers the options, and keeps each value with its own", async ({
 
   await page.reload()
   await expect(valueOf(page, "ALT-06", "CRT-04")).toHaveValue("1234567.8901")
+
+  // The longest number the box takes is read in full.
+  const longest = valueOf(page, "ALT-01", "CRT-01")
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await longest.fill("999999999.1234")
+  await longest.blur()
+  await expect(longest).toHaveValue("999999999.1234")
+  expect(await cutOff(longest)).toBe(0)
 
   await page.getByRole("button", { name: /^Remove .*ALT-02/ }).click()
   await page

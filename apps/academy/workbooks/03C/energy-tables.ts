@@ -3,7 +3,7 @@ import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 import { DESIGN_BASIS } from "@/lib/tool-id"
 
 import { CLOSED, UNBALANCED } from "./mass-balance-tables"
-import { unitOperationsTable } from "./tables"
+import { unitOperationsTable } from "../unit-operations"
 
 // The tables of P3.3 as data. The screen, the live calculations and the checks
 // (lib/energy-balance.ts) all read from these so nothing here needs the server.

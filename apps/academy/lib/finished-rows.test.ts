@@ -6,7 +6,8 @@ import { finishedRows } from "@/lib/finished-rows"
 import { withUnitOptions } from "@/lib/mass-balance"
 import { sampleDesignBasis } from "@/scripts/db/seed-design-basis"
 import { streamsTable } from "@/workbooks/03C/mass-balance-tables"
-import { designBasisTable, unitOperationsTable } from "@/workbooks/03C/tables"
+import { designBasisTable } from "@/workbooks/03C/tables"
+import { unitOperationsTable } from "@/workbooks/unit-operations"
 import { problems } from "@/workbooks/04A/tables"
 
 const p31: JsonObject = {

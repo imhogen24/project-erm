@@ -108,14 +108,11 @@ async function optionsOf(toolId: string, table: string, key: string) {
     : []
 }
 
-const isRefused = async () => {
-  await world.tickAll(team, team.kwaku, "04C")
-
-  return (
-    (await refused(world.submit(team, team.kwaku, at(9), "04C"))) ===
-    "This phase cannot be submitted yet."
-  )
-}
+// With the release list on Yes and all three signatures on the work as it is, so only
+// an answer or a check can be why.
+const isRefused = async () =>
+  (await refused(world.submitSigned(team, "04C", 9))) ===
+  "This phase cannot be submitted yet."
 
 const QUESTIONS = ["RQ-01", "RQ-02", "RQ-03", "RQ-04", "RQ-05"]
 
@@ -165,6 +162,11 @@ describe("the literature review while it is open", () => {
     expect(await optionsOf(SOURCE_SCREENING, "sources", "questions")).toEqual(
       QUESTIONS
     )
+  })
+
+  it("can be submitted as the sample is, through the steps the refusals take", async () => {
+    expect(await isRefused()).toBe(false)
+    expect((await view()).state).toBe("in_review")
   })
 
   it("refuses a pick that is not in the first phase, though the checks take any", async () => {

@@ -100,6 +100,12 @@ import {
 } from "@/workbooks/04C/record-counts"
 import { searchProblems } from "@/workbooks/04C/search-tables"
 import { synthesisValues as literatureSynthesisValues } from "@/workbooks/04C/synthesis-tables"
+import {
+  criteriaProblems,
+  criteriaValues,
+  registryValues,
+} from "@/workbooks/04D/benchmark"
+import { wrongOptions } from "@/workbooks/04D/tables"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -108,6 +114,7 @@ import {
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
+  CRITERIA_AND_WEIGHTS,
   CONSTRAINT_REPORT,
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
@@ -149,6 +156,7 @@ import {
   SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
+  TECH_REGISTRY,
   TIME_STUDY,
   TRANSFORMATION,
   VV_CHARTER,
@@ -434,6 +442,18 @@ const works = new Map<string, Work>([
     {
       totals: literatureSynthesisValues,
       reads: [SOURCE_SCREENING, EVIDENCE_AND_PRIOR_ART],
+    },
+  ],
+  [
+    CRITERIA_AND_WEIGHTS,
+    { totals: criteriaValues, problems: criteriaProblems },
+  ],
+  [
+    TECH_REGISTRY,
+    {
+      totals: registryValues,
+      problems: wrongOptions,
+      reads: [CRITERIA_AND_WEIGHTS],
     },
   ],
 ])

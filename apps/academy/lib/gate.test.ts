@@ -59,6 +59,8 @@ const limits: LimitsNow = {
   min_unique_records: 50,
   min_included_sources: 8,
   min_evidence_rows: 6,
+  min_benchmark_options: 4,
+  min_benchmark_criteria: 6,
 }
 
 // As it is saved, with the IDs the app gives.

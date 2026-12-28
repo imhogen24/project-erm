@@ -8,14 +8,13 @@ import { tableOf } from "@/lib/gate"
 import { rounded } from "@/lib/project-limits"
 import {
   basisRows,
-  CUSTOM,
   designBasisTable,
   LOCKED,
   otherParametersTable,
-  unitOperationsTable,
   YES,
   type BasisId,
 } from "@/workbooks/03C/tables"
+import { CUSTOM, unitOperationsTable } from "@/workbooks/unit-operations"
 
 export { CUSTOM }
 

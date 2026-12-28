@@ -144,6 +144,9 @@ test("a check on hold locks the test data, also in a window that was open, until
   await expect(typed).toHaveCount(0)
   await expect(row(page, "Measurements", "RUN-01")).toContainText("14.8")
   await expect(row(page, LOG, "RUN-01")).toContainText("Valid")
+  // As the cells read before the lock, never as they are stored.
+  await expect(row(page, LOG, "RUN-01")).toContainText("16 Dec 2026")
+  await expect(row(page, LOG, "RUN-01")).toContainText("09:00 AM")
   await expect(
     page.locator("main").getByRole("textbox").and(page.locator(":enabled"))
   ).toHaveCount(await page.getByRole("textbox", { name: /comment/i }).count())

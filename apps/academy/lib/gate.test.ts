@@ -473,7 +473,7 @@ describe("the checks of 02E", () => {
   })
 })
 
-describe("the results of the feasibility and sample screens", () => {
+describe("the results of the feasibility screen", () => {
   it.each([
     ["04E", "04E-P5.4", "Feasible", undefined],
     ["04E", "04E-P5.4", "Conditionally Feasible", undefined],
@@ -484,8 +484,6 @@ describe("the results of the feasibility and sample screens", () => {
       "Insufficient Evidence to Conclude",
       "not_enough_evidence",
     ],
-    ["04F", "S5", "Supported", undefined],
-    ["04F", "S5", "Refuted", "disproved"],
   ] as const)("%s %s says %s", (workbook, screen, verdict, result) => {
     expect(gateOf(workbook).result!({ [screen]: { verdict } })).toEqual(
       result && { result, found: verdict, screen }
@@ -636,7 +634,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("the gate of a finished workbook is there, and none of a sample", async () => {
+  it("the gate of a finished workbook is there, and none of an unfinished one", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -663,16 +661,35 @@ describe("in production", () => {
 
     expect(inProduction("03C").checks).toHaveLength(7)
 
-    // Nor the result of a sample screen.
-    expect(inProduction("04F")).toEqual({
-      checks: [],
-      releases: [],
-      signsFor: {},
+    const experiments = inProduction("04F")
+
+    expect(experiments.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+      "CHK-06",
+      "CHK-07",
+    ])
+    expect(experiments.checks[1]!.check).toBe(
+      "Test plan approved by the supervisor"
+    )
+    expect(experiments.releases.map(({ id, owner }) => [id, owner])).toEqual([
+      ["REL-01", "DE"],
+      ["REL-02", "TE"],
+      ["REL-03", "TE"],
+      ["REL-04", "AN"],
+    ])
+    expect(experiments.signsFor).toEqual({
+      DE: "DOE matrix and hypothesis trace",
+      AN: "Uncertainty and analysis",
+      TE: "Pre-test checks and raw data log",
     })
+    expect(experiments.result).toBeDefined()
 
     expect(inProduction("02F").failedTests).toBeDefined()
     expect(gateOf("04E").result).toBeDefined()
-    expect(gateOf("04F").result).toBeDefined()
   })
 })
 

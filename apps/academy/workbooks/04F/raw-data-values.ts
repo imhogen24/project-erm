@@ -274,27 +274,51 @@ export function loggedRuns(payload: Payload, work: Work): LoggedRun[] {
       )
     )
 
-    const workedOut = responses.flatMap((response) => {
-      const keys = inputsOf(response)
-
-      const result = responseOf(
-        textOf(response, "kind"),
-        keys.map((key) => values.get(textOf(response, key)))
+    const results = responses.map((response) => {
+      const inputs = inputsOf(response).map((key) =>
+        values.get(textOf(response, key))
       )
 
-      return result === undefined
-        ? []
-        : [[textOf(response, "id"), result] as const]
+      return {
+        response,
+        // What is still missing is said where it is, on this screen or in the plan.
+        hasInputs: inputs.length > 0 && !inputs.includes(undefined),
+        result: responseOf(textOf(response, "kind"), inputs),
+      }
     })
 
-    const wrong = wrongIn(row, values, register, work)
+    const workedOut = results.flatMap(({ response, result }) =>
+      result === undefined ? [] : [[textOf(response, "id"), result] as const]
+    )
 
-    const missing =
-      status === VALID || status === FLAGGED
-        ? typed.flatMap(({ field, item, value }) =>
-            value === undefined ? [{ field, item }] : []
+    const isCounted = status === VALID || status === FLAGGED
+
+    const missing = isCounted
+      ? typed.flatMap(({ field, item, value }) =>
+          value === undefined ? [{ field, item }] : []
+        )
+      : []
+
+    const inCells = wrongIn(row, values, register, work)
+
+    const impossible =
+      isCounted &&
+      missing.length === 0 &&
+      !inCells.some(({ column }) => column === "status")
+        ? results.find(
+            ({ hasInputs, result }) => hasInputs && result === undefined
           )
-        : []
+        : undefined
+
+    const wrong = impossible
+      ? [
+          ...inCells,
+          {
+            column: "status",
+            message: `${textOf(impossible.response, "name")} cannot be worked out from these numbers.`,
+          },
+        ]
+      : inCells
 
     return {
       id,

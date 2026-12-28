@@ -71,18 +71,19 @@ it("gives a screen that was started and then skipped, with what it held", async 
   await world.approveAt(2)
   await world.test("Supported")
 
-  const held = await dataOf("S5")
+  const held = await dataOf("04F-P6.4")
 
-  expect(await phaseOf("S5")).toEqual(["open", null, false])
+  expect(await phaseOf("04F-P6.4")).toEqual(["open", null, false])
 
   await world.reopenAt(3)
   await world.submitP5(NOT_FEASIBLE, 5)
   await world.thesisOnly(6)
 
-  const skipped = await dataOf("S5")
+  const skipped = await dataOf("04F-P6.4")
 
-  expect(await phaseOf("S5")).toEqual(["skipped", null, false])
-  expect(skipped.payload).toMatchObject({ verdict: "Supported" })
+  expect(await phaseOf("04F-P6.4")).toEqual(["skipped", null, false])
+  expect(skipped.payload).toMatchObject({ anyDeviation: "Yes" })
+  expect(skipped.worked_out).toMatchObject({ outcome: "Idea supported" })
   expect(skipped.sha256_hash).toBe(held.sha256_hash)
 })
 
@@ -92,5 +93,5 @@ it("still says skipped once the phase is on the road again and waits", async () 
   await world.test("Supported")
   await world.putPhase("04F", "skipped", 3)
 
-  expect(await phaseOf("S5")).toEqual(["skipped", null, false])
+  expect(await phaseOf("04F-P6.4")).toEqual(["skipped", null, false])
 })

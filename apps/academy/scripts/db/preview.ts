@@ -862,7 +862,7 @@ const screens: Preview[] = [
     loginAs: KWESI,
     path: "/projects/<the id of IGA-2026-013>/phases/04F",
     expect:
-      'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. In the menu its screen is greyed. No button, no checks, no release list and no sign-off. /tools/S5 under the project leads back to the project.',
+      'P6 Experiments, Skipped, with only the box Skipped: "The idea is not feasible" and a link to P5 Feasibility. In the menu its screens are greyed. No button, no checks, no release list and no sign-off. /tools/04F-P6.4 under the project leads back to the project.',
   },
   {
     screen: "From skipped to open again (RDP-385)",

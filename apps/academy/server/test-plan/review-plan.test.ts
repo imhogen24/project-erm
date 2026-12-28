@@ -378,6 +378,21 @@ describe("a supervisor who does not answer", () => {
       now,
     })
 
+  it("is still said while an earlier phase waits too", async () => {
+    await ask()
+    await world.reopenAt(20)
+    await world.say(FEASIBLE, "Two suppliers now quote for the burner.")
+    await world.hand("04E", 23)
+    expect(await waits(later(8))).toHaveLength(2)
+    await say(later(8))
+
+    await target(11)
+    expect(await waits(later(8))).toMatchObject([{ workbook: "04E" }])
+    expect(await openReplacementOf(database, team.id)).toMatchObject({
+      reason: "no_answer",
+    })
+  })
+
   it("is no longer said once an edit takes the plan back", async () => {
     await ask()
     await say(later(7))

@@ -4,15 +4,19 @@ import type { ToolRecord } from "@imhogen/engine/records/record"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 
 import { toolRecords, type JsonObject } from "@/db/schema"
+import { samplePartsDrawing } from "@/samples/parts"
 import { AT_MOST } from "@/lib/spec-lists"
 import {
   DOE_PLAN,
   INSTRUMENT_LOG,
+  PRE_TEST,
+  RAW_TEST_DATA,
   RESEARCH_AIMS,
   SUBSYSTEMS_AND_TRL,
 } from "@/lib/tool-id"
 import { readTestPlan } from "@/server/test-plan/read-plan"
 import { approvePlan, askForPlanApproval } from "@/server/test-plan/review-plan"
+import { YES } from "@/workbooks/settled-tables"
 import { doePlan } from "@/workbooks/04F/doe-plan"
 import {
   FIXED_CONTROL,
@@ -24,6 +28,7 @@ import {
   RESPONSE,
   RUNS_JUDGED,
 } from "@/workbooks/04F/doe-tables"
+import { VALID } from "@/workbooks/04F/run-log-table"
 import { HYPOTHESIS_RESULT, REFUTED } from "@/workbooks/04F/verdicts"
 
 import { sampleSubsystems } from "./seed-feasibility"
@@ -212,6 +217,137 @@ export const sampleDoePlanSaved = withIdsGivenBy(
   sampleDoePlan
 )
 
+const checkRows = [
+  [
+    "Thermocouple & Pyranometer Calibrated",
+    "INS-01, INS-05",
+    "",
+    "TE",
+    "Cal Valid",
+    "Valid to 2027-06",
+    "Certificates attached in Vault",
+  ],
+  [
+    "Halogen Moisture Analyzer & Scale Zeroed",
+    "INS-03",
+    "",
+    "TE",
+    "±0.1% MC",
+    "±0.08% check wt",
+    "Verified with 10 g ref standard",
+  ],
+  [
+    "Biomass Gasifier CO & Flare Interlock",
+    "",
+    "ISO 17025 / EHS",
+    "TE",
+    "Trip <50 ppm",
+    "Tested 35 ppm",
+    "Emergency E-stop & damper verified",
+  ],
+  [
+    "Thermal PPE & High-Temp Duct Shielding",
+    "",
+    "EHS Lab SOP",
+    "TE",
+    "Surface <55°C",
+    "48°C max guard",
+    "Heat gloves & face shields staged",
+  ],
+  [
+    "Wet Cassava Mash Feedstock Homogeneity",
+    "",
+    "VAR-01 Control",
+    "DE",
+    "42.0 ±0.5% WB",
+    "42.1% WB avg",
+    "3-bag composite sample verified",
+  ],
+] as const
+
+const quantityRows = [
+  ["Final Outlet Moisture", "% WB", 11.4, 0.12, 0.08],
+  ["Dryer Inlet Air Temp", "°C", 150, 0.85, 1.1],
+  ["Wet Mash Feed Rate", "kg/hr", 975, 9.5, 8],
+  ["Biomass Fuel Mass Rate", "kg/hr", 42, 0.35, 0.4],
+  ["Specific Energy SEC", "MJ/kg H2O", 3.95, 0.04, 0.05],
+] as const
+
+// P6.2 with every check cleared, without its photo.
+export const samplePreTest: JsonObject = {
+  checks: checkRows.map(
+    ([item, instruments, reference, owner, target, actual, notes]) => ({
+      item,
+      instruments,
+      reference,
+      owner,
+      target,
+      actual,
+      checkedOn: "2026-12-16",
+      cleared: YES,
+      notes,
+    })
+  ),
+  uncertainty: quantityRows.map(([quantity, unit, nominal, typeA, typeB]) => ({
+    quantity,
+    unit,
+    nominal,
+    typeA,
+    typeB,
+  })),
+}
+
+// What each run of the plan reached and measured, in its order. The sheet gives no start
+// time and no ambient temperature, so those are made up.
+const testRows = [
+  ["2026-12-16", "09:00", 29, [130.2, 1148, 30], [42.1, 14.8, 2.8, 1595]],
+  ["2026-12-16", "10:30", 30, [130.5, 1152, 70], [42, 14.1, 2.9, 1560]],
+  ["2026-12-16", "12:00", 32, [129.8, 802, 30], [42.2, 12.9, 3.1, 1165]],
+  ["2026-12-16", "13:30", 33, [130.1, 798, 70], [41.9, 12.4, 3.2, 1140]],
+  ["2026-12-16", "15:00", 32, [140, 975, 50], [42, 11.9, 3.8, 1345]],
+  ["2026-12-17", "08:30", 27, [149.8, 804, 30], [42.1, 10.6, 4.7, 1185]],
+  ["2026-12-17", "10:00", 29, [150.4, 1146, 70], [42, 11.4, 4.3, 1525]],
+  ["2026-12-17", "11:30", 31, [149.9, 1150, 30], [42.1, 11.7, 4.4, 1540]],
+  ["2026-12-17", "13:00", 33, [150.2, 800, 70], [41.9, 10.3, 4.8, 1160]],
+  ["2026-12-17", "14:30", 32, [140.3, 972, 50], [42, 11.8, 3.9, 1338]],
+] as const
+
+const runId = (index: number) => `RUN-${String(index + 1).padStart(2, "0")}`
+
+// The numbers of all runs as a grid holds them, by the prefix of its columns.
+const gridOf = (prefix: string, runs: readonly (readonly number[])[]) => ({
+  own: {},
+  cells: Object.fromEntries(
+    runs[0]!.map((_, item) => [
+      `${prefix}0${item + 1}`,
+      Object.fromEntries(
+        runs.map((values, run) => [runId(run), { [LEVEL]: values[item]! }])
+      ),
+    ])
+  ),
+})
+
+// P6.3 with every run on Valid. It can be saved once testing is cleared.
+export const sampleTestData: JsonObject = {
+  log: testRows.map(([date, time, ambient], index) => ({
+    id: runId(index),
+    date,
+    time,
+    ambient,
+    instruments: "INS-01, INS-03, INS-05",
+    replicates: runRows[index]![3],
+    status: VALID,
+  })),
+  reached: gridOf(
+    "FAC-",
+    testRows.map((row) => row[3])
+  ),
+  measured: gridOf(
+    "VAR-",
+    testRows.map((row) => row[4])
+  ),
+}
+
 type Outcome = "Supported" | typeof REFUTED
 
 // What the team fills in on each screen of the phase, for its outcome.
@@ -219,6 +355,11 @@ export const experimentAnswers = (
   outcome: Outcome
 ): { toolId: string; values: JsonObject }[] => [
   { toolId: DOE_PLAN, values: sampleDoePlan },
+  {
+    toolId: PRE_TEST,
+    values: { ...samplePreTest, rigPhoto: samplePartsDrawing },
+  },
+  { toolId: RAW_TEST_DATA, values: sampleTestData },
   { toolId: HYPOTHESIS_RESULT, values: { verdict: outcome } },
 ]
 

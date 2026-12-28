@@ -348,6 +348,14 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  max_relative_uncertainty: {
+    name: "Maximum relative uncertainty",
+    unit: "%",
+    rule: "at_most",
+    startsOn: 3.5,
+    range: { from: 0.1, to: 50 },
+    tracks: ["AC-RD"],
+  },
   sensitivity_shift: {
     name: "Sensitivity shift",
     unit: "%",

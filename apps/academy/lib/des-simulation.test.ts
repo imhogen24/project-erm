@@ -184,7 +184,12 @@ describe("the scenarios", () => {
   })
 
   it("prove nothing while a row is not on Pass", () => {
-    for (const payload of [off, calibration(2, { baseline: null })]) {
+    for (const payload of [
+      off,
+      calibration(2, { baseline: null }),
+      // Nobody can tell where its numbers are from, though they are close enough.
+      calibration(2, { source: "" }),
+    ]) {
       const shown = simulationValues(payload, { limits })
 
       for (const row of tableOf(shown, "scenarios")) {

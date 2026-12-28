@@ -235,13 +235,19 @@ export async function readThesisReview({
 }
 
 // The box Review above the sheet of a chapter. The caller has shown the chapter, so its
-// phase has opened.
+// phase has opened. With `shown`, the box has a hash only while the record is still the one
+// the sheet under it shows, so nobody decides about answers they have not read.
 export async function readChapterReview({
   ctx: { database, actor },
-  input: { projectId, toolId },
+  input: { projectId, toolId, shown: sheet },
 }: {
   ctx: ActionContext
-  input: { projectId: string; toolId: string }
+  input: {
+    projectId: string
+    toolId: string
+    // When the record the page shows was last saved, nothing for one that is not started.
+    shown?: { updatedAt: Date | undefined }
+  }
 }): Promise<ChapterReviewBox | undefined> {
   return database.transaction(
     async (transaction) => {
@@ -269,9 +275,13 @@ export async function readChapterReview({
             .where(eq(toolRecords.id, recordId))
         : []
 
+      const isShown =
+        sheet === undefined ||
+        sheet.updatedAt?.getTime() === record?.updatedAt.getTime()
+
       return {
         ...shown!,
-        hash: now.content?.hash,
+        hash: isShown ? now.content?.hash : undefined,
         isComplete:
           record !== undefined &&
           (await wrongInChapter(transaction, record)) === 0,

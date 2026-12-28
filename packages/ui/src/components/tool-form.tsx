@@ -82,7 +82,10 @@ import {
   withOwnRows,
   withPickedIds,
 } from "@imhogen/engine/fields/own-rows"
-import { lockedColumnsOf } from "@imhogen/engine/fields/locked-columns"
+import {
+  isGridLocked,
+  lockedColumnsOf,
+} from "@imhogen/engine/fields/locked-columns"
 import { isSystemCell, isWarningText } from "@imhogen/engine/fields/used-cells"
 import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
@@ -1594,7 +1597,7 @@ export function ToolForm({
               })}
               worked={itemGridWorkedOf(ofApp[workedKeyOf(field)])}
               savedRows={gridSourcesOf(field, values).rows.map(({ id }) => id)}
-              readOnly={shut(field.key)}
+              readOnly={shut(field.key) || isGridLocked(field, live)}
               errors={errors.filter((error) => error.field === field.key)}
               onChange={(next) =>
                 control.onChange(asHeld(field, next, idsShown))

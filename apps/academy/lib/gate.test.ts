@@ -61,6 +61,7 @@ const limits: LimitsNow = {
   min_stakeholders: 4,
   min_research_questions: 4,
   min_calibrated_instruments: 4,
+  max_relative_uncertainty: 3.5,
   min_field_readings: 6,
   min_doe_runs: 8,
   min_replicates: 2,

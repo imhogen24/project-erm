@@ -81,7 +81,8 @@ export const projectDetails = pgTable(
     // The first submission of a phase sets it (submitPhase), and nothing empties
     // it. From then on the form and the route cannot change.
     firstPhaseSubmittedAt: timeColumn("first_phase_submitted_at"),
-    // When the thesis lost its watermark for good (unlockCleanCopy). Nothing empties it.
+    // When the thesis lost its watermark (unlockCleanCopy). Only taking a settled closing
+    // fee back empties it (lockCleanCopy).
     cleanCopyUnlockedAt: timeColumn("clean_copy_unlocked_at"),
   },
   (table) => [

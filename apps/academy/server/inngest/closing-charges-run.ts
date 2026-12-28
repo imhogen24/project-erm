@@ -8,6 +8,7 @@ import {
   currentProvider,
   type PaymentProvider,
 } from "@/server/payments/provider"
+import { askAboutRefunds } from "@/server/refunds/record-refund"
 
 import { inngest } from "./client"
 
@@ -47,13 +48,24 @@ export function createClosingChargesRun({
           provider: provider(),
         })
 
+        const { failed: refundsNotAsked, ...refunds } = await askAboutRefunds({
+          ...at,
+          database: database(),
+          provider: provider(),
+        })
+
         // After the charges, so nobody who has paid is reminded.
         const { reminded, failed } = await remindShares({
           ...at,
           ctx: { database: database(), transport },
         })
 
-        return { ...asked, reminded, failed: [...asked.failed, ...failed] }
+        return {
+          ...asked,
+          ...refunds,
+          reminded,
+          failed: [...asked.failed, ...refundsNotAsked, ...failed],
+        }
       } catch {
         // The error may quote a person's details, so none of it is kept.
         throw new Error("Asking about closing fee payments failed")

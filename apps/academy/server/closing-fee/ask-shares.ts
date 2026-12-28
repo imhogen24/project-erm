@@ -20,7 +20,7 @@ type Asking = {
 }
 
 // Starts the 48 hours of this person afresh, and answers the ID of the line.
-async function rememberAsk(
+export async function rememberAsk(
   transaction: Transaction,
   {
     paymentId,

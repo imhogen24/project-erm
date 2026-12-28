@@ -60,7 +60,7 @@ export async function paidDesignOf(
       isDesignOfResearch:
         source!.serviceTrack === RESEARCH && project.serviceTrack !== RESEARCH,
       isPaid:
-        paid?.bought === "research_with_design" && paid.settledAt !== null,
+        paid?.bought === "research_with_design" && paid.settledHow === "paid",
       isPlaceFree: users.length === 0,
       isLastPhaseOpen: await hasLastPhase(database, project),
       counted: own ? await countedFor(database, own.id) : 0,

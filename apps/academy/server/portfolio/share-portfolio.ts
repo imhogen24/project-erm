@@ -106,7 +106,8 @@ export async function sharePortfolio({
 
 // Makes a shared page private again, inside the caller's transaction, and tells the
 // team. Nothing happens to a private one. It checks nobody's rights: the caller does.
-// The button Stop sharing uses it, and a refund of the closing fee will.
+// The button Stop sharing uses it, and so does takeFeeBack, when a closing fee is
+// refunded.
 export async function stopSharingIn(
   transaction: Transaction,
   {

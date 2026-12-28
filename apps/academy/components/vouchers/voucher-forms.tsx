@@ -44,7 +44,8 @@ import { pesewasText, voucherAmount, VOUCHER_STATE_ID } from "@/lib/vouchers"
 
 const today = () => dayOf(new Date())
 
-function DayField<Values extends FieldValues>({
+// A day in a dialog's form.
+export function DayField<Values extends FieldValues>({
   control,
   name,
   label,

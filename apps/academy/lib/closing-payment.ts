@@ -30,6 +30,12 @@ export const feeOf = (bought: ClosingPurchase): number =>
 export const pesewasText = (pesewas: number) =>
   ghsText(pesewas / PESEWAS_IN_A_CEDI)
 
+// GHS is written as everywhere else. Any other currency came by mistake.
+export const moneyText = (amount: number, currency: string) =>
+  currency === CURRENCY
+    ? pesewasText(amount)
+    : `${currency} ${(amount / PESEWAS_IN_A_CEDI).toFixed(2)}`
+
 export type Arrival = {
   // Null for a project with no payment that money can count for: it has ended, the
   // project was closed early, or its plan owes no fee now.
@@ -65,13 +71,15 @@ export function paymentStateOf(payment: {
   return payment.counted > 0 ? "part_paid" : "not_paid"
 }
 
-export type ClosingFeeState = PaymentState | "nothing"
+// Refunded: a settled fee was taken back, and no new payment was started since.
+export type ClosingFeeState = PaymentState | "nothing" | "refunded"
 
 export const closingFeeStateNames: Record<ClosingFeeState, string> = {
   not_paid: "Not paid",
   part_paid: "Part paid",
   paid: "Paid",
   nothing: "Nothing to pay",
+  refunded: "Refunded",
 }
 
 export const closingFeeMessages = {
@@ -90,6 +98,8 @@ export const closingFeeMessages = {
   noLinkedDesign: "This project cannot start a linked design project.",
   designUsed: "The paid design is already used by another project.",
   noPaidDesign: "No research project has paid for this project.",
+  startedAlready:
+    "The payment was started already. Reload the page to change it.",
   closedEarly: "This project is closed and owes no closing fee.",
 } as const
 
@@ -103,8 +113,10 @@ export type ChargeRow = {
   paidBy: string
   method: string
   amount: string
-  // Set when it did not count in full.
+  // Set when it did not count in full and was not refunded.
   tooMuch?: string
+  // One line for each refund.
+  refunds: string[]
   reference: string
 }
 
@@ -112,3 +124,7 @@ export type ChargeRow = {
 export const practiceResults = ["pay", "fail", "leave"] as const
 
 export type PracticeResult = (typeof practiceResults)[number]
+
+export const practiceRefundResults = ["arrive", "fail"] as const
+
+export type PracticeRefundResult = (typeof practiceRefundResults)[number]

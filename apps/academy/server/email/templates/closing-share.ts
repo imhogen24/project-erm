@@ -47,7 +47,7 @@ export const closingShareReminder = ({
     `Your share of the closing fee of ${project} still waits`,
     [
       `Hello ${name},`,
-      `Your share of the closing fee of ${project} is not paid yet. It is ${share}. The project gets its final approval once the whole fee is paid.`,
+      `Your share of the closing fee of ${project} is not paid yet. It is ${share}. Your supervisor can give the final approval once the whole fee is paid.`,
     ],
     link
   )

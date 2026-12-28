@@ -77,6 +77,16 @@ it("has a fee split between four, and two of them have paid", async () => {
       ],
     },
     mayStart: false,
+    // Nothing of what Afia paid a second time counts.
+    payments: [
+      {
+        paidBy: "Afia Konadu",
+        amount: "GHS 50",
+        tooMuch: "GHS 50 paid too much. IMHOGEN will refund it.",
+      },
+      { paidBy: "Kwabena Osei", amount: "GHS 50" },
+      { paidBy: "Afia Konadu", amount: "GHS 50" },
+    ],
   })
 
   for (const student of ["third", "fourth"]) {

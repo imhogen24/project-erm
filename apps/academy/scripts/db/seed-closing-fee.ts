@@ -13,7 +13,7 @@ import {
   kwabena,
   maame,
 } from "./samples/rdp-447"
-import { mensahBonsu } from "./seed-data"
+import { mensahBonsu, type SeedPerson } from "./seed-data"
 import {
   daysSince,
   phaseStateOf,
@@ -53,18 +53,27 @@ const chapters = [
   }),
 ]
 
-// Brings Cassava Grater with Folding Stand to its last phase, as the two finished
-// graters are (seed-final-approval.ts), and stops there. Its closing fee is split, and two
-// of the four have paid.
+// Brings a product design project of Mechanical at KNUST to its last phase, as the two
+// finished graters are (seed-final-approval.ts), and stops there. Gives the ID of the
+// project, or nothing when it is not as the seed left it.
 // Safe to run again: what somebody changed by hand stays.
-export async function seedClosingFee(
+export async function seedToLastPhase(
   database: Database,
-  idOf: IdOf
-): Promise<void> {
-  const project = await sampleProject(database, CLOSING_FEE_PROJECT)
+  idOf: IdOf,
+  {
+    requestId,
+    leader: lead,
+    records,
+  }: {
+    requestId: string
+    leader: SeedPerson
+    records: Parameters<typeof fillScreens>[1]["records"]
+  }
+): Promise<string | undefined> {
+  const project = await sampleProject(database, requestId)
 
   if (project?.status !== "active" || project.serviceTrack !== "AC-PD") {
-    return
+    return undefined
   }
 
   const projectId = project.id
@@ -76,7 +85,7 @@ export async function seedClosingFee(
     transport: createFakeTransport(),
   })
 
-  const leader = await as(feeLead)
+  const leader = await as(lead)
   const lecturer = await as(mensahBonsu)
   const held = await rolesOn(database, leader.actor, projectId)
 
@@ -88,13 +97,13 @@ export async function seedClosingFee(
     })) ||
     !(await seedFirstTwoProductPhases(database, idOf, {
       projectId,
-      requestId: CLOSING_FEE_PROJECT,
-      leader: feeLead,
+      requestId,
+      leader: lead,
       team: leader,
       lecturer,
     }))
   ) {
-    return
+    return undefined
   }
 
   if ((await phaseStateOf(database, projectId, "02G")) === undefined) {
@@ -105,11 +114,26 @@ export async function seedClosingFee(
     })
   }
 
-  await fillScreens(
-    database,
-    { projectId, requestId: CLOSING_FEE_PROJECT, records: chapters },
-    idOf
-  )
+  await fillScreens(database, { projectId, requestId, records }, idOf)
+
+  return projectId
+}
+
+// Cassava Grater with Folding Stand: its closing fee is split, two of the four have paid,
+// and one of them paid a second time.
+export async function seedClosingFee(
+  database: Database,
+  idOf: IdOf
+): Promise<void> {
+  const projectId = await seedToLastPhase(database, idOf, {
+    requestId: CLOSING_FEE_PROJECT,
+    leader: feeLead,
+    records: chapters,
+  })
+
+  if (!projectId) {
+    return
+  }
 
   const idsOf = (people: { email: string }[]) =>
     Promise.all(people.map(({ email }) => idOf(email)))
@@ -120,5 +144,6 @@ export async function seedClosingFee(
     remindedAt: new Date("2026-12-16T10:30:00Z"),
     payers: await idsOf([feeLead, kwabena]),
     others: await idsOf([maame, kofi]),
+    paidTwice: await idOf(feeLead.email),
   })
 }

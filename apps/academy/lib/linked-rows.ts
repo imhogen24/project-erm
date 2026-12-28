@@ -28,6 +28,9 @@ export type ProjectResult = {
 export type LinkedRow = ProjectResult & {
   // Whether they hold a role on its project, so may open it.
   mayOpen: boolean
+  // For a machine that is finished: what it sends back can be read, or why it sends
+  // nothing.
+  sentBack?: { refused?: string }
   // For the leader, on a result that waits. Off while `refused` says why.
   start?: { refused?: string }
 }

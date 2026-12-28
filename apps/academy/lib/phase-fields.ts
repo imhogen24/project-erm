@@ -5,9 +5,9 @@ import { requiredText } from "@/lib/account-details"
 
 const COMMENT_LENGTH = 500
 
-const CHANGES_LENGTH = 2000
+export const CHANGES_LENGTH = 2000
 
-const AFFECTED_IDS_LENGTH = 200
+export const AFFECTED_IDS_LENGTH = 200
 
 const REJECTION_LENGTH = 500
 

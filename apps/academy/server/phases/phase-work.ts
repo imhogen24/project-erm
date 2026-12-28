@@ -35,7 +35,7 @@ import {
   passRefusal,
   testPhases,
 } from "@/lib/failed-tests"
-import { withFollowedRows } from "@/lib/followed-rows"
+import { followsGiven, withFollowedRows } from "@/lib/followed-rows"
 import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
@@ -60,6 +60,7 @@ import { offeredFrom } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
 import { answersNow } from "./changed-fields"
+import { followedContents, givenLists } from "./given-lists"
 import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
@@ -280,7 +281,8 @@ export async function wrongAnswersOf(
           tool,
           saved.payload,
           around.records,
-          around.approvedWork?.records
+          around.approvedWork?.records,
+          around.given
         ),
       }
     : saved
@@ -328,8 +330,9 @@ type Answer = { item: string; isChecked: boolean; revision: number }
 
 // Made of the saved version of each record and of each answer to the release
 // list, of the team's texts about failed tests, and in the last phase of what each chapter
-// holds and what its screens show, approved work of other phases included. Saving the
-// same values changes none.
+// holds and what its screens show, approved work of other phases included. So are the
+// rows of a table that follows a list no screen holds (followedContents). Saving the same
+// values changes none.
 function versionOf(
   records: readonly ToolRecord[],
   answers: readonly Answer[],
@@ -422,6 +425,28 @@ export async function workOf(
     }
   }
 
+  const lists = isOpened
+    ? await givenLists(transaction, {
+        projectId,
+        toolIds: screens.map(({ toolId }) => toolId),
+      })
+    : {}
+
+  // The checks see the rows of such a table as the screen shows them.
+  for (const [toolId, payload] of Object.entries(answers)) {
+    const tool = getTool(toolId)
+
+    if (lists.given && tool && followsGiven(tool)) {
+      answers[toolId] = withFollowedRows(
+        tool,
+        payload,
+        answers,
+        undefined,
+        lists.given
+      )
+    }
+  }
+
   const records = saved.map((record) => ({
     ...record,
     payload: answers[record.toolId] ?? record.payload,
@@ -442,6 +467,7 @@ export async function workOf(
     limits,
     ...(approvedWork && { approvedWork }),
     ...plan,
+    ...lists,
   }
 
   const judged: ScreenWork[] = []
@@ -507,6 +533,7 @@ export async function workOf(
     thesis: thesis?.summary,
     approvedWork,
     ...plan,
+    ...lists,
   })
 
   const gate = gateOf(workbook)
@@ -553,6 +580,7 @@ export async function workOf(
     version: versionOf(records, stored, explanations, [
       ...(thesis?.contents ?? []),
       ...shown,
+      ...followedContents(saved, lists.given),
     ]),
     isComplete: isFilledIn && allPass(checks),
     tests,

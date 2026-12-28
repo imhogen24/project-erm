@@ -239,6 +239,13 @@
       "when": 1798493697669,
       "tag": "0033_co_supervisors",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798495729674,
+      "tag": "0034_machine_finished",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { numberOf, textOf } from "@/lib/cell-values"
 import { tableOf, type GateWork } from "@/lib/gate"
+import { placedProblems, placedValues } from "@/lib/placed-machines"
 import {
   limitOf,
   numberText,
@@ -207,6 +208,7 @@ export function spaceProblems(payload: Payload): FieldError[] {
         ? [{ ...at, message: `${ids[first]} already has these two zones.` }]
         : []
     }),
+    ...placedProblems(payload),
   ]
 }
 
@@ -263,7 +265,7 @@ const hygieneText = (hasCrossTraffic: boolean | undefined) =>
 // The worked-out cells and the totals. A row nobody has written in is in no total.
 export function spaceValues(
   payload: JsonObject,
-  { limits }: Pick<GateWork, "limits">
+  { limits, given }: Pick<GateWork, "limits" | "given">
 ): JsonObject {
   const all = zonesOf(payload, limits)
   const started = all.filter(({ isStarted }) => isStarted)
@@ -299,5 +301,6 @@ export function spaceValues(
     [pairs.count.key]: String(
       rated.filter(({ hasCrossTraffic }) => hasCrossTraffic).length
     ),
+    ...placedValues(payload, given),
   }
 }

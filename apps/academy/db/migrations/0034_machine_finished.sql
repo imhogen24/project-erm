@@ -1,0 +1,1 @@
+ALTER TYPE "public"."notification_kind" ADD VALUE 'machine_finished' BEFORE 'phase_marked';

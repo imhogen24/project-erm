@@ -3,6 +3,7 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { SPACE_SLP } from "@/lib/tool-id"
 
 import { lastNumber, totalInWords } from "../totals"
+import { finishedMachinesTable } from "./machine-tables"
 import { pairs, zones } from "./space-tables"
 
 const ofZones = (key: string, label: string) => ({
@@ -16,7 +17,8 @@ const ofPairs = (key: string, label: string) => ({
 })
 
 // P6.1: the areas of the building, the room each needs, and which must be close together
-// or kept apart. The rules are in lib/space-slp.ts.
+// or kept apart, then where the finished custom machines stand. The rules are in
+// lib/space-slp.ts and lib/placed-machines.ts.
 export const spaceSlp = defineTool({
   id: SPACE_SLP,
   name: "Space & Hygiene SLP",
@@ -34,5 +36,6 @@ export const spaceSlp = defineTool({
     lastNumber("lastPair"),
     ofPairs("pairsApart", "Pairs to keep apart, rated X"),
     ofPairs(pairs.count.key, pairs.count.label),
+    finishedMachinesTable,
   ],
 })

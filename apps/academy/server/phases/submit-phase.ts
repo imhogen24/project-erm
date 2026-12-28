@@ -32,7 +32,7 @@ import { whyNoSupervisor } from "./why-no-supervisor"
 export async function submitPhase({
   ctx,
   input: { projectId, workbook, asksThesisOnly = false },
-  now = new Date(),
+  now: givenNow,
 }: {
   ctx: ActionContext
   input: { projectId: string; workbook: string; asksThesisOnly?: boolean }
@@ -40,6 +40,8 @@ export async function submitPhase({
 }): Promise<void> {
   const emails = await changeProject({ ctx, projectId }, async (inside) => {
     const { transaction, actor, project, details } = inside
+    // Taken once the project is held, as an approval does (decide-phase.ts).
+    const now = givenNow ?? new Date()
     const supervisor = await supervisorOn(transaction, projectId)
 
     // Before the phase, as every change locks the request first.

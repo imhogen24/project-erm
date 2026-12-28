@@ -103,14 +103,13 @@ export const zones = register({
 
 export const ZONES = zones.field.key
 
-const zonePick = (key: string, label: string): Column => ({
+export const zonePick = (key: string, label: string) => ({
   key,
   label,
-  type: "select",
+  type: "select" as const,
   options: [],
   optionsFrom: [{ field: ZONES, column: "id", describedBy: "name" }],
-  storesId: true,
-  required: true,
+  storesId: true as const,
 })
 
 export const pairs = register({
@@ -122,8 +121,8 @@ export const pairs = register({
   count: { key: "pairsWithTraffic", label: "Pairs with cross-traffic" },
   columns: [
     keptId("Pair ID", "SLP-", "lastPair"),
-    zonePick("fromZone", "From Zone"),
-    zonePick("toZone", "To Zone"),
+    { ...zonePick("fromZone", "From Zone"), required: true },
+    { ...zonePick("toZone", "To Zone"), required: true },
     {
       key: "rating",
       label: "SLP Rating",

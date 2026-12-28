@@ -30,7 +30,7 @@ const recordsOf = (
     )
     .orderBy(asc(toolRecords.toolId))
 
-// What a screen with columns that can be locked (`lockedWhile`) holds before a save.
+// What a screen with columns or grids that can be locked (`lockedWhile`) holds before a save.
 // Undefined for every other screen.
 export async function beforeSave(
   transaction: Transaction,
@@ -47,7 +47,7 @@ export async function beforeSave(
 
 const reason = z.string().catch("")
 
-// Refuses a save that changed a column while it is locked, in the words of its lock.
+// Refuses a save that changed a column or a grid while it is locked, in the words of its lock.
 // It runs after the save in the same transaction, so both answers are as they are kept
 // and nothing of a refused one stays. The screens the lock is worked out from are held
 // first: one that is being saved at this moment is waited for, and then counts.

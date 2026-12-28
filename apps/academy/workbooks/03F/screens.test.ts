@@ -2,11 +2,34 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { gateOf } from "@/lib/gates"
 import { limitFieldsOf, limitsOfRoute } from "@/lib/project-limits"
-import { DES_SIMULATION, LAYOUT_TRADE_OFF, SPACE_SLP } from "@/lib/tool-id"
+import {
+  CAPACITY_BASIS,
+  DES_SIMULATION,
+  DESIGN_BASIS,
+  LAYOUT_TRADE_OFF,
+  PROCESS_SEQUENCE,
+  SPACE_SLP,
+  TIME_STUDY,
+} from "@/lib/tool-id"
 
 const CHECKS = ["CHK-01", "CHK-02", "CHK-03", "CHK-04", "CHK-05", "CHK-06"]
 
 describe("the gate of 03F", () => {
+  it("is marked by every approved figure its simulation is compared on", () => {
+    expect(gateOf("03F").uses).toEqual(
+      [
+        { tool: PROCESS_SEQUENCE, field: "steps" },
+        { tool: CAPACITY_BASIS, field: "stations" },
+        { tool: CAPACITY_BASIS, field: "shift" },
+        { tool: CAPACITY_BASIS, field: "breaks" },
+        { tool: CAPACITY_BASIS, field: "batch" },
+        { tool: TIME_STUDY, field: "trials" },
+        { tool: TIME_STUDY, field: "oee" },
+        { tool: DESIGN_BASIS, field: "designBasis" },
+      ].map((use) => ({ screen: DES_SIMULATION, ...use }))
+    )
+  })
+
   it("has its checks, none of which may still fail, and its release rows", () => {
     const { checks, releases, signsFor } = gateOf("03F")
 

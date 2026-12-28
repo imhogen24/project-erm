@@ -1126,6 +1126,10 @@ const itemGrid = z
         added: z.strictObject({ least: z.number().int().min(1) }),
       }),
     ]),
+    // The same lock as a table's column has (`lockedWhile` of a column), for the whole
+    // grid: the key of a hidden text the app works out. While it holds a reason, every
+    // answer of the grid is read only, and the app refuses a save that changes one.
+    lockedWhile: fieldKey.optional(),
     before: z.array(gridColumn).default([]),
     after: z.array(gridColumn).default([]),
     cells: z.array(gridCell).min(1),
@@ -5024,33 +5028,57 @@ function answerConditionProblems(fields: FieldOutput[]) {
   ])
 }
 
-// A locked column is one people type in, in a table whose rows keep their IDs, as a save
-// is compared with what was saved row by row. Its lock is a hidden text of the app.
+// A locked column is one people type in, in a table whose rows keep their IDs or follow
+// those of another screen, as a save is compared with what was saved row by row. A locked
+// grid is one people type in. The lock of both is a hidden text of the app.
 function lockedColumnProblems(fields: FieldOutput[]) {
-  return fields.flatMap((entry) =>
-    entry.type !== "table"
+  const lockProblems = (named: string, lockedWhile: string) => {
+    const lock = fields.find(({ key }) => key === lockedWhile)
+
+    return lock?.type === "text" && lock.systemFilled && lock.hidden
       ? []
-      : entry.columns.flatMap((column) => {
-          if (column.lockedWhile === undefined) {
-            return []
-          }
+      : [
+          `${named} is locked by ${lockedWhile}, which is not a hidden text the system fills`,
+        ]
+  }
 
-          const lock = fields.find(({ key }) => key === column.lockedWhile)
+  return fields.flatMap((entry) => {
+    if (entry.type === "itemGrid" && entry.lockedWhile !== undefined) {
+      const typed = [...entry.before, ...entry.after, ...entry.cells].some(
+        ({ type }) => type !== "worked"
+      )
 
-          const keepsIds = entry.columns.some(
-            ({ numbered }) =>
-              numbered instanceof Object &&
-              "keptIn" in numbered &&
-              numbered.keptIn !== undefined
-          )
+      return [
+        ...lockProblems(entry.key, entry.lockedWhile),
+        ...(typed
+          ? []
+          : [`${entry.key} is locked, but nobody types anything in it`]),
+      ]
+    }
 
-          return [
-            ...(lock?.type === "text" && lock.systemFilled && lock.hidden
-              ? []
-              : [
-                  `${entry.key}.${column.key} is locked by ${column.lockedWhile}, which is not a hidden text the system fills`,
-                ]),
-            ...(keepsIds && entry.layout !== "stacked"
+    if (entry.type !== "table") {
+      return []
+    }
+
+    const keepsIds = entry.columns.some(
+      ({ numbered }) =>
+        numbered instanceof Object &&
+        "keptIn" in numbered &&
+        numbered.keptIn !== undefined
+    )
+
+    // Rows of another screen, and no others, each with the ID it has there.
+    const followsIds =
+      entry.rowsFrom?.tool !== undefined &&
+      !entry.rowsFrom.addRows &&
+      !entry.rowsFrom.records
+
+    return entry.columns.flatMap((column) =>
+      column.lockedWhile === undefined
+        ? []
+        : [
+            ...lockProblems(`${entry.key}.${column.key}`, column.lockedWhile),
+            ...((keepsIds || followsIds) && entry.layout !== "stacked"
               ? []
               : [
                   `${entry.key}.${column.key} is locked, which needs a table whose rows keep their IDs, and not a stacked one`,
@@ -5064,8 +5092,8 @@ function lockedColumnProblems(fields: FieldOutput[]) {
                 ]
               : []),
           ]
-        })
-  )
+    )
+  })
 }
 
 // Every `[Name]` in fixed text, a table's fixed rows or a field's label, such

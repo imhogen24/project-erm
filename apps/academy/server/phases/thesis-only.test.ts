@@ -613,6 +613,8 @@ describe("a phase in between that is open", () => {
       isOpened: true,
       screens: [
         { toolId: "04F-P6.1", state: "draft" },
+        { toolId: "04F-P6.2", state: "draft" },
+        { toolId: "04F-P6.3", state: "draft" },
         { toolId: "S5", state: "draft" },
       ],
       may: { fillIn: false },

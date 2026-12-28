@@ -1,9 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { chapterMessages } from "@/lib/thesis-review"
+import { readShownScreen } from "@/server/phases/shown-screen"
 import { refused, type Team } from "@/server/phases/testing"
 import { DONE } from "@/server/phases/testing-marks"
 
+import { readChapterReview } from "./read-review"
 import { chapterId, createThesisWorld, REVISE } from "./testing-review"
 
 // Each test starts after two phases went through the app.
@@ -192,6 +194,33 @@ describe("deciding", () => {
     expect(await refused(approveOne("CH-02"))).toBe(UNCONFIRMED)
     expect(await refused(revise("CH-02"))).toBe(UNCONFIRMED)
     expect((await world.box("CH-02")).may.decide).toBe(false)
+  })
+
+  it("has no hash for a sheet that was read before the last save", async () => {
+    const at = {
+      ctx: world.ctx(team.lecturer),
+      input: { projectId: team.id, toolId: chapterId("CH-02") },
+    }
+
+    const page = await readShownScreen(at)
+
+    if (!page || page.version) {
+      throw new Error("The chapter is not shown")
+    }
+
+    const shown = { updatedAt: page.screen.record?.updatedAt }
+
+    const boxOf = () =>
+      readChapterReview({ ...at, input: { ...at.input, shown } })
+
+    expect((await boxOf())?.hash).toBe((await world.box("CH-02")).hash)
+    expect((await boxOf())?.hash).toBeDefined()
+
+    await write("CH-02", "Two")
+    await handOver("CH-02")
+
+    expect((await boxOf())?.hash).toBeUndefined()
+    expect((await world.box("CH-02")).hash).toBeDefined()
   })
 
   it("is refused for a chapter the supervisor did not see", async () => {

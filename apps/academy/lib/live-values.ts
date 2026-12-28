@@ -141,6 +141,8 @@ import { subsystemProblems } from "@/workbooks/04E/subsystem-tables"
 import { tradeProblems } from "@/workbooks/04E/trade-tables"
 import { riskAndDecisionValues } from "@/workbooks/04E/verdict-points"
 import { doePlanProblems, doePlanValues } from "@/workbooks/04F/doe-values"
+import { preTestProblems, preTestValues } from "@/workbooks/04F/pre-test-values"
+import { rawDataProblems, rawDataValues } from "@/workbooks/04F/raw-data-values"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -188,7 +190,9 @@ import {
   ORGANS,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
+  PRE_TEST,
   PROTO_KIT,
+  RAW_TEST_DATA,
   SCOPE_AND_SIPOC,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
@@ -620,6 +624,23 @@ const works = new Map<string, Work>([
     },
   ],
   [DOE_PLAN, { totals: doePlanValues, problems: doePlanProblems }],
+  [
+    PRE_TEST,
+    {
+      totals: preTestValues,
+      problems: preTestProblems,
+      // Itself, for the instruments it holds and never shows, as P6.3 does.
+      reads: [PRE_TEST],
+    },
+  ],
+  [
+    RAW_TEST_DATA,
+    {
+      totals: rawDataValues,
+      problems: rawDataProblems,
+      reads: [DOE_PLAN, PRE_TEST, RAW_TEST_DATA],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

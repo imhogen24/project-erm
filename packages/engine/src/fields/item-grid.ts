@@ -390,7 +390,10 @@ export function itemGridProblems<Value>(
     ...items.flatMap((item): GridProblem[] => {
       const held = value.cells[item.id] ?? {}
 
+      // A grid that is not required may leave a number out. Its app says where one is
+      // needed.
       const unscored = rows.flatMap(({ id }, row) =>
+        !field.required ||
         numbers.every(({ key }) => gridNumber(held[id]?.[key]) !== undefined)
           ? []
           : [row + 1]

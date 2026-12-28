@@ -150,7 +150,10 @@ export default async function Page({
     ])
 
   const review = isChapter(toolId)
-    ? await readChapterReview({ ctx, input: { projectId, toolId } })
+    ? await readChapterReview({
+        ctx,
+        input: { projectId, toolId, shown: { updatedAt: record?.updatedAt } },
+      })
     : undefined
 
   const testPlan =

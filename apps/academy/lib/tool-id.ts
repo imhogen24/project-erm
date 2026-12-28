@@ -15,9 +15,6 @@ export const shownToolId = (toolId: string) =>
 export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
   `${shownToolId(toolId)} ${name}`
 
-// A sample of 03D, for development and tests (workbooks/03D/samples.ts).
-export const EQUIPMENT_LIST = "S7"
-
 // The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
 
@@ -94,6 +91,11 @@ export const ENERGY_BALANCE = toolIdOf("03C", "P3.3")
 
 export const MEB_SUMMARY = toolIdOf("03C", "P3.4")
 
+// The screens of 03D.
+export const EQUIPMENT_SCHEDULE = toolIdOf("03D", "P4.1")
+
+export const EQUIPMENT_DATASHEETS = toolIdOf("03D", "P4.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 
@@ -113,3 +115,8 @@ export const INSTRUMENT_LOG = toolIdOf("04B", "P2.3")
 export const FIELD_LOG = toolIdOf("04B", "P2.4")
 
 export const DATA_REPORT = toolIdOf("04B", "P2.5")
+
+// The screens of 04C.
+export const SEARCH_STRATEGY = toolIdOf("04C", "P3.1")
+
+export const SOURCE_SCREENING = toolIdOf("04C", "P3.2")

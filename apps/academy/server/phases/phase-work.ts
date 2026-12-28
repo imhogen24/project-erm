@@ -3,7 +3,6 @@ import { createHash } from "node:crypto"
 import type { Transaction } from "@imhogen/engine/audit"
 import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
-import { readPayload } from "@imhogen/engine/records/inherited"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
@@ -45,6 +44,7 @@ import { leftOutChapters } from "@/server/thesis/left-out"
 import { offeredTo } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
+import { answersNow } from "./changed-fields"
 import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
@@ -270,14 +270,6 @@ export async function workOf(
     ? await recordsOf(transaction, { projectId, track, workbook }, { hold })
     : []
 
-  // A draft takes its inherited fields live from their sources, over any older copy.
-  const records = await Promise.all(
-    saved.map(async (record) => ({
-      ...record,
-      payload: await readPayload(transaction, record),
-    }))
-  )
-
   const stored = await transaction
     .select()
     .from(phaseReleases)
@@ -289,7 +281,16 @@ export async function workOf(
     )
 
   const limits = keptLimits ?? (await limitsNow(transaction, projectId))
-  const around: Around = { records: byScreen(records), limits }
+
+  // A draft counts with what it copies from an earlier phase, as it is there now.
+  const answers = Object.fromEntries(await answersNow(transaction, saved))
+
+  const records = saved.map((record) => ({
+    ...record,
+    payload: answers[record.toolId] ?? record.payload,
+  }))
+
+  const around: Around = { records: answers, limits }
   const judged: ScreenWork[] = []
 
   for (const screen of screens) {
@@ -328,13 +329,7 @@ export async function workOf(
           contents: [],
         }
 
-  const checks = checksOf(
-    workbook,
-    byScreen(records),
-    limits,
-    screens,
-    thesis?.summary
-  )
+  const checks = checksOf(workbook, answers, limits, screens, thesis?.summary)
 
   const gate = gateOf(workbook)
 
@@ -345,7 +340,7 @@ export async function workOf(
 
   const failed =
     isOpened && listsTests(workbook)
-      ? gate.failedTests!({ records: byScreen(records), limits })
+      ? gate.failedTests!({ records: answers, limits })
       : []
 
   const tests = failed.map(({ screen, ...test }): FailedTest => {

@@ -1,15 +1,23 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { Reader } from "@imhogen/engine/permissions"
-import { readPayload } from "@imhogen/engine/records/inherited"
+import { inheritedValues, readPayload } from "@imhogen/engine/records/inherited"
+import { columns } from "@imhogen/engine/records/record"
 import { and, eq, inArray, ne } from "drizzle-orm"
 
 import type { LimitValues } from "@/db/project-lists"
 import { toolRecords } from "@/db/schema"
 import { NOTHING, titleOf } from "@/lib/concept-choice"
-import { screensRead, winnerLineOf, type Around } from "@/lib/live-values"
+import { peakText } from "@/lib/equipment"
+import {
+  peakLineOf,
+  screensRead,
+  winnerLineOf,
+  type Around,
+} from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
 
+import { approvedLine } from "./approved-line"
 import { approvedWinner } from "./approved-winner"
 import type { PhaseAnswers } from "./changed-fields"
 
@@ -29,12 +37,7 @@ export async function aroundScreen(
     reads.length === 0
       ? []
       : await database
-          .select({
-            toolId: toolRecords.toolId,
-            cycle: toolRecords.cycle,
-            state: toolRecords.state,
-            payload: toolRecords.payload,
-          })
+          .select(columns)
           .from(toolRecords)
           .where(
             and(
@@ -44,20 +47,30 @@ export async function aroundScreen(
             )
           )
 
-  const live = await Promise.all(
-    records.map(async (record): Promise<[string, JsonObject]> => [
-      record.toolId,
-      await readPayload(database, { projectId, ...record }),
-    ])
-  )
+  // With what a draft copies from an earlier phase, as it is there now.
+  const answers: [string, JsonObject][] = []
 
+  for (const record of records) {
+    answers.push([record.toolId, await readPayload(database, record)])
+  }
+
+  // A screen that reads itself has copied values before anything is saved too.
+  if (reads.includes(toolId) && !answers.some(([read]) => read === toolId)) {
+    answers.push([
+      toolId,
+      await inheritedValues(database, { projectId, toolId, cycle: 1 }),
+    ])
+  }
   const winner =
     winnerLineOf(toolId) && (await approvedWinner(database, projectId))
 
   return {
     ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
+    ...(peakLineOf(toolId) && {
+      peak: peakText((await approvedLine(database, projectId))?.seasonal.peak),
+    }),
     limits: limits ?? (await limitsNow(database, projectId)),
-    records: Object.fromEntries(live),
+    records: Object.fromEntries(answers),
   }
 }
 

@@ -21,9 +21,9 @@ export const REASON = "The heater alone costs more than the whole budget."
 
 export const BASIS = "Only three drying runs."
 
-// The projects of the tests about bad results: research whose first four phases, which
-// have no screens yet, are approved with no submission, and whose fifth is open. Kwaku
-// leads, Esi is DE, and Abena AN and TE.
+// The projects of the tests about bad results: research whose first four phases
+// are approved with no submission, and whose fifth is open. Kwaku leads, Esi is DE, and
+// Abena AN and TE.
 export function createResearchWorld() {
   const world = createReviewWorld()
   const { database, ctx } = world

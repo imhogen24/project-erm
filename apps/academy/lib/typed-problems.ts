@@ -32,7 +32,7 @@ const isWritten = (table: TableField, row: JsonObject, index: number) =>
       held !== undefined &&
       held !== null &&
       held !== "" &&
-      held !== startsAs
+      String(held) !== startsAs
     )
   })
 

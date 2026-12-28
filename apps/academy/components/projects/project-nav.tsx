@@ -4,6 +4,7 @@ import {
   ClipboardTextIcon,
   GaugeIcon,
   LinkSimpleIcon,
+  ListChecksIcon,
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -21,6 +22,7 @@ import {
   linkedPath,
   projectPath,
   teamPath,
+  workPath,
 } from "@/lib/project-paths"
 
 // The menu inside a project, the same in the sidebar and in the phone's menu:
@@ -52,6 +54,7 @@ export function ProjectNav({
 
   const pages = [
     { href: overview, label: "Overview", Icon: SquaresFourIcon },
+    { href: workPath(projectId), label: "Work", Icon: ListChecksIcon },
     {
       href: formPath(projectId),
       label: "Project form",

@@ -42,10 +42,10 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
-import { EQUIPMENT_LIST, MASTER_SPEC } from "@/lib/tool-id"
+import { MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
 import { linePhaseRecords } from "@/scripts/db/seed-energy-balance"
-import { sampleEquipment } from "@/scripts/db/seed-equipment"
+import { equipmentPhaseRecords } from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import { sampleParts } from "@/samples/parts"
 import { changeLimit } from "@/server/limits/change-limit"
@@ -553,9 +553,9 @@ export async function proposeFor(
   })
 }
 
-// A new process line whose P3 and list of equipment, the sheet's, are approved. It
-// has three custom machines.
-export async function makeApprovedLine() {
+// A new process line whose P3, the sample's, is approved, so that P4 is open. `writer` is
+// its leader, as the samples name who fills in a screen.
+export async function makeLineWithFlow() {
   const [leader, analyst, supervisor, staff] = await Promise.all([
     makePerson("Efua Ansah"),
     makePerson("Mawuli Tetteh"),
@@ -567,7 +567,17 @@ export async function makeApprovedLine() {
 
   const project = await makeProject(leader, { output: "new_line" })
   const flow = { projectId: project.id, workbook: "03C" as const }
-  const at = { projectId: project.id, workbook: "03D" as const }
+
+  const writer = {
+    name: leader.name,
+    email: leader.email,
+    details: {
+      persona: "student" as const,
+      university: "KNUST",
+      department: "Mechanical Engineering",
+      phone: "+233200000000",
+    },
+  }
 
   await joinProject(project.id, leader, analyst, "student")
   await joinProject(project.id, leader, supervisor, "supervisor")
@@ -597,16 +607,7 @@ export async function makeApprovedLine() {
       {
         projectId: project.id,
         requestId: project.id,
-        records: linePhaseRecords({
-          name: leader.name,
-          email: leader.email,
-          details: {
-            persona: "student",
-            university: "KNUST",
-            department: "Mechanical Engineering",
-            phone: "+233200000000",
-          },
-        }),
+        records: linePhaseRecords(writer),
       },
       async () => leader.id
     )
@@ -638,11 +639,38 @@ export async function makeApprovedLine() {
       ctx,
       input: { ...flow, submissionId: flowPhase.waitingId! },
     })
+  })
 
-    await saveScreen({
-      ctx: leads,
-      input: { ...at, toolId: EQUIPMENT_LIST, values: sampleEquipment },
-    })
+  return { project, leader, analyst, supervisor, writer }
+}
+
+// The same with the sheet's machines and datasheets on P4, approved. Three of the
+// machines are custom.
+export async function makeApprovedLine() {
+  const { writer, ...line } = await makeLineWithFlow()
+  const { project, leader, analyst, supervisor } = line
+  const at = { projectId: project.id, workbook: "03D" as const }
+
+  await withDatabase(async (database) => {
+    const leads = asPerson(database, leader)
+    const ctx = asPerson(database, supervisor)
+
+    await fillScreens(
+      database,
+      {
+        projectId: project.id,
+        requestId: project.id,
+        records: equipmentPhaseRecords(writer),
+      },
+      async () => leader.id
+    )
+
+    for (const item of ["REL-01", "REL-02"]) {
+      await tickRelease({
+        ctx: leads,
+        input: { ...at, item, isChecked: true },
+      })
+    }
 
     for (const [person, role] of [
       [leader, "PL"],
@@ -665,7 +693,7 @@ export async function makeApprovedLine() {
     await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
   })
 
-  return { project, leader, analyst, supervisor }
+  return line
 }
 
 // A project whose first phase has just opened, with its leader, who is a
@@ -1230,8 +1258,7 @@ export async function openFieldInvestigation({
 }
 
 // A research project whose feasibility phase is in review with this verdict. The
-// phases before it are approved with no submission, as most have no screens yet. The
-// leader holds every role that signs.
+// phases before it are approved with no submission. The leader holds every role that signs.
 export async function makeFeasibilityReview(verdict: string) {
   const made = await makeReadyProject({
     output: "research",

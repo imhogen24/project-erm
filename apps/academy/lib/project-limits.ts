@@ -164,6 +164,30 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  min_searches: {
+    name: "Minimum searches",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_unique_records: {
+    name: "Minimum unique records",
+    rule: "at_least",
+    startsOn: 50,
+    range: { from: 1, to: 10_000 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_included_sources: {
+    name: "Minimum included sources",
+    rule: "at_least",
+    startsOn: 8,
+    range: { from: 1, to: 200 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits

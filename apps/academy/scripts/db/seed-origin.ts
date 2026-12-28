@@ -11,7 +11,7 @@ import {
   projectInvitations,
   toolRecords,
 } from "@/db/schema"
-import { EQUIPMENT_LIST } from "@/lib/tool-id"
+import { EQUIPMENT_DATASHEETS } from "@/lib/tool-id"
 import { linksFrom } from "@/server/linked/links"
 import { readStart } from "@/server/linked/read-linked"
 import { startLinked } from "@/server/linked/start-linked"
@@ -23,6 +23,7 @@ import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
+import { DATASHEETS, MACHINE } from "@/workbooks/03D/equipment"
 
 import { seededOrigin } from "./seed-data"
 import { seedLine, submitList } from "./seed-linked"
@@ -192,7 +193,7 @@ export async function seedOrigin(
         projectId,
         ...list,
         reason: change.reason,
-        screens: [EQUIPMENT_LIST],
+        screens: [EQUIPMENT_DATASHEETS],
         affectedIds: resultId,
       },
       now: at(DAYS_AGO.asked),
@@ -251,9 +252,13 @@ export async function seedOrigin(
     })
   }
 
-  // Changes the cells of the one machine, and keeps the rest of the list.
+  // Changes the cells of the datasheet of the one machine, and keeps the rest.
   async function changeMachine() {
-    const recordId = await currentRecordId(database, projectId, EQUIPMENT_LIST)
+    const recordId = await currentRecordId(
+      database,
+      projectId,
+      EQUIPMENT_DATASHEETS
+    )
 
     const [record] = await database
       .select({
@@ -263,21 +268,21 @@ export async function seedOrigin(
       .from(toolRecords)
       .where(eq(toolRecords.id, recordId!))
 
-    const values = withoutLastNumbers(EQUIPMENT_LIST, record!.payload)
+    const values = withoutLastNumbers(EQUIPMENT_DATASHEETS, record!.payload)
 
-    const machines = z
+    const sheets = z
       .array(z.record(z.string(), z.json()))
-      .parse(values.equipment)
+      .parse(values[DATASHEETS])
 
     await saveScreen({
       ctx: leads,
       input: {
         projectId,
-        toolId: EQUIPMENT_LIST,
+        toolId: EQUIPMENT_DATASHEETS,
         values: {
           ...values,
-          equipment: machines.map((machine) =>
-            machine.id === resultId ? { ...machine, ...change.cells } : machine
+          [DATASHEETS]: sheets.map((sheet) =>
+            sheet[MACHINE] === resultId ? { ...sheet, ...change.cells } : sheet
           ),
         },
         expectedUpdatedAt: record!.updatedAt,

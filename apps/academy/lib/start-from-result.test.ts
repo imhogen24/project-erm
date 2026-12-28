@@ -8,12 +8,13 @@ import { routes } from "@/lib/project-routes"
 import { specificationTotals } from "@/lib/spec-totals"
 import {
   DESIGN_BRIEF,
-  EQUIPMENT_LIST,
+  EQUIPMENT_DATASHEETS,
+  EQUIPMENT_SCHEDULE,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   SYSTEM_REQS,
 } from "@/lib/tool-id"
-import { sampleEquipment } from "@/scripts/db/seed-equipment"
+import { sampleDatasheets, sampleSchedule } from "@/scripts/db/seed-equipment"
 import { unfinishedResults } from "@/workbooks/03D/results"
 
 import { startFromResult } from "./start-from-result"
@@ -24,8 +25,9 @@ const results = unfinishedResults({
   project: "Gari Processing Line",
   phase: routes["AC-PR-B"].phases.find(({ workbook }) => workbook === "03D")!,
   records: {
-    [EQUIPMENT_LIST]: {
-      equipment: tableOf(sampleEquipment, "equipment").map((row, index) => ({
+    [EQUIPMENT_DATASHEETS]: sampleDatasheets,
+    [EQUIPMENT_SCHEDULE]: {
+      equipment: tableOf(sampleSchedule, "equipment").map((row, index) => ({
         id: `EQ-${String(index + 1).padStart(2, "0")}`,
         ...row,
       })),

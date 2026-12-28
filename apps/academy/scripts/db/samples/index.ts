@@ -1,9 +1,11 @@
 import { thesisSample } from "./rdp-399"
 import { flourLine } from "./rdp-414"
+import { sizedLine } from "./rdp-426"
 import { layoutSample } from "./rdp-397"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
+import { literatureReview } from "./rdp-428"
 import type { Sample } from "./sample"
 
 // Every file in this folder, one line each. How to add one is in
@@ -12,7 +14,9 @@ export const samples: Sample[] = [
   thesisSample, // RDP-399
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
+  sizedLine, // RDP-426
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
+  literatureReview, // RDP-428
   layoutSample, // RDP-397
 ]

@@ -53,6 +53,9 @@ import { safetyClosure } from "./03E/safety-closure"
 import { desSimulation } from "./03F/des-simulation"
 import { layoutTradeOff } from "./03F/layout-trade-off"
 import { spaceSlp } from "./03F/space-slp"
+import { paramsAndSafety } from "./03G/params-and-safety"
+import { scopeAndTwi } from "./03G/scope-and-twi"
+import { sopRelease } from "./03G/sop-release"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -134,6 +137,9 @@ const built: ToolDefinition[] = [
   spaceSlp,
   layoutTradeOff,
   desSimulation,
+  scopeAndTwi,
+  paramsAndSafety,
+  sopRelease,
   problemFilter,
   stakeholderContext,
   researchAims,

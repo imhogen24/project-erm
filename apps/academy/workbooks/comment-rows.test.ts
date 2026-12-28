@@ -35,7 +35,6 @@ describe("comments on the rows of every screen", () => {
       "02C-S02.3.3": ["cad", "dfma"],
       "02D-P4.1": ["materials", "cases"],
       "02D-P4.3": ["results", "hotspots"],
-      S7: ["equipment"],
       // Its rows are known only by their place.
       S2: [],
       S6: ["safety", "tests"],
@@ -51,6 +50,8 @@ describe("comments on the rows of every screen", () => {
       "03C-P3.2": ["streams"],
       "03C-P3.3": ["energyBalances", "seasonalFactors"],
       "03C-P3.4": [],
+      "03D-P4.1": ["equipment"],
+      "03D-P4.2": ["datasheets"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

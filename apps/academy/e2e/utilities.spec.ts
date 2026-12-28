@@ -116,6 +116,17 @@ test("P4.3 computes utility balance live, flags deficits and wrong inputs, and f
   await expect(waterRow).toContainText("6.44")
   await expect(waterRow).toContainText("Deficit")
   await expect(waterRow).toHaveClass(/warn-row/)
+  // In red, as No is on P4.4.
+  const deficit = waterRow.locator('[data-tone="bad"]')
+
+  await expect(deficit).toHaveText("Deficit")
+
+  const colourOf = (cell: typeof deficit) =>
+    cell.evaluate((element) => getComputedStyle(element).color)
+
+  expect(await colourOf(deficit)).not.toBe(
+    await colourOf(waterRow.getByText("6.44", { exact: true }))
+  )
   await saved(page)
 
   await expect
@@ -147,6 +158,7 @@ test("P4.3 computes utility balance live, flags deficits and wrong inputs, and f
 
   await pf.fill("1.2")
   await expect(page.getByText("Enter a number from 0.5 to 1.")).toBeVisible()
+  await expect(powerRow).not.toContainText("Within supply")
   await pf.fill("0.85")
   await expect(page.getByText("Enter a number from 0.5 to 1.")).toHaveCount(0)
 
@@ -305,6 +317,10 @@ test("supervisor limits, unset supply, full P4 approval, Linked projects and PDF
       row(page, "Limits of this project", name)
     ).toContainText("P4 Equipment and utilities")
   }
+
+  await expect(
+    row(page, "Limits of this project", "Site power supply")
+  ).toContainText("CHK-05 Peak power within the site supply")
 
   // Startup factor 0.9 is refused.
   await row(page, "Limits of this project", "Peak startup factor")

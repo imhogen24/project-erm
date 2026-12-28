@@ -239,7 +239,9 @@ describe("P3.3 and P3.4 while 04C is open", () => {
       limits.find((limit) => limit.key === "min_evidence_rows")
     ).toMatchObject({
       value: 6,
-      usedIn: [expect.stringContaining("Literature and earlier inventions")],
+      usedIn: [
+        { phase: expect.stringContaining("Literature and earlier inventions") },
+      ],
     })
 
     await world.setLimit(team, "min_evidence_rows", "9")

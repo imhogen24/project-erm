@@ -1,5 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { withGivenIds } from "@imhogen/engine/records/kept-ids"
+import type { Column } from "@imhogen/engine/tools/define-tool"
 import { describe, expect, it } from "vitest"
 
 import { tableOf, type GateCheck, type GateWork } from "@/lib/gate"
@@ -38,11 +39,13 @@ import {
   DRAFT,
   EQUIPMENT_DEMAND,
   INFRASTRUCTURE,
+  infrastructureTable,
   LOCKED,
   OTHER_CONSUMERS,
   OTHER_KIND,
   PENDING,
   SITE_ADEQUACY,
+  siteAdequacyTable,
   TOTAL_DEMAND,
   WATER_FILTER,
   WATER_TANK,
@@ -813,6 +816,78 @@ describe("PG-4 checks CHK-04 to CHK-08", () => {
     ).toEqual({
       found: "3 of 4 confirmed",
       problem: "Not complete: CIV-04.",
+    })
+  })
+})
+
+describe("a power factor that is missing or out of range", () => {
+  const withFactor = (powerFactor: number | null): GateWork => ({
+    records: sampleRecords({
+      [SITE_UTILITY_BALANCE]: { ...balance, powerFactor },
+    }),
+    limits: sampleLimits,
+  })
+
+  it.each([
+    [1.2, "The plant power factor must be from 0.5 to 1."],
+    [null, "The plant power factor is not filled in."],
+  ])("of %s leaves the apparent power unknown, never 0", (factor, problem) => {
+    const work = withFactor(factor)
+
+    const live = liveOf(
+      SITE_UTILITY_BALANCE,
+      work.records[SITE_UTILITY_BALANCE]!,
+      work
+    )
+
+    expect(live[TOTAL_DEMAND]).toMatchObject([
+      { runningKw: "56.04", apparentKva: "-", water: "4.3", thermal: "310" },
+      { runningKw: "64.446", apparentKva: "-", water: "4.945", air: "25.3" },
+    ])
+    expect(live[SITE_ADEQUACY]).toMatchObject([
+      {
+        peakDemand: "-",
+        siteSupply: "120",
+        spareMargin: "-",
+        utilization: "-",
+        result: "-",
+      },
+      { peakDemand: "4.945", result: WITHIN_SUPPLY },
+    ])
+    expect(
+      tableOf(liveOf(UTILITY_INFRA_CIVIL, infra, work), INFRASTRUCTURE)
+    ).toMatchObject([
+      { needed: "29.67", bigEnough: "Yes" },
+      { needed: "-", bigEnough: "-" },
+      { needed: "25.3", bigEnough: "Yes" },
+      { needed: "4.945", bigEnough: "Yes" },
+    ])
+    expect(checkOf("CHK-05").run(work)).toEqual({ found: "-", problem })
+    expect(checkOf("CHK-06").run(work).problem).toBeUndefined()
+    expect(checkOf("CHK-07").run(work).problem).toBe(problem)
+    expect(
+      checkOf("CHK-05").run({
+        ...work,
+        limits: { ...sampleLimits, site_power_supply: null },
+      }).problem
+    ).toBe(POWER_SUPPLY_NOT_SET)
+  })
+})
+
+describe("the words Deficit and No", () => {
+  it("are drawn the same way, as text in the colour of a bad result", () => {
+    const columnOf = (table: { columns: Column[] }, key: string) =>
+      table.columns.find((column) => column.key === key)
+
+    expect(columnOf(siteAdequacyTable, "result")).toMatchObject({
+      wraps: true,
+      tones: { [DEFICIT]: "bad" },
+      warnsOn: [DEFICIT],
+    })
+    expect(columnOf(infrastructureTable, "bigEnough")).toMatchObject({
+      wraps: true,
+      tones: { No: "bad" },
+      warnsOn: ["No"],
     })
   })
 })

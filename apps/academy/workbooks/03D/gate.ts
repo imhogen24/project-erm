@@ -29,12 +29,14 @@ import {
   civilRowsOf,
   infraRowsOf,
   POWER_SUPPLY_NOT_SET,
+  powerFactorProblem,
   utilityBalanceOf,
   WATER_SUPPLY_NOT_SET,
 } from "@/lib/utility-balance"
 
 import { LEAST_DATASHEETS, LEAST_MACHINES } from "./equipment"
 import {
+  GENERATOR,
   LEAST_CIVIL,
   LEAST_INFRA,
   LEAST_OTHER_CONSUMERS,
@@ -137,13 +139,6 @@ export const utilityDemandComplete: GateCheck = {
     const all = [...balance.equipment, ...balance.other]
     const complete = all.filter(({ isComplete }) => isComplete).length
 
-    const powerFactorProblem =
-      balance.rawPowerFactor === undefined
-        ? { problem: "The plant power factor is not filled in." }
-        : balance.powerFactor === undefined
-          ? { problem: "The plant power factor must be from 0.5 to 1." }
-          : {}
-
     const otherProblem =
       balance.other.length < LEAST_OTHER_CONSUMERS
         ? { problem: `Add at least ${LEAST_OTHER_CONSUMERS} other consumer.` }
@@ -154,7 +149,7 @@ export const utilityDemandComplete: GateCheck = {
       ...allProblems(
         namedProblem("Not complete", incomplete(all)),
         otherProblem,
-        powerFactorProblem
+        powerFactorProblem(balance)
       ),
     }
   },
@@ -170,7 +165,18 @@ export const peakPowerWithinSupply: GateCheck = {
   run: ({ records, limits }) => {
     const balance = utilityBalanceOf(records, limits)
 
-    return withinLimit(balance.peak.apparentKva, limits.site_power_supply, {
+    const { apparentKva } = balance.peak
+
+    if (apparentKva === undefined) {
+      return {
+        found: "-",
+        ...(limits.site_power_supply === null
+          ? { problem: POWER_SUPPLY_NOT_SET }
+          : powerFactorProblem(balance)),
+      }
+    }
+
+    return withinLimit(apparentKva, limits.site_power_supply, {
       limit: "site_power_supply",
       called: "the supply",
       notSet: POWER_SUPPLY_NOT_SET,
@@ -215,6 +221,12 @@ export const utilityInfraReady: GateCheck = {
   needed: () => `At least ${LEAST_INFRA} rows, each complete, big enough and Locked`,
   run: ({ records, limits }) => {
     const rows = infraRowsOf(records, limits)
+
+    // Without the power factor nobody can say whether a generator is big enough.
+    const unknownSize = rows.some(
+      ({ kind, needed }) => kind === GENERATOR && needed === undefined
+    )
+
     const locked = rows.filter(({ isComplete, isLocked }) => isComplete && isLocked).length
 
     const tooSmall = rows.flatMap(({ id, bigEnough }, index) =>
@@ -231,6 +243,7 @@ export const utilityInfraReady: GateCheck = {
         tooFew(rows, LEAST_INFRA, "rows"),
         namedProblem("Not complete", incomplete(rows)),
         namedProblem("Too small for the peak", tooSmall),
+        unknownSize ? powerFactorProblem(utilityBalanceOf(records, limits)) : {},
         namedProblem("Not locked", unlocked)
       ),
     }

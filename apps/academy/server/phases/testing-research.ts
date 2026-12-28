@@ -3,8 +3,10 @@ import { and, eq } from "drizzle-orm"
 import { phaseSubmissions, projectPhases } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
+import { tableOf } from "@/lib/gate"
 import type { ThesisOnlyFields } from "@/lib/phase-fields"
 import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
+import { feasibilityAnswers } from "@/scripts/db/seed-feasibility"
 
 import { openThesisOnly } from "./decide-phase"
 import { createReviewWorld, type Team } from "./testing"
@@ -80,14 +82,40 @@ export function createResearchWorld() {
     return team
   }
 
-  const say = (verdict: string, basis = BASIS) =>
-    world.save(team, team.kwaku, "S4", { verdict, basis })
+  // Fills in every screen of the fifth phase to go with the verdict. A row that is there
+  // keeps its ID.
+  async function say(verdict: string, basis = BASIS) {
+    const saved = new Set(
+      (await world.records(team)).map(({ toolId }) => toolId)
+    )
+
+    for (const { toolId, values } of feasibilityAnswers(verdict, basis)) {
+      await (saved.has(toolId)
+        ? world.edit(team, team.kwaku, toolId, (payload) => ({
+            ...payload,
+            ...Object.fromEntries(
+              Object.entries(values).map(([key, value]) => [
+                key,
+                Array.isArray(value)
+                  ? value.map((row, index) => ({
+                      ...tableOf(payload, key)[index],
+                      ...tableOf(values, key)[index],
+                    }))
+                  : value,
+              ])
+            ),
+          }))
+        : world.save(team, team.kwaku, toolId, values))
+    }
+  }
 
   const test = (verdict: string) =>
     world.save(team, team.kwaku, "S5", { verdict })
 
-  // Signs by whoever holds each role, and submits.
+  // Says Yes to the release list, signs by whoever holds each role, and submits.
   async function hand(workbook: PhaseWorkbook, minutes: number) {
+    await world.tickAll(team, team.kwaku, workbook)
+
     for (const [role] of phaseSigners[workbook]) {
       const signer =
         role === "PL" ? team.kwaku : role === "DE" ? team.esi : team.abena

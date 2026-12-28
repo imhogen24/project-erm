@@ -42,6 +42,7 @@ describe("Academy's lists", () => {
       "Observer",
       "Mentor",
       "IMHOGEN",
+      "Finance",
     ])
     expect(await valuesOf("service_track")).toEqual([
       "AC-PD",

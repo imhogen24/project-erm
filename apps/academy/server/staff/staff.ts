@@ -3,14 +3,25 @@ import { EngineError } from "@imhogen/engine/errors"
 import { systemActor } from "@imhogen/engine/system"
 import { and, eq, sql } from "drizzle-orm"
 
-import { accessLog, people, personCompanyRoles } from "@/db/schema"
+import { accessLog, people, personCompanyRoles, type Role } from "@/db/schema"
 import { isStudentAccount } from "@/server/supervisors/is-student"
 
-// IMHOGEN's staff are the people who hold the role IMHOGEN company-wide. Only
-// the commands staff:add and staff:remove give and take it, so nothing in the
-// app calls these two. A command has no signed-in person: the System is the one
+// The two roles of IMHOGEN's own people, each held company-wide, as a sentence names
+// them.
+export const staffNames = {
+  IMHOGEN: "IMHOGEN staff",
+  Finance: "finance staff",
+} as const satisfies Partial<Record<Role, string>>
+
+export type StaffRole = keyof typeof staffNames
+
+// IMHOGEN's staff are the people who hold the role IMHOGEN company-wide, and its
+// finance staff those who hold Finance. Only the commands staff:add and staff:remove
+// give and take them, so nothing in the app calls these two. A command has no signed-in person: the System is the one
 // in the access log.
 
+// Held until the role is saved. Setting up an account holds it too, so nobody becomes a
+// student at the moment they become staff.
 async function confirmedAccount(transaction: Transaction, email: string) {
   const [person] = await transaction
     .select({ id: people.id, email: people.email })
@@ -21,6 +32,7 @@ async function confirmedAccount(transaction: Transaction, email: string) {
         eq(people.emailVerified, true)
       )
     )
+    .for("no key update")
 
   if (!person || person.id === systemActor) {
     throw new EngineError(
@@ -36,7 +48,8 @@ async function confirmedAccount(transaction: Transaction, email: string) {
 // are, with no second log line.
 export async function addStaff(
   database: Database,
-  email: string
+  email: string,
+  role: StaffRole = "IMHOGEN"
 ): Promise<boolean> {
   return database.transaction(async (transaction) => {
     const person = await confirmedAccount(transaction, email)
@@ -44,13 +57,13 @@ export async function addStaff(
     if (await isStudentAccount(transaction, person.id)) {
       throw new EngineError(
         "INVALID_INPUT",
-        `${email} is a student's account, so it cannot be IMHOGEN staff.`
+        `${email} is a student's account, so it cannot be ${staffNames[role]}.`
       )
     }
 
     const added = await transaction
       .insert(personCompanyRoles)
-      .values({ personId: person.id, role: "IMHOGEN" })
+      .values({ personId: person.id, role })
       .onConflictDoNothing()
       .returning({ role: personCompanyRoles.role })
 
@@ -63,7 +76,7 @@ export async function addStaff(
       action: "roles_added",
       personId: person.id,
       email: person.email,
-      roles: ["IMHOGEN"],
+      roles: [role],
     })
 
     return true
@@ -73,7 +86,8 @@ export async function addStaff(
 // Returns whether they were removed. It counts from their next request on.
 export async function removeStaff(
   database: Database,
-  email: string
+  email: string,
+  role: StaffRole = "IMHOGEN"
 ): Promise<boolean> {
   return database.transaction(async (transaction) => {
     const person = await confirmedAccount(transaction, email)
@@ -83,7 +97,7 @@ export async function removeStaff(
       .where(
         and(
           eq(personCompanyRoles.personId, person.id),
-          eq(personCompanyRoles.role, "IMHOGEN")
+          eq(personCompanyRoles.role, role)
         )
       )
       .returning({ role: personCompanyRoles.role })
@@ -97,7 +111,7 @@ export async function removeStaff(
       action: "roles_removed",
       personId: person.id,
       email: person.email,
-      roles: ["IMHOGEN"],
+      roles: [role],
     })
 
     return true

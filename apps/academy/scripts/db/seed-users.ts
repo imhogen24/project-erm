@@ -27,6 +27,7 @@ import { seedResearch } from "./seed-research"
 import { seedNextReleases } from "./seed-next-releases"
 import { seedApprovals, seedReviews } from "./seed-reviews"
 import { seedScreens } from "./seed-screens"
+import { seedVouchers } from "./seed-vouchers"
 import { seedSupervisors } from "./seed-supervisors"
 
 // Adds only what is missing, so a person already there keeps their name and
@@ -130,6 +131,10 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
       if (person.isStaff) {
         await addStaff(database, person.email)
       }
+
+      if (person.isFinance) {
+        await addStaff(database, person.email, "Finance")
+      }
     }
 
     const made = []
@@ -165,6 +170,8 @@ export async function seed(url: string, all = withSamples()): Promise<void> {
     const id = (email: string) => idOf(database, email)
 
     const groupIds = await seedSupervisors(database, id, all.projects)
+
+    await seedVouchers(database, id, groupIds)
 
     await seedProjects(
       database,

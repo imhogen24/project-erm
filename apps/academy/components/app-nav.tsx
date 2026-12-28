@@ -4,6 +4,7 @@ import {
   EnvelopeSimpleIcon,
   FolderSimpleIcon,
   SealCheckIcon,
+  TicketIcon,
   UserListIcon,
   UserSwitchIcon,
   UsersThreeIcon,
@@ -49,12 +50,13 @@ const counted = {
 
 // Academy's links, the same in the sidebar and in the phone's menu: the open
 // workspace, its pages, the phases a supervisor reviews, the invitations that
-// wait, the supervisors a contact or IMHOGEN's staff look after, and the person's
+// wait, the supervisors a contact or IMHOGEN's staff look after, the vouchers of
+// finance staff, and the person's
 // other workspaces.
 export function AppNav({
   entered,
   current,
-  links: { home, work, supervisors, workspaces },
+  links: { home, work, supervisors, finance, workspaces },
 }: {
   // Left out on a page of no workspace.
   entered?: EnteredWorkspace
@@ -116,6 +118,21 @@ export function AppNav({
                   many="supervisors to confirm or replace"
                 />
               }
+            >
+              {label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+      {finance.length > 0 && (
+        <div className={group}>
+          <p className="nav-group-title">Finance</p>
+          {finance.map(({ href, label }) => (
+            <NavLink
+              key={href}
+              href={href}
+              icon={<TicketIcon aria-hidden className="nav-icon" />}
+              active={href === current}
             >
               {label}
             </NavLink>

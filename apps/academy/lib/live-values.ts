@@ -3,10 +3,10 @@ import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { assyTreeProblems, assyTreeValues } from "@/lib/assembly-tree"
 import { buildSafetyProblems, buildSafetyValues } from "@/lib/build-safety"
+import { testAndOrderProblems, testAndOrderValues } from "@/lib/change-orders"
 import { drawingQaProblems, drawingQaValues } from "@/lib/drawing-qa"
 import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
 import { protoKitProblems, protoKitValues } from "@/lib/proto-kit"
-import { testProblems, testValues } from "@/lib/prototype-tests"
 import {
   choiceProblems,
   choiceValues,
@@ -367,8 +367,8 @@ const works = new Map<string, Work>([
   [
     TEST_VS_SPEC,
     {
-      totals: testValues,
-      problems: testProblems,
+      totals: testAndOrderValues,
+      problems: testAndOrderProblems,
       // Itself, for the specifications it holds and never shows.
       reads: [PROTO_KIT, BUILD_SAFETY, TEST_VS_SPEC],
     },

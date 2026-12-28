@@ -107,6 +107,9 @@ const built: ToolDefinition[] = [
   masterBom,
   assyTree,
   eddmsQa,
+  protoKit,
+  buildSafety,
+  testVsSpec,
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
@@ -158,9 +161,6 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  protoKit,
-  buildSafety,
-  testVsSpec,
   ...thesisOf("02G"),
   ...thesisOf("03H"),
   doePlan,

@@ -5,6 +5,7 @@ import {
   safetyChecksOf,
   tooFew,
 } from "@/lib/build-safety"
+import { changeOrdersOf, testsWithoutOrder } from "@/lib/change-orders"
 import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import { buildHoursOf, kitCostOf, kitsOf, stepsOf } from "@/lib/proto-kit"
@@ -169,8 +170,55 @@ const testsPassed: GateCheck = {
   },
 }
 
-// For development and tests, until the workbook has its last screen.
-export const unfinishedGate: Gate = {
+const failuresRepaired: GateCheck = {
+  id: "G-6.9",
+  check: "Failed tests repaired",
+  screen: TEST_VS_SPEC,
+  alsoScreens: [BUILD_SAFETY],
+  limits: [],
+  mayStillFail: true,
+  needed: () => "A change order for every test on Fail, and none of them open",
+  run: ({ records }) => {
+    const waiting = changeOrdersOf(records).filter(
+      ({ waitsForTest }) => waitsForTest
+    )
+
+    return {
+      found: `${waiting.length} open`,
+      ...allProblems(
+        namedProblem("Not closed", idsOf(waiting)),
+        namedProblem("No change order for", idsOf(testsWithoutOrder(records)))
+      ),
+    }
+  },
+}
+
+// Everything but the orders that wait for a failed test, which G-6.9 names. These are
+// about the build or its safety, so no pass is given while one is open.
+const otherOrdersClosed: GateCheck = {
+  id: "G-6.10",
+  check: "Every other change order closed",
+  screen: TEST_VS_SPEC,
+  alsoScreens: [BUILD_SAFETY],
+  limits: [],
+  needed: () => "Every change order that waits for no failed test, closed",
+  run: ({ records }) => {
+    const orders = changeOrdersOf(records).filter(
+      ({ waitsForTest }) => !waitsForTest
+    )
+
+    return orders.length === 0
+      ? { found: "None" }
+      : eachPasses(
+          orders,
+          orders.map(({ isClosed }) => isClosed),
+          { least: 0, what: "change orders", says: "Not closed" }
+        )
+  },
+}
+
+// The gate AG-6 at the end of P6, from the tab AG-6 Gate Sign-Off of 02F.
+export const gate: Gate = {
   checks: [
     kitCostWithinCap,
     kitsReady,
@@ -180,6 +228,8 @@ export const unfinishedGate: Gate = {
     safetyPassed,
     testsReported,
     testsPassed,
+    failuresRepaired,
+    otherOrdersClosed,
   ],
   releases: [
     {
@@ -192,7 +242,28 @@ export const unfinishedGate: Gate = {
       deliverable: "Assembly Deviation & Pre-Test Safety Audit",
       owner: "TE",
     },
+    {
+      id: "REL-03",
+      deliverable: "Functional Test Data & Trial Report",
+      owner: "TE",
+    },
+    {
+      id: "REL-04",
+      deliverable: "Updated Rev B CAD & Drawing Redline Pack",
+      owner: "CA",
+    },
+    // Prepared by the team. The supervisor's signature on it is the approval.
+    {
+      id: "REL-05",
+      deliverable:
+        "Prototype Evaluation Report (D187), ready for the supervisor",
+      owner: "TE",
+    },
   ],
-  signsFor: {},
+  signsFor: {
+    PL: "Build traveler, safety checks and evaluation report",
+    CA: "Deviations and Rev B drawings",
+    TE: "Tests against the specification, and trials",
+  },
   failedTests: ({ records }) => failedPrototypeTests(records[TEST_VS_SPEC]),
 }

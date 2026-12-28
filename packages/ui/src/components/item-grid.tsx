@@ -74,6 +74,9 @@ type Cell = ItemGridField["cells"][number]
 
 type Bounds = { min: number; max: number; decimals: number }
 
+// Whether a number in the range may need more room than a score, such as a price.
+const isLong = ({ max, decimals }: Bounds) => String(max).length + decimals > 6
+
 const PERCENT: Bounds = { min: 0, max: 100, decimals: 2 }
 
 const border = "border-foreground/20"
@@ -118,7 +121,8 @@ function NumberCell({
       value={text}
       className={cn(
         controlClass,
-        "w-full min-w-16 tabular-nums md:w-20",
+        "w-full min-w-16 tabular-nums",
+        isLong(bounds) ? "md:w-40" : "md:w-20",
         isPercent && "min-w-24 pr-9 md:w-24"
       )}
       onChange={(event) => {
@@ -721,7 +725,8 @@ export function ItemGrid({
                       scope={cells.length > 1 ? "colgroup" : "col"}
                       className={cn(
                         "border-r px-4 py-2 text-left align-top last:border-r-0",
-                        cells.length === 1 && "min-w-72",
+                        cells.length === 1 &&
+                          (cells[0]!.type === "pick" ? "min-w-72" : "min-w-36"),
                         border
                       )}
                     >

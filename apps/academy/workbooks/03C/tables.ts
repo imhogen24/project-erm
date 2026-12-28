@@ -10,13 +10,6 @@ export const LOCKED = "Locked"
 
 export const YES = "Yes"
 
-export const CUSTOM = "Custom (AC-PD)"
-
-const OEM = "OEM / COTS"
-
-// The sheet's five units.
-export const LEAST_UNITS = 5
-
 // The rows that later calculations need, whatever the line makes.
 export const basisRows = [
   { id: "PDB-01", parameter: "Raw Feed Rate", unit: "kg/hr" },
@@ -109,43 +102,5 @@ export const otherParametersTable: TableField = {
     number("value", "Nominal Value"),
     text("unit", "Unit"),
     ...about,
-  ],
-}
-
-export const unitOperationsTable: TableField = {
-  key: "unitOperations",
-  label: "Unit operations block sequence & inter-stage buffering",
-  type: "table",
-  required: true,
-  startsWithRow: LEAST_UNITS,
-  leastRows: LEAST_UNITS,
-  confirmRemove: true,
-  movableRows: true,
-  columns: [
-    keptId("Unit ID", "UOP-", "lastUnit"),
-    text("name", "Unit Operation Name"),
-    text("function", "Primary Function"),
-    number("temperature", "Op. Temp (°C)"),
-    number("pressure", "Op. Press (bar)"),
-    text("buffer", "Buffer / Surge Sizing"),
-    {
-      key: "sourcing",
-      label: "Custom / OEM",
-      type: "select",
-      options: [OEM, CUSTOM],
-      optionNames: {
-        [OEM]: `Bought ready-made (${OEM})`,
-        [CUSTOM]: "Custom machine (AC-PD)",
-      },
-      required: true,
-    },
-    {
-      key: "tagged",
-      label: "PFD Tagged?",
-      type: "select",
-      options: [YES, "No"],
-      startsAs: "No",
-      required: true,
-    },
   ],
 }

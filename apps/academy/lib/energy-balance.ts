@@ -29,7 +29,7 @@ import {
   RAW_MATERIAL,
   UNBALANCED,
 } from "@/workbooks/03C/mass-balance-tables"
-import { unitOperationsTable } from "@/workbooks/03C/tables"
+import { unitOperationsTable } from "@/workbooks/unit-operations"
 
 // Pure calculations for P3.3 Energy & Sensitivity: unit-by-unit and plant energy
 // closure, evaporation latent heat & ambient heat loss verification, and seasonal

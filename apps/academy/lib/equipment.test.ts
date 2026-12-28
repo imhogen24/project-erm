@@ -249,6 +249,8 @@ describe("an electrical supply", () => {
   it.each([
     "400V / 3-Ph / 50Hz",
     "400V / 3-Ph / 50Hz (VFD)",
+    "400VAC / 3-Ph / 50Hz",
+    "400 vdc / 1-Ph / 50Hz",
     "400v/3ph/50hz",
     " 230 V , 1 PH , 60 HZ ",
     "50Hz 3-phase 400V",
@@ -264,6 +266,7 @@ describe("an electrical supply", () => {
     "400V / 2-Ph / 50Hz",
     "400V / 13-Ph / 50Hz",
     "V / 3-Ph / Hz",
+    "400VA / 3-Ph / 50Hz",
   ])("is not %j", (text) => {
     expect(isSupply(text)).toBe(false)
   })

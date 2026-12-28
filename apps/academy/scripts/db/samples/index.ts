@@ -7,6 +7,7 @@ import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
 import { literatureReview } from "./rdp-428"
+import { benchmarkSample } from "./rdp-433"
 import type { Sample } from "./sample"
 
 // Every file in this folder, one line each. How to add one is in
@@ -20,5 +21,6 @@ export const samples: Sample[] = [
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
   literatureReview, // RDP-428
+  benchmarkSample, // RDP-433
   layoutSample, // RDP-397
 ]

@@ -11,12 +11,14 @@ import { peakText } from "@/lib/equipment"
 import {
   peakLineOf,
   screensRead,
+  showsApprovedFigures,
   winnerLineOf,
   type Around,
 } from "@/lib/live-values"
 import type { LimitsNow } from "@/lib/project-limits"
 import { limitsNow, withStarts } from "@/server/limits/read-limits"
 
+import { approvedFigures } from "./approved-figures"
 import { approvedLine } from "./approved-line"
 import { approvedWinner } from "./approved-winner"
 import type { PhaseAnswers } from "./changed-fields"
@@ -69,6 +71,9 @@ export async function aroundScreen(
     ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
     ...(peakLineOf(toolId) && {
       peak: peakText((await approvedLine(database, projectId))?.seasonal.peak),
+    }),
+    ...(showsApprovedFigures(toolId) && {
+      approved: await approvedFigures(database, projectId),
     }),
     limits: limits ?? (await limitsNow(database, projectId)),
     records: Object.fromEntries(answers),

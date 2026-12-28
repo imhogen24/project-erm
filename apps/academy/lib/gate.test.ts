@@ -422,7 +422,7 @@ describe("the sample checks of 02E", () => {
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("03E")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("03F")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 

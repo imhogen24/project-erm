@@ -241,7 +241,9 @@ describe("the literature review while it is open", () => {
     ] as const) {
       expect(limits.find((limit) => limit.key === key)).toMatchObject({
         value,
-        usedIn: [expect.stringContaining("Literature and earlier inventions")],
+        usedIn: [
+          { phase: expect.stringContaining("Literature and earlier inventions") },
+        ],
       })
     }
 

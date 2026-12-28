@@ -23,6 +23,7 @@ import {
   studyTotals,
 } from "@/lib/capacity-screens"
 import { constraintTotals } from "@/lib/constraint-summary"
+import { controlLimitsProblems, controlLimitsValues } from "@/lib/control-limits"
 import {
   constraintProblems,
   taktProblems,
@@ -106,6 +107,7 @@ import {
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
   CONSTRAINT_REPORT,
+  CONTROL_LIMITS,
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
@@ -360,6 +362,10 @@ const works = new Map<string, Work>([
       problems: (values) => utilityInfraProblems(values),
       reads: [EQUIPMENT_SCHEDULE, SITE_UTILITY_BALANCE],
     },
+  ],
+  [
+    CONTROL_LIMITS,
+    { totals: controlLimitsValues, problems: controlLimitsProblems },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,

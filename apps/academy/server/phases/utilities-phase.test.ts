@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { phaseSignatures } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import {
   EQUIPMENT_SCHEDULE,
@@ -8,6 +9,7 @@ import {
 } from "@/lib/tool-id"
 import { createLinkedWorld } from "@/server/linked/testing"
 import { screenContent } from "@/server/pdf/screen-pdf"
+import { NOW } from "@/server/projects/testing"
 import { changeLimit } from "@/server/limits/change-limit"
 import { readShownScreen } from "@/server/phases/shown-screen"
 import { refused, withCell, type Team } from "@/server/phases/testing"
@@ -26,7 +28,7 @@ const world = createLinkedWorld()
 
 const { database, ctx } = world
 
-const PHASE = "03D"
+const PHASE = "03D" as const
 
 let team: Team
 
@@ -247,6 +249,29 @@ describe("approving P4, limit freezing, and version 1 history", () => {
         "The line needs 6.44 m³/hr at peak, 0.44 over the site water supply.",
     })
     expect(view.isComplete).toBe(false)
+
+    // It is refused for the deficit alone. No one can sign work that is not complete, so
+    // the signatures of this very work are put in here.
+    await database.insert(phaseSignatures).values(
+      (
+        [
+          ["PL", team.kwaku],
+          ["DE", team.kwaku],
+          ["AN", team.esi],
+        ] as const
+      ).map(([role, personId]) => ({
+        projectId: team.id,
+        workbook: PHASE,
+        role,
+        personId,
+        signedAt: NOW,
+        version: view.version,
+      }))
+    )
+    expect(await refused(world.submit(team, team.kwaku, NOW, PHASE))).toBe(
+      "This phase cannot be submitted yet."
+    )
+    expect((await page()).state).toBe("open")
 
     // Setting tank to 29 saves, CHK-07 fails naming INF-01.
     await world.edit(team, team.kwaku, UTILITY_INFRA_CIVIL, (payload) =>

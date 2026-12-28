@@ -52,8 +52,8 @@ export const limitsNow = async (
 
 export type LimitRow = Limit & {
   value: number | null
-  // The phases of the project whose checks read it.
-  usedIn: string[]
+  // The phases of the project whose checks read it, with those checks.
+  usedIn: { phase: string; checks: string[] }[]
   lastChanged?: { at: Date; by: string }
 }
 
@@ -89,13 +89,16 @@ export async function readLimits({
       return {
         ...limit,
         value: now[limit.key],
-        usedIn: phases
-          .filter(({ workbook }) =>
-            gateOf(workbook).checks.some(({ limits }) =>
-              limits.includes(limit.key)
-            )
+        usedIn: phases.flatMap((phase) => {
+          const checks = gateOf(phase.workbook).checks.flatMap(
+            ({ id, check, limits }) =>
+              limits.includes(limit.key) ? [`${id} ${check}`] : []
           )
-          .map(phaseTitle),
+
+          return checks.length === 0
+            ? []
+            : [{ phase: phaseTitle(phase), checks }]
+        }),
         lastChanged: changed && {
           at: changed.changedAt,
           by: changed.changedBy,

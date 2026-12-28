@@ -1,3 +1,5 @@
+import { Fragment } from "react"
+
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
@@ -94,8 +96,15 @@ export default async function Page({
                       {limit.usedIn.length === 0 ? (
                         <Line>-</Line>
                       ) : (
-                        limit.usedIn.map((phase) => (
-                          <Line key={phase}>{phase}</Line>
+                        limit.usedIn.map(({ phase, checks }) => (
+                          <Fragment key={phase}>
+                            <Line>{phase}</Line>
+                            {checks.map((check) => (
+                              <Line key={check} quiet>
+                                {check}
+                              </Line>
+                            ))}
+                          </Fragment>
                         ))
                       )}
                     </DataCell>

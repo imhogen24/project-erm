@@ -1754,7 +1754,20 @@ function ShownCell({
   }
 
   if (column.type !== "fileLink") {
-    return <span className="text-base break-words">{text}</span>
+    // A bad result of the app is in red here too, as in a table that is typed in.
+    const isBad =
+      column.type === "select" &&
+      column.wraps === true &&
+      column.tones?.[text] === "bad"
+
+    return (
+      <span
+        data-tone={isBad ? "bad" : undefined}
+        className={`text-base break-words ${isBad ? "fixed-cell" : ""}`}
+      >
+        {text}
+      </span>
+    )
   }
 
   if (!text || !recordId) {

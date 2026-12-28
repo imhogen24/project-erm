@@ -337,7 +337,7 @@ describe("the two screens of the second phase", () => {
     expect(
       limits
         .filter(({ key }) => ["target_oee", "min_workstations"].includes(key))
-        .map(({ usedIn }) => usedIn)
+        .map(({ usedIn }) => usedIn.map(({ phase }) => phase))
     ).toEqual([["P2 Capacity and bottleneck"], ["P2 Capacity and bottleneck"]])
     await expect(world.setLimit(team, "target_oee", "101")).rejects.toThrow()
     await expect(world.setLimit(team, "target_oee", "0")).rejects.toThrow()

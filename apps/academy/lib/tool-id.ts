@@ -100,6 +100,9 @@ export const SITE_UTILITY_BALANCE = toolIdOf("03D", "P4.3")
 
 export const UTILITY_INFRA_CIVIL = toolIdOf("03D", "P4.4")
 
+// The screens of 03E.
+export const CONTROL_LIMITS = toolIdOf("03E", "P5.1")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

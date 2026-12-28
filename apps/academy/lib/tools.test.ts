@@ -123,6 +123,14 @@ const EXPERIMENTS = ["04F-P6.1", "04F-P6.2", "04F-P6.3", "04F-P6.4"].map(
   (id) => ["04F", id]
 )
 
+const PROOF = [
+  "04G-P7.1",
+  "04G-P7.2",
+  "04G-P7.3",
+  "04G-P7.4",
+  "04G-P7.5",
+].map((id) => ["04G", id])
+
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
@@ -156,6 +164,7 @@ const BUILT = [
   ...COMPARE,
   ...FEASIBILITY,
   ...EXPERIMENTS,
+  ...PROOF,
 ]
 
 describe("the registered screens", () => {
@@ -191,6 +200,7 @@ describe("the registered screens", () => {
       "04D",
       "04E",
       "04F",
+      "04G",
     ])
     expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
       "G-4.1",
@@ -245,9 +255,6 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["04G", "04G-P7.1"],
-        ["04G", "04G-P7.2"],
-        ["04G", "04G-P7.3"],
         ...thesisOf("04H"),
       ])
     }

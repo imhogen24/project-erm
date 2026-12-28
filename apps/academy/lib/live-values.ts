@@ -163,12 +163,15 @@ import { doePlanProblems, doePlanValues } from "@/workbooks/04F/doe-values"
 import { analysisProblems } from "@/workbooks/04F/ncr-table"
 import { preTestProblems, preTestValues } from "@/workbooks/04F/pre-test-values"
 import { rawDataProblems, rawDataValues } from "@/workbooks/04F/raw-data-values"
+import { evalValues } from "@/workbooks/04G/eval-summary"
+import { evalProblems } from "@/workbooks/04G/eval-values"
 import {
   preTrialProblems,
   preTrialValues,
 } from "@/workbooks/04G/pre-trial-values"
 import { proofProblems, proofValues } from "@/workbooks/04G/proof-values"
 import { rigProblems, rigValues } from "@/workbooks/04G/rig-values"
+import { trialProblems, trialValues } from "@/workbooks/04G/trial-values"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ANALYSIS_AND_NCR,
@@ -218,12 +221,14 @@ import {
   MORPH_MATRIX,
   NORMALIZED_MCDA,
   ORGANS,
+  POC_EVAL,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
   PRE_TEST,
   PRE_TRIAL,
   PROOF_AND_BOUNDARY,
   RIG_AND_BOM,
+  TRIAL_LOG,
   PROTO_KIT,
   RAW_TEST_DATA,
   SCOPE_AND_SIPOC,
@@ -769,6 +774,22 @@ const works = new Map<string, Work>([
       problems: preTrialProblems,
       // Itself, for the instruments it holds and never shows, as P6.2 does.
       reads: [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
+    },
+  ],
+  [
+    TRIAL_LOG,
+    {
+      totals: trialValues,
+      problems: trialProblems,
+      reads: [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL],
+    },
+  ],
+  [
+    POC_EVAL,
+    {
+      totals: evalValues,
+      problems: evalProblems,
+      reads: [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL, TRIAL_LOG],
     },
   ],
 ])

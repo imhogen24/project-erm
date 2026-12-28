@@ -22,6 +22,7 @@ import {
   STAKEHOLDER_CONTEXT,
   SUBSYSTEMS_AND_TRL,
   TECH_REGISTRY,
+  TRIAL_LOG,
 } from "@/lib/tool-id"
 import { corrections } from "@/workbooks/03G/release-tables"
 import { steps } from "@/workbooks/03G/scope-tables"
@@ -36,6 +37,7 @@ import { alternatives, criteria } from "@/workbooks/04D/tables"
 import { requirements } from "@/workbooks/04E/requirement-tables"
 import { subsystems } from "@/workbooks/04E/subsystem-tables"
 import { runs } from "@/workbooks/04F/doe-tables"
+import { trialsTable } from "@/workbooks/04G/trial-tables"
 import type { RegisterTable } from "@/workbooks/settled-tables"
 
 const limitsOfRows = ({
@@ -64,6 +66,7 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [REQS_AND_CONSTRAINTS, limitsOfRows(requirements)],
   [SUBSYSTEMS_AND_TRL, limitsOfRows(subsystems)],
   [DOE_PLAN, limitsOfRows(runs)],
+  [TRIAL_LOG, { [trialsTable.key]: "min_trial_runs" }],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

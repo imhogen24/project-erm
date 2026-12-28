@@ -261,6 +261,6 @@ export const projectLimits = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.projectId, table.limit] }),
-    check("project_limits_above_zero", sql`${table.value} > 0`),
+    check("project_limits_zero_or_more", sql`${table.value} >= 0`),
   ]
 )

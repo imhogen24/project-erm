@@ -16,6 +16,12 @@ export const BUDGET_NOT_SET =
 export const MASS_NOT_SET =
   "The maximum dry mass is not set. Ask your supervisor to set it."
 
+export const PROTOTYPE_BUDGET_NOT_SET =
+  "The prototype budget cap is not set. Ask your supervisor to set it."
+
+export const BUILD_HOURS_NOT_SET =
+  "The maximum build hours are not set. Ask your supervisor to set them."
+
 export const neededWithin = (key: LimitKey, limits: LimitsNow): string => {
   const most = limits[key]
 

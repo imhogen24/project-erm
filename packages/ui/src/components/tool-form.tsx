@@ -1339,6 +1339,7 @@ export function ToolForm({
           <output
             id={idOf(field.key)}
             data-empty={shown === ""}
+            data-tone={"tones" in field ? field.tones?.[shown] : undefined}
             className={cn(
               "system-value",
               isWarningText(field, shown) && "text-destructive"
@@ -1440,6 +1441,7 @@ export function ToolForm({
                 }
                 onChange={control.onChange}
                 inputClassName={inputClassName}
+                disabled={shut(field.key)}
                 recordId={recordId}
                 required={isBox || !isGroup(field) ? field.required : undefined}
                 invalid={Boolean(message)}

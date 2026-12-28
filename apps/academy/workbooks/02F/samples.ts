@@ -3,44 +3,19 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { testKinds } from "@/db/project-lists"
 import { NOT_RUN } from "@/lib/failed-tests"
 
-import {
-  FAIL,
-  PASS,
-  PENDING,
-  PROTOTYPE_TESTS,
-  safetyChecks,
-  tests,
-} from "./rows"
+import { FAIL, PASS } from "./lists"
+import { PROTOTYPE_TESTS, tests } from "./rows"
 
-// A sample for development and tests (server/workbook-tools.ts), from the tabs P6.2 and
-// P6.3 of 02F, whose real screens replace it. Only the results are typed in: the real
+// A sample for development and tests (server/workbook-tools.ts), from the tab P6.3 of 02F,
+// whose real screen replaces it. Only the results are typed in: the real
 // screen works out Pass and Fail itself.
 
 export const prototypeTests = defineTool({
   id: PROTOTYPE_TESTS,
-  name: "Safety checks and tests",
+  name: "Tests",
   workbook: "02F",
   tier: "both",
   fields: [
-    {
-      key: "safety",
-      label: "Safety checks",
-      type: "table",
-      required: true,
-      onlyFixedRows: true,
-      fixedRows: safetyChecks.map((row) => ({ ...row })),
-      columns: [
-        { key: "fitId", label: "Fit ID", type: "text" },
-        { key: "item", label: "Safety / Fit Check Item", type: "text" },
-        {
-          key: "result",
-          label: "Result",
-          type: "select",
-          options: [PASS, FAIL, PENDING],
-          required: true,
-        },
-      ],
-    },
     {
       key: "tests",
       label: "Tests",

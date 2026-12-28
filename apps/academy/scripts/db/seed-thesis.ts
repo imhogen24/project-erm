@@ -26,7 +26,21 @@ import {
   seededPrototype,
 } from "./seed-data"
 import { sampleChoiceSettled } from "@/samples/concept-choice"
-import { passEarlier } from "./seed-research"
+import {
+  sampleBuildSafetyPassed,
+  sampleProtoKitPassed,
+} from "@/samples/prototype"
+import {
+  conceptSigners,
+  layoutRecords,
+  layoutSigners,
+  partsRecords,
+  partsSigners,
+  prototypeCap,
+  prototypeRecords,
+  simulationRecords,
+  withTestedSpecs,
+} from "./peeler-answers"
 import { startScreens } from "./seed-reviews"
 import { seedThesisReview } from "./seed-thesis-review"
 import { fillScreens } from "./seed-screens"
@@ -92,7 +106,7 @@ const at9 = (day: string) => new Date(`${day}T09:00:00Z`)
 const first: Handed = {
   workbook: "02A",
   roles: ["PL", "DE", "AN"],
-  records: firstPhase(thesisLead, thesisLead),
+  records: withTestedSpecs(firstPhase(thesisLead, thesisLead)),
   submitted: "2026-09-30",
   decided: "2026-10-01",
 }
@@ -106,13 +120,41 @@ const second: Handed = {
   decided: "2026-10-16",
 }
 
-// The last of the three phases that have no screens yet was approved.
-const EARLIER_APPROVED = "2026-11-30"
+// The three phases between the concepts and the tests, on the days before 1 December.
+const between: Handed[] = [
+  {
+    workbook: "02C",
+    roles: layoutSigners,
+    records: layoutRecords(thesisLead),
+    submitted: "2026-11-25",
+    decided: "2026-11-26",
+  },
+  {
+    workbook: "02D",
+    roles: conceptSigners,
+    records: simulationRecords(thesisLead),
+    submitted: "2026-11-26",
+    decided: "2026-11-27",
+  },
+  {
+    workbook: "02E",
+    roles: partsSigners,
+    records: partsRecords(thesisLead),
+    submitted: "2026-11-27",
+    decided: "2026-11-30",
+  },
+]
 
 const tests: Handed = {
   workbook: "02F",
   roles: ["PL", "CA", "TE"],
-  records: [{ by: thesisLead, ...seededPrototype.screen }],
+  records: [
+    ...prototypeRecords(thesisLead, {
+      kit: sampleProtoKitPassed,
+      safety: sampleBuildSafetyPassed,
+    }),
+    { by: thesisLead, ...seededPrototype.screen },
+  ],
   submitted: "2026-12-15",
   decided: "2026-12-16",
   failed: {
@@ -121,7 +163,7 @@ const tests: Handed = {
   },
 }
 
-// The product design project whose thesis is being written: its first two phases and
+// The product design project whose thesis is being written: every phase up to
 // its tests went through the app's own steps, on the days above, and the last phase is
 // open. Runs after seedProjects, which opens its first phase. Each step runs only on
 // what the one before it left, so a seed that stopped halfway goes on, and what someone
@@ -150,7 +192,7 @@ export async function seedThesis(
   const held = await rolesOn(database, team.actor, projectId)
 
   if (
-    ![first, second, tests].every(({ roles }) =>
+    ![first, second, ...between, tests].every(({ roles }) =>
       roles.every((role) => held.includes(role))
     ) ||
     !(await isConfirmedSupervisor(database, {
@@ -183,7 +225,10 @@ export async function seedThesis(
       .from(projectLimits)
       .where(eq(projectLimits.projectId, projectId))
 
-    for (const { limit, value, reason } of limitsSetBy(mensahBonsu)) {
+    for (const { limit, value, reason } of [
+      ...limitsSetBy(mensahBonsu),
+      prototypeCap,
+    ]) {
       if (!set.some((each) => each.limit === limit)) {
         await changeLimit({
           ctx: lecturer,
@@ -289,20 +334,10 @@ export async function seedThesis(
     await setLimits(at9(first.submitted))
   }
 
-  if (!(await hand(first)) || !(await hand(second))) {
-    return
-  }
-
-  if ((await stateOf(tests.workbook)) === undefined) {
-    await passEarlier(database, projectId, lecturer.actor, {
-      track: "AC-PD",
-      phase: tests.workbook,
-      approvedDaysAgo: daysSince(EARLIER_APPROVED),
-    })
-  }
-
-  if (!(await hand(tests))) {
-    return
+  for (const phase of [first, second, ...between, tests]) {
+    if (!(await hand(phase))) {
+      return
+    }
   }
 
   // Only the first time: a team that goes on by hand keeps what it did.

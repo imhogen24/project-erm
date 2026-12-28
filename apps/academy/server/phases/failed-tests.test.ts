@@ -19,6 +19,7 @@ import {
 import type { FailedTest } from "@/db/project-lists"
 import { tableOf, type Gate } from "@/lib/gate"
 import { allGates } from "@/lib/gates"
+import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 
 import { listReviews } from "./read-reviews"
@@ -120,14 +121,14 @@ describe("whether the phase is ready for a thesis-only pass", () => {
       { ...FAILED, "FIT-02": "Fail" },
       ["TST-06"],
       TARGET,
-      "C-1 must pass first.",
+      "G-6.6 must pass first.",
     ],
     [
       "a safety check pending",
       { ...FAILED, "FIT-02": "Pending" },
       ["TST-06"],
       TARGET,
-      "C-1 must pass first.",
+      "G-6.6 must pass first.",
     ],
     [
       "a safety test failed",
@@ -162,6 +163,12 @@ describe("whether the phase is ready for a thesis-only pass", () => {
     const now = on(day)
 
     await world.prepare(results(changed), explained)
+
+    for (const [id, result] of Object.entries(changed)) {
+      if (id.startsWith("FIT-")) {
+        await world.judge(id, result)
+      }
+    }
 
     const passes = Object.keys(changed).length === 0
     const isReady = expected === true
@@ -301,7 +308,7 @@ describe("explaining a failure", () => {
         kind: "Performance",
         needed: "<= 0.20 mm / 0 leak",
         found: "Minor drip @ lip",
-        screen: { toolId: "S6", name: "Safety checks and tests" },
+        screen: { toolId: "S6", name: "Tests" },
         why: `${WHY} ${team.abena}`,
         next: NEXT,
       },
@@ -421,7 +428,12 @@ describe("submitting for a thesis-only pass", () => {
       failedTests: [{ id: "TST-06", why: WHY, next: NEXT }],
     })
     expect(submission!.checkResults).toMatchObject([
-      { id: "C-1", found: "5 of 5" },
+      { id: "G-6.1", found: "GHS 4,280" },
+      { id: "G-6.2", found: "6 of 6" },
+      { id: "G-6.3", found: "6 of 6" },
+      { id: "G-6.4", found: "41 h" },
+      { id: "G-6.5", found: "5 of 5" },
+      { id: "G-6.6", found: "5 of 5" },
       { id: "C-2", found: "5 of 6", problem: "Not passed: TST-06." },
     ])
 
@@ -437,7 +449,13 @@ describe("submitting for a thesis-only pass", () => {
     expect(
       (await listReviews({ ctx: ctx(team.lecturer) })).waiting
     ).toMatchObject([{ asksThesisOnly: true }])
-    expect(await world.statesOf(team)).toEqual([["S6", "submitted"]])
+    expect(await world.statesOf(team)).toEqual(
+      expect.arrayContaining([
+        [PROTO_KIT, "submitted"],
+        [BUILD_SAFETY, "submitted"],
+        ["S6", "submitted"],
+      ])
+    )
   })
 
   it("saves one of two at once", async () => {
@@ -622,16 +640,15 @@ describe("deciding", () => {
       return changesNothing(() => world.pass())
     }
 
-    const [safety, all] = gate02F.checks
-
     expect(
       await failing({
-        checks: [
-          { ...safety!, run: () => ({ found: "", problem: "No" }) },
-          all!,
-        ],
+        checks: gate02F.checks.map((check) =>
+          check.id === "G-6.6"
+            ? { ...check, run: () => ({ found: "", problem: "No" }) }
+            : check
+        ),
       })
-    ).toBe("C-1 must pass first.")
+    ).toBe("G-6.6 must pass first.")
 
     const listed = gate02F.failedTests!
 
@@ -688,17 +705,18 @@ describe("deciding", () => {
 function withLimit() {
   allGates["02F"] = {
     ...gate02F,
-    checks: [
-      gate02F.checks[0]!,
-      {
-        ...gate02F.checks[1]!,
-        limits: ["budget_cap"],
-        run: ({ limits }) =>
-          (limits.budget_cap ?? 0) >= 80
-            ? { found: "80" }
-            : { found: "80", problem: "Over." },
-      },
-    ],
+    checks: gate02F.checks.map((check) =>
+      check.id === "C-2"
+        ? {
+            ...check,
+            limits: ["budget_cap"],
+            run: ({ limits }) =>
+              (limits.budget_cap ?? 0) >= 80
+                ? { found: "80" }
+                : { found: "80", problem: "Over." },
+          }
+        : check
+    ),
     failedTests: ({ limits }) =>
       (limits.budget_cap ?? 0) >= 80
         ? []

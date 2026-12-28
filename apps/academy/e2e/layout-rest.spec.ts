@@ -267,10 +267,11 @@ test("CAD Clash & DFMA live status, DFM-01 rollup, full submit, supervisor appro
 
   await page.goto(`${project.path}/limits`)
 
+  // With its capital, as "Prototype budget cap" is another limit.
   for (const name of [
-    "Budget cap",
-    "Maximum dry mass",
-    "Minimum safety factor",
+    /Budget cap/,
+    /Maximum dry mass/,
+    /Minimum safety factor/,
   ]) {
     await expect(
       page.getByRole("row").filter({ hasText: name })

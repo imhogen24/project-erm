@@ -243,3 +243,24 @@ describe("a table whose rows are cards", () => {
     expect(rowOf(drawn("table"))).not.toBe(rowOf(cards))
   })
 })
+
+describe("several picks in a field of its own", () => {
+  // SAFETY: every key left out may be left out of a definition.
+  const form = {
+    ...tool,
+    fields: [
+      {
+        key: "files",
+        label: "Files",
+        type: "select",
+        options: ["A drawing"],
+        multiple: true,
+      },
+    ],
+  } as ToolDefinition
+
+  it("has its button only for someone who may change it", () => {
+    expect(draw({ form })).toContain('id="files"')
+    expect(draw({ form, readOnly: true })).not.toContain('id="files"')
+  })
+})

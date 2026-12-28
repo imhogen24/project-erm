@@ -19,7 +19,7 @@ const test = (id: string, more: Partial<FailedTest> = {}): FailedTest => ({
 })
 
 const failing: { id: string; problem?: string }[] = [
-  { id: "C-1" },
+  { id: "G-6.6" },
   { id: "C-2", problem: "Not passed: TST-06." },
 ]
 
@@ -44,15 +44,18 @@ describe("whether a phase is ready for a thesis-only pass, the date aside", () =
     ],
     [
       "when every check passes",
-      { checks: [{ id: "C-1" }, { id: "C-2" }] },
+      { checks: [{ id: "G-6.6" }, { id: "C-2" }] },
       "Every check passes now. Submit for review.",
     ],
     [
       "when a check that is not marked fails",
       {
-        checks: [{ id: "C-1", problem: "Not passed: FIT-02." }, ...work.checks],
+        checks: [
+          { id: "G-6.6", problem: "Not passed: FIT-02." },
+          ...work.checks,
+        ],
       },
-      "C-1 must pass first.",
+      "G-6.6 must pass first.",
     ],
     [
       "when nobody marked the failing check",

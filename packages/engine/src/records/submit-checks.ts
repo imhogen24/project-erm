@@ -8,7 +8,7 @@ import { unmetSubmitRules } from "./filled-on-lock"
 import { rowsNotNeeded } from "./not-needed"
 import { unmetOptionsFrom } from "./options-from"
 import { signOffsDue, withoutSignatures } from "./signatures"
-import { ValidationError, assertValid } from "./validate"
+import { ValidationError, assertValid, type FieldError } from "./validate"
 import { recordHooks } from "./hooks"
 import type { ToolRecord } from "./record"
 
@@ -66,7 +66,8 @@ function withoutSystemValues(toolId: string, payload: JsonObject): JsonObject {
 // as D6.1's.
 export async function submitChecks(
   transaction: Transaction,
-  saved: ToolRecord
+  saved: ToolRecord,
+  problems?: FieldError[]
 ) {
   const payload = await recordHooks().answersToSubmit?.(transaction, saved)
   const current = payload ? { ...saved, payload } : saved
@@ -119,7 +120,9 @@ export async function submitChecks(
   const errors = [
     ...worked.errors,
     ...(await unmetOptionsFrom(transaction, current)),
-    ...((await recordHooks().submitProblems?.(transaction, current)) ?? []),
+    ...(problems ??
+      (await recordHooks().submitProblems?.(transaction, current)) ??
+      []),
   ]
 
   if (errors.length > 0) {
@@ -129,10 +132,12 @@ export async function submitChecks(
   return { written, worked }
 }
 
-// Refuses a draft that submitting would refuse, with the same errors.
+// Refuses a draft that submitting would refuse, with the same errors. `problems` are what
+// the hook submitProblems would find, for an app that has worked them out already.
 export async function assertSubmittable(
   transaction: Transaction,
-  current: ToolRecord
+  current: ToolRecord,
+  problems?: FieldError[]
 ): Promise<void> {
-  await submitChecks(transaction, current)
+  await submitChecks(transaction, current, problems)
 }

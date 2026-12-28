@@ -2,8 +2,10 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
 import { assyTreeProblems, assyTreeValues } from "@/lib/assembly-tree"
+import { buildSafetyProblems, buildSafetyValues } from "@/lib/build-safety"
 import { drawingQaProblems, drawingQaValues } from "@/lib/drawing-qa"
 import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
+import { protoKitProblems, protoKitValues } from "@/lib/proto-kit"
 import {
   choiceProblems,
   choiceValues,
@@ -130,6 +132,7 @@ import {
   ASSY_TREE,
   EDDMS_QA,
   BELIEVE_AND_PUGH,
+  BUILD_SAFETY,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
@@ -168,6 +171,7 @@ import {
   ORGANS,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
+  PROTO_KIT,
   SCOPE_AND_SIPOC,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
@@ -322,6 +326,15 @@ const works = new Map<string, Work>([
     },
   ],
   [EDDMS_QA, { totals: drawingQaValues, problems: drawingQaProblems }],
+  [PROTO_KIT, { totals: protoKitValues, problems: protoKitProblems }],
+  [
+    BUILD_SAFETY,
+    {
+      totals: buildSafetyValues,
+      problems: buildSafetyProblems,
+      reads: [PROTO_KIT],
+    },
+  ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [

@@ -16,6 +16,7 @@ import {
   sidewaysScroll,
   signIn,
 } from "./support/data"
+import { addPicture, keepScenes } from "./support/canvas"
 import { expect, test, type Locator, type Page } from "./support/test"
 import { standInForUploadThing } from "./support/upload-thing"
 
@@ -26,11 +27,6 @@ const DRAWINGS = "Drawing sheets"
 const LOG = "Redline and parity log"
 
 const CANVAS = "General assembly and critical details"
-
-const PIXEL = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-  "base64"
-)
 
 const screenOf = (project: { path: string }) =>
   `${project.path}/tools/${EDDMS_QA}`
@@ -241,18 +237,9 @@ test("a picture is added to the canvas and opened again, and an empty canvas sto
 
   await setAnswers(project.id, EDDMS_QA, { generalAssembly: null })
   await standInForUploadThing(page, leader.id, project.id)
-  // The canvas then asks for a file with an ordinary input, which a test can answer.
-  await page.addInitScript(() => {
-    Reflect.deleteProperty(window, "showOpenFilePicker")
-    Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
-  })
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
-      ? route.fulfill({
-          json: { type: "excalidraw", elements: [], appState: {}, files: {} },
-        })
-      : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
+
+  const { pictures } = await keepScenes(page)
+
   await signIn(page, leader.email)
   await page.goto(phaseOf(project))
 
@@ -269,25 +256,16 @@ test("a picture is added to the canvas and opened again, and an empty canvas sto
   await page.getByRole("button", { name: "Open canvas" }).click()
 
   const dialog = page.getByRole("dialog", { name: CANVAS })
-  const canvas = dialog.locator("canvas.interactive")
 
-  await expect(canvas).toBeVisible({ timeout: 60_000 })
-
-  const box = (await canvas.boundingBox())!
-  const chooser = page.waitForEvent("filechooser")
-
-  await dialog.getByTitle(/^Insert image/).click()
-  await (
-    await chooser
-  ).setFiles({ name: "ga.png", mimeType: "image/png", buffer: PIXEL })
-  await page.mouse.click(box.x + 300, box.y + 250)
-  await dialog.getByRole("button", { name: "Save and close" }).click()
-  await expect(dialog).toHaveCount(0, { timeout: 30_000 })
+  await addPicture(page, dialog)
   await keeps(project.id, /"generalAssembly":\{/)
+  expect(pictures()).toBe(1)
 
+  // Opened again it holds the first picture, so with another there are two.
   await page.reload()
   await page.getByRole("button", { name: `Edit ${CANVAS}` }).click()
-  await expect(canvas).toBeVisible({ timeout: 60_000 })
+  await addPicture(page, dialog, 500)
+  await expect.poll(pictures).toBe(2)
   await page.goto(phaseOf(project))
   await expect(screen).toContainText("Nothing")
 })

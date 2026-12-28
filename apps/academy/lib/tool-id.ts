@@ -71,6 +71,11 @@ export const ASSY_TREE = toolIdOf("02E", "P6.2")
 
 export const EDDMS_QA = toolIdOf("02E", "P6.3")
 
+// The screens of 02F.
+export const PROTO_KIT = toolIdOf("02F", "P6.1")
+
+export const BUILD_SAFETY = toolIdOf("02F", "P6.2")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 

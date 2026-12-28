@@ -1346,7 +1346,8 @@ export const seededChange: SeedChange = {
 }
 
 // A prototype whose washdown test failed, at the target date of its phase: the sheet's
-// results, with the team's texts. The phases before it have no screens yet.
+// results, with the team's texts. What the team filled in before it is in
+// peeler-answers.ts.
 export const seededPrototype = {
   requestId: "IGA-2026-016",
   student: kwesi,

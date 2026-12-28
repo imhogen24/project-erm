@@ -31,14 +31,17 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   FEA_RESULTS,
+  MASTER_BOM,
   MASTER_SPEC,
   TRANSFORMATION,
 } from "@/lib/tool-id"
 import {
   sampleFeaHotspotsPayload,
   sampleMasterBom,
+  sampleMasterBomSaved,
   samplePartsPhase,
 } from "@/samples/parts"
+import { samplePrototypePhase } from "@/samples/prototype"
 
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"
@@ -245,6 +248,28 @@ export function createReviewWorld() {
     await sign(team, team.esi, "DE", { workbook: "02E" })
     await sign(team, team.abena, "CA", { workbook: "02E" })
     await submit(team, team.kwaku, NOW, "02E")
+  }
+
+  // The parts list as an approved fifth phase holds it, for the picks of the sixth.
+  // Without the other answers of that phase, as in the samples that stand in for it.
+  async function putPartsList(team: Team) {
+    await database.insert(toolRecords).values({
+      projectId: team.id,
+      toolId: MASTER_BOM,
+      payload: sampleMasterBomSaved,
+    })
+  }
+
+  // The two screens of the build with everything passed, and the cap they need.
+  async function fillPrototype(
+    team: Team,
+    answers?: Parameters<typeof samplePrototypePhase>[0]
+  ) {
+    for (const [toolId, values] of samplePrototypePhase(answers)) {
+      await save(team, team.kwaku, toolId, values)
+    }
+
+    await setLimit(team, "prototype_budget_cap", "4500")
   }
 
   const setLimit = (
@@ -650,6 +675,8 @@ export function createReviewWorld() {
     edit,
     editUnit,
     openParts,
+    putPartsList,
+    fillPrototype,
     submitParts,
     setLimit,
     tick,

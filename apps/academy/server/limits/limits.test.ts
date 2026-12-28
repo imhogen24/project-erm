@@ -72,6 +72,8 @@ describe("the limits of a project", () => {
       ["Minimum first natural frequency", 30, ["P4 Simulation"], undefined],
       ["Mesh change limit", 5, ["P4 Simulation"], undefined],
       ["Hand calculation difference limit", 5, ["P4 Simulation"], undefined],
+      ["Prototype budget cap", null, ["P6 Prototype and tests"], undefined],
+      ["Maximum build hours", 50, ["P6 Prototype and tests"], undefined],
     ])
     expect(await stored()).toEqual([])
     expect((await read(team.lecturer)).mayChange).toBe(true)

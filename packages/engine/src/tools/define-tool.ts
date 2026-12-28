@@ -138,11 +138,12 @@ const plain = z.object({
   // A system-filled field that is a warning whenever it holds a value (`true`),
   // or when its shown text ends in a word such as " over", shown in red.
   warns: z
-    .union([
-      z.literal(true),
-      z.strictObject({ endsWith: z.string().min(1) }),
-    ])
+    .union([z.literal(true), z.strictObject({ endsWith: z.string().min(1) })])
     .optional(),
+  // What a value the system works out means, by its text, such as "Cleared for powered
+  // test" on Academy's Build & Safety. Shown in the tone of a toned pick list. A
+  // column has the same setting, for its options.
+  tones: z.record(z.string().min(1), z.enum(["good", "bad"])).optional(),
   // A date that must not be after today.
   notFuture: z.literal(true).optional(),
   // At submit, a date that must not be before today, such as D12.1's

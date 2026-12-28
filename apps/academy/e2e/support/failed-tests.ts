@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm"
 
 import { projectCalendarDates } from "@/db/schema"
-import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { explainTest } from "@/server/phases/explain-test"
 import { readPhase } from "@/server/phases/read-phase"
 import { saveScreen } from "@/server/phases/save-screen"
@@ -10,9 +9,9 @@ import { submitPhase } from "@/server/phases/submit-phase"
 import { sampleTests, SHEET } from "@/scripts/db/sample-tests"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 import { changeRoles } from "@/server/projects/change-people"
-import { lockProject } from "@/server/projects/with-project"
 
-import { asPerson, makeReadyProject, withDatabase } from "./data"
+import { asPerson, withDatabase } from "./data"
+import { makePrototype } from "./prototype"
 
 export const WHY = "The chute lip has no seal."
 
@@ -30,8 +29,8 @@ export async function makeFailedTest({
   isExplained = true,
   isSubmitted = false,
 }: Asked = {}) {
-  const made = await makeReadyProject()
-  const { project, leader, supervisor } = made
+  const made = await makePrototype()
+  const { project, leader } = made
   const projectId = project.id
   const at = { projectId, workbook: "02F" }
 
@@ -52,23 +51,6 @@ export async function makeFailedTest({
           eq(projectCalendarDates.phase, 6)
         )
       )
-    await database.transaction(async (transaction) => {
-      await lockProject(transaction, projectId)
-
-      const by = { transaction, actor: supervisor.id, projectId }
-      const now = new Date()
-
-      for (const [workbook, next] of [
-        ["02A", "02B"],
-        ["02B", "02C"],
-        ["02C", "02D"],
-        ["02D", "02E"],
-        ["02E", "02F"],
-      ] as const) {
-        await movePhase(by, { workbook, from: "open", to: "approved", now })
-        await openPhase(by, { workbook: next, now })
-      }
-    })
     await saveScreen({
       ctx,
       input: {

@@ -14,10 +14,11 @@ import {
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
-import type { Gate } from "@/lib/gate"
+import { tableOf, type Gate } from "@/lib/gate"
 import { allGates, gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
 import { routes } from "@/lib/project-routes"
+import { BUILD_SAFETY } from "@/lib/tool-id"
 import { calendarsOf } from "@/server/projects/calendar-rows"
 import { sampleTests } from "@/scripts/db/sample-tests"
 
@@ -40,7 +41,7 @@ export const NEXT = "Add a food-grade gasket and repeat the 20-hour wash."
 
 export const REASON = "The semester ends. Write it up."
 
-// S6 with every check and test passed, but for those named here by their ID.
+// S6 with every test passed, but for those named here by their ID.
 export const results = (changed: Record<string, string> = {}) =>
   sampleTests(changed)
 
@@ -240,6 +241,12 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
       .insert(projectPhases)
       .values({ ...at(), openedAt: on("2026-12-02") })
     await setTarget(TARGET)
+
+    if (workbook === "02F") {
+      await world.putPartsList(team)
+      await world.fillPrototype(team)
+    }
+
     await world.quiet()
 
     return team
@@ -315,6 +322,15 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
       input: { projectId: team.id, workbook: of },
       now,
     })
+
+  // The result of a safety check of the build, such as FIT-02.
+  const judge = (id: string, result: string) =>
+    world.edit(team, team.kwaku, BUILD_SAFETY, (payload) => ({
+      ...payload,
+      checks: tableOf(payload, "checks").map((row) =>
+        row.id === id ? { ...row, result } : row
+      ),
+    }))
 
   // The sheet's sample, signed by nobody.
   async function prepare(values: JsonObject, testIds = ["TST-06"]) {
@@ -409,6 +425,7 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
     setTarget,
     newCalendar,
     fill,
+    judge,
     tickAll,
     explain,
     page,

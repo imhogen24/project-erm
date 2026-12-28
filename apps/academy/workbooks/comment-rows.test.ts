@@ -60,6 +60,8 @@ describe("comments on the rows of every screen", () => {
       "03D-P4.4": ["infrastructure", "civilTies"],
       "03E-P5.1": ["variables", "interlocks"],
       "03E-P5.2": ["instruments", "sheets", "channels"],
+      "03E-P5.3": ["hazards"],
+      "03E-P5.4": ["layers"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],
@@ -80,7 +82,7 @@ describe("comments on the rows of every screen", () => {
       "04E-P5.1": ["requirements", "approaches"],
       "04E-P5.2": ["subsystems", "gaps"],
       "04E-P5.3": ["costs", "readiness"],
-      S4: [],
+      "04E-P5.4": ["risks"],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.
       ...Object.fromEntries(allChapters.map(({ toolId }) => [toolId, []])),

@@ -1,15 +1,17 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 
-import type { Gate, GateCheck, GateResult } from "@/lib/gate"
+import type { Gate, GateCheck, GateResult, GateWork } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import type { LimitsNow } from "@/lib/project-limits"
 import {
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SUBSYSTEMS_AND_TRL,
   TRADE_STUDY_AND_SUPPLY,
 } from "@/lib/tool-id"
 
 import { leastOf, rowStates, type RegisterTable } from "../settled-tables"
+import { FAILED, PASSED } from "../summary-table"
 import { approachCosts, capacityOf, onlyApproach } from "./feasibility"
 import {
   approaches,
@@ -17,16 +19,19 @@ import {
   PRIMARY,
   requirements,
 } from "./requirement-tables"
+import { risks } from "./risk-tables"
 import { gaps, subsystems } from "./subsystem-tables"
 import { readiness } from "./trade-tables"
+import { conditionalIds, feasibilityPoints } from "./verdict-points"
 import {
-  FEASIBILITY_RESULT,
+  CONDITIONALLY_FEASIBLE,
+  FEASIBLE,
   NOT_FEASIBLE,
   TOO_LITTLE_EVIDENCE,
 } from "./verdicts"
 
-// The checks ask only that the work is complete, so that a team with a bad result can
-// submit too.
+// CHK-01 to CHK-04 ask only that each screen is complete, so that a team with a bad
+// result can submit too. CHK-05 checks that the chosen verdict fits the five points.
 
 const tooFew = (finished: number, least: number, plural: string) =>
   `Only ${finished} of ${least} ${plural} are complete.`
@@ -36,10 +41,11 @@ const tooFew = (finished: number, least: number, plural: string) =>
 function completeness(
   tables: readonly RegisterTable[],
   payload: JsonObject | undefined,
-  limits: LimitsNow
+  limits: LimitsNow,
+  records: GateWork["records"] = {}
 ): ReturnType<GateCheck["run"]> {
   const each = tables.map((table) => {
-    const states = rowStates(table, payload)
+    const states = rowStates(table, payload, records)
 
     const open = states.flatMap(({ id, isFinished }) =>
       isFinished ? [] : [id]
@@ -140,15 +146,101 @@ const costsComplete: GateCheck = {
   },
 }
 
+const risksScored: GateCheck = {
+  id: "CHK-04",
+  check: "Risks scored",
+  screen: RISK_AND_GO_NO_GO,
+  alsoScreens: [SUBSYSTEMS_AND_TRL],
+  limits: [],
+  needed: () => `At least ${risks.least} risks, all complete`,
+  run: ({ records, limits }) =>
+    completeness([risks], records[RISK_AND_GO_NO_GO], limits, records),
+}
+
+const resultFitsNumbers: GateCheck = {
+  id: "CHK-05",
+  check: "The result fits the numbers",
+  screen: RISK_AND_GO_NO_GO,
+  alsoScreens: [
+    REQS_AND_CONSTRAINTS,
+    SUBSYSTEMS_AND_TRL,
+    TRADE_STUDY_AND_SUPPLY,
+  ],
+  limits: [
+    "min_feasibility_requirements",
+    "min_subsystems",
+    "min_average_trl",
+    "capex_ceiling",
+    "max_payback_years",
+  ],
+  needed: () =>
+    "A verdict backed by all five points, or a negative verdict",
+  run: (work) => {
+    const points = feasibilityPoints(work)
+    const passed = points.filter(({ status }) => status === PASSED).length
+    const failed = points.filter(({ status }) => status === FAILED)
+    const verdict = work.records[RISK_AND_GO_NO_GO]?.verdict
+
+    if (
+      verdict !== FEASIBLE &&
+      verdict !== CONDITIONALLY_FEASIBLE &&
+      verdict !== NOT_FEASIBLE &&
+      verdict !== TOO_LITTLE_EVIDENCE
+    ) {
+      return {
+        found: `No verdict, ${passed} of ${points.length} points pass`,
+        problem: "Pick a verdict on P5.4.",
+      }
+    }
+
+    const found = `${verdict}, ${passed} of ${points.length} points pass`
+
+    if (verdict === NOT_FEASIBLE || verdict === TOO_LITTLE_EVIDENCE) {
+      return {
+        found,
+        note:
+          failed.length === 0
+            ? "All five points pass."
+            : `Points that fail: ${failed.map(({ section }) => section).join(", ")}.`,
+      }
+    }
+
+    if (failed.length > 0) {
+      return { found, problem: failed[0]!.reason }
+    }
+
+    if (verdict === FEASIBLE) {
+      const { problem: conditional } = namedProblem(
+        "Still conditional",
+        conditionalIds(work)
+      )
+
+      if (conditional !== undefined) {
+        return {
+          found,
+          problem: `${conditional} Pick Conditionally Feasible.`,
+        }
+      }
+    }
+
+    return { found }
+  },
+}
+
 const results = new Map<unknown, GateResult["result"]>([
   [NOT_FEASIBLE, "not_feasible"],
   [TOO_LITTLE_EVIDENCE, "not_enough_evidence"],
 ])
 
-// The checks and the release list of P5.1 to P5.3, and the result of the sample screen,
-// for development and tests until P5.4 is there.
-export const unfinishedGate: Gate = {
-  checks: [requirementsComplete, subsystemsComplete, costsComplete],
+// The gate RG-5.
+export const gate: Gate = {
+  checks: [
+    requirementsComplete,
+    subsystemsComplete,
+    costsComplete,
+    risksScored,
+    resultFitsNumbers,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -165,14 +257,23 @@ export const unfinishedGate: Gate = {
       deliverable: "P5.3 CAPEX/OPEX Trade Study & Supply Audit",
       owner: "AN",
     },
+    {
+      id: "REL-04",
+      deliverable: "P5.4 FMEA Risk Register & Verdict Report",
+      owner: "AN",
+    },
   ],
-  signsFor: {},
+  signsFor: {
+    DE: "Requirements, TRL and supply readiness",
+    AN: "Payback and risks",
+    PL: "Gap routing and release list",
+  },
   result: (records) => {
-    const verdict = records[FEASIBILITY_RESULT]?.verdict
+    const verdict = records[RISK_AND_GO_NO_GO]?.verdict
     const result = results.get(verdict)
 
     return (
-      result && { result, found: String(verdict), screen: FEASIBILITY_RESULT }
+      result && { result, found: String(verdict), screen: RISK_AND_GO_NO_GO }
     )
   },
 }

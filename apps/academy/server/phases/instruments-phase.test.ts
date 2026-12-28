@@ -280,7 +280,19 @@ describe("the machines of P4", () => {
       found: "2 sheets, 10 of 10 machines",
     })
 
-    const kept = (await shown(team.kwaku, "1")).worked
+    const keptScreen = await shown(team.kwaku, "1")
+    const keptMachines = tableOf(keptScreen.values, MACHINES).map(({ id }) => id)
+
+    const reopenedMachines = tableOf((await shown()).values, MACHINES).map(
+      ({ id }) => id
+    )
+
+    expect(keptMachines).toHaveLength(10)
+    expect(keptMachines).toContain("EQ-04")
+    expect(reopenedMachines).toHaveLength(9)
+    expect(reopenedMachines).not.toContain("EQ-04")
+
+    const kept = keptScreen.worked
 
     expect(kept.machinesOnNoSheet).toBe("None")
     expect(tableOf(kept, CHANNELS)[0]).toMatchObject({

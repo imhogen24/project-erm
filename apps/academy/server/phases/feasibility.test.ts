@@ -4,12 +4,14 @@ import { z } from "zod"
 
 import {
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SUBSYSTEMS_AND_TRL,
   TECH_REGISTRY,
   TRADE_STUDY_AND_SUPPLY,
 } from "@/lib/tool-id"
 import {
   sampleRequirements,
+  sampleRiskAndDecision,
   sampleSubsystems,
   sampleTradeStudy,
 } from "@/scripts/db/seed-feasibility"
@@ -18,10 +20,12 @@ import { readLimits } from "@/server/limits/read-limits"
 import { screenContent } from "@/server/pdf/screen-pdf"
 import { NOW } from "@/server/projects/testing"
 
+import { readKeptScreen } from "./read-version"
 import { readShownScreen } from "./shown-screen"
 import { refused, type Team } from "./testing"
 import { createComparisonWorld } from "./testing-comparison"
 import { at } from "./testing-field"
+import { workedValues } from "./worked-values"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
@@ -33,9 +37,10 @@ const SCREENS = [
   REQS_AND_CONSTRAINTS,
   SUBSYSTEMS_AND_TRL,
   TRADE_STUDY_AND_SUPPLY,
+  RISK_AND_GO_NO_GO,
 ] as const
 
-// The comparison is approved, and the three screens of 04E hold the sample.
+// The comparison is approved, and all four screens of 04E hold the sample.
 const assessed = world.once(async (): Promise<Team> => {
   const made = await world.compared()
 
@@ -44,6 +49,7 @@ const assessed = world.once(async (): Promise<Team> => {
   await world.save(made, made.kwaku, REQS_AND_CONSTRAINTS, sampleRequirements)
   await world.save(made, made.kwaku, SUBSYSTEMS_AND_TRL, sampleSubsystems)
   await world.save(made, made.kwaku, TRADE_STUDY_AND_SUPPLY, sampleTradeStudy)
+  await world.save(made, made.kwaku, RISK_AND_GO_NO_GO, sampleRiskAndDecision)
 
   return made
 })
@@ -92,11 +98,11 @@ const setCell = (toolId: string, table: string, id: string, cell: JsonObject) =>
 const costsNow = async () =>
   rowsOf.parse((await shown(TRADE_STUDY_AND_SUPPLY)).worked.costs)
 
-describe("P5.1 to P5.3 while 04E is open", () => {
+describe("P5.1 to P5.4 while 04E is open", () => {
   it("are complete with the sample, picks of earlier phases included", async () => {
     const { screens, checks, releases } = await view()
 
-    expect(screens.map(({ toolId }) => toolId)).toEqual([...SCREENS, "S4"])
+    expect(screens.map(({ toolId }) => toolId)).toEqual([...SCREENS])
 
     for (const toolId of SCREENS) {
       expect(await wrongOn(toolId), toolId).toBe(0)
@@ -106,11 +112,14 @@ describe("P5.1 to P5.3 while 04E is open", () => {
       ["CHK-01", undefined],
       ["CHK-02", undefined],
       ["CHK-03", undefined],
+      ["CHK-04", undefined],
+      ["CHK-05", undefined],
     ])
     expect(releases.map(({ id, owner }) => [id, owner])).toEqual([
       ["REL-01", "DE"],
       ["REL-02", "DE"],
       ["REL-03", "AN"],
+      ["REL-04", "AN"],
     ])
   })
 
@@ -174,6 +183,8 @@ describe("P5.1 to P5.3 while 04E is open", () => {
       ...payload,
       capacity: 0,
     }))
+    await setCell(RISK_AND_GO_NO_GO, "risks", "RSK-01", { initS: 6 })
+    await setCell(RISK_AND_GO_NO_GO, "risks", "RSK-02", { postL: 0 })
 
     for (const toolId of SCREENS) {
       expect(await wrongOn(toolId), toolId).toBe(2)
@@ -185,6 +196,7 @@ describe("P5.1 to P5.3 while 04E is open", () => {
       [SUBSYSTEMS_AND_TRL, "subsystems", "SUB-01", { gap: "0" }],
       [TRADE_STUDY_AND_SUPPLY, "costs", "SOL-01", { payback: "0.10" }],
       [TRADE_STUDY_AND_SUPPLY, "readiness", "OPS-01", { gate: "Pass" }],
+      [RISK_AND_GO_NO_GO, "risks", "RSK-01", { residScore: "1" }],
     ] as const) {
       expect(await refused(setCell(toolId, table, id, cell)), toolId).not.toBe(
         ""
@@ -194,24 +206,43 @@ describe("P5.1 to P5.3 while 04E is open", () => {
     expect((await costsNow())[0]!.payback).toBe("0.75")
   })
 
-  it("follow the three limits, which say where they are used", async () => {
+  it("follow the five limits, which say where they are used", async () => {
     const { limits } = await readLimits({
       ctx: ctx(team.lecturer),
       input: { projectId: team.id },
     })
 
-    for (const [key, value, check] of [
+    for (const [key, value, checks] of [
       [
         "min_feasibility_requirements",
         6,
-        "CHK-01 Requirements and approaches complete",
+        [
+          "CHK-01 Requirements and approaches complete",
+          "CHK-05 The result fits the numbers",
+        ],
       ],
-      ["min_subsystems", 5, "CHK-02 Subsystems and gaps complete"],
-      ["capex_ceiling", 265_000, "CHK-03 Costs and readiness complete"],
+      [
+        "min_subsystems",
+        5,
+        [
+          "CHK-02 Subsystems and gaps complete",
+          "CHK-05 The result fits the numbers",
+        ],
+      ],
+      [
+        "capex_ceiling",
+        265_000,
+        [
+          "CHK-03 Costs and readiness complete",
+          "CHK-05 The result fits the numbers",
+        ],
+      ],
+      ["min_average_trl", 4.5, ["CHK-05 The result fits the numbers"]],
+      ["max_payback_years", 2, ["CHK-05 The result fits the numbers"]],
     ] as const) {
       expect(limits.find((limit) => limit.key === key)).toMatchObject({
         value,
-        usedIn: [{ phase: "P5 Feasibility", checks: [check] }],
+        usedIn: [{ phase: "P5 Feasibility", checks: [...checks] }],
       })
     }
 
@@ -247,6 +278,21 @@ describe("P5.1 to P5.3 while 04E is open", () => {
         TRADE_STUDY_AND_SUPPLY,
         ["-20,000", "139,200", "328,800", "0.75", "Yes", "Pass", "5 of 5"],
       ],
+      [
+        RISK_AND_GO_NO_GO,
+        [
+          "16",
+          "6",
+          "0",
+          "6 of 6 met or conditional, 0 blockers",
+          "Average TRL 5.50, 6 gaps to close",
+          "SOL-01: GHS 245,000, 0.75 years",
+          "5 of 5 passed",
+          "Highest residual 6, 0 critical",
+          "Passed",
+          "P6, then P7",
+        ],
+      ],
     ] as const) {
       const input = { recordId: (await shown(toolId)).recordId! }
       const asked = { ctx: ctx(team.kwaku), input, now: NOW }
@@ -273,16 +319,89 @@ describe("P5.1 to P5.3 while 04E is open", () => {
 
 describe("an approved 04E", () => {
   it("keeps the ceiling it was approved with", async () => {
-    await world.save(team, team.kwaku, "S4", {
-      verdict: "Conditionally Feasible",
-      basis: "Two gaps go to P6.",
-    })
     await world.approvePhase(team, "04E", 20)
     await world.setLimit(team, "capex_ceiling", "200000")
 
     expect((await costsNow())[0]).toMatchObject({
       delta: "-20,000",
       withinCap: "Yes",
+    })
+  })
+
+  it("keeps version 1's old payback, summary and limits after reopening and changing a cost", async () => {
+    await world.approvePhase(team, "04E", 20)
+
+    await world.ask(team, team.kwaku, {
+      workbook: "04E",
+      screens: [TRADE_STUDY_AND_SUPPLY],
+      now: at(25),
+    })
+    await world.reopen(team, team.lecturer, at(26))
+
+    // Change fuel cost of SOL-01 and tighten the limits on the reopened phase.
+    await setCell(TRADE_STUDY_AND_SUPPLY, "costs", "SOL-01", { fuel: 150 })
+    await world.setLimit(team, "capex_ceiling", "200000")
+    await world.setLimit(team, "max_payback_years", "1")
+
+    // The open working copy reflects the new fuel cost and new limits.
+    expect((await costsNow())[0]).toMatchObject({
+      delta: "45,000",
+      payback: "2.27",
+      withinCap: "No",
+    })
+
+    const openSummary = rowsOf.parse(
+      (await shown(RISK_AND_GO_NO_GO)).worked.summary
+    )
+
+    expect(openSummary[2]).toMatchObject({
+      section: "Cost & Payback",
+      outcome: "SOL-01: GHS 245,000, 2.27 years",
+      status: "Failed",
+    })
+
+    // Version 1 keeps its own kept answers and limits.
+    const v1Trade = await readKeptScreen({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        toolId: TRADE_STUDY_AND_SUPPLY,
+        version: "1",
+      },
+    })
+
+    const v1Costs = rowsOf.parse(
+      workedValues(v1Trade.tool, v1Trade.shown, v1Trade.around).worked.costs
+    )
+
+    expect(v1Costs[0]).toMatchObject({
+      delta: "-20,000",
+      payback: "0.75",
+      withinCap: "Yes",
+    })
+    expect(v1Trade.around.limits).toMatchObject({
+      capex_ceiling: 265_000,
+      max_payback_years: 2,
+    })
+
+    const v1Risk = await readKeptScreen({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        toolId: RISK_AND_GO_NO_GO,
+        version: "1",
+      },
+    })
+
+    const v1Summary = rowsOf.parse(
+      workedValues(v1Risk.tool, v1Risk.shown, v1Risk.around).worked.summary
+    )
+
+    expect(v1Summary[2]).toMatchObject({
+      section: "Cost & Payback",
+      outcome: "SOL-01: GHS 245,000, 0.75 years",
+      target: "CAPEX at most GHS 265,000, payback at most 2 years",
+      status: "Passed",
     })
   })
 })

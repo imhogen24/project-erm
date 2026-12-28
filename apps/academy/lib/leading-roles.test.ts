@@ -51,6 +51,7 @@ describe("the leading roles", () => {
     expect(leadersOf("02A", "02A-P1.6")).toEqual(["PL", "DE"])
     expect(leadersOf("02B", "02B-P4.4-4.5")).toEqual(["DE", "CA"])
     expect(leadersOf("02G", "02G-CH-03")).toEqual(["PL", "DE"])
-    expect(leadersOf("04E", "S4")).toEqual([])
+    expect(leadersOf("04E", "04E-P5.4")).toEqual(["AN"])
+    expect(leadersOf("04F", "S5")).toEqual([])
   })
 })

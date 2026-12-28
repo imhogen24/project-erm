@@ -56,7 +56,7 @@ async function asLeader() {
 }
 
 describe("the sample in its feasibility phase", () => {
-  it("has four phases approved, and the three screens of the fifth complete", async () => {
+  it("has four phases approved, and all four screens of the fifth complete", async () => {
     expect(await phases()).toEqual([
       { workbook: "04A", state: "approved" },
       { workbook: "04B", state: "approved" },
@@ -76,24 +76,19 @@ describe("the sample in its feasibility phase", () => {
       ["6 requirements, 3 approaches", undefined],
       ["6 subsystems, 4 gaps", undefined],
       ["3 approaches, 5 readiness rows", undefined],
+      ["6 risks", undefined],
+      ["Conditionally Feasible, 5 of 5 points pass", undefined],
     ])
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
       ["REL-03", true],
+      ["REL-04", true],
     ])
     expect(
       screens.filter(({ wrong }) => wrong === 0).map(({ toolId }) => toolId)
-    ).toEqual(expect.arrayContaining(["04E-P5.1", "04E-P5.2", "04E-P5.3"]))
+    ).toEqual(["04E-P5.1", "04E-P5.2", "04E-P5.3", "04E-P5.4"])
     expect(signOffs.filter(({ date }) => date)).toEqual([])
-
-    // The sample screen is empty.
-    expect(
-      await rowsFor(
-        `SELECT tool_id FROM tool_records JOIN projects ON projects.id = project_id
-         WHERE request_id = $1 AND tool_id = 'S4'`
-      )
-    ).toEqual([])
   })
 
   it("has the ceiling its supervisor set", async () => {

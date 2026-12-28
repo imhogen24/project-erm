@@ -1,5 +1,6 @@
 import { controlVariablesOf } from "@/lib/control-limits"
 import { allProblems, type GateCheck } from "@/lib/gate"
+import { safetyTagTexts } from "@/lib/hazop"
 import {
   channelRowsOf,
   channelTotals,
@@ -11,7 +12,12 @@ import {
   spareLimitOf,
 } from "@/lib/instruments"
 import { namedProblem } from "@/lib/named-problem"
-import { CONTROL_LIMITS, INSTRUMENT_PID } from "@/lib/tool-id"
+import {
+  CONTROL_LIMITS,
+  HAZOP_MATRIX,
+  INSTRUMENT_PID,
+  SAFETY_CLOSURE,
+} from "@/lib/tool-id"
 
 import { LEAST_INSTRUMENTS, LEAST_SHEETS } from "./instrument-tables"
 
@@ -22,7 +28,7 @@ export const tooFew = (count: number, least: number, what: string) =>
 
 const share = (some: number, all: number) => `${some} of ${all}`
 
-const indexComplete: GateCheck = {
+export const indexComplete: GateCheck = {
   id: "CHK-03",
   check: "Instrument index complete and in the PLC",
   screen: INSTRUMENT_PID,
@@ -58,7 +64,7 @@ const indexComplete: GateCheck = {
   },
 }
 
-const sheetsDrawn: GateCheck = {
+export const sheetsDrawn: GateCheck = {
   id: "CHK-04",
   check: "P&ID sheets drawn, with every machine",
   screen: INSTRUMENT_PID,
@@ -87,17 +93,17 @@ const sheetsDrawn: GateCheck = {
   },
 }
 
-const tagsMatch: GateCheck = {
+export const tagsMatch: GateCheck = {
   id: "CHK-05",
   check: "Every tag matches",
   screen: INSTRUMENT_PID,
-  alsoScreens: [CONTROL_LIMITS],
+  alsoScreens: [CONTROL_LIMITS, HAZOP_MATRIX, SAFETY_CLOSURE],
   limits: [],
   needed: () => "Every tag in the index and on a P&ID",
   run: ({ records }) => {
     const payload = records[INSTRUMENT_PID]
     const controls = records[CONTROL_LIMITS]
-    const orphans = savedOrphans(payload, controls)
+    const orphans = savedOrphans(payload, controls, safetyTagTexts(records))
 
     const hasInstrument = instrumentsOf(payload, controls).some(
       ({ tag }) => tag !== undefined
@@ -122,7 +128,7 @@ const tagsMatch: GateCheck = {
   },
 }
 
-const enoughChannels: GateCheck = {
+export const enoughChannels: GateCheck = {
   id: "CHK-06",
   check: "Enough spare PLC channels, on backup power",
   screen: INSTRUMENT_PID,

@@ -33,7 +33,9 @@ import {
   controlLimitsProblems,
   controlLimitsValues,
 } from "@/lib/control-limits"
+import { hazopProblems, hazopValues } from "@/lib/hazop"
 import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
+import { safetyClosureValues } from "@/lib/safety-summary"
 import {
   constraintProblems,
   taktProblems,
@@ -127,8 +129,10 @@ import {
   tradeValues,
 } from "@/workbooks/04E/feasibility"
 import { approachProblems } from "@/workbooks/04E/requirement-tables"
+import { riskProblems } from "@/workbooks/04E/risk-tables"
 import { subsystemProblems } from "@/workbooks/04E/subsystem-tables"
 import { tradeProblems } from "@/workbooks/04E/trade-tables"
+import { riskAndDecisionValues } from "@/workbooks/04E/verdict-points"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   ASSY_TREE,
@@ -155,6 +159,7 @@ import {
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  HAZOP_MATRIX,
   DATA_REPORT,
   FIELD_LOG,
   INSTRUMENT_LOG,
@@ -178,6 +183,8 @@ import {
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
+  SAFETY_CLOSURE,
   SEARCH_STRATEGY,
   SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
@@ -453,7 +460,15 @@ const works = new Map<string, Work>([
       totals: instrumentPidValues,
       problems: (values) => instrumentPidProblems(values),
       // Itself, for the machines it holds and never shows.
-      reads: [INSTRUMENT_PID, CONTROL_LIMITS],
+      reads: [INSTRUMENT_PID, CONTROL_LIMITS, HAZOP_MATRIX, SAFETY_CLOSURE],
+    },
+  ],
+  [HAZOP_MATRIX, { totals: hazopValues, problems: hazopProblems }],
+  [
+    SAFETY_CLOSURE,
+    {
+      totals: safetyClosureValues,
+      reads: [CONTROL_LIMITS, INSTRUMENT_PID, HAZOP_MATRIX],
     },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [
@@ -564,6 +579,14 @@ const works = new Map<string, Work>([
       totals: tradeValues,
       problems: tradeProblems,
       reads: [REQS_AND_CONSTRAINTS],
+    },
+  ],
+  [
+    RISK_AND_GO_NO_GO,
+    {
+      totals: riskAndDecisionValues,
+      problems: riskProblems,
+      reads: [REQS_AND_CONSTRAINTS, SUBSYSTEMS_AND_TRL, TRADE_STUDY_AND_SUPPLY],
     },
   ],
 ])

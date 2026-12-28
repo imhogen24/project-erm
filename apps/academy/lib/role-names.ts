@@ -13,6 +13,7 @@ export const roleNames = {
   Observer: "Observer",
   Mentor: "Association mentor",
   IMHOGEN: "IMHOGEN staff",
+  Finance: "Finance staff",
 } as const satisfies Record<Role, string>
 
 // The roles the leader gives. Project Lead is not one: it goes to whoever made

@@ -86,6 +86,24 @@ describe("IMHOGEN's staff", () => {
     })
   })
 
+  it("are finance staff apart from that, and may be both", async () => {
+    const ama = await addPerson(EMAIL)
+
+    expect(await addStaff(database, EMAIL)).toBe(true)
+    expect(await addStaff(database, EMAIL, "Finance")).toBe(true)
+    expect(await addStaff(database, EMAIL, "Finance")).toBe(false)
+    expect(await removeStaff(database, EMAIL)).toBe(true)
+
+    const { roles, log } = await saved()
+
+    expect(roles).toEqual([{ personId: ama, role: "Finance" }])
+    expect(log.map(({ action, roles }) => [action, roles])).toEqual([
+      ["roles_added", ["IMHOGEN"]],
+      ["roles_added", ["Finance"]],
+      ["roles_removed", ["IMHOGEN"]],
+    ])
+  })
+
   it("are never someone with no account, or an unconfirmed one", async () => {
     await addPerson("waiting@imhogen.example", false)
 
@@ -123,6 +141,12 @@ describe("IMHOGEN's staff", () => {
       await expect(
         addStaff(database, `${name}@university.example`)
       ).rejects.toMatchObject({ code: "INVALID_INPUT" })
+      await expect(
+        addStaff(database, `${name}@university.example`, "Finance")
+      ).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+        message: `${name}@university.example is a student's account, so it cannot be finance staff.`,
+      })
     }
 
     expect(await saved()).toEqual({ roles: [], log: [] })

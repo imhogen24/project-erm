@@ -29,9 +29,13 @@ function screens() {
     .join("\n\n")
 }
 
-function whoIs({ isStaff, details }: SeedPerson) {
+function whoIs({ isStaff, isFinance, details }: SeedPerson) {
   if (isStaff) {
     return "IMHOGEN staff"
+  }
+
+  if (isFinance) {
+    return "Finance staff"
   }
 
   return details ? personaNames[details.persona] : "Not set up yet"

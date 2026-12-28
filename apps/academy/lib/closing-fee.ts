@@ -16,6 +16,9 @@ const STUDENTS_SHARING = 4
 
 export const shareOf = (fee: number) => fee / STUDENTS_SHARING
 
-// "GHS 200", with two decimals only when needed: "GHS 37.50".
+// "GHS 1,500", with two decimals only when needed: "GHS 37.50".
 export const ghsText = (amount: number) =>
-  `GHS ${Number.isInteger(amount) ? amount : amount.toFixed(2)}`
+  `GHS ${amount.toLocaleString("en-US", {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`

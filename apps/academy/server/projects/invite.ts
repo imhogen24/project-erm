@@ -5,9 +5,11 @@ import { eq } from "drizzle-orm"
 import { projectInvitations } from "@/db/schema"
 import { inboxOf } from "@/lib/email-address"
 import {
+  coSupervisorInvite,
   observerInvite,
   studentInvite,
   supervisorInvite,
+  type CoSupervisorInvite,
   type ObserverInvite,
   type StudentInvite,
   type SupervisorInvite,
@@ -19,6 +21,7 @@ import { isStudent } from "@/server/supervisors/is-student"
 import { openReplacementOf } from "@/server/supervisors/replacements"
 import { isAStudent } from "@/server/supervisors/supervisor-errors"
 import { withdrawRequestIn } from "@/server/supervisors/withdraw-request"
+import { assertPlanIncludes } from "@/server/workspaces/plan-includes"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { clearInvitationLines } from "./clear-invitation-lines"
@@ -117,6 +120,58 @@ export async function inviteObserver({
       await assertMaySend(transaction, actor, now)
 
       return tellInvited(inside, await addInvitation(inside, parsed.data, now))
+    }
+  )
+
+  await sendQueued(ctx, [email])
+}
+
+// Invites one more supervisor, who reads, comments and helps with minutes but decides
+// nothing, so nobody confirms them. Only the leader, while the plan includes several
+// supervisors. No student ever supervises, this way neither.
+export async function inviteCoSupervisor({
+  ctx,
+  input: { projectId, ...input },
+  now = new Date(),
+}: Invite<CoSupervisorInvite>): Promise<void> {
+  const email = await changeProject(
+    { ctx, projectId, leaderOnly: true },
+    async (inside) => {
+      const { transaction, actor, details } = inside
+
+      await assertPlanIncludes(
+        transaction,
+        details.workspaceId,
+        "severalSupervisors"
+      )
+
+      const parsed = coSupervisorInvite.safeParse(input)
+
+      if (!parsed.success) {
+        throw invalidInput(parsed.error)
+      }
+
+      // Also refused as someone on the project, but this says why.
+      if (
+        await isStudent(transaction, {
+          email: parsed.data.email,
+          invitedStudents: await invitedStudentsOf(transaction, projectId),
+        })
+      ) {
+        throw isAStudent()
+      }
+
+      await assertNotOnProject(transaction, projectId, parsed.data.email)
+      await assertMaySend(transaction, actor, now)
+
+      return tellInvited(
+        inside,
+        await addInvitation(
+          inside,
+          { ...parsed.data, kind: "co_supervisor" },
+          now
+        )
+      )
     }
   )
 
@@ -270,8 +325,17 @@ export async function sendAgain({
   const email = await changeProject(
     { ctx, projectId, leaderOnly: true },
     async (inside) => {
-      const { transaction, actor } = inside
+      const { transaction, actor, details } = inside
       const invitation = await lockOwn(inside, invitationId)
+
+      // Once the plan ended it cannot be accepted, so nobody is asked again.
+      if (invitation.kind === "co_supervisor") {
+        await assertPlanIncludes(
+          transaction,
+          details.workspaceId,
+          "severalSupervisors"
+        )
+      }
 
       if (invitation.lastSentAt >= startOfDay(now)) {
         throw sentToday()

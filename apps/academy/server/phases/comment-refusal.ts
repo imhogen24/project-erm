@@ -4,7 +4,10 @@ import { eq } from "drizzle-orm"
 import { projects, type ProjectPhase, type Role } from "@/db/schema"
 import { notActiveRefusal, refusals } from "@/lib/screen-refusals"
 import { notConfirmedYet } from "@/server/projects/project-errors"
-import { isStudentRole } from "@/server/projects/project-people"
+import {
+  helpsFromOutside,
+  isStudentRole,
+} from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import { isLeftOutChapter } from "@/server/thesis/left-out"
 
@@ -14,7 +17,7 @@ import { whyScreenShut } from "./why-shut"
 // Whoever holds one of these may comment without being asked for more. A supervisor
 // must be confirmed first.
 export const isCommenter = (held: readonly Role[]) =>
-  held.some(isStudentRole) || held.includes("Mentor")
+  held.some((role) => isStudentRole(role) || helpsFromOutside(role))
 
 // A phase nobody comments in: it has not opened, or it is skipped.
 export const isShutForComments = (
@@ -22,8 +25,8 @@ export const isShutForComments = (
 ) => !phase || phase.state === "skipped"
 
 // Why a person on the project may not write or resolve a comment on a screen, in
-// the words they see. The students, the confirmed supervisor and the association's
-// mentor may, whatever state the phase is in, until it is skipped or the project is
+// the words they see. The students, the confirmed supervisor, a co-supervisor and the
+// association's mentor may, whatever state the phase is in, until it is skipped or the project is
 // closed. Who can be mentioned is asked here too
 // (packages/engine/src/comments/mentionable.ts). The inbox asks the same of many
 // comments at once (server/inbox/mentions.ts).

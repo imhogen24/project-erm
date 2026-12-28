@@ -135,6 +135,7 @@ describe("the result of a phase in review, and what the supervisor may do", () =
 
     expect(theirs.may).toEqual({
       fillIn: false,
+      checkCompleteness: false,
       decide: true,
       approve,
       openThesisOnly,

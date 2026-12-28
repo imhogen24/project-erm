@@ -1363,7 +1363,14 @@ const unwritten = [
   "diagram",
 ]
 
-function isWritten(cell: Column) {
+// Whether people type this field or cell: not one that is read from another tool, filled
+// or numbered by the app, signed or only shown.
+export function isWritten(
+  cell: Pick<Column, "inherited" | "systemFilled"> & {
+    type: string
+    numbered?: Column["numbered"]
+  }
+) {
   return !(
     cell.inherited ||
     cell.systemFilled ||

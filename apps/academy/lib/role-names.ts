@@ -10,6 +10,7 @@ export const roleNames = {
   CA: "CAD & Drafting Specialist",
   TE: "Prototype & Test Engineer",
   SUP: "Supervisor",
+  CoSupervisor: "Co-supervisor",
   Observer: "Observer",
   Mentor: "Association mentor",
   IMHOGEN: "IMHOGEN staff",

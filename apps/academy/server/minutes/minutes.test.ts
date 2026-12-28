@@ -189,8 +189,10 @@ describe("a new draft", () => {
 })
 
 describe("who reads and writes", () => {
-  it("is every student, the confirmed supervisor and the mentor", async () => {
+  it("is every student, the confirmed supervisor, a co-supervisor and the mentor", async () => {
     const mentor = await joinAs(team, "Ing. Kojo Antwi", "Mentor")
+
+    const coSupervisor = await joinAs(team, "Dr. Yaw Boadu", "CoSupervisor")
 
     const others = await Promise.all(
       (["CA", "TE"] as const).map((role) => joinAs(team, `A ${role}`, role))
@@ -202,6 +204,7 @@ describe("who reads and writes", () => {
       team.abena,
       ...others,
       team.lecturer,
+      coSupervisor,
       mentor,
     ]
 

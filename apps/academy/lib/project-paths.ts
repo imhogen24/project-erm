@@ -91,6 +91,10 @@ export const thesisPdfPath = (projectId: string, chapter?: string) =>
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`
 
+// Everything that is missing or looks unfinished in the phase, before it is submitted.
+export const completenessPath = (projectId: string, workbook: Workbook) =>
+  `${phasePath(projectId, workbook)}/completeness`
+
 // The row of one mark in the boxes of its phase's page.
 export const markRowId = (markId: string) => `mark-${markId}`
 

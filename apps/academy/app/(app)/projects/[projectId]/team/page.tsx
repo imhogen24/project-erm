@@ -14,20 +14,19 @@ import {
 } from "@imhogen/ui/components/sheet-table"
 import { widthsOf, type ColumnKind } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
+import { CoSupervisorsBox } from "@/components/projects/co-supervisors-box"
 import {
   InviteObserver,
   InviteStudent,
   InviteSupervisor,
 } from "@/components/projects/invite-dialogs"
 import {
-  ChangeRoles,
   LeaveProject,
   NameLeader,
-  RemovePerson,
   SendAgain,
-  WithdrawInvitation,
   WithdrawSupervisor,
 } from "@/components/projects/people-dialogs"
+import { NameCell, quiet, RowButtons } from "@/components/projects/team-cells"
 import {
   AskForReplacement,
   AskToStop,
@@ -49,7 +48,7 @@ import {
   replacementReasonNames,
   waitsForName,
 } from "@/lib/replacement-fields"
-import { isTeamRole, roleTitle, teamRoles } from "@/lib/role-names"
+import { roleTitle, teamRoles } from "@/lib/role-names"
 import { imhogenReasonNames } from "@/lib/supervisor-requests"
 import { takesMentors } from "@/server/projects/invitation-rules"
 import {
@@ -65,8 +64,6 @@ const INVITE_SUPERVISOR_ID = "invite-supervisor"
 
 const INVITE_OBSERVER_ID = "invite-observer"
 
-const quiet = "text-sm text-muted-foreground"
-
 function Status({ status, since }: { status: InvitationStatus; since: Date }) {
   return (
     <>
@@ -77,68 +74,6 @@ function Status({ status, since }: { status: InvitationStatus; since: Date }) {
         {shownDay(dayOf(since))}
       </span>
     </>
-  )
-}
-
-function NameCell({ label, row }: { label: string; row: TeamRow }) {
-  return (
-    <DataCell label={label}>
-      <span className="[overflow-wrap:anywhere]">{row.name}</span>
-      {row.email && (
-        <span className={`${quiet} [overflow-wrap:anywhere]`}>{row.email}</span>
-      )}
-    </DataCell>
-  )
-}
-
-// The leader's buttons of a row. A declined invitation has none: it is over, and
-// the person can be invited again.
-function RowButtons({
-  projectId,
-  row,
-  focusAfter,
-}: {
-  projectId: string
-  row: TeamRow
-  focusAfter: string
-}) {
-  const isLeader = row.roles.includes("PL")
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {row.isOnProject && row.kind === "student" && (
-        <ChangeRoles
-          projectId={projectId}
-          personId={row.id}
-          name={row.name}
-          roles={row.roles.filter(isTeamRole)}
-          isLeader={isLeader}
-        />
-      )}
-      {row.isOnProject && !isLeader && (
-        <RemovePerson
-          projectId={projectId}
-          personId={row.id}
-          name={row.name}
-          focusAfter={focusAfter}
-        />
-      )}
-      {row.status === "pending" && (
-        <>
-          <SendAgain
-            projectId={projectId}
-            invitationId={row.id}
-            name={row.name}
-          />
-          <WithdrawInvitation
-            projectId={projectId}
-            invitationId={row.id}
-            name={row.name}
-            focusAfter={focusAfter}
-          />
-        </>
-      )}
-    </div>
   )
 }
 
@@ -624,7 +559,7 @@ function PageActions({
   ) : null
 }
 
-// The students, the supervisor and the observers of a project. The leader
+// The students, the supervisors and the observers of a project. The leader
 // changes them; everyone else on the project reads them.
 export default async function Page({
   params,
@@ -637,6 +572,7 @@ export default async function Page({
 
   const {
     students,
+    coSupervisors,
     observers,
     supervisor,
     replacement,
@@ -681,6 +617,16 @@ export default async function Page({
           />
           {earlierSupervisors.length > 0 && (
             <EarlierSupervisorsBox supervisors={earlierSupervisors} />
+          )}
+          {(may.inviteCoSupervisor || coSupervisors.length > 0) && (
+            <CoSupervisorsBox
+              projectId={projectId}
+              titleLabel={supervisorLabels(details.teamKind).title}
+              coSupervisors={coSupervisors}
+              mayChange={may.changeTeam}
+              mayInvite={may.inviteCoSupervisor}
+              nextButtonId={INVITE_OBSERVER_ID}
+            />
           )}
           <ObserversBox
             projectId={projectId}

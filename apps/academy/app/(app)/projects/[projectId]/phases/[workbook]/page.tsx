@@ -1,7 +1,9 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
+import Link from "next/link"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
+import { Button } from "@imhogen/ui/components/ui/button"
 import { AppFrame } from "@/components/app-frame"
 import { FeeOwedNote } from "@/components/closing-fee/fee-owed-note"
 import { DecidePhase } from "@/components/phases/decide-phase"
@@ -37,7 +39,7 @@ import { closingFeeLink } from "@/lib/closing-fee-page"
 import { changeMessages, isLast } from "@/lib/phase-changes"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
 import { isApproved } from "@/lib/phase-state"
-import { phasePath, projectPath } from "@/lib/project-paths"
+import { completenessPath, phasePath, projectPath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 import { enterProject, myContext, orNotFound } from "@/lib/projects"
 // The tools and the app definition, before a screen is checked.
@@ -139,6 +141,13 @@ export default async function Page({
                     isReady={view.thesisPass.isReady}
                   />
                 )}
+                {may.checkCompleteness && (
+                  <Button asChild variant="secondary">
+                    <Link href={completenessPath(projectId, phase.workbook)}>
+                      Check completeness
+                    </Link>
+                  </Button>
+                )}
                 <SubmitPhase
                   {...of}
                   mayFillIn={may.fillIn}
@@ -226,10 +235,7 @@ export default async function Page({
                 wasChecked={view.wasChecked}
               />
               {view.reviewMinutes && (
-                <ReviewMinutesBox
-                  {...of}
-                  reviewMinutes={view.reviewMinutes}
-                />
+                <ReviewMinutesBox {...of} reviewMinutes={view.reviewMinutes} />
               )}
               {view.failedTests.length > 0 && (
                 <FailedTestsBox

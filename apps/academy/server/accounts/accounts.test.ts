@@ -378,13 +378,16 @@ describe("someone invited to a project, setting up their account", () => {
       email,
       kind,
       roles: kind === "student" ? ["AN"] : [],
-      title: kind === "supervisor" ? "Lecturer" : undefined,
+      title:
+        kind === "supervisor" || kind === "co_supervisor"
+          ? "Lecturer"
+          : undefined,
       invitedBy: leader,
       lastSentBy: leader,
     })
   }
 
-  it.each(["supervisor", "observer", "mentor"] as const)(
+  it.each(["supervisor", "co_supervisor", "observer", "mentor"] as const)(
     "as a %s, a lecturer gets no workspace, even with a name sent",
     async (kind) => {
       await invite(kind)

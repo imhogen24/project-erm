@@ -50,6 +50,7 @@ import {
   type KeptVersion,
 } from "./kept-versions"
 import { SCREENS_NOT_READY } from "./phase-errors"
+import { mayCheckCompleteness } from "./may-check-completeness"
 import { rowsOf, signaturesOf, signingHolders } from "./phase-signatures"
 import {
   listsTests,
@@ -206,6 +207,8 @@ export type PhaseView = {
   // What this person may do, all none on a closed project.
   may: {
     fillIn: boolean
+    // Open the page Completeness check, which the plan must include.
+    checkCompleteness: boolean
     decide: boolean
     // The two ways to approve it, which its result allows. Only with `decide`.
     approve: boolean
@@ -721,6 +724,10 @@ async function read(
         : undefined,
     may: {
       fillIn: mayFillIn,
+      checkCompleteness: await mayCheckCompleteness(transaction, {
+        opened,
+        phase: stored,
+      }),
       decide: maySettle,
       approve:
         maySettle && allPass(work.checks) && (rules?.allowsApproval ?? true),

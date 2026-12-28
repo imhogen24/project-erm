@@ -581,6 +581,7 @@ describe("deciding", () => {
     })
     expect(theirs.may).toEqual({
       fillIn: false,
+      checkCompleteness: false,
       decide: true,
       approve: false,
       openThesisOnly: { asksUsedUp: false },
@@ -634,7 +635,12 @@ describe("deciding", () => {
     const { may, result } = await page("02F", { actor: team.lecturer })
 
     expect(result).toBeUndefined()
-    expect(may).toEqual({ fillIn: false, decide: true, approve: false })
+    expect(may).toEqual({
+      fillIn: false,
+      checkCompleteness: false,
+      decide: true,
+      approve: false,
+    })
     expect(await changesNothing(() => world.pass())).toBe(
       "This result does not allow a thesis-only pass."
     )
@@ -655,7 +661,12 @@ describe("deciding", () => {
     const { may, result } = await page("02F", { actor: team.lecturer })
 
     expect(result).toBeUndefined()
-    expect(may).toEqual({ fillIn: false, decide: true, approve: true })
+    expect(may).toEqual({
+      fillIn: false,
+      checkCompleteness: false,
+      decide: true,
+      approve: true,
+    })
     expect(await changesNothing(() => world.pass())).toBe(
       "Every check passes now. Reload the page, then approve."
     )

@@ -1,6 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
-import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, eq, inArray } from "drizzle-orm"
 
 import type { Database } from "@/db"
@@ -12,11 +11,11 @@ import { sampleChoiceSettled } from "@/samples/concept-choice"
 import {
   sampleBuildSafetyPassed,
   sampleProtoKitPassed,
+  sampleTestsOfSheet,
 } from "@/samples/prototype"
 import { changeLimit } from "@/server/limits/change-limit"
 import { explainTest } from "@/server/phases/explain-test"
 import { phasesOf } from "@/server/phases/read-phases"
-import { saveScreen } from "@/server/phases/save-screen"
 import { tickRelease } from "@/server/phases/sign-phase"
 import { explanationsOf } from "@/server/phases/test-explanations"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -61,7 +60,7 @@ export async function seedPrototype(
   database: Database,
   idOf: IdOf
 ): Promise<void> {
-  const { requestId, phase, screen, explained, ...seeded } = seededPrototype
+  const { requestId, phase, explained, ...seeded } = seededPrototype
   const project = await sampleProject(database, requestId)
 
   if (project?.status !== "active" || project.serviceTrack !== "AC-PD") {
@@ -164,14 +163,11 @@ export async function seedPrototype(
       records: prototypeRecords(seeded.student, {
         kit: sampleProtoKitPassed,
         safety: sampleBuildSafetyPassed,
+        tests: sampleTestsOfSheet,
       }),
     },
     idOf
   )
-
-  if (!(await currentRecordId(database, projectId, screen.toolId))) {
-    await saveScreen({ ctx: student, input: { projectId, ...screen } })
-  }
 
   for (const { id: item } of gateOf(phase).releases) {
     await tickRelease({ ctx: student, input: { ...at, item, isChecked: true } })

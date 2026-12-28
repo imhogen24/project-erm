@@ -1,7 +1,7 @@
 import { toolRecords } from "@/db/schema"
-import { MASTER_BOM } from "@/lib/tool-id"
+import { MASTER_BOM, MASTER_SPEC } from "@/lib/tool-id"
 import { sampleMasterBomSaved } from "@/samples/parts"
-import { samplePrototypePhase } from "@/samples/prototype"
+import { samplePrototypePhase, sampleTestedSpec } from "@/samples/prototype"
 import { changeLimit } from "@/server/limits/change-limit"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { saveScreen } from "@/server/phases/save-screen"
@@ -9,8 +9,9 @@ import { lockProject } from "@/server/projects/with-project"
 
 import { asPerson, makeReadyProject, withDatabase } from "./data"
 
-// A product design project whose sixth phase is open, with both screens of the build
-// filled in, the parts list they pick from, and a prototype budget cap of GHS 4,500.
+// A product design project whose sixth phase is open, with its three screens filled in,
+// the specification and the parts list they pick from, and a prototype budget cap of
+// GHS 4,500.
 // Everything has passed, unless other answers are given.
 export async function makePrototype(
   answers?: Parameters<typeof samplePrototypePhase>[0]
@@ -37,12 +38,12 @@ export async function makePrototype(
         await openPhase(by, { workbook: next, now })
       }
     })
-    await database.insert(toolRecords).values({
-      projectId,
-      toolId: MASTER_BOM,
-      state: "locked",
-      payload: sampleMasterBomSaved,
-    })
+    await database.insert(toolRecords).values(
+      [
+        { toolId: MASTER_SPEC, payload: sampleTestedSpec },
+        { toolId: MASTER_BOM, payload: sampleMasterBomSaved },
+      ].map((record) => ({ ...record, projectId, state: "locked" as const }))
+    )
     await changeLimit({
       ctx: asPerson(database, supervisor),
       input: {

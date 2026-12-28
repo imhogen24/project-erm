@@ -82,6 +82,7 @@ import {
   withOwnRows,
   withPickedIds,
 } from "@imhogen/engine/fields/own-rows"
+import { lockedColumnsOf } from "@imhogen/engine/fields/locked-columns"
 import { isSystemCell, isWarningText } from "@imhogen/engine/fields/used-cells"
 import { chartValues } from "@imhogen/ui/lib/chart-values"
 import { headingOf } from "@imhogen/ui/lib/headings"
@@ -820,6 +821,7 @@ export function ToolForm({
     hasLiveValues,
     liveValues,
     problems,
+    isUntouched,
     control: ownControl,
     staysOpen,
   } = useRecordApp()
@@ -1806,6 +1808,8 @@ export function ToolForm({
                     }
                     pending={pending}
                     errors={cellErrors}
+                    locked={lockedColumnsOf(field, live)}
+                    quiet={isUntouched?.(tool.id, typed, tool) ?? false}
                   />
                 )
               }

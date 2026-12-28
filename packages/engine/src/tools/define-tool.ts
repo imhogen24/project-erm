@@ -136,9 +136,14 @@ const plain = z.object({
   // A number that must be more than 0, such as D7.1's Quantity Required.
   positive: z.literal(true).optional(),
   // A system-filled field that is a warning whenever it holds a value (`true`),
-  // or when its shown text ends in a word such as " over", shown in red.
+  // or when its shown text ends in a word such as " over" or starts with one such as
+  // "Hold power-on", shown in red.
   warns: z
-    .union([z.literal(true), z.strictObject({ endsWith: z.string().min(1) })])
+    .union([
+      z.literal(true),
+      z.strictObject({ endsWith: z.string().min(1) }),
+      z.strictObject({ startsWith: z.string().min(1) }),
+    ])
     .optional(),
   // What a value the system works out means, by its text, such as "Cleared for powered
   // test" on Academy's Build & Safety. Shown in the tone of a toned pick list. A
@@ -565,6 +570,12 @@ const columnRequired = {
       is: z.array(z.string().min(1)).min(1),
     })
     .optional(),
+  // The key of a hidden text field the app works out, which says why nobody may change
+  // this column now, and is empty while they may, such as Academy's test results until
+  // the machine is safe. The cells are then read only on the page
+  // (fields/locked-columns.ts). A page can be out of date, so the app refuses the save
+  // itself: Academy does in saveScreen. The ERM has no such column.
+  lockedWhile: fieldKey.optional(),
   // Worked out by the app in a row whose `column` holds one of `is`, such as
   // DFM-01's Actual and DFM-04's Target and Actual on Academy's CAD Clash & DFMA,
   // and written by the person in every other row.
@@ -3734,7 +3745,10 @@ const toolDefinition = z
       })
     }
 
-    for (const problem of answerConditionProblems(value.fields)) {
+    for (const problem of [
+      ...answerConditionProblems(value.fields),
+      ...lockedColumnProblems(value.fields),
+    ]) {
       context.addIssue({ code: "custom", path: ["fields"], message: problem })
     }
 
@@ -5008,6 +5022,50 @@ function answerConditionProblems(fields: FieldOutput[]) {
         ]
       : []),
   ])
+}
+
+// A locked column is one people type in, in a table whose rows keep their IDs, as a save
+// is compared with what was saved row by row. Its lock is a hidden text of the app.
+function lockedColumnProblems(fields: FieldOutput[]) {
+  return fields.flatMap((entry) =>
+    entry.type !== "table"
+      ? []
+      : entry.columns.flatMap((column) => {
+          if (column.lockedWhile === undefined) {
+            return []
+          }
+
+          const lock = fields.find(({ key }) => key === column.lockedWhile)
+
+          const keepsIds = entry.columns.some(
+            ({ numbered }) =>
+              numbered instanceof Object &&
+              "keptIn" in numbered &&
+              numbered.keptIn !== undefined
+          )
+
+          return [
+            ...(lock?.type === "text" && lock.systemFilled && lock.hidden
+              ? []
+              : [
+                  `${entry.key}.${column.key} is locked by ${column.lockedWhile}, which is not a hidden text the system fills`,
+                ]),
+            ...(keepsIds && entry.layout !== "stacked"
+              ? []
+              : [
+                  `${entry.key}.${column.key} is locked, which needs a table whose rows keep their IDs, and not a stacked one`,
+                ]),
+            ...(column.systemFilled ||
+            column.inherited ||
+            column.numbered ||
+            ["list", "drawing", "fileLink", "signature"].includes(column.type)
+              ? [
+                  `${entry.key}.${column.key} is locked, but only a plain cell people type in can be`,
+                ]
+              : []),
+          ]
+        })
+  )
 }
 
 // Every `[Name]` in fixed text, a table's fixed rows or a field's label, such

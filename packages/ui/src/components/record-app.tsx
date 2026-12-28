@@ -82,6 +82,13 @@ export type RecordApp = {
     values: JsonObject,
     tool: ToolDefinition
   ) => FieldError[]
+  // Whether nobody has typed anything yet, on this screen or the others its sums read, so
+  // a summary of them opens with no red row. Left out, somebody has.
+  isUntouched?: (
+    toolId: string,
+    values: JsonObject,
+    tool: ToolDefinition
+  ) => boolean
   // A picked ID opens nothing in this app, so one picked from another tool's rows is
   // plain text with its row's words on hover, not a button that opens it.
   picksWithoutPdf?: boolean

@@ -91,6 +91,7 @@ import {
   isUsed,
   isWarningText,
 } from "@imhogen/engine/fields/used-cells"
+import { isUnneededCell } from "@imhogen/engine/fields/unneeded-rows"
 import {
   previewCellKey,
   previewKeyAt,
@@ -958,8 +959,11 @@ export function TableEditor({
                 }
 
                 // A cell the row's choice does not use, such as Up to of a target
-                // that is not Between two.
-                if (!isUsed(column, row)) {
+                // that is not Between two, or one of a row the project does not need.
+                if (
+                  !isUsed(column, row) ||
+                  isUnneededCell(field, rowIndex, column)
+                ) {
                   // A card leaves it out.
                   if (asCards) {
                     return null

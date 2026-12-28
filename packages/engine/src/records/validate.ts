@@ -885,11 +885,15 @@ export function withoutBlankRows(
     : { ...payload, ...Object.fromEntries(dropped) }
 }
 
-// The rows that count at submit: every row, or, in a table that passes blank
-// rows by (`blankRowsIgnored`), those with something written in them.
+// The rows that count at submit: every row the project needs (`unneededRows`), or, in a
+// table that passes blank rows by (`blankRowsIgnored`), those with something written in
+// them.
 function countedRows(table: TableField, value: JsonObject[string]) {
   return (rowsOf.safeParse(value).data ?? []).flatMap((row, index) =>
-    table.blankRowsIgnored && blankRow(table, row) ? [] : [{ row, index }]
+    table.unneededRows?.includes(index) ||
+    (table.blankRowsIgnored && blankRow(table, row))
+      ? []
+      : [{ row, index }]
   )
 }
 
@@ -897,8 +901,7 @@ function countedRows(table: TableField, value: JsonObject[string]) {
 function unansweredCells(table: TableField, value: JsonObject[string]) {
   const required = table.columns.filter(
     (column) =>
-      (column.required ||
-        (column.usedWhen && !column.usedWhen.mayStayEmpty)) &&
+      (column.required || (column.usedWhen && !column.usedWhen.mayStayEmpty)) &&
       column.type !== "list"
   )
 

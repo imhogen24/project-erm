@@ -57,6 +57,7 @@ import { spaceSlp } from "./03F/space-slp"
 import { paramsAndSafety } from "./03G/params-and-safety"
 import { scopeAndTwi } from "./03G/scope-and-twi"
 import { sopRelease } from "./03G/sop-release"
+import { tagParity } from "./03H/tag-parity"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -176,6 +177,7 @@ const built: ToolDefinition[] = [
 
 // The screens of a workbook that still misses some.
 const unfinished: ToolDefinition[] = [
+  tagParity,
   ...thesisOf("03H"),
   ...thesisOf("04H"),
 ]

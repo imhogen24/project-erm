@@ -14,6 +14,7 @@ import { listMinutes, readMinutes } from "@/server/minutes/read-minutes"
 import { minutesSums } from "@/lib/minutes/form-sums"
 import { minutesProblems } from "@/lib/minutes/problems"
 
+import { withSamples } from "./all-samples"
 import { daysAfter, seedMinutes, workingDayBefore } from "./seed-minutes"
 import { seed } from "./seed-users"
 
@@ -24,7 +25,7 @@ const database = createTestDatabase()
 beforeAll(async () => {
   await resetTestData(database)
   await restoreSystemPerson(database)
-  await seed(testDatabaseUrl())
+  await seed(testDatabaseUrl(), withSamples([]))
 })
 
 afterAll(async () => {

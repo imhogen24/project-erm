@@ -2,7 +2,7 @@ import { rolesOn, type Reader } from "@imhogen/engine/permissions"
 import { eq } from "drizzle-orm"
 
 import { projects, type ProjectPhase, type Role } from "@/db/schema"
-import { refusals } from "@/lib/screen-refusals"
+import { notActiveRefusal, refusals } from "@/lib/screen-refusals"
 import { notConfirmedYet } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -52,7 +52,7 @@ export async function commentRefusal(
     .where(eq(projects.id, projectId))
 
   if (project?.status !== "active") {
-    return refusals.projectClosed
+    return notActiveRefusal(project?.status)
   }
 
   const phase = await phaseOfTool(database, projectId, toolId)

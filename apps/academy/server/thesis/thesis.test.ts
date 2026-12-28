@@ -352,7 +352,9 @@ describe("writing", () => {
     await world.hand("04H", 10)
     expect(await refused(write(2))).toBe("This phase is not open.")
     await world.approveAt(11, "04H")
-    expect(await refused(write(2))).toBe("This phase is not open.")
+    expect(await refused(write(2))).toBe(
+      "This project has its final approval, so it cannot change."
+    )
     expect((await thesis()).standing.state).toBe("approved")
   })
 

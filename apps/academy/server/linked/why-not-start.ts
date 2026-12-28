@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 
 import { workspaces, type ProjectDetails } from "@/db/schema"
 import type { ProjectResult } from "@/lib/linked-rows"
-import { refusals } from "@/lib/screen-refusals"
+import { notActiveRefusal } from "@/lib/screen-refusals"
 import { whyNoNewProject } from "@/server/projects/create-project"
 import { mayStartLinked, type Project } from "@/server/projects/with-project"
 
@@ -23,7 +23,7 @@ export async function whyNotThis(
   { open, whyNotLinked }: LinkRules
 ): Promise<string | undefined> {
   if (!mayStartLinked(project)) {
-    return refusals.projectClosed
+    return notActiveRefusal(project.status)
   }
 
   const blocked = await whyNotLinked(database, project)

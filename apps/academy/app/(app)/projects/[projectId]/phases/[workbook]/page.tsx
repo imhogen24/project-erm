@@ -32,6 +32,7 @@ import { ReviewMinutesBox } from "@/components/phases/review-minutes-box"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
 import { SubmitThesisOnly } from "@/components/phases/submit-thesis-only"
+import { isLast } from "@/lib/phase-changes"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
 import { isApproved } from "@/lib/phase-state"
 import { phasePath, projectPath } from "@/lib/project-paths"
@@ -108,6 +109,7 @@ export default async function Page({
                 submissionId={waitingId}
                 title={phaseTitle(phase)}
                 mayApprove={may.approve}
+                isFinal={isLast(opened.project.serviceTrack, phase.workbook)}
                 thesisOnly={may.openThesisOnly}
                 isBlockedByMinutes={
                   view.reviewMinutes !== undefined &&

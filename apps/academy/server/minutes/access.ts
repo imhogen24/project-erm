@@ -19,13 +19,9 @@ import {
   type ProjectNow,
 } from "@/lib/minutes/steps"
 import { phasesOf } from "@/server/phases/read-phases"
-import { projectClosed } from "@/server/projects/project-errors"
+import { projectNotActive } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
-import {
-  isActive,
-  openProject,
-  type OpenedProject,
-} from "@/server/projects/with-project"
+import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import {
@@ -90,7 +86,7 @@ export const mayRead = (
 type Now = Pick<MinutesProject, "project" | "phases">
 
 const nowOf = ({ project, phases }: Now): ProjectNow => ({
-  isActive: isActive(project),
+  status: project.status,
   track: project.serviceTrack,
   phases,
 })
@@ -99,7 +95,9 @@ const nowOf = ({ project, phases }: Now): ProjectNow => ({
 export function whyShut(opened: Now) {
   const shut = shutBy(nowOf(opened))
 
-  return shut === "projectClosed" ? projectClosed() : shut && hasFinalApproval()
+  return shut === "projectClosed"
+    ? projectNotActive(opened.project)
+    : shut && hasFinalApproval()
 }
 
 // Where the phase of the minutes stands, and who asks, for the rules of what may be

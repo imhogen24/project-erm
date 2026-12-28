@@ -11,7 +11,7 @@ import {
 import { phaseOfRoute } from "@/lib/project-routes"
 import { sendQueued, type QueuedEmail } from "@/server/email/queued-email"
 import {
-  projectClosed,
+  projectNotActive,
   projectNotFound,
 } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -59,7 +59,7 @@ export async function askForChangeIn({
   }
 
   if (!isActive(project)) {
-    throw projectClosed()
+    throw projectNotActive(project)
   }
 
   const at = { projectId, workbook: phase.workbook }

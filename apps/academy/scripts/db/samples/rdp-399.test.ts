@@ -22,7 +22,9 @@ import { listReviews } from "@/server/phases/read-reviews"
 import { readThesisReview } from "@/server/thesis/read-review"
 import { readThesis } from "@/server/thesis/read-thesis"
 
+import { withSamples } from "../all-samples"
 import { seed } from "../seed-users"
+import { thesisSample } from "./rdp-399"
 
 vi.setConfig({ testTimeout: 60_000 })
 
@@ -37,8 +39,10 @@ afterAll(async () => {
   await database.pool.end()
 })
 
+const all = withSamples([thesisSample])
+
 it("writes the thesis of IGA-2026-399 after its phases went through the app's steps, once", async () => {
-  await seed(testDatabaseUrl())
+  await seed(testDatabaseUrl(), all)
 
   const [project] = await database
     .select({ id: projects.id })
@@ -194,7 +198,7 @@ it("writes the thesis of IGA-2026-399 after its phases went through the app's st
     ["TST-06"]
   )
 
-  await seed(testDatabaseUrl())
+  await seed(testDatabaseUrl(), all)
   expect(await read()).toEqual(first)
 
   // Its first two phases hold what those of IGA-2026-008 hold.

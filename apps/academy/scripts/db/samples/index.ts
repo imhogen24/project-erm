@@ -1,4 +1,5 @@
 import { thesisSample } from "./rdp-399"
+import { finalApprovalSample } from "./rdp-410"
 import { flourLine } from "./rdp-414"
 import { sizedLine } from "./rdp-426"
 import { controlledLine } from "./rdp-430"
@@ -16,6 +17,7 @@ import type { Sample } from "./sample"
 // docs/ACADEMY_STUDIOS/_.md, "Add a sample project".
 export const samples: Sample[] = [
   thesisSample, // RDP-399
+  finalApprovalSample, // RDP-410
   flourLine, // RDP-414
   returnedPeeler, // RDP-412
   sizedLine, // RDP-426

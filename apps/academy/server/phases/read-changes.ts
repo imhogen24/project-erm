@@ -6,6 +6,10 @@ import { phaseChangeRequests, type PhaseChangeRequest } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { heldBy } from "@/lib/phase-changes"
 import type { Project } from "@/server/projects/with-project"
+import {
+  CLOSING_FEE_CHECK_ON,
+  closingFeeOf,
+} from "@/server/workspaces/closing-fee"
 
 import { approvalsInForce } from "./approvals"
 import { heldByOthers } from "./phase-errors"
@@ -55,7 +59,10 @@ export async function changeInWork(
 // holds the project first.
 export async function changeFacts(
   database: Reader,
-  { id, serviceTrack }: Pick<Project, "id" | "serviceTrack">
+  { id, serviceTrack }: Pick<Project, "id" | "serviceTrack">,
+  {
+    checkClosingFee = CLOSING_FEE_CHECK_ON,
+  }: { checkClosingFee?: boolean } = {}
 ) {
   return {
     track: serviceTrack,
@@ -63,6 +70,9 @@ export async function changeFacts(
     openChanges: await openChangesOf(database, [id]),
     openMarks: await openMarksOf(database, id),
     approvals: await approvalsInForce(database, [id]),
+    closingFeeOwed:
+      (await closingFeeOf(database, id, { checkOn: checkClosingFee })) ===
+      "owed",
   }
 }
 
@@ -72,9 +82,14 @@ export async function assertNotHeld(
   transaction: Transaction,
   project: Pick<Project, "id" | "serviceTrack">,
   workbook: Workbook,
-  step: "submit" | "approve"
+  step: "submit" | "approve",
+  options?: { checkClosingFee?: boolean }
 ): Promise<void> {
-  const held = heldBy(await changeFacts(transaction, project), workbook, step)
+  const held = heldBy(
+    await changeFacts(transaction, project, options),
+    workbook,
+    step
+  )
 
   if (held.length > 0) {
     throw heldByOthers(held)

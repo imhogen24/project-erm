@@ -61,6 +61,7 @@ import {
   type ScreenWork,
   type WorkResult,
 } from "./phase-work"
+import { CLOSING_FEE_CHECK_ON } from "@/server/workspaces/closing-fee"
 import { changeFacts } from "./read-changes"
 import { marksOf, type MarkView } from "./read-marks"
 import { thesisOnlyPassesOf } from "./read-road"
@@ -482,13 +483,14 @@ async function read(
   actor: string,
   opened: OpenedProject,
   phase: Phase,
-  now: Date
+  now: Date,
+  checkClosingFee: boolean
 ): Promise<PhaseView> {
   const { project, roles } = opened
   const projectId = project.id
   const { workbook } = phase
 
-  const facts = await changeFacts(transaction, project)
+  const facts = await changeFacts(transaction, project, { checkClosingFee })
   const stored = facts.phases.find((each) => each.workbook === workbook)
 
   const inWork = facts.openChanges.find(
@@ -748,10 +750,12 @@ export async function readPhase({
   ctx: { database, actor },
   input: { projectId, workbook },
   now = new Date(),
+  checkClosingFee = CLOSING_FEE_CHECK_ON,
 }: {
   ctx: ActionContext
   input: { projectId: string; workbook: string }
   now?: Date
+  checkClosingFee?: boolean
 }): Promise<PhaseView> {
   return database.transaction(
     async (transaction) => {
@@ -766,7 +770,7 @@ export async function readPhase({
         throw projectNotFound()
       }
 
-      return read(transaction, actor, opened, phase, now)
+      return read(transaction, actor, opened, phase, now, checkClosingFee)
     },
     { isolationLevel: "repeatable read", accessMode: "read only" }
   )

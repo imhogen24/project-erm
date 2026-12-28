@@ -203,4 +203,32 @@ describe("finishedRows", () => {
       false,
     ])
   })
+
+  it("takes a drawing cell as answered once it holds a drawing", () => {
+    const table: TableField = {
+      key: "sheets",
+      label: "Sheets",
+      type: "table",
+      required: true,
+      columns: [
+        { key: "title", label: "Title", type: "text", required: true },
+        { key: "drawing", label: "Drawing", type: "drawing", required: true },
+      ],
+    }
+
+    const file = "file:00000000-0000-4000-8000-000000000001"
+
+    expect(
+      finishedRows(table, {
+        sheets: [
+          { title: "Drawn", drawing: { scene: file, image: file } },
+          { title: "Emptied", drawing: null },
+          { title: "Never opened" },
+          { title: "Half", drawing: { scene: file } },
+          { title: "No file", drawing: { scene: "x", image: "y" } },
+          { title: "", drawing: { scene: file, image: file } },
+        ],
+      })
+    ).toEqual([true, false, false, false, false, false])
+  })
 })

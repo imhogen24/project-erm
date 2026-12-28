@@ -1,4 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { drawingOfValue } from "@imhogen/engine/fields/drawing-value"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
 import { keptRowPicks } from "@imhogen/engine/fields/row-options"
@@ -37,6 +38,11 @@ function isAnswered(
     return percentage.safeParse(value).success
   }
 
+  // Once something is drawn or a picture is added. An empty canvas holds nothing.
+  if (column.type === "drawing") {
+    return drawingOfValue(value) !== undefined
+  }
+
   const written = text.parse(value).trim()
 
   if (column.type === "date") {
@@ -66,7 +72,7 @@ function isAnswered(
 // For each row of a table, whether every required cell — and every cell with
 // `usedWhen` that the row uses — holds a valid answer. Its ID is no answer: a row
 // with an ID and nothing else is not finished. Meant for a table of texts, numbers,
-// percentages, dates and lists whose options are its own, another table's of the same
+// percentages, dates, drawings and lists whose options are its own, another table's of the same
 // record, another row of the same table (`optionsFromKeptRows`), or already filled in.
 export function finishedRows(
   table: TableField,

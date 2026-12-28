@@ -3,6 +3,7 @@ import { CONTROL_LIMITS } from "@/lib/tool-id"
 import { INTERLOCKS, VARIABLES } from "@/workbooks/03E/tables"
 
 import type { SeedPerson, SeedScreens } from "./seed-data"
+import { instrumentRecord } from "./seed-instruments"
 
 // The control limits and interlocks of tab P5.1, with the machines as P4.1 numbers them.
 // The sheet's words beside a limit are in Action.
@@ -148,4 +149,5 @@ export const controlPhaseRecords = (
   by: SeedPerson
 ): SeedScreens["records"] => [
   { by, toolId: CONTROL_LIMITS, values: sampleControlLimits },
+  instrumentRecord(by),
 ]

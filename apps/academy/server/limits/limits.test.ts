@@ -234,6 +234,23 @@ describe("the limits of a project", () => {
           },
         ],
       },
+      {
+        key: "spare_plc_channels",
+        name: "Spare PLC channels",
+        unit: "%",
+        rule: "at_least",
+        startsOn: 20,
+        range: { from: 1, to: 100 },
+        tracks: ["AC-PR-B"],
+        value: 20,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P5 Controls and hazards",
+            checks: ["CHK-06 Enough spare PLC channels, on backup power"],
+          },
+        ],
+      },
     ])
   })
 

@@ -268,7 +268,7 @@ export async function workOf(
     workbook,
   })
 
-  const records = isOpened
+  const saved = isOpened
     ? await recordsOf(transaction, { projectId, track, workbook }, { hold })
     : []
 
@@ -288,7 +288,7 @@ export async function workOf(
   // Once the phase is open, a screen with no record yet still has its inherited values
   // (such as P4.1's unit operations from P3.1).
   const answers: Record<string, JsonObject> = Object.fromEntries(
-    await answersNow(transaction, records)
+    await answersNow(transaction, saved)
   )
 
   if (isOpened) {
@@ -307,6 +307,10 @@ export async function workOf(
     }
   }
 
+  const records = saved.map((record) => ({
+    ...record,
+    payload: answers[record.toolId] ?? record.payload,
+  }))
   const around: Around = { records: answers, limits }
   const judged: ScreenWork[] = []
 

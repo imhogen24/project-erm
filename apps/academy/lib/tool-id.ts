@@ -60,6 +60,8 @@ export const CAD_CLASH_DFMA = toolIdOf("02C", "S02.3.3")
 // The screens of 02D.
 export const VV_CHARTER = toolIdOf("02D", "P4.1")
 
+export const MESH_PARITY = toolIdOf("02D", "P4.2")
+
 export const FEA_RESULTS = toolIdOf("02D", "P4.3")
 
 // The screens of 03A.

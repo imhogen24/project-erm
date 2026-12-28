@@ -56,6 +56,11 @@ const LAYOUT = [
   "02C-S02.3.3",
 ].map((id) => ["02C", id])
 
+const SIMULATION = ["02D-P4.1", "02D-P4.2", "02D-P4.3"].map((id) => [
+  "02D",
+  id,
+])
+
 const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
   (id) => ["03A", id]
 )
@@ -95,6 +100,7 @@ const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
   ...LAYOUT,
+  ...SIMULATION,
   ...MAP_PROCESS,
   ...CAPACITY,
   ...NEW_LINE,
@@ -122,6 +128,7 @@ describe("the registered screens", () => {
       "02A",
       "02B",
       "02C",
+      "02D",
       "03A",
       "03B",
       "03C",
@@ -130,6 +137,15 @@ describe("the registered screens", () => {
       "04B",
       "04C",
     ])
+    expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
+      "G-4.1",
+      "G-4.2",
+      "G-4.3",
+      "G-4.4",
+      "G-4.5",
+      "G-4.6",
+    ])
+    expect(allGates["02D"]!.releases).toHaveLength(5)
     expect(allGates["04B"]?.checks.map(({ id }) => id)).toEqual([
       "CHK-01",
       "CHK-02",
@@ -156,8 +172,6 @@ describe("the registered screens", () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["02D", "02D-P4.1"],
-        ["02D", "02D-P4.3"],
         ["02E", "S2"],
         ["02F", "S6"],
         ...thesisOf("02G"),

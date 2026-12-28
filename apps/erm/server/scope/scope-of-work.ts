@@ -3,7 +3,6 @@ import { z } from "zod"
 
 import type { Database } from "@/db"
 import { toolRecords, type JsonObject, type RecordState } from "@/db/schema"
-import { calendarFile } from "@/lib/calendar-agenda"
 import {
   missingToConfirm,
   proposalOf,
@@ -11,6 +10,7 @@ import {
 } from "@/lib/meeting-proposal"
 import { formatMeeting, meetingInstant, zoneLabel } from "@/lib/meeting-time"
 import type { Transaction } from "@imhogen/engine/audit"
+import { addressOf, calendarFile } from "@imhogen/engine/calendar"
 import { requireEnv } from "@/env"
 import { getTransport, sendEmail, type Transport } from "@/server/email/email"
 import { clientAttendees, projectTeam } from "@/server/meetings/calendar-invite"
@@ -238,7 +238,9 @@ export async function sendAlignmentInvite(
       .join("\n"),
     location: where,
     link: saved.meetingLink?.trim() || undefined,
-    organizer: /<([^>]+)>/.exec(from)?.[1] ?? from.trim(),
+    app: "ERM",
+    organizer: { name: "IMHOGEN", email: addressOf(from) },
+    asksReply: true,
     attendees: [
       ...client,
       ...team.map((member) => ({ name: member.name, email: member.email })),

@@ -112,7 +112,7 @@ describe("a document of several parts", () => {
       title: "Peeler",
       facts: [{ label: "Team", lines: ["Ama", "Kofi"] }],
       state: "Draft, 12 Jan 2027",
-      picture: { kind: "drawing", title: "", image: "one" },
+      pictures: [{ kind: "drawing", title: "", image: "one" }],
     },
     contents: "Contents",
     parts: [
@@ -196,18 +196,84 @@ describe("a document of several parts", () => {
           },
         ],
         state: "Draft, 12 Jan 2027",
-        picture: {
-          kind: "drawing",
-          title: "",
-          image: "a",
-          png: samplePng(9, 6),
-        },
+        pictures: [
+          {
+            kind: "drawing",
+            title: "",
+            image: "a",
+            png: samplePng(9, 6),
+          },
+        ],
       },
     })
 
     expect(pages[0]!.pictures).toBe(1)
     expect(pages[1]!.text).toContain("Contents")
     expectInside(pages)
+  })
+})
+
+describe("two pictures on a title sheet", () => {
+  const picture = (width: number, height: number, under?: string) => ({
+    kind: "drawing" as const,
+    title: "",
+    image: "a",
+    png: samplePng(width, height),
+    ...(under && { under }),
+  })
+
+  const sheetOf = async (
+    pictures: NonNullable<DocumentContent["titleSheet"]>["pictures"]
+  ) =>
+    pagesOf({
+      ...one(text("After it.")),
+      titleSheet: { title: "Peeler", facts: [], state: "Draft", pictures },
+    })
+
+  const lineOf = ({ pieces }: PageOfPdf, words: string) =>
+    pieces.find((piece) => piece.text === words)!
+
+  it.each([
+    ["a wide and a tall one", [12, 5], [5, 12]],
+    ["a strip and a square one", [60, 5], [9, 9]],
+    ["two very tall ones", [2, 30], [3, 30]],
+  ] satisfies [string, [number, number], [number, number]][])(
+    "stand side by side, %s, as tall as each other",
+    async (_, left, right) => {
+      const pages = await sheetOf([
+        picture(...left, "Product"),
+        picture(...right, "Prototype as built"),
+      ])
+
+      expect(pages).toHaveLength(2)
+      expect(pages[0]!.pictures).toBe(2)
+
+      const first = lineOf(pages[0]!, "Product")
+      const second = lineOf(pages[0]!, "Prototype as built")
+
+      // Each line is right under its picture, and both pictures start level.
+      expect(first.foot).toBeCloseTo(second.foot, 0)
+      expect(first.left + first.width).toBeLessThan(second.left)
+      expectInside(pages)
+    }
+  )
+
+  it("say so where one of them cannot be read", async () => {
+    const pages = await sheetOf([
+      { ...picture(9, 6, "Product"), png: undefined },
+      picture(9, 6, "Prototype as built"),
+    ])
+
+    expect(pages[0]!.pictures).toBe(1)
+    expect(pages[0]!.text).toContain("This drawing could not be read.")
+    expect(pages[0]!.text).toContain("Prototype as built")
+  })
+
+  it("leave one alone with no line, as it was", async () => {
+    const pages = await sheetOf([picture(9, 6)])
+
+    expect(pages[0]!.pictures).toBe(1)
+    expect(pages[0]!.text).toBe("Peeler Draft")
   })
 })
 

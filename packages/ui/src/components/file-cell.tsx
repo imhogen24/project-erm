@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useRef, useState } from "react"
+import { createContext, useContext, useEffect, useRef, useState } from "react"
 import {
   FileTextIcon,
   ImageIcon,
@@ -106,6 +106,23 @@ export function FileCell({
   const [names, setNames] = useState<Record<string, string>>({})
   const [progress, setProgress] = useState<number>()
   const [failed, setFailed] = useState<string>()
+  const uploadButton = useRef<HTMLButtonElement>(null)
+  const removeButton = useRef<HTMLButtonElement>(null)
+  const hasPressed = useRef(false)
+
+  // The button that was pressed goes with what the cell held, so the focus goes on to the
+  // one in its place, unless the person is somewhere else by now.
+  useEffect(() => {
+    if (hasPressed.current) {
+      hasPressed.current = false
+
+      if (document.activeElement === document.body) {
+        const next = value ? removeButton : uploadButton
+
+        next.current?.focus()
+      }
+    }
+  }, [value])
 
   const { upload: uploadTo } = useRecordApp()
   const fileAddress = useFileAddress()
@@ -184,6 +201,7 @@ export function FileCell({
         localPictures.set(reference, URL.createObjectURL(chosen))
       }
 
+      hasPressed.current = true
       onChange(reference)
     } catch (error) {
       setFailed(
@@ -220,6 +238,7 @@ export function FileCell({
             localPictures.delete(value)
           }
 
+          hasPressed.current = true
           onChange("")
         }}
       />
@@ -249,8 +268,12 @@ export function FileCell({
             type="button"
             variant="ghost"
             size="icon"
+            ref={removeButton}
             aria-label="Remove the file"
-            onClick={() => onChange("")}
+            onClick={() => {
+              hasPressed.current = true
+              onChange("")
+            }}
           >
             <XIcon aria-hidden />
           </Button>
@@ -307,6 +330,7 @@ export function FileCell({
               }}
             />
             <Button
+              ref={uploadButton}
               id={picture ? id : undefined}
               type="button"
               variant="outline"

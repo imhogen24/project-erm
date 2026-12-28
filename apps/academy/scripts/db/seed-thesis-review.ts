@@ -18,14 +18,14 @@ import { workingDaysBefore } from "./seed-supervisors"
 
 const chapter = (id: string) => toolIdOf("02G", id)
 
-type Reviewed = {
+export type ReviewedChapter = {
   toolId: string
   // How many working days before seeding each step was.
   handedOver: number
   approved?: number
 }
 
-const reviews: Reviewed[] = [
+const reviews: ReviewedChapter[] = [
   { toolId: chapter("CH-03"), handedOver: 5, approved: 4 },
   { toolId: chapter("CH-04"), handedOver: 2 },
 ]
@@ -94,7 +94,15 @@ const points: Point[] = [
 // runs only on what is not there yet, so what someone did by hand stays.
 export async function seedThesisReview(
   projectId: string,
-  { team, lecturer }: { team: ActionContext; lecturer: ActionContext }
+  {
+    team,
+    lecturer,
+    reviewed = reviews,
+  }: {
+    team: ActionContext
+    lecturer: ActionContext
+    reviewed?: readonly ReviewedChapter[]
+  }
 ): Promise<void> {
   const today = new Date()
   const daysAgo = (days: number) => workingDaysBefore(days, today)
@@ -106,7 +114,7 @@ export async function seedThesisReview(
     return
   }
 
-  for (const { toolId, handedOver, approved } of reviews) {
+  for (const { toolId, handedOver, approved } of reviewed) {
     const input = { projectId, toolId }
     const box = () => readChapterReview({ ctx: lecturer, input })
     const before = await box()

@@ -156,6 +156,14 @@ it("seeds both projects of Grater Portfolio Team 2026 in order, once", async () 
   expect(p7Waiting.state).toBe("in_review")
   expect(p7Waiting.may.approve).toBe(true)
   expect(p7Waiting.held).toEqual([])
+  expect(p7Waiting.checks.map(({ id, problem }) => [id, problem])).toEqual(
+    ["G-7.1", "G-7.2", "G-7.3", "G-7.4", "T-1", "T-2"].map((id) => [
+      id,
+      undefined,
+    ])
+  )
+  expect(p7Waiting.releases).toHaveLength(5)
+  expect(p7Waiting.releases.every(({ isChecked }) => isChecked)).toBe(true)
 
   const queue = await listReviews({ ctx: { database, actor: kwame!.id } })
 

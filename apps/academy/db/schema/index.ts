@@ -18,6 +18,8 @@ export * from "./portfolios"
 
 export * from "./closing-payments"
 
+export * from "./template-consents"
+
 export * from "./phases"
 
 export * from "./minutes"

@@ -208,7 +208,7 @@ test("the page lists the chapters with their numbers, state and pages", async ({
   await expect(totals).toContainText("12")
 
   await tree(page).getByText("Chapters", { exact: true }).click()
-  await expect(tree(page).getByRole("link")).toHaveCount(13)
+  await expect(tree(page).getByRole("link")).toHaveCount(14)
 
   await row(page, "CH-10").getByRole("link").click()
   await expect(

@@ -115,22 +115,24 @@ describe("P7.1 Parity & TDP Index with approved work in force", () => {
       input: { projectId, toolId: PARITY_INDEX },
     })
 
-    expect(supView?.version).toBeUndefined()
+    expect(supView).toBeDefined()
 
-    if (supView && !supView.version) {
-      expect(supView.screen.can.write).toBe(false)
-
-      const comment = await addComment({
-        ctx: ctx(supervisor),
-        input: {
-          recordId: supView.recordId!,
-          body: "Confirm ORG-08 bracket mounting on CG-07.",
-          row: { field: "audits", key: "QA-02" },
-        },
-      })
-
-      expect(comment.id).toBeTruthy()
+    if (!supView || supView.version) {
+      throw new Error("The supervisor sees no P7.1 as it is now")
     }
+
+    expect(supView.screen.can.write).toBe(false)
+
+    const comment = await addComment({
+      ctx: ctx(supervisor),
+      input: {
+        recordId: supView.recordId!,
+        body: "Confirm ORG-08 bracket mounting on CG-07.",
+        row: { field: "audits", key: "QA-02" },
+      },
+    })
+
+    expect(comment.id).toBeTruthy()
 
     // Reopen 02B with an approved change request, and remove ORG-01 in a draft!
     await askForChange({
@@ -156,6 +158,10 @@ describe("P7.1 Parity & TDP Index with approved work in force", () => {
       input: { projectId, toolId: ORGANS },
     })
 
+    if (!organsDraft || organsDraft.version) {
+      throw new Error("There is no draft of the organs to change")
+    }
+
     const workedOut = [
       "lastOrgan",
       "winningConcept",
@@ -164,12 +170,12 @@ describe("P7.1 Parity & TDP Index with approved work in force", () => {
     ]
 
     const editableOrgans = Object.fromEntries(
-      Object.entries(organsDraft!.values).filter(
+      Object.entries(organsDraft.values).filter(
         ([key]) => !workedOut.includes(key)
       )
     )
 
-    const currentOrgans = tableOf(organsDraft!.values, "organs")
+    const currentOrgans = tableOf(organsDraft.values, "organs")
 
     const removed = currentOrgans.find(({ id }) => id === "ORG-01")!
 
@@ -188,17 +194,15 @@ describe("P7.1 Parity & TDP Index with approved work in force", () => {
       ],
     }
 
-    if (organsDraft && !organsDraft.version) {
-      await saveScreen({
-        ctx: ctx(efua),
-        input: {
-          projectId,
-          toolId: ORGANS,
-          values: draftWithoutOrg01,
-          expectedUpdatedAt: organsDraft.screen.record!.updatedAt,
-        },
-      })
-    }
+    await saveScreen({
+      ctx: ctx(efua),
+      input: {
+        projectId,
+        toolId: ORGANS,
+        values: draftWithoutOrg01,
+        expectedUpdatedAt: organsDraft.screen.record!.updatedAt,
+      },
+    })
 
     // While 02B is open for a change, P7.1 shows version 1 and "Being changed", and the
     // draft NEVER reaches the screen, checks, PDF or export!

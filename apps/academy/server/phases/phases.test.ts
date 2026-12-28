@@ -759,6 +759,7 @@ describe("the menu", () => {
         "Thesis and closing",
         [
           ["Parity & TDP Index", false],
+          ["Portfolio & Vault Lock", false],
           ...chaptersOf("02G").map(({ name }) => [name, false]),
         ],
       ],

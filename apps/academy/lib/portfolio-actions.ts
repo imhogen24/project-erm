@@ -7,6 +7,7 @@ import "@/lib/tools"
 import { saveAbout, savePictures } from "@/server/portfolio/edit-portfolio"
 import { hideMyName, showMyName } from "@/server/portfolio/portfolio-names"
 import { sharePortfolio, stopSharing } from "@/server/portfolio/share-portfolio"
+import { agreeToReuse, takeBackReuse } from "@/server/portfolio/template-reuse"
 
 // Each change checks on the server what the signed-in person may do. Nobody is named by
 // a caller: a name is always the person's own.
@@ -29,6 +30,18 @@ export async function showMyNameAction(projectId: string): Promise<SaveResult> {
 
 export async function hideMyNameAction(projectId: string): Promise<SaveResult> {
   return runChange((ctx) => hideMyName({ ctx, input: { projectId } }))
+}
+
+export async function agreeToReuseAction(
+  projectId: string
+): Promise<SaveResult> {
+  return runChange((ctx) => agreeToReuse({ ctx, input: { projectId } }))
+}
+
+export async function takeBackReuseAction(
+  projectId: string
+): Promise<SaveResult> {
+  return runChange((ctx) => takeBackReuse({ ctx, input: { projectId } }))
 }
 
 export async function saveAboutAction(

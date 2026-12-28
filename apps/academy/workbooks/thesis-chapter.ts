@@ -28,6 +28,9 @@ export type Chapter = {
   // Only a numbered one gets a chapter number.
   kind: "front" | "numbered" | "appendix"
   hasCover?: true
+  // An optional picture right after the cover. On the title sheet of the PDF the two
+  // stand side by side, each with its line under it.
+  secondPicture?: { label: string; caption: string; coverCaption: string }
   // The parts it has beyond its text, as the list of chapters marks them. R is the
   // references, F the files to attach, and L the limitations, which its page shows
   // under it (components/thesis/limitations.tsx).
@@ -38,7 +41,7 @@ export type Chapter = {
 // chapters at once. What is wrong with its sections is in lib/chapter-problems.ts.
 export const chapterTool = (
   workbook: Workbook,
-  { id, name, hasCover, marks }: Chapter
+  { id, name, hasCover, secondPicture, marks }: Chapter
 ): ToolDefinition =>
   defineTool({
     id: toolIdOf(workbook, id),
@@ -51,6 +54,15 @@ export const chapterTool = (
             {
               key: "cover",
               label: "Cover picture",
+              type: "drawing" as const,
+            },
+          ]
+        : []),
+      ...(secondPicture
+        ? [
+            {
+              key: "secondPicture",
+              label: secondPicture.label,
               type: "drawing" as const,
             },
           ]

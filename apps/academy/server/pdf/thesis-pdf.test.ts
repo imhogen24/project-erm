@@ -156,7 +156,8 @@ async function addFile(name: string, key = name, size = 10) {
     .insert(files)
     .values({
       storage: name.endsWith(".png") ? "seed" : "uploadthing",
-      key: name.endsWith(".png") ? "system-boundary--x1.png" : key,
+      key:
+        name.endsWith(".png") && key === name ? "system-boundary--x1.png" : key,
       name,
       size,
       contentType: name.endsWith(".png") ? "image/png" : "application/pdf",
@@ -281,18 +282,58 @@ describe("the title sheet", () => {
 
     const { content } = await contentOf()
 
-    expect(content.titleSheet!.picture!.png).toBeInstanceOf(Buffer)
+    expect(content.titleSheet!.pictures![0].png).toBeInstanceOf(Buffer)
     expect(content.parts[0]!.heading).toBe("Abstract")
 
     await world.save("02G-CH-01", { sections: [section("Thanks")] })
 
     const now = (await contentOf()).content
 
-    expect(now.titleSheet!.picture).toBeUndefined()
+    expect(now.titleSheet!.pictures).toBeUndefined()
     expect(now.parts.slice(0, 2).map(({ heading }) => heading)).toEqual([
       "Title Sheet & Sign-Off",
       "Abstract",
     ])
+  })
+})
+
+describe("the pictures of the title sheet", () => {
+  const saved = async (...fields: ("cover" | "secondPicture")[]) => {
+    const drawn: JsonObject = {}
+
+    for (const field of fields) {
+      const picture = `file:${await addFile(`${field}.png`, `system-boundary--${field.toLowerCase()}.png`)}`
+
+      drawn[field] = { scene: picture, image: picture }
+    }
+
+    await world.save("02G-CH-01", drawn)
+
+    const { titleSheet } = (await contentOf({ chapter: "CH-01" })).content
+
+    return (titleSheet!.pictures ?? []).flatMap((picture) =>
+      picture
+        ? [{ hasBytes: picture.png !== undefined, under: picture.under }]
+        : []
+    )
+  }
+
+  it("are the product and the prototype, each with its line, once both are there", async () => {
+    expect(await saved("cover", "secondPicture")).toEqual([
+      { hasBytes: true, under: "Product" },
+      { hasBytes: true, under: "Prototype as built" },
+    ])
+  })
+
+  it.each(["cover", "secondPicture"] as const)(
+    "are the %s alone, with no line",
+    async (field) => {
+      expect(await saved(field)).toEqual([{ hasBytes: true, under: undefined }])
+    }
+  )
+
+  it("are none without either", async () => {
+    expect(await saved()).toEqual([])
   })
 })
 

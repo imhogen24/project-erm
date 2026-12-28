@@ -17,6 +17,7 @@ import {
   ENV_REG_REQS,
   EQUIPMENT_LIST,
   FIELD_LOG,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   INSTRUMENT_LOG,
@@ -43,6 +44,7 @@ import {
   TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
@@ -105,6 +107,7 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
+  "02D": [VV_CHARTER, FEA_RESULTS],
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),

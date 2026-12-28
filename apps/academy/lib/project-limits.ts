@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%"
+  unit?: "GHS" | "kg" | "%" | "Hz"
   rule: "at_most" | "at_least"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -51,6 +51,13 @@ const limits = {
     startsOn: 0.8,
     decimals: 2,
     range: { from: 0.6, to: 1 },
+    tracks: ["AC-PD"],
+  },
+  min_first_mode: {
+    name: "Minimum first natural frequency",
+    unit: "Hz",
+    rule: "at_least",
+    startsOn: 30,
     tracks: ["AC-PD"],
   },
   target_pce: {

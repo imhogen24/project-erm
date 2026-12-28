@@ -3,7 +3,11 @@ import { z } from "zod"
 import {
   idAtPlace,
   itemGridOf,
+  itemsFollow,
+  rowsFollow,
   withItemIds,
+  withRowIds,
+  type ItemGridValue,
 } from "@imhogen/engine/fields/item-grid"
 import { isWaiting, type KeptColumn } from "@imhogen/engine/fields/kept-ids"
 import { withPickedIds, type OwnIdPick } from "@imhogen/engine/fields/own-rows"
@@ -24,6 +28,19 @@ const tableRows = z.array(z.record(z.string(), z.json()).catch({})).catch([])
 
 const rowsOf = (values: FormValues, table: string) =>
   tableRows.parse(values[table])
+
+// A grid's answers with other IDs for its items, its rows or both, where they are the
+// rows of this table of its record. One that `idOf` does not know stays.
+export function withFollowedIds(
+  grid: Pick<ItemGridField, "itemsFrom" | "rows">,
+  table: string,
+  value: ItemGridValue,
+  idOf: (id: string) => string | undefined
+): ItemGridValue {
+  const named = itemsFollow(grid, table) ? withItemIds(value, idOf) : value
+
+  return rowsFollow(grid, table) ? withRowIds(named, idOf) : named
+}
 
 // The values as the server takes them: each stand-in is its ID once it has one. Until
 // then it is sent as it is, and tells the server which row was added first.
@@ -50,12 +67,17 @@ export function withKnownIds(
 
     // The answers of a grid that follows these rows: a new row has no ID to send, so
     // they go under its place.
-    for (const { key, itemsFrom } of grids) {
-      if (!itemsFrom.tool && itemsFrom.field === table && values[key]) {
+    for (const grid of grids) {
+      if (values[grid.key]) {
         const ids = rowsOf(values, table).map((row) => text.parse(row[column]))
 
-        next[key] = withItemIds(itemGridOf(values[key]), (id) =>
-          isWaiting(id) ? (given.get(id) ?? idAtPlace(ids.indexOf(id))) : id
+        // Its items and its rows may be the rows of two tables, one after the other.
+        next[grid.key] = withFollowedIds(
+          grid,
+          table,
+          itemGridOf(next[grid.key]),
+          (id) =>
+            isWaiting(id) ? (given.get(id) ?? idAtPlace(ids.indexOf(id))) : id
         )
       }
     }

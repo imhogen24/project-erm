@@ -222,6 +222,7 @@ describe("the registered screens", () => {
         ...BUILT,
         ...thesisOf("02G"),
         ...thesisOf("03H"),
+        ["04F", "04F-P6.1"],
         ["04F", "S5"],
         ...thesisOf("04H"),
       ])

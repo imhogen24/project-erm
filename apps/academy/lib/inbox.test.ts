@@ -29,6 +29,7 @@ const kinds: InboxKind[] = [
   "checked_mark",
   "phase",
   "thesis",
+  "test_plan",
   "minutes",
   "mention",
   "task",

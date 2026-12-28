@@ -611,7 +611,10 @@ describe("a phase in between that is open", () => {
     expect(skipped).toMatchObject({
       state: "skipped",
       isOpened: true,
-      screens: [{ toolId: "S5", state: "draft" }],
+      screens: [
+        { toolId: "04F-P6.1", state: "draft" },
+        { toolId: "S5", state: "draft" },
+      ],
       may: { fillIn: false },
       mayChange: { ask: false },
     })

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 
 import {
@@ -56,6 +56,31 @@ function leavingTo(event: MouseEvent): string | undefined {
 // the minutes in the panel over it, and a link leaves both.
 const waiting = new Set<() => Promise<boolean>>()
 
+const watchers = new Set<() => void>()
+
+const told = () => {
+  for (const watcher of watchers) {
+    watcher()
+  }
+}
+
+const watch = (watcher: () => void) => {
+  watchers.add(watcher)
+
+  return () => {
+    watchers.delete(watcher)
+  }
+}
+
+// Whether any form on the page has something unsaved now, for a button beside it that is
+// about what was saved.
+export const useHasUnsaved = () =>
+  useSyncExternalStore(
+    watch,
+    () => waiting.size > 0,
+    () => false
+  )
+
 // Saves all of them. False when one could not be. For a step beside a form that reads
 // what was typed in it.
 export const saveAll = async () =>
@@ -89,6 +114,7 @@ export function LeaveGuard({
     const saveThis = () => saveFirst.current()
 
     waiting.add(saveThis)
+    told()
 
     function beforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault()
@@ -120,6 +146,7 @@ export function LeaveGuard({
 
     return () => {
       waiting.delete(saveThis)
+      told()
       window.removeEventListener("beforeunload", beforeUnload)
       window.removeEventListener("popstate", historyMove)
       document.removeEventListener("click", click, true)

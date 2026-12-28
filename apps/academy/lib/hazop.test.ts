@@ -49,6 +49,7 @@ import {
   SIS_LAYERS,
 } from "@/workbooks/03E/hazop-tables"
 import { INSTRUMENTS, MACHINES, SHEETS } from "@/workbooks/03E/instrument-tables"
+import { safetyClosure } from "@/workbooks/03E/safety-closure"
 
 const file = "file:00000000-0000-4000-8000-000000000001"
 
@@ -193,6 +194,23 @@ describe("P5.3 live totals and cell rules", () => {
     expect(typedProblems(HAZOP_MATRIX, empty, hazopMatrix)).toEqual([])
   })
 
+  it.each([
+    [HAZOP_MATRIX, hazopMatrix, hazop, HAZARDS, 8],
+    [SAFETY_CLOSURE, safetyClosure, closure, SIS_LAYERS, 5],
+  ])("asks for the least rows of %s", (toolId, tool, values, table, least) => {
+    const problemsWith = (count: number) =>
+      typedProblems(
+        toolId,
+        { ...values, [table]: tableOf(values, table).slice(0, count) },
+        tool
+      )
+
+    const tooFew = { field: table, message: `Add at least ${least} rows.` }
+
+    expect(problemsWith(least - 1)).toContainEqual(tooFew)
+    expect(problemsWith(least)).not.toContainEqual(tooFew)
+  })
+
   it("flags closing a high or critical risk, and a safeguard that makes risk worse", () => {
     const highLeft = withHazardRow("HAZ-05", { resL: "3" })
 
@@ -325,7 +343,26 @@ describe("CHK-07 No high or critical risk left", () => {
       problem: "Not closed: HAZ-06.",
     })
 
-    // Multiple reasons in order, and capping at five items.
+    // Several reasons at once, in their order.
+    const several: JsonObject = {
+      ...hazop,
+      [HAZARDS]: tableOf(hazop, HAZARDS)
+        .slice(0, 7)
+        .map((row) => ({
+          ...row,
+          ...(row.id === "HAZ-07" && { node: "" }),
+          ...(row.id === "HAZ-05" && { resL: "3" }),
+          ...(row.id === "HAZ-06" && { status: IN_REVIEW }),
+        })),
+    }
+
+    expect(check("CHK-07", { [HAZOP_MATRIX]: several })).toEqual({
+      found: "1 left, 5 of 7 closed",
+      problem:
+        "Only 7 of 8 hazards. Not complete: HAZ-07. Still High or Critical: HAZ-05 (12). Not closed: HAZ-06.",
+    })
+
+    // It names five at most.
     const sixOpen: JsonObject = {
       ...hazop,
       [HAZARDS]: tableOf(hazop, HAZARDS).map((row, index) =>
@@ -426,6 +463,36 @@ describe("CHK-08 Safety layers verified and on the P&ID, and P5.4 summary", () =
       found: "5 of 6 verified, 5 of 5 hazards covered",
       problem: "Not complete: SIS-05.",
     })
+  })
+
+  it("shows the totals of P5.3 in the summary, also for rows nobody wrote in", () => {
+    const untouched: JsonObject = {
+      [HAZARDS]: Array.from({ length: 8 }, (_, index) => ({
+        id: `HAZ-0${index + 1}`,
+        status: "Open",
+      })),
+    }
+
+    const outcomeWith = (payload: JsonObject) =>
+      tableOf(
+        liveValues(SAFETY_CLOSURE, closure, {
+          limits: startingLimits,
+          records: sampleRecords({ [HAZOP_MATRIX]: payload }),
+        })!,
+        PHASE_SUMMARY
+      )[2]?.outcome
+
+    for (const payload of [untouched, withHazardRow("HAZ-05", { resL: "3" })]) {
+      const { resHighCritical, notClosed } = liveValues(HAZOP_MATRIX, payload)!
+
+      expect(outcomeWith(payload)).toBe(
+        `High or critical left: ${String(resHighCritical)}, not closed: ${String(notClosed)}`
+      )
+    }
+
+    expect(outcomeWith(untouched)).toBe(
+      "High or critical left: 0, not closed: 0"
+    )
   })
 
   it("works out P5.4 totals, uncovered hazards and phase summary live", () => {

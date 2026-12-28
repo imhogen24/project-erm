@@ -16,6 +16,8 @@ import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { changeProject } from "@/server/projects/with-project"
 import { endSilence } from "@/server/supervisors/replacements"
+import { hasTestPlan } from "@/server/test-plan/plan-state"
+import { takePlanBack } from "@/server/test-plan/take-back"
 import { invalidInput } from "@/server/workspaces/workspace-errors"
 
 import { auditChange } from "./change-audit"
@@ -137,6 +139,14 @@ export async function putVersionBack({
         .where(eq(phaseSubmissions.id, waiting.id))
       // Ending a review is an answer, so the team no longer asks for somebody
       // who gives one.
+      await endSilence({ transaction, actor }, { projectId, now })
+    }
+
+    // Nor does a test plan of the change that waits for approval.
+    if (
+      hasTestPlan(phase.workbook) &&
+      (await takePlanBack({ transaction, actor }, projectId, now))
+    ) {
       await endSilence({ transaction, actor }, { projectId, now })
     }
 

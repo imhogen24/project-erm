@@ -7,6 +7,7 @@ import { tableOf } from "@/lib/gate"
 import type { ThesisOnlyFields } from "@/lib/phase-fields"
 import { phaseSigners, type PhaseWorkbook } from "@/lib/phase-signers"
 import { RISK_AND_GO_NO_GO } from "@/lib/tool-id"
+import { fillExperiments } from "@/scripts/db/seed-experiments"
 import { feasibilityAnswers } from "@/scripts/db/seed-feasibility"
 import { limitsNow } from "@/server/limits/read-limits"
 
@@ -120,8 +121,16 @@ export function createResearchWorld() {
     }
   }
 
-  const test = (verdict: string) =>
-    world.save(team, team.kwaku, "S5", { verdict })
+  // Fills in the experiments, with a test plan that the supervisor approved.
+  const test = (outcome: "Supported" | "Refuted") =>
+    fillExperiments({
+      projectId: team.id,
+      outcome,
+      save: (toolId, values) => world.save(team, team.kwaku, toolId, values),
+      team: ctx(team.kwaku),
+      lecturer: ctx(team.lecturer),
+      now: at(0),
+    })
 
   // Says Yes to the release list, signs by whoever holds each role, and submits.
   async function hand(workbook: PhaseWorkbook, minutes: number) {
@@ -142,7 +151,7 @@ export function createResearchWorld() {
     await hand("04E", minutes)
   }
 
-  async function submitP6(verdict: string, minutes: number) {
+  async function submitP6(verdict: "Supported" | "Refuted", minutes: number) {
     await test(verdict)
     await hand("04F", minutes)
   }

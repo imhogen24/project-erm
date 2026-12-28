@@ -24,6 +24,7 @@ import {
   DES_SIMULATION,
   DESIGN_BASIS,
   DESIGN_BRIEF,
+  DOE_PLAN,
   ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_DATASHEETS,
@@ -167,7 +168,7 @@ const chapterIds = (workbook: Workbook) =>
 const unfinished: ToolIds = {
   "02G": chapterIds("02G"),
   "03H": chapterIds("03H"),
-  "04F": ["S5"],
+  "04F": [DOE_PLAN, "S5"],
   "04H": chapterIds("04H"),
 }
 

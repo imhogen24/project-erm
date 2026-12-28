@@ -10,8 +10,11 @@ import {
   itemGridProblems,
   itemGridToSave,
   itemGridWorkedOf,
+  itemsFollow,
+  rowsFollow,
   withItemIds,
   withoutGone,
+  withRowIds,
 } from "./item-grid"
 
 const field: ItemGridField = {
@@ -105,6 +108,72 @@ describe("an item grid", () => {
     expect(itemGridProblems(field, {})).toEqual([
       { field: "scores", message: "Required" },
     ])
+  })
+
+  // Its rows are those of a table of its own record, as its items may be.
+  const ofRecord: ItemGridField = {
+    ...field,
+    rowName: { one: "run", many: "runs" },
+    rows: {
+      from: {
+        field: "runs",
+        column: "id",
+        shows: [{ key: "id", label: "Run" }],
+      },
+    },
+  }
+
+  it("follows the rows of a table of its record, and names them by their IDs", () => {
+    const values = {
+      layouts,
+      runs: [{ id: "R1" }, { id: "R4" }, { note: "No ID yet" }],
+      scores: { cells: { L1: { R1: { score: 2 } } } },
+    }
+
+    expect(gridSourcesOf(ofRecord, values).rows.map(({ id }) => id)).toEqual([
+      "R1",
+      "R4",
+    ])
+    expect(
+      itemGridProblems(ofRecord, values).map(({ message }) => message)
+    ).toEqual(["L1: fill in R4.", "L2: fill in R1 and R4."])
+    expect([
+      itemsFollow(ofRecord, "layouts"),
+      itemsFollow(ofRecord, "runs"),
+      rowsFollow(ofRecord, "runs"),
+      rowsFollow(ofRecord, "layouts"),
+      rowsFollow(field, "runs"),
+    ]).toEqual([true, false, true, false, false])
+  })
+
+  it("moves no answer when a row gets its ID", () => {
+    const value = itemGridOf({
+      own: { "new:1": { note: "a" } },
+      cells: { L1: { "new:1": { score: 1 }, R1: { score: 2 } } },
+    })
+
+    expect(
+      withRowIds(value, (id) => (id === "new:1" ? "R2" : undefined))
+    ).toEqual({
+      own: { R2: { note: "a" } },
+      cells: { L1: { R2: { score: 1 }, R1: { score: 2 } } },
+    })
+  })
+
+  it("takes a minus only where the least number is below 0", () => {
+    const signed = { min: -100, max: 5, decimals: 1 }
+
+    expect(
+      ["-", "-1", "-0.5", "-100", "3"].every((t) =>
+        allowedNumberText(t, signed)
+      )
+    ).toBe(true)
+    expect(
+      ["--1", "1-", "-101", "-1.55", "6"].some((t) =>
+        allowedNumberText(t, signed)
+      )
+    ).toBe(false)
+    expect(allowedNumberText("-", { min: 0, max: 5, decimals: 1 })).toBe(false)
   })
 
   it("takes no number that can never reach its range", () => {

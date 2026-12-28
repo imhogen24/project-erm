@@ -22,6 +22,7 @@ import { toolTitle } from "@/lib/tool-id"
 import { limitsOfWorkbook } from "@/server/limits/limits-of-phase"
 import { withStarts } from "@/server/limits/read-limits"
 import { approvalsInForce } from "@/server/phases/approvals"
+import { hasTestPlan } from "@/server/test-plan/plan-state"
 import { aroundThen } from "@/server/phases/around-screen"
 import type { PhaseAnswers } from "@/server/phases/changed-fields"
 import { keptRecordsOf, keptVersionsOf } from "@/server/phases/kept-versions"
@@ -102,6 +103,8 @@ export async function workIn(
     const around: Around = {
       ...aroundThen(defined.id, limits, answers),
       ...(winnerLineOf(defined.id) && { winner }),
+      // Its phase was approved only with an approved plan (CHK-02).
+      ...(hasTestPlan(workbook) && { testPlan: "approved" as const }),
     }
 
     const tool = withLimitedRows(

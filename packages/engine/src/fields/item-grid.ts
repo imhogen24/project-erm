@@ -151,7 +151,7 @@ export const gridItemsIn = <Value>(
 
 type RowsFrom = Extract<ItemGridField["rows"], { from: unknown }>["from"]
 
-// The rows of a grid that are those of another tool's table, with the options of each:
+// The rows of a grid that are those of a table, with the options of each:
 // an item of its list with no text is none, and keeps its letter.
 export const gridRowsIn = <Value>(
   from: RowsFrom,
@@ -220,7 +220,12 @@ export function gridSourcesOf<Value>(
       field.itemsFrom.tool === undefined
         ? gridItemsIn(field, values)
         : (field.sources?.items ?? []),
-    rows: "from" in rows ? (field.sources?.rows ?? []) : own(),
+    rows:
+      "from" in rows
+        ? rows.from.tool === undefined
+          ? gridRowsIn(rows.from, values)
+          : (field.sources?.rows ?? [])
+        : own(),
   }
 }
 
@@ -248,7 +253,35 @@ export function withoutGone(
   }
 }
 
-// The value with other IDs for its items. One that `idOf` does not know stays.
+// Whether the grid's items, or its rows, are the rows of this table of its own record.
+export const itemsFollow = (
+  { itemsFrom }: Pick<ItemGridField, "itemsFrom">,
+  table: string
+) => itemsFrom.tool === undefined && itemsFrom.field === table
+
+export const rowsFollow = ({ rows }: RowRules, table: string) =>
+  "from" in rows && rows.from.tool === undefined && rows.from.field === table
+
+// The value with other IDs for its rows. One that `idOf` does not know stays.
+export const withRowIds = (
+  value: ItemGridValue,
+  idOf: (id: string) => string | undefined
+): ItemGridValue => {
+  const renamed = <Held>(held: Record<string, Held>) =>
+    Object.fromEntries(
+      Object.entries(held).map(([id, each]) => [idOf(id) ?? id, each])
+    )
+
+  return {
+    ...value,
+    own: renamed(value.own),
+    cells: Object.fromEntries(
+      Object.entries(value.cells).map(([item, held]) => [item, renamed(held)])
+    ),
+  }
+}
+
+// The same for its items.
 export const withItemIds = (
   value: ItemGridValue,
   idOf: (id: string) => string | undefined
@@ -296,11 +329,15 @@ export const isGridWritten = ({ own, cells }: ItemGridValue) =>
   Object.keys(own).length > 0 || Object.keys(cells).length > 0
 
 // Whether `text` may stand in a number's box as it is typed: what a score grid's box
-// takes, and nothing that can never reach the least value, such as "0" for 1 to 5.
+// takes, a minus where the least value is below 0, and nothing that can never reach the
+// least value, such as "0" for 1 to 5.
 export const allowedNumberText = (
   text: string,
   bounds: { min: number; max: number; decimals: number }
-) => allowedScoreText(text, bounds) && !(bounds.min >= 1 && /^[0.]/.test(text))
+) =>
+  bounds.min < 0 && text.startsWith("-")
+    ? allowedScoreText(text.slice(1), { ...bounds, max: -bounds.min })
+    : allowedScoreText(text, bounds) && !(bounds.min >= 1 && /^[0.]/.test(text))
 
 // "3 and 5", or "1, 2 and 4".
 export const inWords = (names: readonly (string | number)[]) =>
@@ -389,7 +426,10 @@ export function itemGridProblems<Value>(
               {
                 ...at,
                 column: item.id,
-                message: `${item.id}: score ${unscored.length === 1 ? field.rowName.one : field.rowName.many} ${inWords(unscored)}.`,
+                message:
+                  "from" in from && from.from.tool === undefined
+                    ? `${item.id}: fill in ${inWords(unscored.map((row) => rows[row - 1]!.id))}.`
+                    : `${item.id}: score ${unscored.length === 1 ? field.rowName.one : field.rowName.many} ${inWords(unscored)}.`,
               },
             ]
           : []),

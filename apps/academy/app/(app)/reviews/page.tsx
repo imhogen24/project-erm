@@ -13,6 +13,7 @@ import { Button } from "@imhogen/ui/components/ui/button"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
 import { Line, LineLink } from "@/components/table-line"
+import { WaitingPlansBox } from "@/components/test-plan/waiting-plans-box"
 import { WaitingThesesBox } from "@/components/thesis/waiting-theses-box"
 import { THESIS_ONLY } from "@/lib/phase-results"
 import { reviewDecisionNames } from "@/lib/phase-state"
@@ -318,7 +319,7 @@ function DecidedBox({ reviews }: { reviews: DecidedReview[] }) {
 // Every phase, change request, answer about changed data and thesis that waits for this
 // supervisor, from all their teams, and what they decided last. Whoever supervises no project gets the 404.
 export default async function Page() {
-  const { waiting, changes, marks, theses, decided } = await orNotFound(
+  const { waiting, changes, marks, plans, theses, decided } = await orNotFound(
     listReviews({ ctx: await myContext() })
   )
 
@@ -328,7 +329,11 @@ export default async function Page() {
         title="Phases to review"
         below={
           <p className="text-sm text-muted-foreground">
-            {waiting.length + changes.length + marks.length + theses.length}{" "}
+            {waiting.length +
+              changes.length +
+              marks.length +
+              plans.length +
+              theses.length}{" "}
             waiting
           </p>
         }
@@ -337,6 +342,7 @@ export default async function Page() {
           <WaitingBox reviews={waiting} />
           <ChangesBox changes={changes} />
           {marks.length > 0 && <MarksBox marks={marks} />}
+          {plans.length > 0 && <WaitingPlansBox plans={plans} />}
           {theses.length > 0 && <WaitingThesesBox theses={theses} />}
           <DecidedBox reviews={decided} />
         </div>

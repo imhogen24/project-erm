@@ -1,6 +1,6 @@
 import type { CheckResult } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
-import { THESIS_PAGE, type GateWork, type ThesisSummary } from "@/lib/gate"
+import { THESIS_PAGE, type GateWork } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import type { LimitsNow } from "@/lib/project-limits"
 
@@ -18,17 +18,17 @@ export const namedIn = (
       : (screens.find((screen) => screen.toolId === toolId)?.name ?? toolId),
 })
 
-// The checks of a phase as its records, the project's limits and, in the last phase,
-// the reviews of the thesis are. Pure: reads no database, so both a real phase and the public demo run the same
+// The checks of a phase as its records, the project's limits, the reviews of the thesis
+// in the last phase and the approval of a test plan are. Pure: reads no database, so both a real phase and the public demo run the same
 // checks.
 export function checksOf(
   workbook: Workbook,
   records: GateWork["records"],
   limits: LimitsNow,
   screens: readonly NamedScreen[],
-  thesis?: ThesisSummary
+  { thesis, testPlan }: Pick<GateWork, "thesis" | "testPlan"> = {}
 ): CheckResult[] {
-  const work: GateWork = { records, limits, thesis }
+  const work: GateWork = { records, limits, thesis, testPlan }
   const named = (toolId: string) => namedIn(screens, toolId)
 
   return gateOf(workbook).checks.map((each) => ({

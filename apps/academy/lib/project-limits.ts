@@ -180,6 +180,22 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  min_benchmark_options: {
+    name: "Minimum options",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 4, to: 20 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_benchmark_criteria: {
+    name: "Minimum criteria",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 3, to: 30 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits

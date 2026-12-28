@@ -11,6 +11,8 @@ const text = z.string().catch("")
 
 const number = z.number()
 
+const percentage = z.number().min(0).max(100)
+
 const day = z.iso.date()
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -22,6 +24,10 @@ function isAnswered(column: Column, row: JsonObject): boolean {
 
   if (column.type === "number") {
     return number.safeParse(value).success
+  }
+
+  if (column.type === "percentage") {
+    return percentage.safeParse(value).success
   }
 
   const written = text.parse(value).trim()
@@ -50,7 +56,7 @@ function isAnswered(column: Column, row: JsonObject): boolean {
 // For each row of a table, whether every required cell — and every cell with
 // `usedWhen` that the row uses — holds a valid answer. Its ID is no answer: a row
 // with an ID and nothing else is not finished. Meant for a table of texts, numbers,
-// dates and lists whose options are its own, another table's of the same record, or
+// percentages, dates and lists whose options are its own, another table's of the same record, or
 // already filled in.
 export function finishedRows(
   table: TableField,

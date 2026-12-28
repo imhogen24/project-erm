@@ -248,7 +248,7 @@ export function scheduleValues(
 // The voltage, the phases and the frequency, whatever the capitals and spaces, and with
 // anything after them, such as "(VFD)".
 const supplyParts = [
-  /\d\s*k?v(?![a-z])/i,
+  /\d\s*k?v(?:ac|dc)?(?![a-z])/i,
   /(?<![\d.,])[13][\s-]*ph/i,
   /\d\s*hz(?![a-z])/i,
 ]

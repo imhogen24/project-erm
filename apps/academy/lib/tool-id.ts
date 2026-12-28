@@ -122,3 +122,8 @@ export const SOURCE_SCREENING = toolIdOf("04C", "P3.2")
 export const EVIDENCE_AND_PRIOR_ART = toolIdOf("04C", "P3.3")
 
 export const SYNTHESIS_AND_GAPS = toolIdOf("04C", "P3.4")
+
+// The screens of 04D.
+export const CRITERIA_AND_WEIGHTS = toolIdOf("04D", "P4.1")
+
+export const TECH_REGISTRY = toolIdOf("04D", "P4.2")

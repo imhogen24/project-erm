@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto"
 
 import type { Transaction } from "@imhogen/engine/audit"
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
+import { NOT_AN_OPTION } from "@imhogen/engine/fields/own-rows"
 import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
@@ -10,6 +13,7 @@ import {
   ValidationError,
   type FieldError,
 } from "@imhogen/engine/records/validate"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool, listTools } from "@imhogen/engine/tools/registry"
 import { servesTrack } from "@imhogen/engine/workflow/tracks"
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
@@ -22,6 +26,7 @@ import type {
 } from "@/db/project-lists"
 import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { withCopiedLists } from "@/lib/copied-lists"
 import {
   allPass,
   countOf,
@@ -30,7 +35,7 @@ import {
   testPhases,
 } from "@/lib/failed-tests"
 import { withFollowedRows } from "@/lib/followed-rows"
-import type { ReleaseRow } from "@/lib/gate"
+import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn, type Around } from "@/lib/live-values"
@@ -168,6 +173,37 @@ export async function recordsOf(
 const cellOf = ({ field, row, column }: FieldError) =>
   [field, row, column].join(" ")
 
+// Whether an error is only that an earlier phase dropped a picked row since, while the
+// record's own copy of those rows still has it: the list the screen offers then. In
+// `answers` the copy is that of today for a draft, and the kept one from a submission on.
+function isOfferedByCopy(
+  tool: ToolDefinition,
+  answers: JsonObject,
+  { field, row, column, message }: FieldError
+): boolean {
+  if (row === undefined || !message.endsWith(NOT_AN_OPTION)) {
+    return false
+  }
+
+  const table = withCopiedLists(tool, tool, answers).fields.find(
+    ({ key }) => key === field
+  )
+
+  const cell =
+    table?.type === "table"
+      ? table.columns.find(({ key }) => key === column)
+      : undefined
+
+  if (cell?.type !== "select" || !Array.isArray(cell.optionsFrom)) {
+    return false
+  }
+
+  const offered = new Set(cell.options.map(idOfOption))
+  const held = String(tableOf(answers, field)[row]?.[cell.key] ?? "")
+
+  return picksOf(held).every((pick) => offered.has(pick))
+}
+
 // The same rules one record is submitted by, as a number of answers. What is
 // wrong beyond the fields' own rules, such as a week or a picked requirement that
 // was removed, counts too while others are still empty. So does a table with fewer
@@ -186,6 +222,7 @@ export async function wrongAnswers(
       }
     : saved
 
+  const answers = around.records[record.toolId] ?? record.payload
   const short = limitedRowProblems(record.toolId, record.payload, around.limits)
 
   try {
@@ -200,7 +237,9 @@ export async function wrongAnswers(
           ...short,
           ...problemsIn(record.toolId, record.payload, around),
           ...(await unmetOptionsFrom(transaction, record)),
-        ].map(cellOf)
+        ].flatMap((each) =>
+          tool && isOfferedByCopy(tool, answers, each) ? [] : [cellOf(each)]
+        )
       ).size
     }
 

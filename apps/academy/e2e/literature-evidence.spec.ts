@@ -396,7 +396,7 @@ test("signs, submits and approves 04C, opening P4, and enforces Minimum evidence
   await page.getByRole("button", { name: "Submit for review" }).click()
   await expect(page.getByText("In review").first()).toBeVisible()
 
-  // Supervisor approves, locking 04C and opening P4 ("No screens yet").
+  // Supervisor approves, locking 04C and opening P4 with its two screens.
   await page.context().clearCookies()
   await signIn(page, supervisor.email)
   await page.goto(`${project.path}/phases/04C`)
@@ -408,7 +408,9 @@ test("signs, submits and approves 04C, opening P4, and enforces Minimum evidence
   await expect(page.getByText("Approved").first()).toBeVisible()
   await page.goto(`${project.path}/phases/04D`)
   await expect(page.getByText("Open").first()).toBeVisible()
-  await expect(page.getByText("No screens yet").first()).toBeVisible()
+  await expect(
+    page.getByRole("table", { name: "Screens" })
+  ).toContainText("P4.1 Criteria & Weights")
 })
 
 test("on a phone each row is a card and nothing scrolls sideways in light and dark", async ({

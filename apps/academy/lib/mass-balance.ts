@@ -31,7 +31,7 @@ import {
   streamsTable,
   UNBALANCED,
 } from "@/workbooks/03C/mass-balance-tables"
-import { unitOperationsTable } from "@/workbooks/03C/tables"
+import { unitOperationsTable } from "@/workbooks/unit-operations"
 
 // Pure calculations for P3.2 Mass Balance Streams: each stream's total flow and
 // wet/dry moisture, overall plant conservation, unit-by-unit boundary closure, and

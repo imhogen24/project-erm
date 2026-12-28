@@ -1,5 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { z } from "zod"
 
 import { tableOf } from "@/lib/gate"
 import {
@@ -7,6 +8,7 @@ import {
   ENERGY_BALANCE,
   EQUIPMENT_DATASHEETS,
   EQUIPMENT_SCHEDULE,
+  MASS_BALANCE,
 } from "@/lib/tool-id"
 import { createLinkedWorld, CUSTOM } from "@/server/linked/testing"
 
@@ -85,6 +87,15 @@ async function approveFlow() {
     now: world.minutes(13),
   })
 }
+
+// An answer that names UOP-06 where it named UOP-05.
+const renamed = z
+  .record(z.string(), z.json())
+  .transform((payload) =>
+    z
+      .record(z.string(), z.json())
+      .parse(JSON.parse(JSON.stringify(payload).replaceAll("UOP-05", "UOP-06")))
+  )
 
 const renameDryer = () =>
   edit(DESIGN_BASIS, (payload) =>
@@ -297,6 +308,53 @@ describe("a change of P3", () => {
     expect((await shown(EQUIPMENT_DATASHEETS, "1")).worked).toMatchObject({
       completeCount: "6 of 6",
     })
+  })
+
+  it("that removes a unit makes no answer of an approved P4 wrong", async () => {
+    await world.submitList(team, world.minutes(3))
+    await world.approveList(team, world.minutes(4))
+
+    const wrong = async () => (await page()).screens.map((each) => each.wrong)
+
+    expect(await wrong()).toEqual([0, 0])
+
+    await reopenFlow()
+    await edit(DESIGN_BASIS, (payload) => ({
+      ...payload,
+      unitOperations: [
+        ...tableOf(payload, "unitOperations").filter(
+          ({ id }) => id !== "UOP-05"
+        ),
+        {
+          name: "Packing",
+          function: "Bag the flour",
+          temperature: 30,
+          pressure: 1,
+          buffer: "None",
+          sourcing: "OEM / COTS",
+          tagged: "Yes",
+        },
+      ],
+    }))
+
+    expect(await wrong()).toEqual([0, 0])
+
+    // The other screens of P3 name the new unit in place of the removed one.
+    for (const toolId of [MASS_BALANCE, ENERGY_BALANCE]) {
+      await edit(toolId, (payload) => renamed.parse(payload))
+    }
+
+    await approveFlow()
+    expect(await wrong()).toEqual([0, 0])
+
+    // Open again, it is judged by the units of today, and UOP-05 is gone.
+    await world.ask(team, team.kwaku, {
+      workbook: PHASE,
+      screens: [EQUIPMENT_SCHEDULE],
+      now: world.minutes(14),
+    })
+    await world.reopen(team, team.lecturer, world.minutes(15))
+    expect((await wrong())[0]).toBeGreaterThan(0)
   })
 
   it("that adds a unit fails CHK-02 of a P4 that is open", async () => {

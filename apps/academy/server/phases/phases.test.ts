@@ -744,6 +744,7 @@ describe("the menu", () => {
         [
           ["Master BOM", false],
           ["Assy Tree (L0-L4)", false],
+          ["EDDMS 7-Gate & QA", false],
         ],
       ],
       ["Prototype and tests", [["Safety checks and tests", false]]],

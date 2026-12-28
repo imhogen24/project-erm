@@ -1,15 +1,18 @@
 import { treeNodesOf } from "@/lib/assembly-tree"
+import { drawingsOf, openFixesOf, redlineChecksOf } from "@/lib/drawing-qa"
 import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import {
+  massText,
   partsCostOf,
   partsMassOf,
   partsOf,
   simulationChangesOf,
 } from "@/lib/parts-list"
-import { ASSY_TREE, MASTER_BOM } from "@/lib/tool-id"
+import { ASSY_TREE, EDDMS_QA, MASTER_BOM } from "@/lib/tool-id"
 import { BUDGET_NOT_SET, MASS_NOT_SET, totalWithin } from "@/lib/total-within"
 
+import { focusAreas } from "./drawing-tables"
 import { BUY, LEAST, MAKE } from "./lists"
 
 const tooFew = (count: number, least: number, what: string) =>
@@ -60,8 +63,9 @@ const totalMassWithinLimit: GateCheck = totalWithin({
   empty: "No parts are filled in yet.",
   called: "the limit",
   notSet: MASS_NOT_SET,
+  shown: massText,
   over: (total, by) =>
-    `The parts weigh ${total}, ${by} over the maximum dry mass.`,
+    `The parts weigh ${total}, ${by} kg over the maximum dry mass.`,
 })
 
 const simulationChangesSynced: GateCheck = {
@@ -130,15 +134,108 @@ const assemblyTreeComplete: GateCheck = {
   },
 }
 
-// For development and tests, until P6.3 EDDMS 7-Gate & QA finishes the phase.
-export const unfinishedGate: Gate = {
+const drawingsReady: GateCheck = {
+  id: "G-5.6",
+  check: "Every drawing through the seven gates",
+  screen: EDDMS_QA,
+  limits: [],
+  needed: () =>
+    `At least ${LEAST.drawings} drawings, each complete and Ready for QA`,
+  run: ({ records }) => {
+    const drawings = drawingsOf(records[EDDMS_QA])
+    const passing = drawings.filter((each) => each.isComplete && each.isReady)
+    const incomplete = drawings.filter(({ isComplete }) => !isComplete)
+
+    const notReady = drawings.filter(
+      ({ isComplete, isReady }) => isComplete && !isReady
+    )
+
+    return {
+      found: `${passing.length} of ${drawings.length}`,
+      ...allProblems(
+        tooFew(drawings.length, LEAST.drawings, "drawings"),
+        namedProblem("Not complete", idsOf(incomplete)),
+        namedProblem("Not ready", idsOf(notReady))
+      ),
+    }
+  },
+}
+
+const redlinesClosed: GateCheck = {
+  id: "G-5.7",
+  check: "No open redlines",
+  screen: EDDMS_QA,
+  limits: [],
+  needed: () =>
+    `At least ${LEAST.checks} checks, each closed, and every focus area checked`,
+  run: ({ records }) => {
+    const checks = redlineChecksOf(records[EDDMS_QA])
+    const closed = checks.filter(({ isClosed }) => isClosed).length
+    const incomplete = checks.filter(({ isComplete }) => !isComplete)
+
+    const notClosed = checks.filter(
+      ({ isComplete, isClosed }) => isComplete && !isClosed
+    )
+
+    const unchecked = focusAreas.filter((area) =>
+      checks.every(({ focusArea }) => focusArea !== area)
+    )
+
+    return {
+      found: `${closed} of ${checks.length}, ${openFixesOf(checks)} open`,
+      ...allProblems(
+        tooFew(checks.length, LEAST.checks, "checks"),
+        namedProblem("Not complete", idsOf(incomplete)),
+        namedProblem("Not closed", idsOf(notClosed)),
+        namedProblem("Not checked", unchecked)
+      ),
+    }
+  },
+}
+
+// The gate AG-5 at the end of P5, from the tab AG-5 Gate Sign-Off of 02E. Its two
+// answers per row, QA Verified? and Issue Status, are one Yes or No here.
+export const gate: Gate = {
   checks: [
     partsListComplete,
     totalCostWithinCap,
     totalMassWithinLimit,
     simulationChangesSynced,
     assemblyTreeComplete,
+    drawingsReady,
+    redlinesClosed,
   ],
-  releases: [],
-  signsFor: {},
+  releases: [
+    {
+      id: "REL-01",
+      deliverable: "Signed 2D Production Drawings (PDF)",
+      owner: "CA",
+    },
+    {
+      id: "REL-02",
+      deliverable: "3D Assembly & Part STEP + Native Archive",
+      owner: "CA",
+    },
+    {
+      id: "REL-03",
+      deliverable:
+        "1:1 Laser / Sheet-Metal Flat-Pattern DXF Pack, or no part needs one",
+      owner: "CA",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P6.1 Costed Master BOM & P6.2 L0-L4 Assy Tree",
+      owner: "PL",
+    },
+    {
+      id: "REL-05",
+      deliverable: "P4 V&V Sync Dossier & Superseded Draft Lock",
+      owner: "AN",
+    },
+  ],
+  signsFor: {
+    PL: "Parts list, assembly tree and release pack",
+    DE: "Tolerances, hygiene notes and simulation changes",
+    CA: "Seven gates, DXF and STEP files",
+  },
 }

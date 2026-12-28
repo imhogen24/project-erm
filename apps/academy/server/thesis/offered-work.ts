@@ -51,16 +51,32 @@ export async function offeredTo(
 ): Promise<Offered | undefined> {
   const chapter = chapterOf(toolId)
 
+  return (
+    chapter && offeredFrom(await workFor(database, projectId, chapter), toolId)
+  )
+}
+
+// The same from the approved work of the whole project, for a caller that asks for every
+// chapter and reads it once.
+export function offeredFrom(
+  work: readonly ApprovedPhase[],
+  toolId: string
+): Offered | undefined {
+  const chapter = chapterOf(toolId)
+
   if (!chapter) {
     return undefined
   }
 
-  const work = await workFor(database, projectId, chapter)
+  const its = work.filter(
+    ({ phase }) =>
+      chapter.from.length === 0 || chapter.from.includes(phase.workbook)
+  )
 
   return offeredOf(
     chapter,
-    codesOf(work.flatMap(({ parts }) => parts)),
-    codesOf(work.flatMap(({ files }) => files))
+    codesOf(its.flatMap(({ parts }) => parts)),
+    codesOf(its.flatMap(({ files }) => files))
   )
 }
 

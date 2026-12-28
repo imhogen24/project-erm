@@ -159,6 +159,20 @@ test("the supervisor opens only the thesis, whose page lists the test", async ({
   await expect(
     row(page, "Limitations and future work", "TST-06")
   ).toContainText(NEXT)
+
+  // Why, a full sentence, has room for its words, and nothing has to be scrolled to.
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  const table = page.getByRole("table", { name: "Limitations and future work" })
+  const why = table.getByRole("row").nth(1).getByRole("cell").nth(4)
+
+  expect((await why.boundingBox())!.width).toBeGreaterThan(150)
+  expect(
+    await table.evaluate(
+      ({ parentElement }) =>
+        parentElement!.scrollWidth - parentElement!.clientWidth
+    )
+  ).toBe(0)
 })
 
 test("on a phone nothing scrolls sideways, in light and dark", async ({

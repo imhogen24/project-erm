@@ -8,15 +8,22 @@ import {
   coverOf,
   filesOf,
   pagesOf,
+  referencesOf,
   sectionsOf,
+  type References,
   type Section,
 } from "@/lib/chapter-problems"
+import { isApproved } from "@/lib/phase-state"
 import { routes, type Phase } from "@/lib/project-routes"
 import {
   thesisTotals,
   type Limitations,
   type ListedChapter,
 } from "@/lib/thesis"
+import {
+  approvalsInForce,
+  type StoredApproval,
+} from "@/server/phases/approvals"
 import { recordsOf } from "@/server/phases/phase-work"
 import { phaseStatesOf, type PhaseStateRow } from "@/server/phases/phase-states"
 import { projectNotFound } from "@/server/projects/project-errors"
@@ -69,6 +76,7 @@ export type ThesisChapter = ListedChapter & {
   sections: (Section & { approved: ResolvedPart[] })[]
   // The files the appendix attaches.
   files: ResolvedFile[]
+  references: References
 }
 
 export type Thesis = {
@@ -80,6 +88,8 @@ export type Thesis = {
   totals: ReturnType<typeof thesisTotals>
   // What the chapter marked L must name. Left out without a thesis-only pass.
   limitations?: Limitations
+  // Who approved the last phase, and when. Left out while it is not approved.
+  approval?: Pick<StoredApproval, "by" | "at">
 }
 
 // The picks of a list by what the chapter may pick. One that is not there gives nothing
@@ -152,6 +162,7 @@ export async function thesisChaptersOf(
         approved: resolved(section.picks, work, ({ parts }) => parts),
       })),
       files: resolved(filesOf(record?.payload), work, ({ files }) => files),
+      references: referencesOf(record?.payload),
       work:
         chapter.from.length === 0
           ? []
@@ -203,6 +214,11 @@ export async function thesisIn({
     chapters,
     totals: thesisTotals(chapters),
     limitations,
+    approval: isApproved(standing.state)
+      ? (await approvalsInForce(database, [projectId])).find(
+          ({ workbook }) => workbook === phase.workbook
+        )
+      : undefined,
   }
 }
 

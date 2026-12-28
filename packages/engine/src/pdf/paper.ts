@@ -21,6 +21,9 @@ export type Look = {
   // Said in place of a drawing that is there but cannot be read. Left out, the PDF
   // shows it as an empty one.
   unreadable?: string
+  // The head of a table again on each page it goes on over. Only for a document laid
+  // out in document-pdf.tsx, which first finds the rows that then no longer fit.
+  repeatsHeads?: boolean
 }
 
 type Families = { regular: string; bold: string }

@@ -85,7 +85,7 @@ const inOnePiece = (paper: Paper, mark: string) => ({
 })
 
 // What says nothing on its own: a heading, and the head of a table.
-const HEAD = { mark: "head" }
+export const HEAD = { mark: "head" }
 
 function Heading({
   paper,
@@ -149,7 +149,13 @@ function TableBlock({
 
   return (
     <View style={paper.styles.table}>
-      <View style={paper.styles.headRow} wrap={false} {...HEAD}>
+      <View
+        style={paper.styles.headRow}
+        wrap={false}
+        // Any `fixed`, false too, counts as one to the library.
+        {...(paper.look.repeatsHeads && { fixed: true })}
+        {...HEAD}
+      >
         {section.columns.map((column, index) => (
           <Text key={index} style={[...cellOf(index), paper.styles.headCell]}>
             {fit(column, index, true)}
@@ -692,7 +698,7 @@ function DiagramBlock({
   }
 }
 
-function SectionContent({
+export function SectionContent({
   paper,
   id,
   section,
@@ -765,7 +771,7 @@ function SectionContent({
   }
 }
 
-const sectionMark = (id: string) => `section ${id}`
+export const sectionMark = (id: string) => `section ${id}`
 
 function SectionBlock({
   paper,
@@ -800,7 +806,13 @@ function SectionBlock({
 // Pale text from the foot of the page at the left to its head at the right, over
 // whatever is on the page, a picture or a dark band too. It is a mid grey that is
 // mostly clear, so it shows on white and on black and the page can be read.
-function Watermark({ paper, text }: { paper: Paper; text: string }) {
+export function Watermark({
+  paper,
+  text,
+}: {
+  paper: Pick<Paper, "page" | "styles">
+  text: string
+}) {
   const { width, height } = paper.page
   const diagonal = Math.hypot(width, height)
   const angle = (Math.atan2(height, width) * 180) / Math.PI
@@ -944,22 +956,36 @@ function RecordDocument({
   )
 }
 
-type LaidOut = {
-  props?: { mark?: string }
-  box?: { height?: number }
+export type LaidOut = {
+  props?: { mark?: string; place?: string }
+  box?: { top?: number; height?: number }
   // Of a text.
   lines?: { box?: { height?: number } }[] | null
   children?: LaidOut[]
 }
 
-const partsOf = (node: LaidOut): LaidOut[] => [
+type Rendered = Parameters<NonNullable<DocumentProps["onRender"]>>[0]
+
+// What the library laid out, from what it tells once it has drawn a document.
+export function laidOutIn(data: Rendered): LaidOut {
+  // SAFETY: @react-pdf/renderer gives the pages it laid out under this name. Without
+  // them nothing is found, and the tests of a row taller than a page and of a lone
+  // heading fail.
+  const { _INTERNAL__LAYOUT__DATA_: found } = data as {
+    _INTERNAL__LAYOUT__DATA_?: LaidOut
+  }
+
+  return found ?? {}
+}
+
+export const partsOf = (node: LaidOut): LaidOut[] => [
   node,
   ...(node.children ?? []).flatMap(partsOf),
 ]
 
 // Whether a text's lines need more room than it got. What is laid out taller than a
 // page is squeezed into it, and the lines under its foot are lost.
-const isCut = ({ box, lines }: LaidOut) =>
+export const isCut = ({ box, lines }: LaidOut) =>
   (lines ?? []).reduce((total, line) => total + (line.box?.height ?? 0), 0) >
   (box?.height ?? 0) + 1
 
@@ -972,7 +998,7 @@ const tallRowsIn = (laidOut: LaidOut): string[] =>
   )
 
 // The section without the pictures that cannot be drawn, such as a file cut short.
-function withDrawable(section: Section): Section {
+export function withDrawable(section: Section): Section {
   const keep = <Of extends { png?: Buffer }>(of: Of): Of =>
     of.png && !isDrawable(of.png) ? { ...of, png: undefined } : of
 
@@ -1018,13 +1044,21 @@ function saysMore(node: LaidOut): boolean {
     return false
   }
 
+  // A text that goes on to the next page whole leaves itself behind without a line.
+  if (node.lines?.length === 0) {
+    return false
+  }
+
   const children = node.children ?? []
 
   return children.length === 0 || children.some(saysMore)
 }
 
 // The first section whose heading stands alone at the foot of a page, by its id.
-function firstAlone(pages: LaidOut[], ids: string[]): string | undefined {
+export function firstAlone(
+  pages: LaidOut[],
+  ids: string[]
+): string | undefined {
   const started = pages.map(partsOf)
 
   return ids.find((id) => {
@@ -1058,14 +1092,7 @@ export async function renderRecord(
         paper={{ ...paper, tall, moved }}
         content={drawn}
         onRender={(data) => {
-          // SAFETY: @react-pdf/renderer gives the pages it laid out under this
-          // name. Without them nothing is found, and the tests of a row taller
-          // than a page and of a lone heading fail.
-          const { _INTERNAL__LAYOUT__DATA_: found } = data as {
-            _INTERNAL__LAYOUT__DATA_?: LaidOut
-          }
-
-          laidOut = found ?? {}
+          laidOut = laidOutIn(data)
         }}
       />
     )

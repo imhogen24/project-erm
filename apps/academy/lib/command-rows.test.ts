@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { appLinks, projectLinks } from "@/lib/menu-links"
+import { screenPdfPath } from "@/lib/project-paths"
 import type { SupervisorLink } from "@/lib/my-groups"
 
 import {
@@ -272,6 +273,17 @@ describe("before anything is typed", () => {
       ],
     })
   })
+})
+
+it("gives a chapter as it stands in the thesis, and an earlier version as a screen", () => {
+  const chapter = { projectId: ID, toolId: "02G-CH-04", recordId: "r-ch" }
+
+  expect(screenPdfPath(chapter)).toBe(
+    "/api/projects/p-1/thesis/pdf?chapter=CH-04"
+  )
+  expect(screenPdfPath({ ...chapter, version: 1 })).toBe(
+    "/api/records/r-ch/pdf?version=1"
+  )
 })
 
 describe("the screen that is open", () => {

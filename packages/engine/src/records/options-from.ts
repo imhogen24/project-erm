@@ -85,7 +85,8 @@ export function snOf(option: string): string {
 async function rowOptions(
   database: Reader,
   projectId: string,
-  from: TableSource
+  from: TableSource,
+  read?: SourceReader
 ): Promise<string[]> {
   const table = tools
     .getTool(from.tool)
@@ -96,7 +97,9 @@ async function rowOptions(
       ? table.columns.find((column) => column.numbered)
       : undefined
 
-  const payload = await pickedFrom(database, projectId, from.tool)
+  const payload = read
+    ? await read(from.tool)
+    : await pickedFrom(database, projectId, from.tool)
 
   return rows.parse(payload[from.field]).map((row, index) => {
     const sn = numbered
@@ -114,7 +117,8 @@ async function rowOptions(
 async function groupOptions(
   database: Reader,
   projectId: string,
-  from: GroupSource
+  from: GroupSource,
+  read?: SourceReader
 ): Promise<LiveOptions> {
   const grid = tools
     .getTool(from.tool)
@@ -124,7 +128,10 @@ async function groupOptions(
     return { options: [], taken: [], exact: true }
   }
 
-  const payload = await pickedFrom(database, projectId, from.tool)
+  const payload = read
+    ? await read(from.tool)
+    : await pickedFrom(database, projectId, from.tool)
+
   const value = scoreGridOf(payload[from.field])
 
   const options = value.groups.map((_, index) => groupTitle(grid, value, index))
@@ -143,7 +150,8 @@ export async function liveOptionsOf(
   database: Reader,
   projectId: string,
   toolId: string,
-  recordId: string | null
+  recordId: string | null,
+  read?: SourceReader
 ): Promise<Map<string, LiveOptions>> {
   const selects = selectsFromOtherTools(toolId)
   const result = new Map<string, LiveOptions>()
@@ -152,27 +160,29 @@ export async function liveOptionsOf(
     return result
   }
 
-  const others = await database
-    .select({ id: toolRecords.id, payload: toolRecords.payload })
-    .from(toolRecords)
-    .where(
-      and(
-        eq(toolRecords.projectId, projectId),
-        eq(toolRecords.toolId, toolId),
-        ne(toolRecords.state, "void")
-      )
-    )
+  const others = read
+    ? []
+    : await database
+        .select({ id: toolRecords.id, payload: toolRecords.payload })
+        .from(toolRecords)
+        .where(
+          and(
+            eq(toolRecords.projectId, projectId),
+            eq(toolRecords.toolId, toolId),
+            ne(toolRecords.state, "void")
+          )
+        )
 
   for (const field of selects) {
     const from = field.optionsFrom
 
     if ("groups" in from) {
-      result.set(field.key, await groupOptions(database, projectId, from))
+      result.set(field.key, await groupOptions(database, projectId, from, read))
 
       continue
     }
 
-    const options = await rowOptions(database, projectId, from)
+    const options = await rowOptions(database, projectId, from, read)
 
     const held = new Set(
       others

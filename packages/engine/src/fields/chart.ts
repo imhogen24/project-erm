@@ -375,10 +375,17 @@ export type ChartKey =
   | { mark: "series"; index: number; as: ChartSeries["as"]; label: string }
   | { mark: "limit" | "wrong"; label: string }
 
-// The legend above a chart. One series without a limit has none, as the label of the
-// box says it.
+// The legend above a chart. A series with no number at any point is left out while the
+// others keep their colours. One shown series without a limit has none, as the label of
+// the box says it.
 export function legendOf({ series, limit, points }: ChartDrawing): ChartKey[] {
-  if (points.length === 0 || (series.length < 2 && !limit)) {
+  const shown = series.flatMap(({ label, as }, index) =>
+    points.some(({ values }) => values[index] !== undefined)
+      ? [{ mark: "series" as const, index, as, label }]
+      : []
+  )
+
+  if (points.length === 0 || (shown.length < 2 && !limit)) {
     return []
   }
 
@@ -387,12 +394,7 @@ export function legendOf({ series, limit, points }: ChartDrawing): ChartKey[] {
   )
 
   return [
-    ...series.map(({ label, as }, index) => ({
-      mark: "series" as const,
-      index,
-      as,
-      label,
-    })),
+    ...shown,
     ...(limit ? [{ mark: "limit" as const, label: limitText(limit) }] : []),
     ...(limit && isAnyWrong
       ? [{ mark: "wrong" as const, label: limit.wrong }]

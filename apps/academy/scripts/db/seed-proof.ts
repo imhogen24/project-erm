@@ -7,15 +7,24 @@ import { routes } from "@/lib/project-routes"
 import {
   DOE_PLAN,
   INSTRUMENT_LOG,
+  POC_EVAL,
   PRE_TRIAL,
   PROOF_AND_BOUNDARY,
   RIG_AND_BOM,
   SUBSYSTEMS_AND_TRL,
+  TRIAL_LOG,
 } from "@/lib/tool-id"
 import { samplePartsDrawing } from "@/samples/parts"
+import { phaseOfRoute } from "@/lib/project-routes"
 import { NAMED_DOMAINS, PASS } from "@/workbooks/04G/pre-trial-tables"
 import { LOCKED } from "@/workbooks/04G/proof-tables"
-import { NO, YES } from "@/workbooks/settled-tables"
+import {
+  CLOSED,
+  MINOR,
+  RUN,
+  VALUE,
+} from "@/workbooks/04G/trial-tables"
+import { NO, OPEN, YES } from "@/workbooks/settled-tables"
 
 import { keepPicked, sampleDoePlan } from "./seed-experiments"
 import { sampleSubsystems } from "./seed-feasibility"
@@ -308,6 +317,293 @@ export const sampleInspection: JsonObject = {
   ),
 }
 
+const THESIS = phaseOfRoute("AC-RD", "04H")!.name
+
+const rigInputRows = [
+  ["Solar In", "kW"],
+  ["Biomass In", "kW"],
+] as const
+
+const trialRows = [
+  [
+    "Baseline Steady Hybrid (50% Solar / 50% Biomass)",
+    "DEM-01, DEM-02, DEM-03",
+    "2026-12-14",
+    [6.0, 6.0],
+    { "DEM-01": 139.5, "DEM-02": 11.8, "DEM-03": 3.88 },
+  ],
+  [
+    "Solar Cloud Drop -60% (Gasifier Auto-Ramp)",
+    "DEM-01, DEM-02, DEM-03",
+    "2026-12-14",
+    [2.4, 9.8],
+    { "DEM-01": 137.2, "DEM-02": 12.1, "DEM-03": 3.96 },
+  ],
+  [
+    "Solar Recovery +60% (Gasifier Turndown)",
+    "DEM-01, DEM-02, DEM-03",
+    "2026-12-14",
+    [6.2, 5.8],
+    { "DEM-01": 141.8, "DEM-02": 11.5, "DEM-03": 3.82 },
+  ],
+  [
+    "Peak Feed +10% (38.5 kg/hr Wet Mash)",
+    "DEM-01, DEM-02, DEM-03",
+    "2026-12-14",
+    [6.0, 7.2],
+    { "DEM-01": 138.4, "DEM-02": 12.2, "DEM-03": 3.91 },
+  ],
+  [
+    "Low Solar / 80% Biomass Night-Mode Sim",
+    "DEM-01, DEM-02, DEM-03",
+    "2026-12-15",
+    [1.5, 10.6],
+    { "DEM-01": 140.2, "DEM-02": 11.9, "DEM-03": 3.94 },
+  ],
+  [
+    "30-Min Continuous Endurance & Flour Taint Check",
+    "DEM-01, DEM-02, DEM-03, DEM-04, DEM-05",
+    "2026-12-15",
+    [5.8, 6.4],
+    {
+      "DEM-01": 140.6,
+      "DEM-02": 11.6,
+      "DEM-03": 3.85,
+      "DEM-04": 42,
+      "DEM-05": 35.2,
+    },
+  ],
+] as const
+
+const issueRows = [
+  [
+    "TRL-02, ARC-02",
+    "Manual primary air damper lagged 45 s during cloud drop",
+    "Added calibrated 3-notch quadrant stop for faster ramp",
+    YES,
+    "TE",
+    MINOR,
+    CLOSED,
+  ],
+  [
+    "TRL-04, ARC-05",
+    "Slight wet-mash bridging at 38.5 kg/hr peak feed",
+    "Added 15° polytetrafluoroethylene (PTFE) liner strip",
+    YES,
+    "TE",
+    MINOR,
+    CLOSED,
+  ],
+  [
+    "TRL-06, ARC-04",
+    "Minor dust puff at mini-cyclone collection jar gasket",
+    "Replaced silicone O-ring & added toggle latch",
+    YES,
+    "TE",
+    MINOR,
+    CLOSED,
+  ],
+] as const
+
+function buildReadings(overrideMoisture?: number) {
+  const cells: Record<string, Record<string, { [VALUE]: number }>> = {}
+
+  trialRows.forEach(([, , , , readings], index) => {
+    for (const [critId, value] of Object.entries(readings)) {
+      const shown =
+        overrideMoisture !== undefined && index === 3 && critId === "DEM-02"
+          ? overrideMoisture
+          : value
+
+      cells[critId] = {
+        ...cells[critId],
+        [`#${index}`]: { [VALUE]: shown },
+      }
+    }
+  })
+
+  return cells
+}
+
+const buildInputsSet = () => ({
+  own: {},
+  cells: Object.fromEntries(
+    rigInputRows.map((_, input) => [
+      `#${input}`,
+      Object.fromEntries(
+        trialRows.map(([, , , inputs], trial) => [
+          `#${trial}`,
+          { [VALUE]: inputs[input]! },
+        ])
+      ),
+    ])
+  ),
+})
+
+// P7.4 with all 6 trials passed and all 3 issues closed.
+export const sampleTrials: JsonObject = {
+  rigInputs: rigInputRows.map(([name, unit]) => ({ name, unit })),
+  trials: trialRows.map(([scenario, criteriaList, trialDate]) => ({
+    scenario,
+    criteria: criteriaList,
+    ran: RUN,
+    trialDate,
+  })),
+  inputsSet: buildInputsSet(),
+  readings: { own: {}, cells: buildReadings() },
+  chartCriterion: "DEM-01 Drying Air Stability Under Cloud Transient",
+  issues: issueRows.map(
+    ([links, observed, modification, retested, owner, impact, status]) => ({
+      links,
+      observed,
+      modification,
+      retested,
+      owner,
+      impact,
+      status,
+    })
+  ),
+}
+
+// P7.4 with TRL-04 moisture at 13.1% WB (Fail) and ISS-P02 open.
+export const sampleFailedTrials: JsonObject = {
+  ...sampleTrials,
+  readings: { own: {}, cells: buildReadings(13.1) },
+  issues: issueRows.map(
+    (
+      [links, observed, modification, retested, owner, impact, status],
+      index
+    ) =>
+      index === 1
+        ? {
+            links,
+            observed,
+            modification: "",
+            retested: NO,
+            owner,
+            impact: MINOR,
+            status: OPEN,
+          }
+        : { links, observed, modification, retested, owner, impact, status }
+  ),
+}
+
+const ALL_TRIALS = "TRL-01, TRL-02, TRL-03, TRL-04, TRL-05, TRL-06"
+
+const evalRows = [
+  [
+    "Hybrid Thermal Stability",
+    ALL_TRIALS,
+    "6/6 trials held 137–142 °C under -60% solar drop",
+    "Automated PID louver actuator",
+    4,
+    NEW_LINE,
+  ],
+  [
+    "Single-Pass Flash Drying",
+    ALL_TRIALS,
+    "Exit moisture 11.5–12.2% WB @ 35 kg/hr",
+    "Scale-up to 1,000 kg/hr residence",
+    4,
+    NEW_LINE,
+  ],
+  [
+    "Tar-Free Indirect Heating",
+    "TRL-06",
+    "Zero smoke taint; HX isolated flue gas cleanly",
+    "500-hr fouling & cleaning cycle",
+    4,
+    NEW_LINE,
+  ],
+  [
+    "Wet-Mash Dispersion",
+    "TRL-04",
+    "PTFE liner eliminated bridging at 38.5 kg/hr",
+    "Sanitary SS316L industrial auger",
+    4,
+    PRODUCT,
+  ],
+  [
+    "Production Readiness",
+    "TRL-06",
+    "Explicitly NOT TRL 7-9; breadboard rig only",
+    "Requires AC-PD & AC-PR execution",
+    4,
+    THESIS,
+  ],
+] as const
+
+// P7.5 with all 5 capabilities at TRL 4 and verified.
+export const sampleEval: JsonObject = {
+  evaluations: evalRows.map(
+    ([capability, shownBy, evidence, gap, achievedTrl, routeNext]) => ({
+      capability,
+      shownBy,
+      evidence,
+      gap,
+      achievedTrl,
+      routeNext,
+      verified: YES,
+    })
+  ),
+}
+
+// P7.5 when TRL-04 misses exit moisture: EVL-01, EVL-02 and EVL-04 at TRL 3 (avg 3.4, 2 of 5 at target).
+export const sampleFailedEval: JsonObject = {
+  evaluations: evalRows.map(
+    ([capability, shownBy, evidence, gap, achievedTrl, routeNext], index) => {
+      if (index === 0) {
+        return {
+          capability,
+          shownBy,
+          evidence:
+            "Air temperature stayed within 137–142 °C under -60% solar drop, but peak-feed run TRL-04 missed exit moisture",
+          gap,
+          achievedTrl: 3,
+          routeNext,
+          verified: YES,
+        }
+      }
+
+      if (index === 1) {
+        return {
+          capability,
+          shownBy,
+          evidence:
+            "Five trials exited at 11.5–12.1% WB, while peak-feed run TRL-04 exited at 13.1% WB above the 12.5% WB limit",
+          gap,
+          achievedTrl: 3,
+          routeNext,
+          verified: YES,
+        }
+      }
+
+      if (index === 3) {
+        return {
+          capability,
+          shownBy,
+          evidence:
+            "Wet-mash bridging persisted at 38.5 kg/hr peak feed in TRL-04, raising exit moisture to 13.1% WB",
+          gap,
+          achievedTrl: 3,
+          routeNext,
+          verified: YES,
+        }
+      }
+
+      return {
+        capability,
+        shownBy,
+        evidence,
+        gap,
+        achievedTrl,
+        routeNext,
+        verified: YES,
+      }
+    }
+  ),
+}
+
 // What the team fills in on each screen of the phase.
 export const proofAnswers: readonly { toolId: string; values: JsonObject }[] = [
   { toolId: PROOF_AND_BOUNDARY, values: sampleProof },
@@ -319,6 +615,8 @@ export const proofAnswers: readonly { toolId: string; values: JsonObject }[] = [
     toolId: PRE_TRIAL,
     values: { ...sampleInspection, rigPhotos: samplePartsDrawing },
   },
+  { toolId: TRIAL_LOG, values: sampleTrials },
+  { toolId: POC_EVAL, values: sampleEval },
 ]
 
 // Fills in the open phase of a project. Of a project whose earlier phases were approved

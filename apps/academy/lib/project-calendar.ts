@@ -16,10 +16,10 @@ const timeOf = (day: string) => Date.parse(`${day}T00:00:00Z`)
 
 export const dayOf = (time: Date) => time.toISOString().slice(0, 10)
 
-const daysBetween = (from: string, to: string) =>
+export const daysBetween = (from: string, to: string) =>
   Math.round((timeOf(to) - timeOf(from)) / DAY_MS)
 
-const plus = (day: string, days: number) => addDays(day, days) ?? day
+export const plus = (day: string, days: number) => addDays(day, days) ?? day
 
 // Every phase has a share of the days, and the last two have more.
 const SHARE = 2

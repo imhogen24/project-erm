@@ -9,6 +9,7 @@ import {
   projectPath,
   REVIEWS_PATH,
   teamPath,
+  workPath,
 } from "@/lib/project-paths"
 import { workspacePath } from "@/lib/workspace-path"
 
@@ -108,7 +109,7 @@ export function appLinks({
 }
 
 export type ProjectLink = {
-  key: "overview" | "form" | "team" | "calendar" | "limits" | "linked"
+  key: "overview" | "work" | "form" | "team" | "calendar" | "limits" | "linked"
   href: string
   label: string
 }
@@ -120,6 +121,7 @@ export const projectLinks = (
   { hasLinked }: { hasLinked: boolean }
 ): ProjectLink[] => [
   { key: "overview", href: projectPath(projectId), label: "Overview" },
+  { key: "work", href: workPath(projectId), label: "Work" },
   { key: "form", href: formPath(projectId), label: "Project form" },
   { key: "team", href: teamPath(projectId), label: "Team" },
   { key: "calendar", href: calendarPath(projectId), label: "Calendar" },

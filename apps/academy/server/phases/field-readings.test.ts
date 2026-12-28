@@ -6,7 +6,9 @@ import {
   DATA_REPORT,
   FIELD_LOG,
   INSTRUMENT_LOG,
+  SEARCH_STRATEGY,
   SOURCE_LOG,
+  SOURCE_SCREENING,
 } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
 
@@ -205,7 +207,7 @@ describe("the end of the phase", () => {
     expect((await view()).state).toBe("approved")
     expect(await world.view(team, team.kwaku, "04C")).toMatchObject({
       state: "open",
-      screens: [],
+      screens: [{ toolId: SEARCH_STRATEGY }, { toolId: SOURCE_SCREENING }],
     })
   })
 

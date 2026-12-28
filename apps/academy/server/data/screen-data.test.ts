@@ -655,9 +655,12 @@ describe("every registered screen", () => {
       expect(unnamed(file.payload, file.fields)).toEqual([])
       expect(unnamed(file.worked_out, file.fields)).toEqual([])
 
-      // A chart of a table repeats what the table says.
+      // A chart of a table repeats what the table says, and fixed text is no answer.
       const seen = tool.fields.filter(
-        (field) => !field.hidden && field.type !== "diagram"
+        (field) =>
+          !field.hidden &&
+          field.type !== "diagram" &&
+          field.type !== "instruction"
       )
 
       expect(file.fields.map(({ key }) => key)).toEqual(

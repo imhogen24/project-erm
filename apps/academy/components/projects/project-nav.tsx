@@ -5,6 +5,7 @@ import {
   ClipboardTextIcon,
   GaugeIcon,
   LinkSimpleIcon,
+  ListChecksIcon,
   SquaresFourIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react/ssr"
@@ -20,6 +21,7 @@ import { projectPath } from "@/lib/project-paths"
 
 const icons = {
   overview: SquaresFourIcon,
+  work: ListChecksIcon,
   form: ClipboardTextIcon,
   team: UsersThreeIcon,
   calendar: CalendarBlankIcon,

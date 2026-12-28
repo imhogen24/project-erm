@@ -14,6 +14,9 @@ export const INVITATIONS_PATH = "/invitations"
 export const projectPath = (projectId: string) =>
   projectId === DEMO_PROJECT_ID ? DEMO_PATH : `${PROJECTS_PATH}/${projectId}`
 
+// All its work, as a list and in two-week cycles.
+export const workPath = (projectId: string) => `${projectPath(projectId)}/work`
+
 export const formPath = (projectId: string) => `${projectPath(projectId)}/form`
 
 export const teamPath = (projectId: string) => `${projectPath(projectId)}/team`

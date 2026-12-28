@@ -242,6 +242,7 @@ describe("before anything is typed", () => {
       Screens: ["P4.3 Believe & Pugh, Concepts", "P4.4 Café Spec, Concepts"],
       Pages: [
         "Overview",
+        "Work",
         "Project form",
         "Team",
         "Calendar",

@@ -20,6 +20,8 @@ import { constrReqsLoads } from "./02C/constr-reqs-loads"
 import { definitiveSpec } from "./02C/definitive-spec"
 import { mathGroups } from "./02C/math-groups"
 import { prelimLayout } from "./02C/prelim-layout"
+import { feaResults } from "./02D/fea-results"
+import { vvCharter } from "./02D/vv-charter"
 import { partsAndCost } from "./02E/samples"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
@@ -31,12 +33,16 @@ import { constraintReport } from "./03B/constraint-report"
 import { taktAndToc } from "./03B/takt-and-toc"
 import { timeStudy } from "./03B/time-study"
 import { designBasis } from "./03C/design-basis"
+import { energyBalance } from "./03C/energy-balance"
 import { massBalance } from "./03C/mass-balance"
+import { mebSummary } from "./03C/meb-summary"
 import { equipmentList } from "./03D/samples"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
+import { dataReport } from "./04B/data-report"
+import { fieldLog } from "./04B/field-log"
 import { instrumentLog } from "./04B/instrument-log"
 import { investigationPlan } from "./04B/investigation-plan"
 import { sourceLog } from "./04B/source-log"
@@ -74,10 +80,19 @@ const built: ToolDefinition[] = [
   timeStudy,
   taktAndToc,
   constraintReport,
+  designBasis,
+  massBalance,
+  energyBalance,
+  mebSummary,
   problemFilter,
   stakeholderContext,
   researchAims,
   researchBrief,
+  investigationPlan,
+  sourceLog,
+  instrumentLog,
+  fieldLog,
+  dataReport,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -85,16 +100,13 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
+  vvCharter,
+  feaResults,
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  designBasis,
-  massBalance,
   equipmentList,
   ...thesisOf("03H"),
-  investigationPlan,
-  sourceLog,
-  instrumentLog,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

@@ -1,7 +1,7 @@
 import { defineTool } from "@imhogen/engine/tools/define-tool"
 
 import { CAPACITY_BASIS, TAKT_AND_TOC } from "@/lib/tool-id"
-import { count, lastGiven } from "@/workbooks/03A/tables"
+import { count, lastGiven } from "@/workbooks/process-parts"
 
 import { findingsTable, taktColumns } from "./toc-columns"
 

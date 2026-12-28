@@ -50,6 +50,15 @@ describe("a table that is only read", () => {
   })
 })
 
+it("a time to type in has room for its icon and AM or PM, and one the app fills stays narrow", () => {
+  const time: Column = { key: "time", label: "Time", type: "time" }
+
+  const widthOf = (column: Column) => remOf(tableLayout([column]).least)
+
+  expect(widthOf(time)).toBe(11)
+  expect(widthOf({ ...time, systemFilled: true })).toBe(7)
+})
+
 it("a short text the app works out is as narrow as a number", () => {
   const share: Column = {
     key: "share",

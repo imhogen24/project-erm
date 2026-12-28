@@ -12,9 +12,8 @@ import {
   observationColumns,
   sipocColumns,
   stakeholderColumns,
-  YES,
-  type ColumnInput,
 } from "@/workbooks/03A/columns"
+import { YES, type ColumnInput } from "@/workbooks/process-parts"
 
 // What is counted on the screens of 03A: on the page as it is typed, and by the
 // checks of its gate on the saved answers.

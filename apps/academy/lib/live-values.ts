@@ -37,14 +37,25 @@ import {
   definitiveSpecValues,
 } from "@/lib/definitive-spec"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
+import {
+  energyBalanceProblems,
+  energyBalanceValues,
+} from "@/lib/energy-balance"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
 import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
+import { mebSummaryValues } from "@/lib/meb-summary"
 import type { GateWork } from "@/lib/gate"
 import { prelimLayoutProblems, prelimLayoutValues } from "@/lib/prelim-layout"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
 import { stepProblems, stepTotals } from "@/lib/process-steps"
 import { startingLimits } from "@/lib/project-limits"
+import {
+  charterProblems,
+  charterValues,
+  resultProblems,
+  resultValues,
+} from "@/lib/simulation"
 import {
   requirementTotals,
   specificationProblems,
@@ -58,8 +69,14 @@ import {
   instrumentProblems,
   instrumentValues,
 } from "@/workbooks/04B/instrument-table"
+import {
+  parameterProblems,
+  parameterValues,
+} from "@/workbooks/04B/parameter-table"
 import { planValues } from "@/workbooks/04B/plan-tables"
+import { readingProblems, readingValues } from "@/workbooks/04B/reading-table"
 import { sourceValues } from "@/workbooks/04B/source-tables"
+import { summaryValues } from "@/workbooks/04B/phase-summary"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   BELIEVE_AND_PUGH,
@@ -71,16 +88,21 @@ import {
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
+  ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  DATA_REPORT,
+  FIELD_LOG,
   INSTRUMENT_LOG,
   INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
   MASTER_SPEC,
   MATH_GROUPS,
+  MEB_SUMMARY,
   MORPH_MATRIX,
   ORGANS,
   PRELIM_LAYOUT,
@@ -96,6 +118,7 @@ import {
   TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
 import { equipmentProblems } from "@/workbooks/03D/equipment"
 
@@ -192,6 +215,11 @@ const works = new Map<string, Work>([
       reads: [PRELIM_LAYOUT],
     },
   ],
+  [VV_CHARTER, { totals: charterValues, problems: charterProblems }],
+  [
+    FEA_RESULTS,
+    { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },
+  ],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [
@@ -241,6 +269,21 @@ const works = new Map<string, Work>([
       reads: [DESIGN_BASIS],
     },
   ],
+  [
+    ENERGY_BALANCE,
+    {
+      totals: energyBalanceValues,
+      problems: (values) => energyBalanceProblems(values),
+      reads: [DESIGN_BASIS, MASS_BALANCE],
+    },
+  ],
+  [
+    MEB_SUMMARY,
+    {
+      totals: mebSummaryValues,
+      reads: [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE],
+    },
+  ],
   [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
@@ -262,6 +305,25 @@ const works = new Map<string, Work>([
   [INVESTIGATION_PLAN, { totals: planValues, reads: [INSTRUMENT_LOG] }],
   [SOURCE_LOG, { totals: sourceValues }],
   [INSTRUMENT_LOG, { totals: instrumentValues, problems: instrumentProblems }],
+  [
+    FIELD_LOG,
+    {
+      totals: readingValues,
+      problems: readingProblems,
+      reads: [INSTRUMENT_LOG],
+    },
+  ],
+  [
+    DATA_REPORT,
+    {
+      totals: (values, around) => ({
+        ...parameterValues(values, around),
+        ...summaryValues(values, around),
+      }),
+      problems: parameterProblems,
+      reads: [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG, FIELD_LOG],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)

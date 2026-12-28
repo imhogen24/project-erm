@@ -3,12 +3,14 @@ import type { ReactNode } from "react"
 import { MobileBarFrame } from "@imhogen/ui/components/mobile-bar-frame"
 import { SidebarFrame } from "@imhogen/ui/components/sidebar-frame"
 import { AppNav } from "@/components/app-nav"
+import { InboxLink } from "@/components/inbox/inbox-link"
 import { NavMenu } from "@/components/nav-menu"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { StandardsButton } from "@/components/standards/standards-button"
 import { MinutesHere } from "@/components/minutes/minutes-provider"
 import { ProjectNav } from "@/components/projects/project-nav"
 import { authPage } from "@/lib/auth-page"
+import { readMyInbox } from "@/lib/my-inbox"
 import { listSupervisorLinks } from "@/lib/my-groups"
 import { routes } from "@/lib/project-routes"
 import {
@@ -46,6 +48,7 @@ export async function AppFrame({
     projects,
     invitations,
     reviews,
+    inbox,
     phases,
     origin,
   ] = await Promise.all([
@@ -55,6 +58,7 @@ export async function AppFrame({
     listAllMyProjects(),
     countMyInvitations(),
     countMyReviews(),
+    readMyInbox(),
     project && loadPhaseTree(project),
     project && originOfProject(project.project.id),
   ])
@@ -84,11 +88,14 @@ export async function AppFrame({
       />
     )
 
-  // The button stays in view while a long menu scrolls above it.
+  // The foot stays in view while a long menu scrolls above it.
   const nav = (
     <>
       {links}
       <div className="nav-section shrink-0 border-t py-2">
+        {projects.length > 0 && (
+          <InboxLink count={inbox.length} current={current} />
+        )}
         <StandardsButton />
       </div>
     </>

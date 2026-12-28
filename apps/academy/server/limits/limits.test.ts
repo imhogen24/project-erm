@@ -62,8 +62,14 @@ describe("the limits of a project", () => {
         ["P3 Layout and calculations", "P5 Parts list and drawings"],
         undefined,
       ],
-      ["Minimum safety factor", 2, ["P3 Layout and calculations"], undefined],
+      [
+        "Minimum safety factor",
+        2,
+        ["P3 Layout and calculations", "P4 Simulation"],
+        undefined,
+      ],
       ["Minimum Believe score", 0.8, ["P2 Concepts"], undefined],
+      ["Minimum first natural frequency", 30, ["P4 Simulation"], undefined],
     ])
     expect(await stored()).toEqual([])
     expect((await read(team.lecturer)).mayChange).toBe(true)
@@ -84,7 +90,7 @@ describe("the limits of a project", () => {
     expect(reads).toHaveLength(1)
   })
 
-  it("of a new process line hold the balance closure limit", async () => {
+  it("of a new process line hold the balance closure limit and seasonal margin", async () => {
     await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
     const id = await world.start(team.kwaku, team.workspace, {
@@ -102,6 +108,18 @@ describe("the limits of a project", () => {
         range: { from: 0.1, to: 5 },
         tracks: ["AC-PR-B"],
         value: 0.5,
+        lastChanged: undefined,
+        usedIn: ["P3 Flow, mass and energy"],
+      },
+      {
+        key: "seasonal_margin",
+        name: "Seasonal margin",
+        unit: "%",
+        rule: "at_least",
+        startsOn: 15,
+        range: { from: 1, to: 100 },
+        tracks: ["AC-PR-B"],
+        value: 15,
         lastChanged: undefined,
         usedIn: ["P3 Flow, mass and energy"],
       },

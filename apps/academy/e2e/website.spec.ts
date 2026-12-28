@@ -292,7 +292,8 @@ test("routes and plans stand side by side, with their marks and one button", asy
   ).toContainText(/7.*5.*6.*8/)
   await expect(
     routesTable(page).getByRole("columnheader", {
-      name: "New process line, Coming soon",
+      name: "New process line",
+      exact: true,
     })
   ).toBeVisible()
   await expect(
@@ -305,6 +306,11 @@ test("routes and plans stand side by side, with their marks and one button", asy
     routesTable(page).getByRole("img", { name: "Your supervisor approves" })
   ).toHaveCount(6 + 4 + 5 + 7)
 
+  await expect(
+    plansTable(page).getByRole("columnheader", {
+      name: "Capstone Pro, Coming soon",
+    })
+  ).toBeVisible()
   await expect(plansTable(page).getByRole("link")).toHaveCount(1)
   await expect(
     plansTable(page).getByRole("link", { name: "Start free" })
@@ -392,7 +398,7 @@ test("at 375px there is Menu and Start, one route and one plan at a time, and no
 
   await routeSwitch.getByRole("radio", { name: "New line" }).click()
   await expect(routesTable(page).getByRole("columnheader")).toHaveText([
-    /^New process line\s*Coming soon$/,
+    "New process line",
   ])
 
   // Pressed again, the chosen one stays.

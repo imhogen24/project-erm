@@ -61,7 +61,7 @@ const screens: Preview[] = [
     screen: "Public website (RDP-408)",
     path: "/",
     expect:
-      '"Your final-year project, from first brief to thesis" beside the drawing with the status of the sample project (P1 Approved, P2 "Open, 6 of 7 checks passed", P3 Not open yet), then See a real set of screens (Comments opens the panel of DS-014), the routes with 7, 5, 6 and 8 phases, Supervisors never pay, the plans with The closing fee (GHS 200, 320 and 150), and Leave with a thesis and a portfolio, whose Preview a sample report has four pages. "Coming soon" is on New process line, Capstone Pro, Studio AI, Every phase, both lines under the closing fee, Thesis and Portfolio. Signed in, the same address leads to your workspace. Check light, dark, the keyboard alone and 375px, where routes and plans show one at a time.',
+      '"Your final-year project, from first brief to thesis" beside the drawing with the status of the sample project (P1 Approved, P2 "Open, 6 of 7 checks passed", P3 Not open yet), then See a real set of screens (Comments opens the panel of DS-014), the routes with 7, 5, 6 and 8 phases, Supervisors never pay, the plans with The closing fee (GHS 200, 320 and 150), and Leave with a thesis and a portfolio, whose Preview a sample report has four pages. "Coming soon" is on Capstone Pro, Studio AI, Every phase, both lines under the closing fee, Thesis and Portfolio. Signed in, the same address leads to your workspace. Check light, dark, the keyboard alone and 375px, where routes and plans show one at a time.',
   },
   {
     screen: "Sign in (RDP-364)",
@@ -334,7 +334,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Simulation says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and so are V&V Charter & BCs and FEA Results & Opt in Simulation. The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
   },
   {
     screen: "Work, the list (RDP-413)",

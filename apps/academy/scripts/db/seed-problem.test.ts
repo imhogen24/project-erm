@@ -22,7 +22,15 @@ import {
 } from "@/lib/tool-id"
 import { readPhase } from "@/server/phases/read-phase"
 
-import { seed } from "./seed-users"
+import { withSamples } from "./all-samples"
+import { seed as seedWith } from "./seed-users"
+
+// Each test seeds a whole database, which is slow on a machine that runs other
+// tests beside it.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
+
+// The first samples alone, so a new sample never makes these tests slower.
+const seed = (url: string) => seedWith(url, withSamples([]))
 
 // Every test seeds all the sample projects, which takes a busy machine long.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })

@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%"
+  unit?: "GHS" | "kg" | "%" | "Hz"
   rule: "at_most" | "at_least"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -53,6 +53,13 @@ const limits = {
     range: { from: 0.6, to: 1 },
     tracks: ["AC-PD"],
   },
+  min_first_mode: {
+    name: "Minimum first natural frequency",
+    unit: "Hz",
+    rule: "at_least",
+    startsOn: 30,
+    tracks: ["AC-PD"],
+  },
   target_pce: {
     name: "Target PCE",
     unit: "%",
@@ -93,6 +100,14 @@ const limits = {
     range: { from: 0.1, to: 5 },
     tracks: ["AC-PR-B"],
   },
+  seasonal_margin: {
+    name: "Seasonal margin",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 15,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-B"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",
@@ -122,6 +137,14 @@ const limits = {
     rule: "at_least",
     startsOn: 4,
     range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_field_readings: {
+    name: "Minimum field readings",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 1, to: 500 },
     isWhole: true,
     tracks: ["AC-RD"],
   },

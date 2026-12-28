@@ -9,11 +9,15 @@ import {
   CONSTR_REQS,
   CONSTRAINT_REPORT,
   CYCLE_PLAN,
+  DATA_REPORT,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
   DESIGN_BRIEF,
+  ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  FIELD_LOG,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   INSTRUMENT_LOG,
@@ -23,6 +27,7 @@ import {
   MASS_BALANCE,
   MASTER_SPEC,
   MATH_GROUPS,
+  MEB_SUMMARY,
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
@@ -39,6 +44,7 @@ import {
   TAKT_AND_TOC,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
@@ -80,7 +86,15 @@ const built: ToolIds = {
     STAKEHOLDER_REVIEW,
   ],
   "03B": [CAPACITY_BASIS, TIME_STUDY, TAKT_AND_TOC, CONSTRAINT_REPORT],
+  "03C": [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE, MEB_SUMMARY],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
+  "04B": [
+    INVESTIGATION_PLAN,
+    SOURCE_LOG,
+    INSTRUMENT_LOG,
+    FIELD_LOG,
+    DATA_REPORT,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -93,13 +107,12 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
+  "02D": [VV_CHARTER, FEA_RESULTS],
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03C": [DESIGN_BASIS, MASS_BALANCE],
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),
-  "04B": [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG],
   "04E": ["S4"],
   "04F": ["S5"],
   "04H": chapterIds("04H"),

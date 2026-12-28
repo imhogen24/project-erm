@@ -1016,8 +1016,13 @@ export type SeedScreens = {
     toolId: string
     values: JsonObject
     // The drawings on its canvases: the name of the two files of each in
-    // public/seed-files, the scene to open again and its picture.
-    drawings?: { field: string; picture: string }[]
+    // public/seed-files, the scene to open again and its picture. With `cell`, the
+    // canvas is in that row of the table `field`.
+    drawings?: {
+      field: string
+      cell?: { row: number; column: string }
+      picture: string
+    }[]
   }[]
   comment?: {
     toolId: string

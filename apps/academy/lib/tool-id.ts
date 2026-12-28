@@ -115,6 +115,8 @@ export const UTILITY_INFRA_CIVIL = toolIdOf("03D", "P4.4")
 // The screens of 03E.
 export const CONTROL_LIMITS = toolIdOf("03E", "P5.1")
 
+export const INSTRUMENT_PID = toolIdOf("03E", "P5.2")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

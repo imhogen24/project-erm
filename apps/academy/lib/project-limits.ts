@@ -174,6 +174,14 @@ const limits = {
     range: { from: 1, to: 3 },
     tracks: ["AC-PR-B"],
   },
+  spare_plc_channels: {
+    name: "Spare PLC channels",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 20,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-B"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",

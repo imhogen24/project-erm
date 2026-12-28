@@ -29,6 +29,7 @@ import {
 } from "@/lib/capacity-screens"
 import { constraintTotals } from "@/lib/constraint-summary"
 import { controlLimitsProblems, controlLimitsValues } from "@/lib/control-limits"
+import { instrumentPidProblems, instrumentPidValues } from "@/lib/instruments"
 import {
   constraintProblems,
   taktProblems,
@@ -153,6 +154,7 @@ import {
   DATA_REPORT,
   FIELD_LOG,
   INSTRUMENT_LOG,
+  INSTRUMENT_PID,
   INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
@@ -430,6 +432,15 @@ const works = new Map<string, Work>([
   [
     CONTROL_LIMITS,
     { totals: controlLimitsValues, problems: controlLimitsProblems },
+  ],
+  [
+    INSTRUMENT_PID,
+    {
+      totals: instrumentPidValues,
+      problems: (values) => instrumentPidProblems(values),
+      // Itself, for the machines it holds and never shows.
+      reads: [INSTRUMENT_PID, CONTROL_LIMITS],
+    },
   ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,

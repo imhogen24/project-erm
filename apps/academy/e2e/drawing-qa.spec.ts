@@ -259,7 +259,7 @@ test("a picture is added to the canvas and opened again, and an empty canvas sto
 
   await addPicture(page, dialog)
   await keeps(project.id, /"generalAssembly":\{/)
-  expect(pictures()).toBe(1)
+  await expect.poll(pictures).toBe(1)
 
   // Opened again it holds the first picture, so with another there are two.
   await page.reload()

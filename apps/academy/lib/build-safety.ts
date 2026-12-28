@@ -63,7 +63,7 @@ export function deviationsOf(payload: JsonObject | undefined): Deviation[] {
   })
 }
 
-export type SafetyCheck = { id: string; isCleared: boolean; isStarted: boolean }
+export type SafetyCheck = { id: string; isCleared: boolean }
 
 export function safetyChecksOf(payload: JsonObject | undefined): SafetyCheck[] {
   const finished = finishedRows(safetyTable, payload)
@@ -71,13 +71,21 @@ export function safetyChecksOf(payload: JsonObject | undefined): SafetyCheck[] {
   return tableOf(payload, safetyTable.key).map((row, index) => ({
     id: textIn(row, "id"),
     isCleared: finished[index]! && row.result === PASS,
-    isStarted: isRowStarted(safetyTable, row),
   }))
 }
 
-// Whether somebody said if the machine differs from its drawings.
-export const isDifferenceSaid = (payload: JsonObject | undefined) =>
-  [YES, NO].includes(textIn(payload, "differs"))
+// What is missing in the answer to whether the machine differs from its drawings:
+// the answer itself, or after Yes, the deviation nobody wrote down yet.
+export function differenceProblem(payload: JsonObject | undefined) {
+  const differs = textIn(payload, "differs")
+  const isLogged = deviationsOf(payload).some(({ isStarted }) => isStarted)
+
+  if (![YES, NO].includes(differs)) {
+    return { problem: SAY_WHETHER }
+  }
+
+  return differs === YES && !isLogged ? { problem: ADD_DEVIATION } : {}
+}
 
 export const tooFew = (count: number, least: number, what: string) =>
   count < least ? { problem: `${count} of ${least} ${what}.` } : {}
@@ -104,7 +112,7 @@ export function powerOnClearance(records: GateWork["records"]): Clearance {
     tooFew(steps.length, LEAST.steps, "build steps"),
     namedProblem("Not complete", idsOf(steps.filter((each) => !each.isDone))),
     namedProblem("Not closed", idsOf(openSevereOf(records[BUILD_SAFETY]))),
-    isDifferenceSaid(records[BUILD_SAFETY]) ? {} : { problem: SAY_WHETHER }
+    differenceProblem(records[BUILD_SAFETY])
   )
 
   return problem === undefined
@@ -121,19 +129,17 @@ export function buildSafetyValues(
   payload: JsonObject,
   { records }: Pick<Around, "records">
 ): JsonObject {
-  const deviations = deviationsOf(payload).filter(({ isStarted }) => isStarted)
+  const deviations = deviationsOf(payload)
   const checks = safetyChecksOf(payload)
   const steps = stepsOf(records[PROTO_KIT])
 
   const count = <Row>(rows: readonly Row[], holds: (row: Row) => boolean) =>
     rows.filter(holds).length
 
-  // Out of the rows people wrote in, and never out of fewer than there must be.
-  const outOf = (done: number, rows: { isStarted: boolean }[], least: number) =>
-    `${done} of ${Math.max(
-      count(rows, ({ isStarted }) => isStarted),
-      least
-    )}`
+  // Every row counts, as in the checks and the clearance: a row nobody wrote in holds
+  // the power too. Never out of fewer than there must be.
+  const outOf = (done: number, rows: readonly unknown[], least: number) =>
+    `${done} of ${Math.max(rows.length, least)}`
 
   const { isCleared } = powerOnClearance({
     [PROTO_KIT]: records[PROTO_KIT],

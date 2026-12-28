@@ -3,7 +3,6 @@ import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 import { studentRoles } from "@/db/schema/lists"
 import { roleTitle } from "@/lib/role-names"
 import { MASTER_BOM } from "@/lib/tool-id"
-import { partsTable } from "@/workbooks/02E/tables"
 
 import {
   CLEARED,
@@ -51,7 +50,7 @@ const owner: Column = {
 const fromPartsList = [
   {
     tool: MASTER_BOM,
-    field: partsTable.key,
+    field: "parts",
     column: "id",
     describedBy: "name",
   },

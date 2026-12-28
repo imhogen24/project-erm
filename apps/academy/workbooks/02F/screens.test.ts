@@ -67,6 +67,13 @@ const without = (payload: JsonObject, table: string, id: string) => ({
   [table]: tableOf(payload, table).filter((row) => row.id !== id),
 })
 
+// As Add row leaves it.
+const untouchedDeviation: JsonObject = {
+  id: "DEV-06",
+  cadSynced: "Pending",
+  status: "Open",
+}
+
 const kitTotals = (payload: JsonObject, now = limits) =>
   liveValues(PROTO_KIT, payload, { limits: now, records: {} })!
 
@@ -197,7 +204,7 @@ describe("the kits", () => {
     ).toBe("5 of 6 kits. Not ready: SRC-01.")
   })
 
-  it("leave an unfinished kit out of the sums, and an untouched one out of the counts", () => {
+  it("leave an unfinished kit out of the sums, and count an untouched one as the check does", () => {
     const payload = {
       ...changed(kit, "kits", "SRC-04", { tier: "" }),
     }
@@ -208,15 +215,21 @@ describe("the kits", () => {
       pieces: "5",
       kitCost: "GHS 3,300",
     })
-    expect(
-      kitTotals({
-        ...kit,
-        kits: [
-          ...tableOf(kit, "kits"),
-          { id: "SRC-07", certified: "Pending", status: "Pending" },
-        ],
-      })
-    ).toMatchObject({ kitsCertified: "6 of 6" })
+
+    const untouched = {
+      ...kit,
+      kits: [
+        ...tableOf(kit, "kits"),
+        { id: "SRC-07", certified: "Pending", status: "Pending" },
+      ],
+    }
+
+    expect(kitTotals(untouched)).toMatchObject({
+      kitsCertified: "6 of 7",
+      kitsKitted: "6 of 7",
+      kitCost: "GHS 4,280",
+    })
+    expect(run("G-6.2", { ofKit: untouched }).found).toBe("6 of 7")
   })
 })
 
@@ -331,6 +344,9 @@ describe("the deviations", () => {
     expect(
       run("G-6.5", { ofSafety: { ...safety, differs: "", deviations: [] } })
     ).toEqual({ found: "None", problem: SAY_WHETHER })
+    expect(
+      run("G-6.5", { ofSafety: { ...safety, differs: "Yes", deviations: [] } })
+    ).toEqual({ found: "None", problem: ADD_DEVIATION })
     expect(SAY_WHETHER).toBe(
       "Say whether the machine differs from its drawings."
     )
@@ -399,6 +415,24 @@ describe("the power-on clearance", () => {
     ],
     ["the question open", kit, { ...safety, differs: "" }, SAY_WHETHER],
     [
+      "Yes and an empty log",
+      kit,
+      { ...safety, differs: "Yes", deviations: [] },
+      ADD_DEVIATION,
+    ],
+    [
+      "Yes and only an untouched deviation",
+      kit,
+      { ...safety, differs: "Yes", deviations: [untouchedDeviation] },
+      "Not closed: DEV-06. Add the deviation below.",
+    ],
+    [
+      "No and an empty log",
+      kit,
+      { ...safety, differs: "No", deviations: [] },
+      undefined,
+    ],
+    [
       "too few steps",
       without(kit, "steps", "TRV-06"),
       safety,
@@ -421,6 +455,45 @@ describe("the power-on clearance", () => {
     expect(safetyTotals(ofSafety, ofKit).powerOn).toBe(
       missing === undefined ? "Cleared for powered test" : "Hold power-on"
     )
+  })
+
+  it("is held by a row nobody wrote in, and every count shows that row", () => {
+    const ofKit = {
+      ...kit,
+      steps: [
+        ...tableOf(kit, "steps"),
+        { id: "TRV-07", filesReady: "No", status: "Not Started" },
+      ],
+    }
+
+    const ofSafety = {
+      ...safety,
+      deviations: [...tableOf(safety, "deviations"), untouchedDeviation],
+      checks: [
+        ...tableOf(safety, "checks"),
+        { id: "FIT-06", result: "Pending" },
+      ],
+    }
+
+    expect(kitTotals(ofKit)).toMatchObject({
+      filesReady: "6 of 7",
+      stepsComplete: "6 of 7",
+    })
+    expect(safetyTotals(ofSafety, ofKit)).toMatchObject({
+      deviationsCount: "6",
+      inCad: "5 of 6",
+      openDeviations: "1",
+      checksPassed: "5 of 6",
+      stepsComplete: "6 of 7",
+      openSevere: "1",
+      powerOn: "Hold power-on",
+    })
+    expect(run("G-6.3", { ofKit }).found).toBe("6 of 7")
+    expect(run("G-6.5", { ofSafety }).found).toBe("5 of 6")
+    expect(run("G-6.6", { ofSafety }).found).toBe("5 of 6")
+    expect(
+      powerOnClearance({ [PROTO_KIT]: ofKit, [BUILD_SAFETY]: ofSafety }).missing
+    ).toBe("Not passed: FIT-06. Not complete: TRV-07. Not closed: DEV-06.")
   })
 
   it("holds while nothing is saved, and counts to the least number", () => {

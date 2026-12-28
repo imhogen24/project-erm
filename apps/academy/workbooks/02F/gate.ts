@@ -2,10 +2,9 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 
 import {
   deviationsOf,
+  differenceProblem,
   idsOf,
-  isDifferenceSaid,
   safetyChecksOf,
-  SAY_WHETHER,
   tooFew,
 } from "@/lib/build-safety"
 import { NOT_RUN } from "@/lib/failed-tests"
@@ -139,7 +138,7 @@ const deviationsClosed: GateCheck = {
           : `${deviations.length - open.length} of ${deviations.length}`,
       ...allProblems(
         namedProblem("Not closed", idsOf(open)),
-        isDifferenceSaid(payload) ? {} : { problem: SAY_WHETHER }
+        differenceProblem(payload)
       ),
     }
   },

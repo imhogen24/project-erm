@@ -230,6 +230,19 @@ test("the machine is cleared once the last step and deviation are done, and held
   await expect(powerOn).toHaveText("Cleared for powered test")
   await expect(powerOn).toHaveAttribute("data-tone", "good")
 
+  // A row nobody wrote in holds the power, and the counts beside it say why.
+  await page.getByRole("button", { name: "Add row" }).first().click()
+  await expect(powerOn).toHaveText("Hold power-on")
+  await expect(total(page, "Open major or critical deviations")).toHaveText("1")
+  await expect(total(page, "Open deviations")).toHaveText("1")
+  await expect(total(page, "Deviations")).toHaveText("6")
+  await page.getByRole("button", { name: "Remove DEV-06" }).click()
+
+  const dialog = page.getByRole("alertdialog")
+
+  await dialog.getByRole("button", { name: "Remove" }).click()
+  await expect(powerOn).toHaveText("Cleared for powered test")
+
   await pick(page, cell(page, CHECKS, "Result", 2), "Fail")
   await expect(
     table(page, CHECKS).getByRole("row").filter({ hasText: "FIT-02" })
@@ -310,7 +323,7 @@ test("a photo is added to the canvas and opened again, and an empty canvas stops
 
   await addPicture(page, dialog)
   await keeps(project.id, BUILD_SAFETY, /"buildPhotos":\{/)
-  expect(pictures()).toBe(1)
+  await expect.poll(pictures).toBe(1)
 
   // Opened again it holds the first photo, so with another there are two.
   await page.reload()

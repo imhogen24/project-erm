@@ -15,7 +15,6 @@ import {
   rounded,
   withUnit,
 } from "@/lib/project-limits"
-import { isRowStarted } from "@/lib/started-rows"
 import { leftText } from "@/lib/total-within"
 import {
   COMPLETE,
@@ -63,8 +62,6 @@ export type Kit = {
   isKitted: boolean
   // Complete, certified and in the workshop.
   isReady: boolean
-  // Whether somebody wrote in the row. An untouched one is in no total.
-  isStarted: boolean
 }
 
 export function kitsOf(payload: JsonObject | undefined): Kit[] {
@@ -91,7 +88,6 @@ export function kitsOf(payload: JsonObject | undefined): Kit[] {
       isCertified,
       isKitted,
       isReady: isCertified && isKitted,
-      isStarted: isRowStarted(kitsTable, row),
     }
   })
 }
@@ -104,7 +100,6 @@ export type BuildStep = {
   hasFiles: boolean
   // Complete, with its drawing files ready and its work finished.
   isDone: boolean
-  isStarted: boolean
 }
 
 export function stepsOf(payload: JsonObject | undefined): BuildStep[] {
@@ -123,7 +118,6 @@ export function stepsOf(payload: JsonObject | undefined): BuildStep[] {
       isComplete,
       hasFiles,
       isDone: hasFiles && row.status === COMPLETE,
-      isStarted: isRowStarted(stepsTable, row),
     }
   })
 }
@@ -150,8 +144,9 @@ export function protoKitValues(
   payload: JsonObject,
   { limits }: Pick<Around, "limits">
 ): JsonObject {
-  const kits = kitsOf(payload).filter(({ isStarted }) => isStarted)
-  const steps = stepsOf(payload).filter(({ isStarted }) => isStarted)
+  // Every row counts, as in the checks G-6.2 and G-6.3, also one nobody wrote in.
+  const kits = kitsOf(payload)
+  const steps = stepsOf(payload)
   const cost = kitCostOf(payload) ?? 0
   const hours = buildHoursOf(payload) ?? 0
   const cap = limits.prototype_budget_cap

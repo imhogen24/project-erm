@@ -71,6 +71,11 @@ export const ASSY_TREE = toolIdOf("02E", "P6.2")
 
 export const EDDMS_QA = toolIdOf("02E", "P6.3")
 
+// The screens of 02F.
+export const PROTO_KIT = toolIdOf("02F", "P6.1")
+
+export const BUILD_SAFETY = toolIdOf("02F", "P6.2")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
@@ -111,6 +116,10 @@ export const UTILITY_INFRA_CIVIL = toolIdOf("03D", "P4.4")
 export const CONTROL_LIMITS = toolIdOf("03E", "P5.1")
 
 export const INSTRUMENT_PID = toolIdOf("03E", "P5.2")
+
+export const HAZOP_MATRIX = toolIdOf("03E", "P5.3")
+
+export const SAFETY_CLOSURE = toolIdOf("03E", "P5.4")
 
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
@@ -156,3 +165,5 @@ export const REQS_AND_CONSTRAINTS = toolIdOf("04E", "P5.1")
 export const SUBSYSTEMS_AND_TRL = toolIdOf("04E", "P5.2")
 
 export const TRADE_STUDY_AND_SUPPLY = toolIdOf("04E", "P5.3")
+
+export const RISK_AND_GO_NO_GO = toolIdOf("04E", "P5.4")

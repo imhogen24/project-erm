@@ -3,18 +3,40 @@ import { rolesOn } from "@imhogen/engine/permissions"
 
 import type { Database } from "@/db"
 import type { JsonObject } from "@/db/schema"
+import { firstWorkbook } from "@/lib/project-routes"
 import { toolIdOf } from "@/lib/tool-id"
+import { sampleChoiceSettled } from "@/samples/concept-choice"
+import {
+  sampleBuildSafetyPassed,
+  sampleProtoKitPassed,
+} from "@/samples/prototype"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import { daysSince, THESIS_PROJECT, thesisLead } from "./samples/rdp-399"
-import { mensahBonsu, seededPrototype } from "./seed-data"
 import {
+  conceptSigners,
+  layoutRecords,
+  layoutSigners,
+  partsRecords,
+  partsSigners,
+  prototypeCap,
+  prototypeRecords,
+  simulationRecords,
+  withTestedSpecs,
+} from "./peeler-answers"
+import { THESIS_PROJECT, thesisLead } from "./samples/rdp-399"
+import {
+  firstPhase,
+  mensahBonsu,
+  secondPhase,
+  seededPrototype,
+} from "./seed-data"
+import {
+  at9,
   handPhase,
-  phaseStateOf,
-  seedFirstTwoProductPhases,
+  phaseSubmissionsOf,
+  setProductLimits,
   type HandedPhase,
 } from "./seed-product-phases"
-import { passEarlier } from "./seed-research"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, type IdOf } from "./seed-supervisors"
 import { seedThesisReview } from "./seed-thesis-review"
@@ -63,13 +85,58 @@ const chapters = [
   }),
 ]
 
-// The last of the three phases that have no screens yet was approved.
-const EARLIER_APPROVED = "2026-11-30"
+const first: HandedPhase = {
+  workbook: "02A",
+  roles: ["PL", "DE", "AN"],
+  records: withTestedSpecs(firstPhase(thesisLead, thesisLead)),
+  submitted: "2026-09-30",
+  decided: "2026-10-01",
+}
+
+const second: HandedPhase = {
+  workbook: "02B",
+  roles: ["PL", "DE", "AN"],
+  // With every risk settled, so the phase can be submitted.
+  records: secondPhase(thesisLead, sampleChoiceSettled),
+  submitted: "2026-10-15",
+  decided: "2026-10-16",
+}
+
+// The three phases between the concepts and the tests, on the days before 1 December.
+const between: HandedPhase[] = [
+  {
+    workbook: "02C",
+    roles: layoutSigners,
+    records: layoutRecords(thesisLead),
+    submitted: "2026-11-25",
+    decided: "2026-11-26",
+  },
+  {
+    workbook: "02D",
+    roles: conceptSigners,
+    records: simulationRecords(thesisLead),
+    submitted: "2026-11-26",
+    decided: "2026-11-27",
+  },
+  {
+    workbook: "02E",
+    roles: partsSigners,
+    records: partsRecords(thesisLead),
+    submitted: "2026-11-27",
+    decided: "2026-11-30",
+  },
+]
 
 const tests: HandedPhase = {
   workbook: "02F",
   roles: ["PL", "CA", "TE"],
-  records: [{ by: thesisLead, ...seededPrototype.screen }],
+  records: [
+    ...prototypeRecords(thesisLead, {
+      kit: sampleProtoKitPassed,
+      safety: sampleBuildSafetyPassed,
+    }),
+    { by: thesisLead, ...seededPrototype.screen },
+  ],
   submitted: "2026-12-15",
   decided: "2026-12-16",
   failed: {
@@ -78,7 +145,7 @@ const tests: HandedPhase = {
   },
 }
 
-// The product design project whose thesis is being written: its first two phases and
+// The product design project whose thesis is being written: every phase up to
 // its tests went through the app's own steps, on the days above, and the last phase is
 // open. Runs after seedProjects, which opens its first phase. Each step runs only on
 // what the one before it left, so a seed that stopped halfway goes on, and what someone
@@ -107,8 +174,8 @@ export async function seedThesis(
   const held = await rolesOn(database, team.actor, projectId)
 
   if (
-    !(["PL", "DE", "AN", "CA", "TE"] as const).every((role) =>
-      held.includes(role)
+    ![first, second, ...between, tests].every(({ roles }) =>
+      roles.every((role) => held.includes(role))
     ) ||
     !(await isConfirmedSupervisor(database, {
       projectId,
@@ -119,35 +186,26 @@ export async function seedThesis(
   }
 
   if (
-    !(await seedFirstTwoProductPhases(database, idOf, {
-      projectId,
-      requestId: THESIS_PROJECT,
-      leader: thesisLead,
-      team,
-      lecturer,
-    }))
+    (await phaseSubmissionsOf(database, projectId, firstWorkbook("AC-PD")))
+      .length === 0
   ) {
-    return
+    await setProductLimits(database, lecturer, projectId, at9(first.submitted), [
+      prototypeCap,
+    ])
   }
 
-  if ((await phaseStateOf(database, projectId, tests.workbook)) === undefined) {
-    await passEarlier(database, projectId, lecturer.actor, {
-      track: "AC-PD",
-      phase: tests.workbook,
-      approvedDaysAgo: daysSince(EARLIER_APPROVED),
-    })
-  }
-
-  if (
-    !(await handPhase(database, idOf, {
-      projectId,
-      requestId: THESIS_PROJECT,
-      team,
-      lecturer,
-      handed: tests,
-    }))
-  ) {
-    return
+  for (const handed of [first, second, ...between, tests]) {
+    if (
+      !(await handPhase(database, idOf, {
+        projectId,
+        requestId: THESIS_PROJECT,
+        team,
+        lecturer,
+        handed,
+      }))
+    ) {
+      return
+    }
   }
 
   // Only the first time: a team that goes on by hand keeps what it did.

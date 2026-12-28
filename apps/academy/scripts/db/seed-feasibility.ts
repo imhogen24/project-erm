@@ -1,11 +1,12 @@
 import type { JsonObject } from "@/db/schema"
 import {
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SUBSYSTEMS_AND_TRL,
   TRADE_STUDY_AND_SUPPLY,
 } from "@/lib/tool-id"
 import {
-  FEASIBILITY_RESULT,
+  CONDITIONALLY_FEASIBLE,
   NOT_FEASIBLE,
   TOO_LITTLE_EVIDENCE,
 } from "@/workbooks/04E/verdicts"
@@ -299,6 +300,113 @@ const tradeStudyWith = (
   ),
 })
 
+const riskRows: readonly [
+  string,
+  string | undefined,
+  string,
+  number,
+  number,
+  string,
+  number,
+  number,
+  string,
+][] = [
+  [
+    "Subsystem",
+    "SUB-02",
+    "Tar buildup clogs burner nozzles under wet cassava-peel feed",
+    4,
+    4,
+    "Pre-dry peel to <=15% + P6 cyclone tar trap test",
+    3,
+    2,
+    "Action in P6-P7",
+  ],
+  [
+    "Subsystem",
+    "SUB-03",
+    "Flue-gas pinhole leak contaminates food-grade cassava flour",
+    5,
+    2,
+    "Positive-pressure clean-air fan + P7 pressure-decay test",
+    4,
+    1,
+    "Action in P6-P7",
+  ],
+  [
+    "Subsystem",
+    "SUB-05",
+    "42% WB wet mash bridges in hopper causing thermal runaway",
+    4,
+    3,
+    "Twin-screw agitator + P6 auger torque DoE trial",
+    3,
+    2,
+    "Action in P6-P7",
+  ],
+  [
+    "Subsystem",
+    "SUB-01",
+    "Extended cloud cover drops solar pre-heat below 35% share",
+    3,
+    4,
+    "PLC auto-ramps gasifier air damper (P7 PoC step-response)",
+    2,
+    2,
+    "Action in P6-P7",
+  ],
+  [
+    "Subsystem",
+    "SUB-04",
+    "Fine HQCF starch (<150 um) lost to exhaust stack",
+    3,
+    3,
+    "Dual-stage high-efficiency Stairmand cyclone + bag filter",
+    2,
+    2,
+    "Mitigated",
+  ],
+  [
+    "Supply Chain",
+    undefined,
+    "Imported evacuated tubes delayed > 6 weeks at port",
+    3,
+    2,
+    "Hold 20% spare tubes locally; modular manifold bypass",
+    2,
+    1,
+    "Mitigated",
+  ],
+]
+
+const risksWith = (verdict: string, basis: string): JsonObject => ({
+  risks: riskRows.map(
+    ([
+      area,
+      subsystem,
+      failureMode,
+      initS,
+      initL,
+      mitigation,
+      postS,
+      postL,
+      status,
+    ]) => ({
+      area,
+      ...(subsystem !== undefined && { subsystem }),
+      failureMode,
+      initS,
+      initL,
+      mitigation,
+      postS,
+      postL,
+      status,
+    })
+  ),
+  verdict,
+  basis,
+})
+
 const asInSheet = (status: string) => status
 
 export const sampleRequirements = requirementsWith(asInSheet, true)
@@ -306,6 +414,11 @@ export const sampleRequirements = requirementsWith(asInSheet, true)
 export const sampleSubsystems = subsystemsWith({})
 
 export const sampleTradeStudy = tradeStudyWith(asInSheet)
+
+export const sampleRiskAndDecision = risksWith(
+  CONDITIONALLY_FEASIBLE,
+  "SOL-01 meets CAPEX (GHS 245k <= 265k) & 0.75-yr payback, but GAP-F1/F2 (gasifier tar & wet-mash auger) require P6 DoE tests and GAP-F3/F4 require P7 bench PoC before AC-PD/AC-PR handoff."
+)
 
 // Where the sheet's rows would contradict the verdict.
 const changedFor = new Map<
@@ -324,7 +437,7 @@ const changedFor = new Map<
 
 // Complete answers for every screen of 04E that go with a verdict, for the seed and the
 // tests. The earlier phases of their projects have no records, so no row picks one of
-// theirs. The issue that builds P5.4 adds it here.
+// theirs.
 export function feasibilityAnswers(
   verdict: string,
   basis: string
@@ -350,6 +463,6 @@ export function feasibilityAnswers(
       toolId: TRADE_STUDY_AND_SUPPLY,
       values: tradeStudyWith(statusOf(changed.readiness, "Verified")),
     },
-    { toolId: FEASIBILITY_RESULT, values: { verdict, basis } },
+    { toolId: RISK_AND_GO_NO_GO, values: risksWith(verdict, basis) },
   ]
 }

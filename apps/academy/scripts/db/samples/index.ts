@@ -8,6 +8,7 @@ import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
 import { partsListSample } from "./rdp-423"
+import { prototypeSample } from "./rdp-437"
 import { literatureReview } from "./rdp-428"
 import { benchmarkSample } from "./rdp-433"
 import { feasibilitySample } from "./rdp-435"
@@ -25,6 +26,7 @@ export const samples: Sample[] = [
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
   partsListSample, // RDP-423
+  prototypeSample, // RDP-437
   literatureReview, // RDP-428
   benchmarkSample, // RDP-433
   feasibilitySample, // RDP-435

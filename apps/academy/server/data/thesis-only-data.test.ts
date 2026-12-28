@@ -52,18 +52,18 @@ const phaseOf = async (toolId: string, version?: string) => {
 it("says thesis only of the answers that were approved so, now and later", async () => {
   await world.submitP5(NOT_FEASIBLE)
   await world.thesisOnly(2)
-  expect(await phaseOf("S4")).toEqual(["approved", 1, true])
+  expect(await phaseOf("04E-P5.4")).toEqual(["approved", 1, true])
 
   await world.reopenAt(5)
-  expect(await phaseOf("S4")).toEqual(["open", null, false])
-  expect(await phaseOf("S4", "1")).toEqual(["approved", 1, true])
+  expect(await phaseOf("04E-P5.4")).toEqual(["open", null, false])
+  expect(await phaseOf("04E-P5.4", "1")).toEqual(["approved", 1, true])
 
   await world.submitP5(FEASIBLE, 8)
-  expect(await phaseOf("S4")).toEqual(["in_review", null, false])
+  expect(await phaseOf("04E-P5.4")).toEqual(["in_review", null, false])
 
   await world.approveAt(9)
-  expect(await phaseOf("S4")).toEqual(["approved", 2, false])
-  expect(await phaseOf("S4", "1")).toEqual(["approved", 1, true])
+  expect(await phaseOf("04E-P5.4")).toEqual(["approved", 2, false])
+  expect(await phaseOf("04E-P5.4", "1")).toEqual(["approved", 1, true])
 })
 
 it("gives a screen that was started and then skipped, with what it held", async () => {

@@ -4,6 +4,7 @@ import { namedProblem } from "@/lib/named-problem"
 import { CONTROL_LIMITS } from "@/lib/tool-id"
 
 import { settledCount } from "../settled-tables"
+import { hazopChecks } from "./hazop-checks"
 import { instrumentChecks, tooFew } from "./instrument-checks"
 import {
   interlocks,
@@ -14,7 +15,7 @@ import {
 
 const idsOf = (rows: readonly { id: string }[]) => rows.map(({ id }) => id)
 
-const limitsDefined: GateCheck = {
+export const limitsDefined: GateCheck = {
   id: "CHK-01",
   check: "Limits defined for every critical variable",
   screen: CONTROL_LIMITS,
@@ -38,7 +39,7 @@ const limitsDefined: GateCheck = {
   },
 }
 
-const interlocksVerified: GateCheck = {
+export const interlocksVerified: GateCheck = {
   id: "CHK-02",
   check: "Interlocks verified",
   screen: CONTROL_LIMITS,
@@ -69,10 +70,14 @@ const interlocksVerified: GateCheck = {
   },
 }
 
-// The part of the gate PG-5 that is built, for development and tests. The issue that
-// finishes P5 Controls and hazards moves it to `built` (workbooks/gates.ts).
-export const unfinishedGate: Gate = {
-  checks: [limitsDefined, interlocksVerified, ...instrumentChecks],
+// The gate PG-5 at the end of P5 Controls and hazards.
+export const gate: Gate = {
+  checks: [
+    limitsDefined,
+    interlocksVerified,
+    ...instrumentChecks,
+    ...hazopChecks,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -85,10 +90,15 @@ export const unfinishedGate: Gate = {
       owner: "CA",
     },
     { id: "REL-03", deliverable: "Issued P&IDs", owner: "CA" },
+    {
+      id: "REL-04",
+      deliverable: "P5.3 5x5 IEC 61882 HAZOP Register & Safeguards",
+      owner: "AN",
+    },
   ],
   signsFor: {
-    PL: "Phase 5 completeness and readiness for P6",
-    AN: "Hazard study and safeguards",
-    CA: "Control limits, interlocks, P&IDs and PLC signals",
+    CA: "ISA-5.1 P&IDs & PLC I/O parity",
+    AN: "5x5 HAZOP & IEC 61511 safeguards",
+    PL: "Phase completeness & release pack",
   },
 }

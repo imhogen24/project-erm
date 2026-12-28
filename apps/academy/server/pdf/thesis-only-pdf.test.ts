@@ -47,12 +47,12 @@ describe("the state line after a bad result", () => {
   it("says thesis only, now and in the earlier version", async () => {
     await world.submitP5(NOT_FEASIBLE)
     await world.thesisOnly(2)
-    expect(await stateOf("S4")).toBe("Approved, thesis only, version 1")
+    expect(await stateOf("04E-P5.4")).toBe("Approved, thesis only, version 1")
 
     await world.changeP5(FEASIBLE, 10)
 
-    expect(await stateOf("S4")).toBe("Approved, version 2")
-    expect(await stateOf("S4", "1")).toBe(
+    expect(await stateOf("04E-P5.4")).toBe("Approved, version 2")
+    expect(await stateOf("04E-P5.4", "1")).toBe(
       "Version 1, approved 10 Dec 2026, thesis only"
     )
   })

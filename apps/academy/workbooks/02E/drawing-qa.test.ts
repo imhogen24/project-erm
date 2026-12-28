@@ -339,3 +339,43 @@ describe("the definition", () => {
     ).toMatchObject({ type: "drawing", required: true })
   })
 })
+
+describe("the end of the fifth phase", () => {
+  it("has the five deliverables of the issue with their owners, and what each role signs for", () => {
+    const { releases, signsFor } = gateOf("02E")
+
+    expect(releases).toEqual([
+      {
+        id: "REL-01",
+        deliverable: "Signed 2D Production Drawings (PDF)",
+        owner: "CA",
+      },
+      {
+        id: "REL-02",
+        deliverable: "3D Assembly & Part STEP + Native Archive",
+        owner: "CA",
+      },
+      {
+        id: "REL-03",
+        deliverable:
+          "1:1 Laser / Sheet-Metal Flat-Pattern DXF Pack, or no part needs one",
+        owner: "CA",
+      },
+      {
+        id: "REL-04",
+        deliverable: "P6.1 Costed Master BOM & P6.2 L0-L4 Assy Tree",
+        owner: "PL",
+      },
+      {
+        id: "REL-05",
+        deliverable: "P4 V&V Sync Dossier & Superseded Draft Lock",
+        owner: "AN",
+      },
+    ])
+    expect(signsFor).toEqual({
+      PL: "Parts list, assembly tree and release pack",
+      DE: "Tolerances, hygiene notes and simulation changes",
+      CA: "Seven gates, DXF and STEP files",
+    })
+  })
+})

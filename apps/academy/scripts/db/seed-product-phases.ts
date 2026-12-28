@@ -73,14 +73,15 @@ export async function setProductLimits(
   database: Database,
   lecturer: ActionContext,
   projectId: string,
-  now: Date
+  now: Date,
+  extra: readonly { limit: string; value: string; reason: string }[] = []
 ): Promise<void> {
   const set = await database
     .select({ limit: projectLimits.limit })
     .from(projectLimits)
     .where(eq(projectLimits.projectId, projectId))
 
-  for (const { limit, value, reason } of limitsSetBy(mensahBonsu)) {
+  for (const { limit, value, reason } of [...limitsSetBy(mensahBonsu), ...extra]) {
     if (!set.some((each) => each.limit === limit)) {
       await changeLimit({
         ctx: lecturer,

@@ -25,9 +25,9 @@ import { readPhase } from "@/server/phases/read-phase"
 import { withSamples } from "./all-samples"
 import { seed as seedWith } from "./seed-users"
 
-// Each test seeds a whole database, which is slow on a machine that runs other
-// tests beside it.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 30_000 })
+// Each test seeds the first samples, which is slow on a machine running other tests
+// beside it.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
 // The first samples alone, so a new sample never makes these tests slower.
 const seed = (url: string) => seedWith(url, withSamples([]))

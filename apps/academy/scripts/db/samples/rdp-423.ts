@@ -1,35 +1,20 @@
-import { createFakeTransport } from "@imhogen/engine/email"
-import { rolesOn } from "@imhogen/engine/permissions"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseReleases, phaseSubmissions, type JsonObject } from "@/db/schema"
-import type { Workbook } from "@/db/workbook-list"
-import type { SigningRole } from "@/lib/phase-signers"
-import {
-  ASSY_TREE,
-  CAD_CLASH_DFMA,
-  CONSTR_REQS,
-  DEFINITIVE_SPEC,
-  EDDMS_QA,
-  FEA_RESULTS,
-  MASTER_BOM,
-  MATH_GROUPS,
-  MESH_PARITY,
-  PRELIM_LAYOUT,
-  VV_CHARTER,
-} from "@/lib/tool-id"
+import { phaseReleases } from "@/db/schema"
+import { ASSY_TREE, EDDMS_QA, MASTER_BOM } from "@/lib/tool-id"
 import { sampleChoiceSettled } from "@/samples/concept-choice"
 import { sampleDrawingQa } from "@/samples/drawings"
-import { sampleAssyTree, sampleMasterBom } from "@/samples/parts"
-import { approvePhase } from "@/server/phases/decide-phase"
-import { readPhase } from "@/server/phases/read-phase"
-import { phasesOf } from "@/server/phases/read-phases"
-import { signPhase, tickRelease } from "@/server/phases/sign-phase"
-import { submitPhase } from "@/server/phases/submit-phase"
-import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
-import { CLOSED } from "@/workbooks/02D/lists"
+import { tickRelease } from "@/server/phases/sign-phase"
 
+import { handPhases, type HandedPhase } from "../hand-phases"
+import {
+  conceptSigners,
+  layoutRecords,
+  layoutSigners,
+  partsRecords,
+  simulationRecords,
+} from "../peeler-answers"
 import {
   atKnust,
   firstPhase,
@@ -38,21 +23,8 @@ import {
   secondPhase,
   type SeedPerson,
 } from "../seed-data"
-import { sampleConstrReqs, sampleMathGroups } from "../seed-layout"
-import {
-  sampleCadDfmaSettled,
-  sampleDefinitiveSpecSettled,
-  samplePrelimLayout,
-} from "../seed-layout-rest"
-import { sampleMeshParity } from "../seed-mesh-parity"
-import { startScreens } from "../seed-reviews"
 import { fillScreens } from "../seed-screens"
-import { sampleCharter, sampleResults } from "../seed-simulation"
-import {
-  sampleProject,
-  workingDaysBefore,
-  type IdOf,
-} from "../seed-supervisors"
+import type { IdOf } from "../seed-supervisors"
 import type { Sample } from "./sample"
 
 // A project in its fifth phase (Parts list and drawings), whose first four phases
@@ -69,35 +41,9 @@ const efuaAnsah: SeedPerson = {
   details: atKnust("student", "+233 24 412 5678"),
 }
 
-const by = efuaAnsah
-
-type Records = Parameters<typeof fillScreens>[1]["records"]
-
-type Handed = {
-  workbook: Workbook
-  roles: SigningRole[]
-  records: Records
-  submitted: number
-  approved: number
-}
-
-const settledResults: JsonObject = {
-  ...sampleResults,
-  hotspots: (Array.isArray(sampleResults.hotspots)
-    ? sampleResults.hotspots
-    : []
-  ).map((row) =>
-    row instanceof Object && !Array.isArray(row)
-      ? { ...row, status: CLOSED }
-      : row
-  ),
-}
-
-const conceptSigners: SigningRole[] = ["PL", "DE", "AN"]
-
 const FIRST = { submitted: 20, approved: 18 } as const
 
-const handed: Handed[] = [
+const handed: HandedPhase[] = [
   {
     workbook: "02B",
     roles: conceptSigners,
@@ -108,63 +54,17 @@ const handed: Handed[] = [
   },
   {
     workbook: "02C",
-    roles: ["DE", "AN", "CA"],
-    records: [
-      { by, toolId: CONSTR_REQS, values: sampleConstrReqs },
-      { by, toolId: MATH_GROUPS, values: sampleMathGroups },
-      {
-        by,
-        toolId: PRELIM_LAYOUT,
-        values: samplePrelimLayout,
-        drawings: [{ field: "layoutSketch", picture: "prelim-layout" }],
-      },
-      {
-        by,
-        toolId: DEFINITIVE_SPEC,
-        values: sampleDefinitiveSpecSettled,
-        drawings: [{ field: "definitiveLayout", picture: "definitive-fits" }],
-      },
-      { by, toolId: CAD_CLASH_DFMA, values: sampleCadDfmaSettled },
-    ],
+    roles: layoutSigners,
+    records: layoutRecords(efuaAnsah),
     submitted: 10,
     approved: 8,
   },
   {
     workbook: "02D",
-    roles: ["PL", "DE", "AN"],
-    records: [
-      { by, toolId: VV_CHARTER, values: sampleCharter },
-      {
-        by,
-        toolId: MESH_PARITY,
-        values: sampleMeshParity,
-        drawings: [{ field: "meshCanvas", picture: "mesh-density" }],
-      },
-      {
-        by,
-        toolId: FEA_RESULTS,
-        values: settledResults,
-        drawings: [{ field: "contourPlots", picture: "fea-contours" }],
-      },
-    ],
+    roles: conceptSigners,
+    records: simulationRecords(efuaAnsah),
     submitted: 5,
     approved: 3,
-  },
-]
-
-const partsPhase: Records = [
-  { by, toolId: MASTER_BOM, values: sampleMasterBom },
-  {
-    by,
-    toolId: ASSY_TREE,
-    values: sampleAssyTree,
-    drawings: [{ field: "explodedView", picture: "exploded-assembly" }],
-  },
-  {
-    by,
-    toolId: EDDMS_QA,
-    values: sampleDrawingQa,
-    drawings: [{ field: "generalAssembly", picture: "general-assembly" }],
   },
 ]
 
@@ -175,122 +75,26 @@ const checkedReleases = ["REL-02", "REL-04", "REL-05"] as const
 // then fills in the three screens of the fifth and ticks its release list. Safe to run
 // again.
 async function reachPartsList(database: Database, idOf: IdOf): Promise<void> {
-  const project = await sampleProject(database, requestId)
-
-  if (project?.status !== "active" || project.serviceTrack !== "AC-PD") {
-    return
-  }
-
-  const projectId = project.id
-  const today = new Date()
-
-  // Seeding never sends a real email.
-  const as = async ({ email }: SeedPerson) => ({
-    database,
-    actor: await idOf(email),
-    transport: createFakeTransport(),
+  const reached = await handPhases(database, idOf, {
+    requestId,
+    student: efuaAnsah,
+    supervisor: mensahBonsu,
+    phases: handed,
   })
 
-  const team = await as(efuaAnsah)
-  const lecturer = await as(mensahBonsu)
-  const held = await rolesOn(database, team.actor, projectId)
-
-  if (
-    !handed.every(({ roles }) => roles.every((role) => held.includes(role))) ||
-    !(await isConfirmedSupervisor(database, {
-      projectId,
-      personId: lecturer.actor,
-    }))
-  ) {
+  if (!reached) {
     return
   }
 
-  const stateOf = async (workbook: Workbook) =>
-    (await phasesOf(database, projectId)).find(
-      (phase) => phase.workbook === workbook
-    )?.state
-
-  const submissionsOf = (workbook: Workbook) =>
-    database
-      .select({ id: phaseSubmissions.id })
-      .from(phaseSubmissions)
-      .where(
-        and(
-          eq(phaseSubmissions.projectId, projectId),
-          eq(phaseSubmissions.workbook, workbook)
-        )
-      )
-
-  async function hand({
-    workbook,
-    roles,
-    records,
-    submitted,
-    approved,
-  }: Handed): Promise<boolean> {
-    const at = { projectId, workbook }
-    const now = workingDaysBefore(submitted, today)
-
-    if (
-      (await stateOf(workbook)) === "open" &&
-      (await submissionsOf(workbook)).length === 0
-    ) {
-      await fillScreens(database, { projectId, requestId, records }, idOf)
-      await startScreens(database, at, submitted, today)
-
-      const view = () => readPhase({ ctx: team, input: at, now })
-
-      for (const { id: item, isChecked } of (await view()).releases) {
-        if (!isChecked) {
-          await tickRelease({
-            ctx: team,
-            input: { ...at, item, isChecked: true },
-            now,
-          })
-        }
-      }
-
-      if (!(await view()).isComplete) {
-        return false
-      }
-
-      for (const role of roles) {
-        const { version, signOffs } = await view()
-
-        if (signOffs.some(({ key, date }) => key === role && !date)) {
-          await signPhase({
-            ctx: team,
-            input: { ...at, role, version, comment: "" },
-            now,
-          })
-        }
-      }
-
-      await submitPhase({ ctx: team, input: at, now })
-    }
-
-    const { waitingId } = await readPhase({ ctx: lecturer, input: at })
-
-    if (waitingId && (await submissionsOf(workbook)).length === 1) {
-      await approvePhase({
-        ctx: lecturer,
-        input: { ...at, submissionId: waitingId },
-        now: workingDaysBefore(approved, today),
-      })
-    }
-
-    return (await stateOf(workbook)) === "approved"
-  }
-
-  for (const phase of handed) {
-    if ((await stateOf(phase.workbook)) === undefined || !(await hand(phase))) {
-      return
-    }
-  }
+  const { projectId, team, stateOf } = reached
 
   await fillScreens(
     database,
-    { projectId, requestId, records: partsPhase },
+    {
+      projectId,
+      requestId,
+      records: partsRecords(efuaAnsah, sampleDrawingQa),
+    },
     idOf
   )
 
@@ -308,8 +112,9 @@ async function reachPartsList(database: Database, idOf: IdOf): Promise<void> {
       )
     )
 
-  if (ticked.length === 0) {
-    for (const item of checkedReleases) {
+  // One that was set back to No by hand has its row, so it stays as it is.
+  for (const item of checkedReleases) {
+    if (!ticked.some((each) => each.item === item)) {
       await tickRelease({
         ctx: team,
         input: { projectId, workbook: "02E", item, isChecked: true },
@@ -405,7 +210,7 @@ export const partsListSample: Sample = {
       loginAs: efuaAnsah.email,
       path: `/projects/<the id of ${requestId}>/phases/02E`,
       expect:
-        'P5 Parts list and drawings, Open. G-5.1 Passed ("18 parts, 11 made, 7 bought"), G-5.2 Passed ("GHS 4,125", "75 below the cap"), G-5.3 Passed ("57.6 kg", "7.4 below the limit"), G-5.4 Passed ("3 of 3"), G-5.5 Passed ("15 of 15 nodes, 18 of 18 parts"), G-5.6 Failed ("7 of 8", "Not ready: DWG-07.") and G-5.7 Failed ("5 of 6, 1 open", "Not closed: QA-05."). The release list has five rows, REL-01 and REL-03 on No, and nobody signed. With DWG-07 finished, QA-05 on Pass and Closed and those two on Yes, Efua signs as PL, DE and CA and Submit for review works; as supervisor.cl3@university.example Approve locks the phase and opens the sixth. As supervisor.cl3@university.example, setting Budget cap to 4,000 fails G-5.2 with "The parts cost GHS 4,125, GHS 125 over the budget cap."; setting it back to 4,200 passes again. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+        'P5 Parts list and drawings, Open. G-5.1 Passed ("18 parts, 11 made, 7 bought"), G-5.2 Passed ("GHS 4,125", "75 below the cap"), G-5.3 Passed ("57.6 kg", "7.4 below the limit"), G-5.4 Passed ("3 of 3"), G-5.5 Passed ("15 of 15 nodes, 18 of 18 parts"), G-5.6 Failed ("7 of 8", "Not ready: DWG-07.") and G-5.7 Failed ("5 of 6, 1 open", "Not closed: QA-05."). The release list has five rows, REL-01 and REL-03 on No, and nobody signed. As supervisor.cl3@university.example, setting Budget cap to 4,000 fails G-5.2 with "The parts cost GHS 4,125, GHS 125 over the budget cap."; setting it back to 4,200 passes again. With DWG-07 finished, QA-05 on Pass and Closed and those two on Yes, Efua signs as PL, DE and CA and Submit for review works; as supervisor.cl3@university.example Approve locks the phase and opens the sixth. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
   ],
 }

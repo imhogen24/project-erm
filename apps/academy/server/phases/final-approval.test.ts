@@ -223,31 +223,66 @@ describe("which approvals finish a project", () => {
     }
 
     await putPhase(team.id, "02F", "open")
+    await world.putPartsList(team)
+    await world.fillPrototype(team)
     await world.tickAll(team, team.kwaku, "02F")
 
-    // All tests passing on S6.
-    await database.insert(toolRecords).values({
-      projectId: team.id,
-      toolId: seededPrototype.screen.toolId,
-      state: "submitted",
-      payload: sampleTests({}),
-      submittedBy: team.kwaku,
-      submittedAt: NOW,
+    await saveScreen({
+      ctx: ctx(team.kwaku),
+      input: {
+        projectId: team.id,
+        toolId: seededPrototype.screen.toolId,
+        values: sampleTests({}),
+      },
     })
 
-    await putPhase(team.id, "02F", "in_review")
+    await database
+      .insert(personProjectRoles)
+      .values([
+        { projectId: team.id, personId: team.abena, role: "CA" },
+        { projectId: team.id, personId: team.abena, role: "TE" },
+      ])
+      .onConflictDoNothing()
+
+    const viewPass = await readPhase({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id, workbook: "02F" },
+      now: at(4),
+    })
+
+    for (const [person, role] of [
+      [team.kwaku, "PL"],
+      [team.abena, "CA"],
+      [team.abena, "TE"],
+    ] as const) {
+      await signPhase({
+        ctx: ctx(person),
+        input: {
+          projectId: team.id,
+          workbook: "02F",
+          role,
+          version: viewPass.version,
+          comment: "",
+        },
+        now: at(4),
+      })
+    }
+
+    await submitPhase({
+      ctx: ctx(team.kwaku),
+      input: { projectId: team.id, workbook: "02F" },
+      now: at(4),
+    })
 
     const [submission] = await database
-      .insert(phaseSubmissions)
-      .values({
-        projectId: team.id,
-        workbook: "02F",
-        submittedBy: team.kwaku,
-        submittedAt: NOW,
-        checkResults: [],
-        limitValues: {},
-      })
-      .returning()
+      .select()
+      .from(phaseSubmissions)
+      .where(
+        and(
+          eq(phaseSubmissions.projectId, team.id),
+          eq(phaseSubmissions.workbook, "02F")
+        )
+      )
 
     await approvePhase({
       ctx: ctx(team.lecturer),
@@ -267,6 +302,8 @@ describe("which approvals finish a project", () => {
       title: "Second Peeler",
     })
 
+    const secondTeam = { ...team, id: second }
+
     await world.join(second, team.kwaku, team.esi, ["DE"])
     await world.join(second, team.kwaku, team.abena, ["AN", "CA", "TE"])
     await world.makeReady(second, team.kwaku, team.lecturer)
@@ -276,7 +313,9 @@ describe("which approvals finish a project", () => {
     }
 
     await putPhase(second, "02F", "open")
-    await world.tickAll({ id: second }, team.kwaku, "02F")
+    await world.putPartsList(secondTeam)
+    await world.fillPrototype(secondTeam)
+    await world.tickAll(secondTeam, team.kwaku, "02F")
     await saveScreen({
       ctx: ctx(team.kwaku),
       input: {

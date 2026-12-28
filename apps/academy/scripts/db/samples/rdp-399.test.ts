@@ -17,6 +17,7 @@ import {
   phaseTestExplanations,
   toolRecords,
 } from "@/db/schema"
+import { tableOf } from "@/lib/gate"
 import { readPhase } from "@/server/phases/read-phase"
 import { listReviews } from "@/server/phases/read-reviews"
 import { readThesisReview } from "@/server/thesis/read-review"
@@ -30,6 +31,8 @@ vi.setConfig({ testTimeout: 60_000 })
 
 const database = createTestDatabase()
 
+const all = withSamples([thesisSample])
+
 beforeEach(async () => {
   await resetTestData(database)
   await restoreSystemPerson(database)
@@ -38,8 +41,6 @@ beforeEach(async () => {
 afterAll(async () => {
   await database.pool.end()
 })
-
-const all = withSamples([thesisSample])
 
 it("writes the thesis of IGA-2026-399 after its phases went through the app's steps, once", async () => {
   await seed(testDatabaseUrl(), all)
@@ -106,9 +107,14 @@ it("writes the thesis of IGA-2026-399 after its phases went through the app's st
   ).toEqual([
     ["02A", "approved", false, "2026-10-01"],
     ["02B", "approved", false, "2026-10-16"],
+    ["02C", "approved", false, "2026-11-26"],
+    ["02D", "approved", false, "2026-11-27"],
+    ["02E", "approved", false, "2026-11-30"],
     ["02F", "approved", true, "2026-12-16"],
   ])
-  expect(first.limits.map(({ value }) => Number(value))).toEqual([4200, 65])
+  expect(first.limits.map(({ value }) => Number(value))).toEqual([
+    4200, 65, 4500,
+  ])
   expect(first.texts).toHaveLength(1)
 
   const { chapters, totals, standing } = await readThesis({
@@ -218,6 +224,19 @@ it("writes the thesis of IGA-2026-399 after its phases went through the app's st
     const { blockDiagram, ...own } = (await answersOf("IGA-2026-399", toolId))!
 
     expect(blockDiagram === undefined).toBe(toolId !== "02B-P3b")
+
+    if (toolId === "02A-P1.6") {
+      // And the two its prototype is tested against.
+      const specifications = tableOf(own, "specifications")
+
+      expect(specifications.slice(21).map(({ id }) => id)).toEqual([
+        "DS-022",
+        "DS-023",
+      ])
+      own.specifications = specifications.slice(0, 21)
+      delete own.lastSpecification
+    }
+
     expect(await answersOf("IGA-2026-008", toolId)).toMatchObject(own)
   }
 })

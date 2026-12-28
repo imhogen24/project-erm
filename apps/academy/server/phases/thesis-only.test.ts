@@ -144,7 +144,7 @@ describe("the result of a phase in review, and what the supervisor may do", () =
         name,
         found: verdict,
         result: expect.any(String),
-        screen: { toolId: "S4", name: "Feasibility result" },
+        screen: { toolId: "04E-P5.4", name: "Risk & Go-No-Go" },
         linkedRefusal: undefined,
       }
     )
@@ -201,7 +201,7 @@ describe("the ordinary approval", () => {
     expect((await world.submissions(team))[0]).toMatchObject({
       decision: "approved",
       result: "not_enough_evidence",
-      resultFound: { found: NO_EVIDENCE, screen: { toolId: "S4" } },
+      resultFound: { found: NO_EVIDENCE, screen: { toolId: "04E-P5.4" } },
       isThesisOnly: false,
       usedUp: null,
       thesisOnlyReason: null,
@@ -251,7 +251,10 @@ describe("opening only the thesis", () => {
 
     expect(await states()).toEqual({ "04E": "approved", "04H": "open" })
     expect(await world.statesOf(team)).toEqual(
-      ["04E-P5.1", "04E-P5.2", "04E-P5.3", "S4"].map((id) => [id, "locked"])
+      ["04E-P5.1", "04E-P5.2", "04E-P5.3", "04E-P5.4"].map((id) => [
+        id,
+        "locked",
+      ])
     )
 
     const view = await page()
@@ -374,16 +377,16 @@ describe("opening only the thesis", () => {
     await world.submitP5(NO_EVIDENCE)
 
     const record = (await world.records(team)).find(
-      ({ toolId }) => toolId === "S4"
+      ({ toolId }) => toolId === "04E-P5.4"
     )
 
     await database
       .update(toolRecords)
-      .set({ payload: { verdict: NO_EVIDENCE } })
+      .set({ payload: { ...record!.payload, basis: "" } })
       .where(eq(toolRecords.id, record!.id))
 
     expect(await changesNothing(() => thesisOnly())).toBe(
-      "This phase cannot be approved: S4 Feasibility result is not complete."
+      "This phase cannot be approved: P5.4 Risk & Go-No-Go is not complete."
     )
   })
 
@@ -887,7 +890,7 @@ describe("the decision, changed later", () => {
     await world.approveAt(4, "04H")
     expect(
       await refused(
-        world.ask(team, team.kwaku, { workbook: "04E", screens: ["S4"] })
+        world.ask(team, team.kwaku, { workbook: "04E", screens: ["04E-P5.4"] })
       )
     ).toBe("This project has its final approval, so it cannot change.")
   })
@@ -949,7 +952,7 @@ describe("the database refuses", () => {
     result: "not_feasible",
     resultFound: {
       found: NOT_FEASIBLE,
-      screen: { toolId: "S4", name: "Feasibility result" },
+      screen: { toolId: "04E-P5.4", name: "Risk & Go-No-Go" },
     },
     isThesisOnly: true,
     thesisOnlyReason: REASON,

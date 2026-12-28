@@ -77,6 +77,11 @@ const EQUIPMENT = ["03D-P4.1", "03D-P4.2", "03D-P4.3", "03D-P4.4"].map((id) => [
   id,
 ])
 
+const CONTROLS = ["03E-P5.1", "03E-P5.2", "03E-P5.3", "03E-P5.4"].map((id) => [
+  "03E",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
@@ -99,6 +104,10 @@ const COMPARE = ["04D-P4.1", "04D-P4.2", "04D-P4.3", "04D-P4.4"].map((id) => [
   id,
 ])
 
+const FEASIBILITY = ["04E-P5.1", "04E-P5.2", "04E-P5.3", "04E-P5.4"].map(
+  (id) => ["04E", id]
+)
+
 const PARTS = ["02E-P6.1", "02E-P6.2", "02E-P6.3"].map((id) => ["02E", id])
 
 const BUILT = [
@@ -111,10 +120,12 @@ const BUILT = [
   ...CAPACITY,
   ...NEW_LINE,
   ...EQUIPMENT,
+  ...CONTROLS,
   ...RESEARCH,
   ...INVESTIGATE,
   ...LITERATURE,
   ...COMPARE,
+  ...FEASIBILITY,
 ]
 
 const thesisOf = (workbook: Workbook) =>
@@ -141,10 +152,12 @@ describe("the registered screens", () => {
       "03B",
       "03C",
       "03D",
+      "03E",
       "04A",
       "04B",
       "04C",
       "04D",
+      "04E",
     ])
     expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
       "G-4.1",
@@ -191,21 +204,19 @@ describe("the registered screens", () => {
     expect(allGates["03C"]!.releases).toHaveLength(4)
     expect(allGates["03D"]!.checks).toHaveLength(8)
     expect(allGates["03D"]!.releases).toHaveLength(4)
+    expect(allGates["03E"]!.checks).toHaveLength(8)
+    expect(allGates["03E"]!.releases).toHaveLength(4)
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
+        ["02F", "02F-P6.1"],
+        ["02F", "02F-P6.2"],
         ["02F", "S6"],
         ...thesisOf("02G"),
-        ["03E", "03E-P5.1"],
-        ["03E", "03E-P5.2"],
         ...thesisOf("03H"),
-        ["04E", "04E-P5.1"],
-        ["04E", "04E-P5.2"],
-        ["04E", "04E-P5.3"],
-        ["04E", "S4"],
         ["04F", "S5"],
         ...thesisOf("04H"),
       ])

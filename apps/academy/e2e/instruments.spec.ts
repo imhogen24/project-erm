@@ -144,15 +144,33 @@ test("a new sheet needs its drawing, and a picture on it is saved and opened aga
     Reflect.deleteProperty(window, "showOpenFilePicker")
     Reflect.deleteProperty(Window.prototype, "showOpenFilePicker")
   })
-  await standInForUploadThing(page, leader.id, project.id)
-  await page.route("**/api/files/**", (route) =>
-    route.request().url().includes("content=1")
+  const uploaded = await standInForUploadThing(page, leader.id, project.id)
+  const loadedScenes: string[] = []
+
+  await page.route("**/api/files/**", (route) => {
+    const url = new URL(route.request().url())
+    const ref = url.searchParams.get("ref") ?? ""
+    const id = ref.startsWith("file:") ? ref.slice(5) : ref
+    const stored = uploaded.get(id)
+
+    if (stored) {
+      if (url.searchParams.get("content") === "1") {
+        loadedScenes.push(stored.body.toString("utf8"))
+      }
+
+      return route.fulfill({
+        contentType: stored.contentType,
+        body: stored.body,
+      })
+    }
+
+    return url.searchParams.get("content") === "1"
       ? route.fulfill({
           contentType: "application/json",
           body: '{"type":"excalidraw","version":2,"elements":[],"files":{}}',
         })
       : route.fulfill({ contentType: "image/png", body: PIXEL })
-  )
+  })
   await signIn(page, leader.email)
   await page.goto(screen)
   await page.getByRole("button", { name: "Add row" }).nth(1).press("Enter")
@@ -205,8 +223,25 @@ test("a new sheet needs its drawing, and a picture on it is saved and opened aga
     .toBe(3)
 
   await page.reload()
+  loadedScenes.length = 0
   await sheet.getByRole("button", { name: /^Edit/ }).click()
   await expect(canvas).toBeVisible({ timeout: 60_000 })
+  await expect.poll(() => loadedScenes.length).toBeGreaterThan(0)
+
+  // SAFETY: Excalidraw serializes the scene as JSON with elements and files.
+  const reloaded = JSON.parse(loadedScenes.at(-1)!) as {
+    elements: { type?: string; isDeleted?: boolean; fileId?: string }[]
+    files: Record<string, { mimeType?: string; dataURL?: string }>
+  }
+
+  const picture = reloaded.elements.find(
+    (element) => element.type === "image" && !element.isDeleted
+  )
+
+  expect(picture?.fileId).toBeTruthy()
+  expect(reloaded.files[picture!.fileId!]).toMatchObject({
+    mimeType: "image/png",
+  })
 
   await page.goto(phase)
   await expect(row(page, "Checks", "CHK-04")).toContainText("Passed")
@@ -251,9 +286,18 @@ test("the supervisor types nothing, comments on an instrument and sets the limit
   const spare = page.getByRole("row").filter({ hasText: "Spare PLC channels" })
 
   await expect(spare).toContainText("CHK-06 Enough spare PLC channels")
-  await spare.getByRole("button", { name: "Change" }).click()
+  await spare
+    .getByRole("button", { name: "Change spare PLC channels", exact: true })
+    .click()
 
   const dialog = page.getByRole("dialog")
+
+  await expect(
+    dialog.getByRole("heading", {
+      name: "Change spare PLC channels",
+      exact: true,
+    })
+  ).toBeVisible()
 
   await dialog.getByLabel("Value (%)").fill("101")
   await dialog.getByLabel("Why").fill("Room to grow")

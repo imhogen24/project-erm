@@ -1336,12 +1336,24 @@ export async function openFeasibility() {
 // The same with every screen filled in to go with this verdict, and in review.
 export async function makeFeasibilityReview(verdict: string) {
   const made = await openFeasibility()
-  const { project, leader } = made
+  const { project, leader, supervisor } = made
   const projectId = project.id
 
   await withDatabase(async (database) => {
     const ctx = asPerson(database, leader)
     const at = { projectId, workbook: "04E" } as const
+
+    if (verdict === "Feasible" || verdict === "Conditionally Feasible") {
+      await changeLimit({
+        ctx: asPerson(database, supervisor),
+        input: {
+          projectId,
+          limit: "capex_ceiling",
+          value: "265000",
+          reason: "The most the cooperative can finance.",
+        },
+      })
+    }
 
     for (const screen of feasibilityAnswers(
       verdict,

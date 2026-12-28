@@ -11,7 +11,7 @@ import "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleControlLimits } from "@/scripts/db/seed-controls"
 import { controlLimits } from "@/workbooks/03E/control-limits"
-import { unfinishedGate } from "@/workbooks/03E/gate"
+import { gate } from "@/workbooks/03E/gate"
 import {
   INTERLOCKS,
   NO_ALARM,
@@ -40,7 +40,7 @@ const definedOf = (payload: JsonObject, row: number) =>
   tableOf(live(payload), VARIABLES)[row]!.defined
 
 const check = (id: string, payload?: JsonObject) =>
-  unfinishedGate.checks
+  gate.checks
     .find((each) => each.id === id)!
     .run({
       records: payload ? { [CONTROL_LIMITS]: payload } : {},
@@ -324,23 +324,23 @@ describe("for later phases", () => {
   })
 })
 
-describe("until the phase is finished", () => {
+describe("once the phase is finished", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()
   })
 
-  it.each([
-    ["production", false],
-    ["test", true],
-  ])("the screen and its gate are in %s: %s", async (environment, isThere) => {
-    vi.resetModules()
-    vi.stubEnv("NODE_ENV", environment)
+  it.each(["production", "test"] as const)(
+    "the screen and its gate are in %s",
+    async (environment) => {
+      vi.resetModules()
+      vi.stubEnv("NODE_ENV", environment)
 
-    const { registeredTools } = await import("@/lib/tools")
-    const { allGates } = await import("@/workbooks/gates")
+      const { registeredTools } = await import("@/lib/tools")
+      const { allGates } = await import("@/workbooks/gates")
 
-    expect(registeredTools.some(({ id }) => id === "03E-P5.1")).toBe(isThere)
-    expect("03E" in allGates).toBe(isThere)
-  })
+      expect(registeredTools.some(({ id }) => id === "03E-P5.1")).toBe(true)
+      expect("03E" in allGates).toBe(true)
+    }
+  )
 })

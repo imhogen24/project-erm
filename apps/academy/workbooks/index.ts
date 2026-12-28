@@ -49,6 +49,7 @@ import { controlLimits } from "./03E/control-limits"
 import { hazopMatrix } from "./03E/hazop-matrix"
 import { instrumentPid } from "./03E/instrument-pid"
 import { safetyClosure } from "./03E/safety-closure"
+import { desSimulation } from "./03F/des-simulation"
 import { layoutTradeOff } from "./03F/layout-trade-off"
 import { spaceSlp } from "./03F/space-slp"
 import { problemFilter } from "./04A/problem-filter"
@@ -124,6 +125,9 @@ const built: ToolDefinition[] = [
   instrumentPid,
   hazopMatrix,
   safetyClosure,
+  spaceSlp,
+  layoutTradeOff,
+  desSimulation,
   problemFilter,
   stakeholderContext,
   researchAims,
@@ -156,8 +160,6 @@ const unfinished: ToolDefinition[] = [
   buildSafety,
   testVsSpec,
   ...thesisOf("02G"),
-  spaceSlp,
-  layoutTradeOff,
   ...thesisOf("03H"),
   doePlan,
   hypothesisResult,

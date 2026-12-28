@@ -128,6 +128,8 @@ export const SPACE_SLP = toolIdOf("03F", "P6.1")
 
 export const LAYOUT_TRADE_OFF = toolIdOf("03F", "P6.2")
 
+export const DES_SIMULATION = toolIdOf("03F", "P6.3")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

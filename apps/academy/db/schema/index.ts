@@ -12,6 +12,8 @@ export * from "./supervisors"
 
 export * from "./projects"
 
+export * from "./portfolios"
+
 export * from "./phases"
 
 export * from "./minutes"

@@ -1,5 +1,5 @@
 {
-  "id": "3a1d5d76-1b18-4c4b-9a71-1fbcd53400ac",
+  "id": "18e73c29-027c-4cc7-baae-b00eb1b9e5f6",
   "prevId": "864d4f13-5530-4db3-ac6b-68acbcf0433a",
   "version": "7",
   "dialect": "postgresql",
@@ -4387,6 +4387,322 @@
       },
       "isRLSEnabled": false
     },
+    "public.portfolio_names": {
+      "name": "portfolio_names",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "agreed_at": {
+          "name": "agreed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "portfolio_names_project_id_portfolios_project_id_fk": {
+          "name": "portfolio_names_project_id_portfolios_project_id_fk",
+          "tableFrom": "portfolio_names",
+          "tableTo": "portfolios",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "project_id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "portfolio_names_person_id_people_id_fk": {
+          "name": "portfolio_names_person_id_people_id_fk",
+          "tableFrom": "portfolio_names",
+          "tableTo": "people",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "portfolio_names_project_id_person_id_pk": {
+          "name": "portfolio_names_project_id_person_id_pk",
+          "columns": [
+            "project_id",
+            "person_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "portfolio_names_not_system": {
+          "name": "portfolio_names_not_system",
+          "value": "\"portfolio_names\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.portfolio_pictures": {
+      "name": "portfolio_pictures",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "portfolio_id": {
+          "name": "portfolio_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "place": {
+          "name": "place",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "caption": {
+          "name": "caption",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "portfolio_pictures_place_unique": {
+          "name": "portfolio_pictures_place_unique",
+          "columns": [
+            {
+              "expression": "portfolio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "place",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "portfolio_pictures_file_unique": {
+          "name": "portfolio_pictures_file_unique",
+          "columns": [
+            {
+              "expression": "portfolio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "portfolio_pictures_portfolio_id_portfolios_id_fk": {
+          "name": "portfolio_pictures_portfolio_id_portfolios_id_fk",
+          "tableFrom": "portfolio_pictures",
+          "tableTo": "portfolios",
+          "columnsFrom": [
+            "portfolio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "portfolio_pictures_file_id_files_id_fk": {
+          "name": "portfolio_pictures_file_id_files_id_fk",
+          "tableFrom": "portfolio_pictures",
+          "tableTo": "files",
+          "columnsFrom": [
+            "file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "portfolio_pictures_place": {
+          "name": "portfolio_pictures_place",
+          "value": "\"portfolio_pictures\".\"place\" BETWEEN 1 AND 6"
+        },
+        "portfolio_pictures_caption_length": {
+          "name": "portfolio_pictures_caption_length",
+          "value": "char_length(\"portfolio_pictures\".\"caption\") BETWEEN 1 AND 200"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.portfolios": {
+      "name": "portfolios",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "about": {
+          "name": "about",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "revision": {
+          "name": "revision",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "shared_at": {
+          "name": "shared_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "shared_by": {
+          "name": "shared_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "portfolios_project_id_projects_id_fk": {
+          "name": "portfolios_project_id_projects_id_fk",
+          "tableFrom": "portfolios",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "portfolios_shared_by_people_id_fk": {
+          "name": "portfolios_shared_by_people_id_fk",
+          "tableFrom": "portfolios",
+          "tableTo": "people",
+          "columnsFrom": [
+            "shared_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "portfolios_project_unique": {
+          "name": "portfolios_project_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "project_id"
+          ]
+        },
+        "portfolios_code_unique": {
+          "name": "portfolios_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "portfolios_code": {
+          "name": "portfolios_code",
+          "value": "\"portfolios\".\"code\" ~ '^[a-km-np-z2-9]{12}$'"
+        },
+        "portfolios_about_length": {
+          "name": "portfolios_about_length",
+          "value": "\"portfolios\".\"about\" IS NULL OR char_length(\"portfolios\".\"about\") <= 1000"
+        },
+        "portfolios_revision": {
+          "name": "portfolios_revision",
+          "value": "\"portfolios\".\"revision\" >= 1"
+        },
+        "portfolios_shared": {
+          "name": "portfolios_shared",
+          "value": "(\"portfolios\".\"shared_at\" IS NULL) = (\"portfolios\".\"shared_by\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.project_phases": {
       "name": "project_phases",
       "schema": "",
@@ -7293,201 +7609,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.test_plan_reviews": {
-      "name": "test_plan_reviews",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "workbook": {
-          "name": "workbook",
-          "type": "workbook",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_hash": {
-          "name": "content_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_by": {
-          "name": "asked_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "asked_at": {
-          "name": "asked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "decision": {
-          "name": "decision",
-          "type": "test_plan_decision",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "comment": {
-          "name": "comment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_by": {
-          "name": "decided_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "decided_at": {
-          "name": "decided_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "replaced_at": {
-          "name": "replaced_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "test_plan_reviews_number_unique": {
-          "name": "test_plan_reviews_number_unique",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "number",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "test_plan_reviews_waiting_unique": {
-          "name": "test_plan_reviews_waiting_unique",
-          "columns": [
-            {
-              "expression": "project_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "workbook",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"test_plan_reviews\".\"decision\" IS NULL AND \"test_plan_reviews\".\"replaced_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "test_plan_reviews_project_id_projects_id_fk": {
-          "name": "test_plan_reviews_project_id_projects_id_fk",
-          "tableFrom": "test_plan_reviews",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "test_plan_reviews_asked_by_people_id_fk": {
-          "name": "test_plan_reviews_asked_by_people_id_fk",
-          "tableFrom": "test_plan_reviews",
-          "tableTo": "people",
-          "columnsFrom": [
-            "asked_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "test_plan_reviews_decided_by_people_id_fk": {
-          "name": "test_plan_reviews_decided_by_people_id_fk",
-          "tableFrom": "test_plan_reviews",
-          "tableTo": "people",
-          "columnsFrom": [
-            "decided_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "test_plan_reviews_decided": {
-          "name": "test_plan_reviews_decided",
-          "value": "(\"test_plan_reviews\".\"decision\" IS NULL) = (\"test_plan_reviews\".\"decided_at\" IS NULL)\n        AND (\"test_plan_reviews\".\"decided_by\" IS NULL) = (\"test_plan_reviews\".\"decided_at\" IS NULL)"
-        },
-        "test_plan_reviews_not_own": {
-          "name": "test_plan_reviews_not_own",
-          "value": "\"test_plan_reviews\".\"decided_by\" IS NULL OR \"test_plan_reviews\".\"decided_by\" <> \"test_plan_reviews\".\"asked_by\""
-        },
-        "test_plan_reviews_comment": {
-          "name": "test_plan_reviews_comment",
-          "value": "CASE WHEN \"test_plan_reviews\".\"decision\" = 'changes'\n        THEN \"test_plan_reviews\".\"comment\" IS NOT NULL AND char_length(\"test_plan_reviews\".\"comment\") BETWEEN 1 AND 2000\n        ELSE \"test_plan_reviews\".\"comment\" IS NULL END"
-        },
-        "test_plan_reviews_replaced": {
-          "name": "test_plan_reviews_replaced",
-          "value": "\"test_plan_reviews\".\"replaced_at\" IS NULL OR \"test_plan_reviews\".\"decision\" IS NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.project_links": {
       "name": "project_links",
       "schema": "",
@@ -7760,6 +7881,9 @@
         "leader_changed",
         "project_closed",
         "project_completed",
+        "portfolio_ready",
+        "portfolio_shared",
+        "portfolio_private",
         "phase_submitted",
         "phase_sent_back",
         "phase_approved",
@@ -7780,9 +7904,6 @@
         "feedback_answered",
         "feedback_asked_again",
         "feedback_closed",
-        "test_plan_waiting",
-        "test_plan_approved",
-        "test_plan_changes",
         "limit_changed",
         "review_minutes_changed",
         "supervisor_replaced",
@@ -8205,14 +8326,6 @@
       "values": [
         "supervisor",
         "panel"
-      ]
-    },
-    "public.test_plan_decision": {
-      "name": "test_plan_decision",
-      "schema": "public",
-      "values": [
-        "approved",
-        "changes"
       ]
     }
   },

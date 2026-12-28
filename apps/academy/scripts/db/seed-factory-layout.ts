@@ -1,10 +1,11 @@
 import type { JsonObject } from "@/db/schema"
-import { LAYOUT_TRADE_OFF, SPACE_SLP } from "@/lib/tool-id"
+import { DES_SIMULATION, LAYOUT_TRADE_OFF, SPACE_SLP } from "@/lib/tool-id"
+import { CALIBRATIONS } from "@/workbooks/03F/des-tables"
 
 import type { SeedPerson, SeedScreens } from "./seed-data"
 
-// The sheet's sample of 03F, the zones, pairs, moves and criteria word for word. The app
-// gives their IDs: ZN-01, SLP-01, MOV-01 and CRT-01 on.
+// The sheet's sample of 03F, its rows word for word. The app
+// gives their IDs: ZN-01, SLP-01, MOV-01, CRT-01 and SCN-01 on.
 
 export const sampleSpaceSlp: JsonObject = {
   zones: [
@@ -197,9 +198,67 @@ export const sampleLayoutTradeOff: JsonObject = {
   ],
 }
 
+// Each beside the fixed cells of its row.
+const rowsOfCalibration = (typed: JsonObject[]) =>
+  CALIBRATIONS.map((row, index) => ({ ...row, ...typed[index] }))
+
+export const sampleSimulation: JsonObject = {
+  calibration: rowsOfCalibration([
+    {
+      baseline: 860,
+      source: "3-day timed run after the quick fixes",
+      simulated: 848,
+    },
+    { baseline: 48, source: "Time study, WS-05 press", simulated: 48.8 },
+    {
+      baseline: 4.2,
+      source: "Count at the press, every hour for 3 days",
+      simulated: 4.1,
+    },
+    { baseline: 271.5, source: "Value stream map", simulated: 265 },
+  ]),
+  scenarios: [
+    {
+      configuration: "Baseline: Current Layout + Single Press",
+      throughput: 848,
+      utilization: 96,
+      leadTime: 265,
+      recommendation: "Baseline Ref",
+    },
+    {
+      configuration: "Layout B (U-Cell) + 2nd Hydraulic Press",
+      throughput: 1085,
+      utilization: 78,
+      leadTime: 168,
+      recommendation: "Meets Nominal",
+    },
+    {
+      configuration: "Optimal: Layout B + 2x Press + Surge Hopper",
+      throughput: 1210,
+      utilization: 82,
+      leadTime: 145,
+      recommendation: "Recommended (+15% Peak)",
+    },
+    {
+      configuration: "Stress Test: +15% Peak + 10% Downtime",
+      throughput: 1040,
+      utilization: 89,
+      leadTime: 178,
+      recommendation: "Resilient >1,000 kg/hr",
+    },
+  ],
+}
+
+// What the supervisor must set before the phase can pass.
+export const sampleTargetThroughput = {
+  limit: "target_throughput" as const,
+  value: "1000",
+  reason: "Agreed with the plant as the least the new layout must give",
+}
+
 // Every screen of the phase, complete, in the order of the menu, for the seed, the tests
-// of the server and the browser tests (fillScreens). It passes every check there is. A new
-// screen of 03F is added here once.
+// of the server and the browser tests (fillScreens). It passes every check once
+// the target throughput is set (sampleTargetThroughput).
 export const factoryLayoutRecords = (
   by: SeedPerson
 ): SeedScreens["records"] => [
@@ -210,4 +269,5 @@ export const factoryLayoutRecords = (
     values: sampleLayoutTradeOff,
     drawings: [{ field: "layoutDrawing", picture: "flour-line-layout" }],
   },
+  { by, toolId: DES_SIMULATION, values: sampleSimulation },
 ]

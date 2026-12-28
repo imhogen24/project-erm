@@ -87,6 +87,7 @@ export async function AppFrame({
       pages: projectLinks(project.project.id, {
         hasLinked:
           origin !== undefined || hasLinkedPage(project.project.serviceTrack),
+        isFinished: project.project.status === "completed",
       }),
     }
 

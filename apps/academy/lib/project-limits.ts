@@ -10,7 +10,7 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "m" | "hours" | "h" | "years"
+  unit?: "GHS" | "kg" | "kg/hr" | "%" | "Hz" | "kVA" | "m³/hr" | "m" | "hours" | "h" | "years"
   rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
@@ -188,6 +188,22 @@ const limits = {
     rule: "at_least",
     startsOn: 1.2,
     range: { from: 0.5, to: 5 },
+    tracks: ["AC-PR-A", "AC-PR-B"],
+  },
+  simulation_error_limit: {
+    name: "Simulation error limit",
+    unit: "%",
+    rule: "at_most",
+    startsOn: 5,
+    // The sheet demands 5%, so it is only ever made stricter.
+    range: { from: 0.1, to: 5 },
+    tracks: ["AC-PR-A", "AC-PR-B"],
+  },
+  target_throughput: {
+    name: "Target throughput",
+    unit: "kg/hr",
+    rule: "at_least",
+    startsOn: null,
     tracks: ["AC-PR-A", "AC-PR-B"],
   },
   min_problems: {

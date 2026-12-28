@@ -380,5 +380,8 @@ describe("the links of the menus", () => {
     expect(projectLinks(ID, { hasLinked: true }).at(-1)?.label).toBe(
       "Linked projects"
     )
+    expect(
+      projectLinks(ID, { hasLinked: true, isFinished: true }).at(-1)?.label
+    ).toBe("Portfolio")
   })
 })

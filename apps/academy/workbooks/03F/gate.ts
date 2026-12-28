@@ -1,3 +1,10 @@
+import {
+  calibrationOf,
+  errorLimitText,
+  onTarget,
+  percentText,
+  scenariosOf,
+} from "@/lib/des-simulation"
 import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
 import {
   chooseLayout,
@@ -9,7 +16,12 @@ import {
   weightsProblem,
 } from "@/lib/layout-trade-off"
 import { namedProblem } from "@/lib/named-problem"
-import { numberText } from "@/lib/project-limits"
+import {
+  limitOf,
+  NOT_SET,
+  numberText,
+  withUnit,
+} from "@/lib/project-limits"
 import {
   amountText,
   clearanceLimitOf,
@@ -19,13 +31,21 @@ import {
   unratedPairs,
   zonesOf,
 } from "@/lib/space-slp"
-import { LAYOUT_TRADE_OFF, SPACE_SLP } from "@/lib/tool-id"
+import {
+  CAPACITY_BASIS,
+  DES_SIMULATION,
+  DESIGN_BASIS,
+  LAYOUT_TRADE_OFF,
+  PROCESS_SEQUENCE,
+  SPACE_SLP,
+  TIME_STUDY,
+} from "@/lib/tool-id"
 
+import { CALIBRATIONS, LEAST_ON_TARGET, LEAST_SCENARIOS } from "./des-tables"
 import { LEAST_CRITERIA, LEAST_MOVES } from "./layout-tables"
 import { LEAST_PAIRS, LEAST_ZONES } from "./space-tables"
 
-// The checks at the end of P6. The sheet has no numbers for them. P6.3 brings CHK-05 and
-// CHK-06, REL-04 and what each role signs for, and moves them all to `built`.
+// The checks at the end of P6. The sheet has no numbers for them.
 
 const namesOf = <Row extends { id: string }>(
   rows: readonly Row[],
@@ -144,9 +164,107 @@ export const layoutWins: GateCheck = {
   },
 }
 
-// For development and tests, until P6.3 is built.
-export const unfinishedGate: Gate = {
-  checks: [zonesHaveRoom, noCrossTraffic, movesMeasured, layoutWins],
+export const simulationMatches: GateCheck = {
+  id: "CHK-05",
+  check: "Simulation matches real or design data",
+  screen: DES_SIMULATION,
+  limits: ["simulation_error_limit"],
+  needed: (limits) =>
+    `All ${CALIBRATIONS.length} rows complete, each at most ${errorLimitText(limits)} off`,
+  run: ({ records, limits }) => {
+    const { rows, largestError } = calibrationOf(
+      records[DES_SIMULATION],
+      limits
+    )
+
+    const passed = rows.filter(({ isComplete, passes }) => isComplete && passes)
+
+    const { problem: off } = namedProblem(
+      `More than ${errorLimitText(limits)} off`,
+      rows.flatMap(({ id, error, passes }) =>
+        passes === false ? [`${id} (${percentText(error)})`] : []
+      )
+    )
+
+    return {
+      found: `${passed.length} of ${rows.length}, largest error ${percentText(largestError)}`,
+      ...allProblems(
+        namedProblem("Not complete", namesOf(rows, isIncomplete)),
+        { problem: off && `${off} Calibrate the model again.` }
+      ),
+    }
+  },
+}
+
+export const TARGET_NOT_SET =
+  "The target throughput is not set. Ask your supervisor to set it."
+
+const throughputText = (value: number) =>
+  withUnit(limitOf("target_throughput"), value)
+
+export const scenariosReachTarget: GateCheck = {
+  id: "CHK-06",
+  check: "Scenarios reach the target throughput",
+  screen: DES_SIMULATION,
+  // The second says whether the model is calibrated.
+  limits: ["target_throughput", "simulation_error_limit"],
+  needed: ({ target_throughput: target }) =>
+    target === null
+      ? NOT_SET
+      : `A calibrated model and at least ${LEAST_SCENARIOS} scenarios, each complete, ${LEAST_ON_TARGET} of them with ${throughputText(target)} or more`,
+  run: ({ records, limits }) => {
+    const payload = records[DES_SIMULATION]
+    const target = limits.target_throughput
+
+    if (target === null) {
+      return { found: "-", problem: TARGET_NOT_SET }
+    }
+
+    if (!calibrationOf(payload, limits).isCalibrated) {
+      return { found: "-", problem: "Calibrate the model first." }
+    }
+
+    const { rows, best } = scenariosOf(payload, limits)
+    const reached = onTarget(rows)
+
+    return {
+      found: `${reached} of ${rows.length} meet ${throughputText(target)}, best ${best ? numberText(best.throughput) : "-"}`,
+      ...allProblems(
+        tooFew(rows, LEAST_SCENARIOS, "scenarios"),
+        namedProblem("Not complete", namesOf(rows, isIncomplete)),
+        reached < LEAST_ON_TARGET
+          ? {
+              problem: `Only ${reached} of ${LEAST_ON_TARGET} scenarios ${reached === 1 ? "reaches" : "reach"} ${throughputText(target)}.`,
+            }
+          : {}
+      ),
+    }
+  },
+}
+
+// What the approved figures of P6.3 are worked out from, on either route
+// (server/phases/approved-figures.ts).
+const figureFields = [
+  { tool: PROCESS_SEQUENCE, field: "steps" },
+  ...["stations", "shift", "breaks", "batch"].map((field) => ({
+    tool: CAPACITY_BASIS,
+    field,
+  })),
+  { tool: TIME_STUDY, field: "trials" },
+  { tool: TIME_STUDY, field: "oee" },
+  { tool: DESIGN_BASIS, field: "designBasis" },
+]
+
+// The gate PG-6 at the end of P6 Layout and simulation.
+export const gate: Gate = {
+  checks: [
+    zonesHaveRoom,
+    noCrossTraffic,
+    movesMeasured,
+    layoutWins,
+    simulationMatches,
+    scenariosReachTarget,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -163,9 +281,16 @@ export const unfinishedGate: Gate = {
       deliverable: "Scaled Facility Layout CAD Drawing",
       owner: "CA",
     },
+    {
+      id: "REL-04",
+      deliverable: "P6.3 Calibrated DES Model & Scenario Report",
+      owner: "AN",
+    },
   ],
   signsFor: {
-    CA: "Zones, hygiene, material flow and the layout drawing",
-    PL: "Completion of the phase and readiness for P7",
+    CA: "Space, hygiene, material flow and the layout drawing",
+    AN: "DES calibration and scenarios",
+    PL: "Phase completeness and readiness for P7",
   },
+  uses: figureFields.map((each) => ({ screen: DES_SIMULATION, ...each })),
 }

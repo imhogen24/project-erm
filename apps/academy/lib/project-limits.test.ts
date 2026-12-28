@@ -13,7 +13,7 @@ const told = (key: LimitKey, value: string) =>
     ?.message
 
 describe("the limits of Improving a process", () => {
-  it("are the targets for PCE and OEE and the least numbers of steps and stations", () => {
+  it("are its targets, its least numbers and what its simulation must reach", () => {
     expect(
       limitsOfRoute("AC-PR-A").map((limit) => [
         limit.name,
@@ -26,6 +26,8 @@ describe("the limits of Improving a process", () => {
       ["Target OEE", "at_least", 65],
       ["Minimum workstations", "at_least", 5],
       ["Minimum maintenance clearance", "at_least", 1.2],
+      ["Simulation error limit", "at_most", 5],
+      ["Target throughput", "at_least", null],
     ])
     expect(withUnit(limitOf("target_pce"), 35)).toBe("35%")
     expect(withUnit(limitOf("min_process_steps"), 8)).toBe("8")

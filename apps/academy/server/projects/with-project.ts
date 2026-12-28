@@ -80,13 +80,19 @@ export async function openProject({
   return openFor(database, actor, projectId)
 }
 
+type LockStrength = "no key update" | "update"
+
 // Holds a project's row until the transaction ends, so its changes are made one
 // after the other. Every change locks in this order: the project, a group and
 // its supervisor request (request-rows.ts), then an invitation or a calendar,
-// then a person. Two of them never wait for each other.
+// then a person. Two of them never wait for each other. `strength` is "update" for a
+// change that finishes the project: a save on a screen holds the project weakly while
+// it waits for the phase, so a project locked fully only at the end would wait for a
+// save that waits for it.
 export async function lockProject(
   transaction: Transaction,
-  projectId: string
+  projectId: string,
+  strength: LockStrength = "no key update"
 ): Promise<void> {
   if (!isUuid(projectId)) {
     throw projectNotFound()
@@ -96,7 +102,7 @@ export async function lockProject(
     .select({ id: projects.id })
     .from(projects)
     .where(eq(projects.id, projectId))
-    .for("no key update")
+    .for(strength)
 }
 
 // A change of a project under way, whoever makes it.
@@ -116,23 +122,26 @@ export const mayStartLinked = ({ status }: Pick<Project, "status">) =>
 // The same gate for every change of a project. It runs `change` with the
 // project locked, and refuses it once the project is closed. `leaderOnly`
 // refuses anyone but the leader. `allows` is only for what a project may still do
-// once it is completed, such as starting a linked one.
+// once it is completed, such as starting a linked one. `lock` is how firmly the project
+// is held (lockProject).
 export async function changeProject<Result>(
   {
     ctx: { database, actor },
     projectId,
     leaderOnly = false,
     allows = isActive,
+    lock,
   }: {
     ctx: ActionContext
     projectId: string
     leaderOnly?: boolean
     allows?: (project: Project) => boolean
+    lock?: LockStrength
   },
   change: (inside: InProject) => Promise<Result>
 ): Promise<Result> {
   return database.transaction(async (transaction) => {
-    await lockProject(transaction, projectId)
+    await lockProject(transaction, projectId, lock)
 
     const opened = await openFor(transaction, actor, projectId)
 

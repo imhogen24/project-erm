@@ -61,6 +61,11 @@ export const notificationKinds = [
   "leader_changed",
   "project_closed",
   "project_completed",
+  // The portfolio page of a finished project (server/portfolio/): it was made, so
+  // choose about your name; it was shared; it is private again.
+  "portfolio_ready",
+  "portfolio_shared",
+  "portfolio_private",
   "phase_submitted",
   "phase_sent_back",
   "phase_approved",

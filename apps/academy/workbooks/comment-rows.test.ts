@@ -64,6 +64,7 @@ describe("comments on the rows of every screen", () => {
       "03E-P5.4": ["layers"],
       "03F-P6.1": ["zones", "pairs"],
       "03F-P6.2": ["layouts", "moves", "criteria"],
+      "03F-P6.3": ["calibration", "scenarios"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

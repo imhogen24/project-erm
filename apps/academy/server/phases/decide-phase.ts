@@ -20,7 +20,7 @@ import {
 } from "@/lib/phase-fields"
 import { passMessages, phaseResultRules } from "@/lib/phase-results"
 import { phasesToSkip } from "@/lib/phase-road"
-import { routes } from "@/lib/project-routes"
+import { isLastWorkbook, routes } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
 import { tellResultsReady } from "@/server/linked/tell-results"
@@ -295,7 +295,11 @@ async function approve(
 ): Promise<void> {
   const { projectId } = input
 
-  const emails = await changeProject({ ctx, projectId }, async (inside) => {
+  // The final approval changes the project itself, so it holds it fully from the start.
+  const lock = isLastWorkbook(input.workbook) ? "update" : undefined
+  const gate = { ctx, projectId, lock } as const
+
+  const emails = await changeProject(gate, async (inside) => {
     const { transaction, actor, project } = inside
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase

@@ -1,6 +1,7 @@
 import type { Icon } from "@phosphor-icons/react"
 import {
   ArrowLeftIcon,
+  BriefcaseIcon,
   CalendarBlankIcon,
   ClipboardTextIcon,
   GaugeIcon,
@@ -27,6 +28,7 @@ const icons = {
   calendar: CalendarBlankIcon,
   limits: GaugeIcon,
   linked: LinkSimpleIcon,
+  portfolio: BriefcaseIcon,
 } satisfies Record<ProjectLink["key"], Icon>
 
 // The menu inside a project, the same in the sidebar and in the phone's menu:

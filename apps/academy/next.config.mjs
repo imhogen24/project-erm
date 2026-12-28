@@ -18,6 +18,8 @@ const nextConfig = {
       "./fonts/*",
       "../../node_modules/pdf-lib/dist/pdf-lib.min.js",
     ],
+    // The sample drawings, which the pictures of a portfolio page are read from.
+    "/p/*/pictures/*": ["./public/seed-files/*.png"],
   },
 }
 

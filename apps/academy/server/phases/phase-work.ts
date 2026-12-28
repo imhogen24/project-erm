@@ -44,6 +44,7 @@ import { leftOutChapters } from "@/server/thesis/left-out"
 import { offeredTo } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
+import { answersNow } from "./changed-fields"
 import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
@@ -280,7 +281,10 @@ export async function workOf(
     )
 
   const limits = keptLimits ?? (await limitsNow(transaction, projectId))
-  const around: Around = { records: byScreen(records), limits }
+
+  // A draft counts with what it copies from an earlier phase, as it is there now.
+  const answers = Object.fromEntries(await answersNow(transaction, records))
+  const around: Around = { records: answers, limits }
   const judged: ScreenWork[] = []
 
   for (const screen of screens) {
@@ -319,13 +323,7 @@ export async function workOf(
           contents: [],
         }
 
-  const checks = checksOf(
-    workbook,
-    byScreen(records),
-    limits,
-    screens,
-    thesis?.summary
-  )
+  const checks = checksOf(workbook, answers, limits, screens, thesis?.summary)
 
   const gate = gateOf(workbook)
 
@@ -336,7 +334,7 @@ export async function workOf(
 
   const failed =
     isOpened && listsTests(workbook)
-      ? gate.failedTests!({ records: byScreen(records), limits })
+      ? gate.failedTests!({ records: answers, limits })
       : []
 
   const tests = failed.map(({ screen, ...test }): FailedTest => {

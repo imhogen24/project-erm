@@ -65,7 +65,7 @@ function isTableFilled(
       counted.some(
         ({ key, startsAs }) =>
           fixedRows?.[index]?.[key] === undefined &&
-          row[key] !== startsAs &&
+          String(row[key]) !== startsAs &&
           saysSomething(row[key])
       )
     )

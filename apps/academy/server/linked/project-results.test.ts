@@ -1,8 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Team } from "@/server/phases/testing"
-import { sampleEquipment } from "@/scripts/db/seed-equipment"
-import { EQUIPMENT_LIST } from "@/lib/tool-id"
+import { EQUIPMENT_DATASHEETS, EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
 import { linkedPath } from "@/lib/project-paths"
 
 import { BUY, createLinkedWorld, CUSTOM, PEELER } from "./testing"
@@ -25,7 +24,7 @@ afterAll(async () => {
 })
 
 const approve = async () => {
-  await world.save(team, team.kwaku, EQUIPMENT_LIST, sampleEquipment)
+  await world.fillList(team)
   await world.submitList(team)
   await world.approveList(team)
 }
@@ -45,7 +44,7 @@ describe("the results of a phase", () => {
       whyNone: undefined,
     })
 
-    await world.save(team, team.kwaku, EQUIPMENT_LIST, sampleEquipment)
+    await world.fillList(team)
     expect(await ids()).toEqual([])
 
     await world.submitList(team)
@@ -178,17 +177,12 @@ describe("who is told of results", () => {
   })
 
   it("is nobody when no result is there, or none can start", async () => {
-    await world.save(team, team.kwaku, EQUIPMENT_LIST, {
-      equipment: [
-        {
-          name: "Pump",
-          duty: "2 bar",
-          material: "AISI 304 SS",
-          unitPower: 2,
-          route: BUY,
-        },
-      ],
-    })
+    await world.fillList(team)
+
+    for (const place of [1, 4, 6]) {
+      await world.editMachine(team, place, { route: BUY })
+    }
+
     await world.submitList(team)
     await world.approveList(team)
 
@@ -203,11 +197,13 @@ describe("who is told of results", () => {
 
     await world.ask(team, team.kwaku, {
       workbook: "03D",
-      screens: [EQUIPMENT_LIST],
+      screens: [EQUIPMENT_SCHEDULE, EQUIPMENT_DATASHEETS],
       now: world.minutes(5),
     })
     await world.reopen(team, team.lecturer, world.minutes(6))
     await world.editMachine(team, 3, { route: CUSTOM })
+    // A custom machine needs a datasheet, and the press is bought now.
+    await world.editDatasheet(team, "EQ-05", { machine: "EQ-04" })
     await world.submitList(team, world.minutes(7))
     await world.approveList(team, world.minutes(8))
 

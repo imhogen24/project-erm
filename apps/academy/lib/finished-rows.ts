@@ -1,6 +1,7 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
 import { withOwnRows } from "@imhogen/engine/fields/own-rows"
+import { keptRowPicks } from "@imhogen/engine/fields/row-options"
 import { isUsed } from "@imhogen/engine/fields/used-cells"
 import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 import { z } from "zod"
@@ -16,9 +17,15 @@ const day = z.iso.date()
 const today = () => new Date().toISOString().slice(0, 10)
 
 // Whether a cell holds an answer the server would take. The options are those the
-// column has now, so a pick of a removed row is none.
-function isAnswered(column: Column, row: JsonObject): boolean {
-  const value = row[column.key]
+// column has now, plus any other row of the same table with a kept ID when the
+// column uses `optionsFromKeptRows`, so a pick of a removed row is none.
+function isAnswered(
+  columns: TableField["columns"],
+  column: Column,
+  rows: readonly JsonObject[],
+  rowIndex: number
+): boolean {
+  const value = rows[rowIndex]?.[column.key]
 
   if (column.type === "number") {
     return number.safeParse(value).success
@@ -38,11 +45,14 @@ function isAnswered(column: Column, row: JsonObject): boolean {
 
   const picks = column.multiple ? picksOf(written) : [written]
 
-  const known = new Set(
-    column.multiple || column.storesId
+  const known = new Set([
+    ...(column.multiple || column.storesId
       ? column.options.map(idOfOption)
-      : column.options
-  )
+      : column.options),
+    ...(keptRowPicks(columns, column, rows, rowIndex) ?? []).map(
+      ({ id }) => id
+    ),
+  ])
 
   return picks.length > 0 && picks.every((pick) => known.has(pick))
 }
@@ -50,8 +60,8 @@ function isAnswered(column: Column, row: JsonObject): boolean {
 // For each row of a table, whether every required cell — and every cell with
 // `usedWhen` that the row uses — holds a valid answer. Its ID is no answer: a row
 // with an ID and nothing else is not finished. Meant for a table of texts, numbers,
-// dates and lists whose options are its own, another table's of the same record, or
-// already filled in.
+// dates and lists whose options are its own, another table's of the same record,
+// another row of the same table (`optionsFromKeptRows`), or already filled in.
 export function finishedRows(
   table: TableField,
   payload: JsonObject | undefined
@@ -63,7 +73,12 @@ export function finishedRows(
       (required || usedWhen !== undefined) && !numbered && !systemFilled
   )
 
-  return tableOf(payload, table.key).map((row) =>
-    asked.every((column) => !isUsed(column, row) || isAnswered(column, row))
+  const rows = tableOf(payload, table.key)
+
+  return rows.map((row, index) =>
+    asked.every(
+      (column) =>
+        !isUsed(column, row) || isAnswered(columns, column, rows, index)
+    )
   )
 }

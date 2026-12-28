@@ -7,17 +7,19 @@ import { z } from "zod"
 import { seededScreens } from "@/scripts/db/seed-data"
 import { activityColumns, operatorColumns } from "@/workbooks/02A/fixed-rows"
 import {
+  ASSY_TREE,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
+  MASTER_BOM,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { sampleParts } from "@/samples/parts"
+import { sampleAssyTreeSaved, sampleMasterBomSaved } from "@/samples/parts"
 import { allGates } from "@/workbooks/gates"
 
 import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"
@@ -62,7 +64,7 @@ const sampleOf = (screen: string) =>
     seededScreens[0]!.records.find(({ toolId }) => toolId === screen)!.values
   )
 
-const sheet = sampleParts
+const sheet = sampleMasterBomSaved
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -92,7 +94,7 @@ const run = (
   records: Record<string, JsonObject | undefined>,
   now: LimitsNow = limits
 ) =>
-  gateOf(id.startsWith("C-") ? "02E" : "02A")
+  gateOf(id.startsWith("G-5.") ? "02E" : "02A")
     .checks.find((check) => check.id === id)!
     .run({ records, limits: now })
 
@@ -345,54 +347,73 @@ describe("G-1.6, the requirements", () => {
   })
 })
 
-describe("the sample checks of 02E", () => {
-  it("C-2 compares the sheet's 18 parts, 4,125, with the cap", () => {
-    expect(run("C-2", { S2: sheet })).toEqual({
+describe("the checks of 02E", () => {
+  it("G-5.2 compares the sheet's 18 parts, 4,125, with the cap", () => {
+    expect(run("G-5.2", { [MASTER_BOM]: sheet })).toEqual({
       found: "GHS 4,125",
       note: "75 below the cap",
     })
   })
 
-  it("C-2 fails over the cap, by how much, and passes at it", () => {
-    expect(run("C-2", { S2: costing(4280) })).toEqual({
+  it("G-5.2 fails over the cap, by how much, and passes at it", () => {
+    expect(run("G-5.2", { [MASTER_BOM]: costing(4280) })).toEqual({
       found: "GHS 4,280",
       problem: "The parts cost GHS 4,280, GHS 80 over the budget cap.",
     })
-    expect(run("C-2", { S2: costing(4200) })).toEqual({ found: "GHS 4,200" })
-    expect(run("C-2", { S2: costing(4200.01) }).problem).toBe(
+    expect(run("G-5.2", { [MASTER_BOM]: costing(4200) })).toEqual({
+      found: "GHS 4,200",
+    })
+    expect(run("G-5.2", { [MASTER_BOM]: costing(4200.01) }).problem).toBe(
       "The parts cost GHS 4,200.01, GHS 0.01 over the budget cap."
     )
   })
 
-  it("C-2 fails while the cap is not set, whatever the parts cost", () => {
+  it("G-5.2 fails while the cap is not set, whatever the parts cost", () => {
     const unset = { ...limits, budget_cap: null }
 
-    for (const S2 of [undefined, sheet, costing(1)]) {
-      expect(run("C-2", { S2 }, unset).problem).toBe(
+    for (const bom of [undefined, sheet, costing(1)]) {
+      expect(run("G-5.2", { [MASTER_BOM]: bom }, unset).problem).toBe(
         "The budget cap is not set. Ask your supervisor to set it."
       )
     }
   })
 
-  it("C-3 adds up the mass without what decimals leave behind", () => {
-    expect(run("C-3", { S2: sheet })).toEqual({
+  it("G-5.3 adds up the mass without what decimals leave behind", () => {
+    expect(run("G-5.3", { [MASTER_BOM]: sheet })).toEqual({
       found: "57.6 kg",
       note: "7.4 below the limit",
     })
     expect(
-      run("C-3", { S2: sheet }, { ...limits, max_dry_mass: 57.5 }).problem
+      run("G-5.3", { [MASTER_BOM]: sheet }, { ...limits, max_dry_mass: 57.5 })
+        .problem
     ).toBe("The parts weigh 57.6 kg, 0.1 kg over the maximum dry mass.")
     expect(
-      run("C-3", { S2: sheet }, { ...limits, max_dry_mass: null }).problem
+      run("G-5.3", { [MASTER_BOM]: sheet }, { ...limits, max_dry_mass: null })
+        .problem
     ).toBe("The maximum dry mass is not set. Ask your supervisor to set it.")
   })
 
-  it("no parts never pass", () => {
-    for (const id of ["C-2", "C-3"]) {
-      expect(run(id, { S2: { parts: [] } }).problem).toBe(
+  it("no parts never pass G-5.2 or G-5.3", () => {
+    for (const id of ["G-5.2", "G-5.3"]) {
+      expect(run(id, { [MASTER_BOM]: { parts: [] } }).problem).toBe(
         "No parts are filled in yet."
       )
     }
+  })
+
+  it("passes G-5.1, G-5.4 and G-5.5 on the sheet's sample", () => {
+    const records = {
+      [MASTER_BOM]: sheet,
+      [ASSY_TREE]: sampleAssyTreeSaved,
+    }
+
+    expect(run("G-5.1", records)).toEqual({
+      found: "18 parts, 11 made, 7 bought",
+    })
+    expect(run("G-5.4", records)).toEqual({ found: "3 of 3" })
+    expect(run("G-5.5", records)).toEqual({
+      found: "15 of 15 nodes, 18 of 18 parts",
+    })
   })
 
   it("says what is needed", () => {
@@ -408,10 +429,16 @@ describe("the sample checks of 02E", () => {
       ["G-1.6", "All verified"],
     ])
     expect(needed("02E", limits)).toEqual([
-      ["C-2", "At most GHS 4,200"],
-      ["C-3", "At most 65 kg"],
+      ["G-5.1", "At least 18 parts, every one complete"],
+      ["G-5.2", "At most GHS 4,200"],
+      ["G-5.3", "At most 65 kg"],
+      ["G-5.4", "Every hotspot of the fourth phase has a complete row on Yes"],
+      [
+        "G-5.5",
+        "At least 15 nodes, each complete, matching and locked, and every part in the tree",
+      ],
     ])
-    expect(needed("02E", { ...limits, budget_cap: null })[0]![1]).toBe(
+    expect(needed("02E", { ...limits, budget_cap: null })[1]![1]).toBe(
       "Not set"
     )
   })
@@ -554,8 +581,8 @@ describe("every gate", () => {
     expect(problemsOf("02B", { ...objective, tool: "02A-P9.9" })).toEqual([
       "02B uses 02A-P9.9 primaryObjective, which does not exist",
     ])
-    expect(problemsOf("02B", { ...objective, screen: "S2" })).toEqual([
-      "02B uses 02A-P1.1 primaryObjective on no screen: S2",
+    expect(problemsOf("02B", { ...objective, screen: MASTER_BOM })).toEqual([
+      `02B uses 02A-P1.1 primaryObjective on no screen: ${MASTER_BOM}`,
     ])
     expect(
       problemsOf("02A", {
@@ -599,7 +626,7 @@ describe("every gate", () => {
       "02F X-1 may still fail, but no failed tests are listed",
     ])
 
-    const in02E = { ...listing, checks: [{ ...check, screen: "S2" }] }
+    const in02E = { ...listing, checks: [{ ...check, screen: MASTER_BOM }] }
 
     expect(gateProblems({ "02E": in02E }, listTools())).toEqual([
       "02E X-1 may never still fail",

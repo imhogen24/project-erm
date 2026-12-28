@@ -36,8 +36,8 @@ describe("comments on the rows of every screen", () => {
       "02D-P4.1": ["materials", "cases"],
       "02D-P4.2": ["meshStudy", "parity"],
       "02D-P4.3": ["results", "hotspots"],
-      // Its rows are known only by their place.
-      S2: [],
+      "02E-P6.1": ["parts"],
+      "02E-P6.2": ["nodes"],
       S6: ["safety", "tests"],
       "03A-P1.1": ["boundaries", "stakeholders", "sipoc"],
       "03A-P1.2": ["observations", "issues"],

@@ -347,17 +347,21 @@ describe("what a screen's PDF says", () => {
     await world.openParts(team, {
       parts: [
         {
+          partNumber: "COTS-BLT-1",
           name: "Belt",
+          subAssembly: "Drive Assy",
+          level: "L2",
           quantity: 3,
           makeBuy: "Buy",
+          material: "Rubber",
           unitMass: 0.1,
           unitCost: 450,
+          document: fileReference(file!.id),
         },
       ],
-      evidence: [{ description: "Test", file: fileReference(file!.id) }],
     })
 
-    const text = textOf(await pagesOf("S2"))
+    const text = textOf(await pagesOf("02E-P6.1"))
 
     expect(text).toContain("weigh test.png")
     expect(text).toContain("1,350.00")

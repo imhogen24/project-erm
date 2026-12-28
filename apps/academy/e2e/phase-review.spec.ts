@@ -295,7 +295,7 @@ test("a changed limit stops an approval", async ({ page }) => {
   await expect(button(page, "Approve")).toHaveCount(0)
   await dialog(old).getByRole("button", { name: "Approve" }).click()
   await expect(dialog(old)).toContainText(
-    "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap."
+    "This phase cannot be approved: G-5.2 The parts cost GHS 4,125, GHS 125 over the budget cap."
   )
   await old.close()
 

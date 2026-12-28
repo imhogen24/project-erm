@@ -477,7 +477,7 @@ describe("whether a signature still counts", () => {
       decision: "Approved",
       isChanged: false,
     })
-    expect(checks[0]!.problem).toBe(
+    expect(checks.find(({ id }) => id === "G-5.2")!.problem).toBe(
       "The parts cost GHS 4,125, GHS 125 over the budget cap."
     )
   })

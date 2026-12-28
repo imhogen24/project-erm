@@ -371,7 +371,7 @@ describe("whose work it is", () => {
 
   it("is everyone's where nobody is named to lead, but for the supervisor", async () => {
     const sample = async (actor: string) =>
-      (await read(actor)).rows.find(({ key }) => key === "S2")
+      (await read(actor)).rows.find(({ key }) => key === "S6")
 
     expect(await sample(team.abena)).toMatchObject({ who: "-", isMine: true })
     expect(await sample(team.lecturer)).toMatchObject({ isMine: false })

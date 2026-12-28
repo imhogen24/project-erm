@@ -42,12 +42,16 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
-import { MASTER_SPEC } from "@/lib/tool-id"
+import { FEA_RESULTS, MASTER_BOM, MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
 import { linePhaseRecords } from "@/scripts/db/seed-energy-balance"
 import { equipmentPhaseRecords } from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
-import { sampleParts } from "@/samples/parts"
+import {
+  partWithDocument,
+  sampleFeaHotspotsPayload,
+  samplePartsPhase,
+} from "@/samples/parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
@@ -909,8 +913,8 @@ export async function reopenFirstPhase(
 export async function openPartsPhase(projectId: string) {
   const now = new Date()
 
-  await withDatabase((database) =>
-    database.insert(projectPhases).values([
+  await withDatabase(async (database) => {
+    await database.insert(projectPhases).values([
       ...(["02B", "02C", "02D"] as const).map((workbook) => ({
         projectId,
         workbook,
@@ -920,7 +924,14 @@ export async function openPartsPhase(projectId: string) {
       })),
       { projectId, workbook: "02E", openedAt: now },
     ])
-  )
+
+    await database.insert(toolRecords).values({
+      projectId,
+      toolId: FEA_RESULTS,
+      state: "locked",
+      payload: sampleFeaHotspotsPayload,
+    })
+  })
 }
 
 // A project with that phase open and nothing filled in.
@@ -933,7 +944,7 @@ export async function makePartsPhase() {
   return made
 }
 
-// The same, with the sheet's parts and both limits, signed and submitted.
+// The same, with both 02E screens and both limits, signed and submitted.
 export async function makeSubmittedParts() {
   const made = await makePartsPhase()
   const { project, leader, supervisor } = made
@@ -950,10 +961,13 @@ export async function makeSubmittedParts() {
         roles: ["DE", "CA"],
       },
     })
-    await saveScreen({
-      ctx,
-      input: { projectId: project.id, toolId: "S2", values: sampleParts },
-    })
+
+    for (const [toolId, values] of samplePartsPhase()) {
+      await saveScreen({
+        ctx,
+        input: { projectId: project.id, toolId, values },
+      })
+    }
 
     for (const [limit, value] of [
       ["budget_cap", "4200"],
@@ -1084,11 +1098,19 @@ export async function setAnswers(
   return record!.id
 }
 
-// Puts these rows in the Evidence of S2.
-export const setEvidence = (
-  projectId: string,
-  evidence: { description: string; file: string }[]
-) => setAnswers(projectId, "S2", { evidence })
+// Sets or clears Quote or Data Sheet on the first part of P6.1 Master BOM.
+export async function setPartDocument(projectId: string, document: string) {
+  const record = await recordOf(projectId, MASTER_BOM)
+
+  await withDatabase((database) =>
+    database
+      .update(toolRecords)
+      .set({ payload: partWithDocument(record!.payload, document) })
+      .where(eq(toolRecords.id, record!.id))
+  )
+
+  return record!.id
+}
 
 // As the storage's callback saves one.
 export async function addUpload(

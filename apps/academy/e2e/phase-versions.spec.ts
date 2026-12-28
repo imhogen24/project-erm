@@ -7,7 +7,7 @@ import {
   makeStaff,
   makeSubmittedParts,
   reopenFirstPhase,
-  setEvidence,
+  setPartDocument,
   sidewaysScroll,
   signIn,
   type Person,
@@ -267,14 +267,15 @@ test("a file taken away during the change still opens, only for someone on the p
   const { project, leader } = made
   const link = "https://files.example/visit.pdf"
 
-  const recordId = await setEvidence(project.id, [
-    { description: "Field visit", file: link },
-  ])
+  const recordId = await setPartDocument(project.id, link)
 
   await approveFirstPhase(made, "02E")
-  await askToChange(project, leader, REASON, { workbook: "02E", screen: "S2" })
+  await askToChange(project, leader, REASON, {
+    workbook: "02E",
+    screen: "02E-P6.1",
+  })
   await reopenFirstPhase(made, "02E")
-  await setEvidence(project.id, [])
+  await setPartDocument(project.id, "")
 
   const get = async (from: Page, reference: string) => {
     const answer = await from.request.get(

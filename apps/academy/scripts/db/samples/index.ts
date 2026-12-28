@@ -5,6 +5,7 @@ import { layoutSample } from "./rdp-397"
 import { returnedPeeler } from "./rdp-412"
 import { fieldStudy } from "./rdp-419"
 import { simulationSample } from "./rdp-421"
+import { partsListSample } from "./rdp-423"
 import { literatureReview } from "./rdp-428"
 import type { Sample } from "./sample"
 
@@ -17,6 +18,7 @@ export const samples: Sample[] = [
   sizedLine, // RDP-426
   fieldStudy, // RDP-419
   simulationSample, // RDP-421
+  partsListSample, // RDP-423
   literatureReview, // RDP-428
   layoutSample, // RDP-397
 ]

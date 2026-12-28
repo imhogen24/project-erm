@@ -1418,10 +1418,6 @@ describe("seed", () => {
     expect(await counts("02A-P1.6", "specifications")).toEqual([
       { rows: 21, fixed: 11, strong: 9, wish: 1 },
     ])
-    expect(
-      await rowsOf("SELECT 1 FROM tool_records WHERE tool_id = 'S2'")
-    ).toEqual([])
-
     // Each number and its comparison on its own, as the issue lists them.
     expect(
       await rowsOf(

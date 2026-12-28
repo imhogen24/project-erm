@@ -90,6 +90,7 @@ describe("Academy's lists", () => {
       "phase_approved_again",
       "phase_put_back",
       "results_ready",
+      "machine_finished",
       "phase_marked",
       "phase_mark_answered",
       "phase_mark_asked_again",

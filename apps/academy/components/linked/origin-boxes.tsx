@@ -19,7 +19,17 @@ const BROUGHT = "What it brought"
 // What a project was started from, and the facts it brought, beside what the source
 // says now where that is something else. Nobody types here.
 export function OriginBoxes({
-  origin: { source, result, phase, version, started, facts, hasChanged, note },
+  origin: {
+    source,
+    result,
+    phase,
+    version,
+    started,
+    sentBack,
+    facts,
+    hasChanged,
+    note,
+  },
 }: {
   origin: OriginView
 }) {
@@ -54,6 +64,17 @@ export function OriginBoxes({
               {shownDay(dayOf(started.at))}, by {started.by}
             </Line>
           </FieldItem>
+          {sentBack && (
+            <FieldItem label="Sent back">
+              <Line>
+                {sentBack.refused ??
+                  [
+                    "Size and parts list",
+                    ...(sentBack.at ? [shownDay(dayOf(sentBack.at))] : []),
+                  ].join(", ")}
+              </Line>
+            </FieldItem>
+          )}
         </FieldGrid>
       </TableBox>
       {note && <p className="note-panel text-sm">{note}</p>}

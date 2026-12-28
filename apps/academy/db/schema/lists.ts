@@ -95,6 +95,9 @@ export const notificationKinds = [
   "phase_put_back",
   // An approved phase has results that can start a linked project.
   "results_ready",
+  // A custom machine of a process project is finished in its own project
+  // (server/linked/send-machines.ts).
+  "machine_finished",
   // An earlier phase changed, and this one used the data: made, answered by the
   // team, asked again and agreed by the supervisor.
   "phase_marked",

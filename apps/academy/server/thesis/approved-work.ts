@@ -1,5 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import { fileIdOf } from "@imhogen/engine/fields/file-reference"
+import { withoutEmptyTables } from "@imhogen/engine/fields/left-out-tables"
 import { storedLinks } from "@imhogen/engine/files/files"
 import { drawnPartsOf, type DrawnPart } from "@imhogen/engine/pdf/drawn-parts"
 import type { Reader } from "@imhogen/engine/permissions"
@@ -25,6 +26,7 @@ import { approvalsInForce } from "@/server/phases/approvals"
 import { hasTestPlan } from "@/server/test-plan/plan-state"
 import { aroundThen } from "@/server/phases/around-screen"
 import type { PhaseAnswers } from "@/server/phases/changed-fields"
+import { givenLists } from "@/server/phases/given-lists"
 import { keptRecordsOf, keptVersionsOf } from "@/server/phases/kept-versions"
 import { withOtherScreens } from "@/server/phases/other-screens"
 import { phasesOf } from "@/server/phases/read-phases"
@@ -105,18 +107,21 @@ export async function workIn(
       ...(winnerLineOf(defined.id) && { winner }),
       // Its phase was approved only with an approved plan (CHK-02).
       ...(hasTestPlan(workbook) && { testPlan: "approved" as const }),
+      ...(await givenLists(database, {
+        projectId,
+        toolIds: [defined.id],
+        keepsRows: true,
+      })),
     }
 
-    const tool = withLimitedRows(
+    const listed = withLimitedRows(
       await withOtherScreens(database, projectId, defined, words),
       around.limits
     )
 
-    const { worked } = workedValues(
-      tool,
-      withFollowedRows(tool, saved, around.records),
-      around
-    )
+    const values = withFollowedRows(listed, saved, around.records)
+    const tool = withoutEmptyTables(listed, values)
+    const { worked } = workedValues(tool, values, around)
 
     screens.push({
       tool: withOwnOptions({ tool, worked }),

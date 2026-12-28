@@ -13,7 +13,11 @@ import { StateChip } from "@/components/projects/state-chip"
 import { Line } from "@/components/table-line"
 import { phaseCode } from "@/lib/phase-changes"
 import { versionName } from "@/lib/phase-state"
-import { projectPath, startLinkedPath } from "@/lib/project-paths"
+import {
+  finishedMachinePath,
+  projectPath,
+  startLinkedPath,
+} from "@/lib/project-paths"
 import { phaseTitle, routes } from "@/lib/project-routes"
 import type { LinkedRow } from "@/lib/linked-rows"
 
@@ -25,7 +29,13 @@ const statusNames = {
   finished: "Finished",
 } as const satisfies Record<LinkedRow["status"], string>
 
-function StatusCell({ row: { status, linked, mayOpen } }: { row: LinkedRow }) {
+function StatusCell({
+  projectId,
+  row: { result, status, linked, mayOpen, sentBack },
+}: {
+  projectId: string
+  row: LinkedRow
+}) {
   return (
     <DataCell label="Status">
       <Line>{statusNames[status]}</Line>
@@ -49,6 +59,18 @@ function StatusCell({ row: { status, linked, mayOpen } }: { row: LinkedRow }) {
           <StateChip state={linked.state} />
         </>
       )}
+      {sentBack &&
+        (sentBack.refused ? (
+          <Line quiet>{sentBack.refused}</Line>
+        ) : (
+          <Link
+            href={finishedMachinePath(projectId, result.id)}
+            aria-label={`Size and parts list of ${result.id} ${result.name}`}
+            className="w-fit text-sm underline underline-offset-4"
+          >
+            Size and parts list
+          </Link>
+        ))}
     </DataCell>
   )
 }
@@ -169,7 +191,7 @@ export function ResultsTable({
                       )
                     )}
                   </DataCell>
-                  <StatusCell row={row} />
+                  <StatusCell projectId={projectId} row={row} />
                   <DataCell label="Start">
                     <StartCell
                       projectId={projectId}

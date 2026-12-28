@@ -9,9 +9,11 @@ import type { OriginView } from "@/lib/origin-view"
 import { phaseCode } from "@/lib/phase-changes"
 import { projectPath } from "@/lib/project-paths"
 import { phaseOfRoute, phaseTitle, type Phase } from "@/lib/project-routes"
+import { finalApprovalOf } from "@/server/projects/finish-project"
 import { personOf } from "@/server/projects/project-people"
 import { openProject, type Project } from "@/server/projects/with-project"
 
+import { sendsMachinesTo } from "./finished-machines"
 import { linkRules, type LinkRules } from "./link-rules"
 import { linkOf } from "./links"
 import { resultNow } from "./project-results"
@@ -94,7 +96,7 @@ export async function readOrigin({
   input: { projectId: string }
   rules?: LinkRules
 }): Promise<OriginView | undefined> {
-  await openProject({ ctx, input: { projectId } })
+  const { project } = await openProject({ ctx, input: { projectId } })
 
   const { database, actor } = ctx
   const origin = await originOf(database, projectId)
@@ -107,6 +109,14 @@ export async function readOrigin({
   const mayOpen = (await rolesOn(database, actor, source.id)).length > 0
   const starter = await personOf(database, link.startedBy)
 
+  const isBack =
+    project.status === "completed" &&
+    sendsMachinesTo(source.serviceTrack, project.serviceTrack)
+
+  const refused = isBack
+    ? await rules.whyNotLinked(database, project)
+    : undefined
+
   return {
     source: {
       title: source.name,
@@ -117,6 +127,11 @@ export async function readOrigin({
     phase: phaseTitle(phase),
     version: link.version,
     started: { at: link.startedAt, by: starter.name },
+    ...(isBack && {
+      sentBack: refused
+        ? { refused }
+        : { at: (await finalApprovalOf(database, project))?.at },
+    }),
     ...(await sinceStart(database, origin, rules.resultsIn)),
   }
 }

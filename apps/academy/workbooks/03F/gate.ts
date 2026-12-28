@@ -16,6 +16,7 @@ import {
   weightsProblem,
 } from "@/lib/layout-trade-off"
 import { namedProblem } from "@/lib/named-problem"
+import { machinesFit } from "@/lib/placed-machines"
 import {
   limitOf,
   NOT_SET,
@@ -255,6 +256,17 @@ const figureFields = [
   { tool: DESIGN_BASIS, field: "designBasis" },
 ]
 
+// Of the machines the layout places at their real size.
+export const machinesFitZones: GateCheck = {
+  id: "CHK-07",
+  check: "Finished machines fit their zones",
+  screen: SPACE_SLP,
+  limits: [],
+  needed: () =>
+    "In each zone, its finished machines take at most its Equip Area",
+  run: ({ records, given }) => machinesFit(records[SPACE_SLP], given),
+}
+
 // The gate PG-6 at the end of P6 Layout and simulation.
 export const gate: Gate = {
   checks: [
@@ -264,6 +276,7 @@ export const gate: Gate = {
     layoutWins,
     simulationMatches,
     scenariosReachTarget,
+    machinesFitZones,
   ],
   releases: [
     {

@@ -37,6 +37,10 @@ export const linkedPath = (projectId: string) =>
 export const startLinkedPath = (projectId: string, resultId: string) =>
   `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
 
+// What a finished machine sent back to the process project it was started from.
+export const finishedMachinePath = (projectId: string, resultId: string) =>
+  `${startLinkedPath(projectId, resultId)}/finished`
+
 // What a team pays once to close its project. With a charge, the page says how that try to
 // pay went.
 export const closingFeePath = (projectId: string, reference?: string) =>

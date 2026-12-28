@@ -16,6 +16,7 @@ import {
 } from "@/db/schema"
 import type { SigningRole } from "@/lib/phase-signers"
 import { PARITY_INDEX, toolIdOf } from "@/lib/tool-id"
+import { workingDaysWaited } from "@/lib/working-days"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
@@ -37,7 +38,7 @@ import {
   portfolioMember,
   waitingProject,
 } from "./samples/rdp-410"
-import { mensahBonsu, seededGroups } from "./seed-data"
+import { mensahBonsu, seededGroups, type SeedPerson } from "./seed-data"
 import { seedPaidFee } from "./seed-paid-fee"
 import { lockScreen } from "./lock-answers"
 import { seedPortfolio } from "./seed-portfolio"
@@ -147,8 +148,60 @@ async function advanceProject(
     return
   }
 
+  await handInClosing(database, idOf, {
+    projectId,
+    requestId,
+    name,
+    deck: "cassava-grater-defence",
+    by: portfolioLead,
+    leader,
+    second: member,
+    lecturer,
+    handedOver: at9("2026-12-16"),
+    reviewed: at9("2026-12-17"),
+    submitted: at9(P7_SUBMITTED),
+    approved: giveFinalApproval ? at9(P7_APPROVED) : undefined,
+  })
+}
+
+// Fills in the last phase of a product design project whose P1 to P6 are approved, has its
+// chapters approved, and signs and submits it. With `approved` it then gets its final
+// approval. Safe to run again.
+export async function handInClosing(
+  database: Database,
+  idOf: IdOf,
+  {
+    projectId,
+    requestId,
+    name,
+    deck,
+    by,
+    leader,
+    second,
+    lecturer,
+    handedOver,
+    reviewed,
+    submitted: submittedAt,
+    approved,
+  }: {
+    projectId: string
+    requestId: string
+    // What the thesis calls the machine.
+    name: string
+    deck: Parameters<typeof lockScreen>[1]
+    by: SeedPerson
+    leader: ActionContext
+    // Who signs as CA.
+    second: ActionContext
+    lecturer: ActionContext
+    // The days its chapters were handed over and approved, and the phase was submitted.
+    handedOver: Date
+    reviewed: Date
+    submitted: Date
+    approved?: Date
+  }
+): Promise<void> {
   const at = { projectId, workbook: "02G" as const }
-  const submittedAt = at9(P7_SUBMITTED)
 
   if (
     (await phaseStateOf(database, projectId, "02G")) === "open" &&
@@ -161,19 +214,22 @@ async function advanceProject(
         requestId,
         records: [
           {
-            by: portfolioLead,
+            by,
             toolId: PARITY_INDEX,
             values: sampleParityValues({ all: true }),
           },
-          lockScreen(portfolioLead, "cassava-grater-defence"),
-          ...shortChapters(portfolioLead, name),
+          lockScreen(by, deck),
+          ...shortChapters(by, name),
         ],
       },
       idOf
     )
-    await startScreens(database, at, daysSince(P7_SUBMITTED), new Date())
-
-    const chapterReviewTime = at9("2026-12-16")
+    await startScreens(
+      database,
+      at,
+      workingDaysWaited(submittedAt, new Date()),
+      new Date()
+    )
 
     for (const id of CHAPTER_IDS) {
       const toolId = toolIdOf("02G", id)
@@ -191,7 +247,7 @@ async function advanceProject(
         await handOverChapter({
           ctx: leader,
           input: { projectId, toolId },
-          now: chapterReviewTime,
+          now: handedOver,
         })
       }
 
@@ -201,7 +257,7 @@ async function advanceProject(
         await approveChapter({
           ctx: lecturer,
           input: { projectId, toolId, hash: after.hash, seen: "waiting" },
-          now: at9("2026-12-17"),
+          now: reviewed,
         })
       }
     }
@@ -217,7 +273,7 @@ async function advanceProject(
     }
 
     const signerFor = (role: SigningRole) =>
-      role === "CA" || role === "TE" ? member : leader
+      role === "CA" || role === "TE" ? second : leader
 
     for (const role of ["PL", "DE", "CA"] as const) {
       const { version, signOffs, isComplete } = await readPhase({
@@ -244,7 +300,7 @@ async function advanceProject(
     await submitPhase({ ctx: leader, input: at, now: submittedAt })
   }
 
-  if (!giveFinalApproval) {
+  if (!approved) {
     return
   }
 
@@ -257,7 +313,7 @@ async function advanceProject(
     await approvePhase({
       ctx: lecturer,
       input: { ...at, submissionId: waitingId },
-      now: at9(P7_APPROVED),
+      now: approved,
     })
   }
 }

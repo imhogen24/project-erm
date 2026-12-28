@@ -2,6 +2,7 @@ import type { Transaction } from "@imhogen/engine/audit"
 import type { ActionContext } from "@imhogen/engine/context"
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { DocumentControl } from "@imhogen/engine/document-control"
+import { withoutEmptyTables } from "@imhogen/engine/fields/left-out-tables"
 import { uploadNames } from "@imhogen/engine/files/files"
 import { uploadIdsOf } from "@imhogen/engine/pdf/record-document"
 import {
@@ -85,15 +86,23 @@ async function shownOf(
     around,
   }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
-  const tool = withUnneededRows(
+  const copied = withUnneededRows(
     withCopiedLists(listed, getTool(listed.id)!, saved),
     unneededRowsOf(listed.id, project.serviceTrack)
   )
 
   const values = withoutUnneededCells(
-    tool,
-    withFollowedRows(tool, saved, around.records, around.approvedWork?.records)
+    copied,
+    withFollowedRows(
+      copied,
+      saved,
+      around.records,
+      around.approvedWork?.records,
+      around.given
+    )
   )
+
+  const tool = withoutEmptyTables(copied, values)
 
   const { worked, live } = workedValues(tool, values, around)
 

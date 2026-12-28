@@ -7,6 +7,7 @@ import { tableOf } from "@/lib/gate"
 import type { LimitKey, LimitsNow } from "@/lib/project-limits"
 import {
   CAPACITY_BASIS,
+  EVIDENCE_AND_PRIOR_ART,
   FIELD_LOG,
   INSTRUMENT_LOG,
   PROBLEM_FILTER,
@@ -19,6 +20,7 @@ import { questions } from "@/workbooks/04A/inquiry-tables"
 import { problems, stakeholders } from "@/workbooks/04A/tables"
 import { instruments } from "@/workbooks/04B/instrument-table"
 import { readings } from "@/workbooks/04B/reading-table"
+import { evidence } from "@/workbooks/04C/evidence-tables"
 import { searches } from "@/workbooks/04C/search-tables"
 import { sources } from "@/workbooks/04C/source-table"
 import type { RegisterTable } from "@/workbooks/settled-tables"
@@ -38,6 +40,7 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [FIELD_LOG, limitsOfRows(readings)],
   [SEARCH_STRATEGY, limitsOfRows(searches)],
   [SOURCE_SCREENING, limitsOfRows(sources)],
+  [EVIDENCE_AND_PRIOR_ART, limitsOfRows(evidence)],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

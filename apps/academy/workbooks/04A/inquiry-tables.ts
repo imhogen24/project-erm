@@ -2,6 +2,7 @@ import { PROBLEM_FILTER } from "@/lib/tool-id"
 
 import {
   keptId,
+  laterPhase,
   list,
   longText,
   NO,
@@ -10,7 +11,6 @@ import {
   workedOut,
   YES,
 } from "../settled-tables"
-import { laterPhase } from "./tables"
 import { problemsOfQuestions, tracedObjectives } from "./traces"
 
 // The two tables of P1.3 as data, whose cells of the app inquiry.ts fills in. Later phases pick their rows by ID.

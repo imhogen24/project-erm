@@ -188,6 +188,14 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  min_evidence_rows: {
+    name: "Minimum evidence rows",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 1, to: 200 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits

@@ -664,7 +664,7 @@ describe("the gate RG-3", () => {
     vi.resetModules()
   })
 
-  it("has its two release rows and what each role signs for", () => {
+  it("has its four release rows and what each role signs for", () => {
     expect(gateOf("04C").releases).toEqual([
       {
         id: "REL-01",
@@ -676,6 +676,16 @@ describe("the gate RG-3", () => {
         deliverable: "P3.2 Traceable Source Register & PRISMA Funnel",
         owner: "DE",
       },
+      {
+        id: "REL-03",
+        deliverable: "P3.3 Evidence Extraction & Tech Prior-Art Matrix",
+        owner: "DE",
+      },
+      {
+        id: "REL-04",
+        deliverable: "P3.4 Thematic Synthesis & Gap Routing Dossier",
+        owner: "AN",
+      },
     ])
     expect(gateOf("04C").signsFor).toEqual({
       DE: "PRISMA search, screening and synthesis",
@@ -684,24 +694,35 @@ describe("the gate RG-3", () => {
     })
   })
 
-  it.each([
-    ["production", [], []],
-    ["development", ["04C-P3.1", "04C-P3.2"], ["CHK-01", "CHK-02", "CHK-03"]],
-  ])("in %s has the screens %j", async (environment, screens, checks) => {
-    vi.resetModules()
-    vi.stubEnv("NODE_ENV", environment)
+  it.each(["production", "development"] as const)(
+    "in %s has all four screens and six checks",
+    async (environment) => {
+      vi.resetModules()
+      vi.stubEnv("NODE_ENV", environment)
 
-    const { gateOf: gateIn } = await import("@/lib/gates")
-    const { registeredTools } = await import("@/lib/tools")
-    const { workbookTools } = await import("@/server/workbook-tools")
+      const { gateOf: gateIn } = await import("@/lib/gates")
+      const { registeredTools } = await import("@/lib/tools")
+      const { workbookTools } = await import("@/server/workbook-tools")
 
-    expect(
-      registeredTools.flatMap(({ id, workbook }) =>
-        workbook === "04C" ? [id] : []
-      )
-    ).toEqual(screens)
-    expect(workbookTools["04C"] ?? []).toEqual(screens)
-    expect(gateIn("04C").checks.map(({ id }) => id)).toEqual(checks)
-    expect(gateIn("04C").releases).toHaveLength(screens.length)
-  })
+      const screens = ["04C-P3.1", "04C-P3.2", "04C-P3.3", "04C-P3.4"]
+
+      const checks = [
+        "CHK-01",
+        "CHK-02",
+        "CHK-03",
+        "CHK-04",
+        "CHK-05",
+        "CHK-06",
+      ]
+
+      expect(
+        registeredTools.flatMap(({ id, workbook }) =>
+          workbook === "04C" ? [id] : []
+        )
+      ).toEqual(screens)
+      expect(workbookTools["04C"] ?? []).toEqual(screens)
+      expect(gateIn("04C").checks.map(({ id }) => id)).toEqual(checks)
+      expect(gateIn("04C").releases).toHaveLength(screens.length)
+    }
+  )
 })

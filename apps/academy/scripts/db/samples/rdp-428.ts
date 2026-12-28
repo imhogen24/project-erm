@@ -9,6 +9,7 @@ import { gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
 import {
   DATA_REPORT,
+  EVIDENCE_AND_PRIOR_ART,
   FIELD_LOG,
   INSTRUMENT_LOG,
   INVESTIGATION_PLAN,
@@ -19,6 +20,7 @@ import {
   SOURCE_LOG,
   SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
+  SYNTHESIS_AND_GAPS,
 } from "@/lib/tool-id"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
@@ -35,6 +37,7 @@ import {
   samplePlan,
   sampleSources,
 } from "../seed-investigation"
+import { sampleEvidence, sampleSynthesis } from "../seed-evidence"
 import { sampleScreening, sampleSearch } from "../seed-literature"
 import { sampleContext, sampleProblems } from "../seed-problem"
 import { startScreens } from "../seed-reviews"
@@ -78,6 +81,13 @@ const DAYS_AGO = {
 const literatureScreens = [
   { by: akosuaFrimpong, toolId: SEARCH_STRATEGY, values: sampleSearch },
   { by: akosuaFrimpong, toolId: SOURCE_SCREENING, values: sampleScreening },
+  {
+    by: akosuaFrimpong,
+    toolId: EVIDENCE_AND_PRIOR_ART,
+    values: sampleEvidence,
+    drawings: [{ field: "prismaDiagram", picture: "prisma-flow" }],
+  },
+  { by: akosuaFrimpong, toolId: SYNTHESIS_AND_GAPS, values: sampleSynthesis },
 ]
 
 // Hands in the second phase and has it approved, as the app does it, then fills in the
@@ -186,7 +196,6 @@ async function reachLiterature(database: Database, idOf: IdOf): Promise<void> {
     })
   }
 
-  // In production the two screens are not there yet, and nor is their release list.
   const built = workbookTools[LITERATURE] ?? []
 
   await fillScreens(
@@ -199,23 +208,29 @@ async function reachLiterature(database: Database, idOf: IdOf): Promise<void> {
     idOf
   )
 
-  const answered = await database
-    .select({ item: phaseReleases.item })
-    .from(phaseReleases)
-    .where(
-      and(
-        eq(phaseReleases.projectId, projectId),
-        eq(phaseReleases.workbook, LITERATURE)
-      )
-    )
+  const answered = new Set(
+    (
+      await database
+        .select({ item: phaseReleases.item })
+        .from(phaseReleases)
+        .where(
+          and(
+            eq(phaseReleases.projectId, projectId),
+            eq(phaseReleases.workbook, LITERATURE)
+          )
+        )
+    ).map(({ item }) => item)
+  )
 
-  if ((await stateOf(LITERATURE)) === "open" && answered.length === 0) {
+  if ((await stateOf(LITERATURE)) === "open") {
     for (const { id: item } of gateOf(LITERATURE).releases) {
-      await tickRelease({
-        ctx: team,
-        input: { projectId, workbook: LITERATURE, item, isChecked: true },
-        now: workingDaysBefore(DAYS_AGO.approved, today),
-      })
+      if (!answered.has(item)) {
+        await tickRelease({
+          ctx: team,
+          input: { projectId, workbook: LITERATURE, item, isChecked: true },
+          now: workingDaysBefore(DAYS_AGO.approved, today),
+        })
+      }
     }
   }
 }
@@ -314,28 +329,42 @@ export const literatureReview: Sample = {
       loginAs: akosuaFrimpong.email,
       path: `/projects/<the id of ${requestId}, from its tile>/tools/04C-P3.1`,
       expect:
-        'Literature and earlier inventions in the menu holds Checks and sign-off, Search & Keywords and Source Screening Log. P3.1 starts with the notice that this is a technical review only, then REV-01 to REV-04, all Locked, with Review limits locked 4 of 4, then QRY-01 to QRY-05 with 42, 28, 19, 10 and 10 as Net Unique, Searches executed 5 of 5, Total records 134, Duplicates 25 and Unique records 109. Research Question / Objective lists RQ-01 to RQ-05 and OBJ-01 to OBJ-04 of the approved first phase. Duplicates of 50 on QRY-01 says "This is more than the records found." at once, with - as its Net Unique, and 2.5 "Enter a whole number of 0 or more." Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        'Literature and earlier inventions in the menu holds Checks and sign-off, Search & Keywords, Source Screening Log, Evidence & Prior Art and Synthesis & Gaps. P3.1 starts with the notice that this is a technical review only, then REV-01 to REV-04, all Locked, with Review limits locked 4 of 4, then QRY-01 to QRY-05 with 42, 28, 19, 10 and 10 as Net Unique, Searches executed 5 of 5, Total records 134, Duplicates 25 and Unique records 109. Research Question / Objective lists RQ-01 to RQ-05 and OBJ-01 to OBJ-04 of the approved first phase. Duplicates of 50 on QRY-01 says "This is more than the records found." at once, with - as its Net Unique, and 2.5 "Enter a whole number of 0 or more." Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
       screen: "Source Screening Log (RDP-428)",
       loginAs: akosuaFrimpong.email,
       path: `/projects/<the id of ${requestId}>/tools/04C-P3.2`,
       expect:
-        "LIT-01 to LIT-10, eight of them Included with Yes under Include?, LIT-09 and LIT-10 excluded with a reason, and Sources decided 10 of 10. Then 99 as the number dropped, and the funnel, where nobody can type: 134, 109, 9 and 8 records, shares -, 100%, 8.3% and 7.3%, drops 25, 100, 1 and 0, all Pass, with Records not accounted for 0. Typing 96 shows 3 at once, and 101 shows -2. LIT-05 on Pending shows - under Include? and Low on stage 4. LIT-01 on Excluded (Full) opens Reason Excluded, and the source counts nowhere until it is filled in. With QRY-05 on Planned and saved on P3.1, Records not accounted for is -10. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.",
+        "LIT-01 to LIT-10, eight of them Included with Yes under Include?, LIT-09 and LIT-10 excluded with a reason, and Sources decided 10 of 10. Then 99 as the number dropped, and the funnel, where nobody can type: 134, 109, 9 and 8 records, shares -, 100%, 8.3% and 7.3%, drops 25, 100, 1 and 0, all Pass, with Records not accounted for 0. Typing 96 shows 3 at once, and 101 shows -2. LIT-05 on Pending shows - under Include? and Low on stage 4. LIT-01 on Excluded (Full) opens Reason Excluded, and the source counts nowhere until it is filled in. Set each back before the next (99 dropped, LIT-01 and LIT-05 on Included). With QRY-05 on Planned and saved on P3.1, Records not accounted for is -10. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.",
     },
     {
-      screen: "The checks of the literature review (RDP-428)",
+      screen: "Evidence & Prior Art (RDP-429)",
+      loginAs: akosuaFrimpong.email,
+      path: `/projects/<the id of ${requestId}>/tools/04C-P3.3`,
+      expect:
+        'EVD-01 to EVD-08 picking LIT-01 to LIT-08 (LIT-09 and LIT-10 are not offered), with Citations verified 8 of 8 and Included sources with no evidence -. Then the technical-review notice, PAT-01 to PAT-04 on No (Tech Only) and Reviewed with Prior art reviewed 4 of 4, and the PRISMA flow and mechanism map drawing, which opens again with Edit. Marking PAT-02 as Blocked (Legal Claim) turns its row red and Prior art reviewed to 3 of 4; removing EVD-08 shows 7 of 7 and LIT-08 as Included sources with no evidence. Setting LIT-05 to Pending on P3.2 makes EVD-05 say "LIT-05 is not one of the options" here. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+    },
+    {
+      screen: "Synthesis & Gaps (RDP-429)",
+      loginAs: akosuaFrimpong.email,
+      path: `/projects/<the id of ${requestId}>/tools/04C-P3.4`,
+      expect:
+        'SYN-01 to SYN-04 picking EVD-01 to EVD-08, with Evidence in no theme None, Themes verified 4 of 4 and Uncited claims 0. Then GAP-R01 to GAP-R04 routed to P4 Compare technologies through P7 Proof of concept (single pick), with Gaps routed 4 of 4. Setting Routed? of GAP-R02 to No shows 3 of 4 at once. With Cite Verified? of EVD-02 on No on P3.3, Themes verified is 3 of 4 and Uncited claims 1. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+    },
+    {
+      screen: "The checks of the literature review (RDP-429)",
       loginAs: akosuaFrimpong.email,
       path: `/projects/<the id of ${requestId}>/phases/04C`,
       expect:
-        'P3 Literature and earlier inventions, Open, RG-3. Two screens with Nothing missing; CHK-01 Passed with "4 of 4 review limits, 5 of 5 searches, 109 unique records", CHK-02 with "134 found, 109 unique, 9 read in full, 8 included" and CHK-03 with "8 included, 2 excluded, 0 pending"; REL-01 and REL-02 on Yes, and DE, AN and PL to sign, which nobody did. With 96 dropped, CHK-02 says "The counts do not add up: 3 records are neither dropped nor listed." and the phase cannot be submitted. With LIT-05 on Pending, CHK-03 says "Still pending: LIT-05." Reset the database afterwards.',
+        'P3 Literature and earlier inventions, Open, RG-3. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 review limits, 5 of 5 searches, 109 unique records", CHK-02 with "134 found, 109 unique, 9 read in full, 8 included", CHK-03 with "8 included, 2 excluded, 0 pending", CHK-04 with "8 of 8 evidence rows", CHK-05 with "4 of 4 prior-art rows, 0 legal claims" and CHK-06 with "4 of 4 themes, 4 of 4 gaps, 0 uncited claims"; REL-01 to REL-04 on Yes, and DE, AN and PL to sign, which nobody did. With Cite Verified? of EVD-02 on No, CHK-04 names EVD-02 and CHK-06 says "No verified evidence: SYN-02." With PAT-02 on Blocked (Legal Claim), CHK-05 names PAT-02 and blocks submit. With GAP-R02 on No, CHK-06 names GAP-R02. Restore each, sign as DE, AN and PL, and Submit for review works. Reset the database afterwards.',
     },
     {
-      screen: "The literature review, as the supervisor (RDP-428)",
+      screen: "The literature review, as the supervisor (RDP-429)",
       loginAs: mensahBonsu.email,
       path: `/projects/<the id of ${requestId}>/limits`,
       expect:
-        'Minimum searches 4, Minimum unique records 50 and Minimum included sources 8, all At least and used in P3 Literature and earlier inventions. On 9 included sources, CHK-03 says "Only 8 of 9 sources are included." Set it back to 8. The two screens read as text, with nothing to type in but a comment.',
+        'Minimum searches 4, Minimum unique records 50, Minimum included sources 8 and Minimum evidence rows 6, all At least and used in P3 Literature and earlier inventions. On 9 evidence rows, CHK-04 says "Only 8 of 9 evidence rows are complete." Set it back to 6. All four screens read as text, with nothing to type in but a comment. Approving locks the phase and opens P4 Compare technologies.',
     },
   ],
 }

@@ -1,12 +1,19 @@
 import type { Gate, GateCheck } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import { counted } from "@/lib/process-map"
-import { SEARCH_STRATEGY, SOURCE_SCREENING } from "@/lib/tool-id"
+import {
+  EVIDENCE_AND_PRIOR_ART,
+  SEARCH_STRATEGY,
+  SOURCE_SCREENING,
+  SYNTHESIS_AND_GAPS,
+} from "@/lib/tool-id"
 
 import { leastOf, settledCheck } from "../settled-tables"
+import { evidence, legalClaims, priorArt } from "./evidence-tables"
 import { leastUnique, screeningCounts, searchTotals } from "./record-counts"
 import { reviews, searches } from "./search-tables"
 import { PENDING, sources, sourceStates } from "./source-table"
+import { gaps, themes, uncitedClaims } from "./synthesis-tables"
 
 type Problem = { problem?: string }
 
@@ -122,10 +129,81 @@ export const sourcesIncluded: GateCheck = {
   },
 }
 
-// The gate RG-3, for development and tests until P3.3 and P3.4 are built. The issue that
-// builds them makes it `gate`.
-export const unfinishedGate: Gate = {
-  checks: [searchesRun, countsAddUp, sourcesIncluded],
+export const citationsVerified = settledCheck({
+  id: "CHK-04",
+  check: "Every citation verified",
+  screen: EVIDENCE_AND_PRIOR_ART,
+  alsoScreens: [SOURCE_SCREENING],
+  tables: [evidence],
+})
+
+const priorArtSettled = settledCheck({
+  id: "CHK-05",
+  check: "Prior art compared on technical points only",
+  screen: EVIDENCE_AND_PRIOR_ART,
+  tables: [priorArt],
+})
+
+// A row marked Blocked (Legal Claim) stops submission; no role and no limit can waive it.
+export const priorArtTechnical: GateCheck = {
+  ...priorArtSettled,
+  needed: (limits) => `${priorArtSettled.needed(limits)}, 0 legal claims`,
+  run: (work) => {
+    const { found, problem } = priorArtSettled.run(work)
+    const legal = legalClaims(work.records[EVIDENCE_AND_PRIOR_ART])
+    const { problem: legalProblem } = namedProblem("Legal claim", legal)
+
+    return {
+      found: `${found}, ${counted(legal.length, "legal claim")}`,
+      ...firstOf(
+        legalProblem !== undefined
+          ? {
+              problem: `${legalProblem} Compare only how it works, and remove the claim.`,
+            }
+          : {},
+        { problem }
+      ),
+    }
+  },
+}
+
+const synthesisSettled = settledCheck({
+  id: "CHK-06",
+  check: "Themes verified and cited, gaps routed",
+  screen: SYNTHESIS_AND_GAPS,
+  alsoScreens: [SOURCE_SCREENING, EVIDENCE_AND_PRIOR_ART],
+  tables: [themes, gaps],
+})
+
+// Zero uncited claims is fixed, never a limit.
+export const synthesisAndGapsReady: GateCheck = {
+  ...synthesisSettled,
+  needed: (limits) => `${synthesisSettled.needed(limits)}, 0 uncited claims`,
+  run: (work) => {
+    const { found, problem } = synthesisSettled.run(work)
+
+    const uncited = uncitedClaims(
+      work.records[SYNTHESIS_AND_GAPS],
+      work.records
+    )
+
+    return {
+      found: `${found}, ${counted(uncited.length, "uncited claim")}`,
+      ...firstOf(namedProblem("No verified evidence", uncited), { problem }),
+    }
+  },
+}
+
+// The gate RG-3.
+export const gate: Gate = {
+  checks: [
+    searchesRun,
+    countsAddUp,
+    sourcesIncluded,
+    citationsVerified,
+    priorArtTechnical,
+    synthesisAndGapsReady,
+  ],
   releases: [
     {
       id: "REL-01",
@@ -136,6 +214,16 @@ export const unfinishedGate: Gate = {
       id: "REL-02",
       deliverable: "P3.2 Traceable Source Register & PRISMA Funnel",
       owner: "DE",
+    },
+    {
+      id: "REL-03",
+      deliverable: "P3.3 Evidence Extraction & Tech Prior-Art Matrix",
+      owner: "DE",
+    },
+    {
+      id: "REL-04",
+      deliverable: "P3.4 Thematic Synthesis & Gap Routing Dossier",
+      owner: "AN",
     },
   ],
   signsFor: {

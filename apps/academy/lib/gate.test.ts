@@ -51,6 +51,7 @@ const limits: LimitsNow = {
   min_searches: 4,
   min_unique_records: 50,
   min_included_sources: 8,
+  min_evidence_rows: 6,
 }
 
 // As it is saved, with the IDs the app gives.

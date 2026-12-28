@@ -9,6 +9,7 @@ import { gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
 import {
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SUBSYSTEMS_AND_TRL,
   TRADE_STUDY_AND_SUPPLY,
 } from "@/lib/tool-id"
@@ -26,6 +27,7 @@ import {
 } from "../seed-data"
 import {
   sampleRequirements,
+  sampleRiskAndDecision,
   sampleSubsystems,
   sampleTradeStudy,
 } from "../seed-feasibility"
@@ -93,6 +95,7 @@ const feasibilityScreens: Records = [
   { by, toolId: REQS_AND_CONSTRAINTS, values: sampleRequirements },
   { by, toolId: SUBSYSTEMS_AND_TRL, values: sampleSubsystems },
   { by, toolId: TRADE_STUDY_AND_SUPPLY, values: sampleTradeStudy },
+  { by, toolId: RISK_AND_GO_NO_GO, values: sampleRiskAndDecision },
 ]
 
 // Hands in the second, the third and the fourth phase and has each approved, as the app
@@ -308,7 +311,7 @@ export const feasibilitySample: Sample = {
       loginAs: adjoaFrimpong.email,
       path: `/projects/<the id of ${requestId}, from its tile>/tools/04E-P5.1`,
       expect:
-        'Feasibility in the menu holds Checks and sign-off, Req & Constraints, Subsystems & TRL, Trade Study & Supply and the sample Feasibility result. P5.1 has REQ-01 to REQ-06 with Met or conditional 6 of 6 and Blockers 0, then SOL-01 to SOL-03, Primary, Fallback and Baseline. Upstream Ref offers objectives, evidence, boundaries and criteria, and REQ-03 has none; P4 Option offers ALT-01 to ALT-05. REQ-04 on Not Met and Yes under Hard Blocker? shows 5 of 6 and 1. SOL-02 on Primary says "Only one approach can be Primary." and a CAPEX of 0 "This must be more than 0."; each goes once it is right. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+        'Feasibility in the menu holds Checks and sign-off, Req & Constraints, Subsystems & TRL, Trade Study & Supply and Risk & Go-No-Go. P5.1 has REQ-01 to REQ-06 with Met or conditional 6 of 6 and Blockers 0, then SOL-01 to SOL-03, Primary, Fallback and Baseline. Upstream Ref offers objectives, evidence, boundaries and criteria, and REQ-03 has none; P4 Option offers ALT-01 to ALT-05. REQ-04 on Not Met and Yes under Hard Blocker? shows 5 of 6 and 1. SOL-02 on Primary says "Only one approach can be Primary." and a CAPEX of 0 "This must be more than 0."; each goes once it is right. Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
     },
     {
       screen: "Subsystems & TRL (RDP-435)",
@@ -325,18 +328,25 @@ export const feasibilitySample: Sample = {
         'Target Capacity 2400. Annual OPEX 139,200, 220,800 and 468,000, savings 328,800, 247,200 and 0, payback 0.75, 0.75 and "-", all within the cap, then a chart with two bars for each of three approaches, and OPS-01 to OPS-05, all Pass, with 5 of 5. Fuel OPEX of SOL-01 on 195 shows savings 0 and Never at once, and the chart follows. A fourth approach on P5.1, once saved, has a row here; removing it moves no other number. OPS-02 on Unverified says Fail and 4 of 5. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
-      screen: "The checks of the feasibility study (RDP-435)",
+      screen: "Risk & Go-No-Go (RDP-436)",
+      loginAs: adjoaFrimpong.email,
+      path: `/projects/<the id of ${requestId}>/tools/04E-P5.4`,
+      expect:
+        'RSK-01 to RSK-06: RSK-01 shows Init Score 16 and Resid Score 6; RSK-06 has Risk Area Supply Chain and "-" under Subsystem. Totals show Highest initial score 16, Highest residual score 6 and Critical risks open 0. What the result rests on has five rows, all Passed: Requirements (6 of 6 met or conditional, 0 blockers), Subsystems & TRL (Average TRL 5.50, 6 gaps to close), Cost & Payback (SOL-01: GHS 245,000, 0.75 years), Local Readiness (5 of 5 passed) and Risks (Highest residual 6, 0 critical). Formal feasibility result holds Conditionally Feasible, Target Downstream Scope "P6, then P7", and the justification. Typing 6 for Init S shows "Enter a whole number from 1 to 5."; Post 3 and 4 on RSK-01 shows Resid Score 12, Critical risks open 1 and Risks Failed. Picking Feasible updates Target Downstream Scope and makes CHK-05 name the conditional rows. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "The checks of the feasibility study (RDP-435, RDP-436)",
       loginAs: adjoaFrimpong.email,
       path: `/projects/<the id of ${requestId}>/phases/04E`,
       expect:
-        'P5 Feasibility, Open, RG-5. CHK-01 Passed with "6 requirements, 3 approaches", CHK-02 with "6 subsystems, 4 gaps" and CHK-03 with "3 approaches, 5 readiness rows"; REL-01 to REL-03 on Yes, and nobody signed. The sample S4 Feasibility result is empty, so the phase cannot be submitted yet. With a fourth approach saved on P5.1, CHK-03 says "Fuel cost missing: SOL-04." without P5.3 being opened. Reset the database afterwards.',
+        'P5 Feasibility, Open, RG-5. CHK-01 to CHK-05 all Passed: CHK-04 with "6 risks" and CHK-05 with "Conditionally Feasible, 5 of 5 points pass"; REL-01 to REL-04 on Yes, and nobody signed. Signing PL, DE and AN enables Submit for review. With Fuel OPEX of SOL-01 on 195 on P5.3, Cost & Payback is Failed and CHK-05 says SOL-01 never pays back. With REQ-04 on Not Met on P5.1, Conditionally Feasible fails CHK-05, while Not Currently Feasible passes CHK-05 with "Points that fail: Requirements." Reset the database afterwards.',
     },
     {
-      screen: "The feasibility study, as the supervisor (RDP-435)",
+      screen: "The feasibility study, as the supervisor (RDP-435, RDP-436)",
       loginAs: mensahBonsu.email,
       path: `/projects/<the id of ${requestId}>/limits`,
       expect:
-        "Minimum feasibility requirements 6, Minimum subsystems 5 and CAPEX ceiling 265,000 GHS, At most, all used in P5 Feasibility. With 200000 as CAPEX ceiling, P5.3 shows No for SOL-01 and SOL-03 under CAPEX Within Cap? and CHK-03 still passes. Set it back to 265000. The three screens read as text, with nothing to type in but a comment.",
+        "Minimum feasibility requirements 6, Minimum subsystems 5, CAPEX ceiling 265,000 GHS (At most), Minimum average TRL 4.5 (At least) and Maximum payback 2 years (At most), all used in P5 Feasibility. With 200000 as CAPEX ceiling, P5.3 shows No for SOL-01 and SOL-03 under CAPEX Within Cap?, and Cost & Payback on P5.4 and CHK-05 fail. Set it back to 265000. All four screens read as text, with nothing to type in but a comment.",
     },
   ],
 }

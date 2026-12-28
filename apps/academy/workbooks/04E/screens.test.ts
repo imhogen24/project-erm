@@ -1,4 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { ownRowOptions } from "@imhogen/engine/fields/own-rows"
 import { withGivenIds } from "@imhogen/engine/records/kept-ids"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -122,8 +123,38 @@ const run = (id: string, phase: Phase, limits = LIMITS) =>
 const problemOf = (id: string, ...changes: Change[]) =>
   run(id, after(...changes)).problem
 
+const withPhaseOptions = (toolId: string, phase: Phase) => {
+  const tool = getTool(toolId)!
+
+  return {
+    ...tool,
+    fields: tool.fields.map((field) =>
+      field.type !== "table"
+        ? field
+        : {
+            ...field,
+            columns: field.columns.map((column) =>
+              column.type !== "select" || !Array.isArray(column.optionsFrom)
+                ? column
+                : {
+                    ...column,
+                    options: [
+                      ...column.options,
+                      ...column.optionsFrom.flatMap(({ tool: source, ...of }) =>
+                        source && phase[source]
+                          ? ownRowOptions([of], phase[source])
+                          : []
+                      ),
+                    ],
+                  }
+            ),
+          }
+    ),
+  }
+}
+
 const messagesOn = (toolId: string, phase: Phase) =>
-  typedProblems(toolId, phase[toolId]!, getTool(toolId)!, {
+  typedProblems(toolId, phase[toolId]!, withPhaseOptions(toolId, phase), {
     records: phase,
     limits: LIMITS,
   }).map(({ field, row, column, message }) => [field, row, column, message])
@@ -786,7 +817,7 @@ describe("the answers that go with a verdict", () => {
     })
     expect(shown(SUBSYSTEMS_AND_TRL, phase).gapsRouted).toBe(routed)
     expect(shown(TRADE_STUDY_AND_SUPPLY, phase).readinessPassed).toBe(passed)
-    expect(phase.S4).toMatchObject({ verdict })
+    expect(phase["04E-P5.4"]).toMatchObject({ verdict })
     expect(JSON.stringify(phase).includes("Conditional")).toBe(
       verdict !== "Feasible"
     )
@@ -799,7 +830,7 @@ describe("in production", () => {
     vi.resetModules()
   })
 
-  it("has none of the screens, the checks and the release rows", async () => {
+  it("has the four screens in order, the five checks, the release rows and the bad results", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -807,10 +838,45 @@ describe("in production", () => {
     const { registeredTools } = await import("@/lib/tools")
     const { workbookTools } = await import("@/server/workbook-tools")
 
+    const expected = ["04E-P5.1", "04E-P5.2", "04E-P5.3", "04E-P5.4"]
+
     expect(
-      registeredTools.filter(({ workbook }) => workbook === "04E")
-    ).toEqual([])
-    expect(workbookTools["04E"]).toBeUndefined()
-    expect(gateIn("04E")).toMatchObject({ checks: [], releases: [] })
+      registeredTools
+        .filter(({ workbook }) => workbook === "04E")
+        .map(({ id }) => id)
+    ).toEqual(expected)
+    expect(workbookTools["04E"]).toEqual(expected)
+
+    const gate = gateIn("04E")
+
+    expect(gate.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+    ])
+    expect(gate.releases.map(({ id }) => id)).toEqual([
+      "REL-01",
+      "REL-02",
+      "REL-03",
+      "REL-04",
+    ])
+    expect(
+      gate.result?.({ "04E-P5.4": { verdict: "Not Currently Feasible" } })
+    ).toEqual({
+      result: "not_feasible",
+      found: "Not Currently Feasible",
+      screen: "04E-P5.4",
+    })
+    expect(
+      gate.result?.({
+        "04E-P5.4": { verdict: "Insufficient Evidence to Conclude" },
+      })
+    ).toEqual({
+      result: "not_enough_evidence",
+      found: "Insufficient Evidence to Conclude",
+      screen: "04E-P5.4",
+    })
   })
 })

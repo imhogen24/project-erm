@@ -67,6 +67,8 @@ const limits: LimitsNow = {
   min_feasibility_requirements: 6,
   min_subsystems: 5,
   capex_ceiling: 265_000,
+  min_average_trl: 4.5,
+  max_payback_years: 2,
   sensitivity_shift: 10,
 }
 
@@ -464,12 +466,17 @@ describe("the checks of 02E", () => {
   })
 })
 
-describe("the results of the sample screens", () => {
+describe("the results of the feasibility and sample screens", () => {
   it.each([
-    ["04E", "S4", "Feasible", undefined],
-    ["04E", "S4", "Conditionally Feasible", undefined],
-    ["04E", "S4", "Not Currently Feasible", "not_feasible"],
-    ["04E", "S4", "Insufficient Evidence to Conclude", "not_enough_evidence"],
+    ["04E", "04E-P5.4", "Feasible", undefined],
+    ["04E", "04E-P5.4", "Conditionally Feasible", undefined],
+    ["04E", "04E-P5.4", "Not Currently Feasible", "not_feasible"],
+    [
+      "04E",
+      "04E-P5.4",
+      "Insufficient Evidence to Conclude",
+      "not_enough_evidence",
+    ],
     ["04F", "S5", "Supported", undefined],
     ["04F", "S5", "Refuted", "disproved"],
   ] as const)("%s %s says %s", (workbook, screen, verdict, result) => {
@@ -705,7 +712,7 @@ describe("in production", () => {
     expect(inProduction("03C").checks).toHaveLength(7)
 
     // Nor the result of a sample screen.
-    for (const workbook of ["02F", "04E", "04F"] as const) {
+    for (const workbook of ["02F", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],

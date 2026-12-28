@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import {
   REQS_AND_CONSTRAINTS,
+  RISK_AND_GO_NO_GO,
   SUBSYSTEMS_AND_TRL,
   TRADE_STUDY_AND_SUPPLY,
 } from "@/lib/tool-id"
@@ -22,9 +23,9 @@ async function makeStudy() {
 
   for (const { toolId, values } of feasibilityAnswers(
     "Conditionally Feasible",
-    ""
+    "SOL-01 meets CAPEX and payback, with gaps routed to P6 and P7."
   )) {
-    if (toolId !== "S4") {
+    if (toolId !== RISK_AND_GO_NO_GO) {
       await saveAs(made.leader, made.project.id, toolId, values)
     }
   }
@@ -214,7 +215,7 @@ test("shows what each approach saves, and follows a new one", async ({
   await page.goto(toolOf(project, REQS_AND_CONSTRAINTS))
   await page.getByRole("button", { name: "Add row" }).last().click()
   await cell(page, "Candidate Concept", 4).fill("Electric Heat-Pump Dryer")
-  await keeps(project.id, REQS_AND_CONSTRAINTS, "SOL-04")
+  await keeps(project.id, REQS_AND_CONSTRAINTS, "Electric Heat-Pump Dryer")
 
   await page.goto(`${project.path}/phases/04E`)
   await expect(checkRow(page, "CHK-03")).toContainText(

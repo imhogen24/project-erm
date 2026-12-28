@@ -31,9 +31,9 @@ import {
 
 type Payload = JsonObject | undefined
 
-const NOTHING = "-"
+export const NOTHING = "-"
 
-const NEVER = "Never"
+export const NEVER = "Never"
 
 const written = z.string().catch("")
 
@@ -50,17 +50,17 @@ const shownOr = <Value>(
 ) => (value === undefined ? NOTHING : text(value))
 
 // Adding 0 makes a minus zero plain.
-const figureText = (value: number) => numberText(rounded(value) + 0)
+export const figureText = (value: number) => numberText(rounded(value) + 0)
 
 const twoDecimals = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 })
 
-const decimalText = (value: number) => twoDecimals.format(rounded(value))
+export const decimalText = (value: number) => twoDecimals.format(rounded(value))
 
 // "5 of 6": the finished rows that also pass, of all rows.
-function countOf(
+export function countOf(
   table: RegisterTable,
   payload: Payload,
   passes: (row: JsonObject) => boolean
@@ -76,7 +76,7 @@ function countOf(
 
 // ---- P5.1 ----
 
-const isBlocker = ({ status, blocker }: JsonObject) =>
+export const isBlocker = ({ status, blocker }: JsonObject) =>
   status === NOT_MET || blocker === YES
 
 export const requirementValues = (payload: JsonObject): JsonObject => ({
@@ -113,7 +113,7 @@ function assessedText(payload: Payload): string {
   )
 }
 
-const gapOf = (row: JsonObject) => {
+export const gapOf = (row: JsonObject) => {
   const current = levelIn(row, "current")
   const target = levelIn(row, "target")
 
@@ -251,7 +251,7 @@ export function approachCosts(
 }
 
 // Nothing is said of a row nobody has written in, so a new screen opens with no red.
-function gateText(row: JsonObject): string {
+export function gateText(row: JsonObject): string {
   const { status } = row
 
   if (status === VERIFIED || status === CONDITIONAL) {

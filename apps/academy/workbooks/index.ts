@@ -65,7 +65,7 @@ import { normalizedMcda } from "./04D/normalized-mcda"
 import { sensitivityAndGaps } from "./04D/sensitivity-and-gaps"
 import { techRegistry } from "./04D/tech-registry"
 import { reqsAndConstraints } from "./04E/reqs-and-constraints"
-import { feasibilityResult } from "./04E/samples"
+import { riskAndGoNoGo } from "./04E/risk-and-go-no-go"
 import { subsystemsAndTrl } from "./04E/subsystems-and-trl"
 import { tradeStudyAndSupply } from "./04E/trade-study"
 import { hypothesisResult } from "./04F/samples"
@@ -132,6 +132,10 @@ const built: ToolDefinition[] = [
   techRegistry,
   normalizedMcda,
   sensitivityAndGaps,
+  reqsAndConstraints,
+  subsystemsAndTrl,
+  tradeStudyAndSupply,
+  riskAndGoNoGo,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -146,10 +150,6 @@ const unfinished: ToolDefinition[] = [
   controlLimits,
   instrumentPid,
   ...thesisOf("03H"),
-  reqsAndConstraints,
-  subsystemsAndTrl,
-  tradeStudyAndSupply,
-  feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),
 ]

@@ -739,7 +739,13 @@ describe("the menu", () => {
           ["FEA Results & Opt", false],
         ],
       ],
-      ["Parts list and drawings", [["Parts and cost", false]]],
+      [
+        "Parts list and drawings",
+        [
+          ["Master BOM", false],
+          ["Assy Tree (L0-L4)", false],
+        ],
+      ],
       ["Prototype and tests", [["Safety checks and tests", false]]],
       [
         "Thesis and closing",

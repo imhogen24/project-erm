@@ -23,7 +23,8 @@ import { prelimLayout } from "./02C/prelim-layout"
 import { feaResults } from "./02D/fea-results"
 import { meshParity } from "./02D/mesh-parity"
 import { vvCharter } from "./02D/vv-charter"
-import { partsAndCost } from "./02E/samples"
+import { assyTree } from "./02E/assy-tree"
+import { masterBom } from "./02E/master-bom"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
@@ -122,7 +123,8 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  partsAndCost,
+  masterBom,
+  assyTree,
   prototypeTests,
   ...thesisOf("02G"),
   controlLimits,

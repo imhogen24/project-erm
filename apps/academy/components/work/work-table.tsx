@@ -89,6 +89,7 @@ export function WorkTable({
           "short",
           "short",
         ])}
+        keepsLast
       >
         {rows.map((row, index) => (
           <DataRow key={row.key}>
@@ -104,7 +105,8 @@ export function WorkTable({
                 <Line quiet>{phaseStateNames[row.phase.state]}</Line>
               )}
             </DataCell>
-            <DataCell label="Who">
+            {/* A person's name with their roles keeps to two lines. */}
+            <DataCell label="Who" className="@xl:min-w-36">
               <Line>{row.who}</Line>
             </DataCell>
             <DataCell label="State">

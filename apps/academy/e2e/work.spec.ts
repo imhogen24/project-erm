@@ -110,6 +110,39 @@ test("a task opens its minutes, and only who can have work picks Mine", async ({
   await expect(page.getByRole("radiogroup", { name: "Whose" })).toHaveCount(0)
 })
 
+test("a name with its roles takes two lines at most on a laptop, and Due stays in view", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, leader, analyst } = await makeCompletePhase()
+
+  await makeMinutes(project.id, analyst, { isFinal: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn(page, leader.email)
+  await page.goto(`${project.path}/work`)
+
+  for (const name of [SIGN_OFF, "ACT-01"]) {
+    const who = work(page, name).getByRole("cell").nth(3).locator("span").last()
+
+    const lines = await who.evaluate((line) => {
+      const range = document.createRange()
+
+      range.selectNodeContents(line)
+
+      return new Set([...range.getClientRects()].map(({ top }) => top)).size
+    })
+
+    expect(lines, name).toBeGreaterThan(0)
+    expect(lines, name).toBeLessThanOrEqual(2)
+  }
+
+  // The wider column does not push the date out of view.
+  await expect(page.getByRole("columnheader", { name: "Due" })).toBeInViewport({
+    ratio: 1,
+  })
+})
+
 test("without an agreed calendar the cycles lead to it, and a stranger finds no page", async ({
   page,
 }) => {

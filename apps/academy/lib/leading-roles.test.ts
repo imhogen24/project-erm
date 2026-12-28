@@ -21,8 +21,8 @@ describe("the leading roles", () => {
     }
   })
 
-  it("name every screen of a built workbook by its real number", () => {
-    const built = ["02A", "02B", "02C", "03A", "04A"] as const
+  it("name only real screens of a built workbook", () => {
+    const built = ["02A", "02B", "02C", "03A", "03B", "04A"] as const
     const ids = listTools().map(({ id }) => id)
 
     for (const workbook of built) {

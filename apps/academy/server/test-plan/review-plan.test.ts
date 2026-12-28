@@ -2,7 +2,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { tableOf } from "@/lib/gate"
 import { planMessages } from "@/lib/test-plan"
-import { DOE_PLAN } from "@/lib/tool-id"
+import { ANALYSIS_AND_NCR, DOE_PLAN } from "@/lib/tool-id"
+import { sampleAnalysis } from "@/scripts/db/seed-experiments"
 import { inboxPersonOf } from "@/server/inbox/inbox-person"
 import { waitingReviews } from "@/server/inbox/reviews"
 import { aroundScreen } from "@/server/phases/around-screen"
@@ -136,7 +137,7 @@ describe("where the plan stands, and what its check says", () => {
   it("is about the plan alone, not about another screen of the phase", async () => {
     await ask()
     await approveIt()
-    await world.save(team, team.kwaku, "S5", { verdict: "Supported" })
+    await world.save(team, team.kwaku, ANALYSIS_AND_NCR, sampleAnalysis)
     expect(await stands()).toBe("approved")
   })
 })

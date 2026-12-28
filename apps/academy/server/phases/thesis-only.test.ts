@@ -175,8 +175,8 @@ describe("the result of a phase in review, and what the supervisor may do", () =
 
     expect(view.result).toMatchObject({
       name: "Tests disprove the idea",
-      found: "Refuted",
-      screen: { toolId: "S5", name: "Hypothesis result" },
+      found: "Refuted: EXP-01",
+      screen: { toolId: "04F-P6.4", name: "Analysis & NCR Report" },
     })
     expect(view.may).toMatchObject({
       approve: true,
@@ -584,7 +584,7 @@ describe("a phase in between that is open", () => {
     await secondLook()
 
     const draft = (await world.records(team)).find(
-      ({ toolId }) => toolId === "S5"
+      ({ toolId }) => toolId === "04F-P6.4"
     )!
 
     await addComment({
@@ -615,7 +615,7 @@ describe("a phase in between that is open", () => {
         { toolId: "04F-P6.1", state: "draft" },
         { toolId: "04F-P6.2", state: "draft" },
         { toolId: "04F-P6.3", state: "draft" },
-        { toolId: "S5", state: "draft" },
+        { toolId: "04F-P6.4", state: "draft" },
       ],
       may: { fillIn: false },
       mayChange: { ask: false },
@@ -627,7 +627,7 @@ describe("a phase in between that is open", () => {
     expect(
       await uploadRefusal(database, team.kwaku, {
         projectId: team.id,
-        toolId: "S5",
+        toolId: "04F-P6.4",
       })
     ).toBe(SKIPPED)
     expect(
@@ -661,7 +661,7 @@ describe("a phase in between that is open", () => {
       "04H": "open",
     })
     expect(
-      (await world.records(team)).find(({ toolId }) => toolId === "S5")
+      (await world.records(team)).find(({ toolId }) => toolId === "04F-P6.4")
     ).toEqual(draft)
     expect(await linked()).toBeUndefined()
     expect((await page("04G")).state).toBe("not_open")

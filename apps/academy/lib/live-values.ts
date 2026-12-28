@@ -148,11 +148,14 @@ import { riskProblems } from "@/workbooks/04E/risk-tables"
 import { subsystemProblems } from "@/workbooks/04E/subsystem-tables"
 import { tradeProblems } from "@/workbooks/04E/trade-tables"
 import { riskAndDecisionValues } from "@/workbooks/04E/verdict-points"
+import { analysisValues } from "@/workbooks/04F/analysis-values"
 import { doePlanProblems, doePlanValues } from "@/workbooks/04F/doe-values"
+import { analysisProblems } from "@/workbooks/04F/ncr-table"
 import { preTestProblems, preTestValues } from "@/workbooks/04F/pre-test-values"
 import { rawDataProblems, rawDataValues } from "@/workbooks/04F/raw-data-values"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
+  ANALYSIS_AND_NCR,
   ASSY_TREE,
   EDDMS_QA,
   BELIEVE_AND_PUGH,
@@ -679,6 +682,14 @@ const works = new Map<string, Work>([
     {
       totals: rawDataValues,
       problems: rawDataProblems,
+      reads: [DOE_PLAN, PRE_TEST, RAW_TEST_DATA],
+    },
+  ],
+  [
+    ANALYSIS_AND_NCR,
+    {
+      totals: analysisValues,
+      problems: analysisProblems,
       reads: [DOE_PLAN, PRE_TEST, RAW_TEST_DATA],
     },
   ],

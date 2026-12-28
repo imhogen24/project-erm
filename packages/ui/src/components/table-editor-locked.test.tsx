@@ -49,6 +49,30 @@ describe("a locked column", () => {
   })
 })
 
+describe("a locked day and time", () => {
+  it("read as they did before the lock, never as they are stored", () => {
+    const columns: TableField["columns"] = [
+      { key: "name", label: "Name", type: "text" },
+      { key: "day", label: "Day", type: "date", lockedWhile: "lock" },
+      { key: "start", label: "Start", type: "time", lockedWhile: "lock" },
+    ]
+
+    const html = renderToStaticMarkup(
+      <TableEditor
+        field={{ ...field, columns }}
+        rows={[{ name: "One", day: "2026-12-16", start: "13:30" }]}
+        onChange={() => undefined}
+        errors={[]}
+        locked={columns.slice(1)}
+      />
+    )
+
+    expect(html).toMatch(/fixed-cell[^>]*>16 Dec 2026</)
+    expect(html).toMatch(/fixed-cell[^>]*>01:30 PM</)
+    expect(html).not.toContain("2026-12-16")
+  })
+})
+
 const summary: TableField = {
   key: "summary",
   label: "Summary",

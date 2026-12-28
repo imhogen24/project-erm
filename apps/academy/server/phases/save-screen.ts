@@ -4,8 +4,14 @@ import { RecordNotEditableError } from "@imhogen/engine/records/record-errors"
 import { saveDraft } from "@imhogen/engine/records/save-draft"
 
 import { isChapter } from "@/lib/thesis"
-import { DOE_PLAN } from "@/lib/tool-id"
-import { planBefore, refuseRemovedRows } from "@/server/test-plan/planned-rows"
+import { DOE_PLAN, RAW_TEST_DATA } from "@/lib/tool-id"
+import {
+  dataBefore,
+  holdPlan,
+  planBefore,
+  refuseGoneRows,
+  refuseRemovedRows,
+} from "@/server/test-plan/planned-rows"
 import { planEdited } from "@/server/test-plan/take-back"
 import { chapterEdited } from "@/server/thesis/chapter-edited"
 
@@ -34,8 +40,11 @@ export async function saveScreen({
       throw new RecordNotEditableError(refused)
     }
 
+    await holdPlan(transaction, input)
+
     const before = await beforeSave(transaction, input)
     const plan = await planBefore(transaction, input)
+    const data = await dataBefore(transaction, input)
 
     const saved = await saveDraft({
       ctx: { database: transaction, actor },
@@ -46,6 +55,10 @@ export async function saveScreen({
 
     if (isChapter(input.toolId)) {
       await chapterEdited(transaction, input)
+    }
+
+    if (input.toolId === RAW_TEST_DATA) {
+      await refuseGoneRows(transaction, input, data, saved.payload)
     }
 
     if (input.toolId === DOE_PLAN) {

@@ -50,6 +50,7 @@ const limits: LimitsNow = {
   peak_startup_factor: 1.15,
   water_storage_time: 6,
   generator_size_factor: 1.25,
+  spare_plc_channels: 20,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
@@ -768,6 +769,7 @@ describe("the limits", () => {
         1.25,
         { from: 1, to: 3 },
       ],
+      ["Spare PLC channels", "%", "at_least", 20, { from: 1, to: 100 }],
     ])
   })
 

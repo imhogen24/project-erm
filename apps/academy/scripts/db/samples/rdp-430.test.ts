@@ -63,19 +63,31 @@ describe("the sample that decides how its line is controlled", () => {
     expect(screens).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ toolId: "03E-P5.1", wrong: 0 }),
+        expect.objectContaining({ toolId: "03E-P5.2", wrong: 0 }),
       ])
     )
 
     // Later screens of the phase add their own.
     expect(
       checks
-        .filter(({ id }) => ["CHK-01", "CHK-02"].includes(id))
+        .filter(({ id }) => /^CHK-0[1-6]$/.test(id))
         .map(({ found, problem }) => [found, problem])
     ).toEqual([
       ["8 of 8", undefined],
       ["5 of 5", undefined],
+      ["12 of 12, 8 of 8 variables measured", undefined],
+      ["2 sheets, 10 of 10 machines", undefined],
+      [
+        "4 do not match",
+        "Named, but not in the index: IT-401 (INT-03), HS-002 (INT-04), HS-003 (INT-04), HS-004 (INT-04).",
+      ],
+      ["12 active, 40 spare", undefined],
     ])
-    expect(releases.find(({ id }) => id === "REL-01")?.isChecked).toBe(true)
+    expect(
+      releases
+        .filter(({ id }) => /^REL-0[1-3]$/.test(id))
+        .map(({ isChecked }) => isChecked)
+    ).toEqual([true, true, true])
     expect(
       await rowsFor(
         `SELECT role FROM phase_signatures

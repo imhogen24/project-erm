@@ -257,7 +257,7 @@ export function paragraphsOf({ text = "" }: Pick<Standard, "text">): string[] {
 export const isPlaceholder = (entry: Pick<Standard, "text">) =>
   paragraphsOf(entry).length === 0
 
-const lettersAndDigits = (text: string) =>
+export const lettersAndDigits = (text: string) =>
   plain(text).replace(/[^\p{L}\p{N}]/gu, "")
 
 // The entries that hold every word of a search, in the order they came. A word

@@ -822,7 +822,8 @@ function blankRow(table: TableField, row: z.output<typeof rowsOf>[number]) {
     .every(
       (column) =>
         blank.safeParse(row[column.key]).success ||
-        (column.startsAs !== undefined && row[column.key] === column.startsAs)
+        (column.startsAs !== undefined &&
+          String(row[column.key]) === column.startsAs)
     )
 }
 

@@ -2,11 +2,10 @@ import type { JsonObject } from "@imhogen/engine/db/schema"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { readCarried, toStore, type CarriedResult } from "@/lib/carried-result"
-import { problemsIn } from "@/lib/live-values"
 import { tableOf } from "@/lib/gate"
 import { routes } from "@/lib/project-routes"
-import { EQUIPMENT_LIST } from "@/lib/tool-id"
-import { sampleEquipment } from "@/scripts/db/seed-equipment"
+import { EQUIPMENT_DATASHEETS, EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
+import { sampleDatasheets, sampleSchedule } from "@/scripts/db/seed-equipment"
 
 import { CUSTOM } from "./equipment"
 import { unfinishedResults } from "./results"
@@ -16,20 +15,29 @@ const phase = routes["AC-PR-B"].phases.find(
 )!
 
 // The sheet's ten machines with the IDs the app gives them.
-const sheet = tableOf(sampleEquipment, "equipment").map((row, index) => ({
+const sheet = tableOf(sampleSchedule, "equipment").map((row, index) => ({
   id: `EQ-${String(index + 1).padStart(2, "0")}`,
   ...row,
 }))
 
-const resultsOf = (equipment: JsonObject[]) =>
+const sheets = tableOf(sampleDatasheets, "datasheets")
+
+const resultsOf = (equipment: JsonObject[], datasheets = sheets) =>
   unfinishedResults({
     project: "HQCF Cassava Flour Line",
     phase,
-    records: { [EQUIPMENT_LIST]: { equipment } },
+    records: {
+      [EQUIPMENT_SCHEDULE]: { equipment },
+      [EQUIPMENT_DATASHEETS]: { datasheets },
+    },
   })
 
-const one = (change: JsonObject): CarriedResult =>
-  resultsOf([{ ...sheet[1]!, ...change }])[0]!
+// The peeler, with other cells on its row of P4.1 or on its datasheet.
+const one = (machine: JsonObject, datasheet: JsonObject = {}): CarriedResult =>
+  resultsOf(
+    [{ ...sheet[1]!, ...machine }],
+    [{ ...sheets[1]!, ...datasheet }]
+  )[0]!
 
 const statements = ({ requirements }: CarriedResult) =>
   requirements.map(({ statement }) => statement)
@@ -37,7 +45,7 @@ const statements = ({ requirements }: CarriedResult) =>
 const parameters = ({ targets }: CarriedResult) =>
   targets.map(({ parameter }) => parameter)
 
-describe("the results of the equipment list", () => {
+describe("the results of the machines and their datasheets", () => {
   it("are its custom rows, in the order of the list", () => {
     expect(
       resultsOf(sheet).map(({ id, name, track }) => [id, name, track])
@@ -113,6 +121,7 @@ describe("the results of the equipment list", () => {
       ["Design Duty", "1,150 kg/hr; <2% peel residue"],
       ["Material of Constr.", "AISI 304 SS"],
       ["Unit Power", 5.5, "kW"],
+      ["Quantity", 1],
       ["OEM vs. Custom Route", CUSTOM],
       ["Length", 1800, "mm"],
       ["Width", 1000, "mm"],
@@ -141,14 +150,17 @@ describe("the results of the equipment list", () => {
   })
 
   it("ask nothing for an empty cell, and for the space only with all three sizes", () => {
-    const { requirements, targets, facts } = one({
-      height: null,
-      operatingMass: null,
-      dryMass: null,
-      supply: "",
-      interfaces: " ",
-      finish: "n/a",
-    })
+    const { requirements, targets, facts } = one(
+      {},
+      {
+        height: null,
+        operatingMass: null,
+        dryMass: null,
+        supply: "",
+        interfaces: " ",
+        finish: "n/a",
+      }
+    )
 
     expect(requirements.map(({ statement }) => statement)).toEqual([
       "Meet the design duty: 1,150 kg/hr; <2% peel residue.",
@@ -161,6 +173,42 @@ describe("the results of the equipment list", () => {
       "Material",
     ])
     expect(facts.map(({ key }) => key)).not.toContain("supply")
+  })
+
+  it("of two of one machine are one result, with the targets of one of them", () => {
+    const two = resultsOf([{ ...sheet[1]!, quantity: 2 }])
+
+    expect(two).toHaveLength(1)
+    expect(two[0]!.facts).toContainEqual({
+      key: "quantity",
+      label: "Quantity",
+      value: 2,
+    })
+    expect(two[0]!.targets).toEqual(one({}).targets)
+    expect(two[0]!.requirements).toEqual(one({}).requirements)
+  })
+
+  it("of a machine without a datasheet hold what the schedule says", () => {
+    const { id, facts, requirements, targets } = resultsOf(sheet, [])[0]!
+
+    expect(id).toBe("EQ-02")
+    expect(facts.map(({ key }) => key)).toEqual([
+      "id",
+      "name",
+      "duty",
+      "material",
+      "unitPower",
+      "quantity",
+      "route",
+    ])
+    expect(requirements.map(({ statement }) => statement)).toEqual([
+      "Meet the design duty: 1,150 kg/hr; <2% peel residue.",
+      "Use this material: AISI 304 SS.",
+    ])
+    expect(targets.map(({ parameter }) => parameter)).toEqual([
+      "Maximum motor draw",
+      "Material",
+    ])
   })
 
   it("end each sentence in one full stop", () => {
@@ -207,28 +255,13 @@ describe("what a result carries", () => {
   })
 })
 
-it("refuses a number below 0 in the list, and takes 0", () => {
-  expect(
-    problemsIn(EQUIPMENT_LIST, {
-      equipment: [sheet[0]!, { ...sheet[1]!, unitPower: -1, length: 0 }],
-    })
-  ).toEqual([
-    {
-      field: "equipment",
-      row: 1,
-      column: "unitPower",
-      message: "Must be 0 or more",
-    },
-  ])
-})
-
 describe("in production", () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()
   })
 
-  it("neither S7 nor its results are there, and only 03B has results", async () => {
+  it("neither screen of 03D nor its results are there, and only 03B has results", async () => {
     vi.resetModules()
     vi.stubEnv("NODE_ENV", "production")
 
@@ -236,7 +269,12 @@ describe("in production", () => {
     const { allResults } = await import("@/workbooks/results")
     const { hasLinkedPage } = await import("@/lib/results")
 
-    expect(registeredTools.map(({ id }) => id)).not.toContain(EQUIPMENT_LIST)
+    const { allGates } = await import("@/workbooks/gates")
+
+    expect(
+      registeredTools.filter(({ workbook }) => workbook === "03D")
+    ).toEqual([])
+    expect(allGates).not.toHaveProperty("03D")
     expect(Object.keys(allResults)).toEqual(["03B"])
     expect(hasLinkedPage("AC-PR-B")).toBe(false)
     expect(hasLinkedPage("AC-PR-A")).toBe(true)

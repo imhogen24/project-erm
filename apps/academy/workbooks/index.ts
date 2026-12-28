@@ -36,7 +36,8 @@ import { designBasis } from "./03C/design-basis"
 import { energyBalance } from "./03C/energy-balance"
 import { massBalance } from "./03C/mass-balance"
 import { mebSummary } from "./03C/meb-summary"
-import { equipmentList } from "./03D/samples"
+import { equipmentDatasheets } from "./03D/equipment-datasheets"
+import { equipmentSchedule } from "./03D/equipment-schedule"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
@@ -113,7 +114,8 @@ const unfinished: ToolDefinition[] = [
   partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  equipmentList,
+  equipmentSchedule,
+  equipmentDatasheets,
   ...thesisOf("03H"),
   feasibilityResult,
   hypothesisResult,

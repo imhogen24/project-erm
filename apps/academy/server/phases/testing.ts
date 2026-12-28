@@ -1,4 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { withoutInherited } from "@imhogen/engine/records/inherited"
 import { withoutLastNumbers } from "@imhogen/engine/records/kept-ids"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, asc, eq } from "drizzle-orm"
@@ -175,7 +176,10 @@ export function createReviewWorld() {
       team,
       actor,
       toolId,
-      change(withoutLastNumbers(toolId, record!.payload))
+      // As the page sends it: without what the screen copies from an earlier phase.
+      change(
+        withoutInherited(toolId, withoutLastNumbers(toolId, record!.payload))
+      )
     )
   }
 

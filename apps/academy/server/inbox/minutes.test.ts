@@ -115,6 +115,22 @@ describe("the tasks of finished minutes", () => {
     expect(await read(team.esi)).toHaveLength(2)
   })
 
+  it("never wait for a mentor or an observer they name", async () => {
+    await finished({ form: "MIN_TEAM_SYNC", tasks: [task(team.esi)] })
+    expect(await read(team.esi)).toHaveLength(1)
+
+    // Finished minutes keep their names, so it is the role that changes.
+    for (const role of ["Mentor", "Observer"] as const) {
+      const { rowCount } = await database.pool.query(
+        "UPDATE person_project_roles SET role = $3 WHERE project_id = $1 AND person_id = $2",
+        [team.id, team.esi, role]
+      )
+
+      expect(rowCount).toBe(1)
+      expect(await read(team.esi)).toEqual([])
+    }
+  })
+
   it("wait only once the minutes are final, and while they are shown", async () => {
     const id = await completeDraft(team, { tasks: [task(team.esi)] })
 

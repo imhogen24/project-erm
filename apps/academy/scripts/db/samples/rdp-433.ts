@@ -91,7 +91,7 @@ const DAYS_AGO = {
 
 type PhaseAt = { projectId: string; workbook: Workbook }
 
-const literatureScreens = [
+export const literatureScreens = [
   { by, toolId: SEARCH_STRATEGY, values: sampleSearch },
   { by, toolId: SOURCE_SCREENING, values: sampleScreening },
   {
@@ -104,7 +104,7 @@ const literatureScreens = [
 ]
 
 // In this order: each names the rows of those before it by their IDs.
-const benchmarkScreens = [
+export const benchmarkScreens = [
   { by, toolId: CRITERIA_AND_WEIGHTS, values: sampleCriteria },
   { by, toolId: TECH_REGISTRY, values: sampleRegistry },
   { by, toolId: NORMALIZED_MCDA, values: sampleMcda },

@@ -43,6 +43,7 @@ import {
   sampleChoiceSettled,
   sampleSynthesis,
 } from "@/samples/concept-choice"
+import { feasibilityAnswers } from "./seed-feasibility"
 import { sampleClarifications, sampleInquiry } from "./seed-inquiry"
 import { sampleContext, sampleProblems } from "./seed-problem"
 import {
@@ -1399,7 +1400,7 @@ type SeedResearch = {
   // the last of them this many working days ago.
   phase: "04E"
   approvedDaysAgo: number
-  screen: { toolId: string; values: JsonObject }
+  screens: { toolId: string; values: JsonObject }[]
   submitted: { roles: SigningRole[]; daysAgo: number }
   // Left out while the supervisor has not decided.
   thesisOnly?: { reason: string; daysAgo: number }
@@ -1412,13 +1413,10 @@ export const seededResearch: SeedResearch[] = [
     supervisor: mensahBonsu,
     phase: "04E",
     approvedDaysAgo: 5,
-    screen: {
-      toolId: "S4",
-      values: {
-        verdict: "Insufficient Evidence to Conclude",
-        basis: "Two rainy weeks left only three usable drying runs.",
-      },
-    },
+    screens: feasibilityAnswers(
+      "Insufficient Evidence to Conclude",
+      "Two rainy weeks left only three usable drying runs."
+    ),
     submitted: { roles: ["PL", "DE", "AN"], daysAgo: 1 },
   },
   {
@@ -1427,14 +1425,10 @@ export const seededResearch: SeedResearch[] = [
     supervisor: mensahBonsu,
     phase: "04E",
     approvedDaysAgo: 5,
-    screen: {
-      toolId: "S4",
-      values: {
-        verdict: "Not Currently Feasible",
-        basis:
-          "The peels of one processor give a tenth of the gas the dryer needs.",
-      },
-    },
+    screens: feasibilityAnswers(
+      "Not Currently Feasible",
+      "The peels of one processor give a tenth of the gas the dryer needs."
+    ),
     submitted: { roles: ["PL", "DE", "AN"], daysAgo: 3 },
     thesisOnly: {
       reason: "The numbers are clear. Write it up.",

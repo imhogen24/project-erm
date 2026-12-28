@@ -4,15 +4,16 @@ import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseSubmissions, type ServiceTrack } from "@/db/schema"
+import { phaseReleases, phaseSubmissions, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { gateOf } from "@/lib/gates"
 import { phaseAfter, routes } from "@/lib/project-routes"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
 import { openThesisOnly } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { phasesOf } from "@/server/phases/read-phases"
 import { saveScreen } from "@/server/phases/save-screen"
-import { signPhase } from "@/server/phases/sign-phase"
+import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { lockProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
@@ -71,7 +72,7 @@ export async function passEarlier(
 }
 
 async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
-  const { requestId, student, supervisor, phase, screen, submitted } = seeded
+  const { requestId, student, supervisor, phase, screens, submitted } = seeded
   const project = await sampleProject(database, requestId)
 
   if (project?.status !== "active" || project.serviceTrack !== "AC-RD") {
@@ -129,8 +130,31 @@ async function seedOne(database: Database, seeded: Seeded, idOf: IdOf) {
   if ((await stateNow()) === "open" && (await submissionsNow()).length === 0) {
     const now = workingDaysBefore(submitted.daysAgo, new Date())
 
-    if (!(await currentRecordId(database, projectId, screen.toolId))) {
-      await saveScreen({ ctx: team, input: { projectId, ...screen } })
+    for (const screen of screens) {
+      if (!(await currentRecordId(database, projectId, screen.toolId))) {
+        await saveScreen({ ctx: team, input: { projectId, ...screen } })
+      }
+    }
+
+    // Yes to each release row that nobody has answered yet.
+    const answered = await database
+      .select({ item: phaseReleases.item })
+      .from(phaseReleases)
+      .where(
+        and(
+          eq(phaseReleases.projectId, projectId),
+          eq(phaseReleases.workbook, workbook)
+        )
+      )
+
+    for (const { id } of gateOf(workbook).releases) {
+      if (!answered.some(({ item }) => item === id)) {
+        await tickRelease({
+          ctx: team,
+          input: { ...at, item: id, isChecked: true },
+          now,
+        })
+      }
     }
 
     for (const role of submitted.roles) {

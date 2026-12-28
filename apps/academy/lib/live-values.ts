@@ -71,6 +71,12 @@ import { planValues } from "@/workbooks/04B/plan-tables"
 import { readingProblems, readingValues } from "@/workbooks/04B/reading-table"
 import { sourceValues } from "@/workbooks/04B/source-tables"
 import { summaryValues } from "@/workbooks/04B/phase-summary"
+import {
+  screeningProblems,
+  screeningValues,
+  searchValues,
+} from "@/workbooks/04C/record-counts"
+import { searchProblems } from "@/workbooks/04C/search-tables"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
   BELIEVE_AND_PUGH,
@@ -104,7 +110,9 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  SEARCH_STRATEGY,
   SOURCE_LOG,
+  SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
   SYSTEM_REQS,
@@ -309,6 +317,15 @@ const works = new Map<string, Work>([
       }),
       problems: parameterProblems,
       reads: [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG, FIELD_LOG],
+    },
+  ],
+  [SEARCH_STRATEGY, { totals: searchValues, problems: searchProblems }],
+  [
+    SOURCE_SCREENING,
+    {
+      totals: screeningValues,
+      problems: screeningProblems,
+      reads: [SEARCH_STRATEGY],
     },
   ],
 ])

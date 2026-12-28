@@ -106,3 +106,8 @@ export const INSTRUMENT_LOG = toolIdOf("04B", "P2.3")
 export const FIELD_LOG = toolIdOf("04B", "P2.4")
 
 export const DATA_REPORT = toolIdOf("04B", "P2.5")
+
+// The screens of 04C.
+export const SEARCH_STRATEGY = toolIdOf("04C", "P3.1")
+
+export const SOURCE_SCREENING = toolIdOf("04C", "P3.2")

@@ -29,6 +29,7 @@ import { createReviewWorld, type Team } from "./testing"
 const signers = {
   "04A": ["PL", "DE", "AN"],
   "04B": ["DE", "AN", "TE"],
+  "04C": ["PL", "DE", "AN"],
 } as const
 
 // A moment after the tests' own now.

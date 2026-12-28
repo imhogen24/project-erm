@@ -112,14 +112,15 @@ const testsAsChecked = asChecked(testsTable)
 export type PrototypeTest = {
   id: string
   metric: string
-  // Safety for every test of a safety specification, and until somebody says which.
+  // Safety for every test of a safety specification, of one that was removed, as nobody
+  // can tell any more what it was, and until somebody says which.
   kind: TestKind
   // "At least 150 kg/hr", or "-" without a specification.
   target: string
   // "4 drops/min", or the words of a result that is no number.
   found: string
   result: TestResult
-  // Every cell it needs is filled in, and it is not Pending.
+  // Every cell it needs is filled in, its specification exists, and it is not Pending.
   isReported: boolean
 }
 
@@ -130,14 +131,19 @@ export function prototypeTestsOf(
   const finished = finishedRows(testsAsChecked, payload)
 
   return tableOf(payload, testsTable.key).map((row, index) => {
-    const spec = specifications.get(textIn(row, "spec"))
+    const specId = textIn(row, "spec")
+    const spec = specifications.get(specId)
+    const isRemoved = specId !== "" && !spec
     const result = resultOf(row, spec)
     const measured = numberIn.parse(row.measured)
 
     return {
       id: textIn(row, "id"),
       metric: textIn(row, "metric"),
-      kind: spec?.isSafety ? "Safety" : (kindIn.parse(row.kind) ?? "Safety"),
+      kind:
+        isRemoved || spec?.isSafety
+          ? "Safety"
+          : (kindIn.parse(row.kind) ?? "Safety"),
       target: spec ? targetText(spec.target, spec.unit) : "-",
       found:
         spec?.target.comparison === IS
@@ -146,7 +152,7 @@ export function prototypeTestsOf(
             ? ""
             : inUnit(measured, spec?.unit ?? ""),
       result,
-      isReported: finished[index]! && result !== PENDING,
+      isReported: finished[index]! && spec !== undefined && result !== PENDING,
     }
   })
 }

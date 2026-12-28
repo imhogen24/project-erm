@@ -230,6 +230,10 @@ describe("the checks", () => {
     ["without its observations", { observations: " " }],
     ["without a kind", { kind: "" }],
     ["of a removed specification", { spec: "DS-999" }],
+    [
+      "not run, of a removed specification",
+      { ...empty, spec: "DS-999", ran: "Not run" },
+    ],
   ])("name a test %s", (_, cells) => {
     expect(run("G-6.7", changed("TST-03", cells))).toEqual({
       found: "5 of 6",
@@ -312,6 +316,17 @@ describe("the failed tests", () => {
     expect(kindOf("TST-04", "Performance")).toEqual(["Safety"])
     expect(kindOf("TST-03", "")).toEqual(["Safety"])
     expect(kindOf("TST-03", "Performance")).toEqual(["Performance"])
+    // Nobody can tell any more what a removed specification was.
+    expect(
+      failed(
+        changed("TST-03", {
+          ...empty,
+          spec: "DS-999",
+          ran: "Not run",
+          kind: "Performance",
+        })
+      ).map((test) => test.kind)
+    ).toEqual(["Safety"])
   })
 })
 

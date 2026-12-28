@@ -104,6 +104,20 @@ describe("starting the payment", () => {
     ])
   })
 
+  it("is refused with another choice once it is started, and quiet with the same", async () => {
+    const team = await world.begin()
+    const split = { bought: "project", how: "split" } as const
+
+    await world.start(team, team.kwaku, split)
+    await world.start(team, team.kwaku, split)
+    expect(
+      await refused(
+        world.start(team, team.kwaku, { bought: "project", how: "one" })
+      )
+    ).toBe("The payment was started already. Reload the page to change it.")
+    expect(await world.paymentsOf(team.id)).toMatchObject([{ isSplit: true }])
+  })
+
   it("is refused where nothing is owed and on a closed project", async () => {
     const team = await world.begin()
 
@@ -173,6 +187,24 @@ describe("opening a payment page", () => {
     })
 
     expect(world.provider().pages[0]!.amount).toBe(FEE)
+  })
+
+  it("pays nothing when the page showed another amount than is asked for now", async () => {
+    const team = await world.begun()
+
+    const press = (shown: string) =>
+      payFee({
+        ctx: ctx(team.esi),
+        input: { projectId: team.id, shown },
+        provider: world.provider(),
+      })
+
+    expect(await refused(press("GHS 100"))).toBe(
+      closingFeeMessages.amountChanged
+    )
+    expect(world.provider().pages).toHaveLength(0)
+    await press("GHS 200")
+    expect(world.provider().pages).toHaveLength(1)
   })
 
   it("finds first what was paid on an earlier page, and then opens none", async () => {

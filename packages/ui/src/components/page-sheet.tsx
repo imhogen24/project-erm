@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { Grain } from "@imhogen/ui/components/grain"
+import { cn } from "@imhogen/ui/lib/utils"
 
 type Props = {
   // Above the title, such as a back link.
@@ -10,6 +11,9 @@ type Props = {
   below?: ReactNode
   // Buttons for the whole page, at the right of the title on a wide screen.
   actions?: ReactNode
+  // For a short title beside more buttons than fit on its line: the title stays
+  // whole, and the buttons go on to a second line.
+  wrapsActions?: boolean
   // A body that draws its own boxes edge to edge, such as a grid of tiles,
   // has no padding, so the boxes share the sheet's lines.
   flush?: boolean
@@ -30,6 +34,7 @@ export function PageSheet({
   title,
   below,
   actions,
+  wrapsActions = false,
   flush = false,
   namedBySidebar = false,
   toolbar,
@@ -47,14 +52,26 @@ export function PageSheet({
         {/* Beside the title only where the sheet itself is wide enough: at 768px
             it is no wider than on a phone. */}
         <div className="page-sheet-title flex flex-col gap-4 @2xl:flex-row @2xl:items-end @2xl:justify-between">
-          <div className="flex min-w-0 flex-col gap-2">
+          <div
+            className={cn(
+              "flex min-w-0 flex-col gap-2",
+              wrapsActions && "@2xl:shrink-0"
+            )}
+          >
             <h1 className="text-4xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-5xl">
               {title}
             </h1>
             {below}
           </div>
           {actions && (
-            <div className="page-sheet-actions flex shrink-0 flex-wrap gap-2 empty:hidden @2xl:flex-nowrap">
+            <div
+              className={cn(
+                "page-sheet-actions flex flex-wrap gap-2 empty:hidden",
+                wrapsActions
+                  ? "min-w-0 @2xl:justify-end"
+                  : "shrink-0 @2xl:flex-nowrap"
+              )}
+            >
               {actions}
             </div>
           )}

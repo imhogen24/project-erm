@@ -1,5 +1,6 @@
 import { cache } from "react"
 
+import { PAYMENTS_PATH } from "@/lib/finance-payments"
 import type { FinanceLink } from "@/lib/menu-links"
 import { myContext, orNotFound } from "@/lib/projects"
 import { VOUCHERS_PATH } from "@/lib/vouchers"
@@ -12,7 +13,10 @@ export const listFinanceLinks = cache(async (): Promise<FinanceLink[]> => {
   const { database, actor } = await myContext()
 
   return (await isFinance(database, actor))
-    ? [{ href: VOUCHERS_PATH, label: "Vouchers" }]
+    ? [
+        { href: VOUCHERS_PATH, label: "Vouchers" },
+        { href: PAYMENTS_PATH, label: "Payments" },
+      ]
     : []
 })
 

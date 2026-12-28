@@ -1,6 +1,7 @@
 import { shownDay } from "@imhogen/engine/fields/shown-day"
 
 import { BackLink } from "@imhogen/ui/components/back-link"
+import { EmptyState } from "@imhogen/ui/components/empty-state"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import {
   DataCell,
@@ -12,15 +13,17 @@ import {
 } from "@imhogen/ui/components/sheet-table"
 import { widthsOf } from "@imhogen/ui/lib/column-widths"
 import { AppFrame } from "@/components/app-frame"
-import { Line } from "@/components/table-line"
+import { Line, LineLink } from "@/components/table-line"
 import { VoucherCode } from "@/components/vouchers/voucher-code"
 import { VoucherButtons } from "@/components/vouchers/voucher-forms"
 import { VoucherStateChip } from "@/components/vouchers/voucher-state"
+import { paymentPath } from "@/lib/finance-payments"
 import { dayOf } from "@/lib/project-calendar"
 import { myContext, orNotFound } from "@/lib/projects"
 import {
   changeText,
   pesewasText,
+  usedText,
   VOUCHER_STATE_ID,
   VOUCHERS_PATH,
 } from "@/lib/vouchers"
@@ -65,6 +68,9 @@ export default async function Page({
               <FieldItem label="Teams paid for">
                 <Line>{voucher.teams}</Line>
               </FieldItem>
+              <FieldItem label="Used">
+                <Line>{usedText(voucher)}</Line>
+              </FieldItem>
               <FieldItem label="Amount">
                 <Line>{pesewasText(voucher.amountPesewas)}</Line>
               </FieldItem>
@@ -88,6 +94,36 @@ export default async function Page({
                 </Line>
               </FieldItem>
             </FieldGrid>
+          </TableBox>
+          <TableBox title="Teams">
+            {voucher.projects.length === 0 ? (
+              <EmptyState size="inline" title="No team has used it yet" />
+            ) : (
+              <DataTable
+                label="Teams"
+                columns={["Project", "Leader", "Used on"]}
+                widths={widthsOf(["long", "text", "short"])}
+              >
+                {voucher.projects.map((team) => (
+                  <DataRow key={team.id}>
+                    <DataCell label="Project">
+                      <LineLink typed href={paymentPath(team.projectId)}>
+                        {team.title}
+                      </LineLink>
+                      <Line quiet>{team.requestId}</Line>
+                    </DataCell>
+                    <DataCell label="Leader">
+                      <Line typed>{team.leader}</Line>
+                    </DataCell>
+                    <DataCell label="Used on">
+                      <span className="whitespace-nowrap">
+                        {shownDay(dayOf(team.usedAt))}
+                      </span>
+                    </DataCell>
+                  </DataRow>
+                ))}
+              </DataTable>
+            )}
           </TableBox>
           <TableBox title="History">
             <DataTable

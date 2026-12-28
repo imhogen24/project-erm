@@ -113,7 +113,7 @@ test("finance staff land on Vouchers, create one, move its last day and stop it"
       .getByRole("complementary", { name: "Sidebar" })
       .getByRole("navigation")
       .getByRole("link")
-  ).toHaveText(["Vouchers"])
+  ).toHaveText(["Vouchers", "Payments"])
 
   await page.getByRole("button", { name: "Create voucher" }).click()
 

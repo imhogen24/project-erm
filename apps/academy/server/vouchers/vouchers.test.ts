@@ -538,7 +538,7 @@ describe("the box on a department's page", () => {
     await stop(stopped)
 
     expect(await box(who.contact, LATER)).toEqual([
-      { id, code: CODE, teams: 10, lastDay: "2027-08-31" },
+      { id, code: CODE, teams: 10, used: 0, lastDay: "2027-08-31" },
     ])
     expect(
       await box(who.contact, new Date("2027-08-31T23:59:59Z"))

@@ -74,6 +74,8 @@ describe("Academy's lists", () => {
       "portfolio_private",
       "closing_fee_asked",
       "closing_fee_paid",
+      "closing_fee_refunded",
+      "refund_failed",
       "phase_submitted",
       "phase_sent_back",
       "phase_approved",

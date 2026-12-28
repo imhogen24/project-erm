@@ -26,5 +26,8 @@ it("reminds of a share that still waits", () => {
     "Your share of the closing fee of Grater <2> still waits"
   )
   expect(text).toContain("is not paid yet. It is GHS 50.")
+  expect(text).toContain(
+    "Your supervisor can give the final approval once the whole fee is paid."
+  )
   expect(text).toContain(data.link)
 })

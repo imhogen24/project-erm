@@ -14,6 +14,7 @@ import { ChoosePayment } from "@/components/closing-fee/choose-payment"
 import { SharesBox } from "@/components/closing-fee/shares-box"
 import { FEE_STATE_ID } from "@/components/closing-fee/fee-state-id"
 import { UsePaidDesign } from "@/components/closing-fee/use-paid-design"
+import { UseVoucher } from "@/components/closing-fee/use-voucher"
 import { PayFee, StartPayment } from "@/components/closing-fee/pay-buttons"
 import { Line } from "@/components/table-line"
 import { closingFeeMessages, closingFeeStateNames } from "@/lib/closing-payment"
@@ -24,7 +25,8 @@ import { readClosingFee } from "@/server/closing-fee/read-closing-fee"
 
 // What a team pays once to close its project on Academy Free: how much, what is left,
 // and who paid. The leader starts the payment, and then any student pays, or each their
-// share. A design project may use what its research project paid. Someone who
+// share. A design project may use what its research project paid, and the leader the voucher of
+// their department. Someone who
 // comes back from the payment page reads here how it went.
 export default async function Page({
   params,
@@ -60,11 +62,13 @@ export default async function Page({
             id={FEE_STATE_ID}
             tabIndex={-1}
             className="status-chip w-fit outline-none"
-            data-open={fee.state === "not_paid" || fee.state === "part_paid"}
+            data-open={fee.state !== "paid" && fee.state !== "nothing"}
           >
             {closingFeeStateNames[fee.state]}
           </span>
         }
+        // Up to five buttons stand here.
+        wrapsActions
         actions={
           <>
             {fee.mayUseDesign && <UsePaidDesign projectId={projectId} />}
@@ -91,6 +95,7 @@ export default async function Page({
                 chosen={fee.mayChange}
               />
             )}
+            {fee.mayUseVoucher && <UseVoucher projectId={projectId} />}
             {/* Always there, as it holds the message of a payment that was refused. */}
             <PayFee
               projectId={projectId}
@@ -137,6 +142,16 @@ export default async function Page({
                       <Line>{fee.left}</Line>
                     </FieldItem>
                   </>
+                )}
+                {fee.paidWith && (
+                  <FieldItem label="Paid with">
+                    <Line>{fee.paidWith}</Line>
+                  </FieldItem>
+                )}
+                {fee.refunded && (
+                  <FieldItem label="Refunded">
+                    <Line>{fee.refunded}</Line>
+                  </FieldItem>
                 )}
                 {fee.settledAt && (
                   <FieldItem label="Settled">

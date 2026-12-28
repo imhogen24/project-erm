@@ -71,6 +71,11 @@ export const notificationKinds = [
   "closing_fee_asked",
   // Nothing is left of the closing fee (server/closing-fee/settle-fee.ts).
   "closing_fee_paid",
+  // Money of the closing fee goes back, or the fee was taken back whole
+  // (server/refunds/).
+  "closing_fee_refunded",
+  // For finance staff: a refund did not arrive (server/refunds/record-refund.ts).
+  "refund_failed",
   "phase_submitted",
   "phase_sent_back",
   "phase_approved",

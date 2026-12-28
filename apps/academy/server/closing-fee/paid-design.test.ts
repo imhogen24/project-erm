@@ -151,7 +151,7 @@ describe("the paid design", () => {
       ctx: ctx(team.kwaku),
       input: { projectId: team.id },
     })
-    expect((await world.portfolioOf(team.id))?.sharedAt).not.toBeNull()
+    expect((await world.portfolioOf(team.id))?.sharedAt).toBeInstanceOf(Date)
   })
 
   it("is only for the leader, and an observer hears nothing of it", async () => {

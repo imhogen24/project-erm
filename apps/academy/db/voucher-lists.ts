@@ -5,6 +5,9 @@ export const voucherActions = [
   "created",
   "last_day_changed",
   "stopped",
+  // By a team, and given back by finance staff.
+  "used",
+  "taken_back",
 ] as const
 
 export type VoucherAction = (typeof voucherActions)[number]

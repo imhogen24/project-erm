@@ -6,7 +6,12 @@ import { randomBytes } from "node:crypto"
 
 import { closingCharges, people } from "@/db/schema"
 import type { PayWhat } from "@/lib/closing-choice"
-import { closingFeeMessages, CURRENCY, leftOf } from "@/lib/closing-payment"
+import {
+  closingFeeMessages,
+  CURRENCY,
+  leftOf,
+  pesewasText,
+} from "@/lib/closing-payment"
 import { chargePath } from "@/lib/project-paths"
 import { linkTo } from "@/server/email/queued-email"
 import {
@@ -80,16 +85,18 @@ async function toPay(
 // of it, and gives its address.
 // Any student, once the leader has started the payment. The amount is worked out here,
 // before and after asking about earlier charges: nothing is paid when it changed
-// meanwhile. The charge is saved before its page opens, so no money arrives unknown. No
+// meanwhile, or since the page was opened. The charge is saved before its page opens, so no money arrives unknown. No
 // call to the provider runs inside a transaction.
 export async function payFee({
   ctx,
-  input: { projectId, what = "left" },
+  input: { projectId, what = "left", shown },
   provider = currentProvider(),
   now = new Date(),
 }: {
   ctx: ActionContext
-  input: { projectId: string; what?: PayWhat }
+  // `shown` is the amount the person read on the button, such as "GHS 50". It is only
+  // compared, and never what is paid.
+  input: { projectId: string; what?: PayWhat; shown?: string }
   provider?: PaymentProvider
   now?: Date
 }): Promise<{ url: string }> {
@@ -111,6 +118,10 @@ export async function payFee({
     actor,
     what,
   })
+
+  if (shown !== undefined && shown !== pesewasText(before.amount)) {
+    throw refuse(closingFeeMessages.amountChanged)
+  }
 
   await recordEarlier(
     { database, provider, now },

@@ -78,7 +78,7 @@ export function PayFee({
     return () => window.removeEventListener("pageshow", shown)
   }, [router])
 
-  async function pay(what: PayWhat) {
+  async function pay(what: PayWhat, shown: string) {
     if (busy) {
       return
     }
@@ -87,7 +87,7 @@ export function PayFee({
     setMessage(undefined)
 
     // A lost connection throws.
-    const result = await payFeeAction(projectId, what).catch(
+    const result = await payFeeAction(projectId, what, shown).catch(
       (): SaveResult => ({
         status: "refused",
         message: NOT_SAVED,
@@ -121,24 +121,36 @@ export function PayFee({
   const buttons = [
     ...(share === undefined
       ? []
-      : [{ what: "share" as const, label: `Pay my share, ${share}` }]),
+      : [
+          {
+            what: "share" as const,
+            label: `Pay my share, ${share}`,
+            shown: share,
+          },
+        ]),
     ...(left === undefined
       ? []
-      : [{ what: "left" as const, label: `Pay all that is left, ${left}` }]),
+      : [
+          {
+            what: "left" as const,
+            label: `Pay all that is left, ${left}`,
+            shown: left,
+          },
+        ]),
   ]
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {buttons.length > 0 && (
         <div className="flex flex-wrap gap-2 @2xl:justify-end">
-          {buttons.map(({ what, label }, place) => (
+          {buttons.map(({ what, label, shown }, place) => (
             <Button
               key={what}
               id={place === 0 ? PAY_ID : undefined}
               variant={quiet || place > 0 ? "secondary" : "default"}
               aria-disabled={busy !== undefined}
               className="aria-disabled:cursor-wait aria-disabled:opacity-50"
-              onClick={() => void pay(what)}
+              onClick={() => void pay(what, shown)}
             >
               <span aria-live="polite">
                 {busy === what ? "Opening the payment page…" : label}

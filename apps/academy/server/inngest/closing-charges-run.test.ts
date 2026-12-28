@@ -50,6 +50,8 @@ describe("closing-charges-run", () => {
     expect(result).toEqual({
       paid: 0,
       expired: 0,
+      refunded: 0,
+      refundsFailed: 0,
       reminded: 0,
       failed: [],
     })

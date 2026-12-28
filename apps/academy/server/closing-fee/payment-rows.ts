@@ -32,6 +32,9 @@ export async function paymentOf(
   return payment
 }
 
+// What counts of a charge now, in SQL: money that was given back does not.
+export const countsNow = sql<number>`${closingCharges.counted} - ${closingCharges.countedBack}`
+
 // What has counted towards a payment so far, in pesewas.
 export async function countedFor(
   database: Reader,
@@ -39,7 +42,7 @@ export async function countedFor(
 ): Promise<number> {
   const [row] = await database
     .select({
-      counted: sql<number>`coalesce(sum(${closingCharges.counted}), 0)::int`,
+      counted: sql<number>`coalesce(sum(${countsNow}), 0)::int`,
     })
     .from(closingCharges)
     .where(eq(closingCharges.paymentId, paymentId))

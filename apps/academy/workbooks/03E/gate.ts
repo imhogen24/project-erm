@@ -4,15 +4,13 @@ import { namedProblem } from "@/lib/named-problem"
 import { CONTROL_LIMITS } from "@/lib/tool-id"
 
 import { settledCount } from "../settled-tables"
+import { instrumentChecks, tooFew } from "./instrument-checks"
 import {
   interlocks,
   LEAST_INTERLOCKS,
   LEAST_VARIABLES,
   variables,
 } from "./tables"
-
-const tooFew = (count: number, least: number, what: string) =>
-  count < least ? { problem: `Only ${count} of ${least} ${what}.` } : {}
 
 const idsOf = (rows: readonly { id: string }[]) => rows.map(({ id }) => id)
 
@@ -74,13 +72,19 @@ const interlocksVerified: GateCheck = {
 // The part of the gate PG-5 that is built, for development and tests. The issue that
 // finishes P5 Controls and hazards moves it to `built` (workbooks/gates.ts).
 export const unfinishedGate: Gate = {
-  checks: [limitsDefined, interlocksVerified],
+  checks: [limitsDefined, interlocksVerified, ...instrumentChecks],
   releases: [
     {
       id: "REL-01",
       deliverable: "P5.1 Control Philosophy & SIS Interlock Matrix",
       owner: "CA",
     },
+    {
+      id: "REL-02",
+      deliverable: "P5.2 ISA-5.1 Master Instrument Index & PLC I/O",
+      owner: "CA",
+    },
+    { id: "REL-03", deliverable: "Issued P&IDs", owner: "CA" },
   ],
   signsFor: {
     PL: "Phase 5 completeness and readiness for P6",

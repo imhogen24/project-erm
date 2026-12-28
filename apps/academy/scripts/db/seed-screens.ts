@@ -13,6 +13,7 @@ import { rolesOn } from "@imhogen/engine/permissions"
 
 import type { Database } from "@/db"
 import { files, type JsonObject } from "@/db/schema"
+import { tableOf } from "@/lib/gate"
 import { saveScreen } from "@/server/phases/save-screen"
 import { writeRefusal } from "@/server/phases/write-refusal"
 import { isStudentRole } from "@/server/projects/project-people"
@@ -78,14 +79,20 @@ export async function fillScreens(
     ) {
       const drawn: JsonObject = {}
 
-      for (const { field, picture } of drawings) {
-        drawn[field] = await addDrawing(database, {
+      for (const { field, cell, picture } of drawings) {
+        const drawing = await addDrawing(database, {
           actor,
           projectId,
           // Each project has files of its own that open the same picture.
           name: picture,
           copy: requestId.toLowerCase().replaceAll("-", ""),
         })
+
+        drawn[field] = cell
+          ? tableOf({ ...values, ...drawn }, field).map((row, index) =>
+              index === cell.row ? { ...row, [cell.column]: drawing } : row
+            )
+          : drawing
       }
 
       await saveScreen({

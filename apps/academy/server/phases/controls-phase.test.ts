@@ -68,7 +68,11 @@ const page = () => world.view(team, team.kwaku, PHASE)
 const problemOf = async (id: string) =>
   (await page()).checks.find((check) => check.id === id)?.problem
 
-const wrong = async () => (await page()).screens.map((screen) => screen.wrong)
+// Of P5.1. The other screens of the phase have tests of their own.
+const wrong = async () =>
+  (await page()).screens
+    .filter(({ toolId }) => toolId === CONTROL_LIMITS)
+    .map((screen) => screen.wrong)
 
 const edit = (change: (payload: JsonObject) => JsonObject) =>
   world.edit(team, team.kwaku, CONTROL_LIMITS, change)
@@ -173,7 +177,14 @@ describe("the machines of P4", () => {
     expect((await machinesOffered())[6]).toBe("EQ-07: Ring Dryer")
     expect(await wrong()).toEqual([0])
     expect((await page()).marks.open).toMatchObject([
-      { changes: [{ field: EQUIPMENT, usedIn: [CONTROL_LIMITS] }] },
+      {
+        changes: [
+          {
+            field: EQUIPMENT,
+            usedIn: expect.arrayContaining([CONTROL_LIMITS]),
+          },
+        ],
+      },
     ])
   })
 

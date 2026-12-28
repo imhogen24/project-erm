@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import type { Transaction } from "@imhogen/engine/audit"
 import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
+import { readPayload } from "@imhogen/engine/records/inherited"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
@@ -265,9 +266,17 @@ export async function workOf(
     workbook,
   })
 
-  const records = isOpened
+  const saved = isOpened
     ? await recordsOf(transaction, { projectId, track, workbook }, { hold })
     : []
+
+  // A draft takes its inherited fields live from their sources, over any older copy.
+  const records = await Promise.all(
+    saved.map(async (record) => ({
+      ...record,
+      payload: await readPayload(transaction, record),
+    }))
+  )
 
   const stored = await transaction
     .select()

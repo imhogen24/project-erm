@@ -11,7 +11,7 @@ export type Limit = {
   name: string
   // GHS goes before the number, any other unit after it.
   unit?: "GHS" | "kg" | "%" | "Hz"
-  rule: "at_most" | "at_least"
+  rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
   // Digits always shown after the point, such as 1 for "2.0".
@@ -58,6 +58,22 @@ const limits = {
     unit: "Hz",
     rule: "at_least",
     startsOn: 30,
+    tracks: ["AC-PD"],
+  },
+  mesh_change_limit: {
+    name: "Mesh change limit",
+    unit: "%",
+    rule: "below",
+    startsOn: 5,
+    range: { from: 0.1, to: 20 },
+    tracks: ["AC-PD"],
+  },
+  hand_calc_difference_limit: {
+    name: "Hand calculation difference limit",
+    unit: "%",
+    rule: "at_most",
+    startsOn: 5,
+    range: { from: 0.1, to: 20 },
     tracks: ["AC-PD"],
   },
   target_pce: {
@@ -158,6 +174,7 @@ export type LimitsNow = Record<LimitKey, number | null>
 export const limitRules = {
   at_most: "At most",
   at_least: "At least",
+  below: "Below",
 } as const satisfies Record<Limit["rule"], string>
 
 export const isLimitKey = (key: string): key is LimitKey =>

@@ -28,6 +28,7 @@ import {
   MASTER_SPEC,
   MATH_GROUPS,
   MEB_SUMMARY,
+  MESH_PARITY,
   MORPH_MATRIX,
   ORGANS,
   PLAN_AND_STRATEGY,
@@ -79,6 +80,7 @@ const built: ToolIds = {
     DEFINITIVE_SPEC,
     CAD_CLASH_DFMA,
   ],
+  "02D": [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -107,7 +109,6 @@ const chapterIds = (workbook: Workbook) =>
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02D": [VV_CHARTER, FEA_RESULTS],
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),

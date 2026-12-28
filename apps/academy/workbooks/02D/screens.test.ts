@@ -14,7 +14,7 @@ import {
   type LimitsNow,
 } from "@/lib/project-limits"
 import { caseResultsOf, hotspotsOf } from "@/lib/simulation"
-import { FEA_RESULTS, VV_CHARTER } from "@/lib/tool-id"
+import { FEA_RESULTS, MESH_PARITY, VV_CHARTER } from "@/lib/tool-id"
 import { registeredTools } from "@/lib/tools"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleCharter, sampleResults } from "@/scripts/db/seed-simulation"
@@ -584,6 +584,8 @@ describe("the checks", () => {
         "G-4.2",
         "At least 6, all de-featured with BCs locked, one or more with Modal or Harmonic",
       ],
+      ["G-4.3", "At least 5, each complete and delta below 5%"],
+      ["G-4.4", "At least 5, each complete and variance at most 5%"],
       [
         "G-4.5",
         "At least 6, all pass. Safety factor at least 2.5, first mode at least 45 Hz",
@@ -737,11 +739,15 @@ describe("the screens", () => {
     })
 
     it.each([
-      ["production", [], []],
+      [
+        "production",
+        [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
+        ["G-4.1", "G-4.2", "G-4.3", "G-4.4", "G-4.5", "G-4.6"],
+      ],
       [
         "development",
-        [VV_CHARTER, FEA_RESULTS],
-        ["G-4.1", "G-4.2", "G-4.5", "G-4.6"],
+        [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
+        ["G-4.1", "G-4.2", "G-4.3", "G-4.4", "G-4.5", "G-4.6"],
       ],
     ])("%s has the screens %o", async (environment, screens, checks) => {
       vi.resetModules()

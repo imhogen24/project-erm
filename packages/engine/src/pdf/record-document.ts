@@ -1052,6 +1052,7 @@ function groupsOf(
 
   const printed = shownFields(tool, values).filter(
     (field) =>
+      !field.hidden &&
       !(field.type === "pdfPreview" && field.showInPdf === false) &&
       !(field.key === skip?.switch && values[field.key] !== true)
   )

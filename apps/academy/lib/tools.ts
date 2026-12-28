@@ -5,6 +5,7 @@
 import "@/server/app-definition"
 
 import { defineRecordHooks } from "@imhogen/engine/records/hooks"
+import { readPayload } from "@imhogen/engine/records/inherited"
 import {
   getTool,
   listTools,
@@ -32,7 +33,10 @@ defineRecordHooks({
 
     return withFollowedRows(tool, payload, records)
   },
-  submitProblems: async (database, { projectId, toolId, payload }) => {
+  submitProblems: async (
+    database,
+    { projectId, toolId, cycle, state, payload }
+  ) => {
     if (!hasProblemRules(toolId)) {
       return []
     }
@@ -45,7 +49,16 @@ defineRecordHooks({
     // wrong in it.
     const limits = phase && (await limitsOfPhase(database, phase))
 
-    return problemsIn(toolId, payload, {
+    // The engine calls this hook before it freezes inherited values on submit.
+    const shown = await readPayload(database, {
+      projectId,
+      toolId,
+      cycle,
+      state,
+      payload,
+    })
+
+    return problemsIn(toolId, shown, {
       ...(await aroundScreen(database, { projectId, toolId, limits })),
       offered: await offeredTo(database, projectId, toolId),
     })

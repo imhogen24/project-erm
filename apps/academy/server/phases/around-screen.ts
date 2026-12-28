@@ -1,5 +1,6 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { Reader } from "@imhogen/engine/permissions"
+import { readPayload } from "@imhogen/engine/records/inherited"
 import { and, eq, inArray, ne } from "drizzle-orm"
 
 import type { LimitValues } from "@/db/project-lists"
@@ -28,7 +29,12 @@ export async function aroundScreen(
     reads.length === 0
       ? []
       : await database
-          .select({ toolId: toolRecords.toolId, payload: toolRecords.payload })
+          .select({
+            toolId: toolRecords.toolId,
+            cycle: toolRecords.cycle,
+            state: toolRecords.state,
+            payload: toolRecords.payload,
+          })
           .from(toolRecords)
           .where(
             and(
@@ -38,15 +44,20 @@ export async function aroundScreen(
             )
           )
 
+  const live = await Promise.all(
+    records.map(async (record): Promise<[string, JsonObject]> => [
+      record.toolId,
+      await readPayload(database, { projectId, ...record }),
+    ])
+  )
+
   const winner =
     winnerLineOf(toolId) && (await approvedWinner(database, projectId))
 
   return {
     ...(winnerLineOf(toolId) && { winner: winner ? titleOf(winner) : NOTHING }),
     limits: limits ?? (await limitsNow(database, projectId)),
-    records: Object.fromEntries(
-      records.map((each): [string, JsonObject] => [each.toolId, each.payload])
-    ),
+    records: Object.fromEntries(live),
   }
 }
 

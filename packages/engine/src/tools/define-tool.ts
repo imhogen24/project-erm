@@ -79,7 +79,8 @@ const cellBase = {
   // column, such as D2.9's Baseline Limit.
   internalOnly: z.boolean().optional(),
   // Kept by the system for its own steps, such as which version of an invite
-  // went, and never shown in the form or the PDF. Only a system-filled field
+  // went, and never shown in the form or the PDF. Only a system-filled or
+  // inherited field can be hidden.
   // is kept this way. A table cell ignores it.
   hidden: z.boolean().optional(),
   // Shown, and asked for at submit, only while `onlyWhen` holds: the
@@ -1276,7 +1277,8 @@ const column = z.discriminatedUnion("type", [
     storesId: z.literal(true).optional(),
     // A heading shown under the table listing the options of this column that
     // no row has picked, for information only (not a submit rule). Use it on a
-    // multiple select, such as P4.5a's "Functions not in any organ".
+    // multiple select or a single ID pick (`storesId`), such as P4.5a's
+    // "Functions not in any organ" or P4.2's "Cases with no mesh study".
     showUnpicked: z.string().min(1).optional(),
     // The options are the select's own, then every other row of the same
     // table named by `prefix` and its place, such as P2.2's Dependency:
@@ -2947,10 +2949,16 @@ const field = z
     message:
       "A system-filled field is filled in by the system, so it is never required",
   })
-  .refine((value) => !value.hidden || value.systemFilled === true, {
-    message:
-      "Only a system-filled field is hidden: anything else is the person's to fill in",
-  })
+  .refine(
+    (value) =>
+      !value.hidden ||
+      value.systemFilled === true ||
+      value.inherited !== undefined,
+    {
+      message:
+        "Only a system-filled or inherited field is hidden: anything else is the person's to fill in",
+    }
+  )
   .refine(
     (value) =>
       !(

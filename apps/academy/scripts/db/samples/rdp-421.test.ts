@@ -56,23 +56,33 @@ describe("the sample in its fourth phase", () => {
        WHERE request_id = $1`
     )
 
-    const { screens, checks, isComplete } = await readPhase({
+    const { screens, checks, releases, isComplete } = await readPhase({
       ctx: { database, actor: project!.actor },
       input: { projectId: project!.id, workbook: "02D" },
     })
 
     expect(screens.map(({ toolId, wrong }) => [toolId, wrong])).toEqual([
       ["02D-P4.1", 0],
+      ["02D-P4.2", 0],
       ["02D-P4.3", 0],
     ])
     expect(checks.map(({ id, found, problem }) => [id, found, problem])).toEqual(
       [
         ["G-4.1", "6 of 6", undefined],
         ["G-4.2", "6 of 6", undefined],
+        ["G-4.3", "5 of 5, largest delta 2.783%", undefined],
+        ["G-4.4", "5 of 5, largest variance 2.931%", undefined],
         ["G-4.5", "6 of 6, lowest FoS 2.897", undefined],
         ["G-4.6", "2 of 3", "Not closed: OPT-03."],
       ]
     )
+    expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
+      ["REL-01", true],
+      ["REL-02", true],
+      ["REL-03", true],
+      ["REL-04", false],
+      ["REL-05", true],
+    ])
     expect(isComplete).toBe(false)
   })
 

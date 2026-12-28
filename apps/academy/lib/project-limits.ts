@@ -206,6 +206,22 @@ const limits = {
     startsOn: null,
     tracks: ["AC-PR-A", "AC-PR-B"],
   },
+  min_twi_steps: {
+    name: "Minimum TWI steps",
+    rule: "at_least",
+    startsOn: 8,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-PR-A", "AC-PR-B"],
+  },
+  min_walkthrough_reviews: {
+    name: "Minimum walkthrough reviews",
+    rule: "at_least",
+    startsOn: 1,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-PR-A", "AC-PR-B"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",

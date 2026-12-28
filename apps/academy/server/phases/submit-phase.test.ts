@@ -689,8 +689,8 @@ describe("submitting", () => {
     await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
     const id = await world.start(team.kwaku, team.workspace, {
-      title: "Line",
-      output: "new_line",
+      title: "Research",
+      output: "research",
     })
 
     await world.makeReady(id, team.kwaku, team.lecturer)
@@ -698,12 +698,12 @@ describe("submitting", () => {
     await database
       .insert(projectPhases)
       .values(
-        (["03C", "03D", "03E", "03F", "03G"] as const).map((workbook) => ({
+        (["04A", "04B", "04C", "04D", "04E", "04F", "04G"] as const).map((workbook) => ({
           projectId: id,
           workbook,
-          state: workbook === "03G" ? ("open" as const) : ("approved" as const),
+          state: workbook === "04G" ? ("open" as const) : ("approved" as const),
           openedAt: NOW,
-          approvedAt: workbook === "03G" ? null : NOW,
+          approvedAt: workbook === "04G" ? null : NOW,
         }))
       )
       .onConflictDoUpdate({
@@ -711,17 +711,17 @@ describe("submitting", () => {
         set: { state: "approved", approvedAt: NOW },
       })
 
-    const line = { ...team, id }
+    const research = { ...team, id }
     const NOT_READY = "The screens of this phase are not ready yet."
 
-    expect((await world.view(line, team.kwaku, "03G")).noScreens).toBe(
+    expect((await world.view(research, team.kwaku, "04G")).noScreens).toBe(
       NOT_READY
     )
-    expect(await refused(world.submit(line, team.kwaku, NOW, "03G"))).toBe(
+    expect(await refused(world.submit(research, team.kwaku, NOW, "04G"))).toBe(
       NOT_READY
     )
     expect(
-      await refused(world.sign(line, team.kwaku, "PL", { workbook: "03G" }))
+      await refused(world.sign(research, team.kwaku, "PL", { workbook: "04G" }))
     ).toBe(NOT_READY)
   })
 

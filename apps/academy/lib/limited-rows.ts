@@ -15,12 +15,16 @@ import {
   PROBLEM_FILTER,
   REQS_AND_CONSTRAINTS,
   RESEARCH_AIMS,
+  SCOPE_AND_TWI,
+  SOP_RELEASE,
   SEARCH_STRATEGY,
   SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
   SUBSYSTEMS_AND_TRL,
   TECH_REGISTRY,
 } from "@/lib/tool-id"
+import { corrections } from "@/workbooks/03G/release-tables"
+import { steps } from "@/workbooks/03G/scope-tables"
 import { questions } from "@/workbooks/04A/inquiry-tables"
 import { problems, stakeholders } from "@/workbooks/04A/tables"
 import { instruments } from "@/workbooks/04B/instrument-table"
@@ -45,6 +49,8 @@ const limitsOfRows = ({
 // project.
 const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [CAPACITY_BASIS, { stations: "min_workstations" }],
+  [SCOPE_AND_TWI, limitsOfRows(steps)],
+  [SOP_RELEASE, limitsOfRows(corrections)],
   [PROBLEM_FILTER, limitsOfRows(problems)],
   [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
   [RESEARCH_AIMS, limitsOfRows(questions)],

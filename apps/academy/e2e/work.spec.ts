@@ -143,6 +143,30 @@ test("a name with its roles takes two lines at most on a laptop, and Due stays i
   })
 })
 
+test("at 1280px with only tasks, the Work column stays wide enough that ordinary words stay whole", async ({
+  page,
+}) => {
+  test.slow()
+
+  const { project, analyst } = await makeCompletePhase()
+
+  await makeMinutes(project.id, analyst, { isFinal: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn(page, analyst.email)
+  await page.goto(`${project.path}/work?whose=mine`)
+
+  const cell = work(page, "ACT-01").getByRole("cell").nth(1)
+
+  await expect(cell).toBeVisible()
+
+  const box = await cell.boundingBox()
+
+  expect(box!.width).toBeGreaterThanOrEqual(220)
+  await expect(page.getByRole("columnheader", { name: "Due" })).toBeInViewport({
+    ratio: 1,
+  })
+})
+
 test("without an agreed calendar the cycles lead to it, and a stranger finds no page", async ({
   page,
 }) => {

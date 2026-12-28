@@ -71,14 +71,40 @@ describe("the sample in its literature review", () => {
       ["4 of 4 review limits, 5 of 5 searches, 109 unique records", undefined],
       ["134 found, 109 unique, 9 read in full, 8 included", undefined],
       ["8 included, 2 excluded, 0 pending", undefined],
+      ["8 of 8 evidence rows", undefined],
+      ["4 of 4 prior-art rows, 0 legal claims", undefined],
+      ["4 of 4 themes, 4 of 4 gaps, 0 uncited claims", undefined],
     ])
     expect(releases.map(({ id, isChecked }) => [id, isChecked])).toEqual([
       ["REL-01", true],
       ["REL-02", true],
+      ["REL-03", true],
+      ["REL-04", true],
     ])
     expect(isComplete).toBe(true)
     expect(await signed()).toEqual([])
   })
+
+  it.each(["IGA-2026-012", "IGA-2026-013"])(
+    "keeps %s passing 04C with no records and wasChecked false",
+    async (id) => {
+      const [row] = (
+        await database.pool.query<{ id: string; actor: string }>(
+          `SELECT projects.id, people.id AS actor FROM projects
+           JOIN people ON people.email = 'research.lead@university.example'
+           WHERE request_id = $1`,
+          [id]
+        )
+      ).rows
+
+      expect(
+        await readPhase({
+          ctx: { database, actor: row!.actor },
+          input: { projectId: row!.id, workbook: "04C" },
+        })
+      ).toMatchObject({ state: "approved", wasChecked: false })
+    }
+  )
 
   it("is led by one student who holds the four roles", async () => {
     expect(

@@ -96,7 +96,8 @@ export function WorkTable({
             <DataCell label="SN">
               <span className="tabular-nums">{index + 1}</span>
             </DataCell>
-            <DataCell label="Work">
+            {/* Typed task names break anywhere, so the column keeps a least width. */}
+            <DataCell label="Work" className="@xl:min-w-56">
               <WorkName row={row} />
             </DataCell>
             <DataCell label="Phase">

@@ -62,6 +62,8 @@ describe("comments on the rows of every screen", () => {
       "04B-P2.5": ["parameters"],
       "04C-P3.1": ["reviews", "searches"],
       "04C-P3.2": ["sources"],
+      "04C-P3.3": ["evidence", "priorArt"],
+      "04C-P3.4": ["themes", "gaps"],
       S4: [],
       S5: [],
       // The sections of a chapter can be moved, so they are known only by their place.

@@ -116,3 +116,7 @@ export const DATA_REPORT = toolIdOf("04B", "P2.5")
 export const SEARCH_STRATEGY = toolIdOf("04C", "P3.1")
 
 export const SOURCE_SCREENING = toolIdOf("04C", "P3.2")
+
+export const EVIDENCE_AND_PRIOR_ART = toolIdOf("04C", "P3.3")
+
+export const SYNTHESIS_AND_GAPS = toolIdOf("04C", "P3.4")

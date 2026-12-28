@@ -16,6 +16,7 @@ import {
   ENERGY_BALANCE,
   ENV_REG_REQS,
   EQUIPMENT_LIST,
+  EVIDENCE_AND_PRIOR_ART,
   FIELD_LOG,
   FEA_RESULTS,
   FUNCTION_STRUCTURE,
@@ -42,6 +43,7 @@ import {
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
+  SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
   TIME_STUDY,
@@ -97,6 +99,12 @@ const built: ToolIds = {
     FIELD_LOG,
     DATA_REPORT,
   ],
+  "04C": [
+    SEARCH_STRATEGY,
+    SOURCE_SCREENING,
+    EVIDENCE_AND_PRIOR_ART,
+    SYNTHESIS_AND_GAPS,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -115,7 +123,6 @@ const unfinished: ToolIds = {
   "02G": chapterIds("02G"),
   "03D": [EQUIPMENT_LIST],
   "03H": chapterIds("03H"),
-  "04C": [SEARCH_STRATEGY, SOURCE_SCREENING],
   "04E": ["S4"],
   "04F": ["S5"],
   "04H": chapterIds("04H"),

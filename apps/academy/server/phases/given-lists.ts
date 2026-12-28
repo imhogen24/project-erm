@@ -2,8 +2,8 @@ import type { Reader } from "@imhogen/engine/permissions"
 import { getTool } from "@imhogen/engine/tools/registry"
 import { and, eq, inArray, ne } from "drizzle-orm"
 
-import { toolRecords } from "@/db/schema"
-import type { GateWork, GivenList } from "@/lib/gate"
+import { toolRecords, type JsonObject } from "@/db/schema"
+import { tableOf, type GateWork, type GivenList } from "@/lib/gate"
 import { FINISHED_MACHINES } from "@/lib/placed-machines"
 import { finishedMachineList } from "@/server/linked/finished-machines"
 
@@ -64,3 +64,22 @@ export async function givenLists(
 
   return { given }
 }
+
+// The rows these drafts follow, for the version a signature counts for (versionOf in
+// phase-work.ts): a row can come or go without a save of the screen. Nothing for a list
+// with no rows, unless rows were saved, so other work keeps the version it has.
+export const followedContents = (
+  saved: readonly { toolId: string; payload: JsonObject }[],
+  given: GateWork["given"]
+): string[] =>
+  saved.flatMap(({ toolId, payload }) =>
+    (getTool(toolId)?.fields ?? []).flatMap((field) => {
+      const from = field.type === "table" ? field.rowsFrom : undefined
+      const follows = from?.given ? given?.[from.field]?.follows : undefined
+
+      return follows &&
+        (follows.length > 0 || tableOf(payload, field.key).length > 0)
+        ? [`${toolId} ${field.key} ${JSON.stringify(follows)}`]
+        : []
+    })
+  )

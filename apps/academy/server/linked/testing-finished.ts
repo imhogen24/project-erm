@@ -203,11 +203,15 @@ export function createFinishedWorld() {
     return team
   })
 
-  async function submitLayout(team: Team, now = minutes(10)) {
+  async function signLayout(team: Team) {
     await world.tickAll(team, team.kwaku, LAYOUT)
     await world.sign(team, team.kwaku, "PL", { workbook: LAYOUT })
     await world.sign(team, team.esi, "AN", { workbook: LAYOUT })
     await world.sign(team, team.kwaku, "CA", { workbook: LAYOUT })
+  }
+
+  async function submitLayout(team: Team, now = minutes(10)) {
+    await signLayout(team)
     await world.submit(team, team.kwaku, now, LAYOUT)
   }
 
@@ -488,6 +492,7 @@ export function createFinishedWorld() {
     beforeLayout,
     openLayout,
     approvedLayout,
+    signLayout,
     submitLayout,
     approveLayout,
     existingLine,

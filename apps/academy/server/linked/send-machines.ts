@@ -1,5 +1,7 @@
 import type { Transaction } from "@imhogen/engine/audit"
+import { eq } from "drizzle-orm"
 
+import { projects } from "@/db/schema"
 import {
   changeRequestFor,
   machineTitle,
@@ -23,7 +25,7 @@ import {
 
 import { finishedMachinesOf, sendsMachinesTo } from "./finished-machines"
 import { LAYOUT, layoutWorkOf } from "./layout-work"
-import { originOf } from "./read-origin"
+import { sourceIdOf } from "./links"
 
 // Asks to change the approved layout of a process project for those of these machines that
 // have no row in it, in one request, and with `tells` says in the bell that they are
@@ -108,17 +110,25 @@ export async function sendFinishedMachine(
   { transaction, actor, project }: InChange,
   { now }: { now: Date }
 ): Promise<QueuedEmail[]> {
-  const origin = await originOf(transaction, project.id)
+  const sourceId = await sourceIdOf(transaction, project.id)
 
-  if (
-    !origin ||
-    !isActive(origin.source) ||
-    !sendsMachinesTo(origin.source.serviceTrack, project.serviceTrack)
-  ) {
+  if (sourceId === undefined) {
     return []
   }
 
-  const { source } = origin
+  // Not what the link carried: a project that sends nothing back never needs it.
+  const [source] = await transaction
+    .select()
+    .from(projects)
+    .where(eq(projects.id, sourceId))
+
+  if (
+    !source ||
+    !isActive(source) ||
+    !sendsMachinesTo(source.serviceTrack, project.serviceTrack)
+  ) {
+    return []
+  }
 
   const machines = (await finishedMachinesOf(transaction, source)).filter(
     (machine) => machine.project.id === project.id

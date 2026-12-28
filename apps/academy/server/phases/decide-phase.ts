@@ -294,7 +294,7 @@ async function approve(
   {
     ctx,
     input,
-    now = new Date(),
+    now: givenNow,
     checkClosingFee = CLOSING_FEE_CHECK_ON,
   }: Approving,
   asked?: ThesisOnlyFields
@@ -309,6 +309,9 @@ async function approve(
 
   const emails = await changeProject(gate, async (inside) => {
     const { transaction, actor, project } = inside
+    // Taken once the projects are held, so the times of a submission and of a machine's
+    // final approval are in the order they were saved in (askForLateMachines).
+    const now = givenNow ?? new Date()
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase
     const isFinal = isLast(project.serviceTrack, workbook)

@@ -4,7 +4,9 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { projects } from "@/db/schema"
 import { BUY } from "@/lib/equipment"
 import { SPACE_SLP } from "@/lib/tool-id"
+import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
+import { submitPhase } from "@/server/phases/submit-phase"
 import type { Team } from "@/server/phases/testing"
 
 import { PEELER } from "./testing"
@@ -52,6 +54,14 @@ async function ready(
   await world.quiet()
 
   return machine
+}
+
+// EQ-02 can be bought after all.
+async function takeOut(team: Team) {
+  await world.reopenList(team)
+  await world.editMachine(team, 1, { route: BUY })
+  await world.submitList(team, minutes(3))
+  await world.approveList(team, minutes(4))
 }
 
 describe("at the final approval of a machine", () => {
@@ -378,6 +388,58 @@ describe("a machine that finishes while P6 is in review", () => {
     expect((await toldOf(team)).leader).toEqual([])
   })
 
+  it("counts as late when its approval was sent first and saved second", async () => {
+    const team = await world.openLayout()
+    const machine = await world.waitingMachine(team)
+
+    await world.signLayout(team)
+
+    const lecturer = world.ctx(team.lecturer)
+
+    const approval = {
+      ctx: lecturer,
+      input: {
+        projectId: machine,
+        workbook: "02G",
+        submissionId: await world.waitingOf({ id: machine }, "02G"),
+      },
+    }
+
+    // Every request takes the time it was sent at from this clock, or a later one.
+    vi.useFakeTimers({ toFake: ["Date"], now: minutes(20) })
+
+    try {
+      expect(
+        await world.inOrder(team, [
+          async () => {
+            vi.setSystemTime(minutes(22))
+            await submitPhase({
+              ctx: world.ctx(team.kwaku),
+              input: { projectId: team.id, workbook: LAYOUT },
+            })
+          },
+          async () => {
+            // Sent before the submission, but it gets the line after it.
+            vi.setSystemTime(minutes(21))
+
+            const approved = approvePhase(approval)
+
+            vi.setSystemTime(minutes(23))
+            await approved
+          },
+        ])
+      ).toEqual(["it was not refused", "it was not refused"])
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(await world.layoutRequests(team)).toEqual([])
+    await world.approveLayout(team, minutes(30))
+    expect(await world.layoutRequests(team)).toMatchObject([
+      { affectedIds: "EQ-02", status: "requested" },
+    ])
+  })
+
   it("has its row once the supervisor sends P6 back", async () => {
     const team = await world.openLayout()
 
@@ -414,14 +476,6 @@ describe("a machine that finishes while P6 is in review", () => {
 })
 
 describe("a machine the approved work names no more", () => {
-  // EQ-02 can be bought after all.
-  async function takeOut(team: Team) {
-    await world.reopenList(team)
-    await world.editMachine(team, 1, { route: BUY })
-    await world.submitList(team, minutes(3))
-    await world.approveList(team, minutes(4))
-  }
-
   it("asks for no change, then or later, and shows nothing as planned", async () => {
     const team = await world.approvedLayout()
     const machine = await world.waitingMachine(team)
@@ -452,6 +506,48 @@ describe("a machine the approved work names no more", () => {
 
     expect(await world.layoutRequests(team)).toHaveLength(1)
     expect(await world.stateIn(team)).toBe("No longer in the plan")
+  })
+})
+
+describe("the signatures on an open P6", () => {
+  // The rows of its register whose signature counts, and those that ended.
+  const signed = async (team: Team) => {
+    const { signOffs } = await world.view(team, team.kwaku, LAYOUT)
+
+    return {
+      counts: signOffs.filter(({ decision }) => decision === "Approved").length,
+      ended: signOffs.filter(({ isChanged }) => isChanged).length,
+    }
+  }
+
+  it("end when a change of P4 takes a machine with a row out", async () => {
+    const team = await world.openLayout()
+
+    await world.finishedMachine(team)
+    await world.place(team, { "EQ-02": PLACED })
+    await world.signLayout(team)
+    expect(await signed(team)).toEqual({ counts: 3, ended: 0 })
+
+    const before = await world.records(team)
+
+    await takeOut(team)
+
+    const ofLayout = (rows: typeof before) =>
+      rows.filter(({ toolId }) => toolId.startsWith(LAYOUT))
+
+    // Nobody saved P6, and the row is gone.
+    expect(ofLayout(await world.records(team))).toEqual(ofLayout(before))
+    expect(await world.rowsOf(team)).toEqual([])
+    expect(await signed(team)).toEqual({ counts: 0, ended: 3 })
+  })
+
+  it("stay when P4 changes and no machine sent anything back", async () => {
+    const team = await world.openLayout()
+
+    await world.signLayout(team)
+    await takeOut(team)
+
+    expect(await signed(team)).toEqual({ counts: 3, ended: 0 })
   })
 })
 

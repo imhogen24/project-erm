@@ -522,3 +522,42 @@ describe("the picture", () => {
     expect(picture!.values[0]!.y).toBeGreaterThan(under!.y + under!.height)
   })
 })
+
+describe("legendOf", () => {
+  it("leaves out a series with no number at any point while keeping the others' colours", () => {
+    const drawn = draw(
+      {
+        series: [
+          { column: "a", as: "bars", label: "Reading" },
+          { column: "b", as: "line", label: "Lowest allowed" },
+          { column: "most", as: "line", label: "Highest allowed" },
+        ],
+      },
+      {
+        rows: [
+          { name: "TRL-01", a: 11.8, most: 12.5 },
+          { name: "TRL-02", a: 12.1, most: 12.5 },
+        ],
+      }
+    )
+
+    expect(legendOf(drawn)).toEqual([
+      { mark: "series", index: 0, as: "bars", label: "Reading" },
+      { mark: "series", index: 2, as: "line", label: "Highest allowed" },
+    ])
+  })
+
+  it("shows no legend when only one series has numbers and there is no limit", () => {
+    const drawn = draw(
+      {
+        series: [
+          { column: "a", as: "bars", label: "Reading" },
+          { column: "b", as: "line", label: "Lowest allowed" },
+        ],
+      },
+      { rows: [{ name: "TRL-01", a: 11.8 }] }
+    )
+
+    expect(legendOf(drawn)).toEqual([])
+  })
+})

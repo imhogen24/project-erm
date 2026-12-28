@@ -6,11 +6,15 @@ import { personProjectRoles, toolRecords, type Role } from "@/db/schema"
 import { tableOf } from "@/lib/gate"
 import {
   INSTRUMENT_LOG,
+  POC_EVAL,
   PRE_TRIAL,
   PROOF_AND_BOUNDARY,
   RIG_AND_BOM,
+  TRIAL_LOG,
 } from "@/lib/tool-id"
 import { fillProof } from "@/scripts/db/seed-proof"
+import { withNumber } from "@/samples/test-data"
+import { readLimits } from "@/server/limits/read-limits"
 
 import { readShownScreen } from "./shown-screen"
 import { refused, type Team } from "./testing"
@@ -22,7 +26,13 @@ const world = createResearchWorld()
 
 const { database, ctx, page } = world
 
-const SCREENS = [PROOF_AND_BOUNDARY, RIG_AND_BOM, PRE_TRIAL]
+const SCREENS = [
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
+  PRE_TRIAL,
+  TRIAL_LOG,
+  POC_EVAL,
+]
 
 let team: Team
 
@@ -113,13 +123,13 @@ describe("the proof of concept", () => {
   })
 
   it("knows every calibration before P7.3 was ever saved, and follows a certificate that changes", async () => {
-    await fill([PRE_TRIAL])
+    await fill([PRE_TRIAL, TRIAL_LOG, POC_EVAL])
 
     const { around } = await shown(PRE_TRIAL)
 
     expect(tableOf(around.records[PRE_TRIAL], "register")).toHaveLength(5)
 
-    await fill([PROOF_AND_BOUNDARY, RIG_AND_BOM])
+    await fill([PROOF_AND_BOUNDARY, RIG_AND_BOM, TRIAL_LOG, POC_EVAL])
 
     const [log] = await database
       .select()
@@ -184,7 +194,66 @@ describe("the proof of concept", () => {
       [PROOF_AND_BOUNDARY, false],
       [RIG_AND_BOM, true],
       [PRE_TRIAL, false],
+      [TRIAL_LOG, false],
+      [POC_EVAL, false],
     ])
+  })
+
+  it("refuses saving locked columns or grids on P7.4 while P7.3 is on hold, while scenarios still save", async () => {
+    await fill()
+    await change(PRE_TRIAL, "inspections", "INSP-03", { result: "Pending" })
+
+    const NOT_CLEARED =
+      "The rig is not cleared for trials. Finish P7.1 to P7.3 first."
+
+    expect(
+      await refused(change(TRIAL_LOG, "trials", "TRL-01", { ran: "Not run" }))
+    ).toBe(NOT_CLEARED)
+
+    expect(
+      await refused(
+        world.edit(team, team.kwaku, TRIAL_LOG, (payload) =>
+          withNumber(payload, "readings", "DEM-02", "TRL-04", 12.6)
+        )
+      )
+    ).toBe(NOT_CLEARED)
+
+    // Planning (scenario) is still editable while on hold.
+    expect(
+      await refused(
+        change(TRIAL_LOG, "trials", "TRL-01", {
+          scenario: "Baseline Steady Hybrid (updated plan)",
+        })
+      )
+    ).toBe("it was not refused")
+  })
+
+  it("lets the supervisor set Maximum open issues to 2 and back to 0, while refusing 0 for budget", async () => {
+    await world.setLimit(team, "max_open_poc_issues", "2")
+
+    const afterTwo = await readLimits({
+      ctx: ctx(team.lecturer),
+      input: { projectId: team.id },
+    })
+
+    expect(
+      afterTwo.limits.find(({ key }) => key === "max_open_poc_issues")?.value
+    ).toBe(2)
+
+    await world.setLimit(team, "max_open_poc_issues", "0")
+
+    const afterZero = await readLimits({
+      ctx: ctx(team.lecturer),
+      input: { projectId: team.id },
+    })
+
+    expect(
+      afterZero.limits.find(({ key }) => key === "max_open_poc_issues")?.value
+    ).toBe(0)
+
+    expect(
+      await refused(world.setLimit(team, "max_poc_budget", "0"))
+    ).toContain("above 0")
   })
 
   it("is read by everybody on the project, and written by its students alone", async () => {

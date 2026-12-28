@@ -1,0 +1,2 @@
+ALTER TABLE "project_limits" DROP CONSTRAINT "project_limits_above_zero";--> statement-breakpoint
+ALTER TABLE "project_limits" ADD CONSTRAINT "project_limits_zero_or_more" CHECK ("project_limits"."value" >= 0);

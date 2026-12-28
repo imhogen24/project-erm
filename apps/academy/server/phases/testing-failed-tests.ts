@@ -1,8 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
-import { getApp } from "@imhogen/engine/app-definition"
-import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { currentRecordId } from "@imhogen/engine/records/screen"
-import { getTool, registerTool } from "@imhogen/engine/tools/registry"
 import { and, eq, inArray } from "drizzle-orm"
 
 import {
@@ -15,11 +12,17 @@ import {
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
-import { tableOf, type Gate } from "@/lib/gate"
-import { allGates, gateOf } from "@/lib/gates"
+import { tableOf } from "@/lib/gate"
+import { gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
 import { routes } from "@/lib/project-routes"
-import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
+import {
+  BUILD_SAFETY,
+  POC_EVAL,
+  PROTO_KIT,
+  TEST_VS_SPEC,
+  TRIAL_LOG,
+} from "@/lib/tool-id"
 import { samplePartsDrawing } from "@/samples/parts"
 import { sampleTests } from "@/samples/prototype"
 import { fillProof } from "@/scripts/db/seed-proof"
@@ -50,90 +53,6 @@ export const results = (changed: Record<string, string> = {}): JsonObject => ({
   testPhotos: samplePartsDrawing,
 })
 
-// Stands in for the trials of 04G, until their own screen is built, beside the screens
-// that are: one inspection and one trial.
-const RIG = "S9"
-
-export const rigGate: Gate = {
-  checks: [
-    {
-      id: "R-1",
-      check: "The rig was inspected",
-      screen: RIG,
-      limits: [],
-      needed: () => "Pass",
-      run: ({ records }) =>
-        records[RIG]?.inspection === "Pass"
-          ? { found: "Pass" }
-          : { found: "Fail", problem: "Not inspected." },
-    },
-    {
-      id: "R-2",
-      check: "Every trial passed",
-      screen: RIG,
-      limits: [],
-      mayStillFail: true,
-      needed: () => "Pass",
-      run: ({ records }) =>
-        records[RIG]?.moisture === "Pass"
-          ? { found: "Pass" }
-          : { found: "Fail", problem: "The trial did not pass." },
-    },
-  ],
-  releases: [{ id: "REL-04", deliverable: "Trial log", owner: "TE" }],
-  signsFor: {},
-  failedTests: ({ records }) =>
-    records[RIG]?.moisture === "Fail"
-      ? [
-          {
-            id: "TR-01",
-            name: "Final moisture",
-            kind: "Performance",
-            needed: "<= 12%",
-            found: "14%",
-            screen: RIG,
-          },
-        ]
-      : [],
-}
-
-export const rig = (moisture: string, inspection = "Pass"): JsonObject => ({
-  inspection,
-  moisture,
-})
-
-const verdict = (key: string, label: string) => ({
-  key,
-  label,
-  type: "select" as const,
-  options: ["Pass", "Fail"],
-  required: true,
-})
-
-// Registers the rig's screen, with the rights every screen has.
-function addRig() {
-  allGates["04G"] = rigGate
-
-  if (!getTool(RIG)) {
-    registerTool(
-      defineTool({
-        id: RIG,
-        name: "Test rig",
-        workbook: "04G",
-        tier: "both",
-        fields: [
-          verdict("inspection", "Inspection"),
-          verdict("moisture", "Final moisture"),
-        ],
-      })
-    )
-
-    const { matrix } = getApp().access
-
-    Object.assign(matrix, { [RIG]: matrix[TEST_VS_SPEC] })
-  }
-}
-
 const phasesOfTests = {
   "02F": {
     track: "AC-PD",
@@ -143,7 +62,7 @@ const phasesOfTests = {
   },
   "04G": {
     track: "AC-RD",
-    screen: RIG,
+    screen: TRIAL_LOG,
     roles: ["PL", "DE", "TE"],
     form: { output: "research", researchFirst: "" },
   },
@@ -157,10 +76,6 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
   const { track, screen, roles, form } = phasesOfTests[workbook]
   const { phases } = routes[track]
   const { number } = phases.find((phase) => phase.workbook === workbook)!
-
-  if (workbook === "04G") {
-    addRig()
-  }
 
   // Any text, as an address may hold.
   const here: string = workbook
@@ -255,6 +170,7 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
     }
 
     if (workbook === "04G") {
+      await world.setLimit(team, "max_poc_budget", "12500")
       await fillProof({
         database,
         projectId: team.id,
@@ -421,7 +337,7 @@ export function createTestsWorld(workbook: "02F" | "04G" = "02F") {
   async function reopen(minutes: number) {
     await world.ask(team, team.kwaku, {
       workbook,
-      screens: [screen],
+      screens: workbook === "04G" ? [TRIAL_LOG, POC_EVAL] : [screen],
       now: on(TARGET, minutes),
     })
     await world.reopen(team, team.lecturer, on(TARGET, minutes + 1))

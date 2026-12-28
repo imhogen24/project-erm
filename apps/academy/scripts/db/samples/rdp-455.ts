@@ -1,10 +1,22 @@
 import type { Database } from "@/db"
-import { PRE_TRIAL, PROOF_AND_BOUNDARY, RIG_AND_BOM } from "@/lib/tool-id"
+import {
+  POC_EVAL,
+  PRE_TRIAL,
+  PROOF_AND_BOUNDARY,
+  RIG_AND_BOM,
+  TRIAL_LOG,
+} from "@/lib/tool-id"
 
 import { handInPhases } from "../hand-in-phases"
 import { beforePlan, reachExperiments, screensAs } from "../reach-experiments"
 import { atKnust, mensahBonsu, type SeedPerson } from "../seed-data"
-import { sampleInspection, sampleProof, sampleRig } from "../seed-proof"
+import {
+  sampleEval,
+  sampleInspection,
+  sampleProof,
+  sampleRig,
+  sampleTrials,
+} from "../seed-proof"
 import { fillScreens } from "../seed-screens"
 import type { IdOf } from "../seed-supervisors"
 import { benchmarkSample } from "./rdp-433"
@@ -79,11 +91,19 @@ async function reachProof(database: Database, idOf: IdOf): Promise<void> {
           values: sampleInspection,
           drawings: [{ field: "rigPhotos", picture: "bench-dryer-inspection" }],
         },
+        { by, toolId: TRIAL_LOG, values: sampleTrials },
+        { by, toolId: POC_EVAL, values: sampleEval },
       ],
     },
     idOf
   )
-  await reached.tickOnce("04G", ["REL-01", "REL-02", "REL-03"])
+  await reached.tickOnce("04G", [
+    "REL-01",
+    "REL-02",
+    "REL-03",
+    "REL-04",
+    "REL-05",
+  ])
 }
 
 const screen = (toolId: string) =>
@@ -169,18 +189,32 @@ export const proofSample: Sample = {
         'INSP-01 to INSP-06, each Cleared, then Inspections cleared 6 of 6 and Trials "Cleared for trials". INSP-03 on Pending shows Hold, 5 of 6 and "Hold trial execution. Not cleared: INSP-03." at once. Insp Date of INSP-04 on 30 Sep 2026 says "INS-03 was not calibrated on this day.", and without its instruments "Pick the instruments that were checked." DEM-02 on No on P7.1 shows "Not locked: DEM-02." here. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
     },
     {
-      screen: "The checks of the proof of concept (RDP-455)",
+      screen: "Trial Execution Log (RDP-456)",
+      loginAs: by.email,
+      path: screen(TRIAL_LOG),
+      expect:
+        'Trials "Cleared for trials", INP-01 Solar In and INP-02 Biomass In, TRL-01 to TRL-06 all Pass, Inputs set, Readings with average air temp 139.62 and highest moisture 12.2, Trial readings against limits chart (DEM-01 shows Lowest allowed 135 and Highest allowed 145; DEM-02 shows only Highest allowed 12.5 with no Lowest allowed in the legend), Passed 6 of 6, Failed 0, Not run 0, and ISS-P01 to ISS-P03 all Closed (Issues closed 3 of 3, Open issues 0, Most allowed 0). Changing DEM-02 of TRL-04 to 12.6 turns TRL-04 to Fail and 5 of 6; 12.5 is Pass. Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "PoC Eval & RG-7 (RDP-456)",
+      loginAs: by.email,
+      path: screen(POC_EVAL),
+      expect:
+        'EVL-01 to EVL-05 all at Target TRL 4, Achieved TRL 4 and Verified? Yes, Average TRL 4.0, Capabilities at target 5 of 5, and Executive summary with four lines all Passed. Achieved TRL 5 says "A bench-top rig shows at most TRL 4." Check light, dark, the keyboard alone and 375px. Reset the database afterwards.',
+    },
+    {
+      screen: "The checks of the proof of concept (RDP-455, RDP-456)",
       loginAs: by.email,
       path: `/projects/<the id of ${requestId}>/phases/04G`,
       expect:
-        'P7 Proof of concept, Open, RG-7, three screens, CHK-01 to CHK-06 Passed and REL-01 to REL-03 on Yes. With Scope Creep? of BND-P03 on Yes, CHK-01 says "Not settled yet: BND-P03." With DEM-05 taken off ARC-05, CHK-03 says "No subsystem shows: DEM-05." With the unit cost of POC-01 on 2551, CHK-05 says "The rig costs GHS 12,501, GHS 1 over the PoC budget." Reset the database afterwards.',
+        "P7 Proof of concept, Open, RG-7, all five screens, CHK-01 to CHK-12 all Passed and REL-01 to REL-05 on Yes, ready for PL, DE and TE to sign and submit so the supervisor's approval opens P8. Reset the database afterwards.",
     },
     {
-      screen: "The proof of concept, as the supervisor (RDP-455)",
+      screen: "The proof of concept, as the supervisor (RDP-455, RDP-456)",
       loginAs: mensahBonsu.email,
-      path: screen(PRE_TRIAL),
+      path: screen(TRIAL_LOG),
       expect:
-        "The three screens as text, with comments and nothing to type in. Maximum PoC budget is GHS 12,500 on the page Limits, and on 11000 P7.2 says GHS 800 over and CHK-05 fails. Reset the database afterwards.",
+        "All five screens as text, with comments and nothing to type in. On the page Limits, Maximum PoC budget is GHS 12,500, Minimum trial runs is 5, Maximum open issues is 0 (may be set to 2 and back to 0), and Target exit TRL is 4. Reset the database afterwards.",
     },
   ],
 }

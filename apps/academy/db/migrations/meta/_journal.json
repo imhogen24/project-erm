@@ -253,6 +253,13 @@
       "when": 1798496678105,
       "tag": "0035_plan_end_and_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798498727772,
+      "tag": "0036_project_limits_zero_or_more",
+      "breakpoints": true
     }
   ]
 }

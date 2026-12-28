@@ -11,6 +11,7 @@ import {
 import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool } from "@imhogen/engine/tools/registry"
 
+import { withCopiedLists } from "@/lib/copied-lists"
 import { withFollowedRows } from "@/lib/followed-rows"
 import { withLimitedRows } from "@/lib/limited-rows"
 import type { Around } from "@/lib/live-values"
@@ -73,8 +74,13 @@ async function shownOf(
   database: Transaction,
   project: Project,
   phase: Phase,
-  { tool, values: saved, around }: Pick<Shown, "tool" | "values" | "around">
+  {
+    tool: listed,
+    values: saved,
+    around,
+  }: Pick<Shown, "tool" | "values" | "around">
 ): Promise<Shown> {
+  const tool = withCopiedLists(listed, getTool(listed.id)!, saved)
   const values = withFollowedRows(tool, saved, around.records)
   const { worked, live } = workedValues(tool, values, around)
 

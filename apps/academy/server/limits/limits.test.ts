@@ -42,7 +42,7 @@ describe("the limits of a project", () => {
       limits.map(({ name, value, usedIn, lastChanged }) => [
         name,
         value,
-        usedIn,
+        usedIn.map(({ phase }) => phase),
         lastChanged,
       ])
     ).toEqual([
@@ -62,8 +62,16 @@ describe("the limits of a project", () => {
         ["P3 Layout and calculations", "P5 Parts list and drawings"],
         undefined,
       ],
-      ["Minimum safety factor", 2, ["P3 Layout and calculations"], undefined],
+      [
+        "Minimum safety factor",
+        2,
+        ["P3 Layout and calculations", "P4 Simulation"],
+        undefined,
+      ],
       ["Minimum Believe score", 0.8, ["P2 Concepts"], undefined],
+      ["Minimum first natural frequency", 30, ["P4 Simulation"], undefined],
+      ["Mesh change limit", 5, ["P4 Simulation"], undefined],
+      ["Hand calculation difference limit", 5, ["P4 Simulation"], undefined],
     ])
     expect(await stored()).toEqual([])
     expect((await read(team.lecturer)).mayChange).toBe(true)
@@ -84,7 +92,7 @@ describe("the limits of a project", () => {
     expect(reads).toHaveLength(1)
   })
 
-  it("of a new process line hold the balance closure limit", async () => {
+  it("of a new process line hold the balance closure limit and seasonal margin", async () => {
     await world.setWorkspace(team.workspace, { plan: "capstone_pro" })
 
     const id = await world.start(team.kwaku, team.workspace, {
@@ -103,7 +111,128 @@ describe("the limits of a project", () => {
         tracks: ["AC-PR-B"],
         value: 0.5,
         lastChanged: undefined,
-        usedIn: ["P3 Flow, mass and energy"],
+        usedIn: [
+          {
+            phase: "P3 Flow, mass and energy",
+            checks: [
+              "CHK-03 Mass balance closed",
+              "CHK-04 Streams match the design basis",
+              "CHK-05 Energy balance closed",
+            ],
+          },
+        ],
+      },
+      {
+        key: "seasonal_margin",
+        name: "Seasonal margin",
+        unit: "%",
+        rule: "at_least",
+        startsOn: 15,
+        range: { from: 1, to: 100 },
+        tracks: ["AC-PR-B"],
+        value: 15,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P3 Flow, mass and energy",
+            checks: [
+              "CHK-07 Peak case carries the seasonal margin",
+            ],
+          },
+        ],
+      },
+      {
+        key: "site_power_supply",
+        name: "Site power supply",
+        unit: "kVA",
+        rule: "at_most",
+        startsOn: null,
+        tracks: ["AC-PR-B"],
+        value: null,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-05 Peak power within the site supply",
+            ],
+          },
+        ],
+      },
+      {
+        key: "site_water_supply",
+        name: "Site water supply",
+        unit: "m³/hr",
+        rule: "at_most",
+        startsOn: null,
+        tracks: ["AC-PR-B"],
+        value: null,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-06 Peak water within the site supply",
+            ],
+          },
+        ],
+      },
+      {
+        key: "peak_startup_factor",
+        name: "Peak startup factor",
+        rule: "at_least",
+        startsOn: 1.15,
+        range: { from: 1, to: 3 },
+        tracks: ["AC-PR-B"],
+        value: 1.15,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-05 Peak power within the site supply",
+              "CHK-06 Peak water within the site supply",
+              "CHK-07 Utility infrastructure locked and big enough",
+            ],
+          },
+        ],
+      },
+      {
+        key: "water_storage_time",
+        name: "Water storage time",
+        unit: "hours",
+        rule: "at_least",
+        startsOn: 6,
+        range: { from: 1, to: 72 },
+        tracks: ["AC-PR-B"],
+        value: 6,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-07 Utility infrastructure locked and big enough",
+            ],
+          },
+        ],
+      },
+      {
+        key: "generator_size_factor",
+        name: "Generator size factor",
+        rule: "at_least",
+        startsOn: 1.25,
+        range: { from: 1, to: 3 },
+        tracks: ["AC-PR-B"],
+        value: 1.25,
+        lastChanged: undefined,
+        usedIn: [
+          {
+            phase: "P4 Equipment and utilities",
+            checks: [
+              "CHK-07 Utility infrastructure locked and big enough",
+            ],
+          },
+        ],
       },
     ])
   })

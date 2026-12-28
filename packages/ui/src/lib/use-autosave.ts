@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type { KeptColumn } from "@imhogen/engine/fields/kept-ids"
+import type { OwnIdPick } from "@imhogen/engine/fields/own-rows"
 import type { ItemGridField } from "@imhogen/engine/tools/define-tool"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import {
@@ -48,6 +49,8 @@ type Shared = {
   // The tool's item grids. One that follows such rows sends the answers of a new row
   // with it.
   grids?: readonly ItemGridField[]
+  // The single picks of such rows by another table, which go with the row they name.
+  picks?: readonly OwnIdPick[]
   // Called once everything typed is saved, such as to fetch the record
   // again for what only the server writes, such as a row's sign-off.
   onSaved?: () => void
@@ -102,6 +105,7 @@ export function useAutosaveOf({
   staleLine,
   kept = [],
   grids = [],
+  picks = [],
   onSaved,
 }: OptionsOf) {
   const [recordId, setRecordId] = useState(savedRecordId)
@@ -199,7 +203,7 @@ export function useAutosaveOf({
         const sent: FormValues = next
 
         const result = await save({
-          values: withKnownIds(kept, sent, known.current, grids),
+          values: withKnownIds(kept, sent, known.current, grids, picks),
           expectedUpdatedAt: latest.current.updatedAt,
         })
 
@@ -331,7 +335,7 @@ export function useAutosaveOf({
     given,
     // The values as the server takes them.
     outgoing: (values: FormValues) =>
-      withKnownIds(kept, values, known.current, grids),
+      withKnownIds(kept, values, known.current, grids, picks),
     errors,
     setErrors,
     stale,

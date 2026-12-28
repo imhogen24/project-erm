@@ -24,7 +24,7 @@ import { listMyProjects } from "@/server/projects/list-projects"
 import { approvePhase, sendBackPhase } from "./decide-phase"
 import { BRIEF, createReviewWorld, refused, type Team } from "./testing"
 import { submitThesis } from "./testing-thesis"
-import { DESIGN_BRIEF, ORGANS, TRANSFORMATION } from "@/lib/tool-id"
+import { DESIGN_BRIEF, MASTER_BOM, ORGANS, TRANSFORMATION } from "@/lib/tool-id"
 
 // Each test fills in a whole phase, which is slow while other files run too.
 vi.setConfig({ testTimeout: 20_000 })
@@ -261,11 +261,11 @@ describe("approving", () => {
       refused(world.approve(team, team.lecturer, { workbook: "02E" }))
 
     const FAILS =
-      "This phase cannot be approved: C-2 The parts cost GHS 4,125, GHS 125 over the budget cap."
+      "This phase cannot be approved: G-5.2 The parts cost GHS 4,125, GHS 125 over the budget cap."
 
     expect(await approve()).toBe(FAILS)
     expect(await world.phaseState(team, "02E")).toBe("in_review")
-    expect(await world.statesOf(team)).toContainEqual(["S2", "submitted"])
+    expect(await world.statesOf(team)).toContainEqual([MASTER_BOM, "submitted"])
 
     await world.setLimit(team, "budget_cap", "4200")
     expect(await approve()).toBe("it was not refused")
@@ -279,7 +279,7 @@ describe("approving", () => {
     const view = () => world.view(team, team.kwaku, "02E")
     const { checks } = await view()
 
-    expect(checks[0]).toMatchObject({
+    expect(checks.find(({ id }) => id === "G-5.2")).toMatchObject({
       needed: "At most GHS 4,500",
       note: "375 below the cap",
     })
@@ -541,6 +541,7 @@ describe("the order of the phases", () => {
         const hasScreens = [
           "02A",
           "02B",
+          "02D",
           "02E",
           "02F",
           "02C",
@@ -548,8 +549,11 @@ describe("the order of the phases", () => {
           "03B",
           "03C",
           "03D",
+          "03E",
           "04A",
           "04B",
+          "04C",
+          "04D",
           "04E",
           "04F",
         ].includes(workbook)

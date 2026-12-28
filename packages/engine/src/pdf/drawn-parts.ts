@@ -3,12 +3,18 @@ import { z } from "zod"
 import type { JsonObject, JsonValue } from "../db/schema"
 import { drawingOf, fieldsDrawnFrom, isEmptyDrawing } from "../fields/diagrams"
 import { drawingOfValue } from "../fields/drawing-value"
-import { isGridWritten, itemGridOf } from "../fields/item-grid"
+import {
+  isGridWorkedOut,
+  isGridWritten,
+  itemGridOf,
+  workedKeyOf,
+} from "../fields/item-grid"
 import type { Field, TableField, ToolDefinition } from "../tools/define-tool"
 
 import { drawnGroupsOf, type Section } from "./record-document"
 
-// One thing the PDF of a screen draws that somebody filled in: a table or a grid, a
+// One thing the PDF of a screen draws that somebody filled in, or that the app worked
+// out whole: a table or a grid, a
 // drawing or a diagram, or the plain fields that share one box.
 export type DrawnPart = {
   // The key of its first field, which stays as long as the screen has it.
@@ -65,7 +71,7 @@ function isTableFilled(
       counted.some(
         ({ key, startsAs }) =>
           fixedRows?.[index]?.[key] === undefined &&
-          row[key] !== startsAs &&
+          String(row[key]) !== startsAs &&
           saysSomething(row[key])
       )
     )
@@ -88,7 +94,10 @@ function isFilled(
     case "table":
       return isTableFilled(field, value)
     case "itemGrid":
-      return isGridWritten(itemGridOf(value))
+      return (
+        isGridWritten(itemGridOf(value)) ||
+        isGridWorkedOut(field, values[workedKeyOf(field)])
+      )
     case "drawing":
       return drawingOfValue(value)?.image !== undefined
 

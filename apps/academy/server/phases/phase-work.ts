@@ -1,8 +1,12 @@
 import { createHash } from "node:crypto"
 
 import type { Transaction } from "@imhogen/engine/audit"
+import type { JsonObject } from "@imhogen/engine/db/schema"
+import { idOfOption, picksOf } from "@imhogen/engine/fields/multi-pick"
+import { NOT_AN_OPTION } from "@imhogen/engine/fields/own-rows"
 import type { Reader } from "@imhogen/engine/permissions"
 import type { ToolState } from "@imhogen/engine/projects/projects"
+import { inheritedValues } from "@imhogen/engine/records/inherited"
 import { columns, type ToolRecord } from "@imhogen/engine/records/record"
 import { unmetOptionsFrom } from "@imhogen/engine/records/options-from"
 import { assertSubmittable } from "@imhogen/engine/records/submit-checks"
@@ -10,6 +14,7 @@ import {
   ValidationError,
   type FieldError,
 } from "@imhogen/engine/records/validate"
+import type { ToolDefinition } from "@imhogen/engine/tools/define-tool"
 import { getTool, listTools } from "@imhogen/engine/tools/registry"
 import { servesTrack } from "@imhogen/engine/workflow/tracks"
 import { and, asc, eq, inArray, ne } from "drizzle-orm"
@@ -22,6 +27,7 @@ import type {
 } from "@/db/project-lists"
 import { phaseReleases, toolRecords, type ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
+import { withCopiedLists } from "@/lib/copied-lists"
 import {
   allPass,
   countOf,
@@ -30,7 +36,7 @@ import {
   testPhases,
 } from "@/lib/failed-tests"
 import { withFollowedRows } from "@/lib/followed-rows"
-import type { ReleaseRow } from "@/lib/gate"
+import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
 import { problemsIn, type Around } from "@/lib/live-values"
@@ -45,6 +51,7 @@ import { approvedWorkOf } from "@/server/thesis/approved-work"
 import { offeredFrom } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
+import { answersNow } from "./changed-fields"
 import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
@@ -168,6 +175,37 @@ export async function recordsOf(
 const cellOf = ({ field, row, column }: FieldError) =>
   [field, row, column].join(" ")
 
+// Whether an error is only that an earlier phase dropped a picked row since, while the
+// record's own copy of those rows still has it: the list the screen offers then. In
+// `answers` the copy is that of today for a draft, and the kept one from a submission on.
+function isOfferedByCopy(
+  tool: ToolDefinition,
+  answers: JsonObject,
+  { field, row, column, message }: FieldError
+): boolean {
+  if (row === undefined || !message.endsWith(NOT_AN_OPTION)) {
+    return false
+  }
+
+  const table = withCopiedLists(tool, tool, answers).fields.find(
+    ({ key }) => key === field
+  )
+
+  const cell =
+    table?.type === "table"
+      ? table.columns.find(({ key }) => key === column)
+      : undefined
+
+  if (cell?.type !== "select" || !Array.isArray(cell.optionsFrom)) {
+    return false
+  }
+
+  const offered = new Set(cell.options.map(idOfOption))
+  const held = String(tableOf(answers, field)[row]?.[cell.key] ?? "")
+
+  return picksOf(held).every((pick) => offered.has(pick))
+}
+
 // The same rules one record is submitted by, as a number of answers. What is
 // wrong beyond the fields' own rules, such as a week or a picked requirement that
 // was removed, counts too while others are still empty. So does a table with fewer
@@ -186,6 +224,7 @@ export async function wrongAnswers(
       }
     : saved
 
+  const answers = around.records[record.toolId] ?? record.payload
   const short = limitedRowProblems(record.toolId, record.payload, around.limits)
 
   try {
@@ -207,7 +246,9 @@ export async function wrongAnswers(
           ...short,
           ...problemsIn(record.toolId, record.payload, around),
           ...(await unmetOptionsFrom(transaction, record)),
-        ].map(cellOf)
+        ].flatMap((each) =>
+          tool && isOfferedByCopy(tool, answers, each) ? [] : [cellOf(each)]
+        )
       ).size
     }
 
@@ -273,7 +314,7 @@ export async function workOf(
     workbook,
   })
 
-  const records = isOpened
+  const saved = isOpened
     ? await recordsOf(transaction, { projectId, track, workbook }, { hold })
     : []
 
@@ -288,7 +329,36 @@ export async function workOf(
     )
 
   const limits = keptLimits ?? (await limitsNow(transaction, projectId))
-  const around: Around = { records: byScreen(records), limits }
+
+  // A draft counts with what it copies from an earlier phase, as it is there now.
+  // Once the phase is open, a screen with no record yet still has its inherited values
+  // (such as P4.1's unit operations from P3.1).
+  const answers: Record<string, JsonObject> = Object.fromEntries(
+    await answersNow(transaction, saved)
+  )
+
+  if (isOpened) {
+    for (const { toolId } of screens) {
+      if (answers[toolId] === undefined) {
+        const inherited = await inheritedValues(transaction, {
+          projectId,
+          toolId,
+          cycle: 1,
+        })
+
+        if (Object.keys(inherited).length > 0) {
+          answers[toolId] = inherited
+        }
+      }
+    }
+  }
+
+  const records = saved.map((record) => ({
+    ...record,
+    payload: answers[record.toolId] ?? record.payload,
+  }))
+
+  const around: Around = { records: answers, limits }
   const judged: ScreenWork[] = []
 
   // Read once for all the chapters of a thesis.
@@ -332,13 +402,7 @@ export async function workOf(
           contents: [],
         }
 
-  const checks = checksOf(
-    workbook,
-    byScreen(records),
-    limits,
-    screens,
-    thesis?.summary
-  )
+  const checks = checksOf(workbook, answers, limits, screens, thesis?.summary)
 
   const gate = gateOf(workbook)
 
@@ -349,7 +413,7 @@ export async function workOf(
 
   const failed =
     isOpened && listsTests(workbook)
-      ? gate.failedTests!({ records: byScreen(records), limits })
+      ? gate.failedTests!({ records: answers, limits })
       : []
 
   const tests = failed.map(({ screen, ...test }): FailedTest => {

@@ -18,11 +18,9 @@ import {
 } from "@/lib/tool-id"
 import {
   boundaryRows,
-  FAILED,
   LEAST_ISSUES,
   LEAST_OBSERVATIONS,
   LEAST_STAGES,
-  PASSED,
 } from "@/workbooks/03A/columns"
 import {
   boundaryLocked,
@@ -30,6 +28,7 @@ import {
   floorLogged,
   stepsMapped,
 } from "@/workbooks/03A/gate"
+import { FAILED, PASSED } from "@/workbooks/process-parts"
 
 const statusOf = (check: GateCheck, work: GateWork) =>
   check.run(work).problem === undefined ? PASSED : FAILED

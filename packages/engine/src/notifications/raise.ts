@@ -662,7 +662,7 @@ export async function notifyRaised(
 }
 
 // Where a comment sits on its tool's page.
-function commentPath(record: RecordRef, commentId: string): string {
+export function commentPath(record: RecordRef, commentId: string): string {
   return `${toolPath(record.projectId, record.toolId)}#comment-${commentId}`
 }
 

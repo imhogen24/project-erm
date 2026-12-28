@@ -2,18 +2,31 @@ import type { Workbook } from "@/db/workbook-list"
 import { env } from "@/env"
 import { chaptersOf } from "@/lib/thesis"
 import {
+  ASSY_TREE,
+  EDDMS_QA,
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
   CONSTRAINT_REPORT,
+  CRITERIA_AND_WEIGHTS,
+  CONTROL_LIMITS,
   CYCLE_PLAN,
+  DATA_REPORT,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
   DESIGN_BRIEF,
+  ENERGY_BALANCE,
   ENV_REG_REQS,
-  EQUIPMENT_LIST,
+  EQUIPMENT_DATASHEETS,
+  EQUIPMENT_SCHEDULE,
+  EVIDENCE_AND_PRIOR_ART,
+  SENSITIVITY_AND_GAPS,
+  SITE_UTILITY_BALANCE,
+  UTILITY_INFRA_CIVIL,
+  FIELD_LOG,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   INSTRUMENT_LOG,
@@ -21,9 +34,13 @@ import {
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
+  MASTER_BOM,
   MASTER_SPEC,
   MATH_GROUPS,
+  MEB_SUMMARY,
+  MESH_PARITY,
   MORPH_MATRIX,
+  NORMALIZED_MCDA,
   ORGANS,
   PLAN_AND_STRATEGY,
   PRELIM_LAYOUT,
@@ -31,14 +48,19 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  SEARCH_STRATEGY,
   SOURCE_LOG,
+  SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
   SCOPE_AND_SIPOC,
   STAKEHOLDER_REVIEW,
+  SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
+  TECH_REGISTRY,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
 
 type ToolIds = Partial<Record<Workbook, readonly string[]>>
@@ -73,6 +95,8 @@ const built: ToolIds = {
     DEFINITIVE_SPEC,
     CAD_CLASH_DFMA,
   ],
+  "02D": [VV_CHARTER, MESH_PARITY, FEA_RESULTS],
+  "02E": [MASTER_BOM, ASSY_TREE, EDDMS_QA],
   "03A": [
     SCOPE_AND_SIPOC,
     GEMBA_AND_ISSUES,
@@ -80,7 +104,33 @@ const built: ToolIds = {
     STAKEHOLDER_REVIEW,
   ],
   "03B": [CAPACITY_BASIS, TIME_STUDY, TAKT_AND_TOC, CONSTRAINT_REPORT],
+  "03C": [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE, MEB_SUMMARY],
+  "03D": [
+    EQUIPMENT_SCHEDULE,
+    EQUIPMENT_DATASHEETS,
+    SITE_UTILITY_BALANCE,
+    UTILITY_INFRA_CIVIL,
+  ],
   "04A": [PROBLEM_FILTER, STAKEHOLDER_CONTEXT, RESEARCH_AIMS, RESEARCH_BRIEF],
+  "04B": [
+    INVESTIGATION_PLAN,
+    SOURCE_LOG,
+    INSTRUMENT_LOG,
+    FIELD_LOG,
+    DATA_REPORT,
+  ],
+  "04C": [
+    SEARCH_STRATEGY,
+    SOURCE_SCREENING,
+    EVIDENCE_AND_PRIOR_ART,
+    SYNTHESIS_AND_GAPS,
+  ],
+  "04D": [
+    CRITERIA_AND_WEIGHTS,
+    TECH_REGISTRY,
+    NORMALIZED_MCDA,
+    SENSITIVITY_AND_GAPS,
+  ],
 }
 
 // The chapters of a thesis (lib/thesis.ts). The stage that closes a route moves them to
@@ -89,17 +139,14 @@ const chapterIds = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => toolId)
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2 and S4 to S7, small samples that show the tool page works. Finishing a
+// some, and S4 to S6, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
-  "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03C": [DESIGN_BASIS, MASS_BALANCE],
-  "03D": [EQUIPMENT_LIST],
+  "03E": [CONTROL_LIMITS],
   "03H": chapterIds("03H"),
-  "04B": [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG],
   "04E": ["S4"],
   "04F": ["S5"],
   "04H": chapterIds("04H"),

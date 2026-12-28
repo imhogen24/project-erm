@@ -1,4 +1,6 @@
 import type { Workbook } from "@/db/workbook-list"
+import { isChapter } from "@/lib/thesis"
+import { shownToolId } from "@/lib/tool-id"
 import { workspacePath } from "@/lib/workspace-path"
 
 // The addresses of a project's pages. They are not under a workspace, because a
@@ -13,6 +15,9 @@ export const INVITATIONS_PATH = "/invitations"
 
 export const projectPath = (projectId: string) =>
   projectId === DEMO_PROJECT_ID ? DEMO_PATH : `${PROJECTS_PATH}/${projectId}`
+
+// All its work, as a list and in two-week cycles.
+export const workPath = (projectId: string) => `${projectPath(projectId)}/work`
 
 export const formPath = (projectId: string) => `${projectPath(projectId)}/form`
 
@@ -68,6 +73,9 @@ export const versionPath = (
 // Every phase that waits for a supervisor, from all their teams.
 export const REVIEWS_PATH = "/reviews"
 
+// Everything that waits for the person, from all their projects.
+export const INBOX_PATH = "/inbox"
+
 // A screen of one of its phases.
 export const toolPath = (projectId: string, toolId: string) =>
   `${projectPath(projectId)}/tools/${toolId}`
@@ -94,6 +102,24 @@ export const recordPdfPath = (recordId: string, version?: number) =>
 // Where its answers download as data, in the same way.
 export const recordDataPath = (recordId: string, version?: number) =>
   `/api/records/${recordId}/data${version === undefined ? "" : `?version=${version}`}`
+
+// Where Export PDF of a screen leads, as it is now or in an earlier version of its
+// phase. Its page and the command menu both ask here, so both give the same file. A
+// chapter is given as it stands in the thesis, and an earlier version as any screen is.
+export const screenPdfPath = ({
+  projectId,
+  toolId,
+  recordId,
+  version,
+}: {
+  projectId: string
+  toolId: string
+  recordId: string
+  version?: number
+}) =>
+  isChapter(toolId) && version === undefined
+    ? thesisPdfPath(projectId, shownToolId(toolId))
+    : recordPdfPath(recordId, version)
 
 export const newProjectPath = (workspaceId: string) =>
   `${workspacePath(workspaceId)}/projects/new`

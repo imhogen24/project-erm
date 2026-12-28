@@ -198,6 +198,46 @@ describe("P2.3 Takt vs Cycle & TOC", () => {
     ).toEqual(["WS-03", "WS-05"])
   })
 
+  it("draws a cycle just over the takt time as over it, as its status says", () => {
+    const even = (cycle: number) =>
+      Object.fromEntries([1, 2, 3, 4, 5].map((at) => [`trial${at}`, cycle]))
+
+    // Takt 33.333333. WS-03 has 9 min of setup and downtime, so its cycle is 33.334.
+    const around = workOf({
+      basis: { ...basisSample, throughput: 900 },
+      study: {
+        ...studySample,
+        trials: tableOf(studySample, "trials").map((row) =>
+          row.id === "WS-03" ? { ...row, ...even(24.334) } : row
+        ),
+      },
+    })
+
+    const totals = liveValues(TAKT_AND_TOC, tocSample, around)
+
+    expect(tableOf(totals, "takt")[2]).toMatchObject({
+      cycle: "33.334",
+      takt: "33.333333",
+      status: "Bottleneck (over takt)",
+    })
+    // Every row has the same takt time, so the chart has one limit.
+    expect(tableOf(totals, "takt")[0]).toMatchObject({
+      cycle: "16",
+      takt: "33.333333",
+    })
+
+    const [chart] = chartsIn(
+      sectionsOf(taktAndToc, withLive(tocSample, totals))
+    )
+
+    expect(chart!.limit).toMatchObject({ number: 33.333333 })
+    expect(
+      chart!.points
+        .filter(({ values }) => values.some((value) => value?.isWrong))
+        .map(({ name }) => name)
+    ).toEqual(["WS-03", "WS-05"])
+  })
+
   it("reports every P2.3 wrong-answer message on its cell", () => {
     const around = workOf()
     const findings = tableOf(tocSample, "findings")
@@ -421,6 +461,20 @@ describe("CHK-04 and CHK-05", () => {
 
     expect(bottleneckIsolated.run(workOf({ toc: badToc })).problem).toBe(
       "Only 3 of 4 findings are complete. Not verified: TOC-03. No finding names WS-05 as the primary bottleneck. Not the primary station: TOC-02."
+    )
+
+    // One names it, and only misses its root cause.
+    const unfinished = {
+      ...tocSample,
+      findings: [
+        { ...findings[0]!, rootCause: "" },
+        ...findings.slice(1),
+        { ...findings[3]!, id: "TOC-05" },
+      ],
+    }
+
+    expect(bottleneckIsolated.run(workOf({ toc: unfinished })).problem).toBe(
+      "Not complete: TOC-01."
     )
 
     // Cap at five items + "and 3 more".

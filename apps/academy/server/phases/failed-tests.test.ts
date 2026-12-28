@@ -497,7 +497,7 @@ describe("submitting for a thesis-only pass", () => {
           name: "A test",
           kind: "Performance",
           needed: "0",
-          screen: "S2",
+          screen: "02E-P6.1",
         },
       ],
     }

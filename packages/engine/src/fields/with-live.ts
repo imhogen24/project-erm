@@ -17,7 +17,7 @@ export function withLive(values: JsonObject, live: JsonObject | undefined) {
     const sums = liveTable.safeParse(value)
     const saved = liveTable.safeParse(values[key])
 
-    if (sums.success && saved.success) {
+    if (sums.success && saved.success && saved.data.length > 0) {
       merged[key] = saved.data.map((each, index) => ({
         ...each,
         ...sums.data[index],

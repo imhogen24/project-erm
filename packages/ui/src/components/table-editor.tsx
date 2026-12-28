@@ -562,11 +562,15 @@ export function TableEditor({
     </>
   )
 
-  // Options of a multiple-select column that no row has picked, shown for
-  // information only (the column's `showUnpicked` label), such as P4.5a's
-  // "Functions not in any organ".
+  // Options of a multiple-select or ID-pick column that no row has picked,
+  // shown for information only (the column's `showUnpicked` label), such as
+  // P4.5a's "Functions not in any organ" or P4.2's "Cases with no mesh study".
   const unpicked = columns.flatMap((column) => {
-    if (column.type !== "select" || !column.showUnpicked || !column.multiple) {
+    if (
+      column.type !== "select" ||
+      !column.showUnpicked ||
+      (!column.multiple && !column.storesId)
+    ) {
       return []
     }
 
@@ -576,7 +580,11 @@ export function TableEditor({
       described ? idOfOption(option) : option
 
     const picked = new Set(
-      rows.flatMap((row) => picksOf(textOf(row[column.key]) ?? ""))
+      rows.flatMap((row) => {
+        const raw = textOf(row[column.key]) ?? ""
+
+        return column.multiple ? picksOf(raw) : raw ? [raw.trim()] : []
+      })
     )
 
     const left = column.options.filter((option) => !picked.has(valueOf(option)))
@@ -1746,7 +1754,20 @@ function ShownCell({
   }
 
   if (column.type !== "fileLink") {
-    return <span className="text-base break-words">{text}</span>
+    // A bad result of the app is in red here too, as in a table that is typed in.
+    const isBad =
+      column.type === "select" &&
+      column.wraps === true &&
+      column.tones?.[text] === "bad"
+
+    return (
+      <span
+        data-tone={isBad ? "bad" : undefined}
+        className={`text-base break-words ${isBad ? "fixed-cell" : ""}`}
+      >
+        {text}
+      </span>
+    )
   }
 
   if (!text || !recordId) {

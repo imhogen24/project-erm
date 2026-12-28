@@ -1,11 +1,13 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import type { TableField } from "@imhogen/engine/tools/define-tool"
 import { describe, expect, it } from "vitest"
 
 import { finishedRows } from "@/lib/finished-rows"
 import { withUnitOptions } from "@/lib/mass-balance"
 import { sampleDesignBasis } from "@/scripts/db/seed-design-basis"
 import { streamsTable } from "@/workbooks/03C/mass-balance-tables"
-import { designBasisTable, unitOperationsTable } from "@/workbooks/03C/tables"
+import { designBasisTable } from "@/workbooks/03C/tables"
+import { unitOperationsTable } from "@/workbooks/unit-operations"
 import { problems } from "@/workbooks/04A/tables"
 
 const p31: JsonObject = {
@@ -146,5 +148,59 @@ describe("finishedRows", () => {
         ],
       })
     ).toEqual([true, false])
+  })
+
+  it("accepts picks of another row in the same table (optionsFromKeptRows) while that row is there and named", () => {
+    const treeTable: TableField = {
+      key: "nodes",
+      label: "Nodes",
+      type: "table",
+      required: true,
+      columns: [
+        {
+          key: "id",
+          label: "Node ID",
+          type: "text",
+          numbered: { prefix: "ND-", digits: 2, keptIn: "lastNode" },
+        },
+        {
+          key: "parent",
+          label: "Parent Node",
+          type: "select",
+          options: ["-"],
+          optionsFromKeptRows: { describedBy: "description" },
+          required: true,
+        },
+        {
+          key: "description",
+          label: "Description",
+          type: "text",
+          required: true,
+        },
+      ],
+    }
+
+    const payload: JsonObject = {
+      nodes: [
+        { id: "ND-01", parent: "-", description: "Top Assembly" },
+        { id: "ND-02", parent: "ND-01", description: "Frame Sub-Assembly" },
+        // Picks a removed node -> unfinished.
+        { id: "ND-03", parent: "ND-99", description: "Orphan Node" },
+        // Picks itself -> unfinished.
+        { id: "ND-04", parent: "ND-04", description: "Self Parent" },
+        // Picks a row without a description -> unfinished.
+        { id: "ND-05", parent: "ND-06", description: "Under Unnamed" },
+        { id: "ND-06", parent: "ND-01", description: "" },
+      ],
+    }
+
+    expect(finishedRows(treeTable, payload)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
   })
 })

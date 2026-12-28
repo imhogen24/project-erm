@@ -1,5 +1,5 @@
 {
-  "id": "bd258d7d-deeb-41e8-8044-2843bcdb933d",
+  "id": "fd6f60ee-cb04-4174-ab4e-f90b3425d00a",
   "prevId": "1691b735-5f0a-4c5d-b9e4-97613d2b59f3",
   "version": "7",
   "dialect": "postgresql",
@@ -4031,12 +4031,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "clean_copy_unlocked_at": {
-          "name": "clean_copy_unlocked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -6753,6 +6747,93 @@
         "phase_versions_number": {
           "name": "phase_versions_number",
           "value": "\"phase_versions\".\"number\" >= 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.settled_mentions": {
+      "name": "settled_mentions",
+      "schema": "",
+      "columns": {
+        "person_id": {
+          "name": "person_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "thread_id": {
+          "name": "thread_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "covered_at": {
+          "name": "covered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "settled_mentions_thread_id_idx": {
+          "name": "settled_mentions_thread_id_idx",
+          "columns": [
+            {
+              "expression": "thread_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "settled_mentions_person_id_people_id_fk": {
+          "name": "settled_mentions_person_id_people_id_fk",
+          "tableFrom": "settled_mentions",
+          "tableTo": "people",
+          "columnsFrom": [
+            "person_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "settled_mentions_thread_id_record_comments_id_fk": {
+          "name": "settled_mentions_thread_id_record_comments_id_fk",
+          "tableFrom": "settled_mentions",
+          "tableTo": "record_comments",
+          "columnsFrom": [
+            "thread_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "settled_mentions_person_id_thread_id_pk": {
+          "name": "settled_mentions_person_id_thread_id_pk",
+          "columns": [
+            "person_id",
+            "thread_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "settled_mentions_not_system": {
+          "name": "settled_mentions_not_system",
+          "value": "\"settled_mentions\".\"person_id\" <> '00000000-0000-4000-8000-000000000001'"
         }
       },
       "isRLSEnabled": false

@@ -1,3 +1,4 @@
+import type { Icon } from "@phosphor-icons/react"
 import {
   BuildingsIcon,
   EnvelopeSimpleIcon,
@@ -11,14 +12,9 @@ import Link from "next/link"
 
 import { CountBadge } from "@imhogen/ui/components/count-badge"
 import { NavLink } from "@imhogen/ui/components/nav-link"
+import type { AppLinks, WorkLink } from "@/lib/menu-links"
 import type { SupervisorLink } from "@/lib/my-groups"
-import {
-  INVITATIONS_PATH,
-  PROJECTS_PATH,
-  REVIEWS_PATH,
-} from "@/lib/project-paths"
-import { workspacePath } from "@/lib/workspace-path"
-import type { EnteredWorkspace, MyWorkspaces } from "@/lib/workspaces"
+import type { EnteredWorkspace } from "@/lib/workspaces"
 
 // Each group is ruled off from the next.
 const group = "nav-section not-last:border-b not-last:pb-3"
@@ -38,6 +34,19 @@ function supervisorIcon({
   )
 }
 
+const workIcons = {
+  projects: FolderSimpleIcon,
+  reviews: SealCheckIcon,
+  invitations: EnvelopeSimpleIcon,
+} satisfies Record<WorkLink["key"], Icon>
+
+// What the count after a link is of.
+const counted = {
+  projects: undefined,
+  reviews: { one: "phase to review", many: "phases to review" },
+  invitations: { one: "invitation to answer", many: "invitations to answer" },
+} satisfies Record<WorkLink["key"], { one: string; many: string } | undefined>
+
 // Academy's links, the same in the sidebar and in the phone's menu: the open
 // workspace, its pages, the phases a supervisor reviews, the invitations that
 // wait, the supervisors a contact or IMHOGEN's staff look after, and the person's
@@ -45,33 +54,14 @@ function supervisorIcon({
 export function AppNav({
   entered,
   current,
-  workspaces,
-  supervisorLinks,
-  isOnProject,
-  invitations,
-  reviews,
+  links: { home, work, supervisors, workspaces },
 }: {
   // Left out on a page of no workspace.
   entered?: EnteredWorkspace
   // The open page's address, on a page that is not Your projects.
   current?: string
-  workspaces: MyWorkspaces
-  supervisorLinks: SupervisorLink[]
-  // Whether they hold a role on any project.
-  isOnProject: boolean
-  // How many invitations wait for them.
-  invitations: number
-  // Whether they supervise any project, and how many phases wait for them.
-  reviews: { supervises: boolean; waiting: number }
+  links: AppLinks
 }) {
-  const workspace = entered?.workspace ?? workspaces[0]?.workspace
-  const home = workspace ? workspacePath(workspace.id) : PROJECTS_PATH
-
-  // Whoever confirms supervisors and has no workspace gets it with their first
-  // project.
-  const hasProjects =
-    workspace !== undefined || supervisorLinks.length === 0 || isOnProject
-
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {entered && (
@@ -86,56 +76,33 @@ export function AppNav({
           </Link>
         </div>
       )}
-      {(hasProjects || reviews.supervises || invitations > 0) && (
+      {work.length > 0 && (
         <div className={group}>
           <p className="nav-group-title">Work</p>
-          {hasProjects && (
-            <NavLink
-              href={home}
-              icon={<FolderSimpleIcon aria-hidden className="nav-icon" />}
-              active={current === undefined}
-            >
-              Your projects
-            </NavLink>
-          )}
-          {reviews.supervises && (
-            <NavLink
-              href={REVIEWS_PATH}
-              icon={<SealCheckIcon aria-hidden className="nav-icon" />}
-              active={current === REVIEWS_PATH}
-              badge={
-                <CountBadge
-                  count={reviews.waiting}
-                  one="phase to review"
-                  many="phases to review"
-                />
-              }
-            >
-              Phases to review
-            </NavLink>
-          )}
-          {invitations > 0 && (
-            <NavLink
-              href={INVITATIONS_PATH}
-              icon={<EnvelopeSimpleIcon aria-hidden className="nav-icon" />}
-              active={current === INVITATIONS_PATH}
-              badge={
-                <CountBadge
-                  count={invitations}
-                  one="invitation to answer"
-                  many="invitations to answer"
-                />
-              }
-            >
-              Invitations
-            </NavLink>
-          )}
+          {work.map(({ key, href, label, count = 0 }) => {
+            const WorkIcon = workIcons[key]
+            const words = counted[key]
+
+            return (
+              <NavLink
+                key={key}
+                href={href}
+                icon={<WorkIcon aria-hidden className="nav-icon" />}
+                active={
+                  key === "projects" ? current === undefined : current === href
+                }
+                badge={words && <CountBadge count={count} {...words} />}
+              >
+                {label}
+              </NavLink>
+            )
+          })}
         </div>
       )}
-      {supervisorLinks.length > 0 && (
+      {supervisors.length > 0 && (
         <div className={group}>
           <p className="nav-group-title">Supervisors</p>
-          {supervisorLinks.map(({ href, label, title, waiting, isTeams }) => (
+          {supervisors.map(({ href, label, title, waiting, isTeams }) => (
             <NavLink
               key={href}
               href={href}
@@ -155,18 +122,18 @@ export function AppNav({
           ))}
         </div>
       )}
-      {workspaces.length > 1 && (
+      {workspaces.length > 0 && (
         <div className={group}>
           <p className="nav-group-title">Workspaces</p>
-          {workspaces.map((each) => (
+          {workspaces.map(({ id, href, label }) => (
             <NavLink
-              key={each.workspace.id}
-              href={workspacePath(each.workspace.id)}
+              key={id}
+              href={href}
               icon={<UsersThreeIcon aria-hidden className="nav-icon" />}
-              active={each.workspace.id === entered?.workspace.id}
-              title={each.workspace.name}
+              active={id === entered?.workspace.id}
+              title={label}
             >
-              {each.workspace.name}
+              {label}
             </NavLink>
           ))}
         </div>

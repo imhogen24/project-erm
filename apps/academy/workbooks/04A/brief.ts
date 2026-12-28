@@ -15,7 +15,7 @@ import {
   totalsOf,
   type RegisterTable,
 } from "../settled-tables"
-import { FAILED, PASSED } from "./brief-rows"
+import { statusOf } from "../summary-table"
 import { clarifications } from "./clarification-table"
 import {
   clarificationsClosed,
@@ -27,9 +27,6 @@ import { objectives, questions } from "./inquiry-tables"
 import { boundaries, gaps, problems, stakeholders } from "./tables"
 
 const clarificationTotals = totalsOf(clarifications)
-
-const statusOf = (check: GateCheck, work: GateWork) =>
-  check.run(work).problem === undefined ? PASSED : FAILED
 
 // The phase in four lines, in the order of briefRows. Each status is the result of
 // that screen's check on the phase page.
@@ -50,7 +47,7 @@ function briefOf(work: GateWork): JsonObject[] {
     target: `At least ${tables
       .map(({ needs, table }) => `${leastOf(table, limits)} ${needs}`)
       .join(" and ")}`,
-    status: statusOf(check, work),
+    status: statusOf(work, check),
   })
 
   return [
@@ -75,7 +72,7 @@ function briefOf(work: GateWork): JsonObject[] {
     {
       outcome: `Clarifications: ${settledCount(clarifications, records[RESEARCH_BRIEF], records)} closed`,
       target: "0 open",
-      status: statusOf(clarificationsClosed, work),
+      status: statusOf(work, clarificationsClosed),
     },
   ]
 }

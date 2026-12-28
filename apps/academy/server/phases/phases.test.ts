@@ -731,8 +731,22 @@ describe("the menu", () => {
           ["CAD Clash & DFMA", false],
         ],
       ],
-      ["Simulation", []],
-      ["Parts list and drawings", [["Parts and cost", false]]],
+      [
+        "Simulation",
+        [
+          ["V&V Charter & BCs", false],
+          ["Mesh & Parity", false],
+          ["FEA Results & Opt", false],
+        ],
+      ],
+      [
+        "Parts list and drawings",
+        [
+          ["Master BOM", false],
+          ["Assy Tree (L0-L4)", false],
+          ["EDDMS 7-Gate & QA", false],
+        ],
+      ],
       ["Prototype and tests", [["Safety checks and tests", false]]],
       [
         "Thesis and closing",

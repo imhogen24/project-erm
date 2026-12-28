@@ -477,7 +477,7 @@ describe("whether a signature still counts", () => {
       decision: "Approved",
       isChanged: false,
     })
-    expect(checks[0]!.problem).toBe(
+    expect(checks.find(({ id }) => id === "G-5.2")!.problem).toBe(
       "The parts cost GHS 4,125, GHS 125 over the budget cap."
     )
   })
@@ -698,12 +698,12 @@ describe("submitting", () => {
     await database
       .insert(projectPhases)
       .values(
-        (["03C", "03D", "03E"] as const).map((workbook) => ({
+        (["03C", "03D", "03E", "03F"] as const).map((workbook) => ({
           projectId: id,
           workbook,
-          state: workbook === "03E" ? ("open" as const) : ("approved" as const),
+          state: workbook === "03F" ? ("open" as const) : ("approved" as const),
           openedAt: NOW,
-          approvedAt: workbook === "03E" ? null : NOW,
+          approvedAt: workbook === "03F" ? null : NOW,
         }))
       )
       .onConflictDoUpdate({
@@ -714,14 +714,14 @@ describe("submitting", () => {
     const line = { ...team, id }
     const NOT_READY = "The screens of this phase are not ready yet."
 
-    expect((await world.view(line, team.kwaku, "03E")).noScreens).toBe(
+    expect((await world.view(line, team.kwaku, "03F")).noScreens).toBe(
       NOT_READY
     )
-    expect(await refused(world.submit(line, team.kwaku, NOW, "03E"))).toBe(
+    expect(await refused(world.submit(line, team.kwaku, NOW, "03F"))).toBe(
       NOT_READY
     )
     expect(
-      await refused(world.sign(line, team.kwaku, "PL", { workbook: "03E" }))
+      await refused(world.sign(line, team.kwaku, "PL", { workbook: "03F" }))
     ).toBe(NOT_READY)
   })
 

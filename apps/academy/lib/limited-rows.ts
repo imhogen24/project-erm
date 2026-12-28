@@ -7,14 +7,25 @@ import { tableOf } from "@/lib/gate"
 import type { LimitKey, LimitsNow } from "@/lib/project-limits"
 import {
   CAPACITY_BASIS,
+  CRITERIA_AND_WEIGHTS,
+  EVIDENCE_AND_PRIOR_ART,
+  FIELD_LOG,
   INSTRUMENT_LOG,
   PROBLEM_FILTER,
   RESEARCH_AIMS,
+  SEARCH_STRATEGY,
+  SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
+  TECH_REGISTRY,
 } from "@/lib/tool-id"
 import { questions } from "@/workbooks/04A/inquiry-tables"
 import { problems, stakeholders } from "@/workbooks/04A/tables"
 import { instruments } from "@/workbooks/04B/instrument-table"
+import { readings } from "@/workbooks/04B/reading-table"
+import { evidence } from "@/workbooks/04C/evidence-tables"
+import { searches } from "@/workbooks/04C/search-tables"
+import { sources } from "@/workbooks/04C/source-table"
+import { alternatives, criteria } from "@/workbooks/04D/tables"
 import type { RegisterTable } from "@/workbooks/settled-tables"
 
 const limitsOfRows = ({ field, limit }: RegisterTable) =>
@@ -29,6 +40,12 @@ const limited = new Map<string, Readonly<Record<string, LimitKey>>>([
   [STAKEHOLDER_CONTEXT, limitsOfRows(stakeholders)],
   [RESEARCH_AIMS, limitsOfRows(questions)],
   [INSTRUMENT_LOG, limitsOfRows(instruments)],
+  [FIELD_LOG, limitsOfRows(readings)],
+  [SEARCH_STRATEGY, limitsOfRows(searches)],
+  [SOURCE_SCREENING, limitsOfRows(sources)],
+  [EVIDENCE_AND_PRIOR_ART, limitsOfRows(evidence)],
+  [CRITERIA_AND_WEIGHTS, limitsOfRows(criteria)],
+  [TECH_REGISTRY, limitsOfRows(alternatives)],
 ])
 
 // The screen with those numbers in, so its page says "Add at least 4 rows." as any

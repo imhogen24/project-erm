@@ -1,4 +1,5 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
+import { withoutInherited } from "@imhogen/engine/records/inherited"
 import { withoutLastNumbers } from "@imhogen/engine/records/kept-ids"
 import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, asc, eq } from "drizzle-orm"
@@ -29,10 +30,15 @@ import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
+  FEA_RESULTS,
   MASTER_SPEC,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { sampleParts } from "@/samples/parts"
+import {
+  sampleFeaHotspotsPayload,
+  sampleMasterBom,
+  samplePartsPhase,
+} from "@/samples/parts"
 
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"
@@ -49,21 +55,25 @@ const valuesOf = (toolId: string): JsonObject =>
 
 export const BRIEF = valuesOf(DESIGN_BRIEF)
 
-// The sheet's 18 parts: GHS 4,125 and 57.6 kg.
-export const S2 = sampleParts
+// The sheet's 18 parts and 3 simulation changes: GHS 4,125 and 57.6 kg.
+export const MASTER_BOM_SAMPLE = sampleMasterBom
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
-const sheetParts = rowsOf.parse(S2.parts)
+const sheetParts = rowsOf.parse(MASTER_BOM_SAMPLE.parts)
 
 // The same parts with one more that costs `extra`.
 export const partsWith = (extra: number): JsonObject => ({
   parts: [
     ...sheetParts,
     {
+      partNumber: "COTS-BLT-SPARE",
       name: "Spare belt",
+      subAssembly: "Drive Assy",
+      level: "L2",
       quantity: 1,
       makeBuy: "Buy",
+      material: "Rubber",
       unitMass: 0.1,
       unitCost: extra,
     },
@@ -175,7 +185,10 @@ export function createReviewWorld() {
       team,
       actor,
       toolId,
-      change(withoutLastNumbers(toolId, record!.payload))
+      // As the page sends it: without what the screen copies from an earlier phase.
+      change(
+        withoutInherited(toolId, withoutLastNumbers(toolId, record!.payload))
+      )
     )
   }
 
@@ -186,8 +199,8 @@ export function createReviewWorld() {
     )
 
   // The phase of the parts list open and filled in, as if those before it were
-  // approved, for what only its sample screen has: limits and files.
-  async function openParts(team: Team, values = S2) {
+  // approved, with P4's hotspots, all 02E screens, its release list and both limits.
+  async function openParts(team: Team, bom = MASTER_BOM_SAMPLE) {
     await database
       .insert(projectPhases)
       .values(
@@ -206,13 +219,28 @@ export function createReviewWorld() {
     await database
       .insert(personProjectRoles)
       .values({ projectId: team.id, personId: team.abena, role: "CA" })
-    await save(team, team.kwaku, "S2", values)
+      .onConflictDoNothing()
+
+    if (!(await currentRecordId(database, team.id, FEA_RESULTS))) {
+      await database.insert(toolRecords).values({
+        projectId: team.id,
+        toolId: FEA_RESULTS,
+        state: "locked",
+        payload: sampleFeaHotspotsPayload,
+      })
+    }
+
+    for (const [toolId, values] of samplePartsPhase({ bom })) {
+      await save(team, team.kwaku, toolId, values)
+    }
+
+    await tickAll(team, team.kwaku, "02E")
     await setLimit(team, "budget_cap", "4200")
     await setLimit(team, "max_dry_mass", "65")
   }
 
-  async function submitParts(team: Team, values = S2) {
-    await openParts(team, values)
+  async function submitParts(team: Team, bom = MASTER_BOM_SAMPLE) {
+    await openParts(team, bom)
     await sign(team, team.kwaku, "PL", { workbook: "02E" })
     await sign(team, team.esi, "DE", { workbook: "02E" })
     await sign(team, team.abena, "CA", { workbook: "02E" })

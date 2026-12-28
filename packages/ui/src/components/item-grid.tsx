@@ -74,6 +74,14 @@ type Cell = ItemGridField["cells"][number]
 
 type Bounds = { min: number; max: number; decimals: number }
 
+// Whether a number in the range may need more room than a score, such as a price.
+const isLong = ({ max, decimals }: Bounds) => String(max).length + decimals > 6
+
+// Whether a row's own column holds text people type. A percentage, or a value the app
+// works out, is only as wide as its header.
+const isWide = ({ type }: OwnColumn) =>
+  type !== "percentage" && type !== "worked"
+
 const PERCENT: Bounds = { min: 0, max: 100, decimals: 2 }
 
 const border = "border-foreground/20"
@@ -118,7 +126,8 @@ function NumberCell({
       value={text}
       className={cn(
         controlClass,
-        "w-full min-w-16 tabular-nums md:w-20",
+        "w-full min-w-16 tabular-nums",
+        isLong(bounds) ? "md:w-40" : "md:w-20",
         isPercent && "min-w-24 pr-9 md:w-24"
       )}
       onChange={(event) => {
@@ -396,6 +405,10 @@ export function ItemGrid({
     index: number,
     column: OwnColumn
   ) {
+    if (column.type === "worked") {
+      return <Shown isWorked>{worked.own?.[row.id]?.[column.key]}</Shown>
+    }
+
     const held = value.own[row.id]?.[column.key]
 
     if (readOnly) {
@@ -577,7 +590,7 @@ export function ItemGrid({
                       {field.before.map((column) => (
                         <div key={column.key} className="flex flex-col gap-1">
                           <span
-                            aria-hidden={!readOnly}
+                            aria-hidden={!readOnly && column.type !== "worked"}
                             className="text-xs text-muted-foreground"
                           >
                             {column.label}
@@ -611,7 +624,7 @@ export function ItemGrid({
                       {field.after.map((column) => (
                         <div key={column.key} className="flex flex-col gap-1">
                           <span
-                            aria-hidden={!readOnly}
+                            aria-hidden={!readOnly && column.type !== "worked"}
                             className="text-xs text-muted-foreground"
                           >
                             {column.label}
@@ -707,7 +720,7 @@ export function ItemGrid({
                       scope="col"
                       className={cn(
                         "border-r px-4 py-2 text-left align-bottom whitespace-nowrap",
-                        column.type !== "percentage" && "min-w-64",
+                        isWide(column) && "min-w-64",
                         border
                       )}
                     >
@@ -721,7 +734,8 @@ export function ItemGrid({
                       scope={cells.length > 1 ? "colgroup" : "col"}
                       className={cn(
                         "border-r px-4 py-2 text-left align-top last:border-r-0",
-                        cells.length === 1 && "min-w-72",
+                        cells.length === 1 &&
+                          (cells[0]!.type === "pick" ? "min-w-72" : "min-w-36"),
                         border
                       )}
                     >
@@ -742,7 +756,8 @@ export function ItemGrid({
                       rowSpan={cells.length > 1 ? 2 : 1}
                       scope="col"
                       className={cn(
-                        "min-w-64 border-r px-4 py-2 text-left align-bottom whitespace-nowrap last:border-r-0",
+                        "border-r px-4 py-2 text-left align-bottom whitespace-nowrap last:border-r-0",
+                        column.type !== "worked" && "min-w-64",
                         border
                       )}
                     >
@@ -822,7 +837,8 @@ export function ItemGrid({
                         key={column.key}
                         className={cn(
                           "border-r px-2 py-2",
-                          readOnly && "max-w-80 px-4",
+                          (readOnly || column.type === "worked") &&
+                            "max-w-80 px-4",
                           border
                         )}
                       >
@@ -850,7 +866,8 @@ export function ItemGrid({
                         key={column.key}
                         className={cn(
                           "border-r px-2 py-2 last:border-r-0",
-                          readOnly && "max-w-80 px-4",
+                          (readOnly || column.type === "worked") &&
+                            "max-w-80 px-4",
                           border
                         )}
                       >

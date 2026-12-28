@@ -7,17 +7,19 @@ import { z } from "zod"
 import { seededScreens } from "@/scripts/db/seed-data"
 import { activityColumns, operatorColumns } from "@/workbooks/02A/fixed-rows"
 import {
+  ASSY_TREE,
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
+  MASTER_BOM,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { sampleParts } from "@/samples/parts"
+import { sampleAssyTreeSaved, sampleMasterBomSaved } from "@/samples/parts"
 import { allGates } from "@/workbooks/gates"
 
 import { gateProblems, type Gate, type GateCheck, type GateUse } from "./gate"
@@ -34,15 +36,32 @@ const limits: LimitsNow = {
   max_dry_mass: 65,
   min_safety_factor: 2,
   min_believe_score: 0.8,
+  min_first_mode: 30,
+  mesh_change_limit: 5,
+  hand_calc_difference_limit: 5,
   target_pce: 35,
   min_process_steps: 8,
   target_oee: 65,
   min_workstations: 5,
   balance_closure_limit: 0.5,
+  seasonal_margin: 15,
+  site_power_supply: 120,
+  site_water_supply: 6,
+  peak_startup_factor: 1.15,
+  water_storage_time: 6,
+  generator_size_factor: 1.25,
   min_problems: 3,
   min_stakeholders: 4,
   min_research_questions: 4,
   min_calibrated_instruments: 4,
+  min_field_readings: 6,
+  min_searches: 4,
+  min_unique_records: 50,
+  min_included_sources: 8,
+  min_evidence_rows: 6,
+  min_benchmark_options: 4,
+  min_benchmark_criteria: 6,
+  sensitivity_shift: 10,
 }
 
 // As it is saved, with the IDs the app gives.
@@ -53,7 +72,7 @@ const sampleOf = (screen: string) =>
     seededScreens[0]!.records.find(({ toolId }) => toolId === screen)!.values
   )
 
-const sheet = sampleParts
+const sheet = sampleMasterBomSaved
 
 const rowsOf = z.array(z.record(z.string(), z.json()))
 
@@ -83,7 +102,7 @@ const run = (
   records: Record<string, JsonObject | undefined>,
   now: LimitsNow = limits
 ) =>
-  gateOf(id.startsWith("C-") ? "02E" : "02A")
+  gateOf(id.startsWith("G-5.") ? "02E" : "02A")
     .checks.find((check) => check.id === id)!
     .run({ records, limits: now })
 
@@ -336,54 +355,73 @@ describe("G-1.6, the requirements", () => {
   })
 })
 
-describe("the sample checks of 02E", () => {
-  it("C-2 compares the sheet's 18 parts, 4,125, with the cap", () => {
-    expect(run("C-2", { S2: sheet })).toEqual({
+describe("the checks of 02E", () => {
+  it("G-5.2 compares the sheet's 18 parts, 4,125, with the cap", () => {
+    expect(run("G-5.2", { [MASTER_BOM]: sheet })).toEqual({
       found: "GHS 4,125",
       note: "75 below the cap",
     })
   })
 
-  it("C-2 fails over the cap, by how much, and passes at it", () => {
-    expect(run("C-2", { S2: costing(4280) })).toEqual({
+  it("G-5.2 fails over the cap, by how much, and passes at it", () => {
+    expect(run("G-5.2", { [MASTER_BOM]: costing(4280) })).toEqual({
       found: "GHS 4,280",
       problem: "The parts cost GHS 4,280, GHS 80 over the budget cap.",
     })
-    expect(run("C-2", { S2: costing(4200) })).toEqual({ found: "GHS 4,200" })
-    expect(run("C-2", { S2: costing(4200.01) }).problem).toBe(
+    expect(run("G-5.2", { [MASTER_BOM]: costing(4200) })).toEqual({
+      found: "GHS 4,200",
+    })
+    expect(run("G-5.2", { [MASTER_BOM]: costing(4200.01) }).problem).toBe(
       "The parts cost GHS 4,200.01, GHS 0.01 over the budget cap."
     )
   })
 
-  it("C-2 fails while the cap is not set, whatever the parts cost", () => {
+  it("G-5.2 fails while the cap is not set, whatever the parts cost", () => {
     const unset = { ...limits, budget_cap: null }
 
-    for (const S2 of [undefined, sheet, costing(1)]) {
-      expect(run("C-2", { S2 }, unset).problem).toBe(
+    for (const bom of [undefined, sheet, costing(1)]) {
+      expect(run("G-5.2", { [MASTER_BOM]: bom }, unset).problem).toBe(
         "The budget cap is not set. Ask your supervisor to set it."
       )
     }
   })
 
-  it("C-3 adds up the mass without what decimals leave behind", () => {
-    expect(run("C-3", { S2: sheet })).toEqual({
+  it("G-5.3 adds up the mass without what decimals leave behind", () => {
+    expect(run("G-5.3", { [MASTER_BOM]: sheet })).toEqual({
       found: "57.6 kg",
       note: "7.4 below the limit",
     })
     expect(
-      run("C-3", { S2: sheet }, { ...limits, max_dry_mass: 57.5 }).problem
+      run("G-5.3", { [MASTER_BOM]: sheet }, { ...limits, max_dry_mass: 57.5 })
+        .problem
     ).toBe("The parts weigh 57.6 kg, 0.1 kg over the maximum dry mass.")
     expect(
-      run("C-3", { S2: sheet }, { ...limits, max_dry_mass: null }).problem
+      run("G-5.3", { [MASTER_BOM]: sheet }, { ...limits, max_dry_mass: null })
+        .problem
     ).toBe("The maximum dry mass is not set. Ask your supervisor to set it.")
   })
 
-  it("no parts never pass", () => {
-    for (const id of ["C-2", "C-3"]) {
-      expect(run(id, { S2: { parts: [] } }).problem).toBe(
+  it("no parts never pass G-5.2 or G-5.3", () => {
+    for (const id of ["G-5.2", "G-5.3"]) {
+      expect(run(id, { [MASTER_BOM]: { parts: [] } }).problem).toBe(
         "No parts are filled in yet."
       )
     }
+  })
+
+  it("passes G-5.1, G-5.4 and G-5.5 on the sheet's sample", () => {
+    const records = {
+      [MASTER_BOM]: sheet,
+      [ASSY_TREE]: sampleAssyTreeSaved,
+    }
+
+    expect(run("G-5.1", records)).toEqual({
+      found: "18 parts, 11 made, 7 bought",
+    })
+    expect(run("G-5.4", records)).toEqual({ found: "3 of 3" })
+    expect(run("G-5.5", records)).toEqual({
+      found: "15 of 15 nodes, 18 of 18 parts",
+    })
   })
 
   it("says what is needed", () => {
@@ -399,16 +437,24 @@ describe("the sample checks of 02E", () => {
       ["G-1.6", "All verified"],
     ])
     expect(needed("02E", limits)).toEqual([
-      ["C-2", "At most GHS 4,200"],
-      ["C-3", "At most 65 kg"],
+      ["G-5.1", "At least 18 parts, every one complete"],
+      ["G-5.2", "At most GHS 4,200"],
+      ["G-5.3", "At most 65 kg"],
+      ["G-5.4", "Every hotspot of the fourth phase has a complete row on Yes"],
+      [
+        "G-5.5",
+        "At least 15 nodes, each complete, matching and locked, and every part in the tree",
+      ],
+      ["G-5.6", "At least 8 drawings, each complete and Ready for QA"],
+      ["G-5.7", "At least 6 checks, each closed, and every focus area checked"],
     ])
-    expect(needed("02E", { ...limits, budget_cap: null })[0]![1]).toBe(
+    expect(needed("02E", { ...limits, budget_cap: null })[1]![1]).toBe(
       "Not set"
     )
   })
 
   it("a phase with no screens has none", () => {
-    expect(gateOf("02D")).toEqual({ checks: [], releases: [], signsFor: {} })
+    expect(gateOf("03F")).toEqual({ checks: [], releases: [], signsFor: {} })
   })
 })
 
@@ -545,8 +591,8 @@ describe("every gate", () => {
     expect(problemsOf("02B", { ...objective, tool: "02A-P9.9" })).toEqual([
       "02B uses 02A-P9.9 primaryObjective, which does not exist",
     ])
-    expect(problemsOf("02B", { ...objective, screen: "S2" })).toEqual([
-      "02B uses 02A-P1.1 primaryObjective on no screen: S2",
+    expect(problemsOf("02B", { ...objective, screen: MASTER_BOM })).toEqual([
+      `02B uses 02A-P1.1 primaryObjective on no screen: ${MASTER_BOM}`,
     ])
     expect(
       problemsOf("02A", {
@@ -590,7 +636,7 @@ describe("every gate", () => {
       "02F X-1 may still fail, but no failed tests are listed",
     ])
 
-    const in02E = { ...listing, checks: [{ ...check, screen: "S2" }] }
+    const in02E = { ...listing, checks: [{ ...check, screen: MASTER_BOM }] }
 
     expect(gateProblems({ "02E": in02E }, listTools())).toEqual([
       "02E X-1 may never still fail",
@@ -636,22 +682,28 @@ describe("in production", () => {
 
     const { gateOf: inProduction } = await import("./gates")
 
-    for (const workbook of ["02A", "02B", "03A", "03B"] as const) {
+    for (const workbook of [
+      "02A",
+      "02B",
+      "02C",
+      "02D",
+      "02E",
+      "03A",
+      "03B",
+      "03C",
+      "04A",
+      "04B",
+    ] as const) {
       const { checks, releases } = inProduction(workbook)
 
       expect(checks).toHaveLength(gateOf(workbook).checks.length)
       expect(releases).toEqual(gateOf(workbook).releases)
     }
 
+    expect(inProduction("03C").checks).toHaveLength(7)
+
     // Nor the result of a sample screen.
-    for (const workbook of [
-      "02E",
-      "02F",
-      "03C",
-      "04B",
-      "04E",
-      "04F",
-    ] as const) {
+    for (const workbook of ["02F", "04E", "04F"] as const) {
       expect(inProduction(workbook)).toEqual({
         checks: [],
         releases: [],
@@ -666,7 +718,7 @@ describe("in production", () => {
 })
 
 describe("the limits", () => {
-  it("of product design are these four, and of the route not built yet none", () => {
+  it("of product design are these five, and of the route not built yet none", () => {
     expect(
       limitsOfRoute("AC-PD").map(({ name, unit, rule, startsOn }) => [
         name,
@@ -679,6 +731,9 @@ describe("the limits", () => {
       ["Maximum dry mass", "kg", "at_most", null],
       ["Minimum safety factor", undefined, "at_least", 2],
       ["Minimum Believe score", undefined, "at_least", 0.8],
+      ["Minimum first natural frequency", "Hz", "at_least", 30],
+      ["Mesh change limit", "%", "below", 5],
+      ["Hand calculation difference limit", "%", "at_most", 5],
     ])
 
     expect(
@@ -691,6 +746,18 @@ describe("the limits", () => {
       ])
     ).toEqual([
       ["Balance closure limit", "%", "at_most", 0.5, { from: 0.1, to: 5 }],
+      ["Seasonal margin", "%", "at_least", 15, { from: 1, to: 100 }],
+      ["Site power supply", "kVA", "at_most", null, undefined],
+      ["Site water supply", "m³/hr", "at_most", null, undefined],
+      ["Peak startup factor", undefined, "at_least", 1.15, { from: 1, to: 3 }],
+      ["Water storage time", "hours", "at_least", 6, { from: 1, to: 72 }],
+      [
+        "Generator size factor",
+        undefined,
+        "at_least",
+        1.25,
+        { from: 1, to: 3 },
+      ],
     ])
   })
 

@@ -455,16 +455,17 @@ export async function pickedMapsOf(
   return result
 }
 
-function keepsSourceIds(sources: readonly DescribedSource[]): boolean {
+// Whether every table a column picks from keeps its IDs. One of the same record names
+// no tool.
+function keepsSourceIds(
+  toolId: string,
+  sources: readonly DescribedSource[]
+): boolean {
   return (
     sources.length > 0 &&
     sources.every((source) => {
-      if (source.tool === undefined) {
-        return false
-      }
-
       const table = tools
-        .getTool(source.tool)
+        .getTool(source.tool ?? toolId)
         ?.fields.find((field) => field.key === source.field)
 
       const idColumn =
@@ -595,7 +596,7 @@ async function unmetInTables(
         cell?.type === "select" &&
         cell.storesId === true &&
         sources !== undefined &&
-        keepsSourceIds(sources)
+        keepsSourceIds(record.toolId, sources)
 
       // Several picks of rows named by their ID and description, or a single
       // pick with `storesId` from a table that keeps its IDs, are held by

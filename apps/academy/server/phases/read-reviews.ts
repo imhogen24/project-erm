@@ -97,19 +97,31 @@ const project = {
   track: projects.serviceTrack,
 }
 
+export type Confirms = (projectId: string) => Promise<boolean>
+
+// Whether this person is the confirmed supervisor of a project now, asked once for each
+// project however many rows are about it.
+export function confirmsFor(database: Reader, actor: string): Confirms {
+  const asked = new Map<string, Promise<boolean>>()
+
+  return (projectId) => {
+    const answer =
+      asked.get(projectId) ??
+      isConfirmedSupervisor(database, { projectId, personId: actor })
+
+    asked.set(projectId, answer)
+
+    return answer
+  }
+}
+
 // Only the rows of projects this person is the confirmed supervisor of now.
 async function whereConfirmed<Row extends { project: { id: string } }>(
-  database: Reader,
-  actor: string,
+  confirms: Confirms,
   rows: Row[]
 ): Promise<Row[]> {
   const confirmed = await Promise.all(
-    rows.map((row) =>
-      isConfirmedSupervisor(database, {
-        projectId: row.project.id,
-        personId: actor,
-      })
-    )
+    rows.map((row) => confirms(row.project.id))
   )
 
   return rows.filter((_, index) => confirmed[index])
@@ -119,7 +131,7 @@ async function whereConfirmed<Row extends { project: { id: string } }>(
 // projects they are confirmed on, and not of one that is closed.
 async function waitingFor(
   database: Reader,
-  actor: string,
+  confirms: Confirms,
   supervised: string[]
 ) {
   const rows =
@@ -146,13 +158,13 @@ async function waitingFor(
           )
           .orderBy(asc(phaseSubmissions.submittedAt), asc(phaseSubmissions.id))
 
-  return whereConfirmed(database, actor, rows)
+  return whereConfirmed(confirms, rows)
 }
 
 // The change requests that wait for this supervisor, by the same rules.
 async function changesFor(
   database: Reader,
-  actor: string,
+  confirms: Confirms,
   supervised: string[]
 ) {
   const rows =
@@ -182,12 +194,16 @@ async function changesFor(
             asc(phaseChangeRequests.id)
           )
 
-  return whereConfirmed(database, actor, rows)
+  return whereConfirmed(confirms, rows)
 }
 
 // The answers about changed data that wait for this supervisor, by the same rules. One
 // on a phase that is open, or in review, waits for the review of that phase.
-async function marksFor(database: Reader, actor: string, supervised: string[]) {
+async function marksFor(
+  database: Reader,
+  confirms: Confirms,
+  supervised: string[]
+) {
   const rows =
     supervised.length === 0
       ? []
@@ -222,17 +238,36 @@ async function marksFor(database: Reader, actor: string, supervised: string[]) {
           )
           .orderBy(asc(phaseMarks.answeredAt), asc(phaseMarks.id))
 
-  return whereConfirmed(database, actor, rows)
+  return whereConfirmed(confirms, rows)
 }
 
 // The theses in which a chapter or an answer may wait for this supervisor, each project
 // once.
 const thesesFor = async (
   database: Reader,
-  actor: string,
+  confirms: Confirms,
   supervised: string[]
 ): Promise<HandedThesis[]> =>
-  whereConfirmed(database, actor, await handedTheses(database, supervised))
+  whereConfirmed(confirms, await handedTheses(database, supervised))
+
+// Everything that waits for this supervisor, as it is stored: what /reviews lists, and
+// the inbox beside it.
+export async function waitingRowsOf(
+  database: Reader,
+  confirms: Confirms,
+  supervised: string[]
+) {
+  const [phases, changes, marks, theses] = await Promise.all([
+    waitingFor(database, confirms, supervised),
+    changesFor(database, confirms, supervised),
+    marksFor(database, confirms, supervised),
+    thesesFor(database, confirms, supervised).then((handed) =>
+      waitingTheses(database, handed)
+    ),
+  ])
+
+  return { phases, changes, marks, theses }
+}
 
 // Whether the person supervises any project, and how many phases, change requests,
 // answers about changed data and theses wait for them: what the menu shows.
@@ -242,12 +277,13 @@ export async function countReviews({
   ctx: ActionContext
 }): Promise<{ supervises: boolean; waiting: number }> {
   const supervised = await supervisedBy(database, actor)
+  const confirms = confirmsFor(database, actor)
 
   const [phases, changes, marks, theses] = await Promise.all([
-    waitingFor(database, actor, supervised),
-    changesFor(database, actor, supervised),
-    marksFor(database, actor, supervised),
-    thesesFor(database, actor, supervised).then((handed) =>
+    waitingFor(database, confirms, supervised),
+    changesFor(database, confirms, supervised),
+    marksFor(database, confirms, supervised),
+    thesesFor(database, confirms, supervised).then((handed) =>
       countWaitingTheses(database, handed)
     ),
   ])
@@ -388,14 +424,12 @@ export async function listReviews({
     throw projectNotFound()
   }
 
-  const waiting = await waitingFor(database, actor, supervised)
-  const changes = await changesFor(database, actor, supervised)
-  const marks = await marksFor(database, actor, supervised)
-
-  const theses = await waitingTheses(
-    database,
-    await thesesFor(database, actor, supervised)
-  )
+  const {
+    phases: waiting,
+    changes,
+    marks,
+    theses,
+  } = await waitingRowsOf(database, confirmsFor(database, actor), supervised)
 
   return {
     waiting: await Promise.all(

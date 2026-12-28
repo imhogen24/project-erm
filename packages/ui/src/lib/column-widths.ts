@@ -8,7 +8,8 @@ import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 // never apply on a phone.
 // `document` holds a document's name and its View or Upload button side by
 // side. `action` is a column holding only a button, such as Remove. `date`
-// is a date the person picks, as wide as its date picker at the least.
+// is a date the person picks, as wide as its date picker at the least. `time`
+// is a time the person types, as wide as its clock icon and "10:45 PM".
 // `cards` holds cards side by side, such as P4.1a's options, and takes the
 // most room. `canvas` holds one small canvas, such as P4.5b's organ
 // structure, at least as wide as a card so its Open canvas fits.
@@ -17,6 +18,7 @@ export type ColumnKind =
   | "short"
   | "standard"
   | "date"
+  | "time"
   | "text"
   | "long"
   | "document"
@@ -25,7 +27,7 @@ export type ColumnKind =
   | "canvas"
 
 // Each column is at least as wide as its content needs: its one-line header,
-// its longest word, a short answer whole. A date, a document and cards keep
+// its longest word, a short answer whole. A date, a time, a document and cards keep
 // a floor so the picker, the name beside its button and a card fit. When the
 // columns need more than the table, it scrolls sideways (DataTable).
 const tracks: Record<ColumnKind, string> = {
@@ -33,6 +35,7 @@ const tracks: Record<ColumnKind, string> = {
   short: "minmax(max-content,0.75fr)",
   standard: "minmax(min-content,1fr)",
   date: "minmax(11.5rem,1fr)",
+  time: "minmax(11rem,0.75fr)",
   text: "minmax(min-content,1.5fr)",
   long: "minmax(min-content,2.5fr)",
   document: "minmax(12rem,2fr)",
@@ -66,9 +69,10 @@ export function kindOf(column: Column): ColumnKind {
     case "number":
       return column.usedWhen ? "standard" : "short"
     case "percentage":
-    case "time":
     case "boolean":
       return "short"
+    case "time":
+      return column.systemFilled || column.inherited ? "short" : "time"
     case "date":
       return column.systemFilled || column.inherited ? "standard" : "date"
     // A pick of codes, such as P3a.1's operand Type (M, E, I, L), or of a kept
@@ -130,6 +134,7 @@ const least: Record<ColumnKind, number> = {
   short: 7,
   standard: 11,
   date: 12,
+  time: 11,
   text: 12,
   long: 16,
   document: 14,
@@ -149,6 +154,7 @@ const share: Record<ColumnKind, number> = {
   short: 0.75,
   standard: 1,
   date: 1,
+  time: 0.75,
   text: 1.5,
   long: 2.5,
   document: 2,

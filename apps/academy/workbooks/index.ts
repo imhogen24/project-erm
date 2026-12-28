@@ -20,7 +20,12 @@ import { constrReqsLoads } from "./02C/constr-reqs-loads"
 import { definitiveSpec } from "./02C/definitive-spec"
 import { mathGroups } from "./02C/math-groups"
 import { prelimLayout } from "./02C/prelim-layout"
-import { partsAndCost } from "./02E/samples"
+import { feaResults } from "./02D/fea-results"
+import { meshParity } from "./02D/mesh-parity"
+import { vvCharter } from "./02D/vv-charter"
+import { assyTree } from "./02E/assy-tree"
+import { eddmsQa } from "./02E/eddms-qa"
+import { masterBom } from "./02E/master-bom"
 import { prototypeTests } from "./02F/samples"
 import { gembaAndIssues } from "./03A/gemba-and-issues"
 import { processSequence } from "./03A/process-sequence"
@@ -31,15 +36,31 @@ import { constraintReport } from "./03B/constraint-report"
 import { taktAndToc } from "./03B/takt-and-toc"
 import { timeStudy } from "./03B/time-study"
 import { designBasis } from "./03C/design-basis"
+import { energyBalance } from "./03C/energy-balance"
 import { massBalance } from "./03C/mass-balance"
-import { equipmentList } from "./03D/samples"
+import { mebSummary } from "./03C/meb-summary"
+import { equipmentDatasheets } from "./03D/equipment-datasheets"
+import { equipmentSchedule } from "./03D/equipment-schedule"
+import { siteUtilityBalance } from "./03D/site-utility-balance"
+import { utilityInfraCivil } from "./03D/utility-infra-civil"
+import { controlLimits } from "./03E/control-limits"
 import { problemFilter } from "./04A/problem-filter"
 import { researchAims } from "./04A/research-aims"
 import { researchBrief } from "./04A/research-brief"
 import { stakeholderContext } from "./04A/stakeholder-context"
+import { dataReport } from "./04B/data-report"
+import { fieldLog } from "./04B/field-log"
 import { instrumentLog } from "./04B/instrument-log"
 import { investigationPlan } from "./04B/investigation-plan"
 import { sourceLog } from "./04B/source-log"
+import { evidenceAndPriorArt } from "./04C/evidence-and-prior-art"
+import { searchStrategy } from "./04C/search-strategy"
+import { sourceScreening } from "./04C/source-screening"
+import { synthesisAndGaps } from "./04C/synthesis-and-gaps"
+import { criteriaAndWeights } from "./04D/criteria-and-weights"
+import { normalizedMcda } from "./04D/normalized-mcda"
+import { sensitivityAndGaps } from "./04D/sensitivity-and-gaps"
+import { techRegistry } from "./04D/tech-registry"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -66,6 +87,12 @@ const built: ToolDefinition[] = [
   prelimLayout,
   definitiveSpec,
   cadClashDfma,
+  vvCharter,
+  meshParity,
+  feaResults,
+  masterBom,
+  assyTree,
+  eddmsQa,
   scopeAndSipoc,
   gembaAndIssues,
   processSequence,
@@ -74,10 +101,31 @@ const built: ToolDefinition[] = [
   timeStudy,
   taktAndToc,
   constraintReport,
+  designBasis,
+  massBalance,
+  energyBalance,
+  mebSummary,
+  equipmentSchedule,
+  equipmentDatasheets,
+  siteUtilityBalance,
+  utilityInfraCivil,
   problemFilter,
   stakeholderContext,
   researchAims,
   researchBrief,
+  investigationPlan,
+  sourceLog,
+  instrumentLog,
+  fieldLog,
+  dataReport,
+  searchStrategy,
+  sourceScreening,
+  evidenceAndPriorArt,
+  synthesisAndGaps,
+  criteriaAndWeights,
+  techRegistry,
+  normalizedMcda,
+  sensitivityAndGaps,
 ]
 
 const thesisOf = (workbook: "02G" | "03H" | "04H") =>
@@ -85,16 +133,10 @@ const thesisOf = (workbook: "02G" | "03H" | "04H") =>
 
 // The screens of a workbook that still misses some, and the samples.
 const unfinished: ToolDefinition[] = [
-  partsAndCost,
   prototypeTests,
   ...thesisOf("02G"),
-  designBasis,
-  massBalance,
-  equipmentList,
+  controlLimits,
   ...thesisOf("03H"),
-  investigationPlan,
-  sourceLog,
-  instrumentLog,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

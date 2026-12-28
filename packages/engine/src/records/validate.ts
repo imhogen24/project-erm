@@ -184,8 +184,8 @@ function cellSchema(cell: Field | Column): z.ZodType {
 }
 
 // An item grid's answers: a number in its range, a pick as it was offered, and the
-// cells of the rows. Which items and rows there are is asked at submit
-// (records/item-grids.ts), as they may be another tool's.
+// cells of the rows, never one the app works out. Which items and rows there are is
+// asked at submit (records/item-grids.ts), as they may be another tool's.
 function itemGridSchema(field: ItemGridField): z.ZodType {
   const cells = z.strictObject(
     Object.fromEntries(
@@ -227,16 +227,23 @@ function itemGridSchema(field: ItemGridField): z.ZodType {
 
   const own = z.strictObject(
     Object.fromEntries(
-      [...field.before, ...field.after].map(({ key, type }) => [
-        key,
-        (type === "percentage"
-          ? z
-              .number({ error: percentage })
-              .min(0, { error: percentage })
-              .max(100, { error: percentage })
-          : z.string({ error: "Must be text" })
-        ).optional(),
-      ])
+      [...field.before, ...field.after].flatMap(
+        ({ key, type }): [string, z.ZodType][] => {
+          if (type === "worked") {
+            return []
+          }
+
+          const cell =
+            type === "percentage"
+              ? z
+                  .number({ error: percentage })
+                  .min(0, { error: percentage })
+                  .max(100, { error: percentage })
+              : z.string({ error: "Must be text" })
+
+          return [[key, cell.optional()]]
+        }
+      )
     )
   )
 
@@ -822,7 +829,8 @@ function blankRow(table: TableField, row: z.output<typeof rowsOf>[number]) {
     .every(
       (column) =>
         blank.safeParse(row[column.key]).success ||
-        (column.startsAs !== undefined && row[column.key] === column.startsAs)
+        (column.startsAs !== undefined &&
+          String(row[column.key]) === column.startsAs)
     )
 }
 

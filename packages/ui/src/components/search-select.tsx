@@ -143,6 +143,8 @@ export function SearchSelect({
       >
         <Command
           shouldFilter={false}
+          // Ctrl+K is the command menu's, where cmdk would move up.
+          vimBindings={false}
           label={searchLabel}
           className="rounded-[var(--radius-control)] **:data-[slot=input-group]:h-10! **:data-[slot=input-group]:rounded-[var(--radius-control)]"
         >

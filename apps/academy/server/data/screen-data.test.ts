@@ -351,30 +351,43 @@ describe("the file of a screen", () => {
     await world.openParts(team, {
       parts: [
         {
+          partNumber: "COTS-BLT-1",
           name: "Belt",
+          subAssembly: "Drive Assy",
+          level: "L2",
           quantity: 3,
           makeBuy: "Buy",
+          material: "Rubber",
           unitMass: 0.1,
           unitCost: 450,
+          document: photo,
         },
-      ],
-      evidence: [
-        { description: "Test", file: photo },
-        { description: "The same", file: photo },
+        {
+          partNumber: "COTS-BLT-2",
+          name: "Spare Belt",
+          subAssembly: "Drive Assy",
+          level: "L2",
+          quantity: 1,
+          makeBuy: "Buy",
+          material: "Rubber",
+          unitMass: 0.1,
+          unitCost: 450,
+          document: photo,
+        },
       ],
     })
 
-    const parts = await dataOf("S2")
+    const parts = await dataOf("02E-P6.1")
 
     expect(parts.files).toEqual([
       { ref: photo, name: "field-visit.jpg", type: "image/jpeg" },
     ])
     expect(tableIn(parts.payload, "parts")[0]).toMatchObject({ unitCost: 450 })
-    expect(tableIn(parts.worked_out, "parts")).toEqual([
-      expect.objectContaining({ sn: "1" }),
-    ])
+    expect(tableIn(parts.worked_out, "parts")[0]).toMatchObject({
+      totalCost: "GHS 1,350.00",
+    })
 
-    for (const toolId of [DESIGN_BRIEF, "S2"]) {
+    for (const toolId of [DESIGN_BRIEF, "02E-P6.1"]) {
       const text = (await fileOf(toolId)).content.toString("utf8")
 
       expect(text).not.toContain("secret-storage-key")
@@ -655,9 +668,14 @@ describe("every registered screen", () => {
       expect(unnamed(file.payload, file.fields)).toEqual([])
       expect(unnamed(file.worked_out, file.fields)).toEqual([])
 
-      // A chart of a table repeats what the table says.
+      // A chart of a table repeats what the table says, and fixed text is no answer. One
+      // of a list the app works out has that list.
       const seen = tool.fields.filter(
-        (field) => !field.hidden && field.type !== "diagram"
+        (field) =>
+          !field.hidden &&
+          (field.type !== "diagram" ||
+            (field.kind === "chart" && field.worksFrom !== undefined)) &&
+          field.type !== "instruction"
       )
 
       expect(file.fields.map(({ key }) => key)).toEqual(
@@ -667,7 +685,12 @@ describe("every registered screen", () => {
       expect(Object.keys(file.payload)).toEqual(
         expect.arrayContaining(
           seen
-            .filter((field) => !field.systemFilled && !field.inherited)
+            .filter(
+              (field) =>
+                field.type !== "diagram" &&
+                !field.systemFilled &&
+                !field.inherited
+            )
             .map(({ key }) => key)
         )
       )

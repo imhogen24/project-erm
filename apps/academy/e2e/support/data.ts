@@ -33,6 +33,7 @@ import {
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
 import { proposedDates } from "@/lib/project-calendar"
+import { gateOf } from "@/lib/gates"
 import type { ProjectForm } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
 import { routes } from "@/lib/project-routes"
@@ -42,11 +43,19 @@ import type { TeamKind } from "@/db/supervisor-lists"
 import { workspacePath } from "@/lib/workspace-path"
 import { savePersonDetails } from "@/server/accounts/save-person-details"
 import { acceptInvitation } from "@/server/projects/answer-invitation"
-import { EQUIPMENT_LIST, MASTER_SPEC } from "@/lib/tool-id"
+import { FEA_RESULTS, MASTER_BOM, MASTER_SPEC } from "@/lib/tool-id"
 import { seededScreens, settledNextScreens } from "@/scripts/db/seed-data"
-import { sampleEquipment } from "@/scripts/db/seed-equipment"
+import { linePhaseRecords } from "@/scripts/db/seed-energy-balance"
+import {
+  equipmentPhaseRecords,
+  sampleSiteSupplyLimits,
+} from "@/scripts/db/seed-equipment"
 import { fillScreens } from "@/scripts/db/seed-screens"
-import { sampleParts } from "@/samples/parts"
+import {
+  partWithDocument,
+  sampleFeaHotspotsPayload,
+  samplePartsPhase,
+} from "@/samples/parts"
 import { changeLimit } from "@/server/limits/change-limit"
 import { askForChange } from "@/server/phases/ask-change"
 import { movePhase, openPhase } from "@/server/phases/change-phases"
@@ -200,7 +209,9 @@ export async function askSupervisor(
       .insert(projects)
       .values({
         name: project,
-        requestId: `IGA-${randomUUID()}`,
+        // As long as a real one, such as IGA-2026-014: it stays on one line, so a longer
+        // one would stick out of its card on a phone.
+        requestId: `IGA-${randomUUID().slice(0, 8)}`,
         serviceTrack: "AC-PD",
       })
       .returning({ id: projects.id })
@@ -550,9 +561,9 @@ export async function proposeFor(
   })
 }
 
-// A new process line whose list of equipment, the sheet's, is approved. It has three
-// custom machines. P3, which has no screens, is approved without a submission.
-export async function makeApprovedLine() {
+// A new process line whose P3, the sample's, is approved, so that P4 is open. `writer` is
+// its leader, as the samples name who fills in a screen.
+export async function makeLineWithFlow() {
   const [leader, analyst, supervisor, staff] = await Promise.all([
     makePerson("Efua Ansah"),
     makePerson("Mawuli Tetteh"),
@@ -563,7 +574,18 @@ export async function makeApprovedLine() {
   await makeStaff(staff.email)
 
   const project = await makeProject(leader, { output: "new_line" })
-  const at = { projectId: project.id, workbook: "03D" as const }
+  const flow = { projectId: project.id, workbook: "03C" as const }
+
+  const writer = {
+    name: leader.name,
+    email: leader.email,
+    details: {
+      persona: "student" as const,
+      university: "KNUST",
+      department: "Mechanical Engineering",
+      phone: "+233200000000",
+    },
+  }
 
   await joinProject(project.id, leader, analyst, "student")
   await joinProject(project.id, leader, supervisor, "supervisor")
@@ -582,22 +604,28 @@ export async function makeApprovedLine() {
     await database.transaction(async (transaction) => {
       await lockProject(transaction, project.id)
 
-      const inside = { transaction, actor: supervisor.id, ...at }
+      const inside = { transaction, actor: supervisor.id, projectId: project.id }
       const now = new Date()
 
       await openPhase(inside, { workbook: "03C", now })
-      await movePhase(inside, {
-        workbook: "03C",
-        from: "open",
-        to: "approved",
-        now,
+    })
+
+    await fillScreens(
+      database,
+      {
+        projectId: project.id,
+        requestId: project.id,
+        records: linePhaseRecords(writer),
+      },
+      async () => leader.id
+    )
+
+    for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
+      await tickRelease({
+        ctx: leads,
+        input: { ...flow, item, isChecked: true },
       })
-      await openPhase(inside, { workbook: "03D", now })
-    })
-    await saveScreen({
-      ctx: leads,
-      input: { ...at, toolId: EQUIPMENT_LIST, values: sampleEquipment },
-    })
+    }
 
     for (const [person, role] of [
       [leader, "PL"],
@@ -605,20 +633,82 @@ export async function makeApprovedLine() {
       [analyst, "AN"],
     ] as const) {
       const ctx = asPerson(database, person)
-      const { version } = await readPhase({ ctx, input: at })
+      const { version } = await readPhase({ ctx, input: flow })
 
-      await signPhase({ ctx, input: { ...at, role, version, comment: "" } })
+      await signPhase({ ctx, input: { ...flow, role, version, comment: "" } })
+    }
+
+    await submitPhase({ ctx: leads, input: flow })
+
+    const ctx = asPerson(database, supervisor)
+    const flowPhase = await readPhase({ ctx, input: flow })
+
+    await approvePhase({
+      ctx,
+      input: { ...flow, submissionId: flowPhase.waitingId! },
+    })
+  })
+
+  return { project, leader, analyst, supervisor, writer }
+}
+
+// The same with the sheet's machines and datasheets on P4, approved. Three of the
+// machines are custom.
+export async function makeApprovedLine() {
+  const { writer, ...line } = await makeLineWithFlow()
+  const { project, leader, analyst, supervisor } = line
+  const at = { projectId: project.id, workbook: "03D" as const }
+
+  await withDatabase(async (database) => {
+    const leads = asPerson(database, leader)
+    const ctx = asPerson(database, supervisor)
+
+    for (const entry of sampleSiteSupplyLimits) {
+      await changeLimit({
+        ctx,
+        input: { projectId: project.id, ...entry },
+      })
+    }
+
+    await fillScreens(
+      database,
+      {
+        projectId: project.id,
+        requestId: project.id,
+        records: equipmentPhaseRecords(writer),
+      },
+      async () => leader.id
+    )
+
+    for (const item of ["REL-01", "REL-02", "REL-03", "REL-04"]) {
+      await tickRelease({
+        ctx: leads,
+        input: { ...at, item, isChecked: true },
+      })
+    }
+
+    for (const [person, role] of [
+      [leader, "PL"],
+      [analyst, "DE"],
+      [analyst, "AN"],
+    ] as const) {
+      const signerCtx = asPerson(database, person)
+      const { version } = await readPhase({ ctx: signerCtx, input: at })
+
+      await signPhase({
+        ctx: signerCtx,
+        input: { ...at, role, version, comment: "" },
+      })
     }
 
     await submitPhase({ ctx: leads, input: at })
 
-    const ctx = asPerson(database, supervisor)
     const { waitingId } = await readPhase({ ctx, input: at })
 
     await approvePhase({ ctx, input: { ...at, submissionId: waitingId! } })
   })
 
-  return { project, leader, analyst, supervisor }
+  return line
 }
 
 // A project whose first phase has just opened, with its leader, who is a
@@ -834,8 +924,8 @@ export async function reopenFirstPhase(
 export async function openPartsPhase(projectId: string) {
   const now = new Date()
 
-  await withDatabase((database) =>
-    database.insert(projectPhases).values([
+  await withDatabase(async (database) => {
+    await database.insert(projectPhases).values([
       ...(["02B", "02C", "02D"] as const).map((workbook) => ({
         projectId,
         workbook,
@@ -845,7 +935,14 @@ export async function openPartsPhase(projectId: string) {
       })),
       { projectId, workbook: "02E", openedAt: now },
     ])
-  )
+
+    await database.insert(toolRecords).values({
+      projectId,
+      toolId: FEA_RESULTS,
+      state: "locked",
+      payload: sampleFeaHotspotsPayload,
+    })
+  })
 }
 
 // A project with that phase open and nothing filled in.
@@ -858,7 +955,8 @@ export async function makePartsPhase() {
   return made
 }
 
-// The same, with the sheet's parts and both limits, signed and submitted.
+// The same, with every 02E screen, the release list and both limits, signed and
+// submitted.
 export async function makeSubmittedParts() {
   const made = await makePartsPhase()
   const { project, leader, supervisor } = made
@@ -875,10 +973,13 @@ export async function makeSubmittedParts() {
         roles: ["DE", "CA"],
       },
     })
-    await saveScreen({
-      ctx,
-      input: { projectId: project.id, toolId: "S2", values: sampleParts },
-    })
+
+    for (const [toolId, values] of samplePartsPhase()) {
+      await saveScreen({
+        ctx,
+        input: { projectId: project.id, toolId, values },
+      })
+    }
 
     for (const [limit, value] of [
       ["budget_cap", "4200"],
@@ -888,6 +989,10 @@ export async function makeSubmittedParts() {
         ctx: asPerson(database, supervisor),
         input: { projectId: project.id, limit, value, reason: "Agreed" },
       })
+    }
+
+    for (const { id: item } of gateOf("02E").releases) {
+      await tickRelease({ ctx, input: { ...at, item, isChecked: true } })
     }
 
     for (const role of ["PL", "DE", "CA"] as const) {
@@ -1009,11 +1114,19 @@ export async function setAnswers(
   return record!.id
 }
 
-// Puts these rows in the Evidence of S2.
-export const setEvidence = (
-  projectId: string,
-  evidence: { description: string; file: string }[]
-) => setAnswers(projectId, "S2", { evidence })
+// Sets or clears Quote or Data Sheet on the first part of P6.1 Master BOM.
+export async function setPartDocument(projectId: string, document: string) {
+  const record = await recordOf(projectId, MASTER_BOM)
+
+  await withDatabase((database) =>
+    database
+      .update(toolRecords)
+      .set({ payload: partWithDocument(record!.payload, document) })
+      .where(eq(toolRecords.id, record!.id))
+  )
+
+  return record!.id
+}
 
 // As the storage's callback saves one.
 export async function addUpload(
@@ -1183,8 +1296,7 @@ export async function openFieldInvestigation({
 }
 
 // A research project whose feasibility phase is in review with this verdict. The
-// phases before it are approved with no submission, as most have no screens yet. The
-// leader holds every role that signs.
+// phases before it are approved with no submission. The leader holds every role that signs.
 export async function makeFeasibilityReview(verdict: string) {
   const made = await makeReadyProject({
     output: "research",

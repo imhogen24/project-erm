@@ -228,7 +228,30 @@ describe("starting a project", () => {
     ])
   })
 
+  it("offers New process line, with the phases P3 to P8", async () => {
+    const { projectId } = await createProject({
+      ctx: ctx(who.kwaku),
+      input: {
+        workspaceId: who.workspace,
+        form: { ...FORM, output: "new_line" },
+      },
+      now: NOW,
+    })
+
+    expect((await projectOf(projectId)).serviceTrack).toBe("AC-PR-B")
+    expect(Object.keys((await world.calendarForm(projectId)).dates)).toEqual([
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+    ])
+  })
+
   it("refuses a route that is not open, on the server", async () => {
+    const open = ["AC-PD", "AC-PR-A", "AC-RD"] as const
+
     for (const form of [
       { output: "new_line" },
       { output: "new_line", researchFirst: "no" },
@@ -238,6 +261,7 @@ describe("starting a project", () => {
           ctx: ctx(who.kwaku),
           input: { workspaceId: who.workspace, form: { ...FORM, ...form } },
           now: NOW,
+          open,
         }),
         JSON.stringify(form)
       ).rejects.toMatchObject({ message: "This route is not available yet." })

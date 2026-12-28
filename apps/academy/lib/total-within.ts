@@ -23,11 +23,12 @@ export const neededWithin = (key: LimitKey, limits: LimitsNow): string => {
 }
 
 // How much room is left under a project limit: "0.6 kg left", "0.4 kg over", "0 left",
-// or "Not set" while the limit is not set.
+// or "Not set" while the limit is not set. `shown` formats the amount, when given.
 export function leftText(
   key: LimitKey,
   total: number,
-  most: number | null
+  most: number | null,
+  shown?: (value: number) => string
 ): string {
   if (most === null) {
     return NOT_SET
@@ -37,10 +38,10 @@ export function leftText(
   const left = rounded(most - total)
 
   if (left < 0) {
-    return `${withUnit(limit, -left)} over`
+    return `${formattedWithUnit(limit, -left, shown)} over`
   }
 
-  return left === 0 ? "0 left" : `${withUnit(limit, left)} left`
+  return left === 0 ? "0 left" : `${formattedWithUnit(limit, left, shown)} left`
 }
 
 type WithinOptions = {
@@ -49,6 +50,8 @@ type WithinOptions = {
   called: string
   notSet: string
   over: (total: string, by: string) => string
+  // When given, formats amounts for display (while comparison still uses `rounded`).
+  shown?: (value: number) => string
 }
 
 export type LimitCheckResult = {
@@ -57,15 +60,40 @@ export type LimitCheckResult = {
   note?: string
 }
 
+function formattedWithUnit(
+  limit: ReturnType<typeof limitOf>,
+  value: number,
+  shown?: (value: number) => string
+): string {
+  if (!shown) {
+    return withUnit(limit, value)
+  }
+
+  const text = shown(value)
+
+  if (limit.unit === undefined) {
+    return text
+  }
+
+  switch (limit.unit) {
+    case "GHS":
+      return `GHS ${text}`
+    case "%":
+      return `${text}%`
+    default:
+      return `${text} ${limit.unit}`
+  }
+}
+
 // Compares a worked-out total against an upper limit, rounded to six decimals first.
 export function withinLimit(
   total: number,
   most: number | null,
-  { limit: key, called, notSet, over }: WithinOptions
+  { limit: key, called, notSet, over, shown }: WithinOptions
 ): LimitCheckResult {
   const limit = limitOf(key)
   const value = rounded(total)
-  const found = withUnit(limit, value)
+  const found = formattedWithUnit(limit, value, shown)
 
   if (most === null) {
     return { found, problem: notSet }
@@ -74,14 +102,16 @@ export function withinLimit(
   const left = rounded(most - value)
 
   if (left < 0) {
-    return { found, problem: over(found, withUnit(limit, -left)) }
+    const by = shown ? shown(-left) : withUnit(limit, -left)
+
+    return { found, problem: over(found, by) }
   }
 
   return left === 0
     ? { found }
     : {
         found,
-        note: `${withUnit({ decimals: limit.decimals }, left)} below ${called}`,
+        note: `${shown ? shown(left) : withUnit({ decimals: limit.decimals }, left)} below ${called}`,
       }
 }
 
@@ -98,6 +128,7 @@ export function totalWithin({
   called,
   notSet,
   over,
+  shown,
 }: WithinOptions & {
   id: string
   check: string
@@ -124,7 +155,13 @@ export function totalWithin({
         }
       }
 
-      return withinLimit(value, most, { limit: key, called, notSet, over })
+      return withinLimit(value, most, {
+        limit: key,
+        called,
+        notSet,
+        over,
+        shown,
+      })
     },
   }
 }

@@ -61,7 +61,7 @@ const screens: Preview[] = [
     screen: "Public website (RDP-408)",
     path: "/",
     expect:
-      '"Your final-year project, from first brief to thesis" beside the drawing with the status of the sample project (P1 Approved, P2 "Open, 6 of 7 checks passed", P3 Not open yet), then See a real set of screens (Comments opens the panel of DS-014), the routes with 7, 5, 6 and 8 phases, Supervisors never pay, the plans with The closing fee (GHS 200, 320 and 150), and Leave with a thesis and a portfolio, whose Preview a sample report has four pages. "Coming soon" is on New process line, Capstone Pro, Studio AI, Every phase, both lines under the closing fee, Thesis and Portfolio. Signed in, the same address leads to your workspace. Check light, dark, the keyboard alone and 375px, where routes and plans show one at a time.',
+      '"Your final-year project, from first brief to thesis" beside the drawing with the status of the sample project (P1 Approved, P2 "Open, 6 of 7 checks passed", P3 Not open yet), then See a real set of screens (Comments opens the panel of DS-014), the routes with 7, 5, 6 and 8 phases, Supervisors never pay, the plans with The closing fee (GHS 200, 320 and 150), and Leave with a thesis and a portfolio, whose Preview a sample report has four pages. "Coming soon" is on Capstone Pro, Studio AI, Every phase, both lines under the closing fee, Thesis and Portfolio. Signed in, the same address leads to your workspace. Check light, dark, the keyboard alone and 375px, where routes and plans show one at a time.',
   },
   {
     screen: "Sign in (RDP-364)",
@@ -271,7 +271,7 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/",
     expect:
-      'In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. New processing line or plant design can be picked only with Yes to R&D first: No reads "Not available yet" there. Existing workshop or factory process optimization with No shows Improving a process. Open scientific question or feasibility study first, or Yes, shows Research with its phases P1 to P8. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.',
+      "In Cassava Processing Group 2026, Start new project opens the form. Create project on the empty form names every missing answer. New processing line or plant design with No shows New process line with its phases P3 to P8, and with Yes shows Research. Existing workshop or factory process optimization with No shows Improving a process. Open scientific question or feasibility study first, or Yes, shows Research with its phases P1 to P8. Department starts on Mechanical, KNUST, and takes a name that is not listed. The first output with No shows Product design, its seven phases and what it leaves out. A complete form opens the project with an ID of its own, IGA- and the year, and Esi is its PL. Check the keyboard alone.",
   },
   {
     screen: "A project (RDP-372)",
@@ -285,7 +285,7 @@ const screens: Preview[] = [
     loginAs: ABENA,
     path: "/projects/<the id of IGA-2026-002>/form",
     expect:
-      'New processing line or plant design is chosen though its route is not available yet, and a new title can be saved ("✓ Saved"). Changing the kind of team says "Withdraw the supervisor first, then change the kind of team." The first output and Save changes ask "Change the route to Product design?", with Keep it and Change route. On IGA-2026-001, where Abena does not lead, the form is plain text. Reset the database afterwards.',
+      'New processing line or plant design is chosen, and a new title can be saved ("✓ Saved"). Changing the kind of team says "Withdraw the supervisor first, then change the kind of team." The first output and Save changes ask "Change the route to Product design?", with Keep it and Change route. On IGA-2026-001, where Abena does not lead, the form is plain text. Reset the database afterwards.',
   },
   {
     screen: "The team (RDP-372)",
@@ -334,7 +334,21 @@ const screens: Preview[] = [
     loginAs: ESI,
     path: "/projects/<the id of IGA-2026-006, from its tile>",
     expect:
-      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and Simulation says "No screens yet". The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+      'The menu has the group Phases with seven folders. Brief and specifications is open and holds Checks and sign-off, then Design Brief, Life Phase Analysis, Life Phase Reqs, System Reqs, Env & Reg Reqs, Master Design Spec, Plan & Strategy and Cycle Execution Plan, each with the mark of a draft. Concepts holds Checks and sign-off, TrfP & Operators, Function Structure, Morph Matrix, Concept Synthesis, Believe & Pugh and Organ & Topology, the six grey and no links, and so are V&V Charter & BCs and FEA Results & Opt in Simulation. The same group is in the phone\'s Menu. The address /tools/02B-P3a under the project leads back here. As ops@imhogen.example the address of a screen says "Page not found".',
+  },
+  {
+    screen: "Work, the list (RDP-413)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/work",
+    expect:
+      'Work is in the menu after Overview. "1 to do, 8 finished". To do holds AG-1 Check, sign and submit, PL, DE, AN, Open, 18 Jan 2027, and no screen. Finished holds the eight screens of P1, Draft, with What is missing "Nothing". All also has the phases to come, Not open yet, whose screens are no links. Mine leaves out Env & Reg Reqs, which AN leads. Emptying a required answer of Master Design Spec moves it to To do with "1 answer". On IGA-2026-009, as test.engineer@university.example, To do holds ACT-01 and ACT-02 with their minutes, and each link opens the minutes. As ops@imhogen.example the address says "Page not found". Check light, dark, the keyboard alone and 375px, where each row is a card. Reset the database afterwards.',
+  },
+  {
+    screen: "Work, the cycles (RDP-413)",
+    loginAs: SUPERVISOR,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/work?view=cycles",
+    expect:
+      'Eight cycles from 4 Jan to 26 Apr 2027. Cycle 1 has Weeks 1–2, P1 (AG-1), 9 planned and 8 finished. The chip Now is on one cycle, whose work is under the table. Cycle 2 shows its own work, all Not open yet, and a reload keeps it. On IGA-2026-001, as student.lead@university.example, it says "The calendar is not agreed yet" with Open calendar.',
   },
   {
     screen: "Design Brief (RDP-378)",
@@ -488,7 +502,7 @@ const screens: Preview[] = [
     loginAs: AMA_OSEI,
     path: "/projects/<the id of IGA-2026-018>/phases/04A",
     expect:
-      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with its first three screens, all empty. Reset the database afterwards.',
+      'P1 Problem and questions, Open, RG-1, Target date 20 Jan 2027. Four screens with Nothing missing; CHK-01 Passed with "4 of 4 problems, 4 of 4 gaps", CHK-02 with "5 of 5 stakeholders, 4 of 4 boundaries", CHK-03 with "4 of 4 objectives, 5 of 5 questions" and CHK-04 with "3 of 3 closed"; REL-01 to REL-04 on Yes, and nobody signed. With PRB-03 on No, CHK-01 fails with "Not settled yet: PRB-03."; with BND-02 on Open, CHK-02 with "Not settled yet: BND-02."; with the Linked Problem of OBJ-04 emptied, CHK-03 with "Not settled yet: OBJ-04, RQ-04."; with CLR-02 on Open, CHK-04 with "Not settled yet: CLR-02." As ops@imhogen.example the address says "Page not found". Restore each answer, then Ama signs three times, as PL, DE and AN, and Submit for review works. After the supervisor approves it, the screens are locked and P2 Field investigation is open with its five screens, P2.1 to P2.5, all empty. Reset the database afterwards.',
   },
   {
     screen: "A first research phase approved without answers (RDP-395)",
@@ -502,7 +516,7 @@ const screens: Preview[] = [
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-018, from its tile>/limits",
     expect:
-      'Minimum problems 3, Minimum stakeholders 4 and Minimum research questions 4, all At least and used in P1 Problem and questions, then Minimum calibrated instruments 4, used in P2 Field investigation. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. With Minimum research questions on 6, CHK-03 says "Only 5 of 6 research questions are complete." All four screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
+      'Minimum problems 3, Minimum stakeholders 4 and Minimum research questions 4, all At least and used in P1 Problem and questions, then Minimum calibrated instruments 4 and Minimum field readings 6, used in P2 Field investigation. Change with 0 or 4.5 says "Enter a whole number from 1 to 50." With Minimum stakeholders on 6, CHK-02 says "Only 5 of 6 stakeholders are complete." and P1.2 says "Add at least 6 rows." under its first table. With Minimum research questions on 6, CHK-03 says "Only 5 of 6 research questions are complete." All four screens read as text, with nothing to type in, and take comments. Reset the database afterwards.',
   },
   {
     screen: "The checks and sign-off of a phase (RDP-374)",
@@ -946,11 +960,11 @@ const screens: Preview[] = [
       'P1.4 System Reqs, Not started: six filled rows, the first "Meet the design duty: 1,150 kg/hr; <2% peel residue.", F, "From IGA-2026-017, EQ-02", then six empty ones. tools/02A-P1.1 has the background, the problem statement and every status on Draft, and tools/02A-P1.6 six filled rows, the first Maximum machine length, At most, 1800, mm, then twelve empty ones, all "TBD or gap". Reloading leaves all three Not started. Picking one System Element saves the rows as SR-001 to SR-006, which can then be picked under Source Req on P1.6. A removed row stays away after a reload. G-1.3 on the phase page fails. As supervisor.cl3@university.example each says "Not started yet" until it is saved. Reset the database afterwards.',
   },
   {
-    screen: "The equipment list, a sample (RDP-391)",
+    screen: "The machines of an approved line (RDP-391)",
     loginAs: EFUA,
-    path: "/projects/<the id of IGA-2026-014>/tools/S7",
+    path: "/projects/<the id of IGA-2026-014>/tools/03D-P4.1",
     expect:
-      "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+      "P4.1 Equipment Schedule, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects.",
   },
   {
     screen: "Capacity Basis (RDP-417)",
@@ -981,11 +995,33 @@ const screens: Preview[] = [
       'P2.4 Constraint Report: read-only Capacity & bottleneck executive summary (SUM-01 to SUM-05, all Passed, with 25 min, 48 min, 533.3 kg/hr, 27.4% and 720 kg/hr vs 666.7 kg/hr), then four actions ACT-01 to ACT-04 with Totals showing Findings with an action 4 of 4 and Custom machines 1. Custom Machine takes text only when Routing Target is Custom machine (AC-PD). Changing TOC-02 gain to 100 on P2.3 makes SUM-05 show 580 kg/hr and "Below what the line needs", still Passed. Check light, dark, keyboard alone and 375px. As supervisor.cl3@university.example there is nothing to type in.',
   },
   {
-    screen: "The checks, limits and linked project of Capacity and bottleneck (RDP-418)",
+    screen:
+      "The checks, limits and linked project of Capacity and bottleneck (RDP-418)",
     loginAs: SUPERVISOR,
     path: "/projects/<the id of IGA-2026-020>/phases/03B",
     expect:
       "CHK-01 to CHK-05 Passed, CHK-02 with Lowest OEE is below the target of 65%. REL-01 to REL-05 on Yes, and nobody signed. As Akua, signing for PL, DE and AN and submitting lets the supervisor approve, which locks P2, opens P6 and lists ACT-02 Abrasive Drum Peeler on Linked projects (/projects/<id>/linked) ready to start as a Product design project. Reset the database afterwards.",
+  },
+  {
+    screen: "The command menu (RDP-425)",
+    loginAs: ESI,
+    path: "/projects/<the id of IGA-2026-006, from its tile>/tools/02A-P1.1",
+    expect:
+      'Search is first in the menu, ruled off, with "Ctrl K" or "⌘K" at its end. Ctrl+K, Cmd+K or Search opens a dialog with the cursor in the search box: This screen with Export PDF and Export data, Actions, the screens of the phase that opened last, and Pages. "p1.6" and Enter opens P1.6 Master Design Spec, and "P16" finds it too; text typed right before is there after going back. With the connection cut it asks "Your latest changes are not saved yet. Leave anyway?", and Stay keeps the text and the cursor. "iso12100" opens the panel Standards and methods on ISO 12100, and its way back leads to the list. "bearing" finds Ad-Hoc Workshop Session — Bearing Housing Tolerance Check, Draft, which opens in the minutes panel. "pdf p1.1" downloads what Export PDF does. A screen of a phase that has not opened is greyed, "Not open yet", and cannot be picked. "zzzz" says "Nothing fits. Try other words." Escape gives the cursor back. While the minutes panel, the dialog of a text cell or the drawing canvas is open the keys do nothing. At 375px Menu has Search first, without the keys. Check light, dark and the keyboard alone.',
+  },
+  {
+    screen: "The command menu, for a supervisor (RDP-425)",
+    loginAs: SUPERVISOR,
+    path: "/reviews",
+    expect:
+      "Ctrl+K, then part of a team's project title or its ID, such as 2026-006, opens that project.",
+  },
+  {
+    screen: "The command menu, for IMHOGEN staff (RDP-425)",
+    loginAs: AMA,
+    path: "/supervisors",
+    expect:
+      "Ctrl+K has Open standards and methods, Waiting list, Teams and Departments and associations, no minutes and no screens. On /sign-in, /welcome and /demo there is no menu and no Search.",
   },
   {
     screen: "Standards and methods (RDP-390)",

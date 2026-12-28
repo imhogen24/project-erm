@@ -8,12 +8,13 @@ import {
   CYCLE_PLAN,
   DESIGN_BRIEF,
   ENV_REG_REQS,
-  EQUIPMENT_LIST,
+  EQUIPMENT_SCHEDULE,
   LIFE_PHASE_ANALYSIS,
   LIFE_PHASE_REQS,
   MASTER_SPEC,
   PLAN_AND_STRATEGY,
   SYSTEM_REQS,
+  UTILITY_INFRA_CIVIL,
 } from "@/lib/tool-id"
 import { startingValues } from "@/server/phases/starting-values"
 import { liveColumnOptionsOf } from "@imhogen/engine/records/options-from"
@@ -57,9 +58,17 @@ async function makeReady() {
   await world.agree(linked.id, line.lecturer)
 }
 
-async function changePeeler(cell: JsonObject) {
+// Its power is on the schedule of machines, its size and mass on its datasheet.
+async function changePeeler(
+  sheet: JsonObject,
+  { machine }: { machine?: JsonObject } = {}
+) {
   await world.reopenList(line)
-  await world.editMachine(line, PEELER_ROW, cell)
+  await world.editDatasheet(line, "EQ-02", sheet)
+
+  if (machine) {
+    await world.editMachine(line, PEELER_ROW, machine)
+  }
 }
 
 async function approveAgain() {
@@ -90,7 +99,7 @@ describe("what a project was started from", () => {
       hasChanged: false,
       note: undefined,
     })
-    expect(origin.facts).toHaveLength(14)
+    expect(origin.facts).toHaveLength(15)
     expect(origin.facts).toContainEqual({
       key: "length",
       label: "Length",
@@ -179,7 +188,7 @@ describe("whether the source has changed since", () => {
   })
 
   it("says every fact that changed", async () => {
-    await changePeeler({ unitPower: 7.5, dryMass: 400 })
+    await changePeeler({ dryMass: 400 }, { machine: { unitPower: 7.5 } })
     await approveAgain()
 
     expect(await changedRows()).toEqual([
@@ -195,13 +204,27 @@ describe("whether the source has changed since", () => {
     ],
     [
       "lost its row",
-      () =>
-        world.edit(line, line.kwaku, EQUIPMENT_LIST, (payload) => ({
+      // The pump does its work, and takes over its datasheet.
+      async () => {
+        await world.editDatasheet(line, "EQ-02", { machine: "EQ-04" })
+        await world.edit(line, line.kwaku, UTILITY_INFRA_CIVIL, (payload) => ({
           ...payload,
-          equipment: tableOf(payload, "equipment").filter(
-            ({ id }) => id !== "EQ-02"
+          civilTies: tableOf(payload, "civilTies").map((row) =>
+            row.id === "CIV-02" ? { ...row, equipment: "EQ-01" } : row
           ),
-        })),
+        }))
+
+        return world.edit(line, line.kwaku, EQUIPMENT_SCHEDULE, (payload) => ({
+          ...payload,
+          equipment: tableOf(payload, "equipment").flatMap((row) =>
+            row.id === "EQ-02"
+              ? []
+              : row.id === "EQ-04"
+                ? [{ ...row, unitOperations: "UOP-02, UOP-03, UOP-04" }]
+                : [row]
+          ),
+        }))
+      },
     ],
   ])("says that a result that %s is no longer there", async (_, change) => {
     await world.reopenList(line)
@@ -214,7 +237,7 @@ describe("whether the source has changed since", () => {
       hasChanged: false,
       note: "EQ-02 is no longer in P4.",
     })
-    expect(origin.facts).toHaveLength(14)
+    expect(origin.facts).toHaveLength(15)
   })
 
   it("leaves the records, the phase and the signatures of the linked project", async () => {

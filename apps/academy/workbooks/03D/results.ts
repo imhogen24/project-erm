@@ -6,18 +6,21 @@ import type {
   CarriedResult,
   CarriedTarget,
 } from "@/lib/carried-result"
+import { numberOf, textOf } from "@/lib/cell-values"
 import { tableOf } from "@/lib/gate"
 import { phaseTitle } from "@/lib/project-routes"
 import type { ResultsOf } from "@/lib/results"
-import { EQUIPMENT_LIST } from "@/lib/tool-id"
+import { EQUIPMENT_DATASHEETS, EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
 import { AT_MOST, IS } from "@/lib/spec-lists"
 
 import {
   CUSTOM,
+  DATASHEETS,
+  datasheetFacts,
   EQUIPMENT,
-  equipmentColumns,
-  numberOf,
-  textOf,
+  isNotApplicable,
+  MACHINE,
+  scheduleFacts,
   type EquipmentKey,
 } from "./equipment"
 
@@ -25,7 +28,7 @@ import {
 const textIn = (row: JsonObject, key: EquipmentKey) => {
   const text = textOf(row[key])
 
-  return text && !/^n\/a/i.test(text) ? text : undefined
+  return text && !isNotApplicable(text) ? text : undefined
 }
 
 const numberIn = (row: JsonObject, key: EquipmentKey) => {
@@ -107,30 +110,40 @@ function targetsOf(row: JsonObject): CarriedTarget[] {
 
 // Every filled-in column, a 0 and an N/A too: the facts say what the row says.
 function factsOf(row: JsonObject, id: string): CarriedFact[] {
-  const columns = equipmentColumns.flatMap((column): CarriedFact[] => {
-    const value = numberOf(row[column.key]) ?? textOf(row[column.key])
+  const columns = [...scheduleFacts, ...datasheetFacts].flatMap(
+    (column): CarriedFact[] => {
+      const value = numberOf(row[column.key]) ?? textOf(row[column.key])
 
-    return value !== undefined
-      ? [
-          {
-            key: column.key,
-            label: column.label,
-            value,
-            ...("unit" in column && { unit: column.unit }),
-          },
-        ]
-      : []
-  })
+      return value !== undefined
+        ? [
+            {
+              key: column.key,
+              label: column.label,
+              value,
+              ...("unit" in column && { unit: column.unit }),
+            },
+          ]
+        : []
+    }
+  )
 
   return [{ key: "id", label: "Tag ID", value: id }, ...columns]
 }
 
 // One result for each machine that cannot be bought: a product design project
-// designs it. For development and tests, until the workbook's own screens are built.
-export const unfinishedResults: ResultsOf = ({ project, phase, records }) =>
-  tableOf(records[EQUIPMENT_LIST], EQUIPMENT)
-    .filter((row) => row.route === CUSTOM)
-    .map((row): CarriedResult => {
+// designs it. A machine that needs several of its kind still gives one, for one of them.
+export const results: ResultsOf = ({ project, phase, records }) =>
+  tableOf(records[EQUIPMENT_SCHEDULE], EQUIPMENT)
+    .filter((machine) => machine.route === CUSTOM)
+    .map((machine): CarriedResult => {
+      // Its datasheet has an ID and a worked-out name of its own, so the machine's win.
+      const row = {
+        ...tableOf(records[EQUIPMENT_DATASHEETS], DATASHEETS).find(
+          (sheet) => sheet[MACHINE] === machine.id
+        ),
+        ...machine,
+      }
+
       const id = String(row.id)
       const name = String(row.name).trim()
       const duty = String(row.duty).trim()

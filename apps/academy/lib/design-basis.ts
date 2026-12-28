@@ -8,14 +8,15 @@ import { tableOf } from "@/lib/gate"
 import { rounded } from "@/lib/project-limits"
 import {
   basisRows,
-  CUSTOM,
   designBasisTable,
   LOCKED,
   otherParametersTable,
-  unitOperationsTable,
   YES,
   type BasisId,
 } from "@/workbooks/03C/tables"
+import { CUSTOM, unitOperationsTable } from "@/workbooks/unit-operations"
+
+export { CUSTOM }
 
 // What P3.1 of a new line says and adds up to: on the screen as it is typed, in the
 // checks CHK-01 and CHK-02 on what is saved, and for the balances of the later screens.

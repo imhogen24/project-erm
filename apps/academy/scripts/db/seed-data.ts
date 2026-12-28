@@ -995,6 +995,7 @@ export const seededOrigin = {
     leader: mawuli,
     analyst: mawuli,
     supervisor: mensahBonsu,
+    variant: "gari" as const,
   },
   resultId: "EQ-02",
   linked: {

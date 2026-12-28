@@ -31,7 +31,7 @@ import {
   streamsTable,
   UNBALANCED,
 } from "@/workbooks/03C/mass-balance-tables"
-import { unitOperationsTable } from "@/workbooks/03C/tables"
+import { unitOperationsTable } from "@/workbooks/unit-operations"
 
 // Pure calculations for P3.2 Mass Balance Streams: each stream's total flow and
 // wet/dry moisture, overall plant conservation, unit-by-unit boundary closure, and
@@ -80,7 +80,7 @@ export const closureLimitOf = (limits: LimitsNow): number =>
   limits.balance_closure_limit ?? DEFAULT_CLOSURE_LIMIT
 
 // A row described as "N/A" is not offered, matching describedRows in the engine.
-const isOffered = (option: string) => !/: n\/a$/i.test(option)
+export const isOffered = (option: string) => !/: n\/a$/i.test(option)
 
 // P3.2's streams table with the unit options currently saved on P3.1, so a pick of
 // a removed or unnamed unit counts as no answer in finishedRows.

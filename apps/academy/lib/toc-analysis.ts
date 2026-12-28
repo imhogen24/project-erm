@@ -16,7 +16,6 @@ import {
   type TimedStation,
 } from "@/lib/timed-line"
 import { CONSTRAINT_REPORT, TAKT_AND_TOC } from "@/lib/tool-id"
-import { YES } from "@/workbooks/03A/columns"
 import {
   actionsTable,
   BOTTLENECK,
@@ -26,6 +25,7 @@ import {
   STATUS_ROUTE_AC_PD,
   WITHIN_TAKT,
 } from "@/workbooks/03B/toc-columns"
+import { YES } from "@/workbooks/process-parts"
 
 // Pure functions for P2.3 (takt vs cycle, TOC priority and gain) and P2.4 (finding
 // coverage and routing). The screens, checks and linked-project results share them.
@@ -143,7 +143,8 @@ export function neededGainOf(
 export const isGainBelowNeeded = (
   gain: number | undefined,
   needed: number | undefined
-) => gain !== undefined && needed !== undefined && rounded(gain) < rounded(needed)
+) =>
+  gain !== undefined && needed !== undefined && rounded(gain) < rounded(needed)
 
 // Known station IDs that a select from P2.1 offers (non-empty, non-N/A names).
 const knownStationIds = (stations: readonly TimedStation[]) =>
@@ -335,6 +336,18 @@ const withScreen = (
   values: JsonObject
 ): GateWork["records"] => ({ ...records, [toolId]: values })
 
+const sixDecimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 })
+
+// Whether a cycle and the takt time look the same with two decimals and are not.
+const looksLikeTakt = (cycle: number | undefined, takt: number | undefined) =>
+  cycle !== undefined &&
+  takt !== undefined &&
+  amountText(cycle) === amountText(takt) &&
+  rounded(cycle) !== rounded(takt)
+
+const longText = (value: number | undefined) =>
+  value === undefined ? NOTHING : sixDecimals.format(value)
+
 // What P2.3 shows as it is typed.
 export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
   const records = withScreen(around, TAKT_AND_TOC, values)
@@ -354,6 +367,13 @@ export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
         .join(", ")
     : NOTHING
 
+  // Two that look the same with two decimals have all six the status goes by, so the
+  // chart, which draws what the cells say, has a cycle just over the takt time over it
+  // too. The takt time is written alike in every row, as it is the chart's one limit.
+  const taktText = stations.some(({ cycle }) => looksLikeTakt(cycle, takt.takt))
+    ? longText(takt.takt)
+    : amountText(takt.takt)
+
   return {
     takt: tableOf(values, "takt").map(({ id }): JsonObject => {
       const stationId = text.parse(id)
@@ -363,8 +383,10 @@ export function taktTotals(values: JsonObject, around: GateWork): JsonObject {
       return station
         ? {
             station: station.name,
-            cycle: amountText(station.cycle),
-            takt: amountText(takt.takt),
+            cycle: looksLikeTakt(station.cycle, takt.takt)
+              ? longText(station.cycle)
+              : amountText(station.cycle),
+            takt: taktText,
             utilization: utilizationText(priority?.utilization),
             status: priority?.status ?? NOTHING,
             priority: priority?.priority ?? NOTHING,

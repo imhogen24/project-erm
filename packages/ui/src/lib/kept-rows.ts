@@ -6,6 +6,7 @@ import {
   withItemIds,
 } from "@imhogen/engine/fields/item-grid"
 import { isWaiting, type KeptColumn } from "@imhogen/engine/fields/kept-ids"
+import { withPickedIds, type OwnIdPick } from "@imhogen/engine/fields/own-rows"
 import type { FormValues } from "@imhogen/engine/fields/values"
 import type { ItemGridField } from "@imhogen/engine/tools/define-tool"
 
@@ -30,7 +31,8 @@ export function withKnownIds(
   kept: readonly KeptColumn[],
   values: FormValues,
   given: GivenIds,
-  grids: readonly ItemGridField[] = []
+  grids: readonly ItemGridField[] = [],
+  picks: readonly OwnIdPick[] = []
 ): FormValues {
   const next = { ...values }
 
@@ -56,6 +58,16 @@ export function withKnownIds(
           isWaiting(id) ? (given.get(id) ?? idAtPlace(ids.indexOf(id))) : id
         )
       }
+    }
+  }
+
+  // A pick of a new row holds the row's stand-in, and goes with it.
+  for (const table of new Set(picks.map((pick) => pick.table))) {
+    if (next[table] !== undefined) {
+      // SAFETY: the table's own rows, with text cells replaced.
+      next[table] = withPickedIds(picks, table, rowsOf(next, table), (held) =>
+        given.get(held)
+      ) as FormValues[string]
     }
   }
 

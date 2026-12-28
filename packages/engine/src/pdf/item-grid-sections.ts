@@ -53,6 +53,10 @@ export function itemGridSections(
 
   const own = (row: GridRow, columns: ItemGridField["before"]) =>
     columns.map(({ key, type }) => {
+      if (type === "worked") {
+        return orEmpty(worked.own?.[row.id]?.[key])
+      }
+
       const held = value.own[row.id]?.[key]
 
       return held === undefined

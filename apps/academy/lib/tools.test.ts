@@ -56,6 +56,8 @@ const LAYOUT = [
   "02C-S02.3.3",
 ].map((id) => ["02C", id])
 
+const SIMULATION = ["02D-P4.1", "02D-P4.2", "02D-P4.3"].map((id) => ["02D", id])
+
 const MAP_PROCESS = ["03A-P1.1", "03A-P1.2", "03A-P1.3", "03A-P1.4"].map(
   (id) => ["03A", id]
 )
@@ -65,25 +67,61 @@ const CAPACITY = ["03B-P2.1", "03B-P2.2", "03B-P2.3", "03B-P2.4"].map((id) => [
   id,
 ])
 
+const NEW_LINE = ["03C-P3.1", "03C-P3.2", "03C-P3.3", "03C-P3.4"].map((id) => [
+  "03C",
+  id,
+])
+
+const EQUIPMENT = ["03D-P4.1", "03D-P4.2", "03D-P4.3", "03D-P4.4"].map((id) => [
+  "03D",
+  id,
+])
+
 const RESEARCH = ["04A-P1.1", "04A-P1.2", "04A-P1.3", "04A-P1.4"].map((id) => [
   "04A",
   id,
 ])
 
+const INVESTIGATE = [
+  "04B-P2.1",
+  "04B-P2.2",
+  "04B-P2.3",
+  "04B-P2.4",
+  "04B-P2.5",
+].map((id) => ["04B", id])
+
+const LITERATURE = ["04C-P3.1", "04C-P3.2", "04C-P3.3", "04C-P3.4"].map(
+  (id) => ["04C", id]
+)
+
+const COMPARE = ["04D-P4.1", "04D-P4.2", "04D-P4.3", "04D-P4.4"].map((id) => [
+  "04D",
+  id,
+])
+
+const PARTS = ["02E-P6.1", "02E-P6.2", "02E-P6.3"].map((id) => ["02E", id])
+
 const BUILT = [
   ...FIRST_PHASE,
   ...CONCEPTS,
   ...LAYOUT,
+  ...SIMULATION,
+  ...PARTS,
   ...MAP_PROCESS,
   ...CAPACITY,
+  ...NEW_LINE,
+  ...EQUIPMENT,
   ...RESEARCH,
+  ...INVESTIGATE,
+  ...LITERATURE,
+  ...COMPARE,
 ]
 
 const thesisOf = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => [workbook, toolId])
 
 describe("the registered screens", () => {
-  it("are the eight of 02A, the six of 02B, the four of 03A and the four of 04A in production, with their rights, and no sample or chapter of a thesis", async () => {
+  it("are the built screens of 02A, 02B, 02C, 02D, 02E, 03A, 03B, 03C, 04A, 04B, 04C and 04D in production, with their rights, and no sample or chapter of a thesis", async () => {
     const { registered, listed, matrix } = await start("production")
 
     expect(registered).toEqual(BUILT)
@@ -97,26 +135,72 @@ describe("the registered screens", () => {
       "02A",
       "02B",
       "02C",
+      "02D",
+      "02E",
       "03A",
       "03B",
+      "03C",
+      "03D",
       "04A",
+      "04B",
+      "04C",
+      "04D",
     ])
+    expect(allGates["02D"]?.checks.map(({ id }) => id)).toEqual([
+      "G-4.1",
+      "G-4.2",
+      "G-4.3",
+      "G-4.4",
+      "G-4.5",
+      "G-4.6",
+    ])
+    expect(allGates["02D"]!.releases).toHaveLength(5)
+    expect(allGates["02E"]?.checks.map(({ id }) => id)).toEqual([
+      "G-5.1",
+      "G-5.2",
+      "G-5.3",
+      "G-5.4",
+      "G-5.5",
+      "G-5.6",
+      "G-5.7",
+    ])
+    expect(allGates["02E"]!.releases.map(({ id }) => id)).toEqual([
+      "REL-01",
+      "REL-02",
+      "REL-03",
+      "REL-04",
+      "REL-05",
+    ])
+    expect(allGates["04B"]?.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+    ])
+    expect(allGates["04C"]?.checks.map(({ id }) => id)).toEqual([
+      "CHK-01",
+      "CHK-02",
+      "CHK-03",
+      "CHK-04",
+      "CHK-05",
+      "CHK-06",
+    ])
+    expect(allGates["04C"]!.releases).toHaveLength(4)
+    expect(allGates["03C"]!.checks).toHaveLength(7)
+    expect(allGates["03C"]!.releases).toHaveLength(4)
+    expect(allGates["03D"]!.checks).toHaveLength(8)
+    expect(allGates["03D"]!.releases).toHaveLength(4)
   })
 
   it("have those of unfinished workbooks beside them in development and in tests", async () => {
     for (const environment of ["development", "test"] as const) {
       expect((await start(environment)).registered).toEqual([
         ...BUILT,
-        ["02E", "S2"],
         ["02F", "S6"],
         ...thesisOf("02G"),
-        ["03C", "03C-P3.1"],
-        ["03C", "03C-P3.2"],
-        ["03D", "S7"],
+        ["03E", "03E-P5.1"],
         ...thesisOf("03H"),
-        ["04B", "04B-P2.1"],
-        ["04B", "04B-P2.2"],
-        ["04B", "04B-P2.3"],
         ["04E", "S4"],
         ["04F", "S5"],
         ...thesisOf("04H"),

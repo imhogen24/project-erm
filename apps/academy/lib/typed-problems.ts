@@ -12,31 +12,14 @@ import { tableProblems, tooFewRows } from "@imhogen/engine/fields/own-rows"
 import type { FieldError } from "@imhogen/engine/records/validate"
 import type {
   ItemGridField,
-  TableField,
   ToolDefinition,
 } from "@imhogen/engine/tools/define-tool"
 
 import { tableOf } from "@/lib/gate"
 import { problemsIn, type Around } from "@/lib/live-values"
+import { isRowStarted } from "@/lib/started-rows"
 
-// Whether somebody wrote something in a row: not what the app fills in, fixes or
-// starts it with.
-const isWritten = (table: TableField, row: JsonObject, index: number) =>
-  table.columns.some(({ key, systemFilled, numbered, startsAs }) => {
-    const held = row[key]
-
-    return (
-      !systemFilled &&
-      !numbered &&
-      table.fixedRows?.[index]?.[key] === undefined &&
-      held !== undefined &&
-      held !== null &&
-      held !== "" &&
-      held !== startsAs
-    )
-  })
-
-// The same for a grid: what is wrong with a concept says so once something was answered
+// What is wrong in a grid as it is typed: what is wrong with a concept says so once something was answered
 // for it, with a row once something was written there, and with the whole grid once
 // anything was. The app's own words for a cell come first.
 function gridProblems(
@@ -89,7 +72,7 @@ export function typedProblems(
             [
               field.key,
               tableOf(values, field.key).map((row, index) =>
-                isWritten(field, row, index)
+                isRowStarted(field, row, index)
               ),
             ] as const,
           ]
@@ -105,8 +88,18 @@ export function typedProblems(
   const ofApp = problemsIn(toolId, values, around)
   const own = ofApp.filter((problem) => !inGrid(problem))
 
+  // The app's own words for a cell come first, as in a grid.
+  const isSaid = ({ field, row, column }: FieldError) =>
+    own.some(
+      (each) =>
+        row !== undefined &&
+        each.field === field &&
+        each.row === row &&
+        each.column === column
+    )
+
   const found = [
-    ...tableProblems(fields, values),
+    ...tableProblems(fields, values).filter((problem) => !isSaid(problem)),
     ...own.filter(
       ({ field, row }) =>
         row !== undefined || (tables.get(field)?.includes(true) ?? true)

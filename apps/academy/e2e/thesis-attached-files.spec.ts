@@ -11,6 +11,7 @@ import {
 import { eq } from "drizzle-orm"
 
 import { files, toolRecords } from "@/db/schema"
+import { EDDMS_QA } from "@/lib/tool-id"
 import { saveScreen } from "@/server/phases/save-screen"
 
 import { addUpload, asPerson, signIn, withDatabase } from "./support/data"
@@ -61,11 +62,12 @@ test("the built app attaches a file, and answers others while it stops a hostile
 
       await database.insert(toolRecords).values({
         projectId: project.id,
-        toolId: "S2",
+        toolId: EDDMS_QA,
         state: "locked",
         payload: {
-          evidence: ids.map((id) => ({
-            description: "A drawing",
+          drawings: ids.map((id, index) => ({
+            id: `DWG-0${index + 1}`,
+            title: "A drawing",
             file: `file:${id}`,
           })),
         },
@@ -78,7 +80,7 @@ test("the built app attaches a file, and answers others while it stops a hostile
           toolId: "02G-CH-10",
           values: {
             sections: [{ heading: "Drawings", text: "They follow." }],
-            attachments: ids.map((id) => `S2:${id}`).join(", "),
+            attachments: ids.map((id) => `${EDDMS_QA}:${id}`).join(", "),
           },
         },
       })

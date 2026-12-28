@@ -3,11 +3,8 @@ import { defineTool } from "@imhogen/engine/tools/define-tool"
 import { DESIGN_BASIS } from "@/lib/tool-id"
 
 import { lastNumber, totalInWords } from "../totals"
-import {
-  designBasisTable,
-  otherParametersTable,
-  unitOperationsTable,
-} from "./tables"
+import { unitOperationsTable } from "../unit-operations"
+import { designBasisTable, otherParametersTable } from "./tables"
 
 const ofBasis = (key: string, label: string) => ({
   ...totalInWords(key, label),

@@ -15,9 +15,6 @@ export const shownToolId = (toolId: string) =>
 export const toolTitle = ({ toolId, name }: { toolId: string; name: string }) =>
   `${shownToolId(toolId)} ${name}`
 
-// A sample of 03D, for development and tests (workbooks/03D/samples.ts).
-export const EQUIPMENT_LIST = "S7"
-
 // The screens of 02A.
 export const DESIGN_BRIEF = toolIdOf("02A", "P1.1")
 
@@ -60,6 +57,20 @@ export const DEFINITIVE_SPEC = toolIdOf("02C", "P5b.1-2")
 
 export const CAD_CLASH_DFMA = toolIdOf("02C", "S02.3.3")
 
+// The screens of 02D.
+export const VV_CHARTER = toolIdOf("02D", "P4.1")
+
+export const MESH_PARITY = toolIdOf("02D", "P4.2")
+
+export const FEA_RESULTS = toolIdOf("02D", "P4.3")
+
+// The screens of 02E.
+export const MASTER_BOM = toolIdOf("02E", "P6.1")
+
+export const ASSY_TREE = toolIdOf("02E", "P6.2")
+
+export const EDDMS_QA = toolIdOf("02E", "P6.3")
+
 // The screens of 03A.
 export const SCOPE_AND_SIPOC = toolIdOf("03A", "P1.1")
 
@@ -83,6 +94,22 @@ export const CONSTRAINT_REPORT = toolIdOf("03B", "P2.4")
 
 export const MASS_BALANCE = toolIdOf("03C", "P3.2")
 
+export const ENERGY_BALANCE = toolIdOf("03C", "P3.3")
+
+export const MEB_SUMMARY = toolIdOf("03C", "P3.4")
+
+// The screens of 03D.
+export const EQUIPMENT_SCHEDULE = toolIdOf("03D", "P4.1")
+
+export const EQUIPMENT_DATASHEETS = toolIdOf("03D", "P4.2")
+
+export const SITE_UTILITY_BALANCE = toolIdOf("03D", "P4.3")
+
+export const UTILITY_INFRA_CIVIL = toolIdOf("03D", "P4.4")
+
+// The screens of 03E.
+export const CONTROL_LIMITS = toolIdOf("03E", "P5.1")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 
@@ -92,9 +119,31 @@ export const RESEARCH_AIMS = toolIdOf("04A", "P1.3")
 
 export const RESEARCH_BRIEF = toolIdOf("04A", "P1.4")
 
-// The first three screens of 04B.
+// The screens of 04B.
 export const INVESTIGATION_PLAN = toolIdOf("04B", "P2.1")
 
 export const SOURCE_LOG = toolIdOf("04B", "P2.2")
 
 export const INSTRUMENT_LOG = toolIdOf("04B", "P2.3")
+
+export const FIELD_LOG = toolIdOf("04B", "P2.4")
+
+export const DATA_REPORT = toolIdOf("04B", "P2.5")
+
+// The screens of 04C.
+export const SEARCH_STRATEGY = toolIdOf("04C", "P3.1")
+
+export const SOURCE_SCREENING = toolIdOf("04C", "P3.2")
+
+export const EVIDENCE_AND_PRIOR_ART = toolIdOf("04C", "P3.3")
+
+export const SYNTHESIS_AND_GAPS = toolIdOf("04C", "P3.4")
+
+// The screens of 04D.
+export const CRITERIA_AND_WEIGHTS = toolIdOf("04D", "P4.1")
+
+export const TECH_REGISTRY = toolIdOf("04D", "P4.2")
+
+export const NORMALIZED_MCDA = toolIdOf("04D", "P4.3")
+
+export const SENSITIVITY_AND_GAPS = toolIdOf("04D", "P4.4")

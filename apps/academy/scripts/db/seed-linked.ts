@@ -1,25 +1,28 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
-import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
-import { phaseSubmissions } from "@/db/schema"
+import { phaseReleases, phaseSubmissions, projectLimits } from "@/db/schema"
+import type { Workbook } from "@/db/workbook-list"
+import { gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
-import { EQUIPMENT_LIST } from "@/lib/tool-id"
-import { movePhase, openPhase } from "@/server/phases/change-phases"
+import { changeLimit } from "@/server/limits/change-limit"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { phasesOf } from "@/server/phases/read-phases"
-import { saveScreen } from "@/server/phases/save-screen"
-import { signPhase } from "@/server/phases/sign-phase"
+import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
-import { lockProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
-import { seededLine } from "./seed-data"
-import { sampleEquipment } from "./seed-equipment"
+import { seededLine, type SeedPerson } from "./seed-data"
+import { linePhaseRecords } from "./seed-energy-balance"
+import {
+  equipmentPhaseRecords,
+  sampleSiteSupplyLimits,
+} from "./seed-equipment"
 import { startScreens } from "./seed-reviews"
+import { fillScreens } from "./seed-screens"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
 
 // How many working days before the first seed each step was. The calendar was agreed
@@ -30,21 +33,21 @@ type LineDays = Record<"firstApproved" | "submitted" | "approved", number>
 
 export type SeededLine = Record<
   "leader" | "analyst" | "supervisor",
-  { email: string }
-> & { requestId: string }
+  SeedPerson
+> & { requestId: string; variant?: "flour" | "gari" }
 
-// The flour line whose list of equipment is approved, so that its three custom machines
-// can start linked projects. Runs after seedProjects, which opens its first phase, P3.
-// That one has no screens yet, so it is approved without a submission. Each step runs
-// only on what the one before it left.
+// The flour line whose P3 and list of equipment are approved, so that its three
+// custom machines can start linked projects. Runs after seedProjects, which opens its
+// first phase, P3. Each step runs only on what the one before it left.
 export const seedLinked = (database: Database, idOf: IdOf): Promise<void> =>
   seedLine(database, idOf, seededLine, DAYS_AGO)
 
-// The same for any sample line, up to its approved list of equipment.
+// The same for any sample line, approving P3 through the app's steps and then its
+// list of equipment in P4.
 export async function seedLine(
   database: Database,
   idOf: IdOf,
-  { requestId, leader, analyst, supervisor }: SeededLine,
+  { requestId, leader, analyst, supervisor, variant = "flour" }: SeededLine,
   daysAgo: LineDays
 ): Promise<void> {
   const project = await sampleProject(database, requestId)
@@ -55,6 +58,7 @@ export async function seedLine(
 
   const projectId = project.id
   const today = new Date()
+  const flow = { projectId, workbook: "03C" as const }
   const list = { projectId, workbook: "03D" as const }
 
   // Seeding never sends a real email.
@@ -89,56 +93,105 @@ export async function seedLine(
     return
   }
 
-  if ((await stateOf("03C")) === "open" && !(await stateOf("03D"))) {
-    const now = workingDaysBefore(daysAgo.firstApproved, today)
-
-    await database.transaction(async (transaction) => {
-      await lockProject(transaction, projectId)
-
-      const inside = { transaction, actor: supervises.actor, projectId }
-
-      await movePhase(inside, {
-        workbook: "03C",
-        from: "open",
-        to: "approved",
-        now,
-      })
-      await openPhase(inside, { workbook: "03D", now })
-    })
-  }
-
-  const submissions = () =>
+  const submissionsOf = (workbook: Workbook) =>
     database
       .select()
       .from(phaseSubmissions)
       .where(
         and(
           eq(phaseSubmissions.projectId, projectId),
-          eq(phaseSubmissions.workbook, "03D")
+          eq(phaseSubmissions.workbook, workbook)
         )
       )
 
-  if ((await stateOf("03D")) === "open" && (await submissions()).length === 0) {
-    if (!(await currentRecordId(database, projectId, EQUIPMENT_LIST))) {
-      await saveScreen({
-        ctx: leads,
-        input: { projectId, toolId: EQUIPMENT_LIST, values: sampleEquipment },
-      })
+  const signers: [
+    [SeedContext, SigningRole],
+    [SeedContext, SigningRole],
+    [SeedContext, SigningRole],
+  ] = [
+    [leads, "PL"],
+    [leads, "DE"],
+    [analyses, "AN"],
+  ]
+
+  const firstApprovedAt = workingDaysBefore(daysAgo.firstApproved, today)
+  const firstSubmittedAt = new Date(firstApprovedAt.getTime() - 60 * 60 * 1000)
+
+  if (
+    (await stateOf("03C")) === "open" &&
+    (await submissionsOf("03C")).length === 0
+  ) {
+    await fillScreens(
+      database,
+      {
+        projectId,
+        requestId,
+        records: linePhaseRecords(leader, variant),
+      },
+      idOf
+    )
+
+    await tickReleases(leads, flow, firstSubmittedAt)
+    await submitPhaseWith({
+      at: flow,
+      signers,
+      daysAgo: daysAgo.firstApproved,
+      now: firstSubmittedAt,
+      today,
+    })
+  }
+
+  const flowSubmissions = await submissionsOf("03C")
+
+  const [waitingFlow] = flowSubmissions.filter(
+    ({ decision }) => decision === null
+  )
+
+  if (
+    flowSubmissions.length === 1 &&
+    waitingFlow &&
+    (await stateOf("03C")) === "in_review"
+  ) {
+    await approvePhase({
+      ctx: supervises,
+      input: { ...flow, submissionId: waitingFlow.id },
+      now: firstApprovedAt,
+    })
+  }
+
+  if (
+    (await stateOf("03D")) === "open" &&
+    (await submissionsOf("03D")).length === 0
+  ) {
+    const existingLimits = await database
+      .select({ limit: projectLimits.limit })
+      .from(projectLimits)
+      .where(eq(projectLimits.projectId, projectId))
+
+    for (const entry of sampleSiteSupplyLimits) {
+      if (!existingLimits.some((each) => each.limit === entry.limit)) {
+        await changeLimit({
+          ctx: supervises,
+          input: { projectId, ...entry },
+          now: workingDaysBefore(daysAgo.submitted, today),
+        })
+      }
     }
 
+    await fillScreens(
+      database,
+      { projectId, requestId, records: equipmentPhaseRecords(leader) },
+      idOf
+    )
     await submitList({
       projectId,
-      signers: [
-        [leads, "PL"],
-        [leads, "DE"],
-        [analyses, "AN"],
-      ],
+      signers,
       daysAgo: daysAgo.submitted,
       today,
     })
   }
 
-  const all = await submissions()
+  const all = await submissionsOf("03D")
   const [waiting] = all.filter(({ decision }) => decision === null)
 
   if (all.length === 1 && waiting && (await stateOf("03D")) === "in_review") {
@@ -156,8 +209,80 @@ type SeedContext = {
   transport: ReturnType<typeof createFakeTransport>
 }
 
-// Signs the list of equipment for each role that has not, and submits it, unless
-// someone changed an answer by hand.
+// Yes to each row of the release list that has no Yes, such as after a change, which
+// empties it.
+async function tickReleases(
+  ctx: SeedContext,
+  { projectId, workbook }: { projectId: string; workbook: Workbook },
+  now: Date
+) {
+  const ticked = await ctx.database
+    .select({ item: phaseReleases.item })
+    .from(phaseReleases)
+    .where(
+      and(
+        eq(phaseReleases.projectId, projectId),
+        eq(phaseReleases.workbook, workbook),
+        eq(phaseReleases.isChecked, true)
+      )
+    )
+
+  for (const { id: item } of gateOf(workbook).releases) {
+    if (!ticked.some((each) => each.item === item)) {
+      await tickRelease({
+        ctx,
+        input: { projectId, workbook, item, isChecked: true },
+        now,
+      })
+    }
+  }
+}
+
+async function submitPhaseWith({
+  at,
+  signers,
+  daysAgo,
+  now,
+  today,
+}: {
+  at: { projectId: string; workbook: Workbook }
+  signers: [
+    [SeedContext, SigningRole],
+    ...(readonly [SeedContext, SigningRole])[],
+  ]
+  daysAgo: number
+  now: Date
+  today: Date
+}): Promise<boolean> {
+  const [[submits]] = signers
+
+  for (const [ctx, role] of signers) {
+    const { version, signOffs, isComplete } = await readPhase({
+      ctx,
+      input: at,
+    })
+
+    if (!isComplete) {
+      return false
+    }
+
+    if (!signOffs.some((row) => row.key === role && row.date)) {
+      await signPhase({
+        ctx,
+        input: { ...at, role, version, comment: "" },
+        now,
+      })
+    }
+  }
+
+  await startScreens(submits.database, at, daysAgo, today)
+  await submitPhase({ ctx: submits, input: at, now })
+
+  return true
+}
+
+// Answers the release list of the equipment, signs for each role that has not, and
+// submits the phase, unless someone changed an answer by hand.
 export async function submitList({
   projectId,
   signers,
@@ -173,31 +298,10 @@ export async function submitList({
   daysAgo: number
   today: Date
 }): Promise<boolean> {
-  const list = { projectId, workbook: "03D" as const }
+  const at = { projectId, workbook: "03D" as const }
   const now = workingDaysBefore(daysAgo, today)
-  const [[submits]] = signers
 
-  for (const [ctx, role] of signers) {
-    const { version, signOffs, isComplete } = await readPhase({
-      ctx,
-      input: list,
-    })
+  await tickReleases(signers[0][0], at, now)
 
-    if (!isComplete) {
-      return false
-    }
-
-    if (!signOffs.some((row) => row.key === role && row.date)) {
-      await signPhase({
-        ctx,
-        input: { ...list, role, version, comment: "" },
-        now,
-      })
-    }
-  }
-
-  await startScreens(submits.database, list, daysAgo, today)
-  await submitPhase({ ctx: submits, input: list, now })
-
-  return true
+  return submitPhaseWith({ at, signers, daysAgo, now, today })
 }

@@ -3,6 +3,7 @@ import { z } from "zod"
 import { getApp, isAppRole, isAppTier, isAppTrack } from "../app/app-definition"
 import type { AppRole, AppServiceTrack, AppTier } from "../register"
 
+import { isKept } from "../fields/kept-ids"
 import { chartProblem, chartParts } from "./chart-definition"
 import { placeholdersIn } from "./placeholders"
 
@@ -78,8 +79,8 @@ const cellBase = {
   // column, such as D2.9's Baseline Limit.
   internalOnly: z.boolean().optional(),
   // Kept by the system for its own steps, such as which version of an invite
-  // went, and never shown in the form or the PDF. Only a system-filled field
-  // is kept this way. A table cell ignores it.
+  // went, and never shown in the form or the PDF. Only a system-filled or
+  // inherited field is kept this way. A table cell ignores it.
   hidden: z.boolean().optional(),
   // Shown, and asked for at submit, only while `onlyWhen` holds: the
   // project has a locked record of the `locked` tool, such as D2.10's
@@ -511,7 +512,9 @@ const previewColumn = z.object({
 // other's, and a removed number is never given again. `keptIn` names the hidden
 // number field of the tool that holds the highest given so far
 // (fields/kept-ids.ts). `startsAs` is
-// the option a select column starts on in each new row, such as "Active".
+// the option a select column starts on in each new row, such as "Active", or the
+// number a number column starts on, written as text, such as "1" for the Qty of
+// Academy's machines.
 const columnRequired = {
   required: z.boolean().optional(),
   numbered: z
@@ -1022,13 +1025,18 @@ const scoreGrid = z
   })
 
 // A cell of a row of an item grid that belongs to the row and not to an item, such as
-// the Weight and the Trade-Off Rationale of a criterion.
-const gridColumn = z.strictObject({
-  key: fieldKey,
-  label: z.string().min(1),
-  type: z.enum(["text", "longText", "percentage"]),
-  required: z.boolean().default(false),
-})
+// the Weight and the Trade-Off Rationale of a criterion. One the app works out
+// (`worked`) is never an answer, so nobody can be asked for it.
+const gridColumn = z
+  .strictObject({
+    key: fieldKey,
+    label: z.string().min(1),
+    type: z.enum(["text", "longText", "percentage", "worked"]),
+    required: z.boolean().default(false),
+  })
+  .refine(({ type, required: isAsked }) => !(type === "worked" && isAsked), {
+    message: "A column the app works out cannot be required",
+  })
 
 // What each item has in each row: one of the row's options, a number in a range, or a
 // value the app works out.
@@ -1058,8 +1066,9 @@ const gridCell = z.discriminatedUnion("type", [
 // another tool, or of this one when it names none, each known by its kept ID. The
 // rows are fixed texts, the rows of another tool's table, whose `options` list a pick
 // is taken from, or rows people add and remove, at least `least`. A row may have cells
-// of its own `before` and `after` the items. Under them are the `foot` rows, whose
-// values the app works out: one for each cell, or one `across` the item's cells.
+// of its own `before` and `after` the items, which the app works out where they are
+// `worked`. Under them are the `foot` rows, whose values the app works out: one for
+// each cell, or one `across` the item's cells.
 //
 // Every answer is stored under its item's ID and its row's ID, never by place, so
 // adding, removing or moving an item or a row moves no answer to another one. The
@@ -1267,14 +1276,16 @@ const column = z.discriminatedUnion("type", [
         z.array(describedSource).min(1),
       ])
       .optional(),
-    // For a single pick of rows from another screen (`optionsFrom` as a list
-    // of described sources), store only the row's kept ID, such as "UOP-04",
+    // For a single pick of rows from another screen, or from another table of the
+    // same one (`optionsFrom` as a list of described sources), store only the row's
+    // kept ID, such as "UOP-04",
     // instead of "UOP-04: name", so renaming the row changes no pick. Only
     // allowed when every source table keeps its IDs.
     storesId: z.literal(true).optional(),
     // A heading shown under the table listing the options of this column that
     // no row has picked, for information only (not a submit rule). Use it on a
-    // multiple select, such as P4.5a's "Functions not in any organ".
+    // multiple select or a single ID pick (`storesId`), such as P4.5a's
+    // "Functions not in any organ" or P4.2's "Cases with no mesh study".
     showUnpicked: z.string().min(1).optional(),
     // The options are the select's own, then every other row of the same
     // table named by `prefix` and its place, such as P2.2's Dependency:
@@ -2442,12 +2453,17 @@ const table = z
 
       if (
         entry.startsAs !== undefined &&
-        !(entry.type === "select" && entry.options.includes(entry.startsAs))
+        !(entry.type === "select" && entry.options.includes(entry.startsAs)) &&
+        !(
+          entry.type === "number" &&
+          String(Number(entry.startsAs)) === entry.startsAs
+        )
       ) {
         context.addIssue({
           code: "custom",
           path: ["columns", index, "startsAs"],
-          message: "A column starts as one of its select's options",
+          message:
+            "A column starts as one of its select's options, or on a number",
         })
       }
     })
@@ -2574,7 +2590,6 @@ const table = z
       if (
         entry.multiple ||
         !Array.isArray(entry.optionsFrom) ||
-        entry.optionsFrom.some((source) => source.tool === undefined) ||
         entry.optionsFromRows ||
         entry.optionsFromKeptRows ||
         entry.optionsFromPeople
@@ -2583,7 +2598,7 @@ const table = z
           code: "custom",
           path: ["columns", index, "storesId"],
           message:
-            "storesId is only for a single pick of rows from another screen",
+            "storesId is only for a single pick of rows from another table",
         })
       }
     })
@@ -2946,10 +2961,16 @@ const field = z
     message:
       "A system-filled field is filled in by the system, so it is never required",
   })
-  .refine((value) => !value.hidden || value.systemFilled === true, {
-    message:
-      "Only a system-filled field is hidden: anything else is the person's to fill in",
-  })
+  .refine(
+    (value) =>
+      !value.hidden ||
+      value.systemFilled === true ||
+      value.inherited !== undefined,
+    {
+      message:
+        "Only a system-filled or inherited field is hidden: anything else is the person's to fill in",
+    }
+  )
   .refine(
     (value) =>
       !(
@@ -4571,12 +4592,24 @@ function keptNumberProblems(fields: FieldOutput[]): string[] {
 
             const table = fields.find((each) => each.key === source.field)
 
+            const ids =
+              table?.type === "table"
+                ? table.columns.find((each) => each.key === source.column)
+                : undefined
+
+            // One pick holds the ID alone, so the rows must keep theirs.
+            const isOnePick =
+              column.type === "select" &&
+              column.storesId === true &&
+              ids !== undefined &&
+              isKept(ids)
+
             return (
               source.prefix !== undefined ||
               source.unique !== undefined ||
               (index > 0 && sources[index - 1]?.tool !== undefined) ||
               column.type !== "select" ||
-              !column.multiple ||
+              !(column.multiple || isOnePick) ||
               table?.type !== "table" ||
               table.key === field.key ||
               ![source.column, source.describedBy].every((key) =>
@@ -4593,7 +4626,7 @@ function keptNumberProblems(fields: FieldOutput[]): string[] {
               : []),
             ...(isOwnWrong
               ? [
-                  `${field.key}.${column.key} lists another table of the tool first, by its columns, for several picks`,
+                  `${field.key}.${column.key} lists another table of the tool first, by its columns, for several picks or for one that stores the ID its row keeps`,
                 ]
               : []),
           ]

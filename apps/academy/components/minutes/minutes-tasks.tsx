@@ -63,7 +63,7 @@ function nothingFits({ show, whose }: TaskFilter) {
   return whose === "Mine" ? "Nothing of yours is open" : "Nothing is open"
 }
 
-function Filter<Option extends string>({
+export function Filter<Option extends string>({
   id,
   label,
   value,

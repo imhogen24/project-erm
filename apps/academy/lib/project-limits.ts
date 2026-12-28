@@ -10,8 +10,8 @@ export type Limit = {
   key: LimitKey
   name: string
   // GHS goes before the number, any other unit after it.
-  unit?: "GHS" | "kg" | "%"
-  rule: "at_most" | "at_least"
+  unit?: "GHS" | "kg" | "%" | "Hz" | "kVA" | "m³/hr" | "hours"
+  rule: "at_most" | "at_least" | "below"
   // Null for one the supervisor must set first.
   startsOn: number | null
   // Digits always shown after the point, such as 1 for "2.0".
@@ -51,6 +51,29 @@ const limits = {
     startsOn: 0.8,
     decimals: 2,
     range: { from: 0.6, to: 1 },
+    tracks: ["AC-PD"],
+  },
+  min_first_mode: {
+    name: "Minimum first natural frequency",
+    unit: "Hz",
+    rule: "at_least",
+    startsOn: 30,
+    tracks: ["AC-PD"],
+  },
+  mesh_change_limit: {
+    name: "Mesh change limit",
+    unit: "%",
+    rule: "below",
+    startsOn: 5,
+    range: { from: 0.1, to: 20 },
+    tracks: ["AC-PD"],
+  },
+  hand_calc_difference_limit: {
+    name: "Hand calculation difference limit",
+    unit: "%",
+    rule: "at_most",
+    startsOn: 5,
+    range: { from: 0.1, to: 20 },
     tracks: ["AC-PD"],
   },
   target_pce: {
@@ -93,6 +116,50 @@ const limits = {
     range: { from: 0.1, to: 5 },
     tracks: ["AC-PR-B"],
   },
+  seasonal_margin: {
+    name: "Seasonal margin",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 15,
+    range: { from: 1, to: 100 },
+    tracks: ["AC-PR-B"],
+  },
+  site_power_supply: {
+    name: "Site power supply",
+    unit: "kVA",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PR-B"],
+  },
+  site_water_supply: {
+    name: "Site water supply",
+    unit: "m³/hr",
+    rule: "at_most",
+    startsOn: null,
+    tracks: ["AC-PR-B"],
+  },
+  peak_startup_factor: {
+    name: "Peak startup factor",
+    rule: "at_least",
+    startsOn: 1.15,
+    range: { from: 1, to: 3 },
+    tracks: ["AC-PR-B"],
+  },
+  water_storage_time: {
+    name: "Water storage time",
+    unit: "hours",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 1, to: 72 },
+    tracks: ["AC-PR-B"],
+  },
+  generator_size_factor: {
+    name: "Generator size factor",
+    rule: "at_least",
+    startsOn: 1.25,
+    range: { from: 1, to: 3 },
+    tracks: ["AC-PR-B"],
+  },
   min_problems: {
     name: "Minimum problems",
     rule: "at_least",
@@ -125,6 +192,70 @@ const limits = {
     isWhole: true,
     tracks: ["AC-RD"],
   },
+  min_field_readings: {
+    name: "Minimum field readings",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 1, to: 500 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_searches: {
+    name: "Minimum searches",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 1, to: 50 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_unique_records: {
+    name: "Minimum unique records",
+    rule: "at_least",
+    startsOn: 50,
+    range: { from: 1, to: 10_000 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_included_sources: {
+    name: "Minimum included sources",
+    rule: "at_least",
+    startsOn: 8,
+    range: { from: 1, to: 200 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_evidence_rows: {
+    name: "Minimum evidence rows",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 1, to: 200 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_benchmark_options: {
+    name: "Minimum options",
+    rule: "at_least",
+    startsOn: 4,
+    range: { from: 4, to: 20 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  min_benchmark_criteria: {
+    name: "Minimum criteria",
+    rule: "at_least",
+    startsOn: 6,
+    range: { from: 3, to: 30 },
+    isWhole: true,
+    tracks: ["AC-RD"],
+  },
+  sensitivity_shift: {
+    name: "Sensitivity shift",
+    unit: "%",
+    rule: "at_least",
+    startsOn: 10,
+    range: { from: 1, to: 25 },
+    tracks: ["AC-RD"],
+  },
 } as const satisfies Record<string, Omit<Limit, "key">>
 
 export type LimitKey = keyof typeof limits
@@ -135,6 +266,7 @@ export type LimitsNow = Record<LimitKey, number | null>
 export const limitRules = {
   at_most: "At most",
   at_least: "At least",
+  below: "Below",
 } as const satisfies Record<Limit["rule"], string>
 
 export const isLimitKey = (key: string): key is LimitKey =>

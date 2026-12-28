@@ -1,6 +1,9 @@
 import type { JsonObject } from "@imhogen/engine/db/schema"
 import type { FieldError } from "@imhogen/engine/records/validate"
 
+import { assyTreeProblems, assyTreeValues } from "@/lib/assembly-tree"
+import { drawingQaProblems, drawingQaValues } from "@/lib/drawing-qa"
+import { masterBomProblems, masterBomValues } from "@/lib/parts-list"
 import {
   choiceProblems,
   choiceValues,
@@ -23,6 +26,7 @@ import {
   studyTotals,
 } from "@/lib/capacity-screens"
 import { constraintTotals } from "@/lib/constraint-summary"
+import { controlLimitsProblems, controlLimitsValues } from "@/lib/control-limits"
 import {
   constraintProblems,
   taktProblems,
@@ -37,14 +41,38 @@ import {
   definitiveSpecValues,
 } from "@/lib/definitive-spec"
 import { designBasisProblems, designBasisTotals } from "@/lib/design-basis"
+import {
+  energyBalanceProblems,
+  energyBalanceValues,
+} from "@/lib/energy-balance"
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
 import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
+import { mebSummaryValues } from "@/lib/meb-summary"
+import {
+  datasheetProblems,
+  datasheetValues,
+  scheduleProblems,
+  scheduleValues,
+} from "@/lib/equipment"
+import {
+  utilityBalanceProblems,
+  utilityBalanceValues,
+  utilityInfraProblems,
+  utilityInfraValues,
+} from "@/lib/utility-balance"
 import type { GateWork } from "@/lib/gate"
+import { meshParityProblems, meshParityValues } from "@/lib/mesh-parity"
 import { prelimLayoutProblems, prelimLayoutValues } from "@/lib/prelim-layout"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
 import { reviewTotals } from "@/lib/process-review"
 import { stepProblems, stepTotals } from "@/lib/process-steps"
 import { startingLimits } from "@/lib/project-limits"
+import {
+  charterProblems,
+  charterValues,
+  resultProblems,
+  resultValues,
+} from "@/lib/simulation"
 import {
   requirementTotals,
   specificationProblems,
@@ -58,30 +86,72 @@ import {
   instrumentProblems,
   instrumentValues,
 } from "@/workbooks/04B/instrument-table"
+import {
+  parameterProblems,
+  parameterValues,
+} from "@/workbooks/04B/parameter-table"
 import { planValues } from "@/workbooks/04B/plan-tables"
+import { readingProblems, readingValues } from "@/workbooks/04B/reading-table"
 import { sourceValues } from "@/workbooks/04B/source-tables"
+import { summaryValues } from "@/workbooks/04B/phase-summary"
+import { evidenceValues } from "@/workbooks/04C/evidence-tables"
+import {
+  screeningProblems,
+  screeningValues,
+  searchValues,
+} from "@/workbooks/04C/record-counts"
+import { searchProblems } from "@/workbooks/04C/search-tables"
+import { synthesisValues as literatureSynthesisValues } from "@/workbooks/04C/synthesis-tables"
+import {
+  criteriaProblems,
+  criteriaValues,
+  registryValues,
+} from "@/workbooks/04D/benchmark"
+import { mcdaValues } from "@/workbooks/04D/mcda"
+import {
+  scenarioProblems,
+  sensitivityValues,
+} from "@/workbooks/04D/sensitivity"
+import { wrongOptions } from "@/workbooks/04D/tables"
+import { tradeoffProblems } from "@/workbooks/04D/tradeoff-table"
 import { contextTotals, problemTotals } from "@/workbooks/04A/tables"
 import {
+  ASSY_TREE,
+  EDDMS_QA,
   BELIEVE_AND_PUGH,
   CAPACITY_BASIS,
   CAD_CLASH_DFMA,
   CONCEPT_SYNTHESIS,
   CONSTR_REQS,
+  CRITERIA_AND_WEIGHTS,
   CONSTRAINT_REPORT,
+  CONTROL_LIMITS,
   CYCLE_PLAN,
   DEFINITIVE_SPEC,
   DESIGN_BASIS,
+  ENERGY_BALANCE,
   ENV_REG_REQS,
-  EQUIPMENT_LIST,
+  EQUIPMENT_DATASHEETS,
+  EQUIPMENT_SCHEDULE,
+  EVIDENCE_AND_PRIOR_ART,
+  SITE_UTILITY_BALANCE,
+  UTILITY_INFRA_CIVIL,
+  FEA_RESULTS,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
+  DATA_REPORT,
+  FIELD_LOG,
   INSTRUMENT_LOG,
   INVESTIGATION_PLAN,
   LIFE_PHASE_REQS,
   MASS_BALANCE,
+  MASTER_BOM,
   MASTER_SPEC,
   MATH_GROUPS,
+  MEB_SUMMARY,
+  MESH_PARITY,
   MORPH_MATRIX,
+  NORMALIZED_MCDA,
   ORGANS,
   PRELIM_LAYOUT,
   PROCESS_SEQUENCE,
@@ -89,15 +159,20 @@ import {
   PROBLEM_FILTER,
   RESEARCH_AIMS,
   RESEARCH_BRIEF,
+  SEARCH_STRATEGY,
+  SENSITIVITY_AND_GAPS,
   SOURCE_LOG,
+  SOURCE_SCREENING,
   STAKEHOLDER_CONTEXT,
   STAKEHOLDER_REVIEW,
+  SYNTHESIS_AND_GAPS,
   SYSTEM_REQS,
   TAKT_AND_TOC,
+  TECH_REGISTRY,
   TIME_STUDY,
   TRANSFORMATION,
+  VV_CHARTER,
 } from "@/lib/tool-id"
-import { equipmentProblems } from "@/workbooks/03D/equipment"
 
 // What Academy works out of a screen beyond its tables' own cells, as it is
 // typed. The stage that builds a screen with sums or rules of its own adds it.
@@ -110,6 +185,9 @@ export type Around = GateWork & {
   // The concept a later phase goes on with, "-" for none yet. Only for a screen with
   // `winnerLine`.
   winner?: string
+  // What the machines of a new line must be sized for, "-" while the line is not
+  // approved. Only for a screen with `peakLine`.
+  peak?: string
 } & {
   // The approved work a chapter of the thesis may pick. Left out where nobody read it,
   // and then nothing is said about its picks.
@@ -122,11 +200,15 @@ type Work = {
   // The totals under a table, and a table's rows with the cells the app fills in.
   totals?: (values: JsonObject, around: Around) => JsonObject
   problems?: (values: JsonObject, around: Around) => FieldError[]
-  // The other screens it reads, by their IDs, all of its own phase.
+  // The other screens it reads, by their IDs, all of its own phase. A screen that names
+  // itself gets its answers as they were saved, with what it copies from an earlier
+  // phase and never shows.
   reads?: readonly string[]
   // The key of its line with the winning concept. It is read from the approved second
   // phase as that is now, so an earlier version of the screen leaves the line out.
   winnerLine?: string
+  // The same for its line with the peak case of the approved line.
+  peakLine?: string
 }
 
 const works = new Map<string, Work>([
@@ -192,6 +274,37 @@ const works = new Map<string, Work>([
       reads: [PRELIM_LAYOUT],
     },
   ],
+  [VV_CHARTER, { totals: charterValues, problems: charterProblems }],
+  [
+    MESH_PARITY,
+    {
+      totals: meshParityValues,
+      problems: (values) => meshParityProblems(values),
+      reads: [VV_CHARTER],
+    },
+  ],
+  [
+    FEA_RESULTS,
+    { totals: resultValues, problems: resultProblems, reads: [VV_CHARTER] },
+  ],
+  [
+    MASTER_BOM,
+    {
+      totals: masterBomValues,
+      problems: masterBomProblems,
+      // Itself, for the hotspots it holds and never shows.
+      reads: [MASTER_BOM],
+    },
+  ],
+  [
+    ASSY_TREE,
+    {
+      totals: assyTreeValues,
+      problems: assyTreeProblems,
+      reads: [MASTER_BOM],
+    },
+  ],
+  [EDDMS_QA, { totals: drawingQaValues, problems: drawingQaProblems }],
   [SCOPE_AND_SIPOC, { totals: scopeTotals }],
   [GEMBA_AND_ISSUES, { totals: gembaTotals }],
   [
@@ -241,7 +354,59 @@ const works = new Map<string, Work>([
       reads: [DESIGN_BASIS],
     },
   ],
-  [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
+  [
+    ENERGY_BALANCE,
+    {
+      totals: energyBalanceValues,
+      problems: (values) => energyBalanceProblems(values),
+      reads: [DESIGN_BASIS, MASS_BALANCE],
+    },
+  ],
+  [
+    MEB_SUMMARY,
+    {
+      totals: mebSummaryValues,
+      reads: [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE],
+    },
+  ],
+  [
+    EQUIPMENT_SCHEDULE,
+    {
+      totals: scheduleValues,
+      problems: (values) => scheduleProblems(values),
+      // Itself, for the units it holds and never shows.
+      reads: [EQUIPMENT_SCHEDULE],
+      peakLine: "peakCase",
+    },
+  ],
+  [
+    EQUIPMENT_DATASHEETS,
+    {
+      totals: datasheetValues,
+      problems: datasheetProblems,
+      reads: [EQUIPMENT_SCHEDULE],
+    },
+  ],
+  [
+    SITE_UTILITY_BALANCE,
+    {
+      totals: utilityBalanceValues,
+      problems: (values) => utilityBalanceProblems(values),
+      reads: [EQUIPMENT_SCHEDULE],
+    },
+  ],
+  [
+    UTILITY_INFRA_CIVIL,
+    {
+      totals: utilityInfraValues,
+      problems: (values) => utilityInfraProblems(values),
+      reads: [EQUIPMENT_SCHEDULE, SITE_UTILITY_BALANCE],
+    },
+  ],
+  [
+    CONTROL_LIMITS,
+    { totals: controlLimitsValues, problems: controlLimitsProblems },
+  ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
     {
@@ -262,6 +427,76 @@ const works = new Map<string, Work>([
   [INVESTIGATION_PLAN, { totals: planValues, reads: [INSTRUMENT_LOG] }],
   [SOURCE_LOG, { totals: sourceValues }],
   [INSTRUMENT_LOG, { totals: instrumentValues, problems: instrumentProblems }],
+  [
+    FIELD_LOG,
+    {
+      totals: readingValues,
+      problems: readingProblems,
+      reads: [INSTRUMENT_LOG],
+    },
+  ],
+  [
+    DATA_REPORT,
+    {
+      totals: (values, around) => ({
+        ...parameterValues(values, around),
+        ...summaryValues(values, around),
+      }),
+      problems: parameterProblems,
+      reads: [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG, FIELD_LOG],
+    },
+  ],
+  [SEARCH_STRATEGY, { totals: searchValues, problems: searchProblems }],
+  [
+    SOURCE_SCREENING,
+    {
+      totals: screeningValues,
+      problems: screeningProblems,
+      reads: [SEARCH_STRATEGY],
+    },
+  ],
+  [
+    EVIDENCE_AND_PRIOR_ART,
+    {
+      totals: evidenceValues,
+      reads: [SOURCE_SCREENING],
+    },
+  ],
+  [
+    SYNTHESIS_AND_GAPS,
+    {
+      totals: literatureSynthesisValues,
+      reads: [SOURCE_SCREENING, EVIDENCE_AND_PRIOR_ART],
+    },
+  ],
+  [
+    CRITERIA_AND_WEIGHTS,
+    { totals: criteriaValues, problems: criteriaProblems },
+  ],
+  [
+    TECH_REGISTRY,
+    {
+      totals: registryValues,
+      problems: wrongOptions,
+      reads: [CRITERIA_AND_WEIGHTS],
+    },
+  ],
+  [
+    NORMALIZED_MCDA,
+    {
+      totals: mcdaValues,
+      problems: tradeoffProblems,
+      reads: [CRITERIA_AND_WEIGHTS, TECH_REGISTRY],
+    },
+  ],
+  [
+    SENSITIVITY_AND_GAPS,
+    {
+      totals: sensitivityValues,
+      problems: scenarioProblems,
+      reads: [CRITERIA_AND_WEIGHTS, TECH_REGISTRY],
+    },
+  ],
 ])
 
 export const hasLiveValues = (toolId: string) => works.has(toolId)
@@ -270,6 +505,8 @@ export const screensRead = (toolId: string): readonly string[] =>
   works.get(toolId)?.reads ?? []
 
 export const winnerLineOf = (toolId: string) => works.get(toolId)?.winnerLine
+
+export const peakLineOf = (toolId: string) => works.get(toolId)?.peakLine
 
 export const liveValues = (
   toolId: string,

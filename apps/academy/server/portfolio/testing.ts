@@ -21,6 +21,7 @@ import { createMarkWorld } from "@/server/phases/testing-marks"
 import { submitThesis } from "@/server/phases/testing-thesis"
 import { NOW } from "@/server/projects/testing"
 import { addStaff } from "@/server/staff/staff"
+import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 
 export const FINISHED_AT = new Date("2027-04-24T10:00:00Z")
 
@@ -249,6 +250,10 @@ export function createPortfolioWorld() {
   ): Promise<FinishedTeam> {
     const team = await almostFinished(how)
 
+    // Its closing fee is settled.
+    await database.transaction((transaction) =>
+      unlockCleanCopy(transaction, team.id)
+    )
     await approveLast(team)
     // After the approval, whose review was of the chapters without it.
     await write(team.id, "02G-CH-01", { cover: asDrawing(team.cover) })

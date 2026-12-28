@@ -8,7 +8,7 @@ import type { Database } from "@/db"
 import { env } from "@/env"
 import { personaFrom } from "@/lib/account-details"
 import { pathAs, WELCOME_PATH } from "@/lib/auth-page"
-import { PUBLIC_PORTFOLIOS } from "@/lib/project-paths"
+import { PAYMENT_MESSAGES_PATH, PUBLIC_PORTFOLIOS } from "@/lib/project-paths"
 import { isSetUp } from "@/server/accounts/is-set-up"
 
 // Academy's addresses that need no sign-in, besides signing in itself. A
@@ -18,7 +18,8 @@ import { isSetUp } from "@/server/accounts/is-set-up"
 // under /p/, the portfolio pages: each page and picture checks itself whether it is
 // shared (server/portfolio/public-portfolio.ts).
 // Inngest calls its route with no session to list and run the scheduled jobs,
-// and UploadThing calls back to its own once a file is stored; each route
+// UploadThing calls back to its own once a file is stored, and Paystack tells its own
+// about a payment; each route
 // checks its caller's signature. Everything not named here needs a session.
 const open: OpenAddresses = {
   paths: [
@@ -27,6 +28,7 @@ const open: OpenAddresses = {
     "/verify-email",
     "/api/inngest",
     "/api/uploadthing",
+    PAYMENT_MESSAGES_PATH,
     "/demo",
   ],
   under: ["/demo/", PUBLIC_PORTFOLIOS],

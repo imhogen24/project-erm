@@ -87,6 +87,19 @@ describe("what a signed-out person can open in Academy", () => {
     expect(await sentTo("/api/files/some-id")).toBe("/sign-in")
   })
 
+  it("is also the address Paystack sends its messages to, whose route checks the signature", async () => {
+    expect(await sentTo("/api/webhooks/payments")).toBeNull()
+
+    for (const path of [
+      "/api/webhooks",
+      "/api/webhooks/payments/more",
+      "/practice-payment/some-reference",
+      "/projects/some-id/closing-fee/charges/some-reference",
+    ]) {
+      expect(await sentTo(path)).toBe("/sign-in")
+    }
+  })
+
   it("is nothing else", async () => {
     for (const path of [
       "/welcome",

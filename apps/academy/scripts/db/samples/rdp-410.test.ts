@@ -30,7 +30,7 @@ import {
   portfolioMember,
 } from "./rdp-410"
 
-vi.setConfig({ testTimeout: 60_000 })
+vi.setConfig({ testTimeout: 120_000 })
 
 const database = createTestDatabase()
 

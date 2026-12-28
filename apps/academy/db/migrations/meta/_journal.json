@@ -190,6 +190,13 @@
       "when": 1798453871221,
       "tag": "0026_test_plan_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798461411083,
+      "tag": "0027_closing_payments",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ import { submitPhase } from "@/server/phases/submit-phase"
 import { approveChapters } from "@/server/phases/testing-thesis"
 import { saveScreen } from "@/server/phases/save-screen"
 
+import { settleClosingFee } from "./support/closing-fee"
 import {
   asPerson,
   makePerson,
@@ -135,6 +136,7 @@ async function makeFinished({ isFinished = true } = {}) {
     }
 
     await submitPhase({ ctx: asPerson(database, leader), input: at })
+    await settleClosingFee(database, project.id)
 
     if (isFinished) {
       const { waitingId } = await readPhase({

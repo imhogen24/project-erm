@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { changeMessages, heldBy } from "@/lib/phase-changes"
 import { createWorld, type People } from "@/server/projects/testing"
@@ -19,6 +19,10 @@ beforeEach(async () => {
   projectId = await world.start(who.kwaku, who.workspace)
 })
 
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
+
 afterAll(async () => {
   await database.pool.end()
 })
@@ -29,9 +33,19 @@ const inDays = (days: number) =>
   new Date(Date.now() + days * DAY_MS).toISOString().slice(0, 10)
 
 describe("closingFeeOf", () => {
-  it("keeps the switch off until payments exist", async () => {
-    expect(CLOSING_FEE_CHECK_ON).toBe(false)
+  it("is switched on, and asks only where payments can be taken", async () => {
+    expect(CLOSING_FEE_CHECK_ON).toBe(true)
+    expect(await closingFeeOf(database, projectId)).toBe("owed")
+
+    // The live app without a key, with a test key, then with a live one.
+    vi.stubEnv("VERCEL_ENV", "production")
     expect(await closingFeeOf(database, projectId)).toBe("not_asked")
+
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_abc123")
+    expect(await closingFeeOf(database, projectId)).toBe("not_asked")
+
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_live_abc123")
+    expect(await closingFeeOf(database, projectId)).toBe("owed")
   })
 
   it.each([

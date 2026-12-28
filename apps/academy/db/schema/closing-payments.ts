@@ -1,0 +1,130 @@
+import { notSystemPerson, people, projects } from "@imhogen/engine/db/schema"
+import { sql } from "drizzle-orm"
+import {
+  check,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
+
+import {
+  chargeStates,
+  closingPurchases,
+  closingSettlements,
+  paymentMethods,
+} from "../closing-lists"
+
+export const closingPurchaseEnum = pgEnum("closing_purchase", closingPurchases)
+
+export const closingSettlementEnum = pgEnum(
+  "closing_settlement",
+  closingSettlements
+)
+
+export const closingChargeStateEnum = pgEnum(
+  "closing_charge_state",
+  chargeStates
+)
+
+export const paymentMethodEnum = pgEnum("payment_method", paymentMethods)
+
+const timeColumn = (name: string) => timestamp(name, { withTimezone: true })
+
+// What a project owes for its closing and how the team pays it. The amount is the price
+// of the day it was started, in pesewas. An ended one is history: money for it counts
+// nothing. A project has at most one that has not ended.
+export const closingPayments = pgTable(
+  "closing_payments",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+    bought: closingPurchaseEnum().notNull(),
+    amount: integer().notNull(),
+    startedBy: uuid("started_by")
+      .notNull()
+      .references(() => people.id, { onDelete: "restrict" }),
+    startedAt: timeColumn("started_at").notNull(),
+    settledHow: closingSettlementEnum("settled_how"),
+    settledAt: timeColumn("settled_at"),
+    endedAt: timeColumn("ended_at"),
+  },
+  (table) => [
+    uniqueIndex("closing_payments_open_unique")
+      .on(table.projectId)
+      .where(sql`${table.endedAt} IS NULL`),
+    check("closing_payments_amount", sql`${table.amount} > 0`),
+    check(
+      "closing_payments_settled",
+      sql`(${table.settledAt} IS NULL) = (${table.settledHow} IS NULL)`
+    ),
+    check("closing_payments_not_system", notSystemPerson(table.startedBy)),
+  ]
+)
+
+export type ClosingPayment = typeof closingPayments.$inferSelect
+
+// One try by one person to pay towards it, saved before the payment page opens. Money
+// that arrived is `counted` and `too_much` together, in the smallest unit of
+// `currency`. A database rule keeps a line that brought in money as it is.
+export const closingCharges = pgTable(
+  "closing_charges",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => closingPayments.id, { onDelete: "restrict" }),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "restrict" }),
+    // What was asked for, in pesewas.
+    amount: integer().notNull(),
+    // What Academy and the provider both call it.
+    reference: text().notNull().unique("closing_charges_reference_unique"),
+    state: closingChargeStateEnum().notNull().default("open"),
+    counted: integer(),
+    tooMuch: integer("too_much"),
+    // Of the money that arrived. Anything but GHS counts nothing.
+    currency: text(),
+    method: paymentMethodEnum(),
+    // Why the provider says it failed, in its own short words.
+    errorCode: text("error_code"),
+    createdAt: timeColumn("created_at").notNull(),
+    // When the person paid, as the provider says, and when Academy recorded it.
+    paidAt: timeColumn("paid_at"),
+    recordedAt: timeColumn("recorded_at"),
+  },
+  (table) => [
+    index("closing_charges_payment_idx").on(table.paymentId),
+    // What the hourly job asks about.
+    index("closing_charges_unfinished_idx")
+      .on(table.createdAt)
+      .where(sql`${table.state} IN ('open', 'waiting', 'failed')`),
+    check("closing_charges_amount", sql`${table.amount} > 0`),
+    check(
+      "closing_charges_paid",
+      sql`CASE WHEN ${table.state} = 'paid'
+        THEN ${table.counted} IS NOT NULL AND ${table.tooMuch} IS NOT NULL
+          AND ${table.currency} IS NOT NULL AND ${table.paidAt} IS NOT NULL
+          AND ${table.recordedAt} IS NOT NULL
+          AND ${table.counted} >= 0 AND ${table.tooMuch} >= 0
+          AND ${table.counted} + ${table.tooMuch} > 0
+        ELSE ${table.counted} IS NULL AND ${table.tooMuch} IS NULL
+          AND ${table.currency} IS NULL AND ${table.paidAt} IS NULL
+          AND ${table.recordedAt} IS NULL END`
+    ),
+    check(
+      "closing_charges_counts_cedis",
+      sql`${table.counted} IS NULL OR ${table.counted} = 0 OR ${table.currency} = 'GHS'`
+    ),
+    check("closing_charges_not_system", notSystemPerson(table.personId)),
+  ]
+)
+
+export type ClosingCharge = typeof closingCharges.$inferSelect

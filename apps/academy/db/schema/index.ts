@@ -14,6 +14,8 @@ export * from "./projects"
 
 export * from "./portfolios"
 
+export * from "./closing-payments"
+
 export * from "./phases"
 
 export * from "./minutes"

@@ -786,8 +786,10 @@ describe("the watermark", () => {
     expect(await watermark("CH-04")).toBeUndefined()
   })
 
-  it("stays on after the same approval on Academy Free", async () => {
-    await approveThesis()
+  it("stays on after the same approval on Academy Free, before anyone was asked for the fee", async () => {
+    // The live app while no account is connected.
+    vi.stubEnv("VERCEL_ENV", "production")
+    await approveThesis().finally(() => vi.unstubAllEnvs())
     expect((await world.detailsOf(team.id)).cleanCopyUnlockedAt).toBeNull()
     expect(await watermark()).toBe("IMHOGEN ACADEMY FREE")
     expect(await watermark("CH-04")).toBe("IMHOGEN ACADEMY FREE")

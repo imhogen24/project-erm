@@ -7,7 +7,7 @@ import type { ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { changeMessages } from "@/lib/phase-changes"
 import { routes } from "@/lib/project-routes"
-import { refusals } from "@/lib/screen-refusals"
+import { notActiveRefusal, refusals } from "@/lib/screen-refusals"
 
 export { itemStatuses } from "@/db/minutes-lists"
 
@@ -40,7 +40,7 @@ const notYou = (message: string): Stop => ({ code: "FORBIDDEN", message })
 const notNow = (message: string): Stop => ({ code: "INVALID_STATE", message })
 
 export type ProjectNow = {
-  isActive: boolean
+  status: string
   track: ServiceTrack
   phases: readonly {
     workbook: Workbook
@@ -50,12 +50,14 @@ export type ProjectNow = {
 
 // Whether nothing can be written on the project any more, and why.
 export function shutBy({
-  isActive,
+  status,
   track,
   phases,
 }: ProjectNow): "projectClosed" | "finalApproval" | undefined {
-  if (!isActive) {
-    return "projectClosed"
+  if (status !== "active") {
+    return notActiveRefusal(status) === refusals.finalApproval
+      ? "finalApproval"
+      : "projectClosed"
   }
 
   const last = routes[track].phases.at(-1)!.workbook

@@ -51,6 +51,9 @@ export async function leaderOf(
 export const studentsOn = (database: Reader, projectId: string) =>
   holdersOf(database, projectId, studentRoles)
 
+export const observersAndMentorsOn = (database: Reader, projectId: string) =>
+  holdersOf(database, projectId, ["Observer", "Mentor"])
+
 export const everyoneOn = (database: Reader, projectId: string) =>
   holdersOf(database, projectId)
 

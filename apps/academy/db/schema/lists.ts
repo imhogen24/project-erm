@@ -60,6 +60,7 @@ export const notificationKinds = [
   "route_changed",
   "leader_changed",
   "project_closed",
+  "project_completed",
   "phase_submitted",
   "phase_sent_back",
   "phase_approved",

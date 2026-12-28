@@ -40,7 +40,8 @@ export const changeMessages = {
   neverSubmitted:
     "This phase was approved without being submitted, so it cannot be changed.",
   requestedAlready: "A change to this phase was already requested.",
-  finalApproval: "This project has its final approval, so it cannot change.",
+  finalApproval: refusals.finalApproval,
+  closingFeeOwed: "The closing fee is not settled yet.",
   decidedAlready: "This request was already decided.",
   withdrawn: "This request was withdrawn.",
   noOpenChange: "There is no open change to this phase.",
@@ -52,7 +53,7 @@ export const phaseCode = ({ number }: Pick<Phase, "number">) => `P${number}`
 const stateOf = (phases: readonly OpenedPhase[], workbook: Workbook) =>
   phases.find((phase) => phase.workbook === workbook)?.state
 
-const isLast = (track: ServiceTrack, workbook: Workbook) =>
+export const isLast = (track: ServiceTrack, workbook: Workbook) =>
   routes[track].phases.at(-1)?.workbook === workbook
 
 // Why a change to a phase may not be asked for now. Undefined when it may.
@@ -91,11 +92,16 @@ export function changeRefusal(
 // another phase that is not closed. An earlier phase that is left out does not count
 // (lib/phase-road.ts), but one on the road that has not opened does.
 export function heldBy(
-  project: Project & { openMarks: readonly OpenMark[] },
+  project: Project & {
+    openMarks: readonly OpenMark[]
+    closingFeeOwed?: boolean
+  },
   workbook: Workbook,
   step: "submit" | "approve"
 ): string[] {
-  const { track, phases, openChanges, openMarks } = project
+  const { track, phases, openChanges, openMarks, closingFeeOwed = false } =
+    project
+
   const route = routes[track].phases
   const road = roadOf(project)
 
@@ -163,7 +169,12 @@ export function heldBy(
         )
     : []
 
-  return [...open, ...waiting, ...unanswered, ...unsettled]
+  const closingFee =
+    step === "approve" && isLast(track, workbook) && closingFeeOwed
+      ? [changeMessages.closingFeeOwed]
+      : []
+
+  return [...open, ...waiting, ...unanswered, ...unsettled, ...closingFee]
 }
 
 // Why a thesis-only pass cannot skip the phases between this one and the last now. One that is open for a change comes

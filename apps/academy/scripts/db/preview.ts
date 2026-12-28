@@ -946,11 +946,11 @@ const screens: Preview[] = [
       'P1.4 System Reqs, Not started: six filled rows, the first "Meet the design duty: 1,150 kg/hr; <2% peel residue.", F, "From IGA-2026-017, EQ-02", then six empty ones. tools/02A-P1.1 has the background, the problem statement and every status on Draft, and tools/02A-P1.6 six filled rows, the first Maximum machine length, At most, 1800, mm, then twelve empty ones, all "TBD or gap". Reloading leaves all three Not started. Picking one System Element saves the rows as SR-001 to SR-006, which can then be picked under Source Req on P1.6. A removed row stays away after a reload. G-1.3 on the phase page fails. As supervisor.cl3@university.example each says "Not started yet" until it is saved. Reset the database afterwards.',
   },
   {
-    screen: "The equipment list, a sample (RDP-391)",
+    screen: "The machines of an approved line (RDP-391)",
     loginAs: EFUA,
-    path: "/projects/<the id of IGA-2026-014>/tools/S7",
+    path: "/projects/<the id of IGA-2026-014>/tools/03D-P4.1",
     expect:
-      "S7 Equipment list, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
+      "P4.1 Equipment Schedule, Locked: EQ-01 to EQ-10 of the sheet as text. The rows on Custom (Route to AC-PD) are the results of Linked projects. It is there in development and tests only.",
   },
   {
     screen: "Capacity Basis (RDP-417)",

@@ -1474,7 +1474,7 @@ describe("seed", () => {
       ).toBeGreaterThan(1000)
     }
 
-    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(46)
+    expect(await rowsOf("SELECT 1 FROM files")).toHaveLength(50)
     expect(
       await rowsOf(
         `SELECT person.name, c.parent_id IS NULL AS starts, c.row_key AS row,

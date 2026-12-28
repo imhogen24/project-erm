@@ -14,7 +14,8 @@ import {
   DESIGN_BRIEF,
   ENERGY_BALANCE,
   ENV_REG_REQS,
-  EQUIPMENT_LIST,
+  EQUIPMENT_DATASHEETS,
+  EQUIPMENT_SCHEDULE,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   INSTRUMENT_LOG,
@@ -92,14 +93,14 @@ const chapterIds = (workbook: Workbook) =>
   chaptersOf(workbook).map(({ toolId }) => toolId)
 
 // In development and tests only: the screens of a workbook that still misses
-// some, and S2 and S4 to S7, small samples that show the tool page works. Finishing a
+// some, and S2 and S4 to S6, small samples that show the tool page works. Finishing a
 // workbook moves its screens to `built` and deletes its samples, here and in
 // workbooks/<workbook>/samples.ts.
 const unfinished: ToolIds = {
   "02E": ["S2"],
   "02F": ["S6"],
   "02G": chapterIds("02G"),
-  "03D": [EQUIPMENT_LIST],
+  "03D": [EQUIPMENT_SCHEDULE, EQUIPMENT_DATASHEETS],
   "03H": chapterIds("03H"),
   "04B": [INVESTIGATION_PLAN, SOURCE_LOG, INSTRUMENT_LOG],
   "04E": ["S4"],

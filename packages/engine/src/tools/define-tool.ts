@@ -511,7 +511,9 @@ const previewColumn = z.object({
 // other's, and a removed number is never given again. `keptIn` names the hidden
 // number field of the tool that holds the highest given so far
 // (fields/kept-ids.ts). `startsAs` is
-// the option a select column starts on in each new row, such as "Active".
+// the option a select column starts on in each new row, such as "Active", or the
+// number a number column starts on, written as text, such as "1" for the Qty of
+// Academy's machines.
 const columnRequired = {
   required: z.boolean().optional(),
   numbered: z
@@ -2442,12 +2444,17 @@ const table = z
 
       if (
         entry.startsAs !== undefined &&
-        !(entry.type === "select" && entry.options.includes(entry.startsAs))
+        !(entry.type === "select" && entry.options.includes(entry.startsAs)) &&
+        !(
+          entry.type === "number" &&
+          String(Number(entry.startsAs)) === entry.startsAs
+        )
       ) {
         context.addIssue({
           code: "custom",
           path: ["columns", index, "startsAs"],
-          message: "A column starts as one of its select's options",
+          message:
+            "A column starts as one of its select's options, or on a number",
         })
       }
     })

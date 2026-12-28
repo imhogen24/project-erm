@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm"
-import { afterAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   people,
@@ -23,6 +23,9 @@ import {
 import { readPhase } from "@/server/phases/read-phase"
 
 import { seed } from "./seed-users"
+
+// It writes every sample.
+vi.setConfig({ testTimeout: 60_000 })
 
 const database = createTestDatabase()
 

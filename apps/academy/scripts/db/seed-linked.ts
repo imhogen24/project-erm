@@ -1,6 +1,5 @@
 import { createFakeTransport } from "@imhogen/engine/email"
 import { rolesOn } from "@imhogen/engine/permissions"
-import { currentRecordId } from "@imhogen/engine/records/screen"
 import { and, eq } from "drizzle-orm"
 
 import type { Database } from "@/db"
@@ -8,18 +7,16 @@ import { phaseReleases, phaseSubmissions } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { gateOf } from "@/lib/gates"
 import type { SigningRole } from "@/lib/phase-signers"
-import { EQUIPMENT_LIST } from "@/lib/tool-id"
 import { approvePhase } from "@/server/phases/decide-phase"
 import { readPhase } from "@/server/phases/read-phase"
 import { phasesOf } from "@/server/phases/read-phases"
-import { saveScreen } from "@/server/phases/save-screen"
 import { signPhase, tickRelease } from "@/server/phases/sign-phase"
 import { submitPhase } from "@/server/phases/submit-phase"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
 import { seededLine, type SeedPerson } from "./seed-data"
 import { linePhaseRecords } from "./seed-energy-balance"
-import { sampleEquipment } from "./seed-equipment"
+import { equipmentPhaseRecords } from "./seed-equipment"
 import { startScreens } from "./seed-reviews"
 import { fillScreens } from "./seed-screens"
 import { sampleProject, workingDaysBefore, type IdOf } from "./seed-supervisors"
@@ -130,26 +127,7 @@ export async function seedLine(
       idOf
     )
 
-    const answered = await database
-      .select({ item: phaseReleases.item })
-      .from(phaseReleases)
-      .where(
-        and(
-          eq(phaseReleases.projectId, projectId),
-          eq(phaseReleases.workbook, "03C")
-        )
-      )
-
-    for (const { id: item } of gateOf("03C").releases) {
-      if (!answered.some((each) => each.item === item)) {
-        await tickRelease({
-          ctx: leads,
-          input: { ...flow, item, isChecked: true },
-          now: firstSubmittedAt,
-        })
-      }
-    }
-
+    await tickReleases(leads, flow, firstSubmittedAt)
     await submitPhaseWith({
       at: flow,
       signers,
@@ -181,13 +159,11 @@ export async function seedLine(
     (await stateOf("03D")) === "open" &&
     (await submissionsOf("03D")).length === 0
   ) {
-    if (!(await currentRecordId(database, projectId, EQUIPMENT_LIST))) {
-      await saveScreen({
-        ctx: leads,
-        input: { projectId, toolId: EQUIPMENT_LIST, values: sampleEquipment },
-      })
-    }
-
+    await fillScreens(
+      database,
+      { projectId, requestId, records: equipmentPhaseRecords(leader) },
+      idOf
+    )
     await submitList({
       projectId,
       signers,
@@ -212,6 +188,35 @@ type SeedContext = {
   database: Database
   actor: string
   transport: ReturnType<typeof createFakeTransport>
+}
+
+// Yes to each row of the release list that has no Yes, such as after a change, which
+// empties it.
+async function tickReleases(
+  ctx: SeedContext,
+  { projectId, workbook }: { projectId: string; workbook: Workbook },
+  now: Date
+) {
+  const ticked = await ctx.database
+    .select({ item: phaseReleases.item })
+    .from(phaseReleases)
+    .where(
+      and(
+        eq(phaseReleases.projectId, projectId),
+        eq(phaseReleases.workbook, workbook),
+        eq(phaseReleases.isChecked, true)
+      )
+    )
+
+  for (const { id: item } of gateOf(workbook).releases) {
+    if (!ticked.some((each) => each.item === item)) {
+      await tickRelease({
+        ctx,
+        input: { projectId, workbook, item, isChecked: true },
+        now,
+      })
+    }
+  }
 }
 
 async function submitPhaseWith({
@@ -257,8 +262,8 @@ async function submitPhaseWith({
   return true
 }
 
-// Signs the list of equipment for each role that has not, and submits it, unless
-// someone changed an answer by hand.
+// Answers the release list of the equipment, signs for each role that has not, and
+// submits the phase, unless someone changed an answer by hand.
 export async function submitList({
   projectId,
   signers,
@@ -274,11 +279,10 @@ export async function submitList({
   daysAgo: number
   today: Date
 }): Promise<boolean> {
-  return submitPhaseWith({
-    at: { projectId, workbook: "03D" },
-    signers,
-    daysAgo,
-    now: workingDaysBefore(daysAgo, today),
-    today,
-  })
+  const at = { projectId, workbook: "03D" as const }
+  const now = workingDaysBefore(daysAgo, today)
+
+  await tickReleases(signers[0][0], at, now)
+
+  return submitPhaseWith({ at, signers, daysAgo, now, today })
 }

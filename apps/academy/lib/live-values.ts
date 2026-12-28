@@ -44,6 +44,12 @@ import {
 import { loadProblems, requirementAndLoadValues } from "@/lib/design-loads"
 import { massBalanceProblems, massBalanceValues } from "@/lib/mass-balance"
 import { mebSummaryValues } from "@/lib/meb-summary"
+import {
+  datasheetProblems,
+  datasheetValues,
+  scheduleProblems,
+  scheduleValues,
+} from "@/lib/equipment"
 import type { GateWork } from "@/lib/gate"
 import { prelimLayoutProblems, prelimLayoutValues } from "@/lib/prelim-layout"
 import { gembaTotals, scopeTotals } from "@/lib/process-map"
@@ -78,7 +84,8 @@ import {
   DESIGN_BASIS,
   ENERGY_BALANCE,
   ENV_REG_REQS,
-  EQUIPMENT_LIST,
+  EQUIPMENT_DATASHEETS,
+  EQUIPMENT_SCHEDULE,
   FUNCTION_STRUCTURE,
   GEMBA_AND_ISSUES,
   INSTRUMENT_LOG,
@@ -104,7 +111,6 @@ import {
   TIME_STUDY,
   TRANSFORMATION,
 } from "@/lib/tool-id"
-import { equipmentProblems } from "@/workbooks/03D/equipment"
 
 // What Academy works out of a screen beyond its tables' own cells, as it is
 // typed. The stage that builds a screen with sums or rules of its own adds it.
@@ -117,6 +123,9 @@ export type Around = GateWork & {
   // The concept a later phase goes on with, "-" for none yet. Only for a screen with
   // `winnerLine`.
   winner?: string
+  // What the machines of a new line must be sized for, "-" while the line is not
+  // approved. Only for a screen with `peakLine`.
+  peak?: string
 } & {
   // The approved work a chapter of the thesis may pick. Left out where nobody read it,
   // and then nothing is said about its picks.
@@ -129,11 +138,15 @@ type Work = {
   // The totals under a table, and a table's rows with the cells the app fills in.
   totals?: (values: JsonObject, around: Around) => JsonObject
   problems?: (values: JsonObject, around: Around) => FieldError[]
-  // The other screens it reads, by their IDs, all of its own phase.
+  // The other screens it reads, by their IDs, all of its own phase. A screen that names
+  // itself gets its answers as they were saved, with what it copies from an earlier
+  // phase and never shows.
   reads?: readonly string[]
   // The key of its line with the winning concept. It is read from the approved second
   // phase as that is now, so an earlier version of the screen leaves the line out.
   winnerLine?: string
+  // The same for its line with the peak case of the approved line.
+  peakLine?: string
 }
 
 const works = new Map<string, Work>([
@@ -263,7 +276,24 @@ const works = new Map<string, Work>([
       reads: [DESIGN_BASIS, MASS_BALANCE, ENERGY_BALANCE],
     },
   ],
-  [EQUIPMENT_LIST, { totals: () => ({}), problems: equipmentProblems }],
+  [
+    EQUIPMENT_SCHEDULE,
+    {
+      totals: scheduleValues,
+      problems: (values) => scheduleProblems(values),
+      // Itself, for the units it holds and never shows.
+      reads: [EQUIPMENT_SCHEDULE],
+      peakLine: "peakCase",
+    },
+  ],
+  [
+    EQUIPMENT_DATASHEETS,
+    {
+      totals: datasheetValues,
+      problems: datasheetProblems,
+      reads: [EQUIPMENT_SCHEDULE],
+    },
+  ],
   ...allChapters.map(({ toolId }): [string, Work] => [
     toolId,
     {
@@ -292,6 +322,8 @@ export const screensRead = (toolId: string): readonly string[] =>
   works.get(toolId)?.reads ?? []
 
 export const winnerLineOf = (toolId: string) => works.get(toolId)?.winnerLine
+
+export const peakLineOf = (toolId: string) => works.get(toolId)?.peakLine
 
 export const liveValues = (
   toolId: string,

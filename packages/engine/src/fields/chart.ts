@@ -205,7 +205,8 @@ function tableRows(
           !("startsToday" in each && each.startsToday) &&
           isUsed(each, row) &&
           !isBlank(row[each.key]) &&
-          (each.startsAs === undefined || row[each.key] !== each.startsAs))
+          (each.startsAs === undefined ||
+            String(row[each.key]) !== each.startsAs))
     )
 
     // A name the app copied from elsewhere is one, but an ID it gave is not, and a

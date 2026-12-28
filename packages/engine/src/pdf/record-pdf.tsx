@@ -164,7 +164,9 @@ function TableBlock({
       </View>
       {section.rows.length === 0 ? (
         <View style={paper.styles.row} wrap={false}>
-          <Text style={[paper.styles.cell, size]}>No rows</Text>
+          <Text style={[paper.styles.cell, size]}>
+            {section.emptySays ?? "No rows"}
+          </Text>
         </View>
       ) : (
         section.rows.map((row, rowIndex) => (

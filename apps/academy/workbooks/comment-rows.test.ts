@@ -71,6 +71,7 @@ describe("comments on the rows of every screen", () => {
       "03G-P7.2": ["parameters", "safety"],
       "03G-P7.3": ["corrections", "release"],
       "03H-P8.1": ["audits"],
+      "03H-P8.3": ["hours"],
       "04A-P1.1": ["problems", "gaps"],
       "04A-P1.2": ["stakeholders", "boundaries"],
       "04A-P1.3": ["objectives", "questions"],

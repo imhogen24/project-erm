@@ -145,6 +145,8 @@ export const SOP_RELEASE = toolIdOf("03G", "P7.3")
 // The screens of 03H.
 export const TAG_PARITY = toolIdOf("03H", "P8.1")
 
+export const VAULT_LOCK = toolIdOf("03H", "P8.3")
+
 // The screens of 04A.
 export const PROBLEM_FILTER = toolIdOf("04A", "P1.1")
 

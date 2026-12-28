@@ -7,8 +7,9 @@ import {
 import type { ServiceTrack } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import { routes } from "@/lib/project-routes"
-import { TAG_PARITY } from "@/lib/tool-id"
+import { TAG_PARITY, VAULT_LOCK } from "@/lib/tool-id"
 import { AUDITS, tagAuditsTable } from "@/workbooks/03H/tag-tables"
+import { EFFORT_ROWS, effortTable } from "@/workbooks/03H/vault-tables"
 
 export { withoutUnneededCells, withUnneededRows }
 
@@ -27,6 +28,10 @@ const routeRows = new Map<string, readonly RouteRows[]>([
   [
     TAG_PARITY,
     [{ table: tagAuditsTable.key, needs: AUDITS.map(({ needs }) => needs) }],
+  ],
+  [
+    VAULT_LOCK,
+    [{ table: effortTable.key, needs: EFFORT_ROWS.map(({ needs }) => needs) }],
   ],
 ])
 

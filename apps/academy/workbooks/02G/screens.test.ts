@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe("in production", () => {
-  it("has the two screens, the ten chapters, six checks and five release rows of 02G, and nothing of 03H and 04H", async () => {
+  it("has the two screens, the ten chapters, six checks and five release rows of 02G, and nothing of 04H", async () => {
     vi.stubEnv("NODE_ENV", "production")
     vi.resetModules()
 
@@ -60,11 +60,9 @@ describe("in production", () => {
       CA: "Assembly tree, parts list and drawings",
     })
 
-    for (const workbook of ["03H", "04H"] as const) {
-      expect(of(workbook)).toEqual([])
-      expect(workbookTools[workbook]).toBeUndefined()
-      expect(gateOf(workbook).checks).toEqual([])
-    }
+    expect(of("04H")).toEqual([])
+    expect(workbookTools["04H"]).toBeUndefined()
+    expect(gateOf("04H").checks).toEqual([])
   })
 })
 

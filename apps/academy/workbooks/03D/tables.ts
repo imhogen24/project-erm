@@ -2,7 +2,7 @@ import type { Column, TableField } from "@imhogen/engine/tools/define-tool"
 
 import { DESIGN_BASIS, EQUIPMENT_SCHEDULE } from "@/lib/tool-id"
 
-import { unitOperationsTable } from "../03C/tables"
+import { unitOperationsTable } from "../unit-operations"
 import {
   BUY,
   CUSTOM,

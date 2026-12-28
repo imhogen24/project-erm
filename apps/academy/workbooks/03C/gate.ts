@@ -36,7 +36,7 @@ import {
   NO_STREAM_IN,
   NO_STREAM_OUT,
 } from "./mass-balance-tables"
-import { LEAST_UNITS } from "./tables"
+import { LEAST_UNITS } from "../unit-operations"
 
 const without = (
   rows: readonly CheckedRow[],

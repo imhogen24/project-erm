@@ -4,10 +4,12 @@ import { z } from "zod"
 
 import { files } from "@/db/schema"
 import {
+  CRITERIA_AND_WEIGHTS,
   EVIDENCE_AND_PRIOR_ART,
   SEARCH_STRATEGY,
   SOURCE_SCREENING,
   SYNTHESIS_AND_GAPS,
+  TECH_REGISTRY,
 } from "@/lib/tool-id"
 import { typedProblems } from "@/lib/typed-problems"
 import { sampleEvidence, sampleSynthesis } from "@/scripts/db/seed-evidence"
@@ -99,14 +101,11 @@ async function optionsOf(toolId: string, table: string, key: string) {
     : []
 }
 
-const isRefused = async () => {
-  await world.tickAll(team, team.kwaku, "04C")
-
-  return (
-    (await refused(world.submit(team, team.kwaku, at(9), "04C"))) ===
-    "This phase cannot be submitted yet."
-  )
-}
+// With the release list on Yes and all three signatures on the work as it is, so only
+// an answer or a check can be why.
+const isRefused = async () =>
+  (await refused(world.submitSigned(team, "04C", 9))) ===
+  "This phase cannot be submitted yet."
 
 beforeEach(async () => {
   team = await started()
@@ -117,6 +116,11 @@ afterAll(async () => {
 })
 
 describe("P3.3 and P3.4 while 04C is open", () => {
+  it("can be submitted as the sample is, through the steps the refusals take", async () => {
+    expect(await isRefused()).toBe(false)
+    expect((await view()).state).toBe("in_review")
+  })
+
   it("offers only Included sources on P3.3 and verified evidence on P3.4", async () => {
     expect(await optionsOf(EVIDENCE_AND_PRIOR_ART, "evidence", "source")).toEqual(
       [
@@ -298,7 +302,10 @@ describe("approving and reopening 04C", () => {
     expect((await view("04C")).state).toBe("approved")
     expect(await world.view(team, team.kwaku, "04D")).toMatchObject({
       state: "open",
-      screens: [],
+      screens: [
+        { toolId: CRITERIA_AND_WEIGHTS, state: "notStarted" },
+        { toolId: TECH_REGISTRY, state: "notStarted" },
+      ],
     })
 
     // Reopen 04C with a change request, change a search and a citation.

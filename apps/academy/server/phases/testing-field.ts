@@ -1,4 +1,4 @@
-import { files, personProjectRoles } from "@/db/schema"
+import { files, personProjectRoles, phaseSignatures } from "@/db/schema"
 import type { Workbook } from "@/db/workbook-list"
 import {
   DATA_REPORT,
@@ -30,6 +30,7 @@ const signers = {
   "04A": ["PL", "DE", "AN"],
   "04B": ["DE", "AN", "TE"],
   "04C": ["PL", "DE", "AN"],
+  "04D": ["PL", "DE", "AN"],
 } as const
 
 // A moment after the tests' own now.
@@ -42,6 +43,39 @@ export function createFieldWorld() {
 
   const { database } = world
 
+  const holdersIn = (made: Team) => ({
+    PL: made.kwaku,
+    DE: made.esi,
+    AN: made.abena,
+    TE: made.kwaku,
+  })
+
+  // Submits with the release list on Yes and every signature on the work as it is, so
+  // a refusal is about the work. Nobody can sign unfinished work, so the signatures are
+  // put there, as those are that were given before a limit was raised.
+  async function submitSigned(
+    made: Team,
+    workbook: keyof typeof signers,
+    minutes: number
+  ) {
+    await world.tickAll(made, made.kwaku, workbook)
+
+    const { version } = await world.view(made, made.kwaku, workbook)
+    const holds = holdersIn(made)
+
+    await database.insert(phaseSignatures).values(
+      signers[workbook].map((role) => ({
+        projectId: made.id,
+        workbook,
+        role,
+        personId: holds[role],
+        signedAt: at(minutes),
+        version,
+      }))
+    )
+    await world.submit(made, made.kwaku, at(minutes), workbook)
+  }
+
   async function submitPhase(
     made: Team,
     workbook: keyof typeof signers,
@@ -49,12 +83,7 @@ export function createFieldWorld() {
   ) {
     await world.tickAll(made, made.kwaku, workbook satisfies Workbook)
 
-    const holds = {
-      PL: made.kwaku,
-      DE: made.esi,
-      AN: made.abena,
-      TE: made.kwaku,
-    }
+    const holds = holdersIn(made)
 
     for (const role of signers[workbook]) {
       await world.sign(made, holds[role], role, { workbook })
@@ -141,5 +170,5 @@ export function createFieldWorld() {
     return made
   })
 
-  return { ...world, started, submitPhase, approvePhase }
+  return { ...world, started, submitPhase, submitSigned, approvePhase }
 }

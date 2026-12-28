@@ -54,6 +54,8 @@ import { evidenceAndPriorArt } from "./04C/evidence-and-prior-art"
 import { searchStrategy } from "./04C/search-strategy"
 import { sourceScreening } from "./04C/source-screening"
 import { synthesisAndGaps } from "./04C/synthesis-and-gaps"
+import { criteriaAndWeights } from "./04D/criteria-and-weights"
+import { techRegistry } from "./04D/tech-registry"
 import { feasibilityResult } from "./04E/samples"
 import { hypothesisResult } from "./04F/samples"
 import { chapterTool } from "./thesis-chapter"
@@ -123,6 +125,8 @@ const unfinished: ToolDefinition[] = [
   prototypeTests,
   ...thesisOf("02G"),
   ...thesisOf("03H"),
+  criteriaAndWeights,
+  techRegistry,
   feasibilityResult,
   hypothesisResult,
   ...thesisOf("04H"),

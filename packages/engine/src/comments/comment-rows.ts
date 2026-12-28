@@ -33,6 +33,7 @@ function keepsSourceIds(toolId: string, { rowsFrom }: TableField): boolean {
 
   return (
     !rowsFrom?.records &&
+    !rowsFrom?.given &&
     source !== undefined &&
     keptColumnsOf([source]).some(({ column }) => column === rowsFrom?.keyedBy)
   )

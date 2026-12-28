@@ -78,6 +78,7 @@ export async function AppFrame({
     home: project
       ? backPathOf(workspaces, project.details.workspaceId)
       : homePathOf(entered?.workspace.id ?? workspaces[0]?.workspace.id),
+    openWorkspace: entered?.workspace.id,
     workspaces,
     supervisorLinks,
     financeLinks,

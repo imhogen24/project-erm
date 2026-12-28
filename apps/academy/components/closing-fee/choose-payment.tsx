@@ -2,7 +2,14 @@
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useEffect, useRef } from "react"
-import { Controller, useForm, useWatch, type Control } from "react-hook-form"
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+  type FieldValues,
+  type Path,
+} from "react-hook-form"
 
 import { Button } from "@imhogen/ui/components/ui/button"
 import { Field, FieldError } from "@imhogen/ui/components/ui/field"
@@ -35,16 +42,19 @@ import { PAY_ID } from "./pay-buttons"
 type Option = { value: string; name: string; detail?: string }
 
 // One question with an answer to pick, each a tile over the whole width.
-function PickOne({
+export function PickOne<Values extends FieldValues>({
   control,
   name,
   label,
   options,
+  note,
 }: {
-  control: Control<ClosingChoice>
-  name: keyof ClosingChoice
+  control: Control<Values>
+  name: Path<Values>
   label: string
   options: readonly Option[]
+  // Under the answers: what follows from the one that is picked.
+  note?: string
 }) {
   return (
     <Controller
@@ -86,6 +96,11 @@ function PickOne({
               </label>
             ))}
           </RadioGroup>
+          {note !== undefined && (
+            <p aria-live="polite" className="text-sm text-muted-foreground">
+              {note}
+            </p>
+          )}
           {fieldState.error && (
             <FieldError id={`${name}-error`} errors={[fieldState.error]} />
           )}

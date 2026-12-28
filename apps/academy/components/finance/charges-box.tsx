@@ -35,7 +35,10 @@ function Refund({
     <div className="flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="whitespace-nowrap">{refund.amount}</span>
-        <span className="status-chip w-fit" data-open={refund.mayRetry}>
+        <span
+          className="status-chip w-fit whitespace-nowrap"
+          data-open={refund.mayRetry}
+        >
           {refundStateNames[refund.state]}
         </span>
       </span>

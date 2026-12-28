@@ -13,6 +13,7 @@ import {
 import type { ImhogenReason } from "@/db/supervisor-lists"
 import { inboxOf } from "@/lib/email-address"
 import type { InvitationKind, InvitationStatus } from "@/lib/invitation-fields"
+import type { TeamRow } from "@/lib/team-row"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 import {
   earlierSupervisorsOf,
@@ -23,24 +24,13 @@ import {
   type TeamReplacement,
 } from "@/server/supervisors/read-team-replacement"
 import { openReplacementOf } from "@/server/supervisors/replacements"
+import { planIncludes } from "@/server/workspaces/plan-includes"
 
 import { maySetSupervisor } from "./invite"
 import { requestOn } from "./project-setup"
 import { isActive, openProject } from "./with-project"
 
-export type TeamRow = {
-  // A person's id once they are on the project, and until then the
-  // invitation's.
-  id: string
-  isOnProject: boolean
-  name: string
-  // Left out for an observer or a mentor, who sees names and roles only.
-  email?: string
-  roles: Role[]
-  kind: InvitationKind
-  status: InvitationStatus
-  since: Date
-}
+export type { TeamRow }
 
 export type TeamSupervisor = {
   name: string
@@ -59,6 +49,7 @@ export type TeamSupervisor = {
 
 export type Team = {
   students: TeamRow[]
+  coSupervisors: TeamRow[]
   observers: TeamRow[]
   supervisor?: TeamSupervisor
   replacement: TeamReplacement
@@ -66,6 +57,8 @@ export type Team = {
   // What this person may do here, all none on a closed project.
   may: {
     changeTeam: boolean
+    // Only while the plan includes several supervisors.
+    inviteCoSupervisor: boolean
     // Ask someone else, or drop who was asked.
     changeSupervisor: boolean
     nameLeader: boolean
@@ -78,6 +71,10 @@ const kindOf = (roles: readonly Role[]): InvitationKind => {
     return "supervisor"
   }
 
+  if (roles.includes("CoSupervisor")) {
+    return "co_supervisor"
+  }
+
   if (roles.includes("Observer")) {
     return "observer"
   }
@@ -87,7 +84,10 @@ const kindOf = (roles: readonly Role[]): InvitationKind => {
 
 const mayReadEmails = (roles: readonly Role[]) =>
   roles.some(
-    (role) => role === "SUP" || studentRoles.some((each) => each === role)
+    (role) =>
+      role === "SUP" ||
+      role === "CoSupervisor" ||
+      studentRoles.some((each) => each === role)
   )
 
 // The invitation of each inbox that counts: the one that waits, of which there
@@ -166,6 +166,7 @@ export async function readTeam({
         email: shown(email),
         roles: held,
         kind: kindOf(held),
+        title: accepted?.title ?? undefined,
         status: "accepted",
         // The leader who made the project was never invited.
         since: accepted?.answeredAt ?? project.createdAt,
@@ -191,6 +192,7 @@ export async function readTeam({
         email: shown(each.email),
         roles: each.roles,
         kind: each.kind,
+        title: each.title ?? undefined,
         status: each.status,
         since: each.answeredAt ?? each.invitedAt,
       },
@@ -214,6 +216,7 @@ export async function readTeam({
   return {
     earlierSupervisors: await earlierSupervisorsOf(database, projectId),
     students,
+    coSupervisors: rows.filter(({ kind }) => kind === "co_supervisor"),
     observers: rows.filter(
       ({ kind }) => kind === "observer" || kind === "mentor"
     ),
@@ -233,6 +236,14 @@ export async function readTeam({
     }),
     may: {
       changeTeam: isLeader && isActiveNow,
+      inviteCoSupervisor:
+        isLeader &&
+        isActiveNow &&
+        (await planIncludes(
+          database,
+          details.workspaceId,
+          "severalSupervisors"
+        )),
       changeSupervisor:
         isLeader &&
         isActiveNow &&

@@ -37,6 +37,10 @@ export const linkedPath = (projectId: string) =>
 export const startLinkedPath = (projectId: string, resultId: string) =>
   `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
 
+// What a finished machine sent back to the process project it was started from.
+export const finishedMachinePath = (projectId: string, resultId: string) =>
+  `${startLinkedPath(projectId, resultId)}/finished`
+
 // What a team pays once to close its project. With a charge, the page says how that try to
 // pay went.
 export const closingFeePath = (projectId: string, reference?: string) =>
@@ -52,11 +56,11 @@ export const chargePath = (projectId: string, reference: string) =>
 export const practicePaymentPath = (reference: string) =>
   `/practice-payment/${encodeURIComponent(reference)}`
 
-// Where Paystack sends its messages. It needs no session (server/auth/protect.ts).
 // The same for a refund, for finance staff.
 export const practiceRefundPath = (reference: string) =>
   `/practice-refund/${encodeURIComponent(reference)}`
 
+// Where Paystack sends its messages. It needs no session (server/auth/protect.ts).
 export const PAYMENT_MESSAGES_PATH = "/api/webhooks/payments"
 
 // What a finished project may show to anyone, and who agreed to be named.
@@ -90,6 +94,10 @@ export const thesisPdfPath = (projectId: string, chapter?: string) =>
 // The checks and the sign-off of one of its phases.
 export const phasePath = (projectId: string, workbook: Workbook) =>
   `${projectPath(projectId)}/phases/${workbook}`
+
+// Everything that is missing or looks unfinished in the phase, before it is submitted.
+export const completenessPath = (projectId: string, workbook: Workbook) =>
+  `${phasePath(projectId, workbook)}/completeness`
 
 // The row of one mark in the boxes of its phase's page.
 export const markRowId = (markId: string) => `mark-${markId}`

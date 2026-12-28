@@ -16,6 +16,7 @@ import { closeProject } from "@/server/projects/close-project"
 import { hasThesisWatermark } from "@/server/workspaces/clean-copy"
 
 import { markPaidBack } from "./mark-paid-back"
+import { takeVoucherBack } from "./take-voucher-back"
 import { createRefundWorld, minutes, REASON } from "./testing"
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
@@ -51,6 +52,15 @@ async function arrived(charge: { id: string; reference: string }, now: Date) {
 
 const bellOf = async (kind: "closing_fee_refunded" | "refund_failed") =>
   database.select().from(notifications).where(eq(notifications.kind, kind))
+
+// A refund by finance staff that the provider refused.
+async function failedRefund(team: { finance: string }, chargeId: string) {
+  world.provider().refuseRefunds("refused")
+  await refused(world.refund(team.finance, chargeId))
+  world.provider().refuseRefunds(undefined)
+
+  return (await world.refundsOf(chargeId)).at(-1)!
+}
 
 describe("refunding one charge", () => {
   it("gives back all of a part-paid share, which then waits again", async () => {
@@ -320,6 +330,9 @@ describe("who may", () => {
     const charge = await world.arrive(team, team.esi, 5000)
     const { id: paymentId } = await world.paymentOf(team.id)
 
+    // A real refund that failed, so only the role can be what refuses them.
+    const failed = await failedRefund(team, charge.id)
+
     for (const actor of [
       team.kwaku,
       team.esi,
@@ -332,11 +345,11 @@ describe("who may", () => {
       const tried = [
         world.refund(actor, charge.id),
         world.refundWhole(actor, paymentId),
-        world.retry(actor, charge.id),
+        world.retry(actor, failed.id),
         markPaidBack({
           ctx: ctx(actor),
           input: {
-            refundId: charge.id,
+            refundId: failed.id,
             how: "cash",
             reference: "1",
             paidOn: "2027-04-24",
@@ -351,7 +364,9 @@ describe("who may", () => {
       )
     }
 
-    expect(await world.refundsOf(charge.id)).toHaveLength(0)
+    expect(await world.refundsOf(charge.id)).toMatchObject([
+      { id: failed.id, state: "failed" },
+    ])
   })
 
   it("refuses finance staff who are on the project, and shows them no button", async () => {
@@ -360,6 +375,7 @@ describe("who may", () => {
     await world.start(team)
 
     const charge = await world.arrive(team, team.esi, 20_000, 5000)
+    const failed = await failedRefund(team, charge.id)
 
     await database.insert(personProjectRoles).values({
       projectId: team.id,
@@ -376,11 +392,52 @@ describe("who may", () => {
       refundMessages.ownProject
     )
 
+    expect(await refused(world.retry(team.finance, failed.id))).toBe(
+      refundMessages.ownProject
+    )
+    expect(
+      await refused(
+        markPaidBack({
+          ctx: ctx(team.finance),
+          input: {
+            refundId: failed.id,
+            how: "cash",
+            reference: "1",
+            paidOn: "2027-04-24",
+          },
+        })
+      )
+    ).toBe(refundMessages.ownProject)
+
     const opened = await world.openAs(team.finance, team.id)
 
     expect(opened.isOwn).toBe(true)
     expect(opened.whole).toBeUndefined()
     await world.refund(team.second, charge.id)
+  })
+
+  it("refuses to take a voucher back for finance staff who are on the project", async () => {
+    const team = await world.setUp()
+
+    await world.voucherFor(team.finance, team.mechanical)
+    await world.use(team)
+    await database.insert(personProjectRoles).values({
+      projectId: team.id,
+      personId: team.finance,
+      role: "Observer",
+    })
+
+    const { id: paymentId } = await world.paymentOf(team.id)
+
+    const takeBack = (actor: string) =>
+      takeVoucherBack({ ctx: ctx(actor), input: { paymentId, reason: REASON } })
+
+    expect(await refused(takeBack(team.finance))).toBe(
+      refundMessages.ownProject
+    )
+    expect((await world.paymentOf(team.id)).endedAt).toBeNull()
+    await takeBack(team.second)
+    expect(await world.paymentOf(team.id)).toBeUndefined()
   })
 
   it("answers an address that is no project with nothing", async () => {

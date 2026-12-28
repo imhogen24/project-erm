@@ -23,7 +23,7 @@ export default async function Page({
 }) {
   const { reference } = await params
 
-  const { amount, projectName } = await orNotFound(
+  const { amount, projectName, workspaceName } = await orNotFound(
     readPractice({ ctx: await myContext(), input: { reference } })
   )
 
@@ -36,8 +36,8 @@ export default async function Page({
         >
           <TableBox title="Payment">
             <FieldGrid>
-              <FieldItem label="Project">
-                <Line typed>{projectName}</Line>
+              <FieldItem label={projectName === null ? "Workspace" : "Project"}>
+                <Line typed>{projectName ?? workspaceName}</Line>
               </FieldItem>
               <FieldItem label="Amount">
                 <Line>{pesewasText(amount)}</Line>

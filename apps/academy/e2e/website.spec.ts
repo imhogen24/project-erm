@@ -239,12 +239,18 @@ test("a session that was ended on the server shows the website", async ({
   expect(new URL(page.url()).pathname).toBe("/")
 })
 
-for (const { button, address, answer } of [
-  { button: "Start free", address: "/sign-up?as=student", answer: /Student/ },
+for (const { button, address, answer, plans } of [
+  {
+    button: "Start free",
+    address: "/sign-up?as=student",
+    answer: /Student/,
+    plans: 1,
+  },
   {
     button: "Join as a supervisor",
     address: "/sign-up?as=lecturer",
     answer: /Lecturer/,
+    plans: 0,
   },
 ]) {
   test(`${button} leads through sign-up to a form that starts on it, and asks for no payment`, async ({
@@ -278,7 +284,18 @@ for (const { button, address, answer } of [
       page.getByRole("heading", { name: "Set up your account", level: 1 })
     ).toBeVisible({ timeout: 30_000 })
     await expect(page.getByRole("radio", { name: answer })).toBeChecked()
-    await none()
+    await expect(page.getByText(/payment|voucher/i)).toHaveCount(0)
+
+    // A student may pick a plan here, and starts on the free one.
+    const plan = page.getByRole("radiogroup", { name: "Plan", exact: true })
+
+    await expect(plan).toHaveCount(plans)
+
+    if (plans > 0) {
+      await expect(
+        plan.getByRole("radio", { name: "Academy Free" })
+      ).toBeChecked()
+    }
   })
 }
 
@@ -311,6 +328,14 @@ test("routes and plans stand side by side, with their marks and one button", asy
       name: "Capstone Pro, Coming soon",
     })
   ).toBeVisible()
+  await expect(
+    plansTable(page).getByRole("columnheader", {
+      name: "Studio AI, Coming soon",
+    })
+  ).toBeVisible()
+  await expect(
+    plansTable(page).getByRole("row", { name: /^Price/ })
+  ).toContainText("GHS 800 for 16 weeks, GHS 1,400 for 32 weeks")
   await expect(plansTable(page).getByRole("link")).toHaveCount(1)
   await expect(
     plansTable(page).getByRole("link", { name: "Start free" })
@@ -408,7 +433,9 @@ test("at 375px there is Menu and Start, one route and one plan at a time, and no
   ).toBeChecked()
 
   await planSwitch.getByRole("radio", { name: "Pro" }).click()
-  await expect(plansTable(page)).toContainText("Price to be announced")
+  await expect(plansTable(page)).toContainText(
+    "GHS 400 for 16 weeks, GHS 700 for 32 weeks"
+  )
   await expect(plansTable(page).getByRole("link")).toHaveCount(0)
   expect(await sidewaysScroll(page)).toBe(0)
 

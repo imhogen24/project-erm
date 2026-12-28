@@ -8,8 +8,7 @@ import { FieldError } from "@imhogen/ui/components/ui/field"
 import { AskFirst } from "@/components/ask-first"
 import { NOT_SAVED } from "@/components/groups/form-dialog"
 import type { PayWhat } from "@/lib/closing-choice"
-import { payFeeAction, startPaymentAction } from "@/lib/closing-fee-actions"
-import { closingFeePath } from "@/lib/project-paths"
+import { startPaymentAction } from "@/lib/closing-fee-actions"
 import type { SaveResult } from "@/lib/run-change"
 
 export const PAY_ID = "pay-closing-fee"
@@ -47,13 +46,17 @@ export function StartPayment({
 // button that was pressed keeps the focus while it is busy, so it is not `disabled`. A
 // refusal stays after the button is gone, such as when somebody else has just paid.
 export function PayFee({
-  projectId,
+  pay: openPage,
+  path,
   share,
   left,
   quiet = false,
 }: {
-  projectId: string
-  // Their own share while it waits, where the team splits the fee.
+  // Makes the page for what they pay, given the amount they read on the button.
+  pay: (what: PayWhat, shown: string) => Promise<SaveResult>
+  // The page the buttons are on.
+  path: string
+  // Their own share while it waits, where the price is split.
   share?: string
   // Undefined where there is nothing for this person to pay.
   left?: string
@@ -87,13 +90,11 @@ export function PayFee({
     setMessage(undefined)
 
     // A lost connection throws.
-    const result = await payFeeAction(projectId, what, shown).catch(
-      (): SaveResult => ({
-        status: "refused",
-        message: NOT_SAVED,
-        errors: {},
-      })
-    )
+    const result = await openPage(what, shown).catch((): SaveResult => ({
+      status: "refused",
+      message: NOT_SAVED,
+      errors: {},
+    }))
 
     if (result.status === "saved" && result.path) {
       window.location.assign(result.path)
@@ -108,7 +109,7 @@ export function PayFee({
 
     // Shows what is left now, and takes away what was said of an earlier try.
     if (window.location.search) {
-      router.replace(closingFeePath(projectId))
+      router.replace(path)
     } else {
       router.refresh()
     }

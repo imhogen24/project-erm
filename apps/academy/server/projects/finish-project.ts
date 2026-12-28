@@ -8,12 +8,12 @@ import { routes } from "@/lib/project-routes"
 import { createPortfolio } from "@/server/portfolio/create-portfolio"
 
 import { endWaitingOnProject } from "./end-waiting"
-import { observersAndMentorsOn } from "./project-people"
+import { observersAndHelpersOn } from "./project-people"
 import { tellPeople } from "./tell-people"
 import type { InProject, Project } from "./with-project"
 
 // Finishes a project on the final approval of its last phase, inside the
-// caller's transaction. Ends what still waits, tells observers and mentors, makes
+// caller's transaction. Ends what still waits, tells observers, mentors and co-supervisors, makes
 // its portfolio (createPortfolio), and sets the project status to `completed` as the last step so every earlier write
 // sees the project active. The caller has already verified the supervisor and
 // approved the last phase.
@@ -31,7 +31,7 @@ export async function finishProject(
   await tellPeople(
     { transaction, actor, projectId: project.id },
     {
-      to: await observersAndMentorsOn(transaction, project.id),
+      to: await observersAndHelpersOn(transaction, project.id),
       kind: "project_completed",
       title: `${project.name} is finished`,
       path: projectPath(project.id),

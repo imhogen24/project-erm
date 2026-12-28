@@ -11,24 +11,47 @@ import { PaymentProviderError } from "@/server/payments/provider-error"
 import { projectNotFound } from "@/server/projects/project-errors"
 import { isStudentRole } from "@/server/projects/project-people"
 import { openProject } from "@/server/projects/with-project"
+import { withWorkspace } from "@/server/workspaces/with-workspace"
 
+import { belongsTo, type PaymentOwner } from "./payment-owner"
 import { recordCharge } from "./record-charge"
 
-// How a try to pay went, asked by a student of its project who comes back from the
-// payment page or waits for it. While the provider does not answer the charge waits.
+// Refuses, as if there were nothing, whoever does not pay for this project or workspace:
+// for a project its students do, for a workspace every member.
+async function assertMayAsk(
+  ctx: ActionContext,
+  owner: PaymentOwner
+): Promise<void> {
+  if ("workspaceId" in owner) {
+    await withWorkspace({ ctx, input: owner })
+
+    return
+  }
+
+  const { roles } = await openProject({ ctx, input: owner })
+
+  if (!roles.some(isStudentRole)) {
+    throw projectNotFound()
+  }
+}
+
+// How a try to pay went, asked by somebody who pays for the project or the workspace and
+// comes back from the payment page or waits for it. While the provider does not answer
+// the charge waits.
 export async function checkCharge({
   ctx,
-  input: { projectId, reference },
+  input: { reference, ...owner },
   provider = currentProvider(),
   now = new Date(),
 }: {
   ctx: ActionContext
-  input: { projectId: string; reference: string }
+  input: PaymentOwner & { reference: string }
   provider?: PaymentProvider
   now?: Date
 }): Promise<ChargeState> {
   const { database } = ctx
-  const { roles } = await openProject({ ctx, input: { projectId } })
+
+  await assertMayAsk(ctx, owner)
 
   const [charge] = await database
     .select({ id: closingCharges.id, state: closingCharges.state })
@@ -37,14 +60,9 @@ export async function checkCharge({
       closingPayments,
       eq(closingPayments.id, closingCharges.paymentId)
     )
-    .where(
-      and(
-        eq(closingCharges.reference, reference),
-        eq(closingPayments.projectId, projectId)
-      )
-    )
+    .where(and(eq(closingCharges.reference, reference), belongsTo(owner)))
 
-  if (!charge || !roles.some(isStudentRole)) {
+  if (!charge) {
     throw projectNotFound()
   }
 

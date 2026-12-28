@@ -20,7 +20,10 @@ import {
 } from "@/lib/minutes/steps"
 import { phasesOf } from "@/server/phases/read-phases"
 import { projectNotActive } from "@/server/projects/project-errors"
-import { isStudentRole } from "@/server/projects/project-people"
+import {
+  helpsFromOutside,
+  isStudentRole,
+} from "@/server/projects/project-people"
 import { openProject, type OpenedProject } from "@/server/projects/with-project"
 import { isConfirmedSupervisor } from "@/server/supervisors/confirmed-supervisor"
 
@@ -38,8 +41,8 @@ type AtProject = { ctx: ActionContext; projectId: string }
 
 export type MinutesProject = OpenedProject & {
   phases: ProjectPhase[]
-  // A student, the confirmed supervisor or an association's mentor. They read drafts
-  // and write them. Everyone else on the project reads only finished minutes.
+  // A student, the confirmed supervisor, a co-supervisor or an association's mentor.
+  // They read drafts and write them. Everyone else on the project reads only finished minutes.
   isWriter: boolean
   // The project's confirmed supervisor now, and no student on it.
   supervises: boolean
@@ -62,7 +65,7 @@ export async function openMinutes({
   return {
     ...opened,
     phases: await phasesOf(database, projectId),
-    isWriter: isStudent || opened.roles.includes("Mentor") || supervises,
+    isWriter: isStudent || opened.roles.some(helpsFromOutside) || supervises,
     supervises,
   }
 }

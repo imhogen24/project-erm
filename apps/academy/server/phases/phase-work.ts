@@ -35,7 +35,7 @@ import {
   passRefusal,
   testPhases,
 } from "@/lib/failed-tests"
-import { withFollowedRows } from "@/lib/followed-rows"
+import { followsGiven, withFollowedRows } from "@/lib/followed-rows"
 import { tableOf, type ReleaseRow } from "@/lib/gate"
 import { gateOf } from "@/lib/gates"
 import { limitedRowProblems } from "@/lib/limited-rows"
@@ -60,6 +60,7 @@ import { offeredFrom } from "@/server/thesis/offered-work"
 import { thesisWorkOf } from "@/server/thesis/reviewed-chapters"
 
 import { answersNow } from "./changed-fields"
+import { followedContents, givenLists } from "./given-lists"
 import { explanationsOf } from "./test-explanations"
 
 export type ScreenWork = {
@@ -77,6 +78,8 @@ export type WorkResult = ResultFound & { result: PhaseResult }
 
 export type PhaseWork = {
   screens: ScreenWork[]
+  // The wrong answers that are counted there, of each screen that has a record.
+  wrongAnswers: ReadonlyMap<string, WrongAnswers>
   checks: CheckResult[]
   releases: ReleaseAnswer[]
   limits: LimitsNow
@@ -214,15 +217,61 @@ function isOfferedByCopy(
   return picksOf(held).every((pick) => offered.has(pick))
 }
 
-// The same rules one record is submitted by, as a number of answers. What is
-// wrong beyond the fields' own rules, such as a week or a picked requirement that
-// was removed, counts too while others are still empty. So does a table with fewer
-// rows than the project's limit.
-export async function wrongAnswers(
+// The wrong answers of a screen, one for each answer, with the values they were found in.
+// `row` counts the rows of those values.
+export type WrongAnswers = { errors: FieldError[]; values: JsonObject }
+
+const placeIn = (
+  fields: readonly { key: string }[],
+  key: string | undefined
+) => {
+  const place = fields.findIndex((each) => each.key === key)
+
+  return place === -1 ? fields.length : place
+}
+
+// In the order the screen has them: by field, what is wrong with a whole table before its
+// rows, then by row and column.
+function inOrder(tool: ToolDefinition, errors: FieldError[]): FieldError[] {
+  const columnsOf = (key: string) => {
+    const field = tool.fields.find((each) => each.key === key)
+
+    return field?.type === "table" ? field.columns : []
+  }
+
+  return errors.toSorted(
+    (one, other) =>
+      placeIn(tool.fields, one.field) - placeIn(tool.fields, other.field) ||
+      (one.row ?? -1) - (other.row ?? -1) ||
+      placeIn(columnsOf(one.field), one.column) -
+        placeIn(columnsOf(other.field), other.column)
+  )
+}
+
+// What the screen says under one answer: the first thing that is wrong with a cell, and
+// all that is wrong with a whole field or table in one message (lib/typed-problems.ts).
+// "Required" says nothing beside another reason.
+function asSaid(same: FieldError[]): FieldError {
+  const [first] = same
+  const messages = [...new Set(same.map(({ message }) => message))]
+  const reasons = messages.filter((message) => message !== "Required")
+  const said = reasons.length > 0 ? reasons : messages
+
+  return {
+    ...first!,
+    message: first!.row === undefined ? said.join(" ") : said[0]!,
+  }
+}
+
+// The same rules one record is submitted by, with every answer that is missing or wrong
+// once. What is wrong beyond the fields' own rules, such as a week or a picked
+// requirement that was removed, is there too while others are still empty. So is a table
+// with fewer rows than the project's limit.
+export async function wrongAnswersOf(
   transaction: Transaction,
   saved: ToolRecord,
   around: Around
-) {
+): Promise<WrongAnswers> {
   const tool = getTool(saved.toolId)
 
   const record = tool
@@ -232,13 +281,15 @@ export async function wrongAnswers(
           tool,
           saved.payload,
           around.records,
-          around.approvedWork?.records
+          around.approvedWork?.records,
+          around.given
         ),
       }
     : saved
 
-  const answers = around.records[record.toolId] ?? record.payload
-  const short = limitedRowProblems(record.toolId, record.payload, around.limits)
+  const values = record.payload
+  const answers = around.records[record.toolId] ?? values
+  const short = limitedRowProblems(record.toolId, values, around.limits)
 
   try {
     await assertSubmittable(
@@ -246,35 +297,42 @@ export async function wrongAnswers(
       record,
       // Its hook would read the approved work again for each chapter or last-phase screen.
       isChapter(record.toolId) || readsApprovedWork(record.toolId)
-        ? problemsIn(record.toolId, record.payload, around)
+        ? problemsIn(record.toolId, values, around)
         : undefined
     )
 
-    return short.length
+    return { errors: short, values }
   } catch (error) {
     if (error instanceof ValidationError) {
-      return new Set(
-        [
-          ...error.errors,
-          ...short,
-          ...problemsIn(record.toolId, record.payload, around),
-          ...(await unmetOptionsFrom(transaction, record)),
-        ].flatMap((each) =>
-          tool && isOfferedByCopy(tool, answers, each) ? [] : [cellOf(each)]
-        )
-      ).size
+      const found = [
+        // The app's own words come first, as on the screen.
+        ...problemsIn(record.toolId, values, around),
+        ...short,
+        ...error.errors,
+        ...(await unmetOptionsFrom(transaction, record)),
+      ].filter((each) => !(tool && isOfferedByCopy(tool, answers, each)))
+
+      const errors = [...Map.groupBy(found, cellOf).values()].map(asSaid)
+
+      return { errors: tool ? inOrder(tool, errors) : errors, values }
     }
 
     throw error
   }
 }
 
+// How many they are, as the phase page counts them.
+export const wrongAnswers = async (
+  ...of: Parameters<typeof wrongAnswersOf>
+): Promise<number> => (await wrongAnswersOf(...of)).errors.length
+
 type Answer = { item: string; isChecked: boolean; revision: number }
 
 // Made of the saved version of each record and of each answer to the release
 // list, of the team's texts about failed tests, and in the last phase of what each chapter
-// holds and what its screens show, approved work of other phases included. Saving the
-// same values changes none.
+// holds and what its screens show, approved work of other phases included. So are the
+// rows of a table that follows a list no screen holds (followedContents). Saving the same
+// values changes none.
 function versionOf(
   records: readonly ToolRecord[],
   answers: readonly Answer[],
@@ -367,6 +425,28 @@ export async function workOf(
     }
   }
 
+  const lists = isOpened
+    ? await givenLists(transaction, {
+        projectId,
+        toolIds: screens.map(({ toolId }) => toolId),
+      })
+    : {}
+
+  // The checks see the rows of such a table as the screen shows them.
+  for (const [toolId, payload] of Object.entries(answers)) {
+    const tool = getTool(toolId)
+
+    if (lists.given && tool && followsGiven(tool)) {
+      answers[toolId] = withFollowedRows(
+        tool,
+        payload,
+        answers,
+        undefined,
+        lists.given
+      )
+    }
+  }
+
   const records = saved.map((record) => ({
     ...record,
     payload: answers[record.toolId] ?? record.payload,
@@ -387,9 +467,11 @@ export async function workOf(
     limits,
     ...(approvedWork && { approvedWork }),
     ...plan,
+    ...lists,
   }
 
   const judged: ScreenWork[] = []
+  const wrongOf = new Map<string, WrongAnswers>()
 
   // Read once for all the chapters of a thesis.
   const approved = records.some(({ toolId }) => isChapter(toolId))
@@ -402,16 +484,21 @@ export async function workOf(
     // A void record was left out above.
     const state = record && record.state !== "void" ? record.state : undefined
 
+    if (record) {
+      wrongOf.set(
+        screen.toolId,
+        await wrongAnswersOf(transaction, record, {
+          ...around,
+          offered: offeredFrom(approved, screen.toolId),
+        })
+      )
+    }
+
     judged.push({
       ...screen,
       state: state ?? "notStarted",
       recordId: record?.id,
-      wrong: record
-        ? await wrongAnswers(transaction, record, {
-            ...around,
-            offered: offeredFrom(approved, screen.toolId),
-          })
-        : 0,
+      wrong: wrongOf.get(screen.toolId)?.errors.length ?? 0,
     })
   }
 
@@ -446,6 +533,7 @@ export async function workOf(
     thesis: thesis?.summary,
     approvedWork,
     ...plan,
+    ...lists,
   })
 
   const gate = gateOf(workbook)
@@ -484,6 +572,7 @@ export async function workOf(
 
   return {
     screens: judged,
+    wrongAnswers: wrongOf,
     checks,
     releases,
     limits,
@@ -491,6 +580,7 @@ export async function workOf(
     version: versionOf(records, stored, explanations, [
       ...(thesis?.contents ?? []),
       ...shown,
+      ...followedContents(saved, lists.given),
     ]),
     isComplete: isFilledIn && allPass(checks),
     tests,

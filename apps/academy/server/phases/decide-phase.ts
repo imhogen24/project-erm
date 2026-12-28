@@ -23,6 +23,12 @@ import { phasesToSkip } from "@/lib/phase-road"
 import { isLastWorkbook, routes } from "@/lib/project-routes"
 import { toolTitle } from "@/lib/tool-id"
 import { sendQueued } from "@/server/email/queued-email"
+import { LAYOUT } from "@/server/linked/layout-work"
+import { sourceIdOf } from "@/server/linked/links"
+import {
+  askForLateMachines,
+  sendFinishedMachine,
+} from "@/server/linked/send-machines"
 import { tellResultsReady } from "@/server/linked/tell-results"
 import { finishProject } from "@/server/projects/finish-project"
 import { changeProject, type InProject } from "@/server/projects/with-project"
@@ -288,19 +294,24 @@ async function approve(
   {
     ctx,
     input,
-    now = new Date(),
+    now: givenNow,
     checkClosingFee = CLOSING_FEE_CHECK_ON,
   }: Approving,
   asked?: ThesisOnlyFields
 ): Promise<void> {
   const { projectId } = input
 
-  // The final approval changes the project itself, so it holds it fully from the start.
+  // The final approval changes the project itself, so it holds it fully from the start,
+  // after the project it was started from, which a finished machine writes to.
   const lock = isLastWorkbook(input.workbook) ? "update" : undefined
-  const gate = { ctx, projectId, lock } as const
+  const holdsFirst = lock && (await sourceIdOf(ctx.database, projectId))
+  const gate = { ctx, projectId, lock, holdsFirst } as const
 
   const emails = await changeProject(gate, async (inside) => {
     const { transaction, actor, project } = inside
+    // Taken once the projects are held, so the times of a submission and of a machine's
+    // final approval are in the order they were saved in (askForLateMachines).
+    const now = givenNow ?? new Date()
     const { phase, submission, work, recordIds } = await toDecide(inside, input)
     const { workbook } = phase
     const isFinal = isLast(project.serviceTrack, workbook)
@@ -471,7 +482,17 @@ async function approve(
       await finishProject(inside, { now })
     }
 
-    return emails
+    // Last, as the machine counts as finished only now.
+    const sent = isFinal
+      ? await sendFinishedMachine(inside, { now })
+      : workbook === LAYOUT
+        ? await askForLateMachines(inside, {
+            since: submission.submittedAt,
+            now,
+          })
+        : []
+
+    return [...emails, ...sent]
   })
 
   await sendQueued(ctx, emails)

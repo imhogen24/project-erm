@@ -271,6 +271,7 @@ describe("every screen", () => {
       expect(matrix[id!]).toEqual({
         ...Object.fromEntries(studentRoles.map((role) => [role, "RW"])),
         SUP: "RA",
+        CoSupervisor: "RO",
         Observer: "RO",
         Mentor: "RO",
       })

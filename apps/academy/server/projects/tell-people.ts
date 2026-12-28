@@ -36,7 +36,8 @@ export async function tellPeople(
 // `about` is what it is about, such as a calendar's id and revision, so a
 // repeat never sends twice.
 export const emailAbout = (
-  projectId: string,
+  // Left out for one about a workspace.
+  projectId: string | undefined,
   person: ProjectPerson,
   kind: NotificationKind,
   about: string,

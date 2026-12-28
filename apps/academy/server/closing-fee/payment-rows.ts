@@ -9,6 +9,8 @@ import {
 } from "@/db/schema"
 import { pesewasText } from "@/lib/closing-payment"
 
+import { isOfProject, type ProjectPayment } from "./payment-owner"
+
 const HOUR_MS = 60 * 60 * 1000
 
 // After this long nobody asks about a charge again, and an unfinished one has expired.
@@ -18,7 +20,7 @@ export const ASKED_FOR_MS = 72 * HOUR_MS
 export async function paymentOf(
   database: Reader,
   projectId: string
-): Promise<ClosingPayment | undefined> {
+): Promise<ProjectPayment | undefined> {
   const [payment] = await database
     .select()
     .from(closingPayments)
@@ -29,7 +31,7 @@ export async function paymentOf(
       )
     )
 
-  return payment
+  return payment && isOfProject(payment) ? payment : undefined
 }
 
 // What counts of a charge now, in SQL: money that was given back does not.
@@ -65,7 +67,7 @@ export const unfinished = inArray(closingCharges.state, [
 export const mayStillPay = ({ status }: { status: ProjectStatus }) =>
   status === "active" || status === "completed"
 
-// A payment in the log of the project, such as "GHS 320, split".
+// A payment in the log of its project or workspace, such as "GHS 320, split".
 export const choiceText = ({
   amount,
   isSplit,

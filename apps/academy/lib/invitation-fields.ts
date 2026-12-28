@@ -36,6 +36,15 @@ export const supervisorInvite = supervisorFields.extend({
 
 export type SupervisorInvite = z.input<typeof supervisorInvite>
 
+// Their title is asked for as the supervisor's is, and never a phone number.
+export const coSupervisorInvite = z.object({
+  name: invitedName,
+  email: emailField,
+  title: supervisorTitle,
+})
+
+export type CoSupervisorInvite = z.input<typeof coSupervisorInvite>
+
 export const observerKinds = ["observer", "mentor"] as const
 
 export const observerInvite = z.object({
@@ -81,6 +90,7 @@ export type LeaderFields = z.input<typeof typedLeader>
 export const kindNames = {
   student: "Student",
   supervisor: "Supervisor",
+  co_supervisor: "Co-supervisor",
   observer: "Observer",
   mentor: "Association mentor",
 } as const satisfies Record<InvitationKind, string>
@@ -89,6 +99,7 @@ export const kindNames = {
 export const asKind = {
   student: "a student",
   supervisor: "supervisor",
+  co_supervisor: "a co-supervisor",
   observer: "an observer",
   mentor: "an association mentor",
 } as const satisfies Record<InvitationKind, string>

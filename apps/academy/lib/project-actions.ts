@@ -2,6 +2,7 @@
 
 import type { ServiceTrack } from "@/db/schema"
 import type {
+  CoSupervisorInvite,
   LeaderFields,
   ObserverInvite,
   RolesFields,
@@ -39,6 +40,7 @@ import {
 import { closeProject } from "@/server/projects/close-project"
 import { createProject } from "@/server/projects/create-project"
 import {
+  inviteCoSupervisor,
   inviteObserver,
   inviteStudent,
   inviteSupervisor,
@@ -104,6 +106,15 @@ export async function inviteSupervisorAction(
 ): Promise<SaveResult> {
   return runChange((ctx) =>
     inviteSupervisor({ ctx, input: { projectId, name, email, phone, title } })
+  )
+}
+
+export async function inviteCoSupervisorAction(
+  projectId: string,
+  { name, email, title }: CoSupervisorInvite
+): Promise<SaveResult> {
+  return runChange((ctx) =>
+    inviteCoSupervisor({ ctx, input: { projectId, name, email, title } })
   )
 }
 

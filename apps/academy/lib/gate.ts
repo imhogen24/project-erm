@@ -46,6 +46,16 @@ export type LastPhaseApproved = {
   isFinished?: boolean
 }
 
+// A list no screen holds, which a table follows (`rowsFrom` with `given`), as the server
+// read it (server/phases/given-lists.ts). Plain data, so it crosses to the client.
+export type GivenList = {
+  // What is known of each row, by the table's key.
+  rows: readonly JsonObject[]
+  // The keys a draft has a row for, in this order. Left out for work that was submitted
+  // or approved, which keeps the rows it has.
+  follows?: readonly string[]
+}
+
 // What a check reads: the phase's records by their screen's ID, with nothing for
 // one that is not started, and the project's limits.
 export type GateWork = {
@@ -57,6 +67,8 @@ export type GateWork = {
   approvedWork?: LastPhaseApproved
   // Where the test plan stands with the supervisor. Only in 04F.
   testPlan?: TestPlanState
+  // By the list's name. Only for a phase with a table that follows one.
+  given?: Readonly<Record<string, GivenList>>
 }
 
 export type GateCheck = {

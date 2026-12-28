@@ -45,6 +45,7 @@ export function FormDialog({
   saved,
   addsToSearched = false,
   isWide = false,
+  startsOpen = false,
   onClose,
   children,
 }: {
@@ -55,6 +56,8 @@ export function FormDialog({
   addsToSearched?: boolean
   // For a form with rows of several fields.
   isWide?: boolean
+  // For a page whose address asks for the form.
+  startsOpen?: boolean
   // When the person closes it, not when it closes once it is saved.
   onClose?: () => void
   // The form (DialogForm), given what saves it and closes the dialog, and what
@@ -63,7 +66,7 @@ export function FormDialog({
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startsOpen)
   const [saving, setSaving] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
   const [message, setMessage] = useState<string>()
@@ -127,8 +130,10 @@ export function FormDialog({
         {...(description === undefined
           ? { "aria-describedby": undefined }
           : {})}
-        // The last refusal goes as soon as the form is sent again, also when
-        // its own checks stop it before it is saved.
+        // The last refusal goes as soon as an answer is typed or the form is sent
+        // again, also when its own checks stop it before it is saved. Not while
+        // capturing input: that draws the field again before it has what was typed.
+        onInput={() => setMessage(undefined)}
         onSubmitCapture={() => setMessage(undefined)}
         className={cn(
           "max-h-[calc(100svh-2rem)] overflow-y-auto",

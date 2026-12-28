@@ -13,6 +13,7 @@ export async function setUpOf(
 
   const invited = await countInvitations(database, personId, [
     "supervisor",
+    "co_supervisor",
     "observer",
     "mentor",
   ])

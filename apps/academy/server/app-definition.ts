@@ -43,11 +43,12 @@ export const sequences = {
 } as const
 
 // What each role may do on a screen: any student fills it in, whatever their
-// role, the supervisor approves, observers and mentors read. Reading is all a mentor
-// needs to comment. IMHOGEN's staff may do nothing.
+// role, the supervisor approves, co-supervisors, observers and mentors read.
+// Reading is all a co-supervisor and a mentor need to comment. IMHOGEN's staff may do nothing.
 const onEveryTool = {
   ...Object.fromEntries(studentRoles.map((role) => [role, "RW" as const])),
   SUP: "RA",
+  CoSupervisor: "RO",
   Observer: "RO",
   Mentor: "RO",
 } satisfies Partial<Record<Role, Access>>

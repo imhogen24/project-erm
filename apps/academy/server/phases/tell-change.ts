@@ -16,25 +16,31 @@ import { tellTeam } from "./tell-review"
 type Told = { phase: Phase; request: PhaseChangeRequest }
 
 // The supervisor hears of a request in the bell and by email, unless they asked
-// themselves. Every function here returns the emails to send once the change is
-// saved.
+// themselves. A request the app made has a `title` of its own, and they hear of it also
+// when it came from their own approval. Every function here returns the emails to send
+// once the change is saved.
 export async function tellChangeAsked(
   {
     transaction,
     actor,
     project,
   }: Pick<InProject, "transaction" | "actor" | "project">,
-  { phase, request }: Told
+  { phase, request, title: ownTitle }: Told & { title?: string }
 ): Promise<QueuedEmail[]> {
   const supervisor = await supervisorOn(transaction, project.id)
+  const actorToo = ownTitle !== undefined
 
-  if (!supervisor || supervisor.id === actor) {
+  if (!supervisor || (supervisor.id === actor && !actorToo)) {
     return []
   }
 
   const path = phasePath(project.id, phase.workbook)
   const { name: askedBy } = await personOf(transaction, actor)
-  const title = `${askedBy} asks to change ${phaseCode(phase)} of ${project.name}`
+
+  const title =
+    ownTitle ??
+    `${askedBy} asks to change ${phaseCode(phase)} of ${project.name}`
+
   const { reason } = request
 
   await tellPeople(
@@ -45,6 +51,7 @@ export async function tellChangeAsked(
       title,
       text: reason,
       path,
+      actorToo,
     }
   )
 

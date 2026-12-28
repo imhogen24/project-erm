@@ -229,8 +229,29 @@
     {
       "idx": 32,
       "version": "7",
-      "when": 1798493672913,
-      "tag": "0032_project_limits_zero_or_more",
+      "when": 1798478941793,
+      "tag": "0032_plan_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798493697669,
+      "tag": "0033_co_supervisors",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798495729674,
+      "tag": "0034_machine_finished",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798496814541,
+      "tag": "0035_project_limits_zero_or_more",
       "breakpoints": true
     }
   ]

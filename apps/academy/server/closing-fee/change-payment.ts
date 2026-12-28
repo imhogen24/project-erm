@@ -19,6 +19,7 @@ import { assertOwed } from "./assert-owed"
 import { checkedChoice } from "./closing-questions"
 import { recordEarlier } from "./earlier-charges"
 import { choiceText, countedFor, mayStillPay, paymentOf } from "./payment-rows"
+import { closingFeeWords } from "./share-words"
 
 const refuse = (message: string) => new EngineError("INVALID_STATE", message)
 
@@ -50,7 +51,7 @@ export async function changePayment({
 
   await recordEarlier(
     { database, provider, now },
-    { projectId, refusal: closingFeeMessages.notChecked }
+    { owner: { projectId }, refusal: closingFeeMessages.notChecked }
   )
 
   const emails = await changeProject(
@@ -97,7 +98,7 @@ export async function changePayment({
       await withdrawAsks(transaction, payment)
 
       return askForShares(transaction, {
-        project,
+        about: closingFeeWords(project),
         payment: changed!,
         actor,
         now,

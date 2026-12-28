@@ -1,5 +1,3 @@
-import type { JsonObject } from "@imhogen/engine/db/schema"
-
 import {
   deviationsOf,
   differenceProblem,
@@ -7,43 +5,18 @@ import {
   safetyChecksOf,
   tooFew,
 } from "@/lib/build-safety"
-import { NOT_RUN } from "@/lib/failed-tests"
-import {
-  allProblems,
-  tableOf,
-  type Gate,
-  type GateCheck,
-  type GateWork,
-} from "@/lib/gate"
+import { allProblems, type Gate, type GateCheck } from "@/lib/gate"
 import { namedProblem } from "@/lib/named-problem"
 import { buildHoursOf, kitCostOf, kitsOf, stepsOf } from "@/lib/proto-kit"
-import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
+import { failedPrototypeTests, prototypeTestsOf } from "@/lib/prototype-tests"
+import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
 import {
   BUILD_HOURS_NOT_SET,
   PROTOTYPE_BUDGET_NOT_SET,
   totalWithin,
 } from "@/lib/total-within"
 
-import { FAIL, LEAST, PASS } from "./lists"
-import { PROTOTYPE_TESTS, tests } from "./rows"
-
-// Each fixed row of a table of the sample screen, with what was typed in it.
-const answered = <Row>(
-  { records }: Pick<GateWork, "records">,
-  table: "tests",
-  rows: readonly Row[]
-): { row: Row; typed: JsonObject }[] => {
-  const typed = tableOf(records[PROTOTYPE_TESTS], table)
-
-  return rows.map((row, index) => ({ row, typed: typed[index] ?? {} }))
-}
-
-const passed = (ids: readonly string[], failing: readonly string[]) => ({
-  found: `${ids.length - failing.length} of ${ids.length}`,
-  ...namedProblem("Not passed", failing),
-})
-
-const testIds = tests.map(({ testId }) => testId)
+import { LEAST, PASS } from "./lists"
 
 const kitCostWithinCap: GateCheck = totalWithin({
   id: "G-6.1",
@@ -161,8 +134,42 @@ const safetyPassed: GateCheck = {
   },
 }
 
-// For development and tests, until the workbook's own screens are built. A measured
-// result may be empty: the test then reads only that it failed.
+const testsReported: GateCheck = {
+  id: "G-6.7",
+  check: "Every test reported",
+  screen: TEST_VS_SPEC,
+  limits: [],
+  needed: () => `At least ${LEAST.tests} tests, each complete and none Pending`,
+  run: ({ records }) => {
+    const tests = prototypeTestsOf(records[TEST_VS_SPEC])
+
+    return eachPasses(
+      tests,
+      tests.map(({ isReported }) => isReported),
+      { least: LEAST.tests, what: "tests", says: "Not reported" }
+    )
+  },
+}
+
+const testsPassed: GateCheck = {
+  id: "G-6.8",
+  check: "Every test passed",
+  screen: TEST_VS_SPEC,
+  limits: [],
+  mayStillFail: true,
+  needed: () => "Every test on Pass",
+  run: ({ records }) => {
+    const tests = prototypeTestsOf(records[TEST_VS_SPEC])
+
+    return eachPasses(
+      tests,
+      tests.map(({ result }) => result === PASS),
+      { least: LEAST.tests, what: "tests", says: "Not passed" }
+    )
+  },
+}
+
+// For development and tests, until the workbook has its last screen.
 export const unfinishedGate: Gate = {
   checks: [
     kitCostWithinCap,
@@ -171,21 +178,8 @@ export const unfinishedGate: Gate = {
     hoursWithinMaximum,
     deviationsClosed,
     safetyPassed,
-    {
-      id: "C-2",
-      check: "Every test passed",
-      screen: PROTOTYPE_TESTS,
-      limits: [],
-      mayStillFail: true,
-      needed: () => `${testIds.length} of ${testIds.length}`,
-      run: (work) =>
-        passed(
-          testIds,
-          answered(work, "tests", tests).flatMap(({ row, typed }) =>
-            typed.result === PASS ? [] : [row.testId]
-          )
-        ),
-    },
+    testsReported,
+    testsPassed,
   ],
   releases: [
     {
@@ -200,21 +194,5 @@ export const unfinishedGate: Gate = {
     },
   ],
   signsFor: {},
-  failedTests: (work) =>
-    answered(work, "tests", tests).flatMap(({ row, typed }) =>
-      typed.result === FAIL || typed.result === NOT_RUN
-        ? [
-            {
-              id: row.testId,
-              name: row.metric,
-              kind: row.kind,
-              needed: row.limit,
-              ...(typed.result === FAIL && {
-                found: String(typed.measured ?? "").trim() || "Failed",
-              }),
-              screen: PROTOTYPE_TESTS,
-            },
-          ]
-        : []
-    ),
+  failedTests: ({ records }) => failedPrototypeTests(records[TEST_VS_SPEC]),
 }

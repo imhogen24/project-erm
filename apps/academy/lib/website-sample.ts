@@ -15,7 +15,8 @@ import { phaseStateNames, type ShownPhaseState } from "@/lib/phase-state"
 import { DEMO_PROJECT_ID, phasePath, toolPath } from "@/lib/project-paths"
 import { phaseTitle } from "@/lib/project-routes"
 import { roleNames } from "@/lib/role-names"
-import { BETWEEN, comparisons, IS } from "@/lib/spec-lists"
+import { comparisons } from "@/lib/spec-lists"
+import { targetText } from "@/lib/spec-targets"
 import { chaptersOf } from "@/lib/thesis"
 import { BELIEVE_AND_PUGH, MASTER_SPEC } from "@/lib/tool-id"
 import { sampleParts } from "@/samples/parts"
@@ -113,22 +114,6 @@ const specifications = z.object({
   ),
 })
 
-type Specification = z.output<typeof specifications>["specifications"][number]
-
-// "At least 150", "Between 4 and 6", or the words of a target that is no number.
-function targetOf({ comparison, target, upTo, targetText }: Specification) {
-  switch (comparison) {
-    case IS:
-      return targetText ?? "-"
-
-    case BETWEEN:
-      return `${BETWEEN} ${target} and ${upTo}`
-
-    default:
-      return `${comparison} ${target}`
-  }
-}
-
 export const reportSpecifications = () =>
   specifications
     .parse(demoAnswersByTool().get(MASTER_SPEC))
@@ -136,7 +121,7 @@ export const reportSpecifications = () =>
     .map((row) => ({
       id: row.id,
       parameter: row.parameter,
-      target: targetOf(row),
+      target: targetText(row),
       unit: row.unit || "-",
       method: row.method,
     }))

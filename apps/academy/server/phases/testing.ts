@@ -41,7 +41,7 @@ import {
   sampleMasterBomSaved,
   samplePartsPhase,
 } from "@/samples/parts"
-import { samplePrototypePhase } from "@/samples/prototype"
+import { samplePrototypePhase, sampleTestedSpec } from "@/samples/prototype"
 
 import { askForChange, withdrawChange } from "./ask-change"
 import { approveChange, rejectChange } from "./decide-change"
@@ -260,7 +260,17 @@ export function createReviewWorld() {
     })
   }
 
-  // The two screens of the build with everything passed, and the cap they need.
+  // The Master Design Spec as an approved first phase holds it, with the two rows a
+  // prototype is tested against.
+  async function putSpecifications(team: Team) {
+    await database.insert(toolRecords).values({
+      projectId: team.id,
+      toolId: MASTER_SPEC,
+      payload: sampleTestedSpec,
+    })
+  }
+
+  // The screens of the prototype with everything passed, and the cap they need.
   async function fillPrototype(
     team: Team,
     answers?: Parameters<typeof samplePrototypePhase>[0]
@@ -677,6 +687,7 @@ export function createReviewWorld() {
     openParts,
     putPartsList,
     fillPrototype,
+    putSpecifications,
     submitParts,
     setLimit,
     tick,

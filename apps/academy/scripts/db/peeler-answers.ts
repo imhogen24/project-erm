@@ -1,6 +1,5 @@
 import type { JsonObject } from "@/db/schema"
 import type { SigningRole } from "@/lib/phase-signers"
-import { AT_LEAST, AT_MOST } from "@/lib/spec-lists"
 import {
   ASSY_TREE,
   BUILD_SAFETY,
@@ -15,11 +14,13 @@ import {
   MESH_PARITY,
   PRELIM_LAYOUT,
   PROTO_KIT,
+  TEST_VS_SPEC,
   VV_CHARTER,
 } from "@/lib/tool-id"
 import { tableOf } from "@/lib/gate"
 import { sampleDrawingQaReady } from "@/samples/drawings"
 import { sampleAssyTree, sampleMasterBom } from "@/samples/parts"
+import { testedSpecs } from "@/samples/prototype"
 import { CLOSED } from "@/workbooks/02D/lists"
 
 import {
@@ -111,7 +112,18 @@ export const partsRecords = (
 
 export const prototypeRecords = (
   by: SeedPerson,
-  { kit, safety }: { kit: JsonObject; safety: JsonObject }
+  {
+    kit,
+    safety,
+    tests,
+    hasPhotos = true,
+  }: {
+    kit: JsonObject
+    safety: JsonObject
+    tests: JsonObject
+    // Left out before anything was tested.
+    hasPhotos?: boolean
+  }
 ): Records => [
   { by, toolId: PROTO_KIT, values: kit },
   {
@@ -120,29 +132,13 @@ export const prototypeRecords = (
     values: safety,
     drawings: [{ field: "buildPhotos", picture: "prototype-build" }],
   },
-]
-
-// DS-022 and DS-023, which a prototype is tested against.
-const testedSpecs: JsonObject[] = [
   {
-    property: "Pr1 Function",
-    parameter: "Peeling efficiency on fresh tubers",
-    priority: "F",
-    comparison: AT_LEAST,
-    target: 92,
-    unit: "%",
-    method: "Weighed skin left on the tuber",
-    sources: "LP-001",
-  },
-  {
-    property: "Pr3 Operational",
-    parameter: "Water leaking from the lower chute after a 20-hour washdown",
-    priority: "S",
-    comparison: AT_MOST,
-    target: 0,
-    unit: "drops/min",
-    method: "Counted drops at the lip",
-    sources: "LP-010",
+    by,
+    toolId: TEST_VS_SPEC,
+    values: tests,
+    ...(hasPhotos && {
+      drawings: [{ field: "testPhotos", picture: "test-rig" }],
+    }),
   },
 ]
 

@@ -1,5 +1,9 @@
 import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
-import { sampleBuildSafety, sampleProtoKit } from "@/samples/prototype"
+import {
+  sampleBuildSafety,
+  sampleProtoKit,
+  sampleTestsPlanned,
+} from "@/samples/prototype"
 
 import { addPicture, keepScenes } from "./support/canvas"
 import {
@@ -83,7 +87,11 @@ async function pick(page: Page, at: Locator, option: string) {
 }
 
 const onTheSheet = () =>
-  makePrototype({ kit: sampleProtoKit, safety: sampleBuildSafety })
+  makePrototype({
+    kit: sampleProtoKit,
+    safety: sampleBuildSafety,
+    tests: sampleTestsPlanned,
+  })
 
 test("the kits follow the price of the motor kit, and a part in no kit is listed", async ({
   page,

@@ -752,7 +752,7 @@ describe("the menu", () => {
         [
           ["Proto Plan & Kit", false],
           ["Build & Safety", false],
-          ["Tests", false],
+          ["Test vs Spec & ECO", false],
         ],
       ],
       [

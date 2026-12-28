@@ -1,3 +1,4 @@
+import type { JsonObject } from "@imhogen/engine/db/schema"
 import { and, eq } from "drizzle-orm"
 import {
   afterAll,
@@ -19,7 +20,7 @@ import {
 import type { FailedTest } from "@/db/project-lists"
 import { tableOf, type Gate } from "@/lib/gate"
 import { allGates } from "@/lib/gates"
-import { BUILD_SAFETY, PROTO_KIT } from "@/lib/tool-id"
+import { BUILD_SAFETY, PROTO_KIT, TEST_VS_SPEC } from "@/lib/tool-id"
 import { closeProject } from "@/server/projects/close-project"
 
 import { listReviews } from "./read-reviews"
@@ -145,6 +146,27 @@ describe("whether the phase is ready for a thesis-only pass", () => {
       "TST-04 is a safety test. It must pass first.",
     ],
     [
+      "a test on Not yet",
+      { ...FAILED, "TST-01": "Not yet" },
+      ["TST-06"],
+      TARGET,
+      "G-6.7 must pass first.",
+    ],
+    [
+      "a build step open",
+      { ...FAILED, "TRV-06": "In Progress" },
+      ["TST-06"],
+      TARGET,
+      "G-6.3 must pass first.",
+    ],
+    [
+      "a deviation open",
+      { ...FAILED, "DEV-02": "Open" },
+      ["TST-06"],
+      TARGET,
+      "G-6.5 must pass first.",
+    ],
+    [
       "two tests not run, all texts",
       { "TST-01": "Not run", "TST-02": "Not run" },
       ["TST-01", "TST-02"],
@@ -165,7 +187,7 @@ describe("whether the phase is ready for a thesis-only pass", () => {
     await world.prepare(results(changed), explained)
 
     for (const [id, result] of Object.entries(changed)) {
-      if (id.startsWith("FIT-")) {
+      if (!id.startsWith("TST-")) {
         await world.judge(id, result)
       }
     }
@@ -215,13 +237,23 @@ describe("whether the phase is ready for a thesis-only pass", () => {
     )
 
     await world.tickAll()
-    await world.edit(team, team.kwaku, "S6", (payload) => ({
-      ...payload,
-      // The first test has no answer yet.
-      tests: tableOf(payload, "tests").map(({ result, ...row }, index) =>
-        index === 0 ? row : { ...row, result: result! }
-      ),
-    }))
+
+    // One without its observations, then one that was not tested yet.
+    const unfinished: JsonObject[] = [{ observations: "" }, { ran: "Not yet" }]
+
+    for (const cells of unfinished) {
+      await world.fill(results(FAILED))
+      await world.edit(team, team.kwaku, TEST_VS_SPEC, (payload) => ({
+        ...payload,
+        tests: tableOf(payload, "tests").map((row) =>
+          row.id === "TST-01" ? { ...row, ...cells } : row
+        ),
+      }))
+      expect(await refused(world.askPass())).toBe("G-6.7 must pass first.")
+    }
+
+    // The canvas is an answer too.
+    await world.fill({ ...results(FAILED), testPhotos: null })
     expect(await refused(world.askPass())).toBe(
       "This phase cannot be submitted yet."
     )
@@ -306,9 +338,9 @@ describe("explaining a failure", () => {
         id: "TST-06",
         name: "20-Hr Washdown & Hopper Seal",
         kind: "Performance",
-        needed: "<= 0.20 mm / 0 leak",
-        found: "Minor drip @ lip",
-        screen: { toolId: "S6", name: "Tests" },
+        needed: "At most 0 drops/min",
+        found: "4 drops/min",
+        screen: { toolId: TEST_VS_SPEC, name: "Test vs Spec & ECO" },
         why: `${WHY} ${team.abena}`,
         next: NEXT,
       },
@@ -394,7 +426,7 @@ describe("explaining a failure", () => {
   })
 
   it("keeps the text by the test's ID while others change, and hides it once it passes", async () => {
-    await world.fill(results({ "TST-05": "Fail", ...FAILED }))
+    await world.fill(results({ "TST-03": "Fail", ...FAILED }))
     await world.explain()
 
     await world.fill(results(FAILED))
@@ -410,7 +442,7 @@ describe("explaining a failure", () => {
       (await page()).failedTests.map(({ id, found, why }) => [id, found, why])
     ).toEqual([
       ["TST-01", undefined, undefined],
-      ["TST-06", "Minor drip @ lip", WHY],
+      ["TST-06", "4 drops/min", WHY],
     ])
   })
 })
@@ -434,7 +466,8 @@ describe("submitting for a thesis-only pass", () => {
       { id: "G-6.4", found: "41 h" },
       { id: "G-6.5", found: "5 of 5" },
       { id: "G-6.6", found: "5 of 5" },
-      { id: "C-2", found: "5 of 6", problem: "Not passed: TST-06." },
+      { id: "G-6.7", found: "6 of 6" },
+      { id: "G-6.8", found: "5 of 6", problem: "Not passed: TST-06." },
     ])
 
     const TITLE = "P6 of Peeler asks for a thesis-only pass"
@@ -453,7 +486,7 @@ describe("submitting for a thesis-only pass", () => {
       expect.arrayContaining([
         [PROTO_KIT, "submitted"],
         [BUILD_SAFETY, "submitted"],
-        ["S6", "submitted"],
+        [TEST_VS_SPEC, "submitted"],
       ])
     )
   })
@@ -538,7 +571,7 @@ describe("deciding", () => {
     expect(theirs.result).toMatchObject({
       name: "Tests still fail",
       found: "1 failed, 0 not run",
-      screen: { toolId: "S6" },
+      screen: { toolId: TEST_VS_SPEC },
     })
     expect(theirs.may).toEqual({
       fillIn: false,
@@ -547,7 +580,7 @@ describe("deciding", () => {
       openThesisOnly: { asksUsedUp: false },
     })
     expect(await changesNothing(() => world.approveFull())).toBe(
-      "This phase cannot be approved: C-2 Not passed: TST-06."
+      "This phase cannot be approved: G-6.8 Not passed: TST-06."
     )
     await expect(
       world.pass(on(TARGET, 10), { reason: "" })
@@ -706,7 +739,7 @@ function withLimit() {
   allGates["02F"] = {
     ...gate02F,
     checks: gate02F.checks.map((check) =>
-      check.id === "C-2"
+      check.id === "G-6.8"
         ? {
             ...check,
             limits: ["budget_cap"],
@@ -727,7 +760,7 @@ function withLimit() {
               kind: "Performance",
               needed: String(limits.budget_cap),
               found: "80",
-              screen: "S6",
+              screen: TEST_VS_SPEC,
             },
           ],
   }
@@ -771,8 +804,8 @@ describe("the repair", () => {
     const [first] = await world.submissions(team)
 
     await world.reopenAt(20)
-    await world.fill(results({ "TST-05": "Fail", ...FAILED }))
-    await world.explain("TST-05", { why: "A loose guard." })
+    await world.fill(results({ "TST-03": "Fail", ...FAILED }))
+    await world.explain("TST-03", { why: "A blunt blade." })
     await world.explain("TST-06", { why: "The gasket came off." })
 
     // What was kept with the approval stays while the phase is edited.
@@ -790,7 +823,7 @@ describe("the repair", () => {
       2,
     ])
     expect(await limitations()).toEqual([
-      [6, "TST-05", "A loose guard."],
+      [6, "TST-03", "A blunt blade."],
       [6, "TST-06", "The gasket came off."],
     ])
     expect(await linked()).toBeDefined()
@@ -904,7 +937,7 @@ it("the database refuses a submission that asks without a test, or keeps tests w
     name: "Seal",
     kind: "Performance",
     needed: "0",
-    screen: { toolId: "S6", name: "Tests" },
+    screen: { toolId: TEST_VS_SPEC, name: "Test vs Spec & ECO" },
   }
 
   for (const values of [

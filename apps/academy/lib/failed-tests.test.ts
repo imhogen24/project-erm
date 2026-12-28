@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import type { FailedTest } from "@/db/project-lists"
 
+import { TEST_VS_SPEC } from "@/lib/tool-id"
+
 import { countOf, dateRefusal, passRefusal } from "./failed-tests"
 
-const screen = { toolId: "S6", name: "Tests" }
+const screen = { toolId: TEST_VS_SPEC, name: "Test vs Spec & ECO" }
 
 const test = (id: string, more: Partial<FailedTest> = {}): FailedTest => ({
   id,
@@ -20,14 +22,14 @@ const test = (id: string, more: Partial<FailedTest> = {}): FailedTest => ({
 
 const failing: { id: string; problem?: string }[] = [
   { id: "G-6.6" },
-  { id: "C-2", problem: "Not passed: TST-06." },
+  { id: "G-6.8", problem: "Not passed: TST-06." },
 ]
 
 const work = {
   listsTests: true,
   isFilledIn: true,
   checks: failing,
-  mayStillFail: ["C-2"],
+  mayStillFail: ["G-6.8"],
   tests: [test("TST-06")],
 }
 
@@ -44,7 +46,7 @@ describe("whether a phase is ready for a thesis-only pass, the date aside", () =
     ],
     [
       "when every check passes",
-      { checks: [{ id: "G-6.6" }, { id: "C-2" }] },
+      { checks: [{ id: "G-6.6" }, { id: "G-6.8" }] },
       "Every check passes now. Submit for review.",
     ],
     [
@@ -60,7 +62,7 @@ describe("whether a phase is ready for a thesis-only pass, the date aside", () =
     [
       "when nobody marked the failing check",
       { mayStillFail: [] },
-      "C-2 must pass first.",
+      "G-6.8 must pass first.",
     ],
     [
       "when a safety test failed, even explained",

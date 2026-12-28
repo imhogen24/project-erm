@@ -104,15 +104,16 @@ test("a safety test that fails must pass, and has no Explain", async ({
   const { project, leader } = await makeFailedTest()
 
   await signIn(page, leader.email)
-  await page.goto(`${project.path}/tools/S6`)
+  await page.goto(`${project.path}/tools/02F-P6.3`)
+
+  const tests = "Functional tests against the specification"
+
+  // At most 3 s.
   await page
-    .getByRole("table", { name: "Tests", exact: true })
-    .getByRole("row")
-    .filter({ hasText: "TST-04" })
-    .getByRole("combobox")
-    .last()
-    .click()
-  await page.getByRole("option", { name: "Fail" }).click()
+    .getByRole("table", { name: tests, exact: true })
+    .getByLabel("Measured Result, row 4", { exact: true })
+    .fill("3.4")
+  await expect(row(page, tests, "TST-04")).toContainText("Fail")
   await expect(page.getByText("Saved")).toBeVisible()
 
   await page.goto(`${project.path}/phases/02F`)
@@ -184,7 +185,7 @@ test("on a phone nothing scrolls sideways, in light and dark", async ({
 
   await signIn(page, leader.email)
 
-  const paths = ["phases/02F", "tools/S6"]
+  const paths = ["phases/02F", "tools/02F-P6.3"]
 
   for (const viewport of [PHONE, { width: 768, height: 1024 }]) {
     await page.setViewportSize(viewport)

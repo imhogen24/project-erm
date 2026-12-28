@@ -311,6 +311,7 @@ export async function workOf(
     ...record,
     payload: answers[record.toolId] ?? record.payload,
   }))
+
   const around: Around = { records: answers, limits }
   const judged: ScreenWork[] = []
 

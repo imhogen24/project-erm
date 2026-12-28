@@ -14,6 +14,7 @@ import type { PhaseState } from "@/db/project-lists"
 import type { Workbook } from "@/db/workbook-list"
 import { CYCLE_PLAN, DESIGN_BRIEF, TRANSFORMATION } from "@/lib/tool-id"
 import { NOW } from "@/server/projects/testing"
+import { unlockCleanCopy } from "@/server/workspaces/clean-copy"
 
 import { usesOf } from "./phase-uses"
 import {
@@ -454,6 +455,10 @@ describe("what a mark stops", () => {
   it("the approval of the last phase, until every other one is settled", async () => {
     await marked()
     await lastPhase("in_review")
+    // Its closing fee is settled.
+    await world.database.transaction((transaction) =>
+      unlockCleanCopy(transaction, team.id)
+    )
 
     const approve = () =>
       refused(world.approve(team, team.lecturer, { workbook: "02G" }))

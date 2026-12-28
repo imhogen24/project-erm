@@ -37,11 +37,10 @@ const execute = (from: () => Database) =>
 // What the run does is in server/supervisors/follow-up-waits.test.ts.
 describe("waiting-reminder-run", () => {
   it("is served beside the other, runs every hour, one run at a time, and is tried again three times", () => {
-    expect(functions.map((fn) => fn.id())).toEqual([
-      "supervisor-reminder-run",
-      "waiting-reminder-run",
-    ])
-    expect(functions[1]!.opts).toMatchObject({
+    const served = functions.find((fn) => fn.id() === "waiting-reminder-run")
+
+    expect(functions.map((fn) => fn.id())).toContain("supervisor-reminder-run")
+    expect(served?.opts).toMatchObject({
       triggers: [{ cron: "0 * * * *" }],
       concurrency: { limit: 1 },
       retries: 3,

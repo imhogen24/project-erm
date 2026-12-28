@@ -72,6 +72,7 @@ describe("Academy's lists", () => {
       "portfolio_ready",
       "portfolio_shared",
       "portfolio_private",
+      "closing_fee_paid",
       "phase_submitted",
       "phase_sent_back",
       "phase_approved",

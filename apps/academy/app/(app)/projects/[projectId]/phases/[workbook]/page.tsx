@@ -3,6 +3,7 @@ import { shownDay } from "@imhogen/engine/fields/shown-day"
 import { BackLink } from "@imhogen/ui/components/back-link"
 import { PageSheet } from "@imhogen/ui/components/page-sheet"
 import { AppFrame } from "@/components/app-frame"
+import { FeeOwedNote } from "@/components/closing-fee/fee-owed-note"
 import { DecidePhase } from "@/components/phases/decide-phase"
 import {
   ChecksBox,
@@ -32,7 +33,8 @@ import { ReviewMinutesBox } from "@/components/phases/review-minutes-box"
 import { EarlierVersionsBox } from "@/components/phases/version-boxes"
 import { SubmitPhase } from "@/components/phases/submit-phase"
 import { SubmitThesisOnly } from "@/components/phases/submit-thesis-only"
-import { isLast } from "@/lib/phase-changes"
+import { closingFeeLink } from "@/lib/closing-fee-page"
+import { changeMessages, isLast } from "@/lib/phase-changes"
 import { PHASE_STATE_ID } from "@/lib/phase-page"
 import { isApproved } from "@/lib/phase-state"
 import { phasePath, projectPath } from "@/lib/project-paths"
@@ -68,6 +70,18 @@ export default async function Page({
   const isSkipped = state === "skipped"
   const of = { projectId, workbook: phase.workbook }
   const [newest] = changes
+
+  // Said with a link from the day the last phase opens, and not only while it holds back
+  // the final approval.
+  const owesFee =
+    isLast(opened.project.serviceTrack, phase.workbook) &&
+    isOpened &&
+    (await closingFeeLink(opened)).isOwed
+
+  const held = view.held.filter(
+    (why) => !owesFee || why !== changeMessages.closingFeeOwed
+  )
+
   const requested = newest?.decided ? undefined : newest
 
   return (
@@ -155,13 +169,14 @@ export default async function Page({
           {view.skippedBy && (
             <SkippedBox projectId={projectId} by={view.skippedBy} />
           )}
-          {view.held.length > 0 && (
+          {owesFee && <FeeOwedNote projectId={projectId} />}
+          {held.length > 0 && (
             <div
               role="status"
               data-tone="error"
               className="note-panel flex flex-col gap-1 text-sm"
             >
-              {view.held.map((why) => (
+              {held.map((why) => (
                 <p key={why}>{why}</p>
               ))}
             </div>

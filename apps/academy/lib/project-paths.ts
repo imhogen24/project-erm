@@ -37,6 +37,24 @@ export const linkedPath = (projectId: string) =>
 export const startLinkedPath = (projectId: string, resultId: string) =>
   `${linkedPath(projectId)}/${encodeURIComponent(resultId)}`
 
+// What a team pays once to close its project. With a charge, the page says how that try to
+// pay went.
+export const closingFeePath = (projectId: string, reference?: string) =>
+  `${projectPath(projectId)}/closing-fee${
+    reference ? `?charge=${encodeURIComponent(reference)}` : ""
+  }`
+
+// Where a person comes back to from the payment page.
+export const chargePath = (projectId: string, reference: string) =>
+  `${closingFeePath(projectId)}/charges/${encodeURIComponent(reference)}`
+
+// Stands in for the payment company's page where no key is set.
+export const practicePaymentPath = (reference: string) =>
+  `/practice-payment/${encodeURIComponent(reference)}`
+
+// Where Paystack sends its messages. It needs no session (server/auth/protect.ts).
+export const PAYMENT_MESSAGES_PATH = "/api/webhooks/payments"
+
 // What a finished project may show to anyone, and who agreed to be named.
 export const portfolioPath = (projectId: string) =>
   `${projectPath(projectId)}/portfolio`

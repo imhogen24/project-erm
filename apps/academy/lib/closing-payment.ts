@@ -1,0 +1,101 @@
+import type { ClosingPurchase, PaymentMethod } from "@/db/closing-lists"
+
+import { closingFees, ghsText } from "./closing-fee"
+
+// The sums of a closing payment. Everything here is in whole pesewas, the hundredths of
+// a cedi, and reads no database.
+export const PESEWAS_IN_A_CEDI = 100
+
+export const CURRENCY = "GHS"
+
+export const paymentMethodNames: Record<PaymentMethod, string> = {
+  mobile_money: "Mobile Money",
+  card: "Card",
+}
+
+export const purchaseNames: Record<ClosingPurchase, string> = {
+  project: "This project",
+}
+
+export const feeOf = (bought: ClosingPurchase): number =>
+  closingFees[bought] * PESEWAS_IN_A_CEDI
+
+// "GHS 200", or "GHS 37.50" when there are pesewas.
+export const pesewasText = (pesewas: number) =>
+  ghsText(pesewas / PESEWAS_IN_A_CEDI)
+
+export type Arrival = {
+  // Null for a project with no payment that money can count for: it has ended, the
+  // project was closed early, or its plan owes no fee now.
+  left: number | null
+  arrived: number
+}
+
+// Money counts up to what is left, and the rest was paid too much.
+export function countArrival({ left, arrived }: Arrival) {
+  const counted = Math.min(Math.max(left ?? 0, 0), arrived)
+
+  return { counted, tooMuch: arrived - counted }
+}
+
+export const leftOf = ({
+  amount,
+  counted,
+}: {
+  amount: number
+  counted: number
+}) => Math.max(amount - counted, 0)
+
+export type PaymentState = "not_paid" | "part_paid" | "paid"
+
+export function paymentStateOf(payment: {
+  amount: number
+  counted: number
+}): PaymentState {
+  if (leftOf(payment) === 0) {
+    return "paid"
+  }
+
+  return payment.counted > 0 ? "part_paid" : "not_paid"
+}
+
+export type ClosingFeeState = PaymentState | "nothing"
+
+export const closingFeeStateNames: Record<ClosingFeeState, string> = {
+  not_paid: "Not paid",
+  part_paid: "Part paid",
+  paid: "Paid",
+  nothing: "Nothing to pay",
+}
+
+export const closingFeeMessages = {
+  amountChanged: "The amount left has changed. Check it and pay again.",
+  paidAlready: "The closing fee is paid already.",
+  notThrough:
+    "The payment did not go through. Nothing was taken by Academy. Try again.",
+  checking: "We are checking your payment. This page updates when it arrives.",
+  notOpened: "The payment page could not be opened. Try again.",
+  notStarted: "The Project Lead has not started the payment yet.",
+  nothingOwed: "This project owes no closing fee.",
+  studentsOnly: "Only a student on the team can pay.",
+} as const
+
+export const tooMuchText = (tooMuch: string) =>
+  `${tooMuch} paid too much. IMHOGEN will refund it.`
+
+// A row of the box Payments: one charge that brought in money, as people read it.
+export type ChargeRow = {
+  id: string
+  paidAt: Date
+  paidBy: string
+  method: string
+  amount: string
+  // Set when it did not count in full.
+  tooMuch?: string
+  reference: string
+}
+
+// What the buttons of the practice page do.
+export const practiceResults = ["pay", "fail", "leave"] as const
+
+export type PracticeResult = (typeof practiceResults)[number]

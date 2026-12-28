@@ -32,6 +32,7 @@ import {
   type ServiceTrack,
 } from "@/db/schema"
 import type { PhaseState } from "@/db/project-lists"
+import { gateOf } from "@/lib/gates"
 import { proposedDates } from "@/lib/project-calendar"
 import type { ProjectForm } from "@/lib/project-fields"
 import { projectPath } from "@/lib/project-paths"
@@ -49,6 +50,7 @@ import {
   equipmentPhaseRecords,
   sampleSiteSupplyLimits,
 } from "@/scripts/db/seed-equipment"
+import { feasibilityAnswers } from "@/scripts/db/seed-feasibility"
 import { fillScreens } from "@/scripts/db/seed-screens"
 import {
   partWithDocument,
@@ -1289,9 +1291,9 @@ export async function openFieldInvestigation({
   )
 }
 
-// A research project whose feasibility phase is in review with this verdict. The
-// phases before it are approved with no submission. The leader holds every role that signs.
-export async function makeFeasibilityReview(verdict: string) {
+// A research project whose feasibility phase is open. The phases before it are approved
+// with no submission. The leader holds every role that signs.
+export async function openFeasibility() {
   const made = await makeReadyProject({
     output: "research",
     researchFirst: "",
@@ -1321,18 +1323,31 @@ export async function makeFeasibilityReview(verdict: string) {
         await openPhase(by, { workbook: next, now })
       }
     })
+  })
 
+  return made
+}
+
+// The same with every screen filled in to go with this verdict, and in review.
+export async function makeFeasibilityReview(verdict: string) {
+  const made = await openFeasibility()
+  const { project, leader } = made
+  const projectId = project.id
+
+  await withDatabase(async (database) => {
     const ctx = asPerson(database, leader)
-    const at = { projectId, workbook: "04E" }
+    const at = { projectId, workbook: "04E" } as const
 
-    await saveScreen({
-      ctx,
-      input: {
-        projectId,
-        toolId: "S4",
-        values: { verdict, basis: "Only three usable drying runs." },
-      },
-    })
+    for (const screen of feasibilityAnswers(
+      verdict,
+      "Only three usable drying runs."
+    )) {
+      await saveScreen({ ctx, input: { projectId, ...screen } })
+    }
+
+    for (const { id } of gateOf(at.workbook).releases) {
+      await tickRelease({ ctx, input: { ...at, item: id, isChecked: true } })
+    }
 
     for (const role of ["PL", "DE", "AN"] as const) {
       const { version } = await readPhase({ ctx, input: at })

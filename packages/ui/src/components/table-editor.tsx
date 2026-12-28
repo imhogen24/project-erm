@@ -1011,6 +1011,12 @@ export function TableEditor({
                       <span className="flex items-start gap-2">
                         <span
                           id={id}
+                          // As a result in a row that is typed, further down.
+                          data-tone={
+                            column.type === "select"
+                              ? column.tones?.[textOf(row[column.key]) ?? ""]
+                              : undefined
+                          }
                           className="fixed-cell flex min-w-0 flex-1 items-start gap-2 text-base [overflow-wrap:anywhere]"
                         >
                           {column.emphasis === "firstWord" ? (
